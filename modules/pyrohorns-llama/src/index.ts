@@ -1,6 +1,6 @@
 import type { EventSubscription } from 'expo-modules-core';
 import Native from './PyroHornsLlama';
-import type { LlamaNativeEvent } from './PyroHornsLlama';
+import type { LlamaNativeEvent, VoiceLevelEvent } from './PyroHornsLlama';
 
 const listeners = new Set<(event: LlamaNativeEvent) => void>();
 let subscription: EventSubscription | null = null;
@@ -100,7 +100,12 @@ export function resetPeakMemory(): boolean {
   }
 }
 
-/** Mantiene la pantalla encendida mientras dura una prueba larga. */
+export function addVoiceLevelListener(onLevel: (event: VoiceLevelEvent) => void): () => void {
+  const sub = Native.addListener('onVoiceLevel', onLevel);
+  return () => sub.remove();
+}
+
+/** Mantiene la pantalla encendida mientras dura una prueba larga o el modo de voz. */
 export function keepScreenOn(on: boolean): void {
   try {
     Native.keepScreenOn(on);

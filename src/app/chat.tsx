@@ -9,6 +9,7 @@ import { Icon } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
 import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
+import { VoiceMode } from '@/components/voice-mode';
 import { RoundButton, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { modeById } from '@/data/agents';
@@ -28,6 +29,7 @@ import { useActiveConversation, useChat } from '@/store/chat';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { addVoiceLevelListener } from '@pyrohorns/llama';
 
 const SUGGESTIONS = [
   '¿Qué ecuaciones describen un sistema de tres cuerpos?',
@@ -78,12 +80,22 @@ export default function ChatScreen() {
     engine.setTranscribing(true);
     void stopMic();
   };
-  const startVoice = () => {
-    if (!voiceModelInstalled()) {
-      toast.show({ label: 'Voz sin instalar', description: 'Instálala en Ajustes → Voz (una vez, 60 MB).' });
-      return;
-    }
+  const [voiceMode, setVoiceMode] = useState(false);
+  const voiceReady = () => {
+    if (voiceModelInstalled()) return true;
+    toast.show({ label: 'Voz sin instalar', description: 'Instálala en Ajustes → Voz (una vez, 60 MB).' });
+    return false;
+  };
+  const openVoiceMode = () => {
+    if (useEngine.getState().listening) stopVoice();
+    else if (voiceReady()) setVoiceMode(true);
+  };
+  // `box`: lo dictado queda en el cuadro de texto (botón del micrófono); si no, se envía (doble toque).
+  const startVoice = (box = false) => {
+    if (!voiceReady()) return;
     listenStart.current = Date.now();
+    // Aviso también cuando la grabación se corta sola.
+    const offLevel = addVoiceLevelListener((e) => e.ended && useEngine.getState().setTranscribing(true));
     useEngine.getState().setListening(true);
     listen()
       .then(async ({ raw, names }) => {
@@ -96,12 +108,14 @@ export default function ChatScreen() {
         }
         // Corrección con el vocabulario y, si hay un modelo del teléfono cargado, con él (P26-A3). Nunca en la nube.
         const refined = await refineTranscript(heard, { vocabulary: voiceVocabulary(names), names, complete: completeLocal });
-        void send(refined.text, conv?.id ?? null, { voice: true, ...(refined.changed ? { heard } : {}) });
+        if (box) useEngine.getState().setDictated(refined.text);
+        else void send(refined.text, conv?.id ?? null, { voice: true, ...(refined.changed ? { heard } : {}) });
       })
       .catch((e: unknown) => {
         useEngine.getState().setListening(false);
         toast.show({ variant: 'danger', label: 'No se pudo escuchar', description: errorSummary(e) });
-      });
+      })
+      .finally(offLevel);
   };
   const onDoubleTap = () => {
     if (!useEngine.getState().listening) startVoice();
@@ -109,7 +123,7 @@ export default function ChatScreen() {
     else if (Date.now() - listenStart.current >= 1500) stopVoice();
   };
   // El botón del micrófono: un toque empieza y otro termina.
-  const onMic = () => (useEngine.getState().listening ? stopVoice() : startVoice());
+  const onMic = () => (useEngine.getState().listening ? stopVoice() : startVoice(true));
   const onTouchEnd = () => {
     const now = Date.now();
     if (now - lastTouch.current < 350) {
@@ -247,11 +261,12 @@ export default function ChatScreen() {
           </Pressable>
         ) : null}
 
-        <Composer listening={listening} onMic={onMic} busy={busy} onSend={(t, w, c) => onSend(t, w, c)} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
+        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} busy={busy} onSend={(t, w, c) => onSend(t, w, c)} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} onNew={() => select(null)} onAskDelete={setToDelete} />
       <AgentPicker open={picker} onOpenChange={setPicker} />
+      {voiceMode ? <VoiceMode onClose={() => setVoiceMode(false)} /> : null}
 
       <Dialog isOpen={!!toDelete} onOpenChange={(v) => !v && setToDelete(null)}>
         <Dialog.Portal>

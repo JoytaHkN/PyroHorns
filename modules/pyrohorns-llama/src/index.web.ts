@@ -90,6 +90,10 @@ export async function openCalendarAt(_millis: number): Promise<void> {
 
 export async function stopListening(): Promise<void> {}
 
+export function addVoiceLevelListener(_onLevel: (event: { level: number; ended: boolean }) => void): () => void {
+  return () => {};
+}
+
 export async function fileSha256(_path: string): Promise<string> {
   return onlyAndroid();
 }

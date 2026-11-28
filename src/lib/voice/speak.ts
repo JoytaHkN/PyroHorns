@@ -9,6 +9,15 @@ export function speakText(text: string): void {
   Speech.speak(clean, { language: 'es', rate: 1 });
 }
 
+/** Añade una frase a la cola de lectura (modo de voz); `onEnd` al terminar, cortarse o fallar. */
+export function queueSpeech(text: string, onEnd: () => void): void {
+  const clean = toSpeech(text);
+  if (!clean) return onEnd();
+  Speech.speak(clean, { language: 'es', rate: 1, onDone: onEnd, onStopped: onEnd, onError: onEnd });
+}
+
+export const stopSpeaking = (): void => void Speech.stop();
+
 /** ¿Hay una voz en español instalada en el teléfono? */
 export async function spanishVoiceAvailable(): Promise<boolean> {
   try {

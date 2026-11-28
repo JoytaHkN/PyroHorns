@@ -40,6 +40,7 @@ Copia antes lo que quieras conservar. Los GGUF de `APK IA/` no se tocan. Quien t
 16. [✗] Nemotron 3 Nano 4B → carga y responde.
     - 2026-11-28: carga, pero respondió con el ejemplo de la instrucción de sistema (P32-1).
 17. [ ] Dory → carga y responde (anota si no).
+    - 2026-11-28 (105): carga según el informe; falta ver una respuesta.
 18. [ ] Selector de agente → agrupa por empresa; sin clave, avisa y lleva a Ajustes.
     - 2026-11-28: agrupa por empresa; falta comprobar el aviso sin clave.
 
@@ -58,15 +59,28 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 25. [ ] Las acciones y opciones salen sin burbuja vacía; si genera sin texto visible, dice «Generando…».
 26. [ ] Globo con LFM3 → responde con sus palabras y cita [n], sin copiar la lista.
 27. [ ] Cerrar la app a mitad de una respuesta y volver → Diagnóstico no lo llama fallo del motor y las horas son las tuyas.
+    - 2026-11-28 (105): las horas ya son las del teléfono; falta ver el título con un cierre nuevo (el rastro mostrado es el antiguo).
 28. [ ] Ajustes → Agente en la nube → ya no aparece la frase sobre tu cuenta.
 29. [ ] Chat nuevo con el teclado abierto → la mascota no tapa la barra superior.
 
 ## Pedido del 2026-11-28 (P33)
 30. [ ] Selector de agente → la nube sale plegada («sin clave» y «con clave»); al tocar, empresas plegadas y al tocar una, sus modelos.
+    - 2026-11-28 (105): las empresas salen plegadas con su número de modelos.
 31. [ ] Ajustes → Agente en la nube → cada proveedor es una línea que se abre al tocar.
 32. [ ] Menú lateral → «Notas», debajo de Termux, abre Notas y tareas.
+    - 2026-11-28 (105): «Notas» aparece debajo de Termux; falta tocarla.
 33. [ ] Dictando, doble toque en la conversación → pone «Transcribiendo…» al instante (di si tarda en ponerlo).
 34. [ ] El botón del micrófono empieza el dictado y otro toque lo termina; tocar el aviso «Escuchando…» también lo termina.
+
+## Modo de voz (P34, APK posterior a la compilación 105)
+35. [ ] Con el cuadro vacío el botón muestra ondas y abre el modo voz; con texto, envía.
+36. [ ] En el modo voz, al hablar el círculo se mueve; pasa por «Transcribiendo», «Pensando» y «Respondiendo», y lee la respuesta.
+37. [ ] Al terminar de leer vuelve a escuchar solo; la pantalla no se apaga.
+38. [ ] Tocar fuera mientras habla → calla y escucha; tocar el círculo o «atrás» → sale.
+39. [ ] «llama a <nombre a medias>» → dice los contactos; di el nombre o «el segundo» → abre el marcador; al volver, sigue escuchando.
+40. [ ] «busca en internet …» → busca y lee la respuesta.
+41. [ ] Con el asistente en «con un toque»: «agenda dentista mañana a las 10» → pregunta; «sí» lo guarda.
+42. [ ] El botón del micrófono deja lo dictado en el cuadro, sin enviarlo.
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

@@ -249,7 +249,7 @@ function CardButton({ label, onPress }: { label: string; onPress: () => void }) 
 }
 
 /** Acciones del asistente: qué se va a hacer o se hizo, con sus botones. */
-function AssistantActions({ m, convId }: { m: Message; convId: string }) {
+export function AssistantActions({ m, convId }: { m: Message; convId: string }) {
   const pal = usePalette();
   if (!m.toolCalls?.some((c) => c.status)) return null;
   return (

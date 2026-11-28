@@ -70,3 +70,8 @@
   en 9,0–11,7 s (≈ 10–13 tok/s de prefill); generación ≈ 4–5 tok/s; RAM del proceso hasta ≈ 3,9 GB (motivos de cierre de Android).
 - **Qwen3 1.7B** (8K): carga ≈ 4,4 s; instrucción (124 tokens) en 3,2 s (≈ 38 tok/s).
 - Una sola muestra por cifra, desde el chat; no son comparables con la prueba P13.
+
+## Compilación 105 (2026-11-28, LMR-LX9, informe del Diagnóstico)
+- **Android cerró la app** (señal 9, «proceso matado») a las 17:59 con **5451 MB** de RAM del proceso. El informe no dice qué modelo
+  había cargado.
+- Dory 1.0 4B (2,32 GiB, contexto 2048): lectura en bloques 1,06 s; modelo listo ≈ 4,3 s después de empezar a abrirlo.

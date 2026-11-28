@@ -1,4 +1,5 @@
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
+import { matchChoice } from './assistant/contacts';
 import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
@@ -98,6 +99,15 @@ export async function send(
 
   // Planilla de intenciones: lo que la app puede hacer sin el modelo se resuelve aquí (evita respuestas inventadas).
   const mode = useSettings.getState().assistant;
+  // Con varios contactos a la vista, decir o escribir su nombre (o «el segundo») lo elige (P34-4).
+  const choosing = choiceCall(convId_);
+  const picked = choosing ? matchChoice(text, choosing.choices) : null;
+  if (choosing && (picked || decisionOf(text) === 'no')) {
+    if (picked) await chooseContact(convId_, choosing.aiId, choosing.callId, picked);
+    else dismissAction(convId_, choosing.aiId, choosing.callId);
+    if (opts.voice) say(picked ? resultOf(convId_, choosing.aiId, choosing.callId) : 'Descartada.');
+    return convId_;
+  }
   // «Sí» o «no» responden a la acción pendiente de la última respuesta (modo con confirmación).
   const pending = pendingCall(convId_);
   const decision = pending ? decisionOf(text) : null;
@@ -188,6 +198,14 @@ function pendingCall(convId: string): { aiId: string; callId: string } | null {
   const last = [...messages].reverse().find((m) => m.role === 'assistant');
   const call = last?.toolCalls?.find((c) => c.status === 'pending');
   return last && call ? { aiId: last.id, callId: call.id } : null;
+}
+
+/** Elección de contacto sin resolver en la última respuesta, si la hay. */
+function choiceCall(convId: string): { aiId: string; callId: string; choices: string[] } | null {
+  const messages = useChat.getState().conversations.find((c) => c.id === convId)?.messages ?? [];
+  const last = [...messages].reverse().find((m) => m.role === 'assistant');
+  const call = last?.toolCalls?.find((c) => c.status === 'choose');
+  return last && call?.choices ? { aiId: last.id, callId: call.id, choices: call.choices } : null;
 }
 
 /** «sí», «hazlo», «adelante» → yes; «no», «cancela», «olvídalo» → no; cualquier otra cosa → null. */

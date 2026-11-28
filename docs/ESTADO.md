@@ -15,14 +15,14 @@
 - **Probado en el móvil (2026-11-28):** compilación 97 (`c397791`), `APK IA/apk/PyroHorns-0.1.0-v0.2-p31-prueba.apk`. Resultado en
   `docs/pruebas-movil.md`; los fallos son **P32** (`PLAN.md` §7).
 - Fusionados los parches #15, #16 y #17 (`0add510`). Solo queda abierto #6.
-- **APK para probar:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p33-prueba.apk` (+ `.sha256`): compilación 105, `d166043`, con P32 y
-  P33. Misma firma: se instala encima sin perder datos. CI en verde y contenido comprobado; **sin probar en el móvil**.
+- **Compilación 105** (P32 y P33): instalada y usada el 2026-11-28 (menú, selector de la nube e informe). Casillas 21–34 sin
+  resultado detallado.
+- **P34 (modo de voz) implementada**; falta la compilación del APK y probarla (casillas 35–42).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
 1. ✅ **P31, bloque 1** (`c397791`): M9, M10, M4, M5-b y M8-b. CI en verde; APK comprobado y firmado.
-2. **P32 y P33 implementadas** (`PLAN.md` §7). **Usuario:** probar el APK nuevo, casillas 21–34. Sin probar o a medias de
-   antes: 1, 2, 6, 7, 8, 9, 13, 15, 17 y 18.
+2. **Usuario:** probar el APK con el modo de voz: casillas 35–42 y lo que falte de 21–34 (antes: 1, 2, 6–9, 13, 15, 17, 18).
 3. **M7 + Autoprueba (M3-c):** probar la migración de la base desde cada versión y copiarla antes de migrar; pantalla
    «Autoprueba» en Ajustes.
 4. **M6, núcleo del motor:** regla de memoria al cargar en el chat, salida restringida (GBNF/JSON), plantillas Jinja de
@@ -30,11 +30,10 @@
 5. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 6. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 3 de 3** (parches de
-dependencias, P32 y P33): no se empieza otro bloque que cambie el APK sin probar en el móvil. Las casillas sin probar se hacen antes de empezar v0.3.
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1 de 3** (P34). Las
+casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P34, modo de voz** (`PLAN.md` §7): ocho decisiones. No se programa hasta el visto bueno y probar el APK actual.
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
 - **Criterios de aceptación de v0.2** (propuestos en `PLAN.md` §5).
@@ -43,6 +42,7 @@ dependencias, P32 y P33): no se empieza otro bloque que cambie el APK sin probar
 - Diseño e interacción P1–P12 (`PLAN.md` §7).
 
 ## Abierto (sin decisión)
+- Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
 - Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de
   la app. Pasa a M6.
 - Qwen3 respondió en portugués con Profundo apagado; LFM3 mezcla a veces su razonamiento en la respuesta.

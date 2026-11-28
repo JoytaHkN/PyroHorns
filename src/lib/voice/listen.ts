@@ -20,14 +20,14 @@ export interface Heard {
 /** El usuario cortó antes de que el micrófono llegara a abrirse. */
 let stopped = false;
 
-export async function listen(): Promise<Heard> {
+export async function listen(silenceSeconds = SILENCE_SECONDS): Promise<Heard> {
   stopped = false;
   if (!(await requestMicrophonePermission())) {
     throw new Error('Sin permiso de micrófono: concédelo en Ajustes del teléfono.');
   }
   const names = await contactNames(CONTACTS).catch(() => [] as string[]);
   if (stopped) return { raw: '', names };
-  const raw = await listenOnce(voiceModelPath(), THREADS, MAX_SECONDS, SILENCE_SECONDS, whisperPrompt(names));
+  const raw = await listenOnce(voiceModelPath(), THREADS, MAX_SECONDS, silenceSeconds, whisperPrompt(names));
   return { raw, names };
 }
 

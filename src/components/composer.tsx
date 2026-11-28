@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { cloudAvailable } from '@/lib/cloud';
 import { COMMANDS } from '@/lib/assistant/intents';
+import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -20,9 +21,11 @@ interface Props {
   listening: boolean;
   /** Empieza o termina el dictado. */
   onMic: () => void;
+  /** Con el cuadro vacío, el botón de enviar abre el modo de voz (P34). */
+  onVoiceMode: () => void;
 }
 
-export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic }: Props) {
+export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode }: Props) {
   const pal = usePalette();
   const [text, setText] = useState('');
   const [web, setWeb] = useState(false);
@@ -32,6 +35,14 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic }
   const mode = modeById(settings.mode);
   const deep = settings.deep;
   const canSend = text.trim().length > 0 && !busy;
+  const voiceEntry = !busy && !text.trim();
+  // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
+  const dictated = useEngine((s) => s.dictated);
+  useEffect(() => {
+    if (!dictated) return;
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${dictated}` : dictated));
+    useEngine.getState().setDictated(null);
+  }, [dictated]);
   // «@» abre el menú de comandos; al elegir uno se escribe «@comando » y lo que sigue es su argumento.
   const at = text.match(/(?:^|\s)@(\p{L}*)$/u);
   const suggestions = at ? COMMANDS.filter((c) => c.id.startsWith(at[1]!.toLowerCase())) : [];
@@ -177,11 +188,10 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic }
           {listening ? <Icon name="stop" size={20} plasma /> : <Icon name="mic" size={20} color={pal.muted} />}
         </Pressable>
         <Pressable
-          onPress={busy ? onStop : submit}
-          disabled={!busy && !canSend}
+          onPress={busy ? onStop : voiceEntry ? onVoiceMode : submit}
           accessibilityRole="button"
-          accessibilityLabel={busy ? 'Detener' : 'Enviar'}
-          style={({ pressed }) => ({ opacity: !busy && !canSend ? 0.4 : pressed ? 0.8 : 1 })}
+          accessibilityLabel={busy ? 'Detener' : voiceEntry ? 'Modo de voz' : 'Enviar'}
+          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
           <PlasmaGradient
             style={{
@@ -193,7 +203,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic }
               boxShadow: `0 0 18px ${pal.glow}`,
             }}
           >
-            <Icon name={busy ? 'stop' : 'up'} size={20} color="#1A0B05" strokeWidth={2.4} />
+            <Icon name={busy ? 'stop' : voiceEntry ? 'wave' : 'up'} size={20} color="#1A0B05" strokeWidth={2.4} />
           </PlasmaGradient>
         </Pressable>
       </View>

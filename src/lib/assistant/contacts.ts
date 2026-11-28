@@ -27,3 +27,23 @@ export function pickContact(name: string, list: PhoneContact[], exact = false): 
   if (whole.length === 1) return { contact: whole[0]! };
   return { candidates: (whole.length ? whole : list).slice(0, MAX_CHOICES) };
 }
+
+const ORDINALS: Record<string, number> = {
+  primero: 0, primera: 0, uno: 0, segundo: 1, segunda: 1, dos: 1, tercero: 2, tercera: 2, tres: 2,
+  cuarto: 3, cuarta: 3, cuatro: 3, quinto: 4, quinta: 4, cinco: 4,
+};
+
+/** Qué candidato se dijo («Ana Soto», «a Soto», «el segundo»), o null si no queda claro (P34-4). */
+export function matchChoice(text: string, choices: string[]): string | null {
+  const said = fold(text)
+    .replace(/^[\s¿¡]+|[\s.,;:!?]+$/g, '')
+    .replace(/^(?:(?:llama|marca)\s+)?(?:(?:a|al|el|la)\s+)+/, '');
+  const ordinal = ORDINALS[said];
+  if (ordinal !== undefined) return choices[ordinal] ?? null;
+  const wanted = words(said);
+  if (!wanted.length) return null;
+  const same = choices.filter((c) => fold(c) === said);
+  if (same.length === 1) return same[0]!;
+  const whole = choices.filter((c) => wanted.every((w) => words(c).includes(w)));
+  return whole.length === 1 ? whole[0]! : null;
+}

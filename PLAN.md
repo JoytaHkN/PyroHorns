@@ -516,7 +516,7 @@ Pulido del chat real (F1.5, 2026-11-24):
      pantalla mientras transcribía. Hecho: orden de parar síncrona, «Transcribiendo…» en el acto, el aviso y el botón del micrófono
      también cortan. El botón del micrófono estaba sin conectar («Llega en la fase F4»): ahora empieza y termina el dictado.
 
-- **P34. Modo de voz** (pedido el 2026-11-28, «el mismo método que ChatGPT») — **pendiente de decisión; sin código.**
+- **P34. Modo de voz** (pedido el 2026-11-28, «el mismo método que ChatGPT») — **aprobada el 2026-11-28 («todo recomendado») e implementada**; pendiente de probar en el móvil.
   - **Pedido:** micrófono abajo a la derecha para enviar un mensaje; el botón de enviar con doble función (enviar, o abrir el modo
     asistente); en ese modo, un círculo con movimiento a pantalla completa que escucha; tocarlo lo desactiva; hace todas las funciones.
   - **Fijado por el pedido:** botón de enviar con el cuadro vacío → modo de voz; con texto → enviar. Estilo propio (Plasma).
@@ -534,6 +534,10 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Límites:** todo ocurre en el teléfono, así que habrá pausas (silencio de cierre, transcripción —sin medir— y generación:
     ≈ 16 tok/s con LFM3, ≈ 5 con Nemotron 3 Nano). No oye mientras habla (sin cancelación de eco). Usa la voz del sistema.
     La pantalla se mantiene encendida en este modo.
+  - **Elecciones al programarla** (cambiables): el doble toque del chat sigue enviando directo (solo el botón del micrófono deja el
+    texto en el cuadro); en el modo voz se lee siempre, aunque «Responder en voz alta» esté apagado; con silencio sigue escuchando
+    hasta que cierres; con otra app delante (marcador, Reloj) deja de escuchar y sigue al volver; la corrección del dictado con el
+    modelo se mantiene (P26-1b), así que suma unos segundos por frase.
 
 ## 8. Riesgos
 

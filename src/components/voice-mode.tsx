@@ -1,0 +1,178 @@
+import { useEffect, useRef, useState } from 'react';
+import { AppState, BackHandler, Keyboard, Pressable, ScrollView, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { completeLocal, send, stop } from '@/lib/engine';
+import { errorSummary } from '@/lib/log';
+import { listen, stopMic } from '@/lib/voice/listen';
+import { refineTranscript } from '@/lib/voice/refine';
+import { replyFrom, speakableText } from '@/lib/voice/sentences';
+import { createVoiceSession, type VoiceDeps, type VoiceState } from '@/lib/voice/session';
+import { queueSpeech, stopSpeaking } from '@/lib/voice/speak';
+import { cleanTranscript } from '@/lib/voice/text';
+import { voiceVocabulary } from '@/lib/voice/vocabulary';
+import { useChat } from '@/store/chat';
+import { usePalette } from '@/theme/use-palette';
+import { addVoiceLevelListener, keepScreenOn } from '@pyrohorns/llama';
+import { AssistantActions } from './message';
+import { PlasmaGradient } from './plasma';
+import { T } from './text';
+
+/** Silencio que cierra una frase en este modo (P34-6); en el chat son 2,5 s. */
+const SILENCE_SECONDS = 1.5;
+const SIZE = 200;
+
+const LABELS = { listening: 'Escuchando…', transcribing: 'Transcribiendo…', thinking: 'Pensando…', speaking: 'Respondiendo…' };
+
+const conversation = () => {
+  const chat = useChat.getState();
+  return chat.conversations.find((c) => c.id === chat.activeId);
+};
+
+/** Une la sesión de voz con el micrófono, el chat y la voz del teléfono. */
+function phoneDeps(): VoiceDeps {
+  /** Mensajes que había antes de enviar lo último que se dijo. */
+  let count = 0;
+  return {
+    async listen() {
+      const { raw, names } = await listen(SILENCE_SECONDS);
+      const heard = cleanTranscript(raw);
+      if (!heard) return { text: '' };
+      const refined = await refineTranscript(heard, { vocabulary: voiceVocabulary(names), names, complete: completeLocal });
+      return { text: refined.text, ...(refined.changed ? { heard } : {}) };
+    },
+    stopMic: () => void stopMic(),
+    async send(text, web, heard) {
+      const current = conversation();
+      count = current?.messages.length ?? 0;
+      await send(text, current?.id, { web, ...(heard ? { heard } : {}) });
+    },
+    reply: () => {
+      const current = conversation();
+      return current ? replyFrom(current.messages, count) : null;
+    },
+    watch: (onChange) => useChat.subscribe(onChange),
+    say: queueSpeech,
+    hush: stopSpeaking,
+    cancel: () => {
+      const current = conversation();
+      if (current) stop(current.id);
+    },
+    foreground: () =>
+      new Promise((resolve) => {
+        if (AppState.currentState === 'active') return resolve();
+        const sub = AppState.addEventListener('change', (state) => {
+          if (state !== 'active') return;
+          sub.remove();
+          resolve();
+        });
+      }),
+  };
+}
+
+/** Pantalla completa del modo de voz (P34): un círculo que escucha; tocarlo sale. */
+export function VoiceMode({ onClose }: { onClose: () => void }) {
+  const pal = usePalette();
+  const insets = useSafeAreaInsets();
+  const [state, setState] = useState<VoiceState>({ phase: 'listening' });
+  const session = useRef<ReturnType<typeof createVoiceSession> | null>(null);
+  const level = useSharedValue(0);
+  const pulse = useSharedValue(0);
+
+  // Lo que se diga en este modo: los mensajes posteriores a su apertura.
+  const openedAt = useRef(conversation()?.messages.length ?? 0);
+  const activeId = useChat((s) => s.activeId);
+  const conv = useChat((s) => s.conversations.find((c) => c.id === s.activeId));
+  const answer = conv?.messages.slice(openedAt.current).filter((m) => m.role === 'assistant').pop();
+
+  // «Atrás» sale del modo de voz, no de la conversación.
+  useEffect(() => {
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => back.remove();
+  }, [onClose]);
+
+  useEffect(() => {
+    Keyboard.dismiss();
+    keepScreenOn(true);
+    const voice = createVoiceSession(phoneDeps(), (patch) => setState((s) => ({ ...s, ...patch })));
+    session.current = voice;
+    const offLevel = addVoiceLevelListener((event) => {
+      level.value = withTiming(event.level, { duration: 110 });
+      if (event.ended) voice.recorded();
+    });
+    const app = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') voice.background();
+    });
+    voice.start();
+    return () => {
+      offLevel();
+      app.remove();
+      voice.close();
+      keepScreenOn(false);
+    };
+  }, [level]);
+
+  // El círculo respira siempre; más rápido al hablar. Mientras escucha, además crece con tu voz (P34-5).
+  useEffect(() => {
+    pulse.value = 0;
+    pulse.value = withRepeat(withTiming(1, { duration: state.phase === 'speaking' ? 450 : 1400, easing: Easing.inOut(Easing.quad) }), -1, true);
+    if (state.phase !== 'listening') level.value = withTiming(0, { duration: 200 });
+  }, [state.phase, pulse, level]);
+
+  const halo = useAnimatedStyle(() => ({
+    opacity: 0.18 + pulse.value * 0.12 + level.value * 0.45,
+    transform: [{ scale: 1.08 + pulse.value * 0.08 + level.value * 0.45 }],
+  }));
+  const core = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pulse.value * 0.04 + level.value * 0.08 }] }));
+
+  const text = answer ? speakableText(answer.content) : '';
+  // Una capa de la propia pantalla (no un Modal): «pantalla encendida» va en la ventana principal.
+  return (
+    <View style={{ position: 'absolute', inset: 0, zIndex: 100 } as object}>
+      <Pressable
+        onPress={() => session.current?.interrupt()}
+        accessible={false}
+        style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}
+      >
+        <View style={{ alignItems: 'center', gap: 4 }}>
+          <T weight="bold" size={22}>
+            {state.error ? 'No se pudo escuchar' : LABELS[state.phase]}
+          </T>
+          <T size={12} tone="muted" style={{ textAlign: 'center' }}>
+            {state.error ?? (state.phase === 'speaking' || state.phase === 'thinking' ? 'Toca fuera del círculo para interrumpir.' : 'Toca el círculo para salir.')}
+          </T>
+        </View>
+
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Salir del modo de voz">
+            <View style={{ width: SIZE, height: SIZE }}>
+              <Animated.View style={[{ position: 'absolute', width: SIZE, height: SIZE }, halo]}>
+                <PlasmaGradient style={{ flex: 1, borderRadius: SIZE / 2 }} />
+              </Animated.View>
+              <Animated.View style={[{ width: SIZE, height: SIZE }, core]}>
+                <PlasmaGradient style={{ flex: 1, borderRadius: SIZE / 2 }} />
+              </Animated.View>
+            </View>
+          </Pressable>
+        </View>
+
+        <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ gap: 8 }}>
+          {state.heard ? (
+            <T size={13} tone="muted" style={{ textAlign: 'center' }}>
+              «{state.heard}»
+            </T>
+          ) : null}
+          {text ? (
+            <T size={14} style={{ textAlign: 'center' }}>
+              {text}
+            </T>
+          ) : null}
+          {answer && activeId ? <AssistantActions m={answer} convId={activeId} /> : null}
+        </ScrollView>
+      </Pressable>
+    </View>
+  );
+}

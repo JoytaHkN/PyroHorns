@@ -1,5 +1,5 @@
 // P32-2: a quién se llama cuando el nombre se dijo corto o se oyó mal. Nombres inventados.
-import { pickContact } from '@/lib/assistant/contacts';
+import { matchChoice, pickContact } from '@/lib/assistant/contacts';
 import { check, done } from './helpers';
 
 const c = (name: string) => ({ name, phones: ['1'], emails: [] });
@@ -14,4 +14,11 @@ check(one(pickContact('ana soto', [c('Ana María Soto'), c('Ana Ruiz')])) === 'A
 check(one(pickContact('Ana Soto', [c('Ana Soto Díaz'), c('Ana Soto')], true)) === 'Ana Soto', 'elegido con un toque: nombre completo');
 check(pickContact('Ana', [c('Ana Soto')], true) === null, 'elegido con un toque: nada parecido vale');
 check(pickContact('Zoe', []) === null, 'sin resultados');
+
+// P34: elegir diciéndolo.
+const opts = ['Ana Soto', 'Ana Ruiz'];
+check(matchChoice('Ruiz', opts) === 'Ana Ruiz', 'por una palabra que solo tiene uno');
+check(matchChoice('Llama a Ana Soto.', opts) === 'Ana Soto', 'nombre completo con «llama a» y punto');
+check(matchChoice('el segundo', opts) === 'Ana Ruiz' && matchChoice('Primero.', opts) === 'Ana Soto', 'por orden');
+check(matchChoice('Ana', opts) === null && matchChoice('qué hora es', opts) === null, 'si no queda claro, nada');
 done();

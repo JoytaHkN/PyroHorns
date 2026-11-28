@@ -14,6 +14,9 @@ interface EngineState {
   /** Ya se cortó la grabación y se está pasando a texto. */
   transcribing: boolean;
   setTranscribing: (v: boolean) => void;
+  /** Texto dictado con el botón del micrófono, a la espera de entrar en el cuadro de texto. */
+  dictated: string | null;
+  setDictated: (v: string | null) => void;
   setNative: (v: boolean) => void;
   setLoading: (v: boolean) => void;
 }
@@ -27,6 +30,8 @@ export const useEngine = create<EngineState>((set) => ({
   setListening: (listening) => set({ listening, transcribing: false }),
   transcribing: false,
   setTranscribing: (transcribing) => set({ transcribing }),
+  dictated: null,
+  setDictated: (dictated) => set({ dictated }),
   setNative: (native) => set({ native }),
   setLoading: (loading) => set({ loading }),
 }));

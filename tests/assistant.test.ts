@@ -176,6 +176,10 @@ const block = (body: string) => '```accion\n' + body + '\n```';
   check(calls(partial)[0]?.status === 'done' && dialed.join() === '333' && calls(partial)[0]?.choices === undefined, 'al tocar el contacto, abre el marcador con su número');
   const whole = await send('marca Bar');
   check(calls(whole)[0]?.status === 'done' && dialed.at(-1) === '222', 'un único contacto con la palabra completa: directo');
+  const spokenChoice = await send('marca Barb');
+  await send('el primero', spokenChoice);
+  const chosen = useChat.getState().conversations.find((c) => c.id === spokenChoice)!.messages.find((m) => m.toolCalls)!.toolCalls![0]!;
+  check(chosen.status === 'done' && dialed.at(-1) === '333', 'decir «el primero» elige y abre el marcador');
 
   done();
 })();

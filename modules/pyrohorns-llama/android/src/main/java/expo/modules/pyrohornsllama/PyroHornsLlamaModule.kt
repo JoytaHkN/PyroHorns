@@ -78,7 +78,15 @@ class PyroHornsLlamaModule : Module() {
   }
 
   // Escucha hasta el silencio tras hablar, hasta que se pulse parar o hasta el tiempo máximo; luego transcribe en español.
-  private fun listenAndTranscribe(modelPath: String, threads: Int, maxSeconds: Double, silenceSeconds: Double, prompt: String): String {
+  // `onLevel` informa del volumen cada 100 ms y avisa cuando la grabación termina (P34).
+  private fun listenAndTranscribe(
+    modelPath: String,
+    threads: Int,
+    maxSeconds: Double,
+    silenceSeconds: Double,
+    prompt: String,
+    onLevel: (Double, Boolean) -> Unit
+  ): String {
     // Se reinicia al empezar: una orden de parar que llegue mientras se prepara el micrófono no se pierde (P33).
     stopListening.set(false)
     val context = appCtx()
@@ -117,6 +125,7 @@ class PyroHornsLlamaModule : Module() {
         }
         n += read
         val rms = sqrt(energy / read)
+        onLevel(rms, false)
         if (calibration.size < CALIBRATION_FRAMES) {
           // Los primeros 0,5 s miden el ruido de la sala: el umbral es tres veces el más bajo de ellos.
           calibration.add(rms)
@@ -136,6 +145,7 @@ class PyroHornsLlamaModule : Module() {
       recorder.stop()
       recorder.release()
     }
+    onLevel(0.0, true)
     if (!heardSpeech) return ""
     normalize(samples, n)
     return whisperNative.transcribe(whisperFor(modelPath), samples.copyOf(n), threads, prompt)
@@ -274,7 +284,7 @@ class PyroHornsLlamaModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PyroHornsLlama")
 
-    Events("onEvent")
+    Events("onEvent", "onVoiceLevel")
 
     OnCreate {
       val dir = diagnosticsDir()
@@ -420,7 +430,12 @@ class PyroHornsLlamaModule : Module() {
     // Escucha y devuelve lo dicho en español. Se resuelve cuando termina la escucha (silencio, parar o tiempo máximo).
     // `prompt` es el vocabulario que se enseña a whisper (órdenes y nombres de contactos).
     AsyncFunction("listenOnce") Coroutine { modelPath: String, threads: Int, maxSeconds: Double, silenceSeconds: Double, prompt: String ->
-      withContext(Dispatchers.IO) { listenAndTranscribe(modelPath, threads, maxSeconds, silenceSeconds, prompt) }
+      withContext(Dispatchers.IO) {
+        listenAndTranscribe(modelPath, threads, maxSeconds, silenceSeconds, prompt) { rms, ended ->
+          // De 0 a 1; la raíz hace visible también la voz baja.
+          sendEvent("onVoiceLevel", bundleOf("level" to sqrt(rms / 0.2).coerceAtMost(1.0), "ended" to ended))
+        }
+      }
     }
 
     // Nombres de los contactos más usados (para el vocabulario del dictado). Lista vacía sin permiso de contactos.
