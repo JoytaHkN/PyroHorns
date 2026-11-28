@@ -34,6 +34,7 @@
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
+- **M6, excepciones** (pedido el 2026-11-28, por concretar; opciones en `PLAN.md` §7, P31).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
 - **Criterios de aceptación de v0.2** (propuestos en `PLAN.md` §5).
