@@ -2,7 +2,8 @@
 
 > Una casilla por comprobación, con el resultado esperado. Contesta al agente con los números que fallen
 > («falla 3 y 7») y, si la app se cierra, con el informe de Ajustes → Diagnóstico del motor.
-> Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-p33-prueba.apk` (compilación 105 · d166043); se instala encima de la 97.
+> Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-p34-prueba.apk` (compilación 108 · dcd4dc9); se instala encima de las
+> anteriores desde la 97.
 
 ## Antes de instalar (una sola vez, P31-M8)
 El APK nuevo lleva otra firma: **hay que desinstalar la app**, y se borra todo lo que guarda dentro: conversaciones,
@@ -72,7 +73,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 33. [ ] Dictando, doble toque en la conversación → pone «Transcribiendo…» al instante (di si tarda en ponerlo).
 34. [ ] El botón del micrófono empieza el dictado y otro toque lo termina; tocar el aviso «Escuchando…» también lo termina.
 
-## Modo de voz (P34, APK posterior a la compilación 105)
+## Modo de voz (P34, compilación 108)
 35. [ ] Con el cuadro vacío el botón muestra ondas y abre el modo voz; con texto, envía.
 36. [ ] En el modo voz, al hablar el círculo se mueve; pasa por «Transcribiendo», «Pensando» y «Respondiendo», y lee la respuesta.
 37. [ ] Al terminar de leer vuelve a escuchar solo; la pantalla no se apaga.

@@ -17,7 +17,8 @@
 - Fusionados los parches #15, #16 y #17 (`0add510`). Solo queda abierto #6.
 - **Compilación 105** (P32 y P33): instalada y usada el 2026-11-28 (menú, selector de la nube e informe). Casillas 21–34 sin
   resultado detallado.
-- **P34 (modo de voz) implementada**; falta la compilación del APK y probarla (casillas 35–42).
+- **APK para probar:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p34-prueba.apk` (+ `.sha256`): compilación 108, `dcd4dc9`, con el
+  modo de voz (P34). CI en verde y contenido comprobado; **sin probar en el móvil** (casillas 35–42).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
