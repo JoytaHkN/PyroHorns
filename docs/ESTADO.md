@@ -25,7 +25,7 @@
 2. **Usuario:** probar el APK con el modo de voz: casillas 35–42 y lo que falte de 21–34 (antes: 1, 2, 6–9, 13, 15, 17, 18).
 3. **M7 + Autoprueba (M3-c):** probar la migración de la base desde cada versión y copiarla antes de migrar; pantalla
    «Autoprueba» en Ajustes.
-4. **M6, núcleo del motor:** regla de memoria al cargar en el chat, salida restringida (GBNF/JSON), plantillas Jinja de
+4. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
    llama.cpp, contexto con el tokenizador real y compactado.
 5. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 6. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
@@ -34,7 +34,6 @@
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **M6, excepciones** (pedido el 2026-11-28, por concretar; opciones en `PLAN.md` §7, P31).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
 - **Criterios de aceptación de v0.2** (propuestos en `PLAN.md` §5).

@@ -478,9 +478,9 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **M5-b** CI que revisa el contenido del APK, ccache y no recompilar por `scripts/eval-*`. **M5-c** al empezar F2.
   - **M6-b** núcleo del motor **antes de P28** (cambia el orden aprobado): regla de memoria en el chat, GBNF/JSON, plantillas Jinja,
     tokenizador real y compactado.
-    - **Requisito añadido el 2026-11-28:** «M6 deberá incluir excepciones». **Por concretar.** Lectura propuesta, para la regla de
-      memoria: (a) aviso con «Cargar de todos modos»; **(b) además, «no volver a preguntar con este modelo», reversible en Modelos**;
-      (c) lista de modelos exentos elegida en Ajustes.
+    - **Excepciones a la regla de memoria (decidido el 2026-11-28, opción a):** si el modelo no cabe, la app avisa y ofrece
+      «Cargar de todos modos», **cada vez** (sin recordar la elección ni listas de modelos exentos). Android puede cerrar la app
+      al forzarlo.
   - **M7-b** probar la migración desde cada versión con datos y copiar la base antes de migrar.
   - **M8-b** (elegida el 2026-11-26): los APK de la CI se firman con la clave de prelanzamiento (S16); exige desinstalar una vez.
   - **M9-b** ESTADO ≤ 120 líneas; historial y medidas aparte. **M10-b** Dependabot al día; sin versiones mayores de TypeScript y Babel.
