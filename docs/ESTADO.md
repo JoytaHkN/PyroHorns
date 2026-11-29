@@ -18,14 +18,13 @@
 - **Compilación 105** (P32 y P33): instalada y usada el 2026-11-28 (menú, selector de la nube e informe). Casillas 21–34 sin
   resultado detallado.
 - **Compilación 108** (modo de voz) probada el 2026-11-29: de ahí sale **P35** (dictado, espacio del chat y voz).
-- **APK para probar:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p36-prueba.apk` (+ `.sha256`): compilación 115, `80f8d63`, con P35,
-  P36, el Diagnóstico ampliado y «Incluir textos». CI en verde y contenido comprobado; **sin probar en el móvil**
-  (casillas 43–53).
+- **Compilación 115** (`80f8d63`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p36-prueba.apk`) probada: informe completo en
+  `APK IA/diagnosticos/`. De ahí sale **P37** (la respuesta no llega en directo, entre otros). Casillas 43–50 y 52 sin resultado.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
 1. ✅ **P31, bloque 1** (`c397791`): M9, M10, M4, M5-b y M8-b. CI en verde; APK comprobado y firmado.
-2. **Usuario:** probar el APK de P36 (casillas 43–53) y, si algo falla, guardar el informe en Diagnóstico.
+2. **P37** (`PLAN.md` §7), cuando decidas alcance y opciones.
 3. **M7 + Autoprueba (M3-c):** probar la migración de la base desde cada versión y copiarla antes de migrar; pantalla
    «Autoprueba» en Ajustes.
 4. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
@@ -33,10 +32,11 @@
 5. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 6. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 2 de 3** (P35 y P36). Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 0 de 3** (compilación 115 probada). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
+- **P37:** alcance (A rec.) y opciones de los puntos 1 (a), 2 (a) y 3 (a).
 - **P35:** «busca en internet» en el chat (rec.); whisper `small` espera a la medida de P36.
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
@@ -53,7 +53,6 @@ casillas sin probar se hacen antes de empezar v0.3.
 - Fórmulas `$…$` en crudo; ≈ 11 s de la carga de Nemotron que no son lectura.
 - NVIDIA bloqueó el acceso a la API de la cuenta; alternativa: OpenRouter.
 - Dory (parche propio) sin probar en el móvil.
-- Medir P13 con la compilación de variantes de CPU.
 
 ## Entorno y claves
 - Verificar: `sh scripts/sync-build.sh`. APK: solo en GitHub Actions.

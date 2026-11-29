@@ -77,7 +77,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 ## Modo de voz (P34, compilación 108)
 35. [ ] Con el cuadro vacío el botón muestra ondas y abre el modo voz; con texto, envía.
     - 2026-11-29: se ve el botón de ondas con el cuadro vacío.
-36. [ ] En el modo voz, al hablar el círculo se mueve; pasa por «Transcribiendo», «Pensando» y «Respondiendo», y lee la respuesta.
+36. [✗] En el modo voz, al hablar el círculo se mueve; pasa por «Transcribiendo», «Pensando» y «Respondiendo», y lee la respuesta.
+    - 2026-11-28 (115): transcribe y responde, pero la respuesta no llega en directo (P37-1).
 37. [ ] Al terminar de leer vuelve a escuchar solo; la pantalla no se apaga.
 38. [ ] Tocar fuera mientras habla → calla y escucha; tocar el círculo o «atrás» → sale.
 39. [ ] «llama a <nombre a medias>» → dice los contactos; di el nombre o «el segundo» → abre el marcador; al volver, sigue escuchando.
@@ -96,10 +97,12 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 48. [ ] Al terminar de dictar aparece al instante «Pasando tu voz a texto…» y luego tu frase, sin otra espera larga.
 49. [ ] Dicta varias frases largas → la transcripción no es peor que antes (la ventana ahora se ajusta al audio).
 50. [ ] Mientras responde: «Leyendo tu pregunta…», luego frases que cambian y «Escribiendo… N palabras».
-51. [ ] Diagnóstico → «Generar informe completo» → «Guardar en APK IA/diagnosticos» (con «Todo el almacenamiento») o «Copiar».
+51. [✓] Diagnóstico → «Generar informe completo» → «Guardar en APK IA/diagnosticos» (con «Todo el almacenamiento») o «Copiar».
+    - 2026-11-28 (115): informe guardado en `APK IA/diagnosticos/`.
 52. [ ] En el modo de voz las esperas muestran los mismos mensajes y la ✕ sigue saliendo.
 
-53. [ ] Diagnóstico → «Incluir textos» encendido: al reproducir un fallo, el informe trae la sección «Textos»; al apagarlo, desaparece.
+53. [~] Diagnóstico → «Incluir textos» encendido: al reproducir un fallo, el informe trae la sección «Textos»; al apagarlo, desaparece.
+    - 2026-11-28 (115): la sección «Textos» aparece; falta comprobar que desaparece al apagarlo.
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

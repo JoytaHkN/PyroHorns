@@ -81,3 +81,14 @@
   6,6–7,3 s con LFM3.
 - Android cerró otra vez la app (señal 9) a las 18:26 del 28, con 2929 MB de RAM.
 - Dory 1.0 4B: modelo listo ≈ 15 s después de abrirlo; instrucción (82 tokens) en 9,8 s.
+
+## Compilación 115 (2026-11-28 23:31–23:48, LMR-LX9, informe completo; LFM3, modo de voz)
+- **La respuesta no llega en directo** (causa en `llama.ts`, P37): el motor da el primer token a 0,6–1,4 s del envío, pero la app
+  lo procesa a 4,8–11,4 s, justo cuando termina de generar. Después gasta ≈ 55–60 ms por token en la pantalla (el motor genera
+  uno cada ≈ 60 ms).
+- **Transcripción** (whisper `base`, 6 hilos, ventana ajustada): 1,2 / 1,3 / 1,8 / 2,5 / 3,6 / 5,1 / 5,9 s para audios de 4–17 s.
+  Muy variable; sin causa confirmada.
+- **Prueba de rendimiento con variantes de CPU** (4 hilos, cargando, 42 °C): prefill 57,5 tok/s (1K) y 49–51 (7,6K); generación
+  17–18 y 12–13 tok/s. **Igual que la compilación fija con dotprod** del 24-11 (56,5 · 18,8 · 12,9): i8mm no mejora LFM3 Q4_K_M.
+- **Memoria:** primera carga de LFM3, 2525 MB; recarga en el mismo proceso, 4089 MB. Aviso de Android de nivel 15 (crítico) durante
+  la recarga; tras descargar, 559 MB. Los tres cierres del sistema del día (17:59, 18:26, 22:54) fueron **en segundo plano**.

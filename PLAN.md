@@ -580,6 +580,23 @@ Pulido del chat real (F1.5, 2026-11-24):
     errores de JavaScript) y el registro de Android de la app. Se puede copiar, compartir o guardar en `APK IA/diagnosticos/`.
     **Sin textos ni nombres (S9)**, salvo con el interruptor «Incluir textos» (elegido: opción b, apagado por defecto). Es para las versiones de prueba: **antes de la v1 se deja genérico**.
 
+- **P37. Hallazgos del primer informe completo (compilación 115)** — **pendiente de decisión; sin código.**
+  1. **La respuesta nunca se muestra en directo** (desde F1.5, `d10d93c`): `llama.ts` espera a `native.generate()` antes de repartir
+     los tokens. Por eso la espera larga y el texto de golpe, la lectura «frase a frase» de P34 no ocurre y «Pensó N s» no mide el
+     razonamiento. La prueba usaba un motor falso que emite todo antes de terminar. Opciones: **(a) repartir según llegan y agrupar
+     las actualizaciones de pantalla cada ≈ 100 ms**; (b) solo repartir según llegan.
+  2. **Llamadas dichas de forma natural** («puedes llamar a…», «quiero llamar a…», «llama al teléfono que se llama…») no se
+     entienden o toman mal el nombre; el modelo, sin saber que la app puede llamar, dice que no tiene acceso. Opciones: **(a) ampliar
+     la planilla y decirle al modelo lo que la app puede hacer**; (b) solo la planilla; (c) como ahora.
+  3. **Nombres que se le enseñan a whisper:** favoritos y, para completar 25, los primeros por orden alfabético (primero los que
+     empiezan por números). Hipótesis: de ahí salen transcripciones inventadas con audio corto. Opciones: **(a) solo favoritos**;
+     (b) favoritos y nombres que empiecen por letra; (c) ninguno.
+  4. **Whisper con 4 hilos** en vez de 6 y anotar el estado térmico en cada transcripción (hipótesis: los núcleos lentos frenan).
+  5. **Fallos del propio Diagnóstico:** el registro de llama.cpp llena su tope con líneas repetidas y después perdería los errores;
+     el rastro de «último cierre» es uno antiguo y no dice su fecha; al cerrar el modo de voz se transcribe lo descartado.
+  - **Alcance:** **(A) 1–5 ahora, antes de M7**; (B) solo 1 y 5; (C) dejarlo anotado.
+  - **Para M6:** liberar el modelo con la app en segundo plano o ante un aviso crítico de memoria.
+
 ## 8. Riesgos
 
 | Riesgo | Fase | Respuesta |
