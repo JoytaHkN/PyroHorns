@@ -72,15 +72,15 @@ import { check, done } from './helpers';
     app: 'PyroHorns 0.1.0',
     at: new Date(2026, 10, 29, 9, 0, 0).getTime(),
     voice: 'base',
-    auto: { 19: { ok: true, lines: ['0.1.0'] }, 4: { ok: true, lines: ['crearía «dentista»'] }, 12: { ok: false, lines: ['NO seguía cargado'] } },
+    auto: { 19: { ok: true, lines: ['0.1.0'] }, 5: { ok: true, lines: ['abriría el Reloj'] }, 12: { ok: false, lines: ['NO seguía cargado'] } },
     manual: { 11: 'ok' },
     custom: [{ ok: false, lines: ['hola → modelo: …'] }],
   };
   check(itemMark(itemById(19), state) === '✓' && itemMark(itemById(12), state) === '✗' && itemMark(itemById(11), state) === '✓', 'marcas: app o a mano');
-  check(itemMark(itemById(4), state) === '·' && itemMark(itemById(16), state) === '–', 'falta a mano, o sin comprobar');
-  check(itemMark(itemById(4), { ...state, manual: { 4: 'fail' } }) === '✗', 'a mano manda si falla');
+  check(itemMark(itemById(5), state) === '·' && itemMark(itemById(16), state) === '–', 'falta a mano, o sin comprobar');
+  check(itemMark(itemById(5), { ...state, manual: { 5: 'fail' } }) === '✗', 'a mano manda si falla');
   check(summary(state).startsWith('2 bien · 1 fallan') && summary(state).endsWith('1 fallan en tu guion'), 'resumen');
   const report = formatSelfTest(state);
-  check(report.includes('✓ 19. Versión instalada') && report.includes('a mano: sin probar') && report.includes('== Tu guion') && report.includes('62. Datos') && report.includes('tocó el calendario'), 'informe por casillas');
+  check(report.includes('✓ 19. Versión instalada') && report.includes('a mano: sin probar') && report.includes('== Tu guion') && report.includes('62. Datos') && report.includes('solo se abrió con 000'), 'informe por casillas');
   done();
 })();

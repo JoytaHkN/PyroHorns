@@ -181,3 +181,7 @@ export function isAssistant(): boolean {
 }
 
 export function openAssistantSettings(): void {}
+
+export async function showAlarms(): Promise<void> {
+  throw new Error('Solo en Android.');
+}

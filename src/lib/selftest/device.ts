@@ -1,13 +1,15 @@
 /**
  * Autoprueba en el teléfono (P38–P40): recorre las casillas que la app puede comprobar sola y las frases en simulación.
- * No llama, no abre otras apps ni toca el calendario. Para probar el chat usa conversaciones (y una nota) que borra al terminar.
+ * Usa conversaciones, una nota y un evento de prueba que borra, y al final abre Reloj, Calendario y marcador (con 000, sin
+ * llamar): elegido por el usuario el 2026-11-29.
  */
+import { AppState } from 'react-native';
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
 import { checkDatabase } from '@/db/vault';
 import type { ContactEntry } from '@/lib/assistant/contact-search';
 import { searchContactIndex } from '@/lib/assistant/contact-search';
 import { parseRoute } from '@/lib/assistant/intents';
-import type { PhoneContact } from '@/lib/assistant/run';
+import type { PhoneContact, SavedEvent } from '@/lib/assistant/run';
 import { APP_BUILD } from '@/lib/app-build';
 import { activateNativeLlama, confirmAction, currentAgent, revertAction, send, setProvider, stop } from '@/lib/engine';
 import { diag, diagText } from '@/lib/diag-log';
@@ -32,7 +34,13 @@ import type { ProviderMessage } from '@/providers/types';
 import { useChat } from '@/store/chat';
 import { activeModelId, useSettings } from '@/store/settings';
 import {
+  addEvent,
   calendarSummary,
+  deleteEvent,
+  dialNumber,
+  openCalendarAt,
+  requestCalendarPermission,
+  showAlarms,
   clearDiagTexts,
   contactDetails,
   contactIndex,
@@ -53,6 +61,8 @@ import { passes, simulateStep, type SimDeps } from './simulate';
 export const SCRIPT_PATH = `${SHARED_MODELS_DIR}/pruebas/guion.txt`;
 /** Cargan modelos grandes: van al final, por si Android cierra la app (lo ya probado queda guardado). */
 const HEAVY: ReadonlySet<CheckKey> = new Set<CheckKey>(['dory', 'nemotron']);
+/** Sacan de la app: van los últimos y esperan a que se vuelva con «atrás». */
+const OUTSIDE: ReadonlySet<CheckKey> = new Set<CheckKey>(['clock', 'openCalendar', 'dialer']);
 
 interface Generated {
   text: string;
@@ -70,6 +80,43 @@ interface Context {
 }
 
 const result = (ok: boolean | null, ...lines: string[]): ItemResult => ({ ok, lines });
+
+/** El único número que usa la Autoprueba (pedido por el usuario). El marcador solo lo escribe: nunca llama. */
+const TEST_NUMBER = '000';
+
+/** Abre otra app y espera a que se vuelva. true si de verdad se salió de PyroHorns. */
+function visit(open: () => Promise<void>): Promise<boolean> {
+  return new Promise((resolve, reject) => {
+    let left = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const end = () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') left = true;
+      else if (left) {
+        end();
+        resolve(true);
+      }
+    });
+    // Si en 8 s no se ha salido de la app, es que no se abrió nada.
+    timer = setTimeout(() => {
+      if (left) return;
+      end();
+      resolve(false);
+    }, 8000);
+    open().catch((e) => {
+      end();
+      reject(e);
+    });
+  });
+}
+
+async function opened(what: string, open: () => Promise<void>): Promise<ItemResult> {
+  const ok = await visit(open);
+  return result(ok, `${ok ? 'se abrió' : 'NO se abrió'} ${what}`);
+}
 
 /**
  * Conversación de prueba: no cambia la que está abierta y se borra al terminar. Con un modelo de la nube elegido no se usa,
@@ -362,10 +409,28 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
   },
   dory: () => heavy('dory-4b', 'Hola, ¿qué puedes hacer?'),
   nemotron: () => heavy('nemotron-nano-4b', 'Dame un script para renombrar archivos.'),
-  calendar: async () => {
+  calendarEvent: async () => {
     const x = JSON.parse(await calendarSummary()) as { total: number; writable: number; visible: number };
-    return result(x.visible > 0, `${x.total} calendarios · ${x.writable} con escritura · ${x.visible} visibles`);
+    const summary = `${x.total} calendarios · ${x.writable} con escritura · ${x.visible} visibles`;
+    if (!(await requestCalendarPermission())) return result(null, summary, 'sin permiso de calendario');
+    // Un año adelante: ni su aviso suena antes de borrarlo.
+    const start = new Date();
+    start.setFullYear(start.getFullYear() + 1);
+    start.setHours(10, 0, 0, 0);
+    const saved = JSON.parse(await addEvent('Autoprueba PyroHorns (se borra)', start.getTime(), start.getTime() + 15 * 60_000)) as SavedEvent;
+    const removed = await deleteEvent(saved.id).then(
+      () => true,
+      () => false,
+    );
+    return result(
+      saved.visible && removed,
+      `evento de prueba guardado en «${saved.calendar}»${saved.visible ? '' : ' (calendario oculto)'} y ${removed ? 'borrado' : 'NO borrado: bórralo a mano (dentro de un año)'}`,
+      summary,
+    );
   },
+  clock: () => opened('Reloj (lista de alarmas, sin crear ninguna)', showAlarms),
+  openCalendar: () => opened('Calendario en el 17 de septiembre', () => openCalendarAt(new Date(new Date().getFullYear(), 8, 17, 12).getTime())),
+  dialer: () => opened(`marcador con ${TEST_NUMBER}, sin llamar`, () => dialNumber(TEST_NUMBER)),
   ownWords: async (c) => {
     const question = 'cuáles son los comandos más usados de Linux';
     const results = await searchDuckDuckGo(question);
@@ -496,14 +561,15 @@ export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun,
   diag('autoprueba', 'inicio', { modelo: model });
 
   const items = GROUPS.flatMap((g) => g.ids.map(itemById)).filter((item) => item.auto);
-  const isHeavy = (item: Item) => !!item.auto?.check && HEAVY.has(item.auto.check);
-  const ordered = [...items.filter((i) => !isHeavy(i)), ...items.filter(isHeavy)];
+  const isIn = (set: ReadonlySet<CheckKey>, item: Item) => !!item.auto?.check && set.has(item.auto.check);
+  const first = items.filter((i) => !isIn(HEAVY, i) && !isIn(OUTSIDE, i));
+  const ordered = [...first, ...items.filter((i) => isIn(HEAVY, i)), ...items.filter((i) => isIn(OUTSIDE, i))];
   const custom = hasAllFilesAccess() ? parseScript(await readTextFile(SCRIPT_PATH).catch(() => '')) : [];
   const total = ordered.length + custom.length;
   const done = new Map<CheckKey, ItemResult>();
   let current = run;
   let n = 0;
-  const light = ordered.filter((i) => !isHeavy(i)).length;
+  const light = first.length;
 
   const runCustom = async () => {
     for (const step of custom) {
@@ -514,7 +580,7 @@ export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun,
   };
   for (const [i, item] of ordered.entries()) {
     if (i === light) await runCustom();
-    onUpdate(current, `${++n}/${total} · ${item.id}. ${item.title}`);
+    onUpdate(current, `${++n}/${total} · ${item.id}. ${item.title}${isIn(OUTSIDE, item) ? ' · cuando se abra, vuelve con «atrás»' : ''}`);
     current = { ...current, auto: { ...current.auto, [item.id]: await runItem(item, context, deps, done) } };
   }
   if (light === ordered.length) await runCustom();

@@ -921,6 +921,11 @@ class PyroHornsLlamaModule : Module() {
       )
     }
 
+    // Abre la lista de alarmas sin crear ninguna (Autoprueba).
+    AsyncFunction("showAlarms") {
+      openClock(Intent(AlarmClock.ACTION_SHOW_ALARMS))
+    }
+
     AsyncFunction("setTimer") { seconds: Int, label: String ->
       openClock(
         Intent(AlarmClock.ACTION_SET_TIMER)

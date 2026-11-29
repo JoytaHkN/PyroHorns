@@ -24,7 +24,10 @@ export type CheckKey =
   | 'cloudNoKey'
   | 'nemotron'
   | 'dory'
-  | 'calendar'
+  | 'calendarEvent'
+  | 'clock'
+  | 'openCalendar'
+  | 'dialer'
   | 'tts'
   | 'voiceName'
   | 'voiceCall'
@@ -68,13 +71,13 @@ export const ITEMS: Item[] = [
   { id: 1, title: 'Dictado con pausa', manual: 'Dicta con una pausa de 1–2 s: no corta; corta a los 2,5 s de silencio o al tocar el micrófono.', go: '/chat' },
   { id: 2, title: 'Dictado con música', auto: { check: 'noVoice' }, manual: 'Con música y sin hablar: «No te escuché», no escribe «[Música]».', go: '/chat' },
   { id: 3, title: 'Dictar un contacto', auto: { check: 'voiceName' }, manual: 'Dicta el nombre de un contacto: sale bien.', go: '/chat' },
-  { id: 4, title: 'Evento en el calendario', auto: { check: 'calendar', steps: 'agenda dentista mañana a las 10 => evento' }, manual: 'En el chat, la misma frase: «Evento guardado…» y se ve en Calendario. Luego «Deshacer».', go: '/chat' },
-  { id: 5, title: 'Alarma', auto: { steps: 'pon una alarma a las 7 => alarma' }, manual: 'En el chat: abre el Reloj con la hora (no la guardes).', go: '/chat' },
-  { id: 6, title: 'Abrir el calendario', auto: { steps: 'abre el calendario del 17 de septiembre => calendario' }, manual: 'En el chat: abre Calendario en esa fecha y no crea nada.', go: '/chat' },
+  { id: 4, title: 'Evento en el calendario', auto: { check: 'calendarEvent', steps: 'agenda dentista mañana a las 10 => evento' } },
+  { id: 5, title: 'Alarma', auto: { check: 'clock', steps: 'pon una alarma a las 7 => alarma' }, manual: 'En el chat: abre el Reloj con la hora (no la guardes).', go: '/chat' },
+  { id: 6, title: 'Abrir el calendario', auto: { check: 'openCalendar', steps: 'abre el calendario del 17 de septiembre => calendario' } },
   { id: 7, title: 'Evento que propone el modelo', auto: { check: 'proposalWaits', steps: 'necesito que organices una reunión con el equipo el viernes => modelo' } },
   { id: 8, title: 'Responder en voz alta', auto: { check: 'tts' }, manual: 'Dicta una pregunta y envíala: la lee en español.', go: '/chat' },
   { id: 9, title: 'Anotar', auto: { check: 'note', steps: 'anota comprar pan => nota' } },
-  { id: 10, title: 'Llamar abre el marcador', auto: { steps: 'llama a <contacto> => llamada' }, manual: 'En el chat: abre el marcador sin llamar.', go: '/chat' },
+  { id: 10, title: 'Llamar abre el marcador', auto: { check: 'dialer', steps: 'llama a <contacto> => llamada' } },
   { id: 11, title: 'Menú «@»', manual: 'Escribe «@»: sale el menú de comandos.', go: '/chat' },
   { id: 12, title: 'Segundo mensaje sin recargar', auto: { check: 'reuse' } },
   { id: 13, title: 'Títulos y cursiva', auto: { check: 'markdown' }, manual: 'Pide un título y una palabra en cursiva: se ven con formato.', go: '/chat' },

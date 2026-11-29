@@ -120,9 +120,9 @@ export default function SelfTest() {
       <BackHeader title="Autoprueba" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <T size={13} tone="muted">
-          Recorre toda la lista de pruebas: lo que puede lo comprueba sola y el resto lo marcas tú con «Pasa» o «Falla». No llama,
-          no abre otras apps ni toca el calendario; usa conversaciones y una nota de prueba que borra al terminar. Tarda varios
-          minutos y deja la pantalla encendida.
+          Recorre toda la lista de pruebas: lo que puede lo comprueba sola y el resto lo marcas tú con «Pasa» o «Falla». Usa
+          conversaciones, una nota y un evento de prueba que borra. Al final abre Reloj, Calendario y el marcador con 000 (no
+          llama): vuelve con «atrás». Tarda varios minutos y deja la pantalla encendida.
         </T>
         {native ? (
           <Card center onPress={running ? undefined : start}>

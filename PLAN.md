@@ -640,6 +640,9 @@ Pulido del chat real (F1.5, 2026-11-24):
   mismo, pero el micrófono solo con la app o el orbe a la vista (rec.)**; (c) dejarlo como está. En Huawei habrá además que
   permitirlo en los ajustes de batería. M6 («liberar el modelo en segundo plano») solo con la app sin trabajo.
   - **Orden:** orbe en la app → P41 → orbe fuera de la app → M6.
+  - **Decidido el 2026-11-29:** Autoprueba **B** (crea y borra un evento real, abre Reloj, Calendario y marcador; el
+    marcador solo con **000**, sin llamar; el Reloj en la lista de alarmas, sin crear ninguna) y quién abre el orbe **A**
+    (se deja la actividad exportada). Pedido: vista previa de un nuevo aspecto de vidrio satinado y un orbe más realista.
   - **Bloque iii implementado:** `PyroHornsAssistActivity` transparente (componente `PyroHornsAssistant` en `index.js`), botón de
     ajustes rápidos, acceso del icono e intención `ASSIST` para probar si Huawei deja elegirla como asistente (casillas
     66 y 67). La actividad está **exportada** (la necesita el asistente): otra app podría abrir el orbe, a la vista. Si se

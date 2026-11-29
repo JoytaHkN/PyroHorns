@@ -329,3 +329,8 @@ export function isAssistant(): boolean {
 export function openAssistantSettings(): void {
   Native.openAssistantSettings();
 }
+
+/** Abre el Reloj en la lista de alarmas, sin crear ninguna. */
+export async function showAlarms(): Promise<void> {
+  await Native.showAlarms();
+}
