@@ -65,17 +65,20 @@ export function Aurora() {
 }
 
 /** Los degradados y el canto brillante de una superficie de vidrio; se pone como primer hijo. */
-export function Sheen() {
+export function Sheen({ radius }: { radius?: number }) {
   const glass = useGlass();
-  return <LinearGradient pointerEvents="none" colors={glass.sheen} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />;
+  return <LinearGradient pointerEvents="none" colors={glass.sheen} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />;
 }
 
-/** Superficie de vidrio. `fire` la tiñe con la paleta (tus mensajes). */
-export function Glass({ children, style, fire }: { children: ReactNode; style?: StyleProp<ViewStyle>; fire?: boolean }) {
+/**
+ * Superficie de vidrio. `fire` la tiñe con la paleta (tus mensajes). `unclipped` no recorta el contenido y redondea solo el
+ * brillo: dentro de una tarjeta recortada, Android del Huawei no mostraba el orbe del cuadro de texto.
+ */
+export function Glass({ children, style, fire, unclipped }: { children: ReactNode; style?: StyleProp<ViewStyle>; fire?: boolean; unclipped?: boolean }) {
   const glass = useGlass();
   return (
-    <View style={[{ borderRadius: 20, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: 'hidden' }, style]}>
-      <Sheen />
+    <View style={[{ borderRadius: 20, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden' }, style]}>
+      <Sheen radius={unclipped ? StyleSheet.flatten(style)?.borderRadius as number : undefined} />
       {fire ? (
         <LinearGradient pointerEvents="none" colors={plasma.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.18 }]} />
       ) : null}

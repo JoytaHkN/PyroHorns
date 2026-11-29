@@ -161,14 +161,17 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   }
 
   private fun schedule() {
-    if (!ready || scheduled || !visible || state == "paused") return
+    if (!ready || scheduled) return
     scheduled = true
     Choreographer.getInstance().postFrameCallback(this)
   }
 
   override fun doFrame(frameTimeNanos: Long) {
     scheduled = false
-    if (!ready || !visible || state == "paused") return
+    if (!ready) return
+    // El aviso de cada fotograma se pide siempre: así no se queda parado si Android cambia la visibilidad en otro orden.
+    // Lo que se ahorra es el dibujo. La primera imagen se dibuja aunque esté tapado, para que nunca quede un hueco.
+    if (!visible || (state == "paused" && frames > 0)) return schedule()
     // En reposo bastan 15 imágenes por segundo; en los orbes grandes (cuestan mucho más), 30.
     tick++
     val every = if (state == "idle") 4 else if (size > 600) 2 else 1

@@ -73,7 +73,7 @@ export function RoundButton({
 /** Barra "volver" + título grande. */
 export function BackHeader({ title, right }: { title: string; right?: ReactNode }) {
   return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 8, gap: 10 }}>
+    <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <RoundButton
           icon="back"

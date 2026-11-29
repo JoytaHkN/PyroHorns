@@ -67,7 +67,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   };
 
   return (
-    <Glass style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6 }}>
+    <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6 }}>
       {/* Al instante tras cortar, donde irá la frase (P36). */}
       {transcribing ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
