@@ -587,7 +587,7 @@ class PyroHornsLlamaModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PyroHornsLlama")
 
-    Events("onEvent", "onVoiceLevel")
+    Events("onEvent", "onVoiceLevel", "onDownload")
 
     // El orbe fuera de la app (P40).
     Function("closeAssistant") {
@@ -619,6 +619,16 @@ class PyroHornsLlamaModule : Module() {
     Function("watchFrames") { watchFrames() }
     Function("frameStats") { frameStats() }
     Function("orbStatus") { OrbStatus.text() }
+
+    // Descarga de modelos (P44).
+    AsyncFunction("downloadFile") Coroutine { url: String, dest: String ->
+      withContext(Dispatchers.IO) {
+        PyroHornsDownloader.download(url, dest) { done, total ->
+          sendEvent("onDownload", bundleOf("path" to dest, "done" to done.toDouble(), "total" to total.toDouble()))
+        }
+      }
+    }
+    Function("cancelDownload") { dest: String -> PyroHornsDownloader.cancel(dest) }
 
     View(PyroHornsOrbView::class) {
       Prop("state") { view: PyroHornsOrbView, state: String -> view.state = state }

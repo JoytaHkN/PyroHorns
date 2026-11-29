@@ -44,7 +44,8 @@
 2. ✅ **P37**, y **M7 + Autoprueba (M3-c, P38-c)** implementadas.
 3. ✅ **P39 (A)**: whisper `small` opcional, internet sin enumerar y Autoprueba con toda la lista (61 casillas). **Usuario:**
    instalar, descargar la voz grande y pasar la Autoprueba. **Agente:** leer el resultado y seguir con M6 (incluye P39-3).
-4. ✅ **P40 y P41** (decididos 1-a, 2-c + verificar b, 3-b; falta probar): ✅ (i) orbe en la app y Autoprueba más automática (sin probar);
+4. ✅ **P44 descargas** (sin probar). Siguiente de P44: **tipo de voz**, luego imágenes/OCR y generar imágenes.
+4b. ✅ **P40 y P41** (decididos 1-a, 2-c + verificar b, 3-b; falta probar): ✅ (i) orbe en la app y Autoprueba más automática (sin probar);
    ✅ (ii) segundo plano (sin probar); ✅ (iii) orbe fuera de la app (sin probar). Después:
 5. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
    llama.cpp, contexto con el tokenizador real y compactado.
@@ -55,7 +56,6 @@
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P44:** descargar los modelos (y sin restricciones) desde la app; imágenes, OCR y voces aparte.
 - **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.

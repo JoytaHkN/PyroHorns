@@ -6,11 +6,13 @@ import { Card, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/compo
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MODES } from '@/data/agents';
+import { DOWNLOADS } from '@/data/downloads';
 import { LOCAL_MODELS, canChat, estimateRamGiB, sizeGB, type LocalModel } from '@/data/models';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { importGguf } from '@/lib/model-import';
 import { locateModel } from '@/lib/native';
+import { downloadModel, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
 import { hasAllFilesAccess, requestAllFilesAccess } from '@pyrohorns/llama';
 
@@ -58,17 +60,81 @@ export default function Models() {
 
   const modesOf = (id: string) => MODES.filter((m) => m.modelId === id).map((m) => m.label);
 
+  const downloads = useDownloads();
+  // Las versiones sin restricciones van dentro de su modelo, no en filas aparte.
+  const listed = LOCAL_MODELS.filter((m) => !m.id.endsWith('-libre'));
+
+  /** Estado y botón de descarga de un modelo (P44). */
+  const download = (m: LocalModel) => {
+    const current = downloads.active?.id === m.id ? downloads.active : null;
+    if (current) {
+      const share = current.total ? current.done / current.total : 0;
+      return (
+        <View style={{ gap: 2 }}>
+          <ProgressBar value={share} />
+          <Pressable onPress={stopDownload} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+            <T size={12} tone="ink" weight="semibold">
+              {current.checking ? 'Comprobando la huella…' : `${Math.floor(share * 100)} % de ${sizeGB(m).toFixed(1)} GB · tocar para detener`}
+            </T>
+          </Pressable>
+        </View>
+      );
+    }
+    if (available(m.file)) {
+      return downloads.unverified.includes(m.id) ? (
+        <T size={12} tone="muted">
+          No verificado: la huella no coincide con la esperada.
+        </T>
+      ) : null;
+    }
+    if (!DOWNLOADS[m.id]) return null;
+    return (
+      <Pressable
+        onPress={() => void downloadModel(m.id).then(refresh)}
+        disabled={!!downloads.active}
+        accessibilityRole="button"
+        accessibilityLabel={`Descargar ${m.name}`}
+        style={{ paddingVertical: 6, opacity: downloads.active ? 0.4 : 1 }}
+      >
+        <T size={13} tone="ink" weight="semibold">
+          Descargar ({sizeGB(m).toFixed(1)} GB)
+        </T>
+      </Pressable>
+    );
+  };
+
+  /** La versión sin restricciones, debajo de su modelo. */
+  const unrestricted = (m: LocalModel) => {
+    const libre = LOCAL_MODELS.find((x) => x.id === `${m.id}-libre`);
+    if (!libre) return null;
+    return (
+      <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(128,128,128,0.25)' }}>
+        <T size={12} tone="muted">
+          Sin restricciones · {sizeGB(libre).toFixed(1)} GB · publicada por terceros
+        </T>
+        {download(libre)}
+        {available(libre.file) ? (
+          <Pressable onPress={() => settings.setModelOverride(libre.id === active ? null : libre.id)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+            <T size={13} tone="ink" weight="semibold">
+              {libre.id === active ? 'En uso · tocar para quitar' : 'Usar la versión sin restricciones'}
+            </T>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  };
+
   const SECTIONS: { title: string; note?: string; models: LocalModel[] }[] = [
-    { title: 'Chat (texto)', models: LOCAL_MODELS.filter((m) => (m.kind ?? 'chat') === 'chat') },
+    { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat') },
     {
       title: 'Visión',
       note: 'Pueden ver imágenes con su complemento (mmproj), pero la app aún no admite imágenes: por ahora conversan solo con texto.',
-      models: LOCAL_MODELS.filter((m) => m.kind === 'vision'),
+      models: listed.filter((m) => m.kind === 'vision'),
     },
     {
       title: 'Complementos (no se usan solos)',
       note: 'Ninguno de tus archivos genera imágenes ni video.',
-      models: LOCAL_MODELS.filter((m) => m.kind === 'aux'),
+      models: listed.filter((m) => m.kind === 'aux'),
     },
   ];
 
@@ -99,6 +165,7 @@ export default function Models() {
           )
         }
       >
+        {download(m)}
         {m.mmproj ? (
           <Pressable
             onPress={() => void Linking.openURL(m.mmproj!.url).catch(() => toast.show('No se pudo abrir el enlace'))}
@@ -113,6 +180,7 @@ export default function Models() {
             </T>
           </Pressable>
         ) : null}
+        {unrestricted(m)}
       </Item>
     );
   };
@@ -121,6 +189,14 @@ export default function Models() {
     <Screen>
       <BackHeader title="Modelos GGUF" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
+        {downloads.error ? (
+          <T size={13} tone="muted">
+            No se pudo descargar: {downloads.error} Tócala otra vez para continuar donde iba.
+          </T>
+        ) : null}
+        <T size={12} tone="muted">
+          Las descargas vienen de Hugging Face, una a la vez, y siguen con la pantalla apagada.
+        </T>
         {SECTIONS.map((section) => (
           <View key={section.title} style={{ gap: 8 }}>
             <SectionLabel>{section.title}</SectionLabel>
@@ -171,7 +247,7 @@ export default function Models() {
           </Item>
         </Group>
         <T size={12} tone="muted">
-          La RAM en uso y las descargas llegan en F1.5 (medidas) y F2.
+          El total cuenta todos los modelos de la lista, estén descargados o no.
         </T>
         <Card center onPress={() => void runImport()}>
           <Icon name="plus" plasma />

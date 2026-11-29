@@ -667,7 +667,8 @@ Pulido del chat real (F1.5, 2026-11-24):
   dibujo del orbe con el tamaño real de la superficie (la Autoprueba comprueba que se dibuja entero; causa del corte sin
   confirmar). Se pide al modelo no decir que hizo algo sin confirmación de la app. **Ingreso por voz** de Android (dictar en
   otras apps con PyroHorns) no está: sería una función nueva (sin decidir).
-- **P44. Descargar los modelos desde la app** (pedido el 2026-11-29) — **pendiente de visto bueno; sin código**.
+- **P44. Descargar los modelos desde la app** (pedido el 2026-11-29) — **decidido el 2026-11-29: descargas B (todas menos la
+  Bolt normal) y orden: descargas → tipo de voz → imágenes y OCR → generar imágenes**. Descargas implementadas.
   Lista base: los GGUF del usuario. Fuentes halladas en Hugging Face por tamaño exacto (SHA-256 comprobado solo en Cosmos3):
 
   | Modelo | Versión normal (repo · licencia) | Sin restricciones (repo · licencia) |

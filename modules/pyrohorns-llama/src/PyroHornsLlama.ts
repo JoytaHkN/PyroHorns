@@ -10,6 +10,12 @@ export interface LlamaNativeEvent {
 }
 
 /** Volumen del micrófono (0 a 1) mientras se graba; `ended` cuando la grabación termina. */
+export interface DownloadEvent {
+  path: string;
+  done: number;
+  total: number;
+}
+
 export interface VoiceLevelEvent {
   level: number;
   ended: boolean;
@@ -18,6 +24,7 @@ export interface VoiceLevelEvent {
 declare class PyroHornsLlamaModule extends NativeModule<{
   onEvent: (event: LlamaNativeEvent) => void;
   onVoiceLevel: (event: VoiceLevelEvent) => void;
+  onDownload: (event: DownloadEvent) => void;
 }> {
   isAvailable(): Promise<boolean>;
   hasAllFilesAccess(): boolean;
@@ -46,6 +53,8 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   watchFrames(): void;
   frameStats(): string;
   orbStatus(): string;
+  downloadFile(url: string, dest: string): Promise<boolean>;
+  cancelDownload(dest: string): void;
   closeAssistant(): void;
   showAlarms(): Promise<void>;
   isAssistant(): boolean;

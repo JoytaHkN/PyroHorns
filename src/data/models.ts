@@ -64,7 +64,7 @@ const extra = (m: Omit<LocalModel, 'optional' | 'tools' | 'thinking' | 'defaultC
   ...m,
 });
 
-export const LOCAL_MODELS: LocalModel[] = [
+const LISTED: (LocalModel | readonly ['libre', string, string, string, number])[] = [
   {
     id: 'lfm3-1.7b',
     name: 'LFM3 1.7B',
@@ -281,7 +281,53 @@ export const LOCAL_MODELS: LocalModel[] = [
     deepCtx: 16384,
     kvKBPerToken: 16,
   }),
+  // P44: versiones que se pueden descargar y no estaban en la lista (ver src/data/downloads.ts).
+  ['libre', 'lfm3-1.7b', 'LFM3 1.7B sin restricciones', 'LFM3-1.7B-Uncensored-AD-Q4_K_M.gguf', 1132208000] as const,
+  ['libre', 'qwen3-1.7b', 'Qwen3 1.7B sin restricciones', 'Qwen3-1.7B-abliterated.Q4_K_M.gguf', 1107409024] as const,
+  ['libre', 'phi-3.5-mini', 'Phi-3.5 mini sin restricciones', 'Phi-3.5-mini-instruct_Uncensored.i1-Q4_K_M.gguf', 2393232896] as const,
+  ['libre', 'llama-nemotron-8b', 'Nemotron Nano 8B sin restricciones', 'Llama-3.1-Nemotron-Nano-8B-v1-abliterated-Uncensored-Toxic-DPO.Q4_K_M.gguf', 4920737952] as const,
+  ['libre', 'nemotron-nano-4b', 'Nemotron 3 Nano 4B sin restricciones', 'Nemotron3-Nano-4B-Uncensored-HauhauCS-Aggressive-Q4_K_M.gguf', 2837073312] as const,
+  extra({
+    id: 'qwen3-vl-4b-oficial',
+    name: 'Qwen3-VL 4B oficial',
+    file: 'Qwen3VL-4B-Instruct-Q4_K_M.gguf',
+    quant: 'Q4_K_M',
+    bytes: 2497281664,
+    role: 'Visión · la del creador · por ahora solo texto',
+    kind: 'vision',
+    kvKBPerToken: 144,
+    mmproj: QWEN_MMPROJ,
+  }),
+  ['libre', 'qwen3-vl-4b-oficial', 'Qwen3-VL 4B sin restricciones', 'Qwen3-VL-4B-Instruct-c_abliterated-v2.Q4_K_M.gguf', 2497282848] as const,
+  extra({
+    id: 'minicpm-v-1b-oficial',
+    name: 'MiniCPM-V 1B oficial',
+    file: 'MiniCPM-V-4_7-1B-Q4_K_M.gguf',
+    quant: 'Q4_K_M',
+    bytes: 672003680,
+    role: 'Visión · la del creador · por ahora solo texto',
+    kind: 'vision',
+    thinking: true,
+    defaultCtx: 8192,
+    kvKBPerToken: 48,
+    mmproj: MINICPM_MMPROJ,
+  }),
+  ['libre', 'minicpm-v-1b-oficial', 'MiniCPM-V 1B sin restricciones', 'Sakura-MiniCPM-V-4.7-1B-Uncensored-Q4_K_M-0.63GiB.gguf', 672003968] as const,
 ];
+
+export const LOCAL_MODELS: LocalModel[] = [];
+for (const item of LISTED) {
+  if (!Array.isArray(item)) LOCAL_MODELS.push(item as LocalModel);
+  else {
+    const [, baseId, name, file, bytes] = item as readonly ['libre', string, string, string, number];
+    LOCAL_MODELS.push(libreOf(LOCAL_MODELS.find((m) => m.id === baseId)!, name, file, bytes));
+  }
+}
+
+/** Versión sin restricciones de un modelo de la lista: mismos ajustes que su base, publicada por terceros. */
+function libreOf(base: LocalModel, name: string, file: string, bytes: number): LocalModel {
+  return { ...base, id: `${base.id}-libre`, name, file, bytes, role: 'Sin restricciones · publicada por terceros', optional: true, tools: false, noRewrite: base.noRewrite };
+}
 
 /** Agentes en la nube: uno por modelo de cada empresa del catálogo (cloud-catalog.ts, generado). */
 export const CLOUD_MODELS: LocalModel[] = CLOUD_COMPANIES.flatMap((c) =>

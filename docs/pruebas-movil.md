@@ -157,6 +157,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 ## Vidrio satinado (P42)
 68. [ ] Chat, menú y modo de voz se ven de vidrio con tonos fuego (oscuro y claro); deslizar y abrir el menú va fluido.
 
+## Descargas (P44)
+69. [ ] Modelos → «Descargar» en un modelo pequeño que falte → avanza, comprueba la huella y se puede usar; detener y volver a
+    tocar continúa donde iba.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

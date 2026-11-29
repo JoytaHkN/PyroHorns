@@ -45,5 +45,10 @@ ggml-org/llama.cpp#30306 (MIT), aún no aceptada en el proyecto original, adapta
 | Plantillas de intenciones de OHF-Voice/intents (Home Assistant) | CC-BY-4.0 | Nombres y frases de `Hass…` en `src/lib/assistant/catalog.ts`, adaptadas al español y a la sintaxis de las plantillas. Cambios: se conservan solo las frases que aplican a un teléfono. |
 | expo-speech (voz del sistema) | MIT | Lectura en voz alta con la voz del sistema. |
 
+## Modelos de lenguaje (no se distribuyen)
+
+La app no incluye ni redistribuye modelos. Desde «Modelos», el teléfono puede descargarlos de Hugging Face, de los
+repositorios listados en `src/data/downloads.ts`, cada uno con su licencia.
+
 Las intenciones que no existen en Home Assistant (`Pyro…`) son propias de PyroHorns.
 

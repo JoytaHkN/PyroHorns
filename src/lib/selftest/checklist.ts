@@ -59,7 +59,7 @@ export interface Item {
 
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
-  { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21] },
+  { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
   { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
@@ -136,6 +136,7 @@ export const ITEMS: Item[] = [
   { id: 66, title: 'Orbe desde fuera', manual: 'Añade el botón «PyroHorns» a los ajustes rápidos y tócalo con otra app abierta: el orbe baja sobre lo que veías y te escucha; ✕ o tocar fuera lo cierra. Prueba también el icono pulsado → «Hablar».', go: '/settings' },
   { id: 67, title: 'Asistente del teléfono', auto: { check: 'assistant' }, manual: 'Ajustes → «Asistente del teléfono»: ¿se puede elegir PyroHorns? Si lo eliges, prueba el gesto o botón del asistente. Pasa si funciona.', go: '/settings' },
   { id: 68, title: 'Vidrio satinado y fluidez', auto: { check: 'frames' }, manual: 'Chat, menú y modo de voz se ven de vidrio con tonos fuego; deslizar el chat y abrir el menú va fluido. Conviene usarlos un rato antes de la Autoprueba.', go: '/chat' },
+  { id: 69, title: 'Descargar un modelo', manual: 'Modelos → «Descargar» en uno pequeño (MiniCPM o LFM3 sin restricciones): avanza, comprueba la huella y se puede usar. Prueba también detener y continuar.', go: '/models' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

@@ -196,3 +196,13 @@ export function frameStats(): string {
 export function orbStatus(): string {
   return '';
 }
+
+export async function downloadFile(_url: string, _dest: string): Promise<boolean> {
+  throw new Error('Solo en Android.');
+}
+
+export function cancelDownload(_dest: string): void {}
+
+export function addDownloadListener(_onProgress: (event: { path: string; done: number; total: number }) => void): () => void {
+  return () => {};
+}

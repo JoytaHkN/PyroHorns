@@ -349,3 +349,17 @@ export function frameStats(): string {
 export function orbStatus(): string {
   return Native.orbStatus();
 }
+
+/** Descarga un archivo (continúa si quedó a medias). false si se canceló. */
+export function downloadFile(url: string, dest: string): Promise<boolean> {
+  return Native.downloadFile(url, dest);
+}
+
+export function cancelDownload(dest: string): void {
+  Native.cancelDownload(dest);
+}
+
+export function addDownloadListener(onProgress: (event: { path: string; done: number; total: number }) => void): () => void {
+  const sub = Native.addListener('onDownload', onProgress);
+  return () => sub.remove();
+}

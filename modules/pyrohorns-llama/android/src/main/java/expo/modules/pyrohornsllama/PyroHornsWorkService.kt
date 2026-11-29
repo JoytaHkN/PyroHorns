@@ -85,7 +85,8 @@ class PyroHornsWorkService : Service() {
     private const val NOTIFICATION_ID = 41
     private const val EXTRA_LABEL = "label"
     private const val ACTION_STOP = "io.github.joytahkn.pyrohorns.STOP_WORK"
-    private const val WAKE_LIMIT_MS = 30 * 60 * 1000L
+    // Una descarga de varios GB puede tardar horas.
+    private const val WAKE_LIMIT_MS = 3 * 60 * 60 * 1000L
 
     /** ¿Está el servicio en marcha? (lo mira la Autoprueba). */
     @Volatile var running = false
