@@ -48,6 +48,9 @@
   la lentitud de la 137–144 era calor. El orbe del cuadro de texto no se veía.
 - **Compilación 150** (`3d4e74e`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p45-prueba.apk`): orbe del cuadro de texto y P45 (control
   automático con capturas). Comprobado y firmado; sin probar (64, 71).
+- **Compilación 150** probada (Autoprueba 18:50): 22 bien, 1 falla (44); orbe visible; las capturas de Calendario y marcador
+  salieron corridas y la barra superior no se veía en tema claro.
+- **Compilación 152** (`71a3057`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p45b-prueba.apk`): esos dos arreglos. Sin probar (71).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
