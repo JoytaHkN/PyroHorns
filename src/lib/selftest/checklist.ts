@@ -20,6 +20,7 @@ export type CheckKey =
   | 'voiceLarge'
   | 'workService'
   | 'frames'
+  | 'orb'
   | 'assistant'
   | 'ownWords'
   | 'cloudNoKey'
@@ -130,7 +131,7 @@ export const ITEMS: Item[] = [
   { id: 61, title: 'Autoprueba', auto: { check: 'selfTest' } },
   { id: 62, title: 'Datos tras actualizar', auto: { check: 'data' }, manual: 'Tus conversaciones y notas siguen ahí.', go: '/agenda' },
   { id: 63, title: 'Modelo de voz grande', auto: { check: 'voiceLarge' } },
-  { id: 64, title: 'Orbe', manual: 'Con el cuadro vacío se ve el orbe de cristal; en el modo de voz se mueve con tu voz, al pensar gira parejo y al responder ondea sin brincos.', go: '/chat' },
+  { id: 64, title: 'Orbe', auto: { check: 'orb' }, manual: 'Con el cuadro vacío se ve el orbe de cristal; en el modo de voz se mueve con tu voz, al pensar gira parejo y al responder ondea sin brincos.', go: '/chat' },
   { id: 65, title: 'Seguir al bloquear o cambiar de app', auto: { check: 'workService' }, manual: 'Pide una respuesta larga, bloquea el teléfono un minuto y vuelve: está completa. Mientras tanto hay un aviso de PyroHorns.', go: '/chat' },
   { id: 66, title: 'Orbe desde fuera', manual: 'Añade el botón «PyroHorns» a los ajustes rápidos y tócalo con otra app abierta: el orbe baja sobre lo que veías y te escucha; ✕ o tocar fuera lo cierra. Prueba también el icono pulsado → «Hablar».', go: '/settings' },
   { id: 67, title: 'Asistente del teléfono', auto: { check: 'assistant' }, manual: 'Ajustes → «Asistente del teléfono»: ¿se puede elegir PyroHorns? Si lo eliges, prueba el gesto o botón del asistente. Pasa si funciona.', go: '/settings' },

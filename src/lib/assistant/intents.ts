@@ -60,7 +60,17 @@ const FILLER = /\b(ahora( mismo)?|ya|por favor|porfa|porfavor)\b/gi;
  * «llama al teléfono de…», «llama(mos) al teléfono … que se llama X».
  */
 export function simplifyCall(text: string): string {
-  const polite = text.replace(
+  // Pedido con rodeos y con el nombre dicho al final: «… una llamada a uno de mis contactos que se llama X, muéstrame…».
+  const request = text.match(
+    /\b(?:(?:realices|realizar|hagas|hacer|haz|realiza)\s+una\s+llamada|(?:quiero|necesito|pido|pidiendo)\s+que\s+llames)\b[^.!?]*?\b(?:se llama|llamad[oa]|de nombre)\s+(.+)$/i,
+  );
+  const asked = request?.[1]?.split(/\s+y\s+|[,.;?!]/i)[0]?.trim();
+  if (asked) return `llama a ${asked}`;
+  const spoken = text
+    // «Mi llama a…» (así oye la voz «llama a…»), «te digo que llames a…», «haz una llamada a…».
+    .replace(/^[\s¿¡]*mi\s+llama\s+(?:a|al)\s+/i, 'llama a ')
+    .replace(/^[\s¿¡]*(?:(?:te\s+(?:digo|pido|estoy\s+pidiendo)|quiero|necesito)\s+que\s+llames|(?:haz|realiza)\s+una\s+llamada)\s+(?:a|al)\s+/i, 'llama a ');
+  const polite = spoken.replace(
     /^[\s¿¡]*(?:(?:oye|por favor)[,\s]+)?(?:(?:me\s+)?(?:puedes|podr[ií]as)|quiero|necesito|quisiera)\s+(?:llamar|marcar)\s+(?:a|al)\s+/i,
     'llama a ',
   );
@@ -75,7 +85,9 @@ export function simplifyCall(text: string): string {
 
 /** Intención de una frase, o null si no es algo que la app haga (entonces decide el modelo). */
 export function parseRoute(input: string, now: Date): Route | null {
-  const clean = simplifyCall(input.replace(FILLER, ' ').replace(/\s+/g, ' ').trim());
+  // «Agen de»: así llegó a oír la voz «agenda».
+  const heard = input.replace(/^[\s¿¡]*ag[eé]n\s+de\b/i, 'agenda');
+  const clean = simplifyCall(heard.replace(FILLER, ' ').replace(/\s+/g, ' ').trim());
   if (!clean) return null;
   for (const intent of CATALOG) {
     for (const template of intent.templates) {

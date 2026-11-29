@@ -662,6 +662,11 @@ Pulido del chat real (F1.5, 2026-11-24):
   pantalla), solo dejarlo ver. En la app, el desenfoque real cuesta rendimiento: se aplicaría a barras, cuadro de texto, menú y
   tarjetas fijas; en las listas, satinado sin desenfoque. Opciones de alcance: (a) solo el orbe; **(b) orbe y después el
   aspecto en chat, modo de voz y menú, midiendo la fluidez antes de llevarlo al resto (rec.)**; (c) todo de una vez.
+- **P43. Fallos de las capturas del 2026-11-29 (compilación 131)** — arreglado: llamadas con rango y ordinal o pedidas con
+  rodeos, «1ro» = «primero», «agen de» = «agenda», la repetición de la frase al responder, `**` en el modo de voz y el
+  dibujo del orbe con el tamaño real de la superficie (la Autoprueba comprueba que se dibuja entero; causa del corte sin
+  confirmar). Se pide al modelo no decir que hizo algo sin confirmación de la app. **Ingreso por voz** de Android (dictar en
+  otras apps con PyroHorns) no está: sería una función nueva (sin decidir).
 
 ## 8. Riesgos
 

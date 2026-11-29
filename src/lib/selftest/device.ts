@@ -49,6 +49,7 @@ import {
   hasAllFilesAccess,
   isAssistant,
   frameStats,
+  orbStatus,
   isWorking,
   readTextFile,
   voiceSelfTest,
@@ -385,6 +386,11 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     }),
   noVoice: () =>
     transcribe('', (heard) => ({ ok: !heard, note: heard ? `con música oyó «${heard}»` : 'con música sin voz no escribe nada' })),
+  orb: async () => {
+    const lines = orbStatus().split('\n').filter(Boolean);
+    if (!lines.length) return result(null, 'el orbe aún no se ha dibujado: abre el chat y vuelve a ejecutar');
+    return result(lines.every((l) => l.startsWith('bien')), ...lines);
+  },
   frames: async () => {
     const x = JSON.parse(frameStats()) as { frames: number; slow: number; p90: number };
     const share = x.frames ? (100 * x.slow) / x.frames : 0;

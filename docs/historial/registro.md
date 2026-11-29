@@ -139,3 +139,4 @@
 - **2026-11-29** · APK `v0.2-p40b` (compilación 131, `5271cce`) comprobado y firmado. P42 propuesta (sin arcoíris), pendiente de decisión.
 - **2026-11-29** · Autoprueba 131: 53 bien, 7 fallan; arreglos de 2, 26, 56 y aviso de 65. P42 (Fuego, b): orbe nuevo, vidrio en chat, voz y menú, medida de fluidez.
 - **2026-11-29** · APK `v0.2-p42` (compilación 137, `df24230`) comprobado y firmado.
+- **2026-11-29** · P43: fallos de las capturas (llamadas, agenda, eco, negritas, dibujo del orbe).

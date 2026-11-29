@@ -45,6 +45,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   isWorking(): boolean;
   watchFrames(): void;
   frameStats(): string;
+  orbStatus(): string;
   closeAssistant(): void;
   showAlarms(): Promise<void>;
   isAssistant(): boolean;

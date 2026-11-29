@@ -21,6 +21,17 @@ import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.sin
 
+/** Qué dibujó de verdad cada tamaño del orbe: lo lee la Autoprueba, porque en el móvil llegó a salir cortado. */
+object OrbStatus {
+  private val lines = java.util.concurrent.ConcurrentHashMap<Int, String>()
+
+  fun report(size: Int, text: String) {
+    lines[size] = text
+  }
+
+  fun text(): String = lines.toSortedMap().values.joinToString("\n")
+}
+
 /** Volumen del micrófono (0..1) mientras se escucha; el orbe lo lee sin pasar por JavaScript. */
 object OrbMic {
   @Volatile var level = 0f
@@ -105,6 +116,8 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   private var ready = false
   private var scheduled = false
   private var last = 0L
+  private var frames = 0
+  private var checked = 0
   private var skip = false
 
   // Movimiento acumulado: un cambio de estado nunca da saltos ni vueltas de golpe.
@@ -124,6 +137,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
         schedule()
       } catch (e: Exception) {
         Log.e("PyroHornsOrb", "No se pudo preparar el orbe", e)
+        OrbStatus.report(size, "error $size px: ${e.message?.take(160)}")
       }
     }
   }
@@ -176,17 +190,39 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
     phase += dt * speed
     spin = if (current == "thinking") spin + dt * think * 0.9 else ease(spin, round(spin / (2 * PI)) * 2 * PI, 3.0)
 
-    GLES20.glViewport(0, 0, size, size)
+    // Se dibuja con el tamaño que de verdad tiene la superficie: Android puede cambiarlo al colocar la vista y, si no
+    // coincide, el orbe sale cortado o no se ve.
+    val query = IntArray(1)
+    EGL14.eglQuerySurface(display, window, EGL14.EGL_WIDTH, query, 0)
+    val width = query[0]
+    EGL14.eglQuerySurface(display, window, EGL14.EGL_HEIGHT, query, 0)
+    val height = query[0]
+    if (width <= 0 || height <= 0) return
+    GLES20.glViewport(0, 0, width, height)
     GLES20.glClearColor(0f, 0f, 0f, 0f)
     GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-    GLES20.glUniform2f(uRes, size.toFloat(), size.toFloat())
+    GLES20.glUniform2f(uRes, width.toFloat(), height.toFloat())
     // La fase se mantiene pequeña para no perder precisión; 40π repite todas las ondas.
     GLES20.glUniform1f(uPhase, (phase % (80 * PI)).toFloat())
     GLES20.glUniform1f(uSpin, (spin % (2 * PI)).toFloat())
     GLES20.glUniform1f(uLevel, level.toFloat())
     GLES20.glUniform1f(uThink, think.toFloat())
     GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 3)
+    // Una vez estable (y si cambia el tamaño): ¿hay dibujo en la mitad de arriba y en la de abajo?
+    if (++frames >= 5 && checked != width * 10000 + height) {
+      checked = width * 10000 + height
+      val top = alphaAt(width / 2, height * 7 / 10)
+      val bottom = alphaAt(width / 2, height * 3 / 10)
+      val ok = top > 0 && bottom > 0
+      OrbStatus.report(min(width, height), "${if (ok) "bien" else "mal"} ${width}x$height px · arriba $top · abajo $bottom")
+    }
     EGL14.eglSwapBuffers(display, window)
+  }
+
+  private fun alphaAt(x: Int, y: Int): Int {
+    val pixel = ByteBuffer.allocateDirect(4).order(ByteOrder.nativeOrder())
+    GLES20.glReadPixels(x, y, 1, 1, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, pixel)
+    return pixel.get(3).toInt() and 0xff
   }
 
   private fun setup() {

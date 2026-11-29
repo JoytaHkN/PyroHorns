@@ -10,7 +10,13 @@ export interface ContactEntry {
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
-const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+/** «1ro», «1er» o «1º» se guardan en la agenda; al hablar se dice «primero». */
+export const spellOrdinals = (s: string) =>
+  s.replace(/(?<![\p{L}\p{N}])(?:1\s?(?:ro|ero|er|º|°)|2\s?(?:do|º|°)|3\s?(?:ro|ero|er|º|°))(?![\p{L}\p{N}])/giu, (m) =>
+    m[0] === '1' ? 'primero' : m[0] === '2' ? 'segundo' : 'tercero',
+  );
+
+const words = (s: string) => spellOrdinals(fold(s)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 /** Letras que suenan igual en español (b/v, s/z/c, ll/y, qu/k, h muda) y letras dobles. */
 const sound = (w: string) =>

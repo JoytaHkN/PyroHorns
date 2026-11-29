@@ -9,7 +9,7 @@ const OPTIONS =
   '```opciones\nPrimera respuesta\nSegunda respuesta\n```';
 
 /** Para que el modelo no diga que no tiene acceso al teléfono (P37-2). Sin ejemplos: un modelo pequeño los copia. */
-const ABILITIES = ' La app puede llamar a contactos, agendar, poner alarmas y anotar cuando se pide como una orden; no digas que no tiene acceso.';
+const ABILITIES = ' La app puede llamar a contactos, agendar, poner alarmas y anotar cuando se pide como una orden; no digas que no tiene acceso. Tú no las haces al responder: si la app no muestra su confirmación, no digas que ya está hecho.';
 
 /** Instrucción que recibe el modelo antes de la conversación. */
 export function systemPrompt(modelId: string): string {

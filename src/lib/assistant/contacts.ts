@@ -1,11 +1,12 @@
 /** A qué contacto se refiere un nombre dicho o escrito (P32-2). */
+import { spellOrdinals } from './contact-search';
 import type { PhoneContact } from './run';
 
 /** Candidatos que se ofrecen para tocar. */
 const MAX_CHOICES = 5;
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
-const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const words = (s: string) => spellOrdinals(fold(s)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
 export type ContactPick = { contact: PhoneContact } | { candidates: PhoneContact[] } | null;
 

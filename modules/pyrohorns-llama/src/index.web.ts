@@ -191,3 +191,8 @@ export function watchFrames(): void {}
 export function frameStats(): string {
   return '{"frames":0,"slow":0,"p90":0}';
 }
+
+/** Una línea por tamaño de orbe dibujado: «bien…», «mal…» o «error…». */
+export function orbStatus(): string {
+  return '';
+}

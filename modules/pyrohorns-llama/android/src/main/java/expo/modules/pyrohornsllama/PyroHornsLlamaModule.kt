@@ -618,6 +618,7 @@ class PyroHornsLlamaModule : Module() {
     // Fluidez (P42).
     Function("watchFrames") { watchFrames() }
     Function("frameStats") { frameStats() }
+    Function("orbStatus") { OrbStatus.text() }
 
     View(PyroHornsOrbView::class) {
       Prop("state") { view: PyroHornsOrbView, state: String -> view.state = state }

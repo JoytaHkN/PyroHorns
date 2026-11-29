@@ -344,3 +344,8 @@ export function watchFrames(): void {
 export function frameStats(): string {
   return Native.frameStats();
 }
+
+/** Una línea por tamaño de orbe dibujado: «bien…», «mal…» o «error…». */
+export function orbStatus(): string {
+  return Native.orbStatus();
+}

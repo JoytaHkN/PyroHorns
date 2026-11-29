@@ -24,7 +24,8 @@ export function splitSentences(text: string, final: boolean): string[] {
 export function speakableText(content: string): string {
   const text = extractActions(content).text.replace(/```[\s\S]*?```/g, ' ');
   const open = text.indexOf('```');
-  return (open >= 0 ? text.slice(0, open) : text).trim();
+  // Sin marcas de negrita (se veían en crudo) ni una etiqueta cortada al final («</»).
+  return (open >= 0 ? text.slice(0, open) : text).replace(/\*\*|__/g, '').replace(/<\/?[a-z_|]*$/i, '').trim();
 }
 
 /** «busca en internet …» activa la búsqueda para esa frase (P34-7). */

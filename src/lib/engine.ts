@@ -11,6 +11,7 @@ import { activeModelId, useSettings } from '@/store/settings';
 import { uid, useChat, type AgentSnapshot, type Message } from '@/store/chat';
 import type { ToolCall } from '@/types/chat';
 import { keepWorking } from './background';
+import { withoutEcho } from './echo';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
 import { canUndo, runAction, undoAction } from './assistant/run';
 import { foldText } from './assistant/template';
@@ -274,6 +275,9 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
   let pendingText = '';
   let pendingThinking = '';
   let shownAt = 0;
+  const all = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
+  const question = all[all.findIndex((m) => m.id === aiId) - 1]?.content ?? '';
+  let raw = '';
   const flush = () => {
     if (!pendingText && !pendingThinking) return;
     const text = pendingText;
@@ -281,9 +285,10 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     pendingText = '';
     pendingThinking = '';
     shownAt = Date.now();
+    raw += text;
     patch((m) => ({
       ...(thinking ? { thinking: (m.thinking ?? '') + thinking } : {}),
-      ...(text ? { content: m.content + text, status: 'streaming' } : { status: 'thinking' }),
+      ...(text ? { content: withoutEcho(raw, question, false), status: 'streaming' } : { status: 'thinking' }),
     }));
   };
   const flushIfDue = () => {
@@ -354,6 +359,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     // El motor del teléfono no lanza error al detenerlo: simplemente termina. Sin esto la respuesta quedaba como completa y
     // podían ejecutarse las acciones de un texto a medias.
     if (ctrl.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+    if (raw) patch({ content: withoutEcho(raw, question, true) });
     // Un proveedor que termina sin "done" no debe dejar el mensaje generando.
     // Si no llegó texto ni acciones, se dice en vez de dejar una burbuja en blanco (P26-E).
     patch((m) => ({

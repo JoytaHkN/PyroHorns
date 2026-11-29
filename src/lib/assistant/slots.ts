@@ -81,11 +81,14 @@ export function labelOf(s: string): string {
 const TITLES = /^(?:(?:el|la|al|a la|a el)\s+)?(?:sgto\.?|sargento|sr\.?|sra\.?|se[ñn]or|se[ñn]ora|don|do[ñn]a|dr\.?|dra\.?|ing\.?|cabo|tte\.?|teniente|capit[aá]n|mi)\s+/i;
 
 /** Quita tratamientos y artículos del nombre para buscarlo en los contactos. */
+const ORDINAL_ONLY = /^\s*(?:primer[oa]?|segund[oa]|tercer[oa]?|\d+\s?(?:ro|ero|er|do|º|°))\b/i;
+
 export function stripHonorifics(name: string): string {
   let out = name.trim();
   for (let i = 0; i < 4; i++) {
     const next = out.replace(/^(?:el|la|al|a la|a el)\s+/i, '').replace(TITLES, '');
-    if (next === out) break;
+    // «sargento primero» o «cabo 1ro» es el nombre guardado: quitar el rango dejaría solo el ordinal.
+    if (next === out || ORDINAL_ONLY.test(next)) break;
     out = next;
   }
   return out.trim();
