@@ -693,7 +693,8 @@ Pulido del chat real (F1.5, 2026-11-24):
 - **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
   icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
   el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).
-- **P45. Autoprueba totalmente automática, con capturas** (pedido el 2026-11-29) — **pendiente de decisión**. De lo más libre
+- **P45. Autoprueba totalmente automática, con capturas** (pedido el 2026-11-29) — **el usuario eligió el 2026-11-29 el
+  servicio de accesibilidad que además toca botones (opción (a) de esta lista); diseño pendiente de visto bueno, sin código**. De lo más libre
   a lo más protegido: (a) servicio de accesibilidad que toca y lee cualquier pantalla (lo automatiza casi todo, pero puede
   ver y manejar todo el teléfono); (b) grabar la pantalla con el permiso de Android en cada ejecución (MediaProjection):
   recoge también Reloj, Calendario, marcador e inicio; los videos pueden llevar notificaciones y quedan en `APK IA/diagnosticos`;

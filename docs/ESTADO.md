@@ -63,7 +63,7 @@
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P45:** Autoprueba con capturas o grabación (c rec.).
+- **P45:** Autoprueba con servicio de accesibilidad (elegido el 2026-11-29): falta aprobar el diseño.
 - **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
