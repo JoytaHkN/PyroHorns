@@ -161,6 +161,9 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 69. [ ] Modelos → «Descargar» en un modelo pequeño que falte → avanza, comprueba la huella y se puede usar; detener y volver a
     tocar continúa donde iba.
 
+## Pedido del 2026-11-29 (19:16)
+70. [ ] Escribir en el teclado sin hablar no produce texto; un «sí» corto sí se oye.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

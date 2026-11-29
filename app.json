@@ -6,13 +6,13 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/brand/ibex-dark.jpg",
-    "backgroundColor": "#121212",
+    "icon": "./assets/brand/app-icon.png",
+    "backgroundColor": "#0E0E10",
     "android": {
       "package": "io.github.joytahkn.pyrohorns",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/brand/ibex-dark.jpg",
-        "backgroundColor": "#1A1A1A"
+        "foregroundImage": "./assets/brand/adaptive-icon.png",
+        "backgroundColor": "#0E0E10"
       },
       "edgeToEdgeEnabled": true,
       "versionCode": 1,
@@ -35,11 +35,11 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/brand/ibex-light.jpg",
-          "backgroundColor": "#F1EFEC",
+          "image": "./assets/brand/orb-icon.png",
+          "backgroundColor": "#EEEEF1",
           "dark": {
-            "image": "./assets/brand/ibex-dark.jpg",
-            "backgroundColor": "#121212"
+            "image": "./assets/brand/orb-icon.png",
+            "backgroundColor": "#0E0E10"
           },
           "imageWidth": 160
         }

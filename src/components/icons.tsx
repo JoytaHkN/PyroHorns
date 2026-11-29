@@ -98,7 +98,7 @@ export function IconTile({ name, size = 36 }: { name: IconName; size?: number })
         justifyContent: 'center',
         borderTopWidth: 1,
         borderTopColor: pal.tileHi,
-        boxShadow: pal.page === '#121212' ? '0 3px 8px rgba(0,0,0,0.45)' : '0 3px 8px rgba(60,40,20,0.16)',
+        boxShadow: pal.page === '#0E0E10' ? '0 3px 8px rgba(0,0,0,0.45)' : '0 3px 8px rgba(40,40,60,0.14)',
       }}
     >
       <Icon name={name} size={size * 0.56} plasma />

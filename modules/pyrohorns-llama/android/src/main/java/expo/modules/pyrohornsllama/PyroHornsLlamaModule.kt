@@ -72,6 +72,7 @@ class PyroHornsLlamaModule : Module() {
     private const val THRESHOLD_MIN = 0.006
     private const val THRESHOLD_MAX = 0.03
     private const val NO_SPEECH_SECONDS = 8
+    private const val SPEECH_CHUNKS = 3 // 0,3 s seguidos
     // El dictado se sube hasta este pico (sin pasar de MAX_GAIN veces) para que whisper lo oiga bien.
     private const val PEAK_TARGET = 0.9f
     private const val MAX_GAIN = 20f
@@ -166,6 +167,8 @@ class PyroHornsLlamaModule : Module() {
     val chunk = ShortArray(rate / 10) // 100 ms
     var n = 0
     var heardSpeech = false
+    // Trozos seguidos por encima del umbral: el habla dura; un golpe de teclado o un clic, no.
+    var loud = 0
     var silentMs = 0.0
     var speechSamples = 0
     val calibration = ArrayList<Double>(CALIBRATION_FRAMES)
@@ -184,16 +187,17 @@ class PyroHornsLlamaModule : Module() {
         n += read
         val rms = sqrt(energy / read)
         onLevel(rms, false)
+        if (rms <= threshold) loud = 0
         if (calibration.size < CALIBRATION_FRAMES) {
           // Los primeros 0,5 s miden el ruido de la sala: el umbral es tres veces el más bajo de ellos.
           calibration.add(rms)
           if (calibration.size == CALIBRATION_FRAMES) {
             threshold = ((calibration.minOrNull() ?: 0.0) * 3).coerceIn(THRESHOLD_MIN, THRESHOLD_MAX)
           }
-        } else if (rms > threshold) {
+        } else if (rms > threshold && ++loud >= SPEECH_CHUNKS) {
           heardSpeech = true
           silentMs = 0.0
-          speechSamples += read
+          speechSamples += if (loud == SPEECH_CHUNKS) read * SPEECH_CHUNKS else read
         } else if (heardSpeech) {
           silentMs += read * 1000.0 / rate
           if (silentMs >= silenceSeconds * 1000) break

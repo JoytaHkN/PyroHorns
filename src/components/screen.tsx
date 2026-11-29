@@ -8,8 +8,8 @@ import { Aurora, Sheen, useGlass } from './glass';
 import { Icon } from './icons';
 import { T } from './text';
 
-/** Contenedor de pantalla: fondo, safe area, barra de estado. `glass`: fondo de luces del aspecto de vidrio (P42). */
-export function Screen({ children, scroll = false, glass = false }: { children: ReactNode; scroll?: boolean; glass?: boolean }) {
+/** Contenedor de pantalla: fondo de vidrio (P42), safe area, barra de estado. */
+export function Screen({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
   const pal = usePalette();
   const look = useGlass();
   const scheme = useScheme();
@@ -23,8 +23,8 @@ export function Screen({ children, scroll = false, glass = false }: { children: 
   );
   return (
     <View style={{ flex: 1, backgroundColor: pal.page, alignItems: 'center' }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 720, backgroundColor: glass ? look.base : pal.bg, paddingTop: insets.top }}>
-        {glass ? <Aurora /> : null}
+      <View style={{ flex: 1, width: '100%', maxWidth: 720, backgroundColor: look.base, paddingTop: insets.top }}>
+        <Aurora />
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         {body}
       </View>
@@ -38,15 +38,12 @@ export function RoundButton({
   onPress,
   label,
   plasma,
-  glass,
 }: {
   icon: Parameters<typeof Icon>[0]['name'];
   onPress?: () => void;
   label: string;
   plasma?: boolean;
-  glass?: boolean;
 }) {
-  const pal = usePalette();
   const look = useGlass();
   return (
     <Pressable
@@ -58,16 +55,16 @@ export function RoundButton({
         width: 42,
         height: 42,
         borderRadius: 21,
-        backgroundColor: glass ? 'transparent' : pal.surface,
+        backgroundColor: 'transparent',
         overflow: 'hidden',
         alignItems: 'center',
         justifyContent: 'center',
         borderWidth: 1,
-        borderColor: glass ? look.border : pal.line,
+        borderColor: look.border,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      {glass ? <Sheen /> : null}
+      <Sheen />
       <Icon name={icon} size={20} plasma={plasma} />
     </Pressable>
   );

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { usePalette } from '@/theme/use-palette';
+import { Glass } from './glass';
 import { IconTile, type IconName } from './icons';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
@@ -14,20 +15,7 @@ export function SectionLabel({ children }: { children: string }) {
 }
 
 export function Group({ children }: { children: ReactNode }) {
-  const pal = usePalette();
-  return (
-    <View
-      style={{
-        backgroundColor: pal.surface,
-        borderRadius: 18,
-        borderWidth: 1,
-        borderColor: pal.line,
-        overflow: 'hidden',
-      }}
-    >
-      {children}
-    </View>
-  );
+  return <Glass style={{ borderRadius: 22 }}>{children}</Glass>;
 }
 
 interface ItemProps {
@@ -89,7 +77,7 @@ export function Collapsible({
 }) {
   const pal = usePalette();
   return (
-    <View style={{ borderRadius: 14, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' }}>
+    <Glass style={{ borderRadius: 16 }}>
       <Pressable
         onPress={onToggle}
         accessibilityRole="button"
@@ -118,7 +106,7 @@ export function Collapsible({
         </T>
       </Pressable>
       {open ? <View style={{ paddingHorizontal: 10, paddingBottom: 10, gap: 8 }}>{children}</View> : null}
-    </View>
+    </Glass>
   );
 }
 
@@ -145,23 +133,11 @@ export function ProgressBar({ value }: { value: number }) {
 
 /** Tarjeta grande pulsable (proyectos, importar). */
 export function Card({ children, onPress, center }: { children: ReactNode; onPress?: () => void; center?: boolean }) {
-  const pal = usePalette();
   return (
-    <Pressable
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: center ? 'center' : 'flex-start',
-        gap: 12,
-        padding: 14,
-        borderRadius: 18,
-        backgroundColor: pressed ? pal.surface2 : pal.surface,
-        borderWidth: 1,
-        borderColor: pal.line,
-      })}
-    >
-      {children}
+    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+      <Glass style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 12, padding: 14, borderRadius: 20 }}>
+        {children}
+      </Glass>
     </Pressable>
   );
 }

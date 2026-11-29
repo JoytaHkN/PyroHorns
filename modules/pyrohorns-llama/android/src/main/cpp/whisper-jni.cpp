@@ -104,6 +104,10 @@ Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_transcribe(JNIEnv * env,
   if (rc == 0) {
     const int segments = whisper_full_n_segments(ctx);
     for (int i = 0; i < segments; ++i) {
+      // Lo que whisper mismo cree que no es habla (teclado, golpes) no se escribe.
+      if (whisper_full_get_segment_no_speech_prob(ctx, i) > 0.6f) {
+        continue;
+      }
       const char * piece = whisper_full_get_segment_text(ctx, i);
       if (piece != nullptr) {
         text += piece;

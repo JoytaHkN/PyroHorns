@@ -690,6 +690,14 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Otras peticiones, aparte:** imágenes (generar pide `stable-diffusion.cpp`, MIT: función grande y lenta en el móvil);
     ver imágenes y **OCR** (llama.cpp multimodal con Qwen3-VL o MiniCPM-V y su `mmproj`, F4); **tipo de voz** (elegir entre las
     voces en español del sistema, con velocidad y tono; voces descargables serían otro paso).
+- **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
+  icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
+  el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).
+- **P45. Autoprueba totalmente automática, con capturas** (pedido el 2026-11-29) — **pendiente de decisión**. De lo más libre
+  a lo más protegido: (a) servicio de accesibilidad que toca y lee cualquier pantalla (lo automatiza casi todo, pero puede
+  ver y manejar todo el teléfono); (b) grabar la pantalla con el permiso de Android en cada ejecución (MediaProjection):
+  recoge también Reloj, Calendario, marcador e inicio; los videos pueden llevar notificaciones y quedan en `APK IA/diagnosticos`;
+  **(c) capturas automáticas solo de las pantallas de PyroHorns** (sin permisos), recorriendo la app sola (rec. para empezar).
 
 ## 8. Riesgos
 

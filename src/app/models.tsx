@@ -2,7 +2,7 @@ import { useToast } from 'heroui-native';
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/icons';
-import { Card, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
+import { Card, Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MODES } from '@/data/agents';
@@ -103,23 +103,47 @@ export default function Models() {
     );
   };
 
-  /** La versión sin restricciones, debajo de su modelo. */
-  const unrestricted = (m: LocalModel) => {
-    const libre = LOCAL_MODELS.find((x) => x.id === `${m.id}-libre`);
-    if (!libre) return null;
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+
+  /** Una versión del modelo en su menú desplegable: estado, descarga y uso. */
+  const version_ = (title: string, v: LocalModel) => {
+    const here = available(v.file);
+    const downloading = downloads.active?.id === v.id;
+    const state = downloading ? 'descargando' : here ? (v.id === active ? 'en uso' : 'en el teléfono') : DOWNLOADS[v.id] ? 'se puede descargar' : 'no está';
     return (
-      <View style={{ marginTop: 8, paddingTop: 6, borderTopWidth: 1, borderTopColor: 'rgba(128,128,128,0.25)' }}>
-        <T size={12} tone="muted">
-          Sin restricciones · {sizeGB(libre).toFixed(1)} GB · publicada por terceros
+      <Collapsible
+        title={`${title} · ${sizeGB(v).toFixed(1)} GB`}
+        detail={state}
+        open={downloading || openMenu === `${title}:${v.id}`}
+        onToggle={() => setOpenMenu((k) => (k === `${title}:${v.id}` ? null : `${title}:${v.id}`))}
+      >
+        <T size={11} tone="muted" selectable>
+          {v.file}
         </T>
-        {download(libre)}
-        {available(libre.file) ? (
-          <Pressable onPress={() => settings.setModelOverride(libre.id === active ? null : libre.id)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+        {download(v)}
+        {here && canChat(v) ? (
+          <Pressable onPress={() => settings.setModelOverride(v.id === active ? null : v.id)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
             <T size={13} tone="ink" weight="semibold">
-              {libre.id === active ? 'En uso · tocar para quitar' : 'Usar la versión sin restricciones'}
+              {v.id === active ? 'En uso · tocar para quitar' : 'Usar esta versión'}
             </T>
           </Pressable>
         ) : null}
+        {!here && !DOWNLOADS[v.id] ? (
+          <T size={12} tone="muted">
+            Sin descarga desde la app: impórtalo.
+          </T>
+        ) : null}
+      </Collapsible>
+    );
+  };
+
+  /** Original y, si existe, sin restricciones (publicada por terceros). */
+  const versions = (m: LocalModel) => {
+    const libre = LOCAL_MODELS.find((x) => x.id === `${m.id}-libre`);
+    return (
+      <View style={{ gap: 6, marginTop: 8 }}>
+        {version_(m.id === 'nemotron-bolt-uncensored' ? 'Sin restricciones' : 'Original', m)}
+        {libre ? version_('Sin restricciones', libre) : null}
       </View>
     );
   };
@@ -165,7 +189,6 @@ export default function Models() {
           )
         }
       >
-        {download(m)}
         {m.mmproj ? (
           <Pressable
             onPress={() => void Linking.openURL(m.mmproj!.url).catch(() => toast.show('No se pudo abrir el enlace'))}
@@ -180,7 +203,7 @@ export default function Models() {
             </T>
           </Pressable>
         ) : null}
-        {unrestricted(m)}
+        {versions(m)}
       </Item>
     );
   };

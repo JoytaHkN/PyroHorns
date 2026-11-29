@@ -26,13 +26,13 @@
       --radius: 0.875rem;
 
       --page: #121212;
-      --background: #1a1a1a;
+      --background: #0e0e10;
       --foreground: #e6e4e1;
-      --surface: #2d2d2d;
+      --surface: #1c1c1f;
       --surface-foreground: #e6e4e1;
-      --surface-secondary: #363636;
+      --surface-secondary: #26262a;
       --surface-secondary-foreground: #e6e4e1;
-      --surface-tertiary: #3f3f3f;
+      --surface-tertiary: #303035;
       --surface-tertiary-foreground: #e6e4e1;
       --overlay: #2d2d2d;
       --overlay-foreground: #e6e4e1;
@@ -42,7 +42,7 @@
       --default-foreground: #e6e4e1;
       --accent: #ff9c66;
       --accent-foreground: #1a0b05;
-      --field-background: #2d2d2d;
+      --field-background: #1c1c1f;
       --field-foreground: #e6e4e1;
       --field-placeholder: #9c9893;
       --field-border: transparent;
@@ -71,11 +71,11 @@
       --radius: 0.875rem;
 
       --page: #e3e0dc;
-      --background: #f1efec;
+      --background: #eeeef1;
       --foreground: #1d1c1a;
       --surface: #ffffff;
       --surface-foreground: #1d1c1a;
-      --surface-secondary: #e9e6e2;
+      --surface-secondary: #e4e4e9;
       --surface-secondary-foreground: #1d1c1a;
       --surface-tertiary: #ffffff;
       --surface-tertiary-foreground: #1d1c1a;

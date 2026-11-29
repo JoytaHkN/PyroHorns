@@ -130,7 +130,7 @@ export default function ChatScreen() {
   };
 
   return (
-    <Screen glass>
+    <Screen>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {/* Barra superior: menú + título + tokens | nueva conversación */}
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
@@ -148,7 +148,7 @@ export default function ChatScreen() {
               </T>
             </View>
           </Glass>
-          <RoundButton icon="plus" label="Nueva conversación" plasma glass onPress={() => select(null)} />
+          <RoundButton icon="plus" label="Nueva conversación" plasma onPress={() => select(null)} />
         </View>
 
         <View style={{ flex: 1 }}>

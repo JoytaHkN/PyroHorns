@@ -143,3 +143,4 @@
 - **2026-11-29** · Orbe grande, «cabo 1°», mensajes de espera y retomar el orbe de fuera (capturas y Autoprueba 139).
 - **2026-11-29** · APK `v0.2-p43b` (141, `3fff7ff`) comprobado y firmado. P44 propuesta (descarga de modelos).
 - **2026-11-29** · Velocidad (orbe en pausa) y P44: descarga de modelos y versiones sin restricciones.
+- **2026-11-29** · P42 ampliada (fondo sobrio, vidrio en toda la app, icono y arranque), desplegables de versiones, ruido del teclado. P45 propuesta.
