@@ -127,3 +127,4 @@
 - **2026-11-29** · APK `v0.2-p37` (compilación 118, `d14c2a2`) comprobado y firmado.
 - **2026-11-29** · Guion de prueba (`docs/guion-prueba.md`) y P38 registrada.
 - **2026-11-29** · M7 (copia antes de migrar, probada desde v1–v4) y Autoprueba con el guion en simulación (P38-c).
+- **2026-11-29** · APK `v0.2-m7` (compilación 121, `a13ab27`) comprobado y firmado.

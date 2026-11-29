@@ -20,8 +20,8 @@
 - **Compilación 108** (modo de voz) probada el 2026-11-29: de ahí sale **P35** (dictado, espacio del chat y voz).
 - **Compilación 115** (`80f8d63`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p36-prueba.apk`) probada: informe completo en
   `APK IA/diagnosticos/`. De ahí sale **P37** (la respuesta no llega en directo, entre otros). Casillas 43–50 y 52 sin resultado.
-- **APK para probar:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p37-prueba.apk` (+ `.sha256`): compilación 118, `d14c2a2`, con P37.
-  CI en verde y contenido comprobado; **sin probar en el móvil**.
+- **APK para probar:** `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk` (+ `.sha256`): compilación 121, `a13ab27`, con P37,
+  M7 y la Autoprueba. CI en verde y contenido comprobado; **sin probar en el móvil**.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
