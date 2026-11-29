@@ -1,111 +1,182 @@
 import * as Clipboard from 'expo-clipboard';
-import { useToast } from 'heroui-native';
+import { router } from 'expo-router';
+import { Button, useToast } from 'heroui-native';
 import { useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
-import { Card, SectionLabel } from '@/components/list';
+import { Card, Collapsible } from '@/components/list';
 import { Orb } from '@/components/orb';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { APP_BUILD } from '@/lib/app-build';
 import { stamp } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
-import { runSelfTest, type Progress } from '@/lib/selftest/device';
-import { mark, summary } from '@/lib/selftest/report';
+import { GROUPS, itemById, type Item } from '@/lib/selftest/checklist';
+import { runSelfTest } from '@/lib/selftest/device';
+import { formatSelfTest, itemMark, mark, summary, type Manual, type SelfTestRun } from '@/lib/selftest/report';
+import { dictationModel, VOICE_MODEL } from '@/lib/voice/model';
 import { useEngine } from '@/store/engine';
-import { usePalette } from '@/theme/use-palette';
+import { useSelfTest } from '@/store/selftest';
 import { hasAllFilesAccess, keepScreenOn, writeTextFile } from '@pyrohorns/llama';
 
-function Button({ label, onPress }: { label: string; onPress: () => void }) {
+/** Las escrituras van en orden: la última manda. */
+let saving: Promise<unknown> = Promise.resolve();
+function save() {
+  saving = saving.then(async () => {
+    const { run, path } = useSelfTest.getState();
+    if (run && path && hasAllFilesAccess()) await writeTextFile(path, formatSelfTest(run)).catch(() => {});
+  });
+}
+
+/** Fuera del componente: sigue aunque se salga de la pantalla para probar algo. */
+async function execute(onError: (e: unknown) => void) {
+  const store = useSelfTest.getState();
+  if (store.current !== null) return;
+  const now = new Date();
+  const run: SelfTestRun = {
+    app: APP_BUILD,
+    at: now.getTime(),
+    voice: dictationModel() === VOICE_MODEL ? 'base' : 'small',
+    auto: {},
+    // Las marcas a mano valen mientras sea el mismo APK.
+    manual: store.run?.app === APP_BUILD ? store.run.manual : {},
+    custom: [],
+  };
+  store.start(run, `${SHARED_MODELS_DIR}/diagnosticos/autoprueba-${stamp(now).replace(' ', '_').replace(/:/g, '')}.txt`);
+  store.setCurrent('Empezando…');
+  keepScreenOn(true);
+  try {
+    await runSelfTest(run, (next, current) => {
+      useSelfTest.getState().update(next);
+      useSelfTest.getState().setCurrent(current);
+      save();
+    });
+  } catch (e) {
+    onError(e);
+  } finally {
+    keepScreenOn(false);
+    useSelfTest.getState().setCurrent(null);
+  }
+}
+
+function Row({ item, run }: { item: Item; run: SelfTestRun }) {
+  const auto = run.auto[item.id];
+  const chosen = run.manual[item.id];
+  const set = (value: Manual) => {
+    useSelfTest.getState().mark(item.id, value);
+    save();
+  };
   return (
-    <Card center onPress={onPress}>
-      <T weight="semibold" tone="ink">
-        {label}
+    <View style={{ gap: 4, paddingVertical: 6 }}>
+      <T size={13} weight="semibold">
+        {itemMark(item, run)} {item.id}. {item.title}
       </T>
-    </Card>
+      {auto ? (
+        <T size={11} tone="muted" selectable>
+          App {mark(auto.ok)}: {auto.lines.join('\n')}
+        </T>
+      ) : null}
+      {item.manual ? (
+        <>
+          <T size={12}>{item.manual}</T>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <Button size="sm" variant={chosen === 'ok' ? 'primary' : 'secondary'} onPress={() => set('ok')}>
+              <Button.Label>Pasa</Button.Label>
+            </Button>
+            <Button size="sm" variant={chosen === 'fail' ? 'danger' : 'secondary'} onPress={() => set('fail')}>
+              <Button.Label>Falla</Button.Label>
+            </Button>
+            {item.go ? (
+              <Button size="sm" variant="ghost" onPress={() => router.push(item.go!)}>
+                <Button.Label>Ir a probar</Button.Label>
+              </Button>
+            ) : null}
+          </View>
+        </>
+      ) : null}
+    </View>
   );
 }
 
-/** Autoprueba (P38): revisiones y las frases del guion en simulación. El resultado se guarda para el agente. */
+/** Autoprueba (P38, P39): toda la lista de pruebas, lo que la app comprueba sola y lo que se marca a mano. */
 export default function SelfTest() {
-  const pal = usePalette();
   const { toast } = useToast();
   const native = useEngine((s) => s.native);
-  const [running, setRunning] = useState(false);
-  const [progress, setProgress] = useState<Progress | null>(null);
-  const [report, setReport] = useState<string | null>(null);
-  const [saved, setSaved] = useState<string | null>(null);
+  const run = useSelfTest((s) => s.run);
+  const path = useSelfTest((s) => s.path);
+  const current = useSelfTest((s) => s.current);
+  const [open, setOpen] = useState<string | null>(null);
+  const running = current !== null;
 
-  const run = async () => {
-    setRunning(true);
-    setReport(null);
-    setSaved(null);
-    keepScreenOn(true);
-    try {
-      const text = await runSelfTest(setProgress);
-      setReport(text);
-      if (hasAllFilesAccess()) {
-        const path = `${SHARED_MODELS_DIR}/diagnosticos/autoprueba-${stamp(new Date()).replace(' ', '_').replace(/:/g, '')}.txt`;
-        await writeTextFile(path, text);
-        setSaved(path);
-      }
-    } catch (e) {
-      toast.show({ variant: 'danger', label: 'La autoprueba se detuvo', description: errorSummary(e) });
-    } finally {
-      keepScreenOn(false);
-      setRunning(false);
-    }
-  };
+  const start = () =>
+    void execute((e) => toast.show({ variant: 'danger', label: 'La autoprueba se detuvo', description: errorSummary(e) }));
 
-  const rows = progress ? [...progress.checks.map((c) => `${mark(c.ok)} ${c.name}`), ...progress.steps.map((s) => `${mark(s.ok)} ${s.step.line}`)] : [];
   return (
     <Screen>
       <BackHeader title="Autoprueba" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <T size={13} tone="muted">
-          Revisa base, permisos, motor, voz, calendario, contactos e internet, y recorre las frases del guion en simulación: no
-          llama, no crea ni abre nada. Tarda unos minutos y deja la pantalla encendida.
+          Recorre toda la lista de pruebas: lo que puede lo comprueba sola, sin llamar, crear ni abrir nada, y el resto lo marcas
+          tú con «Pasa» o «Falla». Tarda varios minutos y deja la pantalla encendida.
         </T>
         {native ? (
-          <Button label={running ? 'Probando…' : report ? 'Volver a ejecutar' : 'Ejecutar'} onPress={() => !running && void run()} />
+          <Card center onPress={running ? undefined : start}>
+            <T weight="semibold" tone="ink">
+              {running ? 'Probando…' : run ? 'Volver a ejecutar' : 'Ejecutar'}
+            </T>
+          </Card>
         ) : (
           <T tone="muted">Solo en la app de Android.</T>
         )}
-        {running && progress?.current ? (
+        {current ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Orb size={10} active />
             <T size={13} tone="muted" style={{ flex: 1 }}>
-              {progress.current}
+              {current}
             </T>
           </View>
         ) : null}
-        {report && progress ? (
+        {run ? (
           <>
-            <T weight="bold" size={18}>
-              {summary(progress.checks, progress.steps)}
+            <T weight="bold" size={16}>
+              {summary(run)}
             </T>
-            {saved ? (
-              <T size={12} tone="muted" selectable>
-                Guardado: {saved}. Dile a tu agente «lee la autoprueba».
-              </T>
-            ) : (
-              <T size={12} tone="muted">
-                Sin «Todo el almacenamiento» no se guarda solo: cópialo o compártelo.
-              </T>
-            )}
-            <Button label="Copiar resultado" onPress={() => void Clipboard.setStringAsync(report).then(() => toast.show({ label: 'Copiado' }))} />
-            <Button label="Compartir" onPress={() => void Share.share({ message: report }).catch(() => {})} />
-          </>
-        ) : null}
-        {rows.length ? (
-          <>
-            <SectionLabel>Resultado</SectionLabel>
-            <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12, gap: 4 }}>
-              {rows.map((row, i) => (
-                <T key={i} size={12} selectable>
-                  {row}
-                </T>
-              ))}
+            <T size={12} tone="muted" selectable>
+              {hasAllFilesAccess()
+                ? `Se guarda solo en ${path}. Dile a tu agente «lee la autoprueba».`
+                : 'Sin «Todo el almacenamiento» no se guarda solo: cópialo o compártelo.'}
+            </T>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Button size="sm" variant="secondary" onPress={() => void Clipboard.setStringAsync(formatSelfTest(run)).then(() => toast.show({ label: 'Copiado' }))}>
+                <Button.Label>Copiar resultado</Button.Label>
+              </Button>
+              <Button size="sm" variant="secondary" onPress={() => void Share.share({ message: formatSelfTest(run) }).catch(() => {})}>
+                <Button.Label>Compartir</Button.Label>
+              </Button>
             </View>
+            {GROUPS.map((group) => {
+              const items = group.ids.map(itemById);
+              const marks = items.map((item) => itemMark(item, run));
+              const count = (m: string) => marks.filter((x) => x === m).length;
+              return (
+                <Collapsible
+                  key={group.title}
+                  title={group.title}
+                  detail={`${count('✓')}/${items.length} bien · ${count('✗')} fallan · ${count('·')} a mano`}
+                  open={open === group.title}
+                  onToggle={() => setOpen((v) => (v === group.title ? null : group.title))}
+                >
+                  {items.map((item) => (
+                    <Row key={item.id} item={item} run={run} />
+                  ))}
+                </Collapsible>
+              );
+            })}
+            {run.custom.map((c, i) => (
+              <T key={i} size={12} selectable>
+                {mark(c.ok)} {c.lines.join('\n')}
+              </T>
+            ))}
           </>
         ) : null}
       </ScrollView>

@@ -1,0 +1,123 @@
+/**
+ * Todas las casillas de `docs/pruebas-movil.md`, de lo más básico a lo último (P39). `auto` lo hace la app (una revisión o
+ * frases en simulación, con la sintaxis del guion); `manual` lo marca la persona. Una prueba falla si el documento tiene una
+ * casilla vigente que no está aquí.
+ */
+export type CheckKey =
+  | 'version'
+  | 'installed'
+  | 'permissions'
+  | 'data'
+  | 'markdown'
+  | 'stream'
+  | 'reuse'
+  | 'stop'
+  | 'web'
+  | 'ownWords'
+  | 'cloudNoKey'
+  | 'nemotron'
+  | 'dory'
+  | 'calendar'
+  | 'tts'
+  | 'voiceName'
+  | 'voiceCall'
+  | 'voiceDentist'
+  | 'voiceWords'
+  | 'voiceLong'
+  | 'toggleTexts'
+  | 'fullReport'
+  | 'selfTest';
+
+export interface Auto {
+  check?: CheckKey;
+  /** Frases como las del guion (`script.ts`). */
+  steps?: string;
+}
+
+export type Screen = '/chat' | '/models' | '/cloud' | '/agenda' | '/settings' | '/diagnostico';
+
+export interface Item {
+  id: number;
+  title: string;
+  auto?: Auto;
+  /** Qué hacer y qué debe pasar, cuando hace falta una persona. */
+  manual?: string;
+  go?: Screen;
+}
+
+export const GROUPS: { title: string; ids: number[] }[] = [
+  { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
+  { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21] },
+  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25] },
+  { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31] },
+  { title: 'Pantallas', ids: [29, 32, 45, 46] },
+  { title: 'Dictado', ids: [1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 63] },
+  { title: 'Modo de voz', ids: [35, 36, 37, 55, 52, 47, 39, 40, 41] },
+  { title: 'Esperas y diagnóstico', ids: [50, 27, 51, 53] },
+];
+
+export const ITEMS: Item[] = [
+  { id: 1, title: 'Dictado con pausa', manual: 'Dicta con una pausa de 1–2 s: no corta; corta a los 2,5 s de silencio o al tocar el micrófono.', go: '/chat' },
+  { id: 2, title: 'Dictado con música', manual: 'Con música y sin hablar: «No te escuché», no escribe «[Música]».', go: '/chat' },
+  { id: 3, title: 'Dictar un contacto', auto: { check: 'voiceName' }, manual: 'Dicta el nombre de un contacto: sale bien.', go: '/chat' },
+  { id: 4, title: 'Evento en el calendario', auto: { check: 'calendar', steps: 'agenda dentista mañana a las 10 => evento' }, manual: 'En el chat, la misma frase: «Evento guardado…» y se ve en Calendario. Luego «Deshacer».', go: '/chat' },
+  { id: 5, title: 'Alarma', auto: { steps: 'pon una alarma a las 7 => alarma' }, manual: 'En el chat: abre el Reloj con la hora (no la guardes).', go: '/chat' },
+  { id: 6, title: 'Abrir el calendario', auto: { steps: 'abre el calendario del 17 de septiembre => calendario' }, manual: 'En el chat: abre Calendario en esa fecha y no crea nada.', go: '/chat' },
+  { id: 7, title: 'Evento que propone el modelo', auto: { steps: 'necesito que organices una reunión con el equipo el viernes => modelo' }, manual: 'En Automático, un evento propuesto por el modelo espera tu toque.', go: '/chat' },
+  { id: 8, title: 'Responder en voz alta', auto: { check: 'tts' }, manual: 'Dicta una pregunta y envíala: la lee en español.', go: '/chat' },
+  { id: 9, title: 'Anotar', auto: { steps: 'anota comprar pan => nota' }, manual: '«anota comprar pan» y míralo en Notas; luego «Deshacer».', go: '/agenda' },
+  { id: 10, title: 'Llamar abre el marcador', auto: { steps: 'llama a <contacto> => llamada' }, manual: 'En el chat: abre el marcador sin llamar.', go: '/chat' },
+  { id: 11, title: 'Menú «@»', manual: 'Escribe «@»: sale el menú de comandos.', go: '/chat' },
+  { id: 12, title: 'Segundo mensaje sin recargar', auto: { check: 'reuse' } },
+  { id: 13, title: 'Títulos y cursiva', auto: { check: 'markdown' }, manual: 'Pide un título y una palabra en cursiva: se ven con formato.', go: '/chat' },
+  { id: 14, title: 'Internet y turno siguiente', auto: { check: 'web' }, manual: 'Con el globo: «Se buscó en DuckDuckGo» y fuentes.', go: '/chat' },
+  { id: 15, title: 'Copiar código', manual: 'Pide un script y toca «Copiar código».', go: '/chat' },
+  { id: 16, title: 'Nemotron Nano carga y responde', auto: { check: 'nemotron' } },
+  { id: 17, title: 'Dory carga y responde', auto: { check: 'dory' } },
+  { id: 18, title: 'Nube sin clave avisa', auto: { check: 'cloudNoKey' }, manual: 'En el selector, la nube agrupa por empresa; al elegir sin clave, avisa.', go: '/chat' },
+  { id: 19, title: 'Versión instalada', auto: { check: 'version' } },
+  { id: 20, title: 'Modelo y voz instalados', auto: { check: 'installed' } },
+  { id: 21, title: 'Nemotron no copia el ejemplo', auto: { check: 'nemotron' } },
+  { id: 22, title: 'Llamar con una letra, una parte o el nombre', auto: { steps: 'llama a P => pregunta\nllama a <parte> => elegir\nllama a <contacto> => llamada' } },
+  { id: 23, title: 'Dictar un favorito', auto: { check: 'voiceName' }, manual: 'Dicta el nombre de un favorito: sale bien.', go: '/chat' },
+  { id: 24, title: 'Dictar «dentista»', auto: { check: 'voiceDentist' }, manual: 'Dicta «agenda dentista mañana a las 10»: título «dentista».', go: '/chat' },
+  { id: 25, title: 'Sin burbujas vacías', manual: 'Las acciones y opciones salen sin burbuja vacía.', go: '/chat' },
+  { id: 26, title: 'Internet con sus palabras', auto: { check: 'ownWords' } },
+  { id: 27, title: 'Cierre a mitad de respuesta', manual: 'Cierra la app desde recientes mientras responde; al volver, el Diagnóstico no lo llama fallo del motor.', go: '/chat' },
+  { id: 28, title: 'Nube sin texto sobre tu cuenta', manual: 'Agente en la nube: ningún texto habla de una cuenta concreta.', go: '/cloud' },
+  { id: 29, title: 'Teclado en chat nuevo', manual: 'Chat nuevo con teclado: la mascota no tapa la barra.', go: '/chat' },
+  { id: 30, title: 'Nube plegada en el selector', manual: 'Selector de agente: secciones y empresas plegadas.', go: '/chat' },
+  { id: 31, title: 'Claves de nube plegadas', manual: 'Agente en la nube: cada proveedor es una línea que se abre.', go: '/cloud' },
+  { id: 32, title: '«Notas» en el menú', manual: 'Menú lateral → «Notas», debajo de Termux.', go: '/chat' },
+  { id: 34, title: 'Botón del micrófono', manual: 'Un toque empieza y otro termina; tocar «Escuchando…» también.', go: '/chat' },
+  { id: 35, title: 'Botón de ondas', manual: 'Cuadro vacío: botón de ondas abre el modo voz; con texto, envía.', go: '/chat' },
+  { id: 36, title: 'Modo voz completo', manual: 'Habla: el círculo se mueve, transcribe, piensa y lee.', go: '/chat' },
+  { id: 37, title: 'Vuelve a escuchar', manual: 'Al terminar de leer escucha solo y la pantalla no se apaga.', go: '/chat' },
+  { id: 39, title: 'Contactos por voz', auto: { steps: 'voz: llama a <parte> => elegir' }, manual: 'En modo voz: «llama a <parte>», di «el primero»; al volver, sigue escuchando.', go: '/chat' },
+  { id: 40, title: 'Internet por voz', auto: { steps: 'voz: busca en internet qué es Linux => internet' }, manual: 'En modo voz, la misma frase: busca y lee.', go: '/chat' },
+  { id: 41, title: 'Confirmar por voz', auto: { steps: 'voz: agenda dentista mañana a las 10. => evento' }, manual: 'Con «un toque»: en modo voz, la frase pregunta; di «sí».', go: '/chat' },
+  { id: 42, title: 'Dictado al cuadro', manual: 'El micrófono deja el texto en el cuadro sin enviarlo.', go: '/chat' },
+  { id: 43, title: 'Palabras normales', auto: { check: 'voiceWords' }, manual: 'Dicta «el niño realiza la tarea para el colegio»: tal cual.', go: '/chat' },
+  { id: 44, title: 'Dictar «llama a …»', auto: { check: 'voiceCall' }, manual: 'Dicta «llama a <contacto>»: nombre bien o candidatos.', go: '/chat' },
+  { id: 45, title: 'Chat compacto', manual: 'Copiar junto a tu mensaje; iconos y datos en una fila.', go: '/chat' },
+  { id: 46, title: 'Sin doble toque', manual: 'Doble toque en el chat: no hace nada.', go: '/chat' },
+  { id: 47, title: 'Círculo y ✕', manual: 'En modo voz, el círculo termina o interrumpe; la ✕ sale.', go: '/chat' },
+  { id: 48, title: '«Pasando tu voz a texto»', manual: 'Al dictar aparece enseguida y luego tu frase.', go: '/chat' },
+  { id: 49, title: 'Frases largas', auto: { check: 'voiceLong' }, manual: 'Dicta dos frases largas: no peor que antes.', go: '/chat' },
+  { id: 50, title: 'Mensajes de espera', manual: '«Leyendo tu pregunta…» y frases que cambian hasta la respuesta.', go: '/chat' },
+  { id: 51, title: 'Informe completo', auto: { check: 'fullReport' } },
+  { id: 52, title: 'Esperas en modo voz', manual: 'En modo voz las esperas muestran los mensajes y sigue la ✕.', go: '/chat' },
+  { id: 53, title: '«Incluir textos»', auto: { check: 'toggleTexts' } },
+  { id: 54, title: 'Respuesta en directo', auto: { check: 'stream' } },
+  { id: 55, title: 'Modo voz lee mientras genera', manual: 'Pide un chiste largo: empieza a leer antes de terminar.', go: '/chat' },
+  { id: 56, title: 'Detener conserva lo escrito', auto: { check: 'stop' }, manual: 'Detén una respuesta a medias: lo escrito se queda.', go: '/chat' },
+  { id: 57, title: '«Puedes llamar a…»', auto: { steps: 'puedes llamar a <contacto> => llamada\nquiero llamar a <contacto> => llamada' } },
+  { id: 58, title: 'Una parte del nombre', auto: { steps: 'llama a <parte> => elegir' }, manual: 'Toca o di un candidato: abre el marcador.', go: '/chat' },
+  { id: 59, title: 'Permiso de contactos', auto: { check: 'permissions' }, manual: 'En una instalación nueva, al abrir los pide.' },
+  { id: 60, title: 'Dice que puede llamar', auto: { steps: '¿Puedes llamar por teléfono? => modelo !no tengo acceso' } },
+  { id: 61, title: 'Autoprueba', auto: { check: 'selfTest' } },
+  { id: 62, title: 'Datos tras actualizar', auto: { check: 'data' }, manual: 'Tus conversaciones y notas siguen ahí.', go: '/agenda' },
+  { id: 63, title: 'Modelo de voz grande', manual: 'Ajustes → Voz: descarga el modelo grande, actívalo y compara tu dictado con el normal.', go: '/settings' },
+];
+
+export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

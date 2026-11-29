@@ -49,7 +49,8 @@ necesario está en este repo**, no en la memoria de ningún agente.
 - Modelos GGUF y mockup: en la raíz de `APK IA`, fuera del repo.
 
 - **Informes de la app:** «Guardar» en Diagnóstico → `APK IA/diagnosticos/informe-*.txt`; la Autoprueba →
-  `autoprueba-*.txt`. Su guion se cambia en `APK IA/pruebas/guion.txt` (sin él usa el incluido, `src/lib/selftest/script.ts`).
+  `autoprueba-*.txt`. Recorre `src/lib/selftest/checklist.ts` (las casillas de `docs/pruebas-movil.md`); en
+  `APK IA/pruebas/guion.txt` se le pueden añadir frases (sintaxis en `src/lib/selftest/script.ts`).
   Quedan fuera del repo y sin nombres de contactos (el de Diagnóstico puede traer textos si activó «Incluir textos»).
   Léelos de ahí antes de pedir que los pegue. No los subas a GitHub.
 

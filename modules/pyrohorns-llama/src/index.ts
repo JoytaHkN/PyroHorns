@@ -83,8 +83,8 @@ export async function readTextFile(path: string): Promise<string> {
 }
 
 /** La voz del sistema dice la frase y whisper la transcribe (JSON con texto y tiempos). */
-export async function voiceSelfTest(phrase: string, modelPath: string, threads: number, prompt: string): Promise<string> {
-  return Native.voiceSelfTest(phrase, modelPath, threads, prompt);
+export async function voiceSelfTest(phrase: string, modelPaths: string[], threads: number, prompt: string): Promise<string> {
+  return Native.voiceSelfTest(phrase, modelPaths, threads, prompt);
 }
 
 export async function calendarSummary(): Promise<string> {

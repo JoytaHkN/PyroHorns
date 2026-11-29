@@ -9,7 +9,7 @@ import { T } from '@/components/text';
 import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
 import { spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
-import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
+import { LARGE_VOICE_MODEL, VOICE_MODEL, installVoiceModel, removeVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -134,6 +134,27 @@ export default function Settings() {
       setInstallingVoice(false);
     }
   };
+  const voiceLarge = useSettings((s) => s.voiceLarge);
+  const setVoiceLarge = useSettings((s) => s.setVoiceLarge);
+  const [largeInstalled, setLargeInstalled] = useState(() => voiceModelInstalled(LARGE_VOICE_MODEL));
+  const installLarge = async () => {
+    setInstallingVoice(true);
+    toast.show({ label: 'Descargando la voz grande…', description: `Unos ${LARGE_VOICE_MODEL.megabytes} MB. No cierres la app.` });
+    try {
+      await installVoiceModel(LARGE_VOICE_MODEL);
+      setLargeInstalled(true);
+      toast.show({ variant: 'success', label: 'Voz grande instalada', description: 'Actívala aquí para dictar con ella.' });
+    } catch (e) {
+      toast.show({ variant: 'danger', label: 'No se pudo instalar la voz', description: errorSummary(e) });
+    } finally {
+      setInstallingVoice(false);
+    }
+  };
+  const removeLarge = () => {
+    removeVoiceModel(LARGE_VOICE_MODEL);
+    setLargeInstalled(false);
+    setVoiceLarge(false);
+  };
   const testVoice = async () => {
     if (!(await spanishVoiceAvailable())) {
       toast.show({ label: 'Sin voz en español', description: 'Instala una voz en español en Ajustes del teléfono → Texto a voz.' });
@@ -200,6 +221,20 @@ export default function Settings() {
             onPress={installingVoice || voiceInstalled ? undefined : () => void installVoice()}
             end={voiceInstalled ? <PlasmaTag>Lista</PlasmaTag> : undefined}
           />
+          {voiceInstalled ? (
+            <Item
+              icon="spark"
+              title="Modelo de voz grande"
+              subtitle={
+                largeInstalled
+                  ? 'Instalado · al activarlo, dictar entiende con él (más lento)'
+                  : `Opcional · descarga de ${LARGE_VOICE_MODEL.megabytes} MB, verificada. La Autoprueba lo compara`
+              }
+              onPress={installingVoice ? undefined : largeInstalled ? () => setVoiceLarge(!voiceLarge) : () => void installLarge()}
+              end={largeInstalled ? <Switch isSelected={voiceLarge} onSelectedChange={setVoiceLarge} /> : undefined}
+            />
+          ) : null}
+          {largeInstalled ? <Item icon="sliders" title="Borrar el modelo grande" subtitle="Libera el espacio" onPress={removeLarge} /> : null}
           <Item
             icon="sliders"
             title="Responder en voz alta"

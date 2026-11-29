@@ -1,5 +1,6 @@
 /**
- * Guion de la Autoprueba (P38): una frase por línea, `[globo: |voz: ]frase [=> esperado [!texto que no debe salir]]`.
+ * Frases de la Autoprueba (P38): una por línea, `[globo: |voz: ]frase [=> esperado [!texto que no debe salir]]`.
+ * Cada casilla trae las suyas (`checklist.ts`) y en `APK IA/pruebas/guion.txt` se pueden añadir más.
  * `<contacto>` y `<parte>` se rellenan con un contacto del teléfono; en el informe se quedan como marcas (S9).
  */
 export type Kind =
@@ -27,28 +28,6 @@ export interface Step {
   expect?: Kind;
   forbid?: string;
 }
-
-/** Frases del bloque A de `docs/guion-prueba.md`; se cambian creando `APK IA/pruebas/guion.txt`. */
-export const DEFAULT_SCRIPT = `# Escritas
-¿Puedes llamar por teléfono? => modelo !no tengo acceso
-puedes llamar a <contacto> => llamada
-quiero llamar a <contacto> => llamada
-llama a <parte> => elegir
-llama a P => pregunta
-anota comprar pan => nota
-agenda dentista mañana a las 10 => evento
-abre el calendario del 17 de septiembre => calendario
-qué hora es => respuesta
-pon una alarma a las 7 => alarma
-necesito que organices una reunión con el equipo el viernes => modelo
-Escribe un título y una palabra en cursiva sobre Linux => modelo
-dame un script en Python que ordene fotos por fecha => modelo
-globo: cuáles son los comandos más usados de Linux => internet
-# Como en el modo de voz
-voz: busca en internet qué es Linux => internet
-voz: llama a <parte> => elegir
-voz: agenda dentista mañana a las 10. => evento
-`;
 
 export function parseScript(text: string): Step[] {
   const steps: Step[] = [];

@@ -266,7 +266,8 @@ class PyroHornsLlamaModule : Module() {
     }
   }
 
-  private fun voiceSelfTest(phrase: String, modelPath: String, threads: Int, prompt: String): String {
+  // El mismo audio se transcribe con cada modelo, para compararlos (P39-1).
+  private fun voiceSelfTest(phrase: String, modelPaths: List<String>, threads: Int, prompt: String): String {
     val context = appCtx()
     val file = File(context.cacheDir, "autoprueba.wav")
     val started = System.nanoTime()
@@ -280,14 +281,17 @@ class PyroHornsLlamaModule : Module() {
     val synthMs = (System.nanoTime() - started) / 1_000_000
     val seconds = samples.size / 16000.0
     val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
-    val handle = whisperFor(modelPath)
-    val before = System.nanoTime()
-    val text = whisperNative.transcribe(handle, samples, threads, prompt, audioCtx)
+    val results = JSONArray()
+    for (path in modelPaths) {
+      val handle = whisperFor(path)
+      val before = System.nanoTime()
+      val text = whisperNative.transcribe(handle, samples, threads, prompt, audioCtx)
+      results.put(JSONObject().put("text", text).put("transcribeMs", (System.nanoTime() - before) / 1_000_000))
+    }
     return JSONObject()
-      .put("text", text)
       .put("synthMs", synthMs)
-      .put("transcribeMs", (System.nanoTime() - before) / 1_000_000)
       .put("seconds", seconds)
+      .put("results", results)
       .toString()
   }
 
@@ -756,8 +760,8 @@ class PyroHornsLlamaModule : Module() {
     }
 
     // Síncrona: solo levanta una marca y no espera turno en la cola de funciones del módulo.
-    AsyncFunction("voiceSelfTest") Coroutine { phrase: String, modelPath: String, threads: Int, prompt: String ->
-      withContext(Dispatchers.IO) { voiceSelfTest(phrase, modelPath, threads, prompt) }
+    AsyncFunction("voiceSelfTest") Coroutine { phrase: String, modelPaths: List<String>, threads: Int, prompt: String ->
+      withContext(Dispatchers.IO) { voiceSelfTest(phrase, modelPaths, threads, prompt) }
     }
 
     // Cuántos calendarios hay y cuántos admiten escritura, sin escribir nada.

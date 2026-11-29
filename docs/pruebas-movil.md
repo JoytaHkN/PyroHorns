@@ -2,7 +2,8 @@
 
 > Una casilla por comprobación, con el resultado esperado. Contesta al agente con los números que fallen
 > («falla 3 y 7») y, si la app se cierra, con el informe de Ajustes → Diagnóstico del motor.
-> **Para recorrerlas todas de una vez:** `docs/guion-prueba.md`.
+> **Para recorrerlas todas de una vez:** Ajustes → Autoprueba (P39): comprueba sola lo que puede y el resto lo marcas
+> en la propia pantalla. Una casilla nueva aquí se añade también a `src/lib/selftest/checklist.ts` (una prueba lo exige).
 > Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk` (compilación 121 · a13ab27); se instala encima de las
 > anteriores desde la 97.
 
@@ -126,6 +127,9 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 61. [✓] Ajustes → Autoprueba → Ejecutar: avanza sola, no llama ni abre nada y guarda `autoprueba-*.txt` en `APK IA/diagnosticos/`.
     - 2026-11-29 (autoprueba 121): avanzó sola y guardó el informe.
 62. [ ] Al actualizar desde el APK anterior, conversaciones y notas siguen ahí.
+
+## Voz grande e internet (P39)
+63. [ ] Ajustes → Voz → «Modelo de voz grande» → se descarga, se activa y dictar sigue funcionando (compara con «base»).
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

@@ -1,13 +1,25 @@
-// P38: la autoprueba sin teléfono. Nombres inventados.
-import { formatSelfTest } from '@/lib/selftest/report';
-import { DEFAULT_SCRIPT, fillContact, needsContact, parseScript, partOf, redact } from '@/lib/selftest/script';
+// P38, P39: la autoprueba sin teléfono. Nombres inventados.
+import { readFileSync } from 'node:fs';
+import { GROUPS, itemById, ITEMS } from '@/lib/selftest/checklist';
+import { combine, listsResults, wordHits } from '@/lib/selftest/measure';
+import { formatSelfTest, itemMark, summary, type SelfTestRun } from '@/lib/selftest/report';
+import { fillContact, needsContact, parseScript, partOf, redact } from '@/lib/selftest/script';
 import { passes, simulateStep, type SimDeps } from '@/lib/selftest/simulate';
 import { check, done } from './helpers';
 
 (async () => {
-  const steps = parseScript(DEFAULT_SCRIPT);
-  check(steps.length >= 15 && steps.every((s) => s.expect), 'el guion incluido tiene lo esperado en cada frase');
-  const [first] = steps;
+  // Toda casilla vigente del documento está en la Autoprueba, y al revés; «[–]» es obsoleta.
+  const documented = [...readFileSync('docs/pruebas-movil.md', 'utf8').matchAll(/^(\d+)\. \[(.)\]/gm)]
+    .filter((m) => m[2] !== '–')
+    .map((m) => Number(m[1]))
+    .sort((x, y) => x - y);
+  const ids = ITEMS.map((i) => i.id);
+  check(documented.length >= 60 && documented.join() === ids.join(), `la Autoprueba cubre las casillas del documento (${documented.length})`);
+  check(GROUPS.flatMap((g) => g.ids).sort((x, y) => x - y).join() === ids.join(), 'cada casilla está en un solo grupo');
+  check(ITEMS.every((i) => i.auto || i.manual), 'cada casilla se comprueba de alguna forma');
+  const steps = ITEMS.flatMap((i) => parseScript(i.auto?.steps ?? ''));
+  check(steps.length >= 15 && steps.every((s) => s.expect), 'cada frase tiene lo esperado');
+  const first = parseScript(itemById(60).auto!.steps!)[0];
   check(first?.forbid === 'no tengo acceso' && first.expect === 'modelo' && first.phrase === '¿Puedes llamar por teléfono?', 'lo prohibido se lee');
   check(parseScript('globo: x => internet\n# nada\nvoz: y').map((s) => `${s.web},${s.voice}`).join() === 'true,false,false,true', 'marcas de globo y voz');
   check(partOf('Pala Fer') === 'Pal' && partOf('Ana') === 'An', '«parte» no llega a la palabra entera');
@@ -48,7 +60,25 @@ import { check, done } from './helpers';
   const forbidden = await run('hola => modelo !puedo ayudarte', null);
   check(forbidden.ok === false, 'lo prohibido hace fallar la frase');
 
-  const report = formatSelfTest('PyroHorns 0.1.0', new Date(2026, 10, 29, 9, 0, 0), [{ name: 'Base', ok: true, detail: 'ok' }], [full, forbidden], 'guion incluido');
-  check(report.includes('2 bien · 1 fallan') && report.includes('✓ Base: ok') && report.includes('No se llamó'), 'informe con resumen');
+  const results = [{ title: 'Los 40 comandos básicos de Linux | Blog', url: 'https://a.example', snippet: '' }, { title: 'Guía de la terminal para principiantes', url: 'https://b.example', snippet: '' }];
+  check(!listsResults('Los más usados son:\n- ls\n- cd\n- grep, según [1].', results), 'una lista de comandos no es enumerar resultados');
+  check(listsResults('1. [1] Una página\n2. [2] Otra', results) && listsResults('Los 40 comandos básicos de Linux y la Guía de la terminal para principiantes.', results), 'enumerar los resultados o sus títulos');
+  check(wordHits('para el para', 'Para el.').hits === 2 && wordHits('niño', 'nino').hits === 1, 'palabras oídas');
+  check(combine([true, true]) === true && combine([true, null]) === null && combine([null, false]) === false && combine([]) === null, 'junta comprobaciones');
+
+  const state: SelfTestRun = {
+    app: 'PyroHorns 0.1.0',
+    at: new Date(2026, 10, 29, 9, 0, 0).getTime(),
+    voice: 'base',
+    auto: { 19: { ok: true, lines: ['0.1.0'] }, 4: { ok: true, lines: ['crearía «dentista»'] }, 12: { ok: false, lines: ['NO seguía cargado'] } },
+    manual: { 11: 'ok' },
+    custom: [{ ok: false, lines: ['hola → modelo: …'] }],
+  };
+  check(itemMark(itemById(19), state) === '✓' && itemMark(itemById(12), state) === '✗' && itemMark(itemById(11), state) === '✓', 'marcas: app o a mano');
+  check(itemMark(itemById(4), state) === '·' && itemMark(itemById(16), state) === '–', 'falta a mano, o sin comprobar');
+  check(itemMark(itemById(4), { ...state, manual: { 4: 'fail' } }) === '✗', 'a mano manda si falla');
+  check(summary(state).startsWith('2 bien · 1 fallan') && summary(state).endsWith('1 fallan en tu guion'), 'resumen');
+  const report = formatSelfTest(state);
+  check(report.includes('✓ 19. Versión instalada') && report.includes('a mano: sin probar') && report.includes('== Tu guion') && report.includes('62. Datos'), 'informe por casillas');
   done();
 })();

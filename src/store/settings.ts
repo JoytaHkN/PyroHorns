@@ -18,6 +18,9 @@ interface SettingsState {
   /** Responder en voz alta cuando la pregunta llegó por voz. */
   voiceReply: boolean;
   setVoiceReply: (v: boolean) => void;
+  /** Dictar con el modelo de voz grande, si está instalado (P39-1). */
+  voiceLarge: boolean;
+  setVoiceLarge: (v: boolean) => void;
   /** Asistente: hace las acciones solo, espera un toque, o está apagado. */
   assistant: 'auto' | 'tap' | 'off';
   setAssistant: (a: 'auto' | 'tap' | 'off') => void;
@@ -49,6 +52,8 @@ export const useSettings = create<SettingsState>()(
       assistant: 'auto',
       voiceReply: true,
       diagTexts: false,
+      voiceLarge: false,
+      setVoiceLarge: (voiceLarge) => set({ voiceLarge }),
       contactsAsked: false,
       setContactsAsked: () => set({ contactsAsked: true }),
       setDiagTexts: (diagTexts) => set({ diagTexts }),

@@ -1,45 +1,72 @@
-/** Informe de la Autoprueba (P38). Sin nombres ni números de contactos (S9). */
+/** Informe de la Autoprueba (P38, P39): casilla por casilla. Sin nombres ni números de contactos (S9). */
 import { stamp } from '@/lib/full-report';
-import type { Outcome } from './simulate';
-import type { Step } from './script';
+import { GROUPS, itemById, ITEMS, type Item } from './checklist';
 
-export interface Check {
-  name: string;
+/** Lo que la app comprobó de una casilla. */
+export interface ItemResult {
   /** null: informativo o no se pudo comprobar. */
   ok: boolean | null;
-  detail: string;
+  lines: string[];
 }
 
-export interface StepResult {
-  step: Step;
-  outcome: Outcome;
-  ok: boolean | null;
+export type Manual = 'ok' | 'fail';
+
+export interface SelfTestRun {
+  app: string;
+  /** Cuándo empezó, en milisegundos. */
+  at: number;
+  /** Modelo de voz con el que se dicta. */
+  voice: string;
+  auto: Record<number, ItemResult>;
+  manual: Record<number, Manual>;
+  /** Frases de `APK IA/pruebas/guion.txt`, si existe. */
+  custom: ItemResult[];
 }
 
 export const mark = (ok: boolean | null) => (ok === null ? '–' : ok ? '✓' : '✗');
 
-export function summary(checks: Check[], steps: StepResult[]): string {
-  const all = [...checks.map((c) => c.ok), ...steps.map((s) => s.ok)];
-  const failed = all.filter((ok) => ok === false).length;
-  const passed = all.filter((ok) => ok === true).length;
-  return failed ? `${passed} bien · ${failed} fallan` : `${passed} bien · sin fallos`;
+/** ✓ pasa · ✗ falla · · falta marcarla a mano · – sin comprobar. */
+export function itemMark(item: Item, run: Pick<SelfTestRun, 'auto' | 'manual'>): '✓' | '✗' | '·' | '–' {
+  const auto = run.auto[item.id]?.ok ?? null;
+  const manual = run.manual[item.id];
+  if (auto === false || manual === 'fail') return '✗';
+  if (item.manual && !manual) return '·';
+  return auto === true || manual === 'ok' ? '✓' : '–';
 }
 
-export function formatSelfTest(app: string, at: Date, checks: Check[], steps: StepResult[], source: string): string {
+export function summary(run: SelfTestRun): string {
+  const marks = ITEMS.map((item) => itemMark(item, run));
+  const count = (m: string) => marks.filter((x) => x === m).length;
+  const extra = run.custom.filter((c) => c.ok === false).length;
   return [
-    `PyroHorns · autoprueba · ${stamp(at)}`,
-    app,
-    summary(checks, steps),
-    '',
-    '== Revisiones ==',
-    ...checks.map((c) => `${mark(c.ok)} ${c.name}: ${c.detail}`),
-    '',
-    `== Frases en simulación (${source}) ==`,
-    'No se llamó, creó ni abrió nada.',
-    ...steps.map(
-      (s) => `${mark(s.ok)} ${s.step.line}${s.step.expect ? ` [esperado: ${s.step.expect}]` : ''}\n    → ${s.outcome.kind}: ${s.outcome.detail}`,
-    ),
-    '',
-    'A mano quedan: dictar, el modo de voz y cómo se ven las pantallas (docs/guion-prueba.md, bloques B a E).',
+    `${count('✓')} bien`,
+    `${count('✗')} fallan`,
+    `${count('·')} por probar a mano`,
+    `${count('–')} sin comprobar`,
+    ...(extra ? [`${extra} fallan en tu guion`] : []),
+  ].join(' · ');
+}
+
+function itemLines(item: Item, run: SelfTestRun): string[] {
+  const auto = run.auto[item.id];
+  const manual = run.manual[item.id];
+  return [
+    `${itemMark(item, run)} ${item.id}. ${item.title}`,
+    ...(auto ? auto.lines.map((line, i) => `    ${i === 0 ? `app ${mark(auto.ok)} ` : '      '}${line}`) : item.auto ? ['    app: no llegó a ejecutarse'] : []),
+    ...(item.manual ? [`    a mano: ${manual ? (manual === 'ok' ? '✓' : '✗') : 'sin probar'}`] : []),
+  ];
+}
+
+export function formatSelfTest(run: SelfTestRun): string {
+  return [
+    `PyroHorns · autoprueba · ${stamp(new Date(run.at))}`,
+    run.app,
+    `Dictado con: ${run.voice}`,
+    summary(run),
+    'La app no llamó, creó ni abrió nada. ✓ pasa · ✗ falla · · falta a mano · – sin comprobar',
+    ...GROUPS.flatMap((g) => ['', `== ${g.title} ==`, ...g.ids.flatMap((id) => itemLines(itemById(id), run))]),
+    ...(run.custom.length
+      ? ['', '== Tu guion (APK IA/pruebas/guion.txt) ==', ...run.custom.flatMap((c) => c.lines.map((line, i) => (i === 0 ? `${mark(c.ok)} ${line}` : `    ${line}`)))]
+      : []),
   ].join('\n');
 }

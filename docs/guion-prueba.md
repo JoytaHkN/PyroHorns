@@ -1,14 +1,16 @@
 # Guion de prueba · v0.2
 
-**Primero la Autoprueba** (Ajustes → Autoprueba): hace sola, en simulación, las frases del bloque A y varias revisiones, y
-guarda el resultado en `APK IA/diagnosticos/`. Dile a tu agente «lee la autoprueba». Después quedan B a E, a mano.
+**Lo más cómodo: Ajustes → Autoprueba.** Recorre toda la lista de `pruebas-movil.md`: lo que puede lo comprueba sola
+(sin llamar, crear ni abrir nada) y el resto lo marcas allí con «Pasa» o «Falla», saliendo a probar y volviendo cuando
+haga falta. El resultado queda en `APK IA/diagnosticos/`: dile a tu agente «lee la autoprueba».
+Para comparar los modelos de voz, descarga antes el grande en Ajustes → Voz. Este guion queda para hacerlo a mano.
 
 Unos 25 minutos. Cada frase va en **un mensaje aparte** (la app atiende una petición por mensaje). Cambia `<contacto>` por
 uno tuyo y `<parte>` por solo el comienzo de su nombre. Anota los códigos que fallen (por ejemplo «fallan A3 y C2»).
 Entre paréntesis, las casillas de `pruebas-movil.md` que cubre cada paso.
 
 ## 0. Preparación
-1. Instala la compilación 118. En Modelos activa «Todo el almacenamiento».
+1. Instala la última compilación. En Modelos activa «Todo el almacenamiento».
 2. Ajustes → Diagnóstico del motor → enciende **«Incluir textos»**.
 3. Ajustes → Asistente: **Automático**. Usa el modo General (LFM3).
 4. En Contactos, marca como favorito a quien vayas a nombrar.

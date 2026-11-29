@@ -34,7 +34,7 @@ export async function readTextFile(_path: string): Promise<string> {
   return '';
 }
 
-export async function voiceSelfTest(_phrase: string, _modelPath: string, _threads: number, _prompt: string): Promise<string> {
+export async function voiceSelfTest(_phrase: string, _modelPaths: string[], _threads: number, _prompt: string): Promise<string> {
   return onlyAndroid();
 }
 

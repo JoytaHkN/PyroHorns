@@ -609,7 +609,7 @@ Pulido del chat real (F1.5, 2026-11-24):
   simulación** (anota qué haría con llamadas, eventos, alarmas y notas sin hacerlo; mide la respuesta en directo) y dejar el
   resultado en el informe. La voz y lo visual siguen a mano. Va con M7.
 
-- **P39. Resultados de la primera Autoprueba (compilación 121: 24 bien, 1 falla)** — **pendiente de decisión**.
+- **P39. Resultados de la primera Autoprueba (compilación 121: 24 bien, 1 falla)** — **aprobada A el 2026-11-29**; 1, 2 y la lista completa implementadas; 3 va con M6.
   1. **«dentista» oído «de entista»** (también en voz real, 2026-11-28: «de Antista»): el evento se llamaría «entista». Opciones:
      **(a) descarga opcional de whisper `small` (190 MB) y que la Autoprueba compare `base` y `small` con el mismo audio**;
      (b) seguir con `base`.
@@ -619,7 +619,10 @@ Pulido del chat real (F1.5, 2026-11-24):
   3. **≈ 7 s hasta la primera palabra** con internet o al pedir una acción (2 s sin ello): son ≈ 280–370 tokens extra a
      ≈ 57 tok/s. Opciones: **(a) en M6, probar las instrucciones fijas del asistente dentro de la preparación del modelo (se
      calculan al cargar), vigilando que no invente acciones**; (b) acortar el texto; (c) dejarlo.
-  - **Alcance:** **(A) 1 y 2 ahora, 3 con M6**; (B) todo con M6; (C) dejarlo anotado.
+  - **Alcance:** **(A) 1 y 2 ahora, 3 con M6**; (B) todo con M6; (C) dejarlo anotado. **Elegida A** (1-a, 2-a, 3-a).
+  - **Pedido junto con la aprobación:** la Autoprueba cubre **toda** la lista de `docs/pruebas-movil.md`, de lo más básico a lo
+    último: lo medible lo hace sola y lo que necesita manos u ojos se muestra para marcar «pasa» o «falla».
+  - El modelo grande es opcional: se descarga y se activa en Ajustes → Voz (por defecto se sigue dictando con `base`).
 
 ## 8. Riesgos
 
