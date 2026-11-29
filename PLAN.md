@@ -652,7 +652,9 @@ Pulido del chat real (F1.5, 2026-11-24):
     conversaciones y una nota de prueba que se borran. Pendientes de decisión: 4 (crear y borrar un evento real en el
     calendario) y 5, 6, 10 (abrir Reloj, Calendario o marcador sacan de la app).
 - **P42. Aspecto de vidrio satinado y orbe más realista** (pedido el 2026-11-29) — **pendiente de decisión**. El usuario pidió
-  **sin colores tipo arcoíris**: la vista previa usa solo azul, violeta y rosa. Vista previa en
+  **sin colores tipo arcoíris**; después, que la mezcla azul-violeta-rosa no le convence y pidió otras paletas,
+  incluida la de fuego de la app. La vista previa deja elegir **Fuego** (por defecto), Brasa, Oro y cobre, Hielo o Violeta
+  (imagen fija en `mockups/orbe/paletas.png`). Vista previa en
   `APK IA/mockups/orbe/nuevo-look.html` (diseño propio): orbe de cristal oscuro con franja de espectro, lentes y reflejos, y la
   app en vidrio satinado (oscuro y claro). El orbe no puede deformar lo que hay detrás (la app no recibe la imagen de la
   pantalla), solo dejarlo ver. En la app, el desenfoque real cuesta rendimiento: se aplicaría a barras, cuadro de texto, menú y
