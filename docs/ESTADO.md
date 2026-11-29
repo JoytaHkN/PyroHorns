@@ -32,6 +32,8 @@
   **Sin causa: 39, 44, 50 y el resto de 65** (pedir qué se vio y un informe de Diagnóstico).
 - **Compilación 137** (`df24230`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p42-prueba.apk`): arreglos de la 131, orbe Fuego y vidrio
   satinado en chat, voz y menú. Comprobado y firmado; **sin probar** (casillas 2, 26, 56, 64, 65, 68).
+- **Compilación 139** (`75a2f61`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p43-prueba.apk`): P43 (capturas del 2026-11-29). Sin probar; la 137
+  tampoco: probar esta.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
@@ -46,7 +48,7 @@
 6. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 7. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 3 de 3** (arreglos de la 131, orbe Fuego y vidrio satinado, sin probar): probar antes de seguir. Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 4** (P43 se hizo a pedido, sobre los 3 sin probar): probar antes de seguir. Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
