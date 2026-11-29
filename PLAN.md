@@ -558,6 +558,21 @@ Pulido del chat real (F1.5, 2026-11-24):
   - Nota: whisper sigue recibiendo hasta 25 nombres de contactos como pista; si las frases libres siguen saliendo con nombres,
     se prueba sin ellos.
 
+- **P36. Fluidez de la voz** (pedido el 2026-11-29: «tarda en aparecer el texto y luego otro rato la respuesta») — **pendiente de decisión; sin código.**
+  - **Qué hay entre «terminé de hablar» y el texto:** (1) whisper (sin medir; `whisper-jni.cpp` no limita `audio_ctx`, así que
+    procesa una ventana de 30 s aunque la frase dure 3; usa 4 hilos); (2) reescritura con el modelo (2,6–7,3 s medidos, P35); (3) recién
+    entonces aparece.
+  - **Propuesta** (recomendada en negrita):
+    1. Texto inmediato: **(a) mostrar lo que oyó whisper apenas termine y quitar la reescritura del modelo** (resuelve P35-1); (b) mostrarlo y
+       reescribir después; (c) como ahora.
+    2. Aviso al instante: **(a) al cortar, un texto animado «Pasando tu voz a texto…» donde irá la frase**; (b) como ahora.
+    3. Mensajes mientras espera: **(a) etapas reales (cargando modelo, buscando, leyendo tu pregunta, escribiendo con n.º de palabras) y,
+       entre medias, frases de la mascota que cambian y no afirman nada**; (b) solo etapas reales; (c) además, frases como «verificando con
+       otras páginas» (**desaconsejada**: diría que comprueba cosas que no comprueba).
+    4. Acelerar whisper: **(a) anotar en el Diagnóstico cuánto tarda, limitar la ventana al largo del audio y usar 6 hilos** (puede
+       perder algo de precisión; se compara en el móvil); (b) solo medir; (c) nada.
+  - Cambia la recomendación de P35-2: **no** añadir whisper `small` (más lento) hasta tener esa medida.
+
 ## 8. Riesgos
 
 | Riesgo | Fase | Respuesta |

@@ -35,7 +35,8 @@
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P35:** quitar la reescritura del dictado (rec.), ofrecer whisper `small` (rec.) y «busca en internet» en el chat (rec.).
+- **P36, fluidez de la voz** (`PLAN.md` §7): texto inmediato, avisos de espera y acelerar whisper.
+- **P35:** «busca en internet» en el chat (rec.); whisper `small` espera a la medida de P36.
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
 - **Criterios de aceptación de v0.2** (propuestos en `PLAN.md` §5).
