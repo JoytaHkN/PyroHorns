@@ -125,17 +125,20 @@ function visit(open: () => Promise<void>): Promise<boolean> {
 let shots = '';
 const capture = (name: string, delayMs: number, comeBack: boolean) =>
   a11yCapture(`${shots}/${name}.png`, delayMs, useSettings.getState().a11yEverywhere, comeBack);
-const seen = (app: string) => (app.startsWith('skip:') ? `sin captura: ${app.slice(5) || 'otra app'} no está entre las permitidas` : 'capturada');
+const captured = (app: string) => app !== 'none' && !app.startsWith('skip:');
+const seen = (app: string) =>
+  app === 'none' ? 'sin captura: no se puso delante ninguna otra app' : captured(app) ? `capturada (${app})` : `sin captura: ${app.slice(5) || 'otra app'} no está entre las permitidas`;
 
 async function opened(what: string, open: () => Promise<void>, name: string): Promise<ItemResult> {
   // Con el control automático se captura y se vuelve solo; sin él, se vuelve con «atrás».
-  let note = '';
+  let app: string | null = null;
   const auto = a11yEnabled();
-  const ok = await visit(async () => {
+  const left = await visit(async () => {
     await open();
-    if (auto) note = ` · ${seen(await capture(name, 2500, true))}`;
+    if (auto) app = await capture(name, 2000, true);
   });
-  return result(ok, `${ok ? 'se abrió' : 'NO se abrió'} ${what}${note}`);
+  const ok = left && app !== 'none';
+  return result(ok, `${ok ? 'se abrió' : 'NO se abrió'} ${what}${app === null ? '' : ` · ${seen(app)}`}`);
 }
 
 /** Recorre las pantallas de la app, las captura y abre el menú. */
@@ -146,7 +149,7 @@ async function tour(): Promise<ItemResult> {
   let ok = true;
   const shot = async (name: string, delayMs = 1500) => {
     const app = await capture(name, delayMs, false);
-    ok &&= !app.startsWith('skip:');
+    ok &&= captured(app);
     lines.push(`${name}: ${seen(app)}`);
   };
   for (const screen of ['chat', 'settings', 'models', 'cloud', 'agenda'] as const) {

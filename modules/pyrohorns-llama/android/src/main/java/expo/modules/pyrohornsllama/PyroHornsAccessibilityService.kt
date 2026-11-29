@@ -41,9 +41,13 @@ class PyroHornsAccessibilityService : AccessibilityService() {
 
   private fun foreground(): String = rootInActiveWindow?.packageName?.toString().orEmpty()
 
-  /** Espera, captura la pantalla en `path` y, si se pide, vuelve a PyroHorns. Devuelve la app capturada, o «skip:app». */
-  suspend fun capture(path: String, delayMs: Long, everywhere: Boolean, comeBack: Boolean): String {
-    // La espera es nativa: los temporizadores de JavaScript no corren con la app en segundo plano.
+  /**
+   * Captura la pantalla en `path`. Con `external`, antes espera a que la otra app esté delante y después trae PyroHorns de
+   * vuelta (pulsar «atrás» a ciegas dejaba las capturas corridas). Devuelve la app capturada, «skip:app» o «none».
+   */
+  suspend fun capture(path: String, delayMs: Long, everywhere: Boolean, external: Boolean): String {
+    // Las esperas son nativas: los temporizadores de JavaScript no corren con la app en segundo plano.
+    if (external && !waitFor(6000) { it.isNotEmpty() && it != packageName }) return "none"
     delay(delayMs)
     val app = foreground()
     try {
@@ -51,12 +55,24 @@ class PyroHornsAccessibilityService : AccessibilityService() {
       screenshot(path)
       return app
     } finally {
-      var tries = 0
-      while (comeBack && foreground() != packageName && tries++ < 3) {
-        performGlobalAction(GLOBAL_ACTION_BACK)
-        delay(900)
-      }
+      if (external) returnToApp()
     }
+  }
+
+  private suspend fun waitFor(limitMs: Long, done: (String) -> Boolean): Boolean {
+    var waited = 0L
+    while (!done(foreground())) {
+      if (waited >= limitMs) return false
+      delay(200)
+      waited += 200
+    }
+    return true
+  }
+
+  private suspend fun returnToApp() {
+    val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
+    startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
+    if (!waitFor(5000) { it == packageName }) performGlobalAction(GLOBAL_ACTION_BACK)
   }
 
   @SuppressLint("NewApi")

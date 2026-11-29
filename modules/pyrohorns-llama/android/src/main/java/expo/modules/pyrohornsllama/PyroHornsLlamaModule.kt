@@ -35,6 +35,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.FrameMetrics
 import android.view.Window
+import android.view.WindowInsetsController
 import java.lang.ref.WeakReference
 import android.view.WindowManager
 import androidx.core.os.bundleOf
@@ -623,6 +624,17 @@ class PyroHornsLlamaModule : Module() {
     Function("watchFrames") { watchFrames() }
     Function("frameStats") { frameStats() }
     Function("orbStatus") { OrbStatus.text() }
+
+    // Iconos de las barras del sistema oscuros en el tema claro (el ajuste de la librería no se aplicaba en el Huawei).
+    Function("setLightBars") { light: Boolean ->
+      val activity = appContext.currentActivity
+      if (activity != null && Build.VERSION.SDK_INT >= 30) {
+        activity.runOnUiThread {
+          val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+          activity.window.insetsController?.setSystemBarsAppearance(if (light) mask else 0, mask)
+        }
+      }
+    }
 
     // Control automático de la Autoprueba (P45).
     Function("a11yEnabled") { PyroHornsAccessibilityService.instance != null }

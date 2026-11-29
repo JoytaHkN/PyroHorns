@@ -54,6 +54,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   frameStats(): string;
   orbStatus(): string;
   a11yEnabled(): boolean;
+  setLightBars(light: boolean): void;
   openAccessibilitySettings(): void;
   a11yCapture(path: string, delayMs: number, everywhere: boolean, comeBack: boolean): Promise<string>;
   a11yClick(label: string): Promise<boolean>;

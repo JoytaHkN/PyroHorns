@@ -220,3 +220,6 @@ export async function a11yCapture(_path: string, _delayMs: number, _everywhere: 
 export async function a11yClick(_label: string): Promise<boolean> {
   return false;
 }
+
+/** Iconos de las barras del sistema oscuros (tema claro) o claros. */
+export function setLightBars(_light: boolean): void {}

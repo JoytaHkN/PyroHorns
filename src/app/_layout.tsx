@@ -11,14 +11,14 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
 import { RestoreScreen } from '@/components/restore-screen';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
-import { requestContactsPermission } from '@pyrohorns/llama';
+import { requestContactsPermission, setLightBars } from '@pyrohorns/llama';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
 
@@ -39,6 +39,18 @@ export default function RootLayout() {
 
   useEffect(() => {
     Uniwind.setTheme(scheme);
+  }, [scheme]);
+
+  // Barras del sistema legibles en los dos temas; se repite al volver de otra app.
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const apply = () => setLightBars(scheme === 'light');
+    const timer = setTimeout(apply, 300);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && apply());
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
   }, [scheme]);
 
   // Abre la base (cifrada en Android) y carga las conversaciones.

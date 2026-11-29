@@ -381,3 +381,8 @@ export function a11yCapture(path: string, delayMs: number, everywhere: boolean, 
 export function a11yClick(label: string): Promise<boolean> {
   return Native.a11yClick(label);
 }
+
+/** Iconos de las barras del sistema oscuros (tema claro) o claros. */
+export function setLightBars(light: boolean): void {
+  Native.setLightBars(light);
+}
