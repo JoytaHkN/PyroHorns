@@ -623,6 +623,21 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Pedido junto con la aprobación:** la Autoprueba cubre **toda** la lista de `docs/pruebas-movil.md`, de lo más básico a lo
     último: lo medible lo hace sola y lo que necesita manos u ojos se muestra para marcar «pasa» o «falla».
   - El modelo grande es opcional: se descarga y se activa en Ajustes → Voz (por defecto se sigue dictando con `base`).
+- **P40. Orbe con realismo y asistente fuera de la app** (pedido el 2026-11-29, con imagen de referencia de Siri) —
+  **pendiente de decisión**. Vista previa animada en `APK IA/mockups/orbe/` (diseño propio; no se copian recursos de Apple).
+  El móvil de pruebas es Android 12 (SDK 31): sin AGSL, el orbe nativo se haría con OpenGL ES.
+  1. **Colores:** (a) multicolor (rec.); (b) Plasma PyroHorns.
+  2. **Cómo se llama desde fuera** (de lo más libre a lo más protegido): (a) botón flotante siempre visible, con el permiso
+     «Mostrar sobre otras apps»; (b) PyroHorns como asistente predeterminado (gesto o botón; en Huawei sin verificar);
+     **(c) mosaico en ajustes rápidos y acceso directo del icono, con el orbe sobre una pantalla transparente, sin permisos
+     nuevos (rec. para empezar)**. La palabra de activación (P21) queda para después. Con el móvil bloqueado: decisión aparte.
+- **P41. Que nada se cancele al bloquear o cambiar de app** (pedido el 2026-11-29) — **pendiente de decisión**. Hoy el código
+  no cancela la respuesta ni la Autoprueba, pero sin servicio en primer plano Android puede frenarlas o cerrar la app.
+  Opciones (de lo más libre a lo más protegido): (a) servicio en primer plano con aviso mientras haya trabajo (respuesta,
+  Autoprueba, descargas, voz), CPU despierta con la pantalla apagada, **y micrófono también en segundo plano**; **(b) lo
+  mismo, pero el micrófono solo con la app o el orbe a la vista (rec.)**; (c) dejarlo como está. En Huawei habrá además que
+  permitirlo en los ajustes de batería. M6 («liberar el modelo en segundo plano») solo con la app sin trabajo.
+  - **Orden propuesto:** orbe en la app → P41 → orbe fuera de la app → M6.
 
 ## 8. Riesgos
 

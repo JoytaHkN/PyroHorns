@@ -22,7 +22,9 @@
   `APK IA/diagnosticos/`. De ahí sale **P37** (la respuesta no llega en directo, entre otros). Casillas 43–50 y 52 sin resultado.
 - **Compilación 121** (`a13ab27`, `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk`): Autoprueba del 2026-11-29 con 24 bien y 1
   fallo (`APK IA/diagnosticos/`). Respuesta en directo confirmada. Fallos y esperas → **P39**.
-- **Compilación 124** (`1aa9d90`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p39-prueba.apk`): P39, comprobado y firmado; sin probar.
+- **Compilación 124** (`1aa9d90`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p39-prueba.apk`): P39. Autoprueba del 2026-11-29 (10:15):
+  33 bien, 1 falla (44 con voz sintética; a mano pasa), 26 por probar a mano. `small` entiende «dentista» (≈3× más lento).
+  La casilla 26 salió ✓ pero enumera los resultados en línea: el detector (`listsResults`) no lo ve; corregir.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
@@ -35,10 +37,11 @@
 5. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 6. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1 de 3** (P39 sin probar). Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 0 de 3** (compilación 124 probada con la Autoprueba). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
+- **P40** (orbe y asistente fuera de la app) y **P41** (segundo plano): colores, forma de llamarlo, micrófono y orden.
 - **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
