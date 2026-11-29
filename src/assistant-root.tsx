@@ -27,6 +27,9 @@ import { usePalette } from '@/theme/use-palette';
 import { closeAssistant } from '@pyrohorns/llama';
 
 const SIZE = 210;
+/** Conversación del último orbe de fuera, y cuánto tiempo se puede retomar. */
+let lastOutside: string | null = null;
+const RESUME_MS = 5 * 60_000;
 
 function Card({ title, subtitle, children }: { title: string; subtitle: string; children?: React.ReactNode }) {
   const pal = usePalette();
@@ -111,9 +114,15 @@ function Content() {
   const [ready, setReady] = useState(false);
   useEffect(() => {
     if (boot !== 'ready') return;
-    // Cada vez que se llama desde fuera empieza una conversación nueva, como un asistente.
-    useChat.getState().select(null);
+    // Cada llamada desde fuera empieza una conversación nueva, como un asistente; pero si Android reabre el orbe al poco
+    // (al bloquear o cambiar de app), sigue la misma para no perder de vista la respuesta (casilla 65).
+    const chat = useChat.getState();
+    const recent = chat.conversations.find((c) => c.id === lastOutside && Date.now() - c.updatedAt < RESUME_MS);
+    chat.select(recent?.id ?? null);
     setReady(true);
+    return useChat.subscribe((s) => {
+      if (s.activeId) lastOutside = s.activeId;
+    });
   }, [boot]);
 
   if (boot !== 'ready' && boot !== 'loading') return <Card title="PyroHorns está bloqueada" subtitle="Abre la app para desbloquear tus conversaciones." />;

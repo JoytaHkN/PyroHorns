@@ -1,5 +1,6 @@
 // Frases vistas en el móvil el 2026-11-29 (nombres inventados).
 import { searchContactIndex } from '@/lib/assistant/contact-search';
+import { pickContact } from '@/lib/assistant/contacts';
 import { parseRoute } from '@/lib/assistant/intents';
 import { withoutEcho } from '@/lib/echo';
 import { speakableText } from '@/lib/voice/sentences';
@@ -27,4 +28,14 @@ check(withoutEcho('**Agen de una hora al dentista mañana a las 10:00 AM.** Vale
 check(withoutEcho('**Importante:** revisa la batería.', '¿Por qué se apaga?', true).startsWith('**Importante'), 'una negrita normal se respeta');
 check(withoutEcho('**hola**', 'hola', true) === '**hola**', 'nunca deja la respuesta vacía');
 check(speakableText('**Entendido.** ¿El número?</') === 'Entendido. ¿El número?', 'sin negritas ni etiqueta cortada');
+check(called('llama a cabo 1°.') === 'cabo 1°' && called('Llama al cabo 1°') === 'cabo 1°', '«1°» conserva el rango');
+const corps = [
+  { id: '1', name: 'Cabo 1° Rojas', starred: false, phone: true },
+  { id: '2', name: 'Cabo 1ro Soto', starred: false, phone: true },
+  { id: '3', name: 'Sargento 1ro Vera', starred: false, phone: true },
+];
+check(searchContactIndex('cabo primero', corps).map((c) => c.id).sort().join() === '1,2', 'ofrece todos los «cabo 1°» y ningún otro');
+check(searchContactIndex('cabo 1°', corps).length === 2, 'también dicho como «1°»');
+const pick = pickContact('cabo 1°', corps.slice(0, 2).map((c) => ({ name: c.name, phones: ['1'], emails: [] })));
+check(!!pick && 'candidates' in pick && pick.candidates.length === 2, 'con varios, pregunta cuál');
 done();

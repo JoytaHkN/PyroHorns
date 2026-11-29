@@ -20,6 +20,7 @@ export function waitingText(w: Waiting): string {
   if (w.writingWords > 0) return `Escribiendo… ${w.writingWords} palabras`;
   if (w.thinkingWords > 0) return `Pensando… ${w.thinkingWords} palabras de razonamiento`;
   // Los primeros segundos, la etapa real; después, frases que van cambiando.
-  if (w.seconds < 3) return 'Leyendo tu pregunta…';
-  return MUSINGS[Math.floor((w.seconds - 3) / 3) % MUSINGS.length]!;
+  // Cada 2 s: con respuestas rápidas, cada 3 s casi nunca se veía cambiar (casilla 50).
+  if (w.seconds < 2) return 'Leyendo tu pregunta…';
+  return MUSINGS[Math.floor((w.seconds - 2) / 2) % MUSINGS.length]!;
 }

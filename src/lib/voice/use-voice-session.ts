@@ -86,7 +86,8 @@ export function useVoiceSession() {
   const session = useRef<ReturnType<typeof createVoiceSession> | null>(null);
 
   // Lo que se diga en este modo: los mensajes posteriores a su apertura.
-  const openedAt = useRef(conversation()?.messages.length ?? 0);
+  // Al retomar una conversación, la última respuesta se vuelve a mostrar.
+  const openedAt = useRef(Math.max(0, (conversation()?.messages.length ?? 0) - 1));
   const activeId = useChat((s) => s.activeId);
   const conv = useChat((s) => s.conversations.find((c) => c.id === s.activeId));
   const answer = conv?.messages.slice(openedAt.current).filter((m) => m.role === 'assistant').pop();

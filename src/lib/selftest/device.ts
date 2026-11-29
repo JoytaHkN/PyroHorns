@@ -389,7 +389,7 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
   orb: async () => {
     const lines = orbStatus().split('\n').filter(Boolean);
     if (!lines.length) return result(null, 'el orbe aún no se ha dibujado: abre el chat y vuelve a ejecutar');
-    return result(lines.every((l) => l.startsWith('bien')), ...lines);
+    return result(lines.every((l) => l.startsWith('bien')) ? true : lines.some((l) => !l.startsWith('bien')) ? false : null, ...lines);
   },
   frames: async () => {
     const x = JSON.parse(frameStats()) as { frames: number; slow: number; p90: number };

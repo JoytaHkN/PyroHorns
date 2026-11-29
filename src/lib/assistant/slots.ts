@@ -81,7 +81,7 @@ export function labelOf(s: string): string {
 const TITLES = /^(?:(?:el|la|al|a la|a el)\s+)?(?:sgto\.?|sargento|sr\.?|sra\.?|se[ñn]or|se[ñn]ora|don|do[ñn]a|dr\.?|dra\.?|ing\.?|cabo|tte\.?|teniente|capit[aá]n|mi)\s+/i;
 
 /** Quita tratamientos y artículos del nombre para buscarlo en los contactos. */
-const ORDINAL_ONLY = /^\s*(?:primer[oa]?|segund[oa]|tercer[oa]?|\d+\s?(?:ro|ero|er|do|º|°))\b/i;
+const ORDINAL_ONLY = /^\s*(?:primer[oa]?|segund[oa]|tercer[oa]?|\d+\.?\s?(?:ro|ero|er|do|º|°))(?![\p{L}\p{N}])/iu;
 
 export function stripHonorifics(name: string): string {
   let out = name.trim();

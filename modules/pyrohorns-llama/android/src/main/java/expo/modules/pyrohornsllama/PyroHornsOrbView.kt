@@ -60,9 +60,9 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-    // Más de 600 px no se nota y cuesta batería: la vista escala el dibujo.
-    val size = min(min(width, height), 600).coerceAtLeast(1)
-    surface.setDefaultBufferSize(size, size)
+    // Se dibuja al tamaño real de la vista: reducir la superficie (más de 600 px) dejaba los orbes grandes sin verse.
+    val size = min(width, height).coerceAtLeast(1)
+    OrbStatus.report(size, "creado $size px")
     renderer = OrbRenderer(surface, size).also {
       it.state = state
       it.visible = windowVisibility == View.VISIBLE
@@ -71,9 +71,7 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 
   override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
-    val size = min(min(width, height), 600).coerceAtLeast(1)
-    surface.setDefaultBufferSize(size, size)
-    renderer?.resize(size)
+    renderer?.resize(min(width, height).coerceAtLeast(1))
   }
 
   override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
@@ -165,8 +163,8 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   override fun doFrame(frameTimeNanos: Long) {
     scheduled = false
     if (!ready || !visible) return
-    // En reposo basta con 30 imágenes por segundo.
-    skip = state == "idle" && !skip
+    // En reposo, y en los orbes grandes (cuestan mucho más), basta con 30 imágenes por segundo.
+    skip = (state == "idle" || size > 600) && !skip
     if (!skip) draw()
     schedule()
   }

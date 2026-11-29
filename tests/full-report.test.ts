@@ -59,7 +59,7 @@ check(reportFileName(new Date(2026, 10, 29, 9, 5, 7)) === 'informe-2026-11-29_09
 
 const base = { searching: false, loading: false, thinkingWords: 0, writingWords: 0, seconds: 0 };
 check(waitingText(base) === 'Leyendo tu pregunta…', 'al principio, la etapa real');
-check(waitingText({ ...base, seconds: 3 }) === MUSINGS[0] && waitingText({ ...base, seconds: 6 }) === MUSINGS[1], 'luego, frases que cambian');
+check(waitingText({ ...base, seconds: 2 }) === MUSINGS[0] && waitingText({ ...base, seconds: 4 }) === MUSINGS[1], 'luego, frases que cambian');
 check(waitingText({ ...base, searching: true }) === 'Buscando en internet…' && waitingText({ ...base, loading: true, seconds: 30 }) === 'Cargando el modelo…', 'buscar y cargar se dicen');
 check(waitingText({ ...base, writingWords: 40 }) === 'Escribiendo… 40 palabras', 'escribiendo, con las palabras');
 check(MUSINGS.every((m) => !/verific|consult|p[aá]gina|fuente|internet|compar/i.test(m)), 'las frases no afirman que se comprueba nada');
