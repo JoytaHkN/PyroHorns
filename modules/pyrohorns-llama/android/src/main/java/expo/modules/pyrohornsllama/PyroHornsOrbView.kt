@@ -108,7 +108,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   private var skip = false
 
   // Movimiento acumulado: un cambio de estado nunca da saltos ni vueltas de golpe.
-  private var level = 0.03
+  private var level = 0.04
   private var think = 0.0
   private var speed = 0.5
   private var phase = 0.0
@@ -164,17 +164,17 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
     val time = now / 1e9 % 3600.0
     val current = state
     val goal = when (current) {
-      "listening" -> 0.12 + OrbMic.level * 0.75
-      "thinking" -> 0.14
-      "speaking" -> 0.28 + 0.14 * sin(time * 4.1) + 0.07 * sin(time * 6.7)
-      else -> 0.03
+      "listening" -> 0.15 + OrbMic.level * 0.75
+      "thinking" -> 0.15
+      "speaking" -> 0.30 + 0.14 * sin(time * 4.1) + 0.07 * sin(time * 6.7)
+      else -> 0.04
     }
     fun ease(from: Double, to: Double, rate: Double) = from + (to - from) * min(1.0, dt * rate)
     level = ease(level, goal, if (goal > level) 10.0 else 5.0)
     think = ease(think, if (current == "thinking") 1.0 else 0.0, 2.5)
     speed = ease(speed, if (current == "idle") 0.5 else if (current == "thinking") 0.8 else 1.0, 2.0)
     phase += dt * speed
-    spin = if (current == "thinking") spin + dt * think * 0.9 else ease(spin, round(spin / PI) * PI, 3.0)
+    spin = if (current == "thinking") spin + dt * think * 0.9 else ease(spin, round(spin / (2 * PI)) * 2 * PI, 3.0)
 
     GLES20.glViewport(0, 0, size, size)
     GLES20.glClearColor(0f, 0f, 0f, 0f)
@@ -246,78 +246,86 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   }
 }
 
-// Mismo dibujo que la vista previa de APK IA/mockups/orbe. Salida con alfa premultiplicado.
+// El mismo dibujo que APK IA/mockups/orbe/nuevo-look.html (P42). Salida con alfa premultiplicado.
 private const val FRAGMENT = """
 precision highp float;
 uniform vec2 res;
 uniform float phase, spin, level, think;
-const vec3 c1 = vec3(0.10, 0.52, 1.00), c2 = vec3(1.00, 0.16, 0.55), c3 = vec3(0.16, 1.00, 0.62), c4 = vec3(0.55, 0.28, 1.00);
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-mat2 rot(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
-
-// Una cinta de luz. Movimiento contenido: todas comparten ritmo y van desfasadas un cuarto de onda;
-// al pensar se abren en abanico y giran juntas, a velocidad constante.
-vec3 ribbon(vec2 q, vec3 color, float i) {
-  q = rot(spin + think * i * 0.7854) * q;
-  float env = exp(-q.x * q.x * 3.8);
-  float amp = (0.08 + level * 0.52) * (0.86 + 0.14 * sin(phase * 0.6 + i * 1.5708)) * (1.0 - 0.7 * think);
-  float y = sin(q.x * 3.4 - phase * 2.0 + i * 1.5708) * amp * env;
-  float h = env * (0.035 + level * 0.07 + think * 0.07) + abs(y) * 0.32;
-  float mid = y * 0.72;
-  float d = abs(q.y - mid);
-  float fill = (1.0 - smoothstep(h * 0.15, h, d)) * env;
-  float e = (d - h * 0.72) / (0.018 + 0.03 * env);
-  float edge = exp(-e * e) * env;
-  float halo = exp(-d * d / (h * h * 2.6 + 0.004)) * env;
-  return color * (fill * 0.50 + edge * 0.60 + halo * 0.18);
+// Paleta «Fuego», la de la app (src/theme/tokens.ts).
+const vec3 c1 = vec3(1.00, 0.20, 0.40), c2 = vec3(1.00, 0.60, 0.00), c3 = vec3(1.00, 0.80, 0.00);
+float g(float x, float w) { return exp(-(x / w) * (x / w)); }
+// Una sola familia de color, sin arcoíris: la paleta elegida.
+vec3 tint(float t) {
+  float k = clamp(t, 0.0, 1.0) * 2.0;
+  return k < 1.0 ? mix(c1, c2, k) : mix(c2, c3, k - 1.0);
 }
+mat2 rot(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
 
 void main() {
   vec2 p = (gl_FragCoord.xy * 2.0 - res) / min(res.x, res.y);
-  float R = 0.70 * (1.0 + level * 0.05 + sin(phase * 1.4) * 0.006);
-  float r = length(p);
-  float a = atan(p.y, p.x);
-  float px = 2.0 / min(res.x, res.y);
-
-  float k = fract(a / 6.2831853 + phase * 0.025) * 4.0;
-  vec3 around = k < 1.0 ? mix(c1, c2, k) : k < 2.0 ? mix(c2, c3, k - 1.0) : k < 3.0 ? mix(c3, c4, k - 2.0) : mix(c4, c1, k - 3.0);
-
-  float out_ = max(r - R, 0.0);
-  float glow = exp(-out_ * 11.0) * (0.30 + level * 0.45) + exp(-out_ * 4.0) * (0.06 + level * 0.12);
-  glow *= 1.0 - smoothstep(0.82, 1.0, r);
-  vec3 halo = around * glow;
-
-  float inside = 1.0 - smoothstep(R - px, R + px, r);
+  float e = 2.0 / min(res.x, res.y);
+  float R = 0.74 * (1.0 + level * 0.025);
+  float r = length(p), rr = r / R;
+  vec2 s = p / R;
+  float z = sqrt(max(1.0 - rr * rr, 0.0));
+  float inside = 1.0 - smoothstep(R - e, R + e, r);
+  float ang = atan(p.y, p.x);
+  vec3 around = tint(abs(fract(ang / 6.2831853 + phase * 0.0198944) * 2.0 - 1.0));
   vec3 col = vec3(0.0);
-  if (r < R + px) {
-    vec2 s = p / R;
-    float z = sqrt(max(1.0 - dot(s, s), 0.0));
-    // lente: el interior se deforma hacia el borde, como cristal
-    vec2 q = s * (0.72 + 0.55 * (1.0 - z));
+  float alpha = 0.0;
 
-    vec3 base = mix(vec3(0.012, 0.014, 0.035), vec3(0.055, 0.06, 0.12), z * z);
-    vec3 light = ribbon(q, c1, 0.0) + ribbon(q, c2, 1.0) + ribbon(q, c3, 2.0) + ribbon(q, c4, 3.0);
-    light += vec3(1.0) * exp(-dot(q, q) * (34.0 - level * 10.0)) * (0.08 + level * 0.10);
-    vec2 mirrored = q * vec2(1.0, -1.8) - vec2(0.0, 0.95);
-    light += (ribbon(mirrored, c2, 1.0) + ribbon(mirrored, c3, 2.0)) * 0.18;
-    col = base + light * (0.55 + 0.45 * z);
-
-    float rim = 1.0 - z;
-    col += around * pow(rim, 2.6) * (0.75 + level * 0.5);
-    col += vec3(0.6, 0.75, 1.0) * pow(rim, 7.0) * 0.7;
-
-    // brillos: ventana arriba a la izquierda, punto y media luna inferior
-    vec2 h1 = rot(0.62) * (s - vec2(-0.40, 0.50));
-    col += vec3(1.0) * exp(-(h1.x * h1.x / 0.075 + h1.y * h1.y / 0.012)) * 0.50;
-    vec2 h2 = s - vec2(-0.52, 0.34);
-    col += vec3(1.0) * exp(-dot(h2, h2) / 0.0016) * 0.65;
-    float moon = smoothstep(0.80, 0.97, r / R) * (1.0 - smoothstep(-0.9, 0.2, dot(normalize(s + 0.00001), normalize(vec2(-0.35, 1.0)))));
-    col += mix(around, vec3(1.0), 0.45) * moon * 0.30;
-    col += (hash(gl_FragCoord.xy / res) - 0.5) / 255.0;
-    col = 1.0 - exp(-col * 1.45);
+  if (r < R + e) {
+    vec2 q = rot(spin) * (s * (0.78 + 0.42 * (1.0 - z)));
+    // cristal oscuro
+    col = mix(c1 * 0.008, mix(c1, c2, 0.4) * 0.07, rr * rr);
+    float reach = 1.0 - smoothstep(0.55, 1.12, abs(q.x));
+    float hue = clamp(q.x * 0.80 + 0.50, 0.0, 1.0) + 0.04 * sin(phase * 0.35);
+    // franja de luz: un arco con cuatro filamentos
+    vec3 light = vec3(0.0);
+    for (int n = 0; n < 4; n++) {
+      float i = float(n);
+      float amp = (0.035 + level * 0.30) * (1.0 - 0.16 * i);
+      float y = 0.10 - 0.30 * q.x * q.x + sin(q.x * (2.6 + 0.5 * i) - phase * (1.6 + 0.15 * i) + i * 1.3) * amp * g(q.x, 0.75)
+              - (i - 1.5) * (0.045 + level * 0.03) * reach;
+      float w = (0.030 + level * 0.045) * reach + 0.004;
+      float d = q.y - y;
+      light += tint(hue + (i - 1.5) * 0.10) * (g(d, w) * 0.62 + g(d, w * 3.4) * 0.20) * reach;
+    }
+    float ym = 0.10 - 0.30 * q.x * q.x;
+    vec3 base = tint(hue);
+    light += g(q.y - ym, 0.022 + level * 0.02) * g(q.x, 0.38) * (0.35 + level * 0.45);
+    light += base * g(q.y - ym + 0.16, 0.22) * g(q.x, 0.62) * (0.16 + level * 0.18);
+    col += light * (0.45 + 0.55 * z);
+    // reflejo de la franja en la cara de abajo
+    col += base * g(s.y - (-0.66 + 0.20 * s.x * s.x), 0.045) * g(s.x, 0.46) * (0.30 + level * 0.35);
+    // lentes oscuras dentro del cristal
+    vec2 b1 = (s - vec2(0.20, -0.52)) / vec2(0.22, 0.09), b2 = (s - vec2(-0.28, -0.58)) / vec2(0.08, 0.045);
+    col *= 1.0 - (1.0 - smoothstep(0.55, 1.15, length(b1))) * 0.55;
+    col *= 1.0 - (1.0 - smoothstep(0.55, 1.15, length(b2))) * 0.35;
+    col += vec3(0.8, 0.85, 1.0) * g(length(b1) - 0.98, 0.16) * 0.07 * (1.0 - smoothstep(-0.8, 0.1, b1.y));
+    // canto: línea fina con dispersión (cada color a un radio) y un segundo aro
+    float sn = sin(ang - 0.5);
+    float side = 0.35 + 0.65 * sn * sn;
+    vec3 rim = vec3(g(rr - 0.972, 0.013), g(rr - 0.980, 0.013), g(rr - 0.988, 0.013));
+    col += rim * 0.85 * side + g(rr - 0.90, 0.018) * 0.14 * side;
+    col += pow(1.0 - z, 3.2) * (0.30 * around + 0.16) * (0.8 + level * 0.5);
+    // brillos: ventana arriba, punto nítido y rebote abajo
+    vec2 h = rot(0.55) * (s - vec2(-0.36, 0.56));
+    float up = s.y / (rr + 0.00001);
+    col += exp(-(h.x * h.x / 0.09 + h.y * h.y / 0.006)) * 0.55;
+    col += g(rr - 0.86, 0.035) * smoothstep(0.35, 0.95, up) * 0.30;
+    vec2 d1 = s - vec2(-0.50, 0.40);
+    col += exp(-dot(d1, d1) / 0.0009) * 0.9;
+    col += g(rr - 0.88, 0.05) * smoothstep(0.55, 1.0, -up) * 0.35 * (0.5 + 0.5 * base);
+    // el brillo se comprime por igual en los tres canales: así el naranja no se vuelve amarillo
+    float peak = max(col.r, max(col.g, col.b));
+    col *= (1.0 - exp(-peak * 1.55)) / max(peak, 0.0001);
+    // opaco en el centro, translúcido hacia el borde, y el canto vuelve a ser sólido
+    alpha = clamp(mix(0.97, 0.72, smoothstep(0.35, 0.93, rr)) + max(col.r, max(col.g, col.b)) * 0.45 + rim.g, 0.0, 1.0);
   }
-  float haloAlpha = clamp(max(halo.r, max(halo.g, halo.b)), 0.0, 1.0) * (1.0 - inside);
-  gl_FragColor = vec4(col * inside + halo * (1.0 - inside), inside + haloAlpha);
+  float shadow = g(length(vec2(p.x * 0.9, p.y + 0.10)) - R, 0.14) * 0.45 * (1.0 - smoothstep(-0.9, 0.3, p.y));
+  float glow = exp(-max(r - R, 0.0) * 14.0) * (0.10 + level * 0.35) * (1.0 - smoothstep(0.84, 1.0, r));
+  float outer = (1.0 - inside) * clamp(shadow + glow, 0.0, 1.0);
+  gl_FragColor = vec4(col * alpha * inside + (1.0 - inside) * around * glow, alpha * inside + outer);
 }
 """
