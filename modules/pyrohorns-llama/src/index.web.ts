@@ -18,6 +18,14 @@ export function readDiagnostics(): string | null {
 
 export function clearDiagnostics(): void {}
 
+export function appendDiag(_line: string): void {}
+
+export async function fullDiagnostics(_logcatLines?: number): Promise<string | null> {
+  return null;
+}
+
+export async function writeTextFile(_path: string, _text: string): Promise<void> {}
+
 export function requestAllFilesAccess(): void {}
 
 export async function benchRun(): Promise<string> {

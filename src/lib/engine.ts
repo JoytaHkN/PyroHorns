@@ -1,9 +1,10 @@
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
 import { matchChoice } from './assistant/contacts';
+import { diag } from './diag-log';
 import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
-import { LlamaProvider, isLoadedLlama, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
+import { LlamaProvider, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
 import type { ChatProvider, ProviderMessage, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -119,6 +120,17 @@ export async function send(
   }
 
   const route = mode !== 'off' && !web && !opts.cloud ? parseRoute(text, new Date()) : null;
+  diag('chat', 'envio', {
+    ruta: route?.kind ?? 'modelo',
+    accion: route?.kind === 'action' ? route.action.type : undefined,
+    modo: agent.mode,
+    modelo: agent.modelId,
+    profundo: agent.deep,
+    web,
+    nube: !!opts.cloud,
+    voz: !!opts.voice,
+    caracteres: text.length,
+  });
   if (route?.kind === 'question' || route?.kind === 'answer') return answerNow(convId_, agent.modelId, route.text, opts.voice);
   if (route?.kind === 'action') {
     // Lo que no tiene sentido (un texto vago, una fecha pasada) se pregunta en vez de hacerlo (P26-C1).
@@ -248,6 +260,19 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
   const ctrl = new AbortController();
   controllers.set(convId_, ctrl);
   let firstToken = true;
+  let firstTokenAt = 0;
+  let textChars = 0;
+  let thinkingChars = 0;
+  const report = (estado: string, error?: string) =>
+    diag('modelo', 'respuesta', {
+      estado,
+      error,
+      modelo: agent.modelId,
+      ms: Date.now() - started,
+      primerTokenMs: firstTokenAt ? firstTokenAt - started : undefined,
+      caracteres: textChars,
+      razonamiento: thinkingChars,
+    });
   /** Inicio del razonamiento: «Pensó N s» mide solo el razonamiento (no la carga del modelo ni el prefill). */
   let thinkStart: number | null = null;
   try {
@@ -264,12 +289,15 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal })) {
       switch (ev.type) {
         case 'thinking_delta':
+          thinkingChars += ev.text.length;
           if (thinkStart === null) thinkStart = Date.now();
           patch((m) => ({ thinking: (m.thinking ?? '') + ev.text, status: 'thinking' }));
           break;
         case 'token':
+          textChars += ev.text.length;
           if (firstToken) {
             firstToken = false;
+            firstTokenAt = Date.now();
             if (thinkStart !== null) patch({ thinkMs: Date.now() - thinkStart });
           }
           patch((m) => ({ content: m.content + ev.text, status: 'streaming' }));
@@ -279,6 +307,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
           break;
         case 'usage':
           patch({ usage: { ...ev.usage, totalMs: Date.now() - started } });
+          diag('modelo', 'uso', { tokens: ev.usage.completionTokens, tps: ev.usage.tokPerSec });
           break;
         case 'error':
           throw new Error(ev.message);
@@ -293,9 +322,11 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       ...(m.status === 'done' ? {} : { status: 'done' as const }),
       ...(m.content.trim() || m.toolCalls?.length ? {} : { content: EMPTY_REPLY }),
     }));
+    report('ok');
     await proposeActions(convId_, aiId, mayRunActions);
   } catch (e) {
     const aborted = e instanceof Error && e.name === 'AbortError';
+    report(aborted ? 'detenida' : 'error', aborted ? undefined : e instanceof Error ? e.name : 'desconocido');
     if (!aborted) log.error('engine.stream', e, { model: agent.modelId });
     patch((m) => ({
       status: aborted ? 'stopped' : 'error',
@@ -314,12 +345,17 @@ async function searchIfAsked(convId: string, aiId: string, opts: StreamOptions &
   const question = messages[messages.findIndex((m) => m.id === aiId) - 1];
   if (!question || question.role !== 'user' || !question.web || question.web.context) return;
   useEngine.getState().setSearching(true);
+  const started = Date.now();
   try {
     const query = await searchQuery(messages.slice(0, messages.indexOf(question)), question.content, opts);
     const results = await searchDuckDuckGo(query, opts.signal);
+    diag('internet', 'busqueda', { ms: Date.now() - started, resultados: results.length });
     const chat = useChat.getState();
     chat.patchMessage(convId, question.id, { web: { context: webContext(results, new Date()) } });
     chat.patchMessage(convId, aiId, { web: { query, sources: results.map(({ title, url }) => ({ title, url })) } });
+  } catch (e) {
+    diag('internet', 'fallo', { ms: Date.now() - started, error: e instanceof Error ? e.name : 'desconocido' });
+    throw e;
   } finally {
     useEngine.getState().setSearching(false);
   }
@@ -392,7 +428,9 @@ export async function confirmAction(convId: string, aiId: string, callId: string
   try {
     const { result, ref, choices } = await runAction(action);
     updateCall(convId, aiId, callId, { status: choices ? 'choose' : 'done', result, ...(ref ? { ref } : {}), ...(choices ? { choices } : {}) });
+    diag('accion', action.type, { estado: choices ? 'elegir' : 'hecha', candidatos: choices?.length });
   } catch (e) {
+    diag('accion', action.type, { estado: 'error', error: e instanceof Error ? e.name : 'desconocido' });
     updateCall(convId, aiId, callId, { status: 'error', result: e instanceof Error ? e.message : String(e) });
   }
 }
@@ -425,16 +463,4 @@ export async function revertAction(convId: string, aiId: string, callId: string)
 
 export function stop(convId: string) {
   controllers.get(convId)?.abort();
-}
-
-/**
- * Completa con el modelo del teléfono sin cargar ninguno (P26-A3): null si el modelo es de la nube, si no está cargado
- * con este contexto o si hay una respuesta en curso (no se hace esperar al dictado).
- */
-export async function completeLocal(messages: ProviderMessage[], maxTokens: number): Promise<string | null> {
-  const agent = currentAgent();
-  const model = modelById(agent.modelId);
-  const contextSize = contextTokens(model, agent.deep);
-  if (model.cloud || !provider.complete || controllers.size > 0 || !isLoadedLlama(model.id, contextSize)) return null;
-  return provider.complete(messages, { modelId: model.id, mode: agent.mode, deep: agent.deep, contextTokens: contextSize, maxTokens });
 }

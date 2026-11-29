@@ -1,5 +1,5 @@
 import { cleanTranscript } from '@/lib/voice/text';
-import { acceptRefinement, correctCommand, correctWords, editDistance, refineTranscript } from '@/lib/voice/refine';
+import { correctCommand, correctWords, editDistance, refineTranscript } from '@/lib/voice/refine';
 import { COMMAND_WORDS, whisperPrompt } from '@/lib/voice/vocabulary';
 import { check, done } from './helpers';
 
@@ -34,54 +34,9 @@ check(correctCommand('el mes pesado', contacts) === 'el mes pesado', 'ni palabra
 check(correctCommand('llama a Anna', contacts) === 'llama a Ana', 'en una llamada, el nombre sí se acerca al contacto');
 check(correctCommand('anota llamar para pedir hora', contacts) === 'anota llamar para pedir hora', 'en una nota, el texto se respeta');
 
-// Guardas de la reescritura del modelo: solo palabras sueltas, sin números ni respuestas.
-check(acceptRefinement('llama a Anna', 'llama a Ana') === 'llama a Ana', 'una corrección de una palabra se acepta');
-check(acceptRefinement('llama a Ana', 'Llama a Ana, por favor, ahora mismo') === null, 'añadir palabras no se acepta');
-check(acceptRefinement('pon alarma a las siete', 'pon alarma a las 7') === null, 'no se inventan cifras');
-check(acceptRefinement('llama a Ana', 'Respuesta: llama a Ana') === null, 'no se acepta un prefijo de respuesta');
-check(acceptRefinement('llama a Ana', '«llama a Ana»') === 'llama a Ana', 'las comillas se quitan');
-check(acceptRefinement('anota comprar pan', 'Claro, anota comprar pan') === null, 'una frase de cortesía añadida no se acepta');
-
-(async () => {
-  // Con la planilla entendida no hace falta el modelo.
-  let asked = 0;
-  const r1 = await refineTranscript('llama a Anna', {
-    names: ['Ana'],
-    complete: async () => {
-      asked++;
-      return 'llama a Ana';
-    },
-  });
-  check(r1.text === 'llama a Ana' && r1.changed && asked === 0, 'una orden: se corrige el nombre, sin modelo');
-
-  // Una frase libre la puede corregir el modelo, si lo hace bien; no recibe la lista de contactos.
-  asked = 0;
-  let prompt = '';
-  const frase = 'quiero que le digas a Anna que llegue tarde';
-  const r2 = await refineTranscript(frase, {
-    names: ['Paro'],
-    complete: async (messages) => {
-      asked++;
-      prompt = messages.map((m) => m.content).join(' ');
-      return 'quiero que le digas a Ana que llegue tarde';
-    },
-  });
-  check(r2.text === 'quiero que le digas a Ana que llegue tarde' && asked === 1 && r2.changed, 'el modelo corrige una frase libre');
-  check(!prompt.includes('Paro'), 'el modelo no recibe los contactos');
-
-  // Si el modelo responde en vez de corregir, se descarta.
-  const r3 = await refineTranscript(frase, { names: [], complete: async () => 'Claro, se lo digo a Ana.' });
-  check(r3.text === frase && !r3.changed, 'una respuesta del modelo que no es una corrección se descarta');
-
-  // Sin modelo cargado, o si falla, queda lo oído.
-  const r4 = await refineTranscript(frase, { names: ['Ana'], complete: null });
-  check(r4.text === frase && !r4.changed, 'sin modelo: lo que se oyó');
-  const r5 = await refineTranscript(frase, {
-    names: [],
-    complete: async () => {
-      throw new Error('fallo del modelo');
-    },
-  });
-  check(r5.text === frase, 'si el modelo falla, no se rompe el dictado');
-  done();
-})();
+// Lo que se envía: las órdenes ajustadas; lo demás, tal como se oyó (P36: sin reescritura del modelo).
+const call = refineTranscript('llama a Anna', ['Ana']);
+check(call.text === 'llama a Ana' && call.changed, 'una orden: se acerca el nombre y se muestra lo oído');
+const free = refineTranscript('quiero que le digas a Anna que llegue tarde', ['Ana']);
+check(free.text === 'quiero que le digas a Anna que llegue tarde' && !free.changed, 'una frase libre no se toca');
+done();

@@ -2,15 +2,19 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Keyboard, Pressable, ScrollView, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { completeLocal, send, stop } from '@/lib/engine';
+import { send, stop } from '@/lib/engine';
 import { errorSummary } from '@/lib/log';
+import { diag } from '@/lib/diag-log';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { refineTranscript } from '@/lib/voice/refine';
+import { useSeconds } from '@/lib/use-seconds';
+import { waitingText } from '@/lib/waiting';
 import { replyFrom, speakableText } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase, type VoiceState } from '@/lib/voice/session';
 import { queueSpeech, stopSpeaking } from '@/lib/voice/speak';
 import { cleanTranscript } from '@/lib/voice/text';
 import { useChat } from '@/store/chat';
+import { useEngine } from '@/store/engine';
 import { usePalette } from '@/theme/use-palette';
 import { addVoiceLevelListener, keepScreenOn } from '@pyrohorns/llama';
 import { Icon } from './icons';
@@ -44,7 +48,7 @@ function phoneDeps(): VoiceDeps {
       const { raw, names } = await listen(SILENCE_SECONDS);
       const heard = cleanTranscript(raw);
       if (!heard) return { text: '' };
-      const refined = await refineTranscript(heard, { names, complete: completeLocal });
+      const refined = refineTranscript(heard, names);
       return { text: refined.text, ...(refined.changed ? { heard } : {}) };
     },
     stopMic: () => void stopMic(),
@@ -90,6 +94,9 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
   const activeId = useChat((s) => s.activeId);
   const conv = useChat((s) => s.conversations.find((c) => c.id === s.activeId));
   const answer = conv?.messages.slice(openedAt.current).filter((m) => m.role === 'assistant').pop();
+  const searching = useEngine((s) => s.searching);
+  const loading = useEngine((s) => s.loading);
+  const seconds = useSeconds(state.phase === 'thinking');
 
   // «Atrás» sale del modo de voz, no de la conversación.
   useEffect(() => {
@@ -103,7 +110,12 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     Keyboard.dismiss();
     keepScreenOn(true);
-    const voice = createVoiceSession(phoneDeps(), (patch) => setState((s) => ({ ...s, ...patch })));
+    diag('modo_voz', 'abrir');
+    const voice = createVoiceSession(phoneDeps(), (patch) => {
+      if (patch.phase) diag('modo_voz', patch.phase);
+      if (patch.error) diag('modo_voz', 'error');
+      setState((s) => ({ ...s, ...patch }));
+    });
     session.current = voice;
     const offLevel = addVoiceLevelListener((event) => {
       level.value = withTiming(event.level, { duration: 110 });
@@ -117,6 +129,7 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
       offLevel();
       app.remove();
       voice.close();
+      diag('modo_voz', 'cerrar');
       keepScreenOn(false);
     };
   }, [level]);
@@ -150,7 +163,10 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
             {state.error ? 'No se pudo escuchar' : LABELS[state.phase]}
           </T>
           <T size={13} tone="muted" style={{ textAlign: 'center' }}>
-            {state.error ?? HINTS[state.phase]}
+            {state.error ??
+              (state.phase === 'thinking'
+                ? `${waitingText({ searching, loading, thinkingWords: 0, writingWords: 0, seconds })} Toca el círculo para detener.`
+                : HINTS[state.phase])}
           </T>
         </View>
 

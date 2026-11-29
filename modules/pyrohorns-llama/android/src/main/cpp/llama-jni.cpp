@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstring>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <exception>
 #include <memory>
@@ -169,12 +170,33 @@ size_t completeUtf8Prefix(const std::string & s) {
   return s.size();
 }
 
-// Del registro de llama.cpp solo interesa la confirmación de la lectura bajo demanda (nombre y tamaño de la tabla).
-void onLlamaLog(enum ggml_log_level, const char * text, void *) {
-  if (text == nullptr || std::strstr(text, "lazy read enabled") == nullptr) return;
+// Del registro de llama.cpp se guardan errores, avisos y las líneas que dicen qué se cargó y cuánta memoria usa. En esos
+// niveles llama.cpp no escribe el texto de las conversaciones (S9). Tope por proceso para que el rastro no crezca sin fin.
+std::atomic<int> g_llamaLines{0};
+
+void onLlamaLog(enum ggml_log_level level, const char * text, void *) {
+  if (text == nullptr) return;
+  static const char * const keys[] = {"lazy read enabled", "buffer size", "n_ctx", "model size", "model params", "general.name", "file type", "n_layer"};
+  bool wanted = level == GGML_LOG_LEVEL_ERROR || level == GGML_LOG_LEVEL_WARN;
+  for (const char * key : keys) wanted = wanted || (level == GGML_LOG_LEVEL_INFO && std::strstr(text, key) != nullptr);
+  if (!wanted || g_llamaLines.fetch_add(1) >= 600) return;
   std::string line(text);
   while (!line.empty() && line.back() == '\n') line.pop_back();
-  crumb("load: " + line);
+  if (line.size() > 200) line.resize(200);
+  crumb("llama: " + line);
+}
+
+// Memoria del proceso en MB, para saber con cuánta se cargó y generó.
+long rssMb() {
+  FILE * f = std::fopen("/proc/self/status", "r");
+  if (f == nullptr) return -1;
+  char line[128];
+  long kb = -1;
+  while (std::fgets(line, sizeof(line), f) != nullptr) {
+    if (std::sscanf(line, "VmRSS: %ld", &kb) == 1) break;
+  }
+  std::fclose(f);
+  return kb < 0 ? -1 : kb / 1024;
 }
 
 // Deja el GGUF en la caché del sistema leyéndolo seguido antes de mapearlo: con mmap, llama.cpp lo trae a golpe de fallos de
@@ -428,7 +450,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_loadModel(
       std::lock_guard<std::mutex> lock(g_mutex);
       g_models[handle] = std::move(state);
     }
-    crumb("load: listo (handle " + std::to_string(handle) + ")");
+    crumb("load: listo (handle " + std::to_string(handle) + ", rss " + std::to_string(rssMb()) + " MB)");
     crumb("idle");
     return handle;
   } catch (const std::exception & e) {
@@ -574,6 +596,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
 
     const auto finished = std::chrono::steady_clock::now();
     const int64_t totalUs = std::chrono::duration_cast<std::chrono::microseconds>(finished - started).count();
+    crumb("gen: rss " + std::to_string(rssMb()) + " MB");
     crumb("gen: fin (" + std::to_string(generated) + " tokens)");
     emit(env, sink, "usage", "", usageJson(ttftUs, totalUs, nPrompt, generated));
     emit(env, sink, "done", "", "{}");

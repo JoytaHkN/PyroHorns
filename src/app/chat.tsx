@@ -17,7 +17,7 @@ import { contextTokens, modelById } from '@/data/models';
 import { conversationTokens, formatTokens } from '@/lib/context';
 import { cloudAvailable } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
-import { completeLocal, send, stop } from '@/lib/engine';
+import { send, stop } from '@/lib/engine';
 import { systemPrompt } from '@/lib/system-prompt';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
@@ -101,8 +101,8 @@ export default function ChatScreen() {
           toast.show({ label: 'No te escuché', description: 'Prueba otra vez, más cerca del micrófono.' });
           return;
         }
-        // Las órdenes se ajustan; una frase libre puede reescribirla el modelo cargado (P26-A3, P35). Nunca en la nube.
-        const refined = await refineTranscript(heard, { names, complete: completeLocal });
+        // Lo oído aparece al instante; solo las órdenes se ajustan (P35, P36).
+        const refined = refineTranscript(heard, names);
         useEngine.getState().setDictated({ text: refined.text, ...(refined.changed ? { heard } : {}) });
       })
       .catch((e: unknown) => {
@@ -229,7 +229,7 @@ export default function ChatScreen() {
 
         </View>
 
-        {listening ? (
+        {listening && !transcribing ? (
           <Pressable
             onPress={stopVoice}
             accessibilityRole="button"
@@ -238,7 +238,7 @@ export default function ChatScreen() {
           >
             <Orb size={10} active />
             <T size={12} tone="muted">
-              {transcribing ? 'Transcribiendo…' : 'Escuchando… toca el micrófono o aquí para terminar.'}
+              Escuchando… toca el micrófono o aquí para terminar.
             </T>
           </Pressable>
         ) : null}

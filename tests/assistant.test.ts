@@ -2,7 +2,7 @@ import { assistContext, describeAction, extractActions, problemOf, wantsAction }
 import { setDevice } from '@/lib/assistant/run';
 import { migrate } from '@/db/schema';
 import { SqlChatRepo } from '@/db/sql-repo';
-import { chooseContact, completeLocal, confirmAction, regenerate, revertAction, send, setProvider } from '@/lib/engine';
+import { chooseContact, confirmAction, regenerate, revertAction, send, setProvider } from '@/lib/engine';
 import { MockProvider } from '@/providers/mock';
 import { attachRepo, flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -157,9 +157,6 @@ const block = (body: string) => '```accion\n' + body + '\n```';
   answer = '';
   const e = await send('cuéntame algo');
   check(lastText(e) === 'No obtuve respuesta. Prueba otra vez o dímelo de otra forma.', 'respuesta vacía: se dice');
-
-  // La corrección del dictado nunca carga un modelo: sin uno listo, no hay corrección del modelo.
-  check((await completeLocal([{ role: 'user', content: 'hola' }], 16)) === null, 'sin modelo cargado, la corrección no carga ninguno');
 
   useSettings.getState().setAssistant('off');
   const d = await send('anota algo');

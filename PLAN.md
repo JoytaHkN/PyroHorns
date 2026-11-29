@@ -160,6 +160,8 @@ El trabajo se planifica por hitos; las fases F2–F6 quedan como mapa de alcance
 3. Ningún cierre por memoria al cargar un modelo desde el chat: si no cabe, avisa.
 4. Un juego de 10–20 pruebas en español por modo con resultados anotados.
 
+**Antes de la v1:** dejar genérico el Diagnóstico (P36).
+
 **v0.3 «Notas y archivos».** P28-F1 + P30-1, P29-F1 y P28-F5.
 
 **Lista de pendientes (sin hito):** P17, P21 (accesos y «Hey JJ»), P22, P27-F2, P29-F2 y MEGA, P1–P12, y el resto de F2–F6.
@@ -558,7 +560,7 @@ Pulido del chat real (F1.5, 2026-11-24):
   - Nota: whisper sigue recibiendo hasta 25 nombres de contactos como pista; si las frases libres siguen saliendo con nombres,
     se prueba sin ellos.
 
-- **P36. Fluidez de la voz** (pedido el 2026-11-29: «tarda en aparecer el texto y luego otro rato la respuesta») — **pendiente de decisión; sin código.**
+- **P36. Fluidez de la voz** (pedido el 2026-11-29: «tarda en aparecer el texto y luego otro rato la respuesta») — **aprobada (1a, 2a, 3a, 4a) e implementada**; pendiente de probar en el móvil.
   - **Qué hay entre «terminé de hablar» y el texto:** (1) whisper (sin medir; `whisper-jni.cpp` no limita `audio_ctx`, así que
     procesa una ventana de 30 s aunque la frase dure 3; usa 4 hilos); (2) reescritura con el modelo (2,6–7,3 s medidos, P35); (3) recién
     entonces aparece.
@@ -572,6 +574,11 @@ Pulido del chat real (F1.5, 2026-11-24):
     4. Acelerar whisper: **(a) anotar en el Diagnóstico cuánto tarda, limitar la ventana al largo del audio y usar 6 hilos** (puede
        perder algo de precisión; se compara en el móvil); (b) solo medir; (c) nada.
   - Cambia la recomendación de P35-2: **no** añadir whisper `small` (más lento) hasta tener esa medida.
+  - **Diagnóstico ampliado** (pedido junto con P36): informe completo con equipo, memoria, almacenamiento, ajustes, cantidades de
+    datos, modelos, permisos, 16 cierres de Android (con memoria y si estaba en segundo plano), rastros del motor de esta sesión y
+    la anterior (con avisos de llama.cpp y memoria), eventos de la app (envíos, acciones, modelo, internet, voz, avisos de memoria,
+    errores de JavaScript) y el registro de Android de la app. Se puede copiar, compartir o guardar en `APK IA/diagnosticos/`.
+    **Sin textos ni nombres (S9).** Es para las versiones de prueba: **antes de la v1 se deja genérico**.
 
 ## 8. Riesgos
 

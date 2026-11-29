@@ -8,6 +8,8 @@ import { canUndo } from '@/lib/assistant/run';
 import { chooseContact, confirmAction, dismissAction, regenerate, revertAction, send } from '@/lib/engine';
 import { extractOptions } from '@/lib/options';
 import { usageLine } from '@/lib/stats';
+import { useSeconds } from '@/lib/use-seconds';
+import { waitingText, wordCount } from '@/lib/waiting';
 import { useChat, type Message } from '@/store/chat';
 import { useEngine } from '@/store/engine';
 import { usePalette } from '@/theme/use-palette';
@@ -67,8 +69,12 @@ function Thinking({ m }: { m: Message }) {
   const loading = useEngine((s) => s.loading) && live;
   const searching = useEngine((s) => s.searching) && live;
   const hasText = !!m.thinking?.trim();
+  const seconds = useSeconds(live);
   if (!live && !m.thinkMs && !hasText) return null;
-  const label = searching ? 'Buscando en internet…' : loading ? 'Cargando modelo…' : live ? 'Pensando…' : `Pensó ${Math.max(1, Math.round((m.thinkMs ?? 0) / 1000))} s`;
+  // Mientras llega: la etapa real y, entre medias, frases que cambian (P36).
+  const label = live
+    ? waitingText({ searching, loading, thinkingWords: wordCount(m.thinking), writingWords: 0, seconds })
+    : `Pensó ${Math.max(1, Math.round((m.thinkMs ?? 0) / 1000))} s`;
   return (
     <View style={{ gap: 6 }}>
       <Pressable
@@ -326,7 +332,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
       <Thinking m={m} />
       {live && showBody && !hasText ? (
         <T size={13} tone="muted">
-          Generando… {hidden > 0 ? `${hidden} palabras todavía sin texto que mostrar` : ''}
+          {hidden > 0 ? `Escribiendo… ${hidden} palabras` : 'Escribiendo…'}
         </T>
       ) : null}
       {showBody && hasText && (

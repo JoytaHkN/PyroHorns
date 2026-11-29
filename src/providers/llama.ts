@@ -1,5 +1,6 @@
 import { LOCAL_MODELS } from '@/data/models';
 import { ThinkSplitter } from '@/lib/think-parser';
+import { diag } from '@/lib/diag-log';
 import { useEngine } from '@/store/engine';
 import { MockProvider } from './mock';
 import type { ChatProvider, ProviderMessage, StreamEvent, StreamOptions } from './types';
@@ -79,10 +80,16 @@ async function ensureLoaded(native: NativeLlamaModule, opts: LoadTarget): Promis
   if (loaded && loaded.key === key) return loaded.id;
   await dropLoaded(native);
   useEngine.getState().setLoading(true);
+  const started = Date.now();
+  diag('modelo', 'cargar', { modelo: opts.modelId, contexto: opts.contextTokens });
   try {
     const id = await native.loadModel(opts.modelId, opts.contextTokens, DEFAULT_THREADS);
     loaded = { key, id };
+    diag('modelo', 'cargado', { modelo: opts.modelId, ms: Date.now() - started });
     return id;
+  } catch (e) {
+    diag('modelo', 'carga_fallida', { modelo: opts.modelId, error: e instanceof Error ? e.name : 'desconocido' });
+    throw e;
   } finally {
     useEngine.getState().setLoading(false);
   }
@@ -91,6 +98,7 @@ async function ensureLoaded(native: NativeLlamaModule, opts: LoadTarget): Promis
 async function dropLoaded(native: NativeLlamaModule) {
   const current = loaded;
   loaded = null;
+  if (current) diag('modelo', 'descargar', { modelo: current.key });
   if (current) await native.unloadModel(current.id).catch(() => {});
 }
 

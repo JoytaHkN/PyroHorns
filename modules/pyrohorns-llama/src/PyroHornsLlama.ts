@@ -25,6 +25,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   fileSize(path: string): number;
   diagnostics(): string;
   clearDiagnostics(): void;
+  appendDiag(line: string): void;
+  fullDiagnostics(logcatLines: number): Promise<string>;
+  writeTextFile(path: string, text: string): Promise<void>;
   loadModel(path: string, contextTokens: number, threads: number, useMmap: boolean): Promise<number>;
   bench(handle: number, nPrompt: number, nGen: number, threads: number): Promise<string>;
   memoryInfo(): string;

@@ -92,6 +92,13 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 46. [ ] Doble toque en el chat → ya no hace nada.
 47. [ ] Modo de voz: el círculo termina de escuchar o interrumpe; la ✕ abajo a la derecha sale.
 
+## Fluidez y diagnóstico (P36)
+48. [ ] Al terminar de dictar aparece al instante «Pasando tu voz a texto…» y luego tu frase, sin otra espera larga.
+49. [ ] Dicta varias frases largas → la transcripción no es peor que antes (la ventana ahora se ajusta al audio).
+50. [ ] Mientras responde: «Leyendo tu pregunta…», luego frases que cambian y «Escribiendo… N palabras».
+51. [ ] Diagnóstico → «Generar informe completo» → «Guardar en APK IA/diagnosticos» (con «Todo el almacenamiento») o «Copiar».
+52. [ ] En el modo de voz las esperas muestran los mismos mensajes y la ✕ sigue saliendo.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

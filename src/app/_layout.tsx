@@ -20,13 +20,31 @@ import { useBoot } from '@/store/boot';
 import { registerDevice } from '@/lib/assistant/device';
 import { registerCloud } from '@/lib/cloud';
 import { setSpeaker } from '@/lib/engine';
+import { diag, setDiagSink } from '@/lib/diag-log';
+import { APP_BUILD } from '@/lib/app-build';
 import { speakText } from '@/lib/voice/speak';
 import { registerNativeLlama } from '@/lib/native';
 import { flushWrites } from '@/store/chat';
+import { appendDiag } from '@pyrohorns/llama';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Diagnóstico de las versiones de prueba (P36): eventos técnicos y errores de JavaScript, sin contenido (S9).
+setDiagSink(appendDiag);
+diag('app', 'inicio', { compilacion: APP_BUILD });
+type ErrorHandler = (error: unknown, fatal?: boolean) => void;
+const errorUtils = (globalThis as { ErrorUtils?: { getGlobalHandler(): ErrorHandler; setGlobalHandler(h: ErrorHandler): void } }).ErrorUtils;
+if (errorUtils) {
+  const previous = errorUtils.getGlobalHandler();
+  errorUtils.setGlobalHandler((error, fatal) => {
+    const e = error as Error | undefined;
+    const stack = (e?.stack ?? '').split('\n').slice(0, 6).join(' | ');
+    appendDiag(`app error_js fatal=${!!fatal} ${e?.name ?? 'Error'}: ${String(e?.message ?? '').slice(0, 160)} ${stack.slice(0, 400)}`);
+    previous(error, fatal);
+  });
+}
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
@@ -59,6 +77,7 @@ export default function RootLayout() {
   // Al pasar a segundo plano se escribe lo pendiente del streaming.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
+      diag('app', 'estado', { valor: s });
       if (s !== 'active') void flushWrites();
     });
     return () => sub.remove();

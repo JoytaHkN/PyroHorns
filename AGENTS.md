@@ -48,6 +48,9 @@ necesario está en este repo**, no en la memoria de ningún agente.
   secretos de GitHub). Para la v1 se creará una clave nueva en el PC.
 - Modelos GGUF y mockup: en la raíz de `APK IA`, fuera del repo.
 
+- **Informes de la app:** si el usuario pulsa «Guardar» en Diagnóstico, quedan en `APK IA/diagnosticos/informe-*.txt`
+  (fuera del repo; sin conversaciones ni nombres). Léelos de ahí antes de pedir que los pegue. No los subas a GitHub.
+
 ## Stack
 Expo SDK 58 · React Native 0.88 · heroui-native 1.1 · Uniwind/Tailwind v4 · TypeScript estricto ·
 zustand · expo-sqlite con SQLCipher. Estructura de carpetas: `README.md`.

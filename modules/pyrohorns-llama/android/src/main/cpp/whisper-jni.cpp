@@ -62,7 +62,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_load(JNIEnv * env, jobje
 
 // Audio mono a 16 kHz en coma flotante (-1 a 1). Idioma fijo: español. `jPrompt` es el vocabulario del dictado (P26-A1).
 extern "C" JNIEXPORT jstring JNICALL
-Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_transcribe(JNIEnv * env, jobject, jlong handle, jfloatArray jSamples, jint threads, jstring jPrompt) {
+Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_transcribe(JNIEnv * env, jobject, jlong handle, jfloatArray jSamples, jint threads, jstring jPrompt, jint audioCtx) {
   std::lock_guard<std::mutex> lock(g_mutex);
   const auto it = g_contexts.find(handle);
   if (it == g_contexts.end()) {
@@ -81,6 +81,8 @@ Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_transcribe(JNIEnv * env,
 
   whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
   params.n_threads = threads;
+  // Ventana ajustada al largo del audio (P36): sin esto se procesan siempre 30 s. 0 = ventana completa.
+  params.audio_ctx = audioCtx;
   params.language = "es";
   params.translate = false;
   params.no_context = true;

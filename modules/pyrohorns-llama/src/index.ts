@@ -44,6 +44,26 @@ export function readDiagnostics(): string | null {
   }
 }
 
+/** Añade una línea al registro de eventos de la app (sin textos ni nombres, S9). */
+export function appendDiag(line: string): void {
+  try {
+    Native.appendDiag(line);
+  } catch {}
+}
+
+/** Informe completo (JSON), o null si el módulo no está. */
+export async function fullDiagnostics(logcatLines = 400): Promise<string | null> {
+  try {
+    return await Native.fullDiagnostics(logcatLines);
+  } catch {
+    return null;
+  }
+}
+
+export async function writeTextFile(path: string, text: string): Promise<void> {
+  await Native.writeTextFile(path, text);
+}
+
 export function clearDiagnostics(): void {
   try {
     Native.clearDiagnostics();

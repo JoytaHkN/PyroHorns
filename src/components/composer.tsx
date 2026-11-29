@@ -9,6 +9,7 @@ import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Icon } from './icons';
+import { Orb } from './orb';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
@@ -38,6 +39,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const voiceEntry = !busy && !text.trim();
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
   const dictated = useEngine((s) => s.dictated);
+  const transcribing = useEngine((s) => s.transcribing);
   const [spoken, setSpoken] = useState<{ heard?: string } | null>(null);
   useEffect(() => {
     if (!dictated) return;
@@ -72,6 +74,15 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
         gap: 6,
       }}
     >
+      {/* Al instante tras cortar, donde irá la frase (P36). */}
+      {transcribing ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Orb size={12} active />
+          <T size={14} tone="muted">
+            Pasando tu voz a texto…
+          </T>
+        </View>
+      ) : null}
       <TextInput
         value={text}
         onChangeText={(t) => {

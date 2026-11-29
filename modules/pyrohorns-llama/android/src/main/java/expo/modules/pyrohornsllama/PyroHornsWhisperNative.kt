@@ -12,7 +12,7 @@ class PyroHornsWhisperNative {
   external fun load(path: String): Long
 
   /** Transcribe audio mono de 16 kHz (coma flotante) en español. `prompt` es el vocabulario (órdenes y contactos) que se le enseña. */
-  external fun transcribe(handle: Long, samples: FloatArray, threads: Int, prompt: String): String
+  external fun transcribe(handle: Long, samples: FloatArray, threads: Int, prompt: String, audioCtx: Int): String
 
   external fun free(handle: Long)
 }

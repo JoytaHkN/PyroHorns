@@ -5,12 +5,14 @@ import android.app.ActivityManager
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.provider.AlarmClock
 import android.provider.ContactsContract
 import android.provider.CalendarContract
 import expo.modules.interfaces.permissions.Permissions
 import expo.modules.kotlin.Promise
 import android.content.ActivityNotFoundException
+import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -30,8 +32,12 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.sqrt
 import java.io.FileOutputStream
 import org.json.JSONArray
@@ -43,6 +49,7 @@ class PyroHornsLlamaModule : Module() {
   private val native = PyroHornsLlamaNative()
 
   companion object {
+    private const val APP_LOG_MAX = 300_000
     // Voz (P26-B): el umbral sale del ruido de la sala medido en los primeros 0,5 s, entre estos límites.
     private const val CALIBRATION_FRAMES = 5 // tramos de 100 ms
     private const val THRESHOLD_MIN = 0.006
@@ -146,9 +153,20 @@ class PyroHornsLlamaModule : Module() {
       recorder.release()
     }
     onLevel(0.0, true)
+    val seconds = n.toDouble() / rate
+    // Sin texto ni nombres en el diagnóstico (S9): solo duración, niveles y tiempos.
+    appendDiag("voz grabacion s=%.1f habla=%b umbral=%.4f silencio=%.1f".format(seconds, heardSpeech, threshold, silenceSeconds))
     if (!heardSpeech) return ""
     normalize(samples, n)
-    return whisperNative.transcribe(whisperFor(modelPath), samples.copyOf(n), threads, prompt)
+    // 50 posiciones por segundo de audio y un margen; por debajo de 512 la precisión se resiente.
+    val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
+    val started = System.nanoTime()
+    val handle = whisperFor(modelPath)
+    val loaded = System.nanoTime()
+    val text = whisperNative.transcribe(handle, samples.copyOf(n), threads, prompt, audioCtx)
+    val done = System.nanoTime()
+    appendDiag("voz transcripcion ms=${(done - loaded) / 1_000_000} cargaMs=${(loaded - started) / 1_000_000} ventana=$audioCtx hilos=$threads caracteres=${text.length}")
+    return text
   }
 
   // Sube el dictado hasta un pico razonable (sin pasar de MAX_GAIN): así se oyen también las voces bajas.
@@ -219,7 +237,8 @@ class PyroHornsLlamaModule : Module() {
   private fun rotateSessionLog(dir: File, context: Context) {
     val current = File(dir, "session.log")
     if (current.exists()) {
-      val lastLine = current.readLines().lastOrNull { it.isNotBlank() } ?: ""
+      // Las líneas del registro de llama.cpp no cuentan para saber en qué estado terminó.
+      val lastLine = current.readLines().lastOrNull { it.isNotBlank() && " llama: " !in it } ?: ""
       val clean = lastLine.isEmpty() || lastLine.endsWith(" idle") || lastLine.endsWith(" start") || lastLine.endsWith(" backend ok")
       if (!clean) {
         val saved = File(dir, "crash-last.log")
@@ -257,17 +276,20 @@ class PyroHornsLlamaModule : Module() {
     }.getOrNull()
   }
 
-  private fun exitInfos(context: Context): JSONArray {
+  private fun exitInfos(context: Context, max: Int = 6): JSONArray {
     val result = JSONArray()
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return result
     val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-    for (info in manager.getHistoricalProcessExitReasons(context.packageName, 0, 6)) {
+    for (info in manager.getHistoricalProcessExitReasons(context.packageName, 0, max)) {
       val item = JSONObject()
         .put("reason", info.reason)
         .put("description", info.description ?: "")
         .put("status", info.status)
         .put("timestamp", info.timestamp)
         .put("rssKb", info.rss)
+        .put("pssKb", info.pss)
+        // 100 = en primer plano; 400 o más = en segundo plano.
+        .put("importance", info.importance)
       if (info.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) {
         val trace = try {
           info.traceInputStream?.use { printableRuns(it.readBytes()) } ?: ""
@@ -281,6 +303,81 @@ class PyroHornsLlamaModule : Module() {
     return result
   }
 
+  // --- Diagnóstico ampliado de las versiones de prueba. Sin conversaciones, nombres, números ni claves (S9). ---
+  private val diagLock = Any()
+
+  private fun appendDiag(line: String) {
+    synchronized(diagLock) {
+      runCatching {
+        val file = File(diagnosticsDir(), "app-events.log")
+        if (file.length() > APP_LOG_MAX) file.writeText(file.readText().takeLast(APP_LOG_MAX / 2))
+        file.appendText("${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())} ${line.replace('\n', ' ').take(300)}\n")
+      }
+    }
+  }
+
+  // Lo de la sesión anterior se conserva aunque terminara bien: ayuda cuando Android cierra la app en reposo.
+  private fun keepPreviousSession(dir: File) {
+    val events = File(dir, "app-events.log")
+    if (events.exists()) {
+      events.copyTo(File(dir, "app-events.prev.log"), overwrite = true)
+      events.delete()
+    }
+    val session = File(dir, "session.log")
+    if (session.exists()) session.copyTo(File(dir, "session.prev.log"), overwrite = true)
+  }
+
+  private fun memorySnapshot(context: Context): JSONObject {
+    val info = ActivityManager.MemoryInfo()
+    (context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
+    val status = runCatching { File("/proc/self/status").readLines() }.getOrDefault(emptyList())
+    fun mb(key: String): Long = status.firstOrNull { it.startsWith("$key:") }?.filter { it.isDigit() }?.toLongOrNull()?.div(1024) ?: -1L
+    return JSONObject()
+      .put("rssMb", mb("VmRSS"))
+      .put("peakMb", mb("VmHWM"))
+      .put("availMb", info.availMem / 1048576)
+      .put("totalMb", info.totalMem / 1048576)
+      .put("thresholdMb", info.threshold / 1048576)
+      .put("low", info.lowMemory)
+  }
+
+  // Avisos y errores del registro de Android; el sistema solo deja ver los de la propia app.
+  private fun logcatTail(lines: Int): String = runCatching {
+    val process = ProcessBuilder("logcat", "-d", "-v", "time", "-t", lines.toString(), "*:W").redirectErrorStream(true).start()
+    val text = process.inputStream.bufferedReader().readText()
+    process.waitFor()
+    text.takeLast(30000)
+  }.getOrElse { "no disponible: ${it.javaClass.simpleName}" }
+
+  private fun fullDiagnostics(context: Context, logcatLines: Int): String {
+    val dir = diagnosticsDir()
+    fun read(name: String, max: Int): String = File(dir, name).let { if (it.exists()) it.readText().takeLast(max) else "" }
+    val permissions = JSONObject()
+    val wanted = listOf(
+      "microfono" to Manifest.permission.RECORD_AUDIO,
+      "contactos" to Manifest.permission.READ_CONTACTS,
+      "calendario" to Manifest.permission.WRITE_CALENDAR
+    )
+    for ((key, name) in wanted) permissions.put(key, context.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED)
+    permissions.put("todosLosArchivos", Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager())
+    return JSONObject()
+      .put("device", "${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}, ${Build.HARDWARE})")
+      .put("android", "${Build.VERSION.RELEASE} · SDK ${Build.VERSION.SDK_INT}")
+      .put("abis", Build.SUPPORTED_ABIS.joinToString(","))
+      .put("memory", memorySnapshot(context))
+      .put("storageFreeMb", context.filesDir.usableSpace / 1048576)
+      .put("storageTotalMb", context.filesDir.totalSpace / 1048576)
+      .put("permissions", permissions)
+      .put("crashLog", read("crash-last.log", 40000))
+      .put("sessionLog", read("session.log", 40000))
+      .put("prevSessionLog", read("session.prev.log", 20000))
+      .put("appLog", read("app-events.log", 60000))
+      .put("prevAppLog", read("app-events.prev.log", 30000))
+      .put("exits", exitInfos(context, 16))
+      .put("logcat", logcatTail(logcatLines))
+      .toString()
+  }
+
   override fun definition() = ModuleDefinition {
     Name("PyroHornsLlama")
 
@@ -289,7 +386,14 @@ class PyroHornsLlamaModule : Module() {
     OnCreate {
       val dir = diagnosticsDir()
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+      keepPreviousSession(dir)
       rotateSessionLog(dir, context)
+      // Los avisos de memoria de Android preceden a los cierres por memoria.
+      context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
+        override fun onTrimMemory(level: Int) = appendDiag("memoria aviso nivel=$level ${memorySnapshot(context)}")
+        override fun onLowMemory() = appendDiag("memoria baja ${memorySnapshot(context)}")
+        override fun onConfigurationChanged(newConfig: Configuration) {}
+      })
       native.initBackend(File(dir, "session.log").path, context.applicationInfo.nativeLibraryDir)
     }
 
@@ -305,6 +409,19 @@ class PyroHornsLlamaModule : Module() {
         .put("sdk", Build.VERSION.SDK_INT)
         .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
         .toString()
+    }
+
+    Function("appendDiag") { line: String -> appendDiag(line) }
+
+    AsyncFunction("fullDiagnostics") Coroutine { logcatLines: Int ->
+      withContext(Dispatchers.IO) { fullDiagnostics(appCtx(), logcatLines) }
+    }
+
+    // Para guardar el informe donde el usuario y su agente puedan leerlo (con «todos los archivos»).
+    AsyncFunction("writeTextFile") { path: String, text: String ->
+      val file = File(path)
+      file.parentFile?.mkdirs()
+      file.writeText(text)
     }
 
     Function("clearDiagnostics") {
