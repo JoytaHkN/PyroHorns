@@ -192,5 +192,29 @@ async function withModule(chunks: string[], delayMs = 0) {
   check(out === 'consulta' && asked?.noThink === true && asked.maxTokens === 32, 'complete: corto y sin razonar');
   check(seen.loads.length === 1, 'complete y el mensaje comparten el modelo cargado');
 
+  // P37-1: cada fragmento se reparte mientras el modelo sigue generando (antes llegaban todos al final).
+  let release = () => {};
+  const gate = new Promise<void>((res) => (release = res));
+  let finished = false;
+  let beforeEnd = false;
+  setNativeLlamaModule({
+    ...fakeNative(() => [], newSeen()),
+    generate: async (_id, _messages, options) => {
+      options.onEvent({ type: 'token', text: 'Hola ' });
+      await gate;
+      finished = true;
+      options.onEvent({ type: 'done' });
+    },
+  });
+  const safety = setTimeout(() => release(), 500); // si no se repartiera en directo, la prueba no se queda colgada
+  for await (const ev of LlamaProvider.stream([{ role: 'user', content: 'hola' }], { modelId: 'lfm3-1.7b', mode: 'general', deep: false, contextTokens: 8192 })) {
+    if (ev.type === 'token') {
+      beforeEnd = !finished;
+      release();
+    }
+  }
+  clearTimeout(safety);
+  check(beforeEnd, 'el primer fragmento llega antes de que termine la generación');
+
   done();
 })();

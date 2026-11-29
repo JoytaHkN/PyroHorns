@@ -18,6 +18,8 @@ export interface FullDiagnostics {
   storageTotalMb: number;
   permissions: Record<string, boolean>;
   crashLog: string;
+  /** Cuándo se guardó el rastro de ese cierre (puede ser de una versión anterior). */
+  crashDate?: number;
   sessionLog: string;
   prevSessionLog: string;
   appLog: string;
@@ -99,7 +101,7 @@ export function formatFullReport(d: FullDiagnostics, app: AppSnapshot, at: Date)
     ...section('Modelos disponibles', app.models.join('\n')),
     ...section('Permisos', pairs(d.permissions)),
     ...section('Cierres que registró Android', exits.join('\n')),
-    ...section('Rastro del último cierre inesperado', d.crashLog),
+    ...section(d.crashDate ? `Rastro del último cierre inesperado (guardado el ${stamp(new Date(d.crashDate))})` : 'Rastro del último cierre inesperado', d.crashLog),
     ...section('Motor: esta sesión', d.sessionLog),
     ...section('Motor: sesión anterior', d.prevSessionLog),
     ...section('App: eventos de esta sesión', d.appLog),

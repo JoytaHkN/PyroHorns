@@ -1,5 +1,5 @@
 /** Escucha con el micrófono y devuelve lo dicho en español (whisper.cpp, sin conexión). */
-import { contactNames, listenOnce, requestMicrophonePermission, stopListening } from '@pyrohorns/llama';
+import { contactNames, discardListening, listenOnce, requestMicrophonePermission, stopListening } from '@pyrohorns/llama';
 import { diag, diagText } from '@/lib/diag-log';
 import { voiceModelPath } from './model';
 import { whisperPrompt } from './vocabulary';
@@ -7,7 +7,8 @@ import { whisperPrompt } from './vocabulary';
 /** Tiempo máximo de una frase (límite del búfer nativo) y silencio que la cierra (P26-B). */
 const MAX_SECONDS = 30;
 const SILENCE_SECONDS = 2.5;
-const THREADS = 6;
+// 4: con 6 entraban núcleos lentos y la transcripción variaba mucho (P37-4).
+const THREADS = 4;
 /** Contactos que se enseñan a whisper y a la corrección. */
 const CONTACTS = 25;
 
@@ -41,4 +42,10 @@ export async function listen(silenceSeconds = SILENCE_SECONDS): Promise<Heard> {
 export const stopMic = () => {
   stopped = true;
   return stopListening();
+};
+
+/** Corta y tira lo grabado: no se transcribe (P37-5). */
+export const discardMic = () => {
+  stopped = true;
+  return discardListening();
 };

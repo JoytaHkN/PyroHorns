@@ -39,6 +39,19 @@ for (const [phrase, title] of [
   const e = act(phrase);
   check(e?.type === 'event' && e.title === title, `título limpio: ${phrase} → ${title}`);
 }
+// P37-2: formas naturales de pedir una llamada.
+for (const [phrase, name] of [
+  ['Puedes llamar a Pala', 'Pala'],
+  ['Quiero llamar a Pala.', 'Pala'],
+  ['¿Me podrías llamar a mi mamá?', 'mamá'],
+  ['Llama al teléfono de Pala', 'Pala'],
+  ['Llamamos al teléfono y se llama Pala y esta es mi contacto, tú tienes acceso.', 'Pala'],
+  ['Llama al teléfono que se llama Pala', 'Pala'],
+] as const) {
+  const e = act(phrase);
+  check(e?.type === 'call' && e.name === name, `llamada natural: ${phrase} → ${name}`);
+}
+check(act('quiero llamar para pedir hora') === null && act('marca la tarea comprar pan como hecha')?.type !== 'call', 'otras frases no se convierten en llamada');
 const guest = act('agenda reunión con Ana, mañana a las 10.');
 check(guest?.type === 'event' && guest.title === 'reunión' && guest.guest === 'Ana', 'invitado sin puntuación');
 

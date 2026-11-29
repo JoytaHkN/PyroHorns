@@ -50,6 +50,8 @@ check(report.includes('2026-11-29 09:05:07') && report.includes('PyroHorns 0.1.0
 check(report.includes('2026-11-28 18:26:23') && report.includes('en segundo plano') && report.includes('PSS 1024 MB'), 'cierre: hora local, dónde estaba y memoria');
 check(report.includes('profundo=no') && report.includes('contactos=no') && report.includes('mensajes=12'), 'ajustes, permisos y cantidades');
 check(report.includes('== Rastro del último cierre inesperado ==\n(vacío)'), 'las secciones vacías se dicen');
+const dated = formatFullReport({ ...native, crashLog: 'SIGNAL 6', crashDate: new Date(2026, 10, 24, 8, 0, 0).getTime() }, app, new Date());
+check(dated.includes('(guardado el 2026-11-24 08:00:00)'), 'el rastro de un cierre antiguo lleva su fecha');
 check(report.includes('Sin conversaciones') && !report.includes('== Textos'), 'sin textos, sin sección');
 const withTexts = formatFullReport({ ...native, texts: 'oido: hola' }, app, new Date());
 check(withTexts.includes('porque activaste') && withTexts.includes('== Textos (interruptor «Incluir textos») ==\noido: hola'), 'con textos, se avisa arriba');

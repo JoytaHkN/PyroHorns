@@ -7,11 +7,13 @@ import {
   openCalendarAt,
   openWhatsApp,
   requestCalendarPermission,
+  contactDetails,
+  contactIndex,
   requestContactsPermission,
-  searchContacts,
   setAlarm,
   setTimer,
 } from '@pyrohorns/llama';
+import { searchContactIndex, type ContactEntry } from './contact-search';
 import { setDevice, type PhoneContact, type SavedEvent } from './run';
 
 export function registerDevice() {
@@ -24,7 +26,9 @@ export function registerDevice() {
     },
     async contacts(name) {
       if (!(await requestContactsPermission())) throw new Error('Sin permiso de contactos no puedo buscar a esa persona.');
-      return JSON.parse(await searchContacts(name)) as PhoneContact[];
+      // Se busca en toda la agenda por una parte del nombre o por sonido; luego se piden los datos de los candidatos.
+      const found = searchContactIndex(name, JSON.parse(await contactIndex()) as ContactEntry[]);
+      return found.length ? (JSON.parse(await contactDetails(found.map((c) => c.id))) as PhoneContact[]) : [];
     },
     dial: dialNumber,
     whatsapp: openWhatsApp,

@@ -228,6 +228,11 @@ export async function stopListening(): Promise<void> {
   Native.stopListening();
 }
 
+/** Corta la grabación y no la transcribe. */
+export async function discardListening(): Promise<void> {
+  Native.discardListening();
+}
+
 /** SHA-256 de un archivo en hexadecimal (para verificar la descarga del modelo). */
 export async function fileSha256(path: string): Promise<string> {
   return Native.fileSha256(path);
@@ -238,9 +243,14 @@ export async function requestContactsPermission(): Promise<boolean> {
   return (await Native.requestContactsPermission()).granted;
 }
 
-/** Contactos (JSON): [{ name, phones, emails }]. */
-export async function searchContacts(name: string): Promise<string> {
-  return Native.searchContacts(name);
+/** Toda la agenda (JSON): id, nombre, favorito y si tiene teléfono. */
+export async function contactIndex(): Promise<string> {
+  return Native.contactIndex();
+}
+
+/** Teléfonos y correos de esos contactos (JSON). */
+export async function contactDetails(ids: string[]): Promise<string> {
+  return Native.contactDetails(ids);
 }
 
 export async function dialNumber(number: string): Promise<void> {

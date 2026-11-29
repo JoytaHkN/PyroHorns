@@ -8,6 +8,9 @@ const OPTIONS =
   ' Solo cuando necesites que el usuario decida algo, haz la pregunta y pon al final las respuestas posibles así:\n' +
   '```opciones\nPrimera respuesta\nSegunda respuesta\n```';
 
+/** Para que el modelo no diga que no tiene acceso al teléfono (P37-2). Sin ejemplos: un modelo pequeño los copia. */
+const ABILITIES = ' La app puede llamar a contactos, agendar, poner alarmas y anotar cuando se pide como una orden; no digas que no tiene acceso.';
+
 /** Instrucción que recibe el modelo antes de la conversación. */
 export function systemPrompt(modelId: string): string {
   const model = modelById(modelId);
@@ -17,5 +20,5 @@ export function systemPrompt(modelId: string): string {
   const length = model.cloud
     ? 'Responde en el idioma del usuario. En programación y planificación sé completo y concreto; en lo demás, breve.'
     : 'Responde en su idioma, de forma breve y directa; extiéndete solo si lo pide o la tarea lo requiere.';
-  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${model.cloud ? OPTIONS : ''}`;
+  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${ABILITIES}${model.cloud ? OPTIONS : ''}`;
 }

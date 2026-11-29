@@ -63,10 +63,10 @@ export function correctWords(text: string, vocabulary: string[]): string {
 }
 
 /**
- * Solo se corrige lo que es una orden (P35): en una frase libre se respeta lo oído. Antes, una palabra normal podía acabar
- * convertida en el nombre de un contacto que se le parecía.
+ * Solo se corrige lo que es una orden (P35): en una frase libre se respeta lo oído. Los nombres no se tocan: al llamar se
+ * busca en toda la agenda y, si hay duda, se pregunta (P37-6).
  */
-export function correctCommand(text: string, names: string[]): string {
+export function correctCommand(text: string): string {
   const now = new Date();
   let out = text;
   if (!parseRoute(out, now)) {
@@ -74,18 +74,12 @@ export function correctCommand(text: string, names: string[]): string {
     if (!parseRoute(fixed, now)) return text;
     out = fixed;
   }
-  const route = parseRoute(out, now);
-  if (route?.kind === 'action' && (route.action.type === 'call' || route.action.type === 'email')) {
-    const name = route.action.name;
-    const fixed = correctWords(name, names);
-    if (fixed !== name) out = out.replace(name, () => fixed);
-  }
   return out;
 }
 
 /** Lo que se envía o se escribe a partir de lo oído. */
-export function refineTranscript(text: string, names: string[]): Refined {
-  const out = correctCommand(text, names);
+export function refineTranscript(text: string): Refined {
+  const out = correctCommand(text);
   if (out !== text) diagText('corregido', out);
   return { text: out, changed: out !== text };
 }

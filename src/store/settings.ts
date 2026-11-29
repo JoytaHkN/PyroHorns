@@ -32,6 +32,9 @@ interface SettingsState {
   /** Diagnóstico: guardar también lo dictado, los mensajes y las respuestas (S9, elegido el 2026-11-29). */
   diagTexts: boolean;
   setDiagTexts: (v: boolean) => void;
+  /** Ya se pidió el permiso de contactos al abrir la app. */
+  contactsAsked: boolean;
+  setContactsAsked: () => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -46,6 +49,8 @@ export const useSettings = create<SettingsState>()(
       assistant: 'auto',
       voiceReply: true,
       diagTexts: false,
+      contactsAsked: false,
+      setContactsAsked: () => set({ contactsAsked: true }),
       setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),

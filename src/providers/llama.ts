@@ -223,31 +223,32 @@ async function* streamFromNative(
   const queue: StreamEvent[] = [];
   let resolveEvent: (() => void) | null = null;
   let done = false;
-  let errored: unknown = null;
 
+  const wake = () => {
+    const r = resolveEvent;
+    resolveEvent = null;
+    r?.();
+  };
   const enqueue = (ev: StreamEvent) => {
     queue.push(ev);
     if (ev.type === 'done' || ev.type === 'error') done = true;
-    const r = resolveEvent;
-    if (r) {
-      resolveEvent = null;
-      r();
-    }
+    wake();
   };
 
   const signal = opts.signal ?? new AbortController().signal;
   const abort = () => void native.cancel(modelId).catch(() => {});
   signal.addEventListener('abort', abort, { once: true });
 
-  try {
-    await native.generate(modelId, messages, { threads: DEFAULT_THREADS, noThink, onEvent: enqueue }, signal);
-  } catch (e) {
-    errored = e;
-    done = true;
-    enqueue({ type: 'error', message: String(e) });
-  } finally {
-    signal.removeEventListener('abort', abort);
-  }
+  // La generación corre a la vez que se reparten sus fragmentos (P37-1). Antes se esperaba a que terminara y la respuesta
+  // aparecía de golpe.
+  const run = native
+    .generate(modelId, messages, { threads: DEFAULT_THREADS, noThink, onEvent: enqueue }, signal)
+    .catch((e: unknown) => enqueue({ type: 'error', message: String(e) }))
+    .finally(() => {
+      done = true;
+      signal.removeEventListener('abort', abort);
+      wake();
+    });
 
   // El motor entrega todo mezclado; aquí se separa el razonamiento `<think>` del texto de la respuesta.
   const splitter = new ThinkSplitter();
@@ -274,9 +275,7 @@ async function* streamFromNative(
     await new Promise<void>((res) => {
       resolveEvent = res;
     });
-    if (done && queue.length === 0 && errored) {
-      yield { type: 'error', message: String(errored) };
-      return;
-    }
   }
+  // El motor no admite dos generaciones a la vez: no se da por terminada hasta que vuelve.
+  await run;
 }

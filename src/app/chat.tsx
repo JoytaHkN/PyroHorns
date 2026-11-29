@@ -93,7 +93,7 @@ export default function ChatScreen() {
     const offLevel = addVoiceLevelListener((e) => e.ended && useEngine.getState().setTranscribing(true));
     useEngine.getState().setListening(true);
     listen()
-      .then(async ({ raw, names }) => {
+      .then(({ raw }) => {
         useEngine.getState().setListening(false);
         // Sin música, etiquetas ni frases de silencio: si no queda nada, no se crea mensaje (P26-A2).
         const heard = cleanTranscript(raw);
@@ -102,7 +102,7 @@ export default function ChatScreen() {
           return;
         }
         // Lo oído aparece al instante; solo las órdenes se ajustan (P35, P36).
-        const refined = refineTranscript(heard, names);
+        const refined = refineTranscript(heard);
         useEngine.getState().setDictated({ text: refined.text, ...(refined.changed ? { heard } : {}) });
       })
       .catch((e: unknown) => {

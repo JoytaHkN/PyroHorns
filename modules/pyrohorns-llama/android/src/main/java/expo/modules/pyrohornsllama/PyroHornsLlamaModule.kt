@@ -72,6 +72,7 @@ class PyroHornsLlamaModule : Module() {
   private var whisperHandle = 0L
   private var whisperPath = ""
   private val stopListening = AtomicBoolean(false)
+  private val discardListening = AtomicBoolean(false)
 
   // El modelo se carga una vez y se reutiliza mientras sea el mismo archivo.
   private fun whisperFor(path: String): Long = synchronized(this) {
@@ -96,6 +97,7 @@ class PyroHornsLlamaModule : Module() {
   ): String {
     // Se reinicia al empezar: una orden de parar que llegue mientras se prepara el micrófono no se pierde (P33).
     stopListening.set(false)
+    discardListening.set(false)
     val context = appCtx()
     check(context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
       "Sin permiso de micrófono."
@@ -117,6 +119,7 @@ class PyroHornsLlamaModule : Module() {
     var n = 0
     var heardSpeech = false
     var silentMs = 0.0
+    var speechSamples = 0
     val calibration = ArrayList<Double>(CALIBRATION_FRAMES)
     var threshold = THRESHOLD_MIN
     recorder.startRecording()
@@ -142,6 +145,7 @@ class PyroHornsLlamaModule : Module() {
         } else if (rms > threshold) {
           heardSpeech = true
           silentMs = 0.0
+          speechSamples += read
         } else if (heardSpeech) {
           silentMs += read * 1000.0 / rate
           if (silentMs >= silenceSeconds * 1000) break
@@ -155,7 +159,15 @@ class PyroHornsLlamaModule : Module() {
     onLevel(0.0, true)
     val seconds = n.toDouble() / rate
     // Sin texto ni nombres en el diagnóstico (S9): solo duración, niveles y tiempos.
-    appendDiag("voz grabacion s=%.1f habla=%b umbral=%.4f silencio=%.1f".format(seconds, heardSpeech, threshold, silenceSeconds))
+    appendDiag(
+      "voz grabacion s=%.1f voz_s=%.1f habla=%b umbral=%.4f silencio=%.1f termico=%d".format(
+        seconds, speechSamples.toDouble() / rate, heardSpeech, threshold, silenceSeconds, thermalStatus(context)
+      )
+    )
+    if (discardListening.get()) {
+      appendDiag("voz descartada")
+      return ""
+    }
     if (!heardSpeech) return ""
     normalize(samples, n)
     // 50 posiciones por segundo de audio y un margen; por debajo de 512 la precisión se resiente.
@@ -165,9 +177,17 @@ class PyroHornsLlamaModule : Module() {
     val loaded = System.nanoTime()
     val text = whisperNative.transcribe(handle, samples.copyOf(n), threads, prompt, audioCtx)
     val done = System.nanoTime()
-    appendDiag("voz transcripcion ms=${(done - loaded) / 1_000_000} cargaMs=${(loaded - started) / 1_000_000} ventana=$audioCtx hilos=$threads caracteres=${text.length}")
+    appendDiag(
+      "voz transcripcion ms=${(done - loaded) / 1_000_000} cargaMs=${(loaded - started) / 1_000_000} ventana=$audioCtx hilos=$threads " +
+        "caracteres=${text.length} termico=${thermalStatus(context)}"
+    )
     return text
   }
+
+  // Estado térmico de Android (0 normal … 6 apagado); -1 si no se conoce.
+  private fun thermalStatus(context: Context): Int =
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) -1
+    else (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
 
   // Sube el dictado hasta un pico razonable (sin pasar de MAX_GAIN): así se oyen también las voces bajas.
   private fun normalize(samples: FloatArray, n: Int) {
@@ -382,6 +402,7 @@ class PyroHornsLlamaModule : Module() {
       .put("storageTotalMb", context.filesDir.totalSpace / 1048576)
       .put("permissions", permissions)
       .put("crashLog", read("crash-last.log", 40000))
+      .put("crashDate", File(dir, "crash-last.log").let { if (it.exists()) it.lastModified() else 0L })
       .put("sessionLog", read("session.log", 40000))
       .put("prevSessionLog", read("session.prev.log", 20000))
       .put("appLog", read("app-events.log", 60000))
@@ -496,42 +517,67 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
-    // Contactos cuyo nombre contiene el texto, con sus teléfonos y correos (JSON). Máximo 25: la app elige o pregunta.
-    AsyncFunction("searchContacts") { name: String ->
+    // Toda la agenda: id, nombre, favorito y si tiene teléfono, para buscar por una parte del nombre (P37-6).
+    AsyncFunction("contactIndex") {
       val context = appCtx()
       check(context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
         "Sin permiso de contactos."
       }
       val out = JSONArray()
-      val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_FILTER_URI, Uri.encode(name))
       context.contentResolver.query(
-        uri,
-        arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY),
+        ContactsContract.Contacts.CONTENT_URI,
+        arrayOf(
+          ContactsContract.Contacts._ID,
+          ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
+          ContactsContract.Contacts.STARRED,
+          ContactsContract.Contacts.HAS_PHONE_NUMBER
+        ),
         null,
         null,
         null
       )?.use { cursor ->
-        while (cursor.moveToNext() && out.length() < 25) {
-          val id = cursor.getString(0)
-          val displayName = cursor.getString(1) ?: ""
-          val phones = JSONArray()
-          val emails = JSONArray()
-          context.contentResolver.query(
-            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
-            "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID} = ?",
-            arrayOf(id),
-            null
-          )?.use { p -> while (p.moveToNext()) phones.put(p.getString(0)) }
-          context.contentResolver.query(
-            ContactsContract.CommonDataKinds.Email.CONTENT_URI,
-            arrayOf(ContactsContract.CommonDataKinds.Email.ADDRESS),
-            "${ContactsContract.CommonDataKinds.Email.CONTACT_ID} = ?",
-            arrayOf(id),
-            null
-          )?.use { e -> while (e.moveToNext()) emails.put(e.getString(0)) }
-          out.put(JSONObject().put("name", displayName).put("phones", phones).put("emails", emails))
+        while (cursor.moveToNext()) {
+          val name = cursor.getString(1)?.trim().orEmpty()
+          if (name.isEmpty()) continue
+          out.put(
+            JSONObject().put("id", cursor.getString(0)).put("name", name)
+              .put("starred", cursor.getInt(2) == 1).put("phone", cursor.getInt(3) > 0)
+          )
         }
+      }
+      out.toString()
+    }
+
+    // Teléfonos y correos de los contactos elegidos, en el orden pedido (JSON).
+    AsyncFunction("contactDetails") { ids: List<String> ->
+      val context = appCtx()
+      check(context.checkSelfPermission(Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED) {
+        "Sin permiso de contactos."
+      }
+      fun values(uri: Uri, column: String, idColumn: String, id: String): JSONArray {
+        val list = JSONArray()
+        context.contentResolver.query(uri, arrayOf(column), "$idColumn = ?", arrayOf(id), null)?.use { c ->
+          while (c.moveToNext()) list.put(c.getString(0))
+        }
+        return list
+      }
+      val out = JSONArray()
+      for (id in ids.take(10)) {
+        var name = ""
+        context.contentResolver.query(
+          ContactsContract.Contacts.CONTENT_URI,
+          arrayOf(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY),
+          "${ContactsContract.Contacts._ID} = ?",
+          arrayOf(id),
+          null
+        )?.use { c -> if (c.moveToFirst()) name = c.getString(0)?.trim().orEmpty() }
+        if (name.isEmpty()) continue
+        out.put(
+          JSONObject()
+            .put("name", name)
+            .put("phones", values(ContactsContract.CommonDataKinds.Phone.CONTENT_URI, ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.CONTACT_ID, id))
+            .put("emails", values(ContactsContract.CommonDataKinds.Email.CONTENT_URI, ContactsContract.CommonDataKinds.Email.ADDRESS, ContactsContract.CommonDataKinds.Email.CONTACT_ID, id))
+        )
       }
       out.toString()
     }
@@ -575,7 +621,7 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
-    // Nombres de los contactos más usados (para el vocabulario del dictado). Lista vacía sin permiso de contactos.
+    // Nombres de los favoritos (pista para la voz). Lista vacía sin permiso de contactos.
     AsyncFunction("contactNames") { limit: Int ->
       val context = appCtx()
       val names = mutableListOf<String>()
@@ -583,10 +629,10 @@ class PyroHornsLlamaModule : Module() {
         context.contentResolver.query(
           ContactsContract.Contacts.CONTENT_URI,
           arrayOf(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY),
-          "${ContactsContract.Contacts.HAS_PHONE_NUMBER} = 1",
+          // Como pista para la voz, solo los favoritos (P37-3); al llamar se busca en toda la agenda.
+          "${ContactsContract.Contacts.HAS_PHONE_NUMBER} = 1 AND ${ContactsContract.Contacts.STARRED} = 1",
           null,
-          // Favoritos primero: desde Android 10 no se registra con qué frecuencia se usa cada contacto (P32-3).
-          "${ContactsContract.Contacts.STARRED} DESC, ${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} ASC"
+          "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} ASC"
         )?.use { cursor ->
           while (cursor.moveToNext() && names.size < limit) {
             val name = cursor.getString(0)?.trim().orEmpty()
@@ -609,6 +655,12 @@ class PyroHornsLlamaModule : Module() {
 
     // Síncrona: solo levanta una marca y no espera turno en la cola de funciones del módulo.
     Function("stopListening") {
+      stopListening.set(true)
+    }
+
+    // Corta y no transcribe: lo grabado ya no interesa (P37-5).
+    Function("discardListening") {
+      discardListening.set(true)
       stopListening.set(true)
     }
 

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { send, stop } from '@/lib/engine';
 import { errorSummary } from '@/lib/log';
 import { diag } from '@/lib/diag-log';
-import { listen, stopMic } from '@/lib/voice/listen';
+import { discardMic, listen, stopMic } from '@/lib/voice/listen';
 import { refineTranscript } from '@/lib/voice/refine';
 import { useSeconds } from '@/lib/use-seconds';
 import { waitingText } from '@/lib/waiting';
@@ -45,13 +45,14 @@ function phoneDeps(): VoiceDeps {
   let count = 0;
   return {
     async listen() {
-      const { raw, names } = await listen(SILENCE_SECONDS);
+      const { raw } = await listen(SILENCE_SECONDS);
       const heard = cleanTranscript(raw);
       if (!heard) return { text: '' };
-      const refined = refineTranscript(heard, names);
+      const refined = refineTranscript(heard);
       return { text: refined.text, ...(refined.changed ? { heard } : {}) };
     },
     stopMic: () => void stopMic(),
+    discardMic: () => void discardMic(),
     async send(text, web, heard) {
       const current = conversation();
       count = current?.messages.length ?? 0;

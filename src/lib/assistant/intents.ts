@@ -55,9 +55,27 @@ export function rewriteCommand(input: string): { text: string; web: boolean } {
 /** Palabras de relleno que no cambian la intención. */
 const FILLER = /\b(ahora( mismo)?|ya|por favor|porfa|porfavor)\b/gi;
 
+/**
+ * Formas largas de pedir una llamada, reducidas a «llama a X» (P37-2): «puedes llamar a…», «quiero llamar a…»,
+ * «llama al teléfono de…», «llama(mos) al teléfono … que se llama X».
+ */
+export function simplifyCall(text: string): string {
+  const polite = text.replace(
+    /^[\s¿¡]*(?:(?:oye|por favor)[,\s]+)?(?:(?:me\s+)?(?:puedes|podr[ií]as)|quiero|necesito|quisiera)\s+(?:llamar|marcar)\s+(?:a|al)\s+/i,
+    'llama a ',
+  );
+  const named = polite.match(
+    /^[\s¿¡]*(?:llama|llamar|llamamos|ll[aá]mame|marca)\b[^.!?]*?\b(?:tel[eé]fono|n[uú]mero|contacto)\b[^.!?]*?\b(?:se llama|llamad[oa]|de nombre)\s+(.+)$/i,
+  );
+  // El nombre termina en una pausa o en «y…» («… se llama Ana y es mi contacto»).
+  const name = named?.[1]?.split(/\s+y\s+|[,.;?!]/i)[0]?.trim();
+  if (name) return `llama a ${name}`;
+  return polite.replace(/^([\s¿¡]*(?:llama|marca))\s+al\s+(?:tel[eé]fono|n[uú]mero|contacto)\s+de\s+/i, '$1 a ');
+}
+
 /** Intención de una frase, o null si no es algo que la app haga (entonces decide el modelo). */
 export function parseRoute(input: string, now: Date): Route | null {
-  const clean = input.replace(FILLER, ' ').replace(/\s+/g, ' ').trim();
+  const clean = simplifyCall(input.replace(FILLER, ' ').replace(/\s+/g, ' ').trim());
   if (!clean) return null;
   for (const intent of CATALOG) {
     for (const template of intent.templates) {

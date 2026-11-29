@@ -173,13 +173,17 @@ size_t completeUtf8Prefix(const std::string & s) {
 // Del registro de llama.cpp se guardan errores, avisos y las líneas que dicen qué se cargó y cuánta memoria usa. En esos
 // niveles llama.cpp no escribe el texto de las conversaciones (S9). Tope por proceso para que el rastro no crezca sin fin.
 std::atomic<int> g_llamaLines{0};
+std::atomic<int> g_llamaProblems{0};
 
 void onLlamaLog(enum ggml_log_level level, const char * text, void *) {
   if (text == nullptr) return;
   static const char * const keys[] = {"lazy read enabled", "buffer size", "n_ctx", "model size", "model params", "general.name", "file type", "n_layer"};
-  bool wanted = level == GGML_LOG_LEVEL_ERROR || level == GGML_LOG_LEVEL_WARN;
+  const bool problem = level == GGML_LOG_LEVEL_ERROR || level == GGML_LOG_LEVEL_WARN;
+  bool wanted = problem;
   for (const char * key : keys) wanted = wanted || (level == GGML_LOG_LEVEL_INFO && std::strstr(text, key) != nullptr);
-  if (!wanted || g_llamaLines.fetch_add(1) >= 600) return;
+  // Un tensor mapeado por línea llenaba el tope sin decir nada. Errores y avisos llevan su propio tope, más amplio (P37-5).
+  if (!wanted || std::strstr(text, "CPU_Mapped model buffer") != nullptr) return;
+  if (problem ? g_llamaProblems.fetch_add(1) >= 2000 : g_llamaLines.fetch_add(1) >= 600) return;
   std::string line(text);
   while (!line.empty() && line.back() == '\n') line.pop_back();
   if (line.size() > 200) line.resize(200);

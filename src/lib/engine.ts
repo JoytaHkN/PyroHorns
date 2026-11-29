@@ -254,6 +254,9 @@ export async function regenerate(convId: string): Promise<void> {
   await reply(convId, last.id, agent, false);
 }
 
+/** Cada cuánto se refresca la respuesta mientras llega. */
+const SCREEN_EVERY_MS = 100;
+
 /** Genera la respuesta `aiId` a partir de los mensajes anteriores a ella. */
 async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRunActions = true): Promise<void> {
   const chat = useChat.getState();
@@ -264,6 +267,25 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
   controllers.set(convId_, ctrl);
   let firstToken = true;
   let firstTokenAt = 0;
+  // Cada actualización redibuja el chat: costaba ≈ 55 ms por fragmento, casi lo que tarda en generarse. Se agrupan.
+  let pendingText = '';
+  let pendingThinking = '';
+  let shownAt = 0;
+  const flush = () => {
+    if (!pendingText && !pendingThinking) return;
+    const text = pendingText;
+    const thinking = pendingThinking;
+    pendingText = '';
+    pendingThinking = '';
+    shownAt = Date.now();
+    patch((m) => ({
+      ...(thinking ? { thinking: (m.thinking ?? '') + thinking } : {}),
+      ...(text ? { content: m.content + text, status: 'streaming' } : { status: 'thinking' }),
+    }));
+  };
+  const flushIfDue = () => {
+    if (Date.now() - shownAt >= SCREEN_EVERY_MS) flush();
+  };
   let textChars = 0;
   let thinkingChars = 0;
   const report = (estado: string, error?: string) =>
@@ -294,7 +316,8 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
         case 'thinking_delta':
           thinkingChars += ev.text.length;
           if (thinkStart === null) thinkStart = Date.now();
-          patch((m) => ({ thinking: (m.thinking ?? '') + ev.text, status: 'thinking' }));
+          pendingThinking += ev.text;
+          flushIfDue();
           break;
         case 'token':
           textChars += ev.text.length;
@@ -303,22 +326,28 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
             firstTokenAt = Date.now();
             if (thinkStart !== null) patch({ thinkMs: Date.now() - thinkStart });
           }
-          patch((m) => ({ content: m.content + ev.text, status: 'streaming' }));
+          pendingText += ev.text;
+          flushIfDue();
           break;
         case 'tool_call':
+          flush();
           patch((m) => ({ toolCalls: [...(m.toolCalls ?? []), { id: ev.id, name: ev.name, args: ev.args }] }));
           break;
         case 'usage':
+          flush();
           patch({ usage: { ...ev.usage, totalMs: Date.now() - started } });
           diag('modelo', 'uso', { tokens: ev.usage.completionTokens, tps: ev.usage.tokPerSec });
           break;
         case 'error':
+          flush();
           throw new Error(ev.message);
         case 'done':
+          flush();
           patch((m) => ({ status: 'done', ...(m.usage ? { usage: { ...m.usage, totalMs: Date.now() - started } } : {}) }));
           break;
       }
     }
+    flush();
     // Un proveedor que termina sin "done" no debe dejar el mensaje generando.
     // Si no llegó texto ni acciones, se dice en vez de dejar una burbuja en blanco (P26-E).
     patch((m) => ({
@@ -331,6 +360,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     diagText('respuesta', answered?.content);
     await proposeActions(convId_, aiId, mayRunActions);
   } catch (e) {
+    flush(); // lo recibido antes de detener o fallar se conserva
     const aborted = e instanceof Error && e.name === 'AbortError';
     report(aborted ? 'detenida' : 'error', aborted ? undefined : e instanceof Error ? e.name : 'desconocido');
     if (!aborted) log.error('engine.stream', e, { model: agent.modelId });

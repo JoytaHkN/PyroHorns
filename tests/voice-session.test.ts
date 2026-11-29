@@ -37,9 +37,11 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   let cancelled = 0;
   let hushed = 0;
   let stopped = 0;
+  let discarded = 0;
   const deps: VoiceDeps = {
     listen: () => new Promise((resolve) => listens.push(resolve)),
     stopMic: () => void stopped++,
+    discardMic: () => void discarded++,
     send: (text, useWeb) => {
       sends.push([text, useWeb]);
       reply = null;
@@ -99,8 +101,9 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   const before = sends.length;
   session.background();
   await hear('grabado a medias');
-  check(stopped === 2 && sends.length === before && listens.length === 1, 'al pasar a segundo plano, lo grabado se descarta');
+  check(discarded === 1 && sends.length === before && listens.length === 1, 'al pasar a segundo plano, lo grabado se descarta sin transcribir');
   session.close();
+  check(discarded === 2, 'al cerrar, lo grabado no se transcribe');
   await hear('después de cerrar');
   check(sends.length === before && listens.length === 0, 'cerrado: no envía ni vuelve a escuchar');
 

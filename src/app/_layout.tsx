@@ -11,7 +11,7 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
@@ -25,7 +25,7 @@ import { APP_BUILD } from '@/lib/app-build';
 import { speakText } from '@/lib/voice/speak';
 import { registerNativeLlama } from '@/lib/native';
 import { flushWrites } from '@/store/chat';
-import { appendDiag, appendDiagText } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, requestContactsPermission } from '@pyrohorns/llama';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
 
@@ -85,6 +85,12 @@ export default function RootLayout() {
   }, []);
 
   const ready = fontsLoaded && boot !== 'loading';
+  // Contactos desde la primera vez, para reconocer nombres al llamar (P37-6). Si se niega, se vuelve a pedir al llamar.
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'android' || useSettings.getState().contactsAsked) return;
+    useSettings.getState().setContactsAsked();
+    void requestContactsPermission().catch(() => {});
+  }, [ready]);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

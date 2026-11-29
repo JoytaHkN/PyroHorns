@@ -104,6 +104,15 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 53. [~] Diagnóstico → «Incluir textos» encendido: al reproducir un fallo, el informe trae la sección «Textos»; al apagarlo, desaparece.
     - 2026-11-28 (115): la sección «Textos» aparece; falta comprobar que desaparece al apagarlo.
 
+## Respuesta en directo y llamadas (P37)
+54. [ ] La respuesta aparece palabra a palabra mientras se genera, no de golpe al final.
+55. [ ] En el modo de voz empieza a leer antes de que termine de escribir.
+56. [ ] «Detener» a mitad de una respuesta → se queda lo escrito.
+57. [ ] «puedes llamar a <nombre>» y «quiero llamar a <nombre>» → llaman o preguntan cuál.
+58. [ ] Con solo una parte del nombre → lista los contactos parecidos y al tocar o decir uno, abre el marcador.
+59. [ ] Instalación nueva (o si nunca diste el permiso): al abrir, pide los contactos.
+60. [ ] «¿Puedes llamar por teléfono?» → el modelo no dice que no tiene acceso.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

@@ -1,0 +1,67 @@
+/**
+ * Busca en toda la agenda por una parte del nombre, sin tildes y por sonido (P37-6). Solo ordena candidatos: decidir si se
+ * actúa o se pregunta es de `pickContact`. Los nombres no salen del teléfono ni se anotan en el diagnóstico (S9).
+ */
+export interface ContactEntry {
+  id: string;
+  name: string;
+  starred: boolean;
+  phone: boolean;
+}
+
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const words = (s: string) => fold(s).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/** Letras que suenan igual en español (b/v, s/z/c, ll/y, qu/k, h muda) y letras dobles. */
+const sound = (w: string) =>
+  w
+    .replace(/h/g, '')
+    .replace(/v/g, 'b')
+    .replace(/ll/g, 'y')
+    .replace(/qu/g, 'k')
+    .replace(/c(?=[ei])/g, 's')
+    .replace(/z/g, 's')
+    .replace(/c/g, 'k')
+    .replace(/(.)\1+/g, '$1');
+
+function distance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur: number[] = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j]! + 1, cur[j - 1]! + 1, prev[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length]!;
+}
+
+/** Cuanto menor, mejor; Infinity si no se parece. */
+function wordScore(said: string, own: string): number {
+  if (said === own) return 0;
+  if (said.length >= 2 && own.startsWith(said)) return 1;
+  const a = sound(said);
+  const b = sound(own);
+  if (a === b) return 1.5;
+  // Con menos de tres sonidos casaría cualquier cosa («zzz» suena como «s»).
+  if (a.length >= 3 && b.startsWith(a)) return 2;
+  const allowed = said.length >= 6 ? 2 : said.length >= 4 ? 1 : 0;
+  const d = allowed ? distance(a, b) : Infinity;
+  return d <= allowed ? 3 + d : Infinity;
+}
+
+/** Los contactos que mejor casan con todo lo dicho; a igual parecido, favoritos y nombres cortos primero. */
+export function searchContactIndex(query: string, index: ContactEntry[], limit = 8): ContactEntry[] {
+  const said = words(query);
+  if (!said.length) return [];
+  return index
+    .map((entry) => {
+      const own = words(entry.name);
+      const score = said.reduce((total, w) => total + Math.min(Infinity, ...own.map((o) => wordScore(w, o))), 0);
+      return { entry, score };
+    })
+    .filter((r) => Number.isFinite(r.score))
+    .sort((a, b) => a.score - b.score || Number(b.entry.starred) - Number(a.entry.starred) || a.entry.name.length - b.entry.name.length || a.entry.name.localeCompare(b.entry.name, 'es'))
+    .slice(0, limit)
+    .map((r) => r.entry);
+}

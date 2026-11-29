@@ -102,6 +102,8 @@ export async function openCalendarAt(_millis: number): Promise<void> {
 
 export async function stopListening(): Promise<void> {}
 
+export async function discardListening(): Promise<void> {}
+
 export function addVoiceLevelListener(_onLevel: (event: { level: number; ended: boolean }) => void): () => void {
   return () => {};
 }
@@ -114,8 +116,12 @@ export async function requestContactsPermission(): Promise<boolean> {
   return false;
 }
 
-export async function searchContacts(_name: string): Promise<string> {
-  return '[]';
+export async function contactIndex(): Promise<string> {
+  return onlyAndroid();
+}
+
+export async function contactDetails(_ids: string[]): Promise<string> {
+  return onlyAndroid();
 }
 
 export async function dialNumber(_number: string): Promise<void> {

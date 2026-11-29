@@ -27,16 +27,15 @@ check(correctWords('Marxo', ['Mario', 'Marco']) === 'Marxo', 'si dos términos q
 check(correctWords('a Ana le digo', ['Pedro']) === 'a Ana le digo', 'palabras cortas no se tocan');
 
 // P35: en una frase libre no se cambia nada; antes «para» acababa convertido en un contacto parecido (nombres inventados).
-const contacts = ['Paro', 'Realizo', 'Ana', 'Pedro'];
-check(correctCommand('los comandos típicos para utilizar en Linux', contacts) === 'los comandos típicos para utilizar en Linux', 'una frase libre se respeta');
-check(correctCommand('qué realiza cada uno', contacts) === 'qué realiza cada uno', 'tampoco palabras largas');
-check(correctCommand('el mes pesado', contacts) === 'el mes pesado', 'ni palabras parecidas a las de las órdenes');
-check(correctCommand('llama a Anna', contacts) === 'llama a Ana', 'en una llamada, el nombre sí se acerca al contacto');
-check(correctCommand('anota llamar para pedir hora', contacts) === 'anota llamar para pedir hora', 'en una nota, el texto se respeta');
+check(correctCommand('los comandos típicos para utilizar en Linux') === 'los comandos típicos para utilizar en Linux', 'una frase libre se respeta');
+check(correctCommand('qué realiza cada uno') === 'qué realiza cada uno', 'tampoco palabras largas');
+check(correctCommand('el mes pesado') === 'el mes pesado', 'ni palabras parecidas a las de las órdenes');
+check(correctCommand('llama a Anna') === 'llama a Anna', 'el nombre no se toca: lo resuelve la búsqueda en la agenda');
+check(correctCommand('anota llamar para pedir hora') === 'anota llamar para pedir hora', 'en una nota, el texto se respeta');
 
 // Lo que se envía: las órdenes ajustadas; lo demás, tal como se oyó (P36: sin reescritura del modelo).
-const call = refineTranscript('llama a Anna', ['Ana']);
-check(call.text === 'llama a Ana' && call.changed, 'una orden: se acerca el nombre y se muestra lo oído');
-const free = refineTranscript('quiero que le digas a Anna que llegue tarde', ['Ana']);
+const call = refineTranscript('llamar a Anna');
+check(call.text === 'llamar a Anna' && !call.changed, 'una orden ya entendida no se cambia');
+const free = refineTranscript('quiero que le digas a Anna que llegue tarde');
 check(free.text === 'quiero que le digas a Anna que llegue tarde' && !free.changed, 'una frase libre no se toca');
 done();

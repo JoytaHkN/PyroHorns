@@ -10,6 +10,8 @@ export interface VoiceDeps {
   /** Graba y transcribe; texto vacío si no se oyó nada. `heard`: lo que oyó, si la corrección lo cambió. */
   listen(): Promise<{ text: string; heard?: string }>;
   stopMic(): void;
+  /** Corta y tira lo grabado, sin transcribirlo. */
+  discardMic(): void;
   /** Envía y termina cuando la respuesta está completa. */
   send(text: string, web: boolean, heard?: string): Promise<void>;
   reply(): VoiceReply | null;
@@ -137,13 +139,13 @@ export function createVoiceSession(deps: VoiceDeps, onState: (patch: Partial<Voi
     background() {
       if (!alive || phase !== 'listening') return;
       discard = true;
-      deps.stopMic();
+      deps.discardMic();
     },
     close() {
       if (!alive) return;
       alive = false;
       turn++;
-      deps.stopMic();
+      deps.discardMic();
       deps.hush();
       release();
     },
