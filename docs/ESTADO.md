@@ -26,7 +26,7 @@
 
 ## Siguiente paso (orden)
 1. ✅ **P31, bloque 1** (`c397791`): M9, M10, M4, M5-b y M8-b. CI en verde; APK comprobado y firmado.
-2. **P37 implementada.** **Usuario:** probar su APK, casillas 54–60 (y 43–50, 52 de antes).
+2. **P37 implementada.** **Usuario:** recorrer `docs/guion-prueba.md` (cubre las casillas pendientes).
 3. **M7 + Autoprueba (M3-c):** probar la migración de la base desde cada versión y copiarla antes de migrar; pantalla
    «Autoprueba» en Ajustes.
 4. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
@@ -38,6 +38,7 @@
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
+- **P38:** ¿la Autoprueba ejecuta también las frases del guion en simulación? (opción c, recomendada).
 - **P35:** «busca en internet» en el chat (rec.); whisper `small` espera a la medida de P36.
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.

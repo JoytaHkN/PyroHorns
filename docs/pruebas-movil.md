@@ -2,6 +2,7 @@
 
 > Una casilla por comprobación, con el resultado esperado. Contesta al agente con los números que fallen
 > («falla 3 y 7») y, si la app se cierra, con el informe de Ajustes → Diagnóstico del motor.
+> **Para recorrerlas todas de una vez:** `docs/guion-prueba.md`.
 > Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-p37-prueba.apk` (compilación 118 · d14c2a2); se instala encima de las
 > anteriores desde la 97.
 
@@ -11,7 +12,7 @@ notas y tareas, ajustes, claves de la nube, modelos importados a la carpeta de l
 Copia antes lo que quieras conservar. Los GGUF de `APK IA/` no se tocan. Quien tenga `v0.1.0-alpha.1` no necesita desinstalar.
 
 ## Voz y acciones (P25, P26)
-1. [ ] Doble toque y dictar una frase con una pausa de 1–2 s → no corta; corta a los 2,5 s de silencio o con doble toque.
+1. [ ] Con el micrófono, dictar una frase con una pausa de 1–2 s → no corta; corta a los 2,5 s de silencio o al tocar el micrófono.
 2. [ ] Dictar con música de fondo → no se envía «[Música]»; si no hay voz, avisa «No te escuché».
 3. [✗] Dictar un nombre de tus contactos → sale bien; si se corrigió, debajo aparece «Oí: …».
     - 2026-11-28: nombres cortos mal oídos (posiblemente «papá»); no apareció «Oí: …» (P32-3).
@@ -58,7 +59,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 22. [ ] «llama a» y una sola letra → pregunta a quién; un nombre a medias → ofrece contactos para tocar; nombre completo → abre el marcador.
 23. [ ] Dictar el nombre de un favorito → sale bien (compáralo con la casilla 3).
 24. [ ] Dictar «agenda dentista mañana a las 10» → el título es «Dentista», sin coma.
-25. [ ] Las acciones y opciones salen sin burbuja vacía; si genera sin texto visible, dice «Generando…».
+25. [ ] Las acciones y opciones salen sin burbuja vacía; si genera sin texto visible, dice «Escribiendo…».
 26. [ ] Globo con LFM3 → responde con sus palabras y cita [n], sin copiar la lista.
 27. [ ] Cerrar la app a mitad de una respuesta y volver → Diagnóstico no lo llama fallo del motor y las horas son las tuyas.
     - 2026-11-28 (105): las horas ya son las del teléfono; falta ver el título con un cierre nuevo (el rastro mostrado es el antiguo).
@@ -80,7 +81,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 36. [✗] En el modo voz, al hablar el círculo se mueve; pasa por «Transcribiendo», «Pensando» y «Respondiendo», y lee la respuesta.
     - 2026-11-28 (115): transcribe y responde, pero la respuesta no llega en directo (P37-1).
 37. [ ] Al terminar de leer vuelve a escuchar solo; la pantalla no se apaga.
-38. [ ] Tocar fuera mientras habla → calla y escucha; tocar el círculo o «atrás» → sale.
+38. [–] (cambiado en P35: ver casilla 47) Tocar fuera mientras habla → calla y escucha; tocar el círculo o «atrás» → sale.
 39. [ ] «llama a <nombre a medias>» → dice los contactos; di el nombre o «el segundo» → abre el marcador; al volver, sigue escuchando.
 40. [ ] «busca en internet …» → busca y lee la respuesta.
 41. [ ] Con el asistente en «con un toque»: «agenda dentista mañana a las 10» → pregunta; «sí» lo guarda.
@@ -96,7 +97,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 ## Fluidez y diagnóstico (P36)
 48. [ ] Al terminar de dictar aparece al instante «Pasando tu voz a texto…» y luego tu frase, sin otra espera larga.
 49. [ ] Dicta varias frases largas → la transcripción no es peor que antes (la ventana ahora se ajusta al audio).
-50. [ ] Mientras responde: «Leyendo tu pregunta…», luego frases que cambian y «Escribiendo… N palabras».
+50. [ ] Mientras espera: «Leyendo tu pregunta…» y frases que cambian, hasta que aparece la respuesta.
 51. [✓] Diagnóstico → «Generar informe completo» → «Guardar en APK IA/diagnosticos» (con «Todo el almacenamiento») o «Copiar».
     - 2026-11-28 (115): informe guardado en `APK IA/diagnosticos/`.
 52. [ ] En el modo de voz las esperas muestran los mismos mensajes y la ✕ sigue saliendo.

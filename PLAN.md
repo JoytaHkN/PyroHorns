@@ -602,6 +602,12 @@ Pulido del chat real (F1.5, 2026-11-24):
     inventa con audio corto).
   - **Para M6:** liberar el modelo con la app en segundo plano o ante un aviso crítico de memoria.
 
+- **P38. Que la app recorra sola las pruebas** (pedido el 2026-11-29) — hecho el guion manual (`docs/guion-prueba.md`); lo automático,
+  **pendiente de decisión**. Opciones: (a) solo el guion; (b) «Autoprueba» como se aprobó en M3-c (cargar y generar, audio de muestra,
+  voz en español, permisos, leer calendario, internet); **(c) además, leer las frases del guion y ejecutarlas sola en modo
+  simulación** (anota qué haría con llamadas, eventos, alarmas y notas sin hacerlo; mide la respuesta en directo) y dejar el
+  resultado en el informe. La voz y lo visual siguen a mano. Iría con M7.
+
 ## 8. Riesgos
 
 | Riesgo | Fase | Respuesta |
