@@ -40,6 +40,10 @@
 - **Compilación 141** probada (Autoprueba 14:16): 54 lenta (16 s hasta la primera palabra; el modelo va a la mitad desde la 137).
 - **Compilación 144** (`e395687`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p44-prueba.apk`): orbe en pausa cuando no se ve y descargas (P44).
   Comprobado y firmado; sin probar (54, 69).
+- **Compilación 144** probada (Autoprueba 16:16 y rendimiento 19:16 **con térmico crítico y cargando**: no sirven para comparar).
+  Orbe grande y descargas funcionan; fallan 26 y 44 (voz sintética).
+- **Compilación 146** (`dd44db7`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p42b-prueba.apk`): fondo sobrio, vidrio en toda la app, icono y
+  arranque, desplegables y teclado sin voz. Comprobado y firmado; sin probar (68, 70).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
@@ -55,7 +59,7 @@
 6. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 7. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 2** (velocidad y descargas sin probar). Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1** (compilación nueva sin probar). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
