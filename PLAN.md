@@ -667,6 +667,28 @@ Pulido del chat real (F1.5, 2026-11-24):
   dibujo del orbe con el tamaño real de la superficie (la Autoprueba comprueba que se dibuja entero; causa del corte sin
   confirmar). Se pide al modelo no decir que hizo algo sin confirmación de la app. **Ingreso por voz** de Android (dictar en
   otras apps con PyroHorns) no está: sería una función nueva (sin decidir).
+- **P44. Descargar los modelos desde la app** (pedido el 2026-11-29) — **pendiente de visto bueno; sin código**.
+  Lista base: los GGUF del usuario. Fuentes halladas en Hugging Face por tamaño exacto (SHA-256 comprobado solo en Cosmos3):
+
+  | Modelo | Versión normal (repo · licencia) | Sin restricciones (repo · licencia) |
+  |---|---|---|
+  | LFM3 1.7B | `bartowski/LFM3-1.7B-GGUF` · lfm1.0 | `AtomicChat/LFM3-1.7B-Uncensored-GGUF` · lfm1.0 |
+  | Qwen3 1.7B | `lmstudio-community/Qwen3-1.7B-GGUF` · apache-2.0 (base) | `mradermacher/Qwen3-1.7B-abliterated-GGUF` · apache-2.0 |
+  | CyberSecQwen 4B | `mradermacher/CyberSecQwen-4B-GGUF` · apache-2.0 | no hay |
+  | Phi-3.5 mini | `bartowski/Phi-3.5-mini-instruct-GGUF` · mit | `mradermacher/Phi-3.5-mini-instruct_Uncensored-i1-GGUF` · apache-2.0 |
+  | Nemotron 3.5 Bolt E4B | `lmstudio-community/NVIDIA-Nemotron-3.5-Bolt-E4B-GGUF` · **sin licencia declarada** | `AtomicChat/…-Bolt-E4B-Uncensored-GGUF` · openmdw-1.1 |
+  | Nemotron Nano 8B | `unsloth/Llama-3.1-Nemotron-Nano-8B-v1-GGUF` · nvidia-open-model | `mradermacher/…-8B-v1-abliterated-Uncensored-Toxic-DPO-GGUF` · apache-2.0 declarado |
+  | Nemotron 3 Nano 4B | `nvidia/NVIDIA-Nemotron-3-Nano-4B-GGUF` · nvidia-nemotron | `HauhauCS/…-Uncensored-HauhauCS-Aggressive` · nvidia-open-model |
+  | Qwen3-VL 4B | `Qwen/Qwen3-VL-4B-Instruct-GGUF` · apache-2.0 | `mradermacher/Qwen3-VL-4B-Instruct-c_abliterated-v2-GGUF` · apache-2.0 |
+  | MiniCPM-V 1B | `openbmb/MiniCPM-V-4.7-1B-gguf` · apache-2.0 | `webmp3/Sakura-MiniCPM-V-4.7-1B-Uncensored-GGUF` · apache-2.0 |
+  | Dory 4B | `cloudnathan5/Dory1.0-4B-GGUF` · openmdw-1.1 | no hay en GGUF |
+  | Cosmos3 Nano VLM | `Hob-forge/Cosmos3-Nano-GGUF` · openmdw-1.1 | no hay en GGUF |
+
+  - La app no redistribuye nada: el teléfono descarga de Hugging Face. Verificar tamaño y SHA-256; servicio en primer plano
+    (P41); guardar en `APK IA` o en la carpeta de la app según el acceso elegido.
+  - **Otras peticiones, aparte:** imágenes (generar pide `stable-diffusion.cpp`, MIT: función grande y lenta en el móvil);
+    ver imágenes y **OCR** (llama.cpp multimodal con Qwen3-VL o MiniCPM-V y su `mmproj`, F4); **tipo de voz** (elegir entre las
+    voces en español del sistema, con velocidad y tono; voces descargables serían otro paso).
 
 ## 8. Riesgos
 

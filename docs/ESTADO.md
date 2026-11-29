@@ -34,6 +34,9 @@
   satinado en chat, voz y menú. Comprobado y firmado; **sin probar** (casillas 2, 26, 56, 64, 65, 68).
 - **Compilación 139** (`75a2f61`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p43-prueba.apk`): P43 (capturas del 2026-11-29). Sin probar; la 137
   tampoco: probar esta.
+- **Compilación 139** probada (Autoprueba 13:26): fluidez 0,4–1,3 % lentas; el orbe grande de fuera no se veía.
+- **Compilación 141** (`3fff7ff`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p43b-prueba.apk`): orbe grande, «cabo 1°», esperas y orbe de
+  fuera retomable. Comprobado y firmado; sin probar.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
@@ -48,10 +51,11 @@
 6. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 7. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 4** (P43 se hizo a pedido, sobre los 3 sin probar): probar antes de seguir. Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1** (compilación 141 sin probar). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
+- **P44:** descargar los modelos (y sin restricciones) desde la app; imágenes, OCR y voces aparte.
 - **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
