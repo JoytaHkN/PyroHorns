@@ -2,7 +2,7 @@
 
 > Una casilla por comprobación, con el resultado esperado. Contesta al agente con los números que fallen
 > («falla 3 y 7») y, si la app se cierra, con el informe de Ajustes → Diagnóstico del motor.
-> Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-p34-prueba.apk` (compilación 108 · dcd4dc9); se instala encima de las
+> Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-p36-prueba.apk` (compilación 115 · 80f8d63); se instala encima de las
 > anteriores desde la 97.
 
 ## Antes de instalar (una sola vez, P31-M8)

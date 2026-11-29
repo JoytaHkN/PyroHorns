@@ -121,3 +121,4 @@
 - **2026-11-29** · P35: dictado que ya no cambia palabras por contactos, chat más compacto, sin doble toque y modo de voz con ✕.
 - **2026-11-29** · P36 aprobada («todo lo recomendado») e implementada, con el Diagnóstico ampliado de las versiones de prueba.
 - **2026-11-29** · Interruptor «Incluir textos» del Diagnóstico (opción b), con los textos fuera de las copias de seguridad.
+- **2026-11-29** · APK `v0.2-p36` (compilación 115, `80f8d63`) comprobado y firmado.
