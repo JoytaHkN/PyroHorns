@@ -3,6 +3,7 @@
  * añadía varios segundos antes de mostrar lo que se había dicho.
  */
 import { parseRoute } from '@/lib/assistant/intents';
+import { diagText } from '@/lib/diag-log';
 import { COMMAND_WORDS } from './vocabulary';
 
 export interface Refined {
@@ -85,5 +86,6 @@ export function correctCommand(text: string, names: string[]): string {
 /** Lo que se envía o se escribe a partir de lo oído. */
 export function refineTranscript(text: string, names: string[]): Refined {
   const out = correctCommand(text, names);
+  if (out !== text) diagText('corregido', out);
   return { text: out, changed: out !== text };
 }

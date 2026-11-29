@@ -316,6 +316,19 @@ class PyroHornsLlamaModule : Module() {
     }
   }
 
+  // Textos del interruptor «Incluir textos»: en la carpeta que Android no copia a las copias de seguridad.
+  private fun textsFile(context: Context) = File(context.noBackupFilesDir, "textos.log")
+
+  private fun appendDiagText(context: Context, line: String) {
+    synchronized(diagLock) {
+      runCatching {
+        val file = textsFile(context)
+        if (file.length() > APP_LOG_MAX) file.writeText(file.readText().takeLast(APP_LOG_MAX / 2))
+        file.appendText("${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())} ${line.replace('\n', ' ').take(2100)}\n")
+      }
+    }
+  }
+
   // Lo de la sesión anterior se conserva aunque terminara bien: ayuda cuando Android cierra la app en reposo.
   private fun keepPreviousSession(dir: File) {
     val events = File(dir, "app-events.log")
@@ -375,6 +388,7 @@ class PyroHornsLlamaModule : Module() {
       .put("prevAppLog", read("app-events.prev.log", 30000))
       .put("exits", exitInfos(context, 16))
       .put("logcat", logcatTail(logcatLines))
+      .put("texts", textsFile(context).let { if (it.exists()) it.readText().takeLast(60000) else "" })
       .toString()
   }
 
@@ -412,6 +426,12 @@ class PyroHornsLlamaModule : Module() {
     }
 
     Function("appendDiag") { line: String -> appendDiag(line) }
+
+    Function("appendDiagText") { line: String -> appendDiagText(appCtx(), line) }
+
+    Function("clearDiagTexts") {
+      textsFile(appCtx()).delete()
+    }
 
     AsyncFunction("fullDiagnostics") Coroutine { logcatLines: Int ->
       withContext(Dispatchers.IO) { fullDiagnostics(appCtx(), logcatLines) }

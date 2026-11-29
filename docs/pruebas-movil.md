@@ -99,6 +99,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 51. [ ] Diagnóstico → «Generar informe completo» → «Guardar en APK IA/diagnosticos» (con «Todo el almacenamiento») o «Copiar».
 52. [ ] En el modo de voz las esperas muestran los mismos mensajes y la ✕ sigue saliendo.
 
+53. [ ] Diagnóstico → «Incluir textos» encendido: al reproducir un fallo, el informe trae la sección «Textos»; al apagarlo, desaparece.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

@@ -24,6 +24,8 @@ export interface FullDiagnostics {
   prevAppLog: string;
   exits: FullExit[];
   logcat: string;
+  /** Solo si el interruptor «Incluir textos» estuvo activado. */
+  texts?: string;
 }
 
 /** Lo que sabe la app (no el módulo nativo). */
@@ -84,7 +86,9 @@ export function formatFullReport(d: FullDiagnostics, app: AppSnapshot, at: Date)
   });
   return [
     `PyroHorns · informe completo · ${stamp(at)}`,
-    'Sin conversaciones ni contactos. Revísalo antes de compartirlo: el registro de Android puede traer avisos del sistema.',
+    d.texts?.trim()
+      ? 'Incluye lo dictado, mensajes y respuestas porque activaste «Incluir textos». Revísalo antes de compartirlo.'
+      : 'Sin conversaciones ni contactos. Revísalo antes de compartirlo: el registro de Android puede traer avisos del sistema.',
     ...section('App y equipo', [app.app, `${d.device} · Android ${d.android} · ${d.abis}`, app.cpu, app.status].join('\n')),
     ...section(
       'Memoria y almacenamiento',
@@ -101,5 +105,6 @@ export function formatFullReport(d: FullDiagnostics, app: AppSnapshot, at: Date)
     ...section('App: eventos de esta sesión', d.appLog),
     ...section('App: eventos de la sesión anterior', d.prevAppLog),
     ...section('Registro de Android (avisos y errores de la app)', d.logcat),
+    ...(d.texts?.trim() ? section('Textos (interruptor «Incluir textos»)', d.texts) : []),
   ].join('\n');
 }

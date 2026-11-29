@@ -1,6 +1,6 @@
 /** Escucha con el micrófono y devuelve lo dicho en español (whisper.cpp, sin conexión). */
 import { contactNames, listenOnce, requestMicrophonePermission, stopListening } from '@pyrohorns/llama';
-import { diag } from '@/lib/diag-log';
+import { diag, diagText } from '@/lib/diag-log';
 import { voiceModelPath } from './model';
 import { whisperPrompt } from './vocabulary';
 
@@ -33,6 +33,7 @@ export async function listen(silenceSeconds = SILENCE_SECONDS): Promise<Heard> {
   const raw = await listenOnce(voiceModelPath(), THREADS, MAX_SECONDS, silenceSeconds, whisperPrompt(names));
   // Incluye la grabación; el módulo nativo anota aparte cuánto duró la transcripción.
   diag('voz', 'texto', { ms: Date.now() - started, caracteres: raw.length });
+  diagText('oido', raw);
   return { raw, names };
 }
 

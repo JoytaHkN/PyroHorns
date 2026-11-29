@@ -20,12 +20,12 @@ import { useBoot } from '@/store/boot';
 import { registerDevice } from '@/lib/assistant/device';
 import { registerCloud } from '@/lib/cloud';
 import { setSpeaker } from '@/lib/engine';
-import { diag, setDiagSink } from '@/lib/diag-log';
+import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { APP_BUILD } from '@/lib/app-build';
 import { speakText } from '@/lib/voice/speak';
 import { registerNativeLlama } from '@/lib/native';
 import { flushWrites } from '@/store/chat';
-import { appendDiag } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText } from '@pyrohorns/llama';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
 
@@ -33,6 +33,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 // Diagnóstico de las versiones de prueba (P36): eventos técnicos y errores de JavaScript, sin contenido (S9).
 setDiagSink(appendDiag);
+setDiagTextSink(appendDiagText, () => useSettings.getState().diagTexts);
 diag('app', 'inicio', { compilacion: APP_BUILD });
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 const errorUtils = (globalThis as { ErrorUtils?: { getGlobalHandler(): ErrorHandler; setGlobalHandler(h: ErrorHandler): void } }).ErrorUtils;

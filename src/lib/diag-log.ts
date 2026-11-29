@@ -32,3 +32,26 @@ export function diag(area: string, event: string, data?: DiagData): void {
 }
 
 export const recentEvents = () => recent.slice();
+
+/**
+ * Textos (solo con el interruptor «Incluir textos» del Diagnóstico, apagado por defecto): para ver qué se oyó, qué se envió y
+ * qué respondió el modelo. Nunca la lista de contactos ni los resultados de las acciones (llevan números).
+ */
+export type TextKind = 'oido' | 'corregido' | 'enviado' | 'respuesta' | 'razonamiento';
+const MAX_TEXT = 2000;
+let textSink: ((line: string) => void) | null = null;
+let textsOn: () => boolean = () => false;
+
+export const setDiagTextSink = (fn: ((line: string) => void) | null, enabled: () => boolean) => {
+  textSink = fn;
+  textsOn = enabled;
+};
+
+export function diagText(kind: TextKind, text: string | undefined): void {
+  if (!text?.trim() || !textsOn()) return;
+  try {
+    textSink?.(`${kind}: ${text.replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT)}`);
+  } catch {
+    // el diagnóstico nunca debe romper la app
+  }
+}

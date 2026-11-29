@@ -81,7 +81,7 @@ Solo se aplican estas medidas. Ninguna otra.
 | S6 | **C** | PWA: casilla "recordar en este navegador" | F6 |
 | S7 | **B** | Conversaciones en una base de datos cifrada (SQLCipher), con la clave en el almacén seguro | F1.1 |
 | S8 | **A** + contraseña de copia | Las copias de seguridad de Android incluyen todo. Para que se puedan restaurar, la clave de la base de datos viaja protegida con tu contraseña de copia (ver abajo) | F1.1 |
-| S9 | **B** | Registros técnicos sin conversaciones ni claves; sin telemetría | F1.1 |
+| S9 | **B** | Registros técnicos sin conversaciones ni claves; sin telemetría. Excepción elegida el 2026-11-29 (versiones de prueba): interruptor «Incluir textos» en Diagnóstico, apagado por defecto; guarda lo dictado, los mensajes y las respuestas fuera de las copias de seguridad y los borra al apagarlo. Sin lista de contactos ni resultados de acciones | F1.1 / P36 |
 | S10 | **B** | Imágenes remotas solo al tocarlas; enlaces directos; el HTML se muestra como texto. Los enlaces `javascript:` y `data:` también se muestran como texto (confirmado el 2026-11-23) | F1.1 |
 | S11 | **B** | Lo que llega desde otras apps o por enlaces `pyrohorns://` aparece en el cuadro de texto y tú pulsas enviar | F3 |
 | S12 | **B** modelos · **C** Linux y CLIs | Modelos: se comprueba su huella y, si no coincide, se cargan con la etiqueta "no verificado". Linux, Termux y CLIs: huellas fijadas en un archivo de bloqueo; lo que no coincida no se instala | F2 / F5 |
@@ -578,7 +578,7 @@ Pulido del chat real (F1.5, 2026-11-24):
     datos, modelos, permisos, 16 cierres de Android (con memoria y si estaba en segundo plano), rastros del motor de esta sesión y
     la anterior (con avisos de llama.cpp y memoria), eventos de la app (envíos, acciones, modelo, internet, voz, avisos de memoria,
     errores de JavaScript) y el registro de Android de la app. Se puede copiar, compartir o guardar en `APK IA/diagnosticos/`.
-    **Sin textos ni nombres (S9).** Es para las versiones de prueba: **antes de la v1 se deja genérico**.
+    **Sin textos ni nombres (S9)**, salvo con el interruptor «Incluir textos» (elegido: opción b, apagado por defecto). Es para las versiones de prueba: **antes de la v1 se deja genérico**.
 
 ## 8. Riesgos
 

@@ -1,8 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
-import { useToast } from 'heroui-native';
+import { Switch, useToast } from 'heroui-native';
 import { useCallback, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
-import { Card, SectionLabel } from '@/components/list';
+import { Card, Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { APP_BUILD } from '@/lib/app-build';
@@ -11,8 +11,9 @@ import { formatReport, hasCrash, parseDiagnostics, type Diagnostics } from '@/li
 import { reportFileName } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
+import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
-import { clearDiagnostics, hasAllFilesAccess, readDiagnostics, writeTextFile } from '@pyrohorns/llama';
+import { clearDiagnostics, clearDiagTexts, hasAllFilesAccess, readDiagnostics, writeTextFile } from '@pyrohorns/llama';
 
 /** Vista previa del informe completo: entero sería demasiado texto para la pantalla. */
 const PREVIEW = 4000;
@@ -35,6 +36,16 @@ export default function Diagnostico() {
   const reload = useCallback(() => setDiag(parseDiagnostics(readDiagnostics())), []);
   const [full, setFull] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const diagTexts = useSettings((s) => s.diagTexts);
+  const toggleTexts = (on: boolean) => {
+    useSettings.getState().setDiagTexts(on);
+    // Al apagarlo se borran los textos guardados y el informe que ya los llevaba.
+    if (!on) {
+      clearDiagTexts();
+      setFull(null);
+    }
+    toast.show({ label: on ? 'Se guardarán los textos desde ahora' : 'Textos borrados' });
+  };
   const build = async () => {
     setBusy(true);
     try {
@@ -73,6 +84,16 @@ export default function Diagnostico() {
                 ? 'Se detectó un cierre inesperado. Mantén pulsado el texto de abajo para seleccionarlo, cópialo y pégalo en el chat de tu agente.'
                 : 'No hay cierres inesperados registrados. Aquí aparecerán si el motor se cae o Android cierra la app.'}
             </T>
+            <Group>
+              <Item
+                first
+                icon="chat"
+                title="Incluir textos"
+                subtitle="Solo mientras reproduces un fallo: lo dictado, tus mensajes y las respuestas (pueden nombrar personas). Al apagarlo se borran."
+                onPress={() => toggleTexts(!diagTexts)}
+                end={<Switch isSelected={diagTexts} onSelectedChange={toggleTexts} />}
+              />
+            </Group>
             <SectionLabel>Informe completo</SectionLabel>
             <Button label={busy ? 'Reuniendo…' : full ? 'Volver a generar' : 'Generar informe completo'} onPress={() => !busy && void build()} />
             {full ? (

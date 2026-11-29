@@ -1,6 +1,6 @@
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
 import { matchChoice } from './assistant/contacts';
-import { diag } from './diag-log';
+import { diag, diagText } from './diag-log';
 import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
@@ -120,6 +120,8 @@ export async function send(
   }
 
   const route = mode !== 'off' && !web && !opts.cloud ? parseRoute(text, new Date()) : null;
+  diagText('oido', opts.heard);
+  diagText('enviado', text);
   diag('chat', 'envio', {
     ruta: route?.kind ?? 'modelo',
     accion: route?.kind === 'action' ? route.action.type : undefined,
@@ -185,6 +187,7 @@ function say(text: string) {
 
 /** Respuesta de la propia app (sin modelo): se escribe y, con voz, se lee. */
 function answerNow(convId: string, modelId: string, text: string, voice?: boolean): string {
+  diagText('respuesta', text);
   useChat.getState().addMessage(convId, { id: uid(), role: 'assistant', content: text, createdAt: Date.now(), status: 'done', modelId });
   if (voice) say(text);
   return convId;
@@ -323,6 +326,9 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       ...(m.content.trim() || m.toolCalls?.length ? {} : { content: EMPTY_REPLY }),
     }));
     report('ok');
+    const answered = findMessage(convId_, aiId);
+    diagText('razonamiento', answered?.thinking);
+    diagText('respuesta', answered?.content);
     await proposeActions(convId_, aiId, mayRunActions);
   } catch (e) {
     const aborted = e instanceof Error && e.name === 'AbortError';

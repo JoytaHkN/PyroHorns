@@ -20,6 +20,10 @@ export function clearDiagnostics(): void {}
 
 export function appendDiag(_line: string): void {}
 
+export function appendDiagText(_line: string): void {}
+
+export function clearDiagTexts(): void {}
+
 export async function fullDiagnostics(_logcatLines?: number): Promise<string | null> {
   return null;
 }

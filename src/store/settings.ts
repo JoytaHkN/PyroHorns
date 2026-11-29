@@ -29,6 +29,9 @@ interface SettingsState {
   toggleDeep: () => void;
   setModelOverride: (id: string | null) => void;
   setModelAccess: (a: ModelAccess) => void;
+  /** Diagnóstico: guardar también lo dictado, los mensajes y las respuestas (S9, elegido el 2026-11-29). */
+  diagTexts: boolean;
+  setDiagTexts: (v: boolean) => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -42,6 +45,8 @@ export const useSettings = create<SettingsState>()(
       modelAccess: DEFAULT_MODEL_ACCESS,
       assistant: 'auto',
       voiceReply: true,
+      diagTexts: false,
+      setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),
       setScheme: (scheme) => set({ scheme }),

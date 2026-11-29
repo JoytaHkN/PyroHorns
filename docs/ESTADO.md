@@ -19,12 +19,12 @@
   resultado detallado.
 - **Compilación 108** (modo de voz) probada el 2026-11-29: de ahí sale **P35** (dictado, espacio del chat y voz).
 - **APK P35:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p35-prueba.apk` (casillas 43–47).
-- **P36 y diagnóstico ampliado implementados**; falta su APK (casillas 48–52).
+- **P36 y diagnóstico ampliado implementados**; falta su APK (casillas 48–53).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
 1. ✅ **P31, bloque 1** (`c397791`): M9, M10, M4, M5-b y M8-b. CI en verde; APK comprobado y firmado.
-2. **Usuario:** probar el APK de P36 (casillas 43–52) y, si algo falla, guardar el informe en Diagnóstico.
+2. **Usuario:** probar el APK de P36 (casillas 43–53) y, si algo falla, guardar el informe en Diagnóstico.
 3. **M7 + Autoprueba (M3-c):** probar la migración de la base desde cada versión y copiarla antes de migrar; pantalla
    «Autoprueba» en Ajustes.
 4. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
@@ -36,7 +36,6 @@
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **Diagnóstico con textos:** hoy no guarda lo dictado ni las respuestas (S9). ¿Añadir un interruptor para incluirlos?
 - **P35:** «busca en internet» en el chat (rec.); whisper `small` espera a la medida de P36.
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.

@@ -51,6 +51,19 @@ export function appendDiag(line: string): void {
   } catch {}
 }
 
+/** Línea del interruptor «Incluir textos» (no entra en las copias de seguridad). */
+export function appendDiagText(line: string): void {
+  try {
+    Native.appendDiagText(line);
+  } catch {}
+}
+
+export function clearDiagTexts(): void {
+  try {
+    Native.clearDiagTexts();
+  } catch {}
+}
+
 /** Informe completo (JSON), o null si el módulo no está. */
 export async function fullDiagnostics(logcatLines = 400): Promise<string | null> {
   try {

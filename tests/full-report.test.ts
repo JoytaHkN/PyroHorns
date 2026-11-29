@@ -1,5 +1,5 @@
 // P36: informe completo, registro de eventos y mensajes de espera.
-import { diag, formatEvent, recentEvents, setDiagSink } from '@/lib/diag-log';
+import { diag, diagText, formatEvent, recentEvents, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { formatFullReport, parseFull, reportFileName, type AppSnapshot, type FullDiagnostics } from '@/lib/full-report';
 import { MUSINGS, waitingText } from '@/lib/waiting';
 import { check, done } from './helpers';
@@ -15,6 +15,17 @@ setDiagSink(() => {
 diag('app', 'estado', { valor: 'background' });
 setDiagSink(null);
 check(lines.join() === 'app inicio' && recentEvents().length === 2, 'se guarda y un fallo al guardar no rompe nada');
+
+// Textos solo con el interruptor (S9, elegido el 2026-11-29).
+const texts: string[] = [];
+let on = false;
+setDiagTextSink((l) => texts.push(l), () => on);
+diagText('oido', 'llama a Ana');
+check(texts.length === 0, 'apagado: no se guarda ningún texto');
+on = true;
+diagText('enviado', '  hola\nmundo ');
+diagText('respuesta', '');
+check(texts.join() === 'enviado: hola mundo' && recentEvents().length === 2, 'encendido: se guarda aparte de los eventos');
 
 const native: FullDiagnostics = {
   device: 'Marca Modelo',
@@ -39,6 +50,9 @@ check(report.includes('2026-11-29 09:05:07') && report.includes('PyroHorns 0.1.0
 check(report.includes('2026-11-28 18:26:23') && report.includes('en segundo plano') && report.includes('PSS 1024 MB'), 'cierre: hora local, dónde estaba y memoria');
 check(report.includes('profundo=no') && report.includes('contactos=no') && report.includes('mensajes=12'), 'ajustes, permisos y cantidades');
 check(report.includes('== Rastro del último cierre inesperado ==\n(vacío)'), 'las secciones vacías se dicen');
+check(report.includes('Sin conversaciones') && !report.includes('== Textos'), 'sin textos, sin sección');
+const withTexts = formatFullReport({ ...native, texts: 'oido: hola' }, app, new Date());
+check(withTexts.includes('porque activaste') && withTexts.includes('== Textos (interruptor «Incluir textos») ==\noido: hola'), 'con textos, se avisa arriba');
 check(reportFileName(new Date(2026, 10, 29, 9, 5, 7)) === 'informe-2026-11-29_090507.txt', 'nombre del archivo');
 
 const base = { searching: false, loading: false, thinkingWords: 0, writingWords: 0, seconds: 0 };
