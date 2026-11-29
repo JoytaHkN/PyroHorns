@@ -10,7 +10,8 @@
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
-- **APK vigente:** ver la cabecera de `docs/pruebas-movil.md`. Historia de compilaciones: `docs/historial/compilaciones.md`.
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p46-prueba.apk` (compilación 154 · `8f28a96`), comprobado y firmado, sin probar.
+  Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Última prueba (compilación 152, 19:21): 22 bien, 1 falla (44, dictar «llama a …» con voz sintética). Informe de las 20:11.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
