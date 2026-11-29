@@ -25,6 +25,8 @@
 - **Compilación 124** (`1aa9d90`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p39-prueba.apk`): P39. Autoprueba del 2026-11-29 (10:15):
   33 bien, 1 falla (44 con voz sintética; a mano pasa), 26 por probar a mano. `small` entiende «dentista» (≈3× más lento).
   La casilla 26 salió ✓ pero enumera los resultados en línea: el detector (`listsResults`) no lo ve; corregir.
+- **Compilación 129** (`224273d`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p40-prueba.apk`): P40 (orbe dentro y fuera de la app) y P41
+  (segundo plano), comprobado y firmado; **sin probar** (casillas 64–67 y la Autoprueba).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
