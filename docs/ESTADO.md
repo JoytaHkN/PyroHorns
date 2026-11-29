@@ -22,6 +22,7 @@
   `APK IA/diagnosticos/`. De ahí sale **P37** (la respuesta no llega en directo, entre otros). Casillas 43–50 y 52 sin resultado.
 - **Compilación 121** (`a13ab27`, `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk`): Autoprueba del 2026-11-29 con 24 bien y 1
   fallo (`APK IA/diagnosticos/`). Respuesta en directo confirmada. Fallos y esperas → **P39**.
+- **Compilación 124** (`1aa9d90`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p39-prueba.apk`): P39, comprobado y firmado; sin probar.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)

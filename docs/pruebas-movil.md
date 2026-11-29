@@ -4,7 +4,7 @@
 > («falla 3 y 7») y, si la app se cierra, con el informe de Ajustes → Diagnóstico del motor.
 > **Para recorrerlas todas de una vez:** Ajustes → Autoprueba (P39): comprueba sola lo que puede y el resto lo marcas
 > en la propia pantalla. Una casilla nueva aquí se añade también a `src/lib/selftest/checklist.ts` (una prueba lo exige).
-> Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk` (compilación 121 · a13ab27); se instala encima de las
+> Todo está incluido en `APK IA/apk/PyroHorns-0.1.0-v0.2-p39-prueba.apk` (compilación 124 · 1aa9d90); se instala encima de las
 > anteriores desde la 97.
 
 ## Antes de instalar (una sola vez, P31-M8)

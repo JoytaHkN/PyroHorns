@@ -130,3 +130,4 @@
 - **2026-11-29** · APK `v0.2-m7` (compilación 121, `a13ab27`) comprobado y firmado.
 - **2026-11-29** · Primera Autoprueba (121): 24 bien, 1 fallo; respuesta en directo confirmada. P39 pendiente de decisión.
 - **2026-11-29** · P39 aprobada («A») e implementada: modelo de voz `small` opcional, internet sin enumerar y Autoprueba con toda la lista.
+- **2026-11-29** · APK `v0.2-p39` (compilación 124, `1aa9d90`) comprobado y firmado.
