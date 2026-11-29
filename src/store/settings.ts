@@ -20,6 +20,9 @@ interface SettingsState {
   setVoiceReply: (v: boolean) => void;
   /** Dictar con el modelo de voz grande, si está instalado (P39-1). */
   voiceLarge: boolean;
+  /** Control automático de la Autoprueba en cualquier app (P45); por defecto solo en las que abre. */
+  a11yEverywhere: boolean;
+  setA11yEverywhere: (v: boolean) => void;
   setVoiceLarge: (v: boolean) => void;
   /** Asistente: hace las acciones solo, espera un toque, o está apagado. */
   assistant: 'auto' | 'tap' | 'off';
@@ -52,6 +55,8 @@ export const useSettings = create<SettingsState>()(
       assistant: 'auto',
       voiceReply: true,
       diagTexts: false,
+      a11yEverywhere: false,
+      setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
       voiceLarge: false,
       setVoiceLarge: (voiceLarge) => set({ voiceLarge }),
       contactsAsked: false,

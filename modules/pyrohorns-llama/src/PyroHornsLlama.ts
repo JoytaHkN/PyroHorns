@@ -53,6 +53,10 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   watchFrames(): void;
   frameStats(): string;
   orbStatus(): string;
+  a11yEnabled(): boolean;
+  openAccessibilitySettings(): void;
+  a11yCapture(path: string, delayMs: number, everywhere: boolean, comeBack: boolean): Promise<string>;
+  a11yClick(label: string): Promise<boolean>;
   downloadFile(url: string, dest: string): Promise<boolean>;
   cancelDownload(dest: string): void;
   closeAssistant(): void;

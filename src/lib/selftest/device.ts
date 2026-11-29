@@ -3,6 +3,7 @@
  * Usa conversaciones, una nota y un evento de prueba que borra, y al final abre Reloj, Calendario y marcador (con 000, sin
  * llamar): elegido por el usuario el 2026-11-29.
  */
+import { router } from 'expo-router';
 import { AppState } from 'react-native';
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
 import { checkDatabase } from '@/db/vault';
@@ -15,7 +16,7 @@ import { activateNativeLlama, confirmAction, currentAgent, revertAction, send, s
 import { describeDevice, parseDeviceStatus } from '@/lib/bench';
 import { diag, diagText } from '@/lib/diag-log';
 import { collectFullReport } from '@/lib/diag-collect';
-import { parseFull } from '@/lib/full-report';
+import { parseFull, stamp } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { locateModel } from '@/lib/native';
@@ -35,6 +36,9 @@ import type { ProviderMessage } from '@/providers/types';
 import { useChat } from '@/store/chat';
 import { activeModelId, useSettings } from '@/store/settings';
 import {
+  a11yCapture,
+  a11yClick,
+  a11yEnabled,
   addEvent,
   calendarSummary,
   deleteEvent,
@@ -66,7 +70,7 @@ export const SCRIPT_PATH = `${SHARED_MODELS_DIR}/pruebas/guion.txt`;
 /** Cargan modelos grandes: van al final, por si Android cierra la app (lo ya probado queda guardado). */
 const HEAVY: ReadonlySet<CheckKey> = new Set<CheckKey>(['dory', 'nemotron']);
 /** Sacan de la app: van los últimos y esperan a que se vuelva con «atrás». */
-const OUTSIDE: ReadonlySet<CheckKey> = new Set<CheckKey>(['clock', 'openCalendar', 'dialer']);
+const OUTSIDE: ReadonlySet<CheckKey> = new Set<CheckKey>(['captures', 'clock', 'openCalendar', 'dialer']);
 
 interface Generated {
   text: string;
@@ -117,9 +121,48 @@ function visit(open: () => Promise<void>): Promise<boolean> {
   });
 }
 
-async function opened(what: string, open: () => Promise<void>): Promise<ItemResult> {
-  const ok = await visit(open);
-  return result(ok, `${ok ? 'se abrió' : 'NO se abrió'} ${what}`);
+/** Carpeta de las capturas de esta ejecución (P45). */
+let shots = '';
+const capture = (name: string, delayMs: number, comeBack: boolean) =>
+  a11yCapture(`${shots}/${name}.png`, delayMs, useSettings.getState().a11yEverywhere, comeBack);
+const seen = (app: string) => (app.startsWith('skip:') ? `sin captura: ${app.slice(5) || 'otra app'} no está entre las permitidas` : 'capturada');
+
+async function opened(what: string, open: () => Promise<void>, name: string): Promise<ItemResult> {
+  // Con el control automático se captura y se vuelve solo; sin él, se vuelve con «atrás».
+  let note = '';
+  const auto = a11yEnabled();
+  const ok = await visit(async () => {
+    await open();
+    if (auto) note = ` · ${seen(await capture(name, 2500, true))}`;
+  });
+  return result(ok, `${ok ? 'se abrió' : 'NO se abrió'} ${what}${note}`);
+}
+
+/** Recorre las pantallas de la app, las captura y abre el menú. */
+async function tour(): Promise<ItemResult> {
+  if (!a11yEnabled()) return result(null, 'control automático apagado: actívalo en la pantalla de la Autoprueba');
+  if (!hasAllFilesAccess()) return result(null, 'sin «Todo el almacenamiento» no se pueden guardar las capturas');
+  const lines: string[] = [];
+  let ok = true;
+  const shot = async (name: string, delayMs = 1500) => {
+    const app = await capture(name, delayMs, false);
+    ok &&= !app.startsWith('skip:');
+    lines.push(`${name}: ${seen(app)}`);
+  };
+  for (const screen of ['chat', 'settings', 'models', 'cloud', 'agenda'] as const) {
+    router.push(`/${screen}`);
+    await shot(screen);
+    if (screen === 'chat') {
+      const menu = await a11yClick('Abrir menú');
+      ok &&= menu;
+      if (menu) {
+        await shot('menu', 900);
+        await a11yClick('Cerrar menú');
+      } else lines.push('menú: no se pudo tocar');
+    }
+    router.back();
+  }
+  return result(ok, ...lines, `en ${shots.replace(`${SHARED_MODELS_DIR}/`, '')}`);
 }
 
 /**
@@ -443,9 +486,10 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       summary,
     );
   },
-  clock: () => opened('Reloj (lista de alarmas, sin crear ninguna)', showAlarms),
-  openCalendar: () => opened('Calendario en el 17 de septiembre', () => openCalendarAt(new Date(new Date().getFullYear(), 8, 17, 12).getTime())),
-  dialer: () => opened(`marcador con ${TEST_NUMBER}, sin llamar`, () => dialNumber(TEST_NUMBER)),
+  clock: () => opened('Reloj (lista de alarmas, sin crear ninguna)', showAlarms, 'reloj'),
+  openCalendar: () => opened('Calendario en el 17 de septiembre', () => openCalendarAt(new Date(new Date().getFullYear(), 8, 17, 12).getTime()), 'calendario'),
+  dialer: () => opened(`marcador con ${TEST_NUMBER}, sin llamar`, () => dialNumber(TEST_NUMBER), 'marcador'),
+  captures: () => tour(),
   ownWords: async (c) => {
     const question = 'cuáles son los comandos más usados de Linux';
     const results = await searchDuckDuckGo(question);
@@ -558,6 +602,7 @@ async function runItem(item: Item, c: Context, deps: SimDeps, done: Map<CheckKey
 /** Rellena `run.auto` y `run.custom`; `onUpdate` recibe una copia tras cada paso. */
 export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun, current: string) => void): Promise<void> {
   const model = testModel();
+  shots = `${SHARED_MODELS_DIR}/diagnosticos/capturas-${stamp(new Date(run.at)).replace(' ', '_').replace(/:/g, '')}`;
   const index = await contactIndex()
     .then((json) => JSON.parse(json) as ContactEntry[])
     .catch(() => [] as ContactEntry[]);
@@ -595,7 +640,7 @@ export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun,
   };
   for (const [i, item] of ordered.entries()) {
     if (i === light) await runCustom();
-    onUpdate(current, `${++n}/${total} · ${item.id}. ${item.title}${isIn(OUTSIDE, item) ? ' · cuando se abra, vuelve con «atrás»' : ''}`);
+    onUpdate(current, `${++n}/${total} · ${item.id}. ${item.title}${isIn(OUTSIDE, item) && !a11yEnabled() ? ' · cuando se abra, vuelve con «atrás»' : ''}`);
     current = { ...current, auto: { ...current.auto, [item.id]: await runItem(item, context, deps, done) } };
   }
   if (light === ordered.length) await runCustom();

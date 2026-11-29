@@ -164,6 +164,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 ## Pedido del 2026-11-29 (19:16)
 70. [ ] Escribir en el teclado sin hablar no produce texto; un «sí» corto sí se oye.
 
+## Control automático (P45)
+71. [ ] Autoprueba → «Control automático» → actívalo en Accesibilidad. Al ejecutar recorre las pantallas, guarda capturas en
+    `APK IA/diagnosticos/capturas-…` y vuelve sola de Reloj, Calendario y marcador (no llama).
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

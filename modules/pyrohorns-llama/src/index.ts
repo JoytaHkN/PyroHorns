@@ -363,3 +363,21 @@ export function addDownloadListener(onProgress: (event: { path: string; done: nu
   const sub = Native.addListener('onDownload', onProgress);
   return () => sub.remove();
 }
+
+/** Control automático de la Autoprueba (P45). */
+export function a11yEnabled(): boolean {
+  return Native.a11yEnabled();
+}
+
+export function openAccessibilitySettings(): void {
+  Native.openAccessibilitySettings();
+}
+
+/** Espera `delayMs`, guarda la captura en `path` y, con `comeBack`, vuelve atrás. Devuelve la app capturada o «skip:app». */
+export function a11yCapture(path: string, delayMs: number, everywhere: boolean, comeBack: boolean): Promise<string> {
+  return Native.a11yCapture(path, delayMs, everywhere, comeBack);
+}
+
+export function a11yClick(label: string): Promise<boolean> {
+  return Native.a11yClick(label);
+}

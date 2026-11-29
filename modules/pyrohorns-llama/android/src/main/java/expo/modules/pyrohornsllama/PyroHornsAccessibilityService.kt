@@ -1,0 +1,126 @@
+package expo.modules.pyrohornsllama
+
+import android.accessibilityservice.AccessibilityService
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.Build
+import android.provider.AlarmClock
+import android.provider.Settings
+import android.view.Display
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlin.coroutines.suspendCoroutine
+import kotlinx.coroutines.delay
+
+/**
+ * Control automático de la Autoprueba (P45, elegido por el usuario). No escucha ni guarda nada por su cuenta: solo actúa
+ * cuando la Autoprueba lo pide. Por defecto, solo en PyroHorns y en las apps que ella abre (Reloj, Calendario, Teléfono,
+ * Ajustes e inicio); «en cualquier app» es una elección aparte. Los toques son únicamente en PyroHorns: nunca pulsa llamar.
+ */
+class PyroHornsAccessibilityService : AccessibilityService() {
+  override fun onServiceConnected() {
+    instance = this
+  }
+
+  override fun onDestroy() {
+    instance = null
+    super.onDestroy()
+  }
+
+  override fun onAccessibilityEvent(event: AccessibilityEvent?) {}
+
+  override fun onInterrupt() {}
+
+  private fun foreground(): String = rootInActiveWindow?.packageName?.toString().orEmpty()
+
+  /** Espera, captura la pantalla en `path` y, si se pide, vuelve a PyroHorns. Devuelve la app capturada, o «skip:app». */
+  suspend fun capture(path: String, delayMs: Long, everywhere: Boolean, comeBack: Boolean): String {
+    // La espera es nativa: los temporizadores de JavaScript no corren con la app en segundo plano.
+    delay(delayMs)
+    val app = foreground()
+    try {
+      if (!everywhere && app !in allowed(this)) return "skip:$app"
+      screenshot(path)
+      return app
+    } finally {
+      var tries = 0
+      while (comeBack && foreground() != packageName && tries++ < 3) {
+        performGlobalAction(GLOBAL_ACTION_BACK)
+        delay(900)
+      }
+    }
+  }
+
+  @SuppressLint("NewApi")
+  private suspend fun screenshot(path: String) {
+    check(Build.VERSION.SDK_INT >= 30) { "Capturar pide Android 11 o superior." }
+    suspendCoroutine { done ->
+      takeScreenshot(Display.DEFAULT_DISPLAY, mainExecutor, object : TakeScreenshotCallback {
+        override fun onSuccess(result: ScreenshotResult) {
+          try {
+            val full = Bitmap.wrapHardwareBuffer(result.hardwareBuffer, result.colorSpace)!!.copy(Bitmap.Config.ARGB_8888, false)
+            val small = Bitmap.createScaledBitmap(full, full.width / 2, full.height / 2, true)
+            val file = File(path)
+            file.parentFile?.mkdirs()
+            FileOutputStream(file).use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            done.resume(Unit)
+          } catch (e: Exception) {
+            done.resumeWithException(e)
+          } finally {
+            result.hardwareBuffer.close()
+          }
+        }
+
+        override fun onFailure(errorCode: Int) {
+          done.resumeWithException(IllegalStateException("Android no dio la captura (código $errorCode)."))
+        }
+      })
+    }
+  }
+
+  /** Toca el elemento de PyroHorns con ese texto o descripción. */
+  fun click(label: String): Boolean {
+    val root = rootInActiveWindow ?: return false
+    if (root.packageName?.toString() != packageName) return false
+    var node: AccessibilityNodeInfo? = find(root, label)
+    while (node != null && !node.isClickable) node = node.parent
+    return node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+  }
+
+  private fun find(node: AccessibilityNodeInfo, label: String): AccessibilityNodeInfo? {
+    if (node.contentDescription?.toString() == label || node.text?.toString() == label) return node
+    for (i in 0 until node.childCount) {
+      val found = node.getChild(i)?.let { find(it, label) }
+      if (found != null) return found
+    }
+    return null
+  }
+
+  companion object {
+    @Volatile var instance: PyroHornsAccessibilityService? = null
+      private set
+
+    /** Esta app y las que abre la Autoprueba en este teléfono. */
+    private fun allowed(context: Context): Set<String> {
+      val intents = listOf(
+        Intent(Intent.ACTION_DIAL),
+        Intent(AlarmClock.ACTION_SHOW_ALARMS),
+        Intent(Intent.ACTION_VIEW, Uri.parse("content://com.android.calendar/time/0")),
+        Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+        Intent(Settings.ACTION_SETTINGS),
+      )
+      val others = intents.mapNotNull {
+        context.packageManager.resolveActivity(it, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName
+      }
+      return (others + context.packageName).toSet()
+    }
+  }
+}

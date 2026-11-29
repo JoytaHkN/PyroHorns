@@ -624,6 +624,17 @@ class PyroHornsLlamaModule : Module() {
     Function("frameStats") { frameStats() }
     Function("orbStatus") { OrbStatus.text() }
 
+    // Control automático de la Autoprueba (P45).
+    Function("a11yEnabled") { PyroHornsAccessibilityService.instance != null }
+    Function("openAccessibilitySettings") {
+      appCtx().startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    AsyncFunction("a11yCapture") Coroutine { path: String, delayMs: Double, everywhere: Boolean, comeBack: Boolean ->
+      val service = checkNotNull(PyroHornsAccessibilityService.instance) { "El control automático está apagado." }
+      service.capture(path, delayMs.toLong(), everywhere, comeBack)
+    }
+    AsyncFunction("a11yClick") { label: String -> PyroHornsAccessibilityService.instance?.click(label) == true }
+
     // Descarga de modelos (P44).
     AsyncFunction("downloadFile") Coroutine { url: String, dest: String ->
       withContext(Dispatchers.IO) {

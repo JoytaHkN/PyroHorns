@@ -1,0 +1,3 @@
+<resources>
+  <string name="pyrohorns_accessibility">Solo para la Autoprueba de PyroHorns: toma capturas, toca botones de PyroHorns y vuelve atrás desde las apps que abre. Fuera de la Autoprueba no hace nada.</string>
+</resources>

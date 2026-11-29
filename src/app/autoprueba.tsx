@@ -1,9 +1,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { Button, useToast } from 'heroui-native';
-import { useState } from 'react';
-import { ScrollView, Share, View } from 'react-native';
-import { Card, Collapsible } from '@/components/list';
+import { Button, Switch, useToast } from 'heroui-native';
+import { useEffect, useState } from 'react';
+import { AppState, ScrollView, Share, View } from 'react-native';
+import { Card, Collapsible, Group, Item as ListItem, PlasmaTag } from '@/components/list';
 import { Orb } from '@/components/orb';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -18,7 +18,8 @@ import { formatSelfTest, itemMark, mark, summary, type Manual, type SelfTestRun 
 import { dictationModel, VOICE_MODEL } from '@/lib/voice/model';
 import { useEngine } from '@/store/engine';
 import { useSelfTest } from '@/store/selftest';
-import { hasAllFilesAccess, keepScreenOn, writeTextFile } from '@pyrohorns/llama';
+import { useSettings } from '@/store/settings';
+import { a11yEnabled, hasAllFilesAccess, keepScreenOn, openAccessibilitySettings, writeTextFile } from '@pyrohorns/llama';
 
 /** Las escrituras van en orden: la última manda. */
 let saving: Promise<unknown> = Promise.resolve();
@@ -102,6 +103,40 @@ function Row({ item, run }: { item: Item; run: SelfTestRun }) {
   );
 }
 
+/** Control automático (P45): lo enciende el usuario en Accesibilidad; por defecto solo actúa en lo que abre la prueba. */
+function AutoControl() {
+  const everywhere = useSettings((s) => s.a11yEverywhere);
+  const setEverywhere = useSettings((s) => s.setA11yEverywhere);
+  const [enabled, setEnabled] = useState(() => a11yEnabled());
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setEnabled(a11yEnabled()));
+    return () => sub.remove();
+  }, []);
+  return (
+    <Group>
+      <ListItem
+        first
+        icon="check"
+        title="Control automático"
+        subtitle={
+          enabled
+            ? 'Encendido: recorre pantallas, toma capturas y vuelve sola. Las capturas pueden mostrar nombres o notificaciones.'
+            : 'Apagado. Toca y enciende «PyroHorns · Autoprueba» en Accesibilidad (en «Servicios instalados» o «descargados»).'
+        }
+        onPress={() => openAccessibilitySettings()}
+        end={enabled ? <PlasmaTag>Listo</PlasmaTag> : undefined}
+      />
+      <ListItem
+        icon="lock"
+        title="En cualquier app"
+        subtitle={everywhere ? 'Captura también si hay otra app delante.' : 'Solo PyroHorns, Reloj, Calendario, Teléfono, Ajustes e inicio.'}
+        onPress={() => setEverywhere(!everywhere)}
+        end={<Switch isSelected={everywhere} onSelectedChange={setEverywhere} />}
+      />
+    </Group>
+  );
+}
+
 /** Autoprueba (P38, P39): toda la lista de pruebas, lo que la app comprueba sola y lo que se marca a mano. */
 export default function SelfTest() {
   const { toast } = useToast();
@@ -122,8 +157,9 @@ export default function SelfTest() {
         <T size={13} tone="muted">
           Recorre toda la lista de pruebas: lo que puede lo comprueba sola y el resto lo marcas tú con «Pasa» o «Falla». Usa
           conversaciones, una nota y un evento de prueba que borra. Al final abre Reloj, Calendario y el marcador con 000 (no
-          llama): vuelve con «atrás». Tarda varios minutos y deja la pantalla encendida.
+          llama); sin el control automático, vuelve con «atrás». Tarda varios minutos y deja la pantalla encendida.
         </T>
+        {native ? <AutoControl /> : null}
         {native ? (
           <Card center onPress={running ? undefined : start}>
             <T weight="semibold" tone="ink">

@@ -206,3 +206,17 @@ export function cancelDownload(_dest: string): void {}
 export function addDownloadListener(_onProgress: (event: { path: string; done: number; total: number }) => void): () => void {
   return () => {};
 }
+
+export function a11yEnabled(): boolean {
+  return false;
+}
+
+export function openAccessibilitySettings(): void {}
+
+export async function a11yCapture(_path: string, _delayMs: number, _everywhere: boolean, _comeBack: boolean): Promise<string> {
+  throw new Error('Solo en Android.');
+}
+
+export async function a11yClick(_label: string): Promise<boolean> {
+  return false;
+}
