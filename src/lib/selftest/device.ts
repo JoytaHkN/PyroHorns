@@ -12,6 +12,7 @@ import { parseRoute } from '@/lib/assistant/intents';
 import type { PhoneContact, SavedEvent } from '@/lib/assistant/run';
 import { APP_BUILD } from '@/lib/app-build';
 import { activateNativeLlama, confirmAction, currentAgent, revertAction, send, setProvider, stop } from '@/lib/engine';
+import { describeDevice, parseDeviceStatus } from '@/lib/bench';
 import { diag, diagText } from '@/lib/diag-log';
 import { collectFullReport } from '@/lib/diag-collect';
 import { parseFull } from '@/lib/full-report';
@@ -49,6 +50,7 @@ import {
   hasAllFilesAccess,
   isAssistant,
   frameStats,
+  readDeviceStatus,
   orbStatus,
   isWorking,
   readTextFile,
@@ -262,7 +264,8 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     if (!hasModel(c.model)) return result(false, 'no está el archivo del modelo');
     const g = await generate(c.model, [{ role: 'user', content: 'Di en una frase qué eres.' }], 24);
     const live = g.firstMs !== null && g.tokens >= 5 && g.firstMs < g.ms * 0.8;
-    return result(live, `${speed(g)} · ${live ? 'llega en directo' : 'NO llega en directo'}`);
+    // Con el móvil caliente o en ahorro de batería todo va más lento: se anota para poder compararlo.
+    return result(live, `${speed(g)} · ${live ? 'llega en directo' : 'NO llega en directo'}`, describeDevice(parseDeviceStatus(readDeviceStatus())));
   },
   reuse: async (c) => {
     const loaded = isLoadedLlama(c.model, contextTokens(modelById(c.model), false));

@@ -1,5 +1,6 @@
+import { useFocusEffect } from 'expo-router';
 import { Button, Dialog, useToast } from 'heroui-native';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AgentPicker } from '@/components/agent-picker';
@@ -79,6 +80,13 @@ export default function ChatScreen() {
     void stopMic();
   };
   const [voiceMode, setVoiceMode] = useState(false);
+  const [focused, setFocused] = useState(true);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
   const voiceReady = () => {
     if (voiceModelInstalled()) return true;
     toast.show({ label: 'Voz sin instalar', description: 'Instálala en Ajustes → Voz (una vez, 60 MB).' });
@@ -221,7 +229,7 @@ export default function ChatScreen() {
           </Pressable>
         ) : null}
 
-        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} busy={busy} onSend={onSend} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
+        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={voiceMode || !focused} busy={busy} onSend={onSend} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} onNew={() => select(null)} onAskDelete={setToDelete} />

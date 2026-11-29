@@ -94,7 +94,13 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   private val thread = HandlerThread("pyrohorns-orb")
   private lateinit var handler: Handler
 
+  // «paused»: la vista está tapada o fuera de pantalla; no se dibuja, para no restarle fuerza al modelo.
   @Volatile var state = "idle"
+    set(value) {
+      val resumed = field == "paused" && value != "paused"
+      field = value
+      if (resumed && this::handler.isInitialized) handler.post { schedule() }
+    }
 
   @Volatile var visible = true
     set(value) {
@@ -116,7 +122,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   private var last = 0L
   private var frames = 0
   private var checked = 0
-  private var skip = false
+  private var tick = 0
 
   // Movimiento acumulado: un cambio de estado nunca da saltos ni vueltas de golpe.
   private var level = 0.04
@@ -155,17 +161,18 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   }
 
   private fun schedule() {
-    if (!ready || scheduled || !visible) return
+    if (!ready || scheduled || !visible || state == "paused") return
     scheduled = true
     Choreographer.getInstance().postFrameCallback(this)
   }
 
   override fun doFrame(frameTimeNanos: Long) {
     scheduled = false
-    if (!ready || !visible) return
-    // En reposo, y en los orbes grandes (cuestan mucho más), basta con 30 imágenes por segundo.
-    skip = (state == "idle" || size > 600) && !skip
-    if (!skip) draw()
+    if (!ready || !visible || state == "paused") return
+    // En reposo bastan 15 imágenes por segundo; en los orbes grandes (cuestan mucho más), 30.
+    tick++
+    val every = if (state == "idle") 4 else if (size > 600) 2 else 1
+    if (tick % every == 0) draw()
     schedule()
   }
 

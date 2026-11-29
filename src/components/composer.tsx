@@ -26,9 +26,11 @@ interface Props {
   onMic: () => void;
   /** Con el cuadro vacío, el botón de enviar abre el modo de voz (P34). */
   onVoiceMode: () => void;
+  /** El orbe no se ve (otra pantalla o el modo de voz encima): no se dibuja. */
+  orbPaused?: boolean;
 }
 
-export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode }: Props) {
+export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused }: Props) {
   const pal = usePalette();
   const look = useGlass();
   const [text, setText] = useState('');
@@ -206,7 +208,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             // Con el cuadro vacío es el orbe del modo de voz (P40). Los márgenes dejan que su resplandor no agrande la fila.
             <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
               <View style={{ position: 'absolute' }}>
-                <SiriOrb size={58} state="idle" />
+                <SiriOrb size={58} state={orbPaused ? 'paused' : 'idle'} />
               </View>
             </View>
           ) : (

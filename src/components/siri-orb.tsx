@@ -1,7 +1,8 @@
 import { View } from 'react-native';
 import { PlasmaGradient } from './plasma';
 
-export type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking';
+/** `paused`: tapado o fuera de pantalla, no se dibuja. */
+export type OrbState = 'idle' | 'listening' | 'thinking' | 'speaking' | 'paused';
 
 /** Fuera de Android (visor web) no hay orbe nativo: un círculo Plasma ocupa su lugar. */
 export function SiriOrb({ size }: { size: number; state: OrbState }) {
