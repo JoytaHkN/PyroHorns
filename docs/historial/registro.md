@@ -124,3 +124,4 @@
 - **2026-11-29** · APK `v0.2-p36` (compilación 115, `80f8d63`) comprobado y firmado.
 - **2026-11-29** · Análisis del primer informe completo (115): la respuesta nunca llegó en directo desde F1.5. P37 pendiente de decisión.
 - **2026-11-29** · P37 aprobada («A») e implementada: respuesta en directo (fallaba desde F1.5), llamadas naturales, búsqueda en toda la agenda y arreglos del diagnóstico.
+- **2026-11-29** · APK `v0.2-p37` (compilación 118, `d14c2a2`) comprobado y firmado.
