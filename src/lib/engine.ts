@@ -351,6 +351,9 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       }
     }
     flush();
+    // El motor del teléfono no lanza error al detenerlo: simplemente termina. Sin esto la respuesta quedaba como completa y
+    // podían ejecutarse las acciones de un texto a medias.
+    if (ctrl.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     // Un proveedor que termina sin "done" no debe dejar el mensaje generando.
     // Si no llegó texto ni acciones, se dice en vez de dejar una burbuja en blanco (P26-E).
     patch((m) => ({

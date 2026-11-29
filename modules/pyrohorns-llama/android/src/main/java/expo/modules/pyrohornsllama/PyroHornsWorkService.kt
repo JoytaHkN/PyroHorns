@@ -70,6 +70,8 @@ class PyroHornsWorkService : Service() {
     packageManager.getLaunchIntentForPackage(packageName)?.let {
       builder.setContentIntent(PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
+    // Android 12 retrasa hasta 10 s el aviso de un servicio si no se pide al momento.
+    if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
     return builder
       .setSmallIcon(android.R.drawable.stat_notify_sync)
       .setContentTitle("PyroHorns")

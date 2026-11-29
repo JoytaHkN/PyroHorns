@@ -2,7 +2,7 @@ import { modelForMode } from '@/data/agents';
 import { estimateRamGiB, fitsInMemory, modelById } from '@/data/models';
 import { migrate } from '@/db/schema';
 import { SqlChatRepo } from '@/db/sql-repo';
-import { regenerate, send, setProvider, stop } from '@/lib/engine';
+import { currentAgent, regenerate, send, setProvider, stop } from '@/lib/engine';
 import { MockProvider } from '@/providers/mock';
 import { usageLine } from '@/lib/stats';
 import { attachRepo, flushWrites, searchConversations, useChat } from '@/store/chat';
@@ -114,6 +114,23 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   const r2 = (await new SqlChatRepo(db, fts).loadAll()).conversations.find((x) => x.id === id)!;
   check(r2.messages[3]?.status === 'stopped', 'el estado detenido se guarda');
 
+  // El motor del teléfono, al detenerlo, termina sin lanzar error: queda detenida y no se ejecuta nada a medias.
+  const nid = useChat.getState().newConversation(currentAgent());
+  setProvider({
+    id: 'como-el-nativo',
+    async *stream() {
+      yield { type: 'token' as const, text: '```accion\ntipo: nota\ntexto: pan\n```' };
+      stop(nid);
+      yield { type: 'done' as const };
+    },
+  });
+  await send('necesito que organices una reunión con el equipo el viernes', nid);
+  setProvider(MockProvider);
+  const halted = conv(nid).messages[1]!;
+  check(halted.status === 'stopped' && !halted.toolCalls?.length && halted.content.includes('pan'), 'detener sin error del motor: detenida y sin acciones');
+  useChat.getState().remove(nid);
+  useChat.getState().select(id);
+
   // Búsqueda (FTS5, sin mayúsculas ni tildes).
   check((await searchConversations('python')).includes(id), 'búsqueda encuentra la conversación');
   check((await searchConversations('INVIÉRTO')).includes(id), 'búsqueda sin mayúsculas ni tildes');
@@ -142,7 +159,7 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   const wid = await send('¿Qué pasó hoy?', null, { web: true });
   await flushWrites();
   const found = (await new SqlChatRepo(db, fts).loadAll()).conversations.find((x) => x.id === wid)!;
-  check(!!found.messages[0]!.web?.context?.includes('Fuente — dato'), 'los resultados se guardan con la pregunta');
+  check(!!found.messages[0]!.web?.context?.includes('[1] dato'), 'los resultados se guardan con la pregunta');
   check(found.messages[1]!.web?.sources?.[0]?.url === 'https://fuente.example/a', 'las fuentes se guardan con la respuesta');
   await regenerate(wid);
   check(searches === 1 && conv(wid).messages[1]!.web?.sources?.length === 1, 'regenerar reutiliza la búsqueda');

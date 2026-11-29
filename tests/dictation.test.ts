@@ -8,6 +8,7 @@ check(cleanTranscript('[Música]') === '', 'música entre corchetes: nada que en
 check(cleanTranscript('Llama a Ana [música]') === 'Llama a Ana', 'se quita la etiqueta y queda lo dicho');
 check(cleanTranscript('♪ ♪ (risas) *suspiro*') === '', 'notas, risas y suspiros: nada');
 check(cleanTranscript('Gracias por ver') === '', 'frase de relleno de whisper');
+check(cleanTranscript(' R.I.P.') === '' && cleanTranscript('Pon RIP en la nota') === 'Pon RIP en la nota', 'lo que whisper inventa con música (visto en el móvil)');
 check(cleanTranscript('Contactos: Ana, Pedro.') === '', 'eco del vocabulario: se descarta');
 check(cleanTranscript('¿Qué hora es?') === '¿Qué hora es?', 'una pregunta normal no se toca');
 check(cleanTranscript('  sí,   hazlo  ') === 'sí, hazlo', 'espacios sobrantes');
