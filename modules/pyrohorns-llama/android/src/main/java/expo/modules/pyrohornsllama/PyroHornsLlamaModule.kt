@@ -25,6 +25,8 @@ import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.WindowManager
 import androidx.core.os.bundleOf
 import expo.modules.kotlin.exception.Exceptions
@@ -32,9 +34,13 @@ import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -188,6 +194,102 @@ class PyroHornsLlamaModule : Module() {
   private fun thermalStatus(context: Context): Int =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) -1
     else (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
+
+  // --- Autoprueba (P38): la voz del sistema crea un audio y whisper lo transcribe, sin micrófono. ---
+  private fun synthesizeSpeech(context: Context, phrase: String, file: File) {
+    val ready = CountDownLatch(1)
+    var status = TextToSpeech.ERROR
+    val tts = TextToSpeech(context) { result ->
+      status = result
+      ready.countDown()
+    }
+    try {
+      check(ready.await(15, TimeUnit.SECONDS) && status == TextToSpeech.SUCCESS) { "La voz del sistema no responde." }
+      tts.language = Locale("es", "ES")
+      val done = CountDownLatch(1)
+      var failed = false
+      tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) {}
+        override fun onDone(utteranceId: String?) = done.countDown()
+
+        @Deprecated("Deprecated in Java")
+        override fun onError(utteranceId: String?) {
+          failed = true
+          done.countDown()
+        }
+      })
+      check(tts.synthesizeToFile(phrase, null, file, "autoprueba") == TextToSpeech.SUCCESS) { "No se pudo crear el audio de prueba." }
+      check(done.await(30, TimeUnit.SECONDS) && !failed) { "La voz del sistema no creó el audio de prueba." }
+    } finally {
+      tts.shutdown()
+    }
+  }
+
+  // WAV de 16 bits → muestras mono a 16 kHz, lo que espera whisper.
+  private fun readWav16k(file: File): FloatArray {
+    val bytes = file.readBytes()
+    check(bytes.size > 44 && String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WAVE") { "Audio de prueba no reconocido." }
+    val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+    var pos = 12
+    var channels = 1
+    var rate = 16000
+    var bits = 16
+    var start = -1
+    var length = 0
+    while (pos + 8 <= bytes.size) {
+      val id = String(bytes, pos, 4)
+      val size = buffer.getInt(pos + 4)
+      if (id == "fmt ") {
+        channels = buffer.getShort(pos + 10).toInt()
+        rate = buffer.getInt(pos + 12)
+        bits = buffer.getShort(pos + 22).toInt()
+      }
+      if (id == "data") {
+        start = pos + 8
+        length = if (size <= 0) bytes.size - start else minOf(size, bytes.size - start)
+        break
+      }
+      if (size < 0) break
+      pos += 8 + size + (size and 1)
+    }
+    check(start >= 0 && bits == 16 && channels >= 1 && rate > 0) { "Audio de prueba no compatible." }
+    val frames = length / (2 * channels)
+    check(frames > 0) { "El audio de prueba está vacío." }
+    val mono = FloatArray(frames) { buffer.getShort(start + it * 2 * channels).toFloat() / 32768f }
+    if (rate == 16000) return mono
+    val n = (frames.toLong() * 16000 / rate).toInt()
+    return FloatArray(n) { i ->
+      val x = i.toDouble() * rate / 16000
+      val a = x.toInt().coerceAtMost(frames - 1)
+      val b = (a + 1).coerceAtMost(frames - 1)
+      mono[a] + (mono[b] - mono[a]) * (x - a).toFloat()
+    }
+  }
+
+  private fun voiceSelfTest(phrase: String, modelPath: String, threads: Int, prompt: String): String {
+    val context = appCtx()
+    val file = File(context.cacheDir, "autoprueba.wav")
+    val started = System.nanoTime()
+    val samples = try {
+      synthesizeSpeech(context, phrase, file)
+      readWav16k(file)
+    } finally {
+      file.delete()
+    }
+    normalize(samples, samples.size)
+    val synthMs = (System.nanoTime() - started) / 1_000_000
+    val seconds = samples.size / 16000.0
+    val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
+    val handle = whisperFor(modelPath)
+    val before = System.nanoTime()
+    val text = whisperNative.transcribe(handle, samples, threads, prompt, audioCtx)
+    return JSONObject()
+      .put("text", text)
+      .put("synthMs", synthMs)
+      .put("transcribeMs", (System.nanoTime() - before) / 1_000_000)
+      .put("seconds", seconds)
+      .toString()
+  }
 
   // Sube el dictado hasta un pico razonable (sin pasar de MAX_GAIN): así se oyen también las voces bajas.
   private fun normalize(samples: FloatArray, n: Int) {
@@ -654,6 +756,43 @@ class PyroHornsLlamaModule : Module() {
     }
 
     // Síncrona: solo levanta una marca y no espera turno en la cola de funciones del módulo.
+    AsyncFunction("voiceSelfTest") Coroutine { phrase: String, modelPath: String, threads: Int, prompt: String ->
+      withContext(Dispatchers.IO) { voiceSelfTest(phrase, modelPath, threads, prompt) }
+    }
+
+    // Cuántos calendarios hay y cuántos admiten escritura, sin escribir nada.
+    AsyncFunction("calendarSummary") {
+      val context = appCtx()
+      check(context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED) {
+        "Sin permiso de calendario."
+      }
+      var total = 0
+      var writable = 0
+      var visible = 0
+      context.contentResolver.query(
+        CalendarContract.Calendars.CONTENT_URI,
+        arrayOf(CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL, CalendarContract.Calendars.VISIBLE),
+        null,
+        null,
+        null
+      )?.use { cursor ->
+        while (cursor.moveToNext()) {
+          total++
+          if (cursor.getInt(0) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR) {
+            writable++
+            if (cursor.getInt(1) == 1) visible++
+          }
+        }
+      }
+      JSONObject().put("total", total).put("writable", writable).put("visible", visible).toString()
+    }
+
+    // Texto de un archivo, o vacío si no está (el guion de la Autoprueba).
+    AsyncFunction("readTextFile") { path: String ->
+      val file = File(path)
+      if (file.isFile && file.canRead()) file.readText().take(20000) else ""
+    }
+
     Function("stopListening") {
       stopListening.set(true)
     }

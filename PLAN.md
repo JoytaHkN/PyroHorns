@@ -483,7 +483,8 @@ Pulido del chat real (F1.5, 2026-11-24):
     - **Excepciones a la regla de memoria (decidido el 2026-11-28, opción a):** si el modelo no cabe, la app avisa y ofrece
       «Cargar de todos modos», **cada vez** (sin recordar la elección ni listas de modelos exentos). Android puede cerrar la app
       al forzarlo.
-  - **M7-b** probar la migración desde cada versión con datos y copiar la base antes de migrar.
+  - **M7-b** probar la migración desde cada versión con datos y copiar la base antes de migrar. **Hecho el 2026-11-29**
+    (`backupBeforeMigrate`; la copia queda en `SQLite/pyrohorns.db.copia-vN`, cifrada). **M3-c, autoprueba: hecha** con P38.
   - **M8-b** (elegida el 2026-11-26): los APK de la CI se firman con la clave de prelanzamiento (S16); exige desinstalar una vez.
   - **M9-b** ESTADO ≤ 120 líneas; historial y medidas aparte. **M10-b** Dependabot al día; sin versiones mayores de TypeScript y Babel.
   - **Excepción a M10:** `gradle/actions` se queda en v5; la v6 usa una caché propietaria bajo los términos de Gradle.
@@ -603,10 +604,10 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Para M6:** liberar el modelo con la app en segundo plano o ante un aviso crítico de memoria.
 
 - **P38. Que la app recorra sola las pruebas** (pedido el 2026-11-29) — hecho el guion manual (`docs/guion-prueba.md`); lo automático,
-  **pendiente de decisión**. Opciones: (a) solo el guion; (b) «Autoprueba» como se aprobó en M3-c (cargar y generar, audio de muestra,
+  **aprobada la opción (c) el 2026-11-29 e implementada** (Ajustes → Autoprueba; guion en `APK IA/pruebas/guion.txt` o el incluido; guarda en `APK IA/diagnosticos/autoprueba-*.txt`). Opciones: (a) solo el guion; (b) «Autoprueba» como se aprobó en M3-c (cargar y generar, audio de muestra,
   voz en español, permisos, leer calendario, internet); **(c) además, leer las frases del guion y ejecutarlas sola en modo
   simulación** (anota qué haría con llamadas, eventos, alarmas y notas sin hacerlo; mide la respuesta en directo) y dejar el
-  resultado en el informe. La voz y lo visual siguen a mano. Iría con M7.
+  resultado en el informe. La voz y lo visual siguen a mano. Va con M7.
 
 ## 8. Riesgos
 

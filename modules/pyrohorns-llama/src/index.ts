@@ -77,6 +77,20 @@ export async function writeTextFile(path: string, text: string): Promise<void> {
   await Native.writeTextFile(path, text);
 }
 
+/** Texto de un archivo, o vacío si no está. */
+export async function readTextFile(path: string): Promise<string> {
+  return Native.readTextFile(path);
+}
+
+/** La voz del sistema dice la frase y whisper la transcribe (JSON con texto y tiempos). */
+export async function voiceSelfTest(phrase: string, modelPath: string, threads: number, prompt: string): Promise<string> {
+  return Native.voiceSelfTest(phrase, modelPath, threads, prompt);
+}
+
+export async function calendarSummary(): Promise<string> {
+  return Native.calendarSummary();
+}
+
 export function clearDiagnostics(): void {
   try {
     Native.clearDiagnostics();

@@ -1,4 +1,7 @@
-# Guion de prueba · v0.2-p37 (compilación 118)
+# Guion de prueba · v0.2
+
+**Primero la Autoprueba** (Ajustes → Autoprueba): hace sola, en simulación, las frases del bloque A y varias revisiones, y
+guarda el resultado en `APK IA/diagnosticos/`. Dile a tu agente «lee la autoprueba». Después quedan B a E, a mano.
 
 Unos 25 minutos. Cada frase va en **un mensaje aparte** (la app atiende una petición por mensaje). Cambia `<contacto>` por
 uno tuyo y `<parte>` por solo el comienzo de su nombre. Anota los códigos que fallen (por ejemplo «fallan A3 y C2»).

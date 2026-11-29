@@ -84,12 +84,25 @@ const FTS = `
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
 
-/** Aplica las migraciones pendientes. Devuelve si la búsqueda FTS5 está disponible. */
-export async function migrate(db: SqlDb): Promise<{ fts: boolean }> {
+/**
+ * M7: si la base tiene datos y le faltan migraciones, se copia antes de tocarla. `copy` recibe la versión de la que parte.
+ * El punto de control deja todo en el archivo principal, así la copia está completa.
+ */
+export async function backupBeforeMigrate(db: SqlDb, copy: (fromVersion: number) => Promise<void>): Promise<number | null> {
+  const row = await db.get<{ user_version: number }>('PRAGMA user_version');
+  const current = row?.user_version ?? 0;
+  if (current === 0 || current >= SCHEMA_VERSION) return null;
+  await db.exec('PRAGMA wal_checkpoint(TRUNCATE);');
+  await copy(current);
+  return current;
+}
+
+/** Aplica las migraciones pendientes (hasta `target`, para las pruebas). Devuelve si la búsqueda FTS5 está disponible. */
+export async function migrate(db: SqlDb, target = MIGRATIONS.length): Promise<{ fts: boolean }> {
   await db.exec('PRAGMA foreign_keys = ON;');
   const row = await db.get<{ user_version: number }>('PRAGMA user_version');
   const current = row?.user_version ?? 0;
-  for (let v = current; v < MIGRATIONS.length; v++) {
+  for (let v = current; v < target; v++) {
     await db.transaction(async () => {
       await db.exec(MIGRATIONS[v]!);
       await db.exec(`PRAGMA user_version = ${v + 1};`);

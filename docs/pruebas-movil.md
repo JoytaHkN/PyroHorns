@@ -114,6 +114,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 59. [ ] Instalación nueva (o si nunca diste el permiso): al abrir, pide los contactos.
 60. [ ] «¿Puedes llamar por teléfono?» → el modelo no dice que no tiene acceso.
 
+## Autoprueba y protección de datos (M7, M3-c, P38)
+61. [ ] Ajustes → Autoprueba → Ejecutar: avanza sola, no llama ni abre nada y guarda `autoprueba-*.txt` en `APK IA/diagnosticos/`.
+62. [ ] Al actualizar desde el APK anterior, conversaciones y notas siguen ahí.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

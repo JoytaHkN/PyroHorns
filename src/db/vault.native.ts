@@ -10,12 +10,13 @@
  *   almacén seguro del móvil nuevo.
  */
 import { getRandomBytesAsync } from 'expo-crypto';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'expo-sqlite';
 import { errorSummary, log } from '@/lib/log';
 import type { ChatRepo } from './repo';
-import { migrate } from './schema';
+import { diag } from '@/lib/diag-log';
+import { backupBeforeMigrate, migrate } from './schema';
 import type { SqlDb, SqlValue } from './sql';
 import { SqlChatRepo } from './sql-repo';
 import { WrongPasswordError, type BootResult } from './vault-types';
@@ -83,6 +84,13 @@ async function probe(name: string): Promise<'new' | 'encrypted'> {
 async function openMain(hexKey: string): Promise<ChatRepo> {
   const db = await openKeyed(MAIN_DB, rawKeyPragma(hexKey));
   const sql = adapter(db);
+  // M7: antes de cambiar el formato, se guarda una copia cifrada de la base (se conserva).
+  const from = await backupBeforeMigrate(sql, async (version) => {
+    const copy = new File(Paths.document, 'SQLite', `${MAIN_DB}.copia-v${version}`);
+    if (copy.exists) copy.delete();
+    await new File(Paths.document, 'SQLite', MAIN_DB).copy(copy);
+  });
+  if (from !== null) diag('base', 'copia_antes_de_migrar', { desde: from });
   const { fts } = await migrate(sql);
   if (!fts) log.warn('db.fts_unavailable');
   mainDb = db;
@@ -173,5 +181,12 @@ export async function clearBackupPassword(): Promise<void> {
   await deleteDatabaseAsync(ENVELOPE_DB).catch(() => {});
 }
 
-/** Solo para depuración: la base principal abierta. */
-export const currentMainDb = () => mainDb;
+/** Para la Autoprueba: versión, integridad y copias previas a una actualización (M7). */
+export async function checkDatabase(): Promise<{ version: number; integrity: string; copies: string[] }> {
+  if (!mainDb) throw new Error('La base no está abierta');
+  const version = (await mainDb.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
+  const integrity = (await mainDb.getFirstAsync<{ integrity_check: string }>('PRAGMA integrity_check'))?.integrity_check ?? '?';
+  const dir = new Directory(Paths.document, 'SQLite');
+  const copies = dir.list().map((f) => f.name).filter((n) => n.startsWith(`${MAIN_DB}.copia-`));
+  return { version, integrity, copies };
+}

@@ -1,6 +1,6 @@
 import { LocalChatRepo, memoryStore } from '@/db/local-repo';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
-import { SCHEMA_VERSION, migrate } from '@/db/schema';
+import { SCHEMA_VERSION, backupBeforeMigrate, migrate } from '@/db/schema';
 import type { SqlDb } from '@/db/sql';
 import { SqlChatRepo, ftsQuery } from '@/db/sql-repo';
 import { check, done, nodeDb } from './helpers';
@@ -75,6 +75,31 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
 }
 
 (async () => {
+  // M7: actualizar desde cada versión anterior conserva los datos, y antes se pide una copia.
+  for (let from = 1; from < SCHEMA_VERSION; from++) {
+    const old = nodeDb();
+    await migrate(old, from);
+    await old.run("INSERT INTO conversations (id, title, project_id, created_at, updated_at, mode, deep, model_id) VALUES ('c', 'Charla', NULL, 1, 2, 'general', 0, 'lfm3-1.7b')");
+    await old.run("INSERT INTO messages (id, conversation_id, role, content, created_at) VALUES ('m', 'c', 'user', 'la cita del viernes', 3)");
+    if (from >= 4) await old.run("INSERT INTO items (id, kind, text, done, created_at) VALUES ('i', 'note', 'comprar pan', 0, 4)");
+    const copies: number[] = [];
+    await backupBeforeMigrate(old, async (v) => void copies.push(v));
+    await migrate(old);
+    const repo = new SqlChatRepo(old, true);
+    const data = await repo.loadAll();
+    check(
+      copies.join() === String(from) && data.conversations[0]?.messages[0]?.content === 'la cita del viernes' && (await repo.search('cita')).includes('c'),
+      `desde la versión ${from}: copia previa, datos y búsqueda conservados`,
+    );
+    if (from >= 4) check(data.items?.[0]?.text === 'comprar pan', `desde la versión ${from}: las notas se conservan`);
+  }
+  const fresh = nodeDb();
+  const none: number[] = [];
+  await backupBeforeMigrate(fresh, async (v) => void none.push(v));
+  await migrate(fresh);
+  await backupBeforeMigrate(fresh, async (v) => void none.push(v));
+  check(none.length === 0, 'una base nueva o al día no se copia');
+
   // Esquema y migraciones.
   const { db, repo } = await sqlRepo();
   const v = await db.get<{ user_version: number }>('PRAGMA user_version');

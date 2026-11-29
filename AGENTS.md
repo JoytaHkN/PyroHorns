@@ -48,8 +48,10 @@ necesario está en este repo**, no en la memoria de ningún agente.
   secretos de GitHub). Para la v1 se creará una clave nueva en el PC.
 - Modelos GGUF y mockup: en la raíz de `APK IA`, fuera del repo.
 
-- **Informes de la app:** si el usuario pulsa «Guardar» en Diagnóstico, quedan en `APK IA/diagnosticos/informe-*.txt`
-  (fuera del repo; sin conversaciones ni nombres). Léelos de ahí antes de pedir que los pegue. No los subas a GitHub.
+- **Informes de la app:** «Guardar» en Diagnóstico → `APK IA/diagnosticos/informe-*.txt`; la Autoprueba →
+  `autoprueba-*.txt`. Su guion se cambia en `APK IA/pruebas/guion.txt` (sin él usa el incluido, `src/lib/selftest/script.ts`).
+  Quedan fuera del repo y sin nombres de contactos (el de Diagnóstico puede traer textos si activó «Incluir textos»).
+  Léelos de ahí antes de pedir que los pegue. No los subas a GitHub.
 
 ## Stack
 Expo SDK 58 · React Native 0.88 · heroui-native 1.1 · Uniwind/Tailwind v4 · TypeScript estricto ·

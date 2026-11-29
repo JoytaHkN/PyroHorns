@@ -30,6 +30,18 @@ export async function fullDiagnostics(_logcatLines?: number): Promise<string | n
 
 export async function writeTextFile(_path: string, _text: string): Promise<void> {}
 
+export async function readTextFile(_path: string): Promise<string> {
+  return '';
+}
+
+export async function voiceSelfTest(_phrase: string, _modelPath: string, _threads: number, _prompt: string): Promise<string> {
+  return onlyAndroid();
+}
+
+export async function calendarSummary(): Promise<string> {
+  return onlyAndroid();
+}
+
 export function requestAllFilesAccess(): void {}
 
 export async function benchRun(): Promise<string> {

@@ -39,3 +39,7 @@ export async function setBackupPassword(_password: string): Promise<void> {
 }
 
 export async function clearBackupPassword(): Promise<void> {}
+
+export async function checkDatabase(): Promise<{ version: number; integrity: string; copies: string[] }> {
+  throw new Error('Solo en la app de Android.');
+}
