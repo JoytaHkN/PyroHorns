@@ -145,3 +145,4 @@
 - **2026-11-29** · Velocidad (orbe en pausa) y P44: descarga de modelos y versiones sin restricciones.
 - **2026-11-29** · P42 ampliada (fondo sobrio, vidrio en toda la app, icono y arranque), desplegables de versiones, ruido del teclado. P45 propuesta.
 - **2026-11-29** · Orbe visible en el cuadro de texto y P45: control automático por accesibilidad con capturas.
+- **2026-11-29** · APK `v0.2-p45` (compilación 150, `3d4e74e`) comprobado y firmado.

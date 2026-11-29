@@ -44,6 +44,10 @@
   Orbe grande y descargas funcionan; fallan 26 y 44 (voz sintética).
 - **Compilación 146** (`dd44db7`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p42b-prueba.apk`): fondo sobrio, vidrio en toda la app, icono y
   arranque, desplegables y teclado sin voz. Comprobado y firmado; sin probar (68, 70).
+- **Compilación 146** probada (Autoprueba 17:44): 22 bien, 1 falla (44, voz sintética). Velocidad normal con el móvil a 36 °C:
+  la lentitud de la 137–144 era calor. El orbe del cuadro de texto no se veía.
+- **Compilación 150** (`3d4e74e`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p45-prueba.apk`): orbe del cuadro de texto y P45 (control
+  automático con capturas). Comprobado y firmado; sin probar (64, 71).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
@@ -59,11 +63,10 @@
 6. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 7. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1** (compilación nueva sin probar). Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1** (compilación 150 sin probar). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P45:** Autoprueba con servicio de accesibilidad (elegido el 2026-11-29): falta aprobar el diseño.
 - **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
