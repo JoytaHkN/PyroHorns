@@ -33,7 +33,7 @@
 3. ✅ **P39 (A)**: whisper `small` opcional, internet sin enumerar y Autoprueba con toda la lista (61 casillas). **Usuario:**
    instalar, descargar la voz grande y pasar la Autoprueba. **Agente:** leer el resultado y seguir con M6 (incluye P39-3).
 4. **EN CURSO (agente): P40 y P41** (decididos 1-a, 2-c + verificar b, 3-b): ✅ (i) orbe en la app y Autoprueba más automática (sin probar);
-   (ii) segundo plano; (iii) orbe fuera de la app. Después:
+   ✅ (ii) segundo plano (sin probar); (iii) orbe fuera de la app. Después:
 5. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
    llama.cpp, contexto con el tokenizador real y compactado.
 6. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.

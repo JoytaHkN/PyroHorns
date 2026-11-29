@@ -632,7 +632,8 @@ Pulido del chat real (F1.5, 2026-11-24):
      «Mostrar sobre otras apps»; (b) PyroHorns como asistente predeterminado (gesto o botón; en Huawei sin verificar);
      **(c) mosaico en ajustes rápidos y acceso directo del icono, con el orbe sobre una pantalla transparente, sin permisos
      nuevos (rec. para empezar)**. La palabra de activación (P21) queda para después. Con el móvil bloqueado: decisión aparte.
-- **P41. Que nada se cancele al bloquear o cambiar de app** (pedido el 2026-11-29) — **aprobada la opción (b) el 2026-11-29**. Hoy el código
+- **P41. Que nada se cancele al bloquear o cambiar de app** (pedido el 2026-11-29) — **aprobada la opción (b) el 2026-11-29 e implementada** (servicio
+  `dataSync` + CPU despierta con tope de 30 min; permisos FOREGROUND_SERVICE, FOREGROUND_SERVICE_DATA_SYNC y WAKE_LOCK). Antes, el código
   no cancela la respuesta ni la Autoprueba, pero sin servicio en primer plano Android puede frenarlas o cerrar la app.
   Opciones (de lo más libre a lo más protegido): (a) servicio en primer plano con aviso mientras haya trabajo (respuesta,
   Autoprueba, descargas, voz), CPU despierta con la pantalla apagada, **y micrófono también en segundo plano**; **(b) lo

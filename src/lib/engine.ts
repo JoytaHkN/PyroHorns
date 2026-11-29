@@ -10,6 +10,7 @@ import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { uid, useChat, type AgentSnapshot, type Message } from '@/store/chat';
 import type { ToolCall } from '@/types/chat';
+import { keepWorking } from './background';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
 import { canUndo, runAction, undoAction } from './assistant/run';
 import { foldText } from './assistant/template';
@@ -265,6 +266,8 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
   const patch = (p: Parameters<typeof chat.patchMessage>[2]) => chat.patchMessage(convId_, aiId, p);
   const ctrl = new AbortController();
   controllers.set(convId_, ctrl);
+  // P41: la respuesta (y su búsqueda) sigue aunque se bloquee el teléfono o se cambie de app.
+  const done = keepWorking('Preparando la respuesta…');
   let firstToken = true;
   let firstTokenAt = 0;
   // Cada actualización redibuja el chat: costaba ≈ 55 ms por fragmento, casi lo que tarda en generarse. Se agrupan.
@@ -372,6 +375,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     }));
   } finally {
     controllers.delete(convId_);
+    done();
   }
 }
 

@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { keepWorking } from './background';
 import { matchPickedModel, plainPath } from './model-files';
 
 /** Carpeta de modelos dentro del almacenamiento privado de la app (no necesita permisos). */
@@ -28,7 +29,13 @@ export async function importGguf(): Promise<ImportResult> {
   const part = new File(dir, `${model.file}.part`);
   const target = new File(dir, model.file);
   if (part.exists) part.delete();
-  await source.copy(part);
+  // P41: una copia de varios GB sigue aunque se cambie de app.
+  const done = keepWorking('Importando el modelo…');
+  try {
+    await source.copy(part);
+  } finally {
+    done();
+  }
   if (target.exists) target.delete();
   part.move(target);
   return { status: 'done', name: model.file, bytes: target.size };

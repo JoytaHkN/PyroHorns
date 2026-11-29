@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Keyboard, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { keepWorking } from '@/lib/background';
 import { send, stop } from '@/lib/engine';
 import { errorSummary } from '@/lib/log';
 import { diag } from '@/lib/diag-log';
@@ -63,7 +64,14 @@ function phoneDeps(): VoiceDeps {
       return current ? replyFrom(current.messages, count) : null;
     },
     watch: (onChange) => useChat.subscribe(onChange),
-    say: queueSpeech,
+    // La lectura sigue aunque se bloquee el teléfono (P41); el micrófono no.
+    say: (sentence, ended) => {
+      const done = keepWorking('Leyendo la respuesta…');
+      queueSpeech(sentence, () => {
+        done();
+        ended();
+      });
+    },
     hush: stopSpeaking,
     cancel: () => {
       const current = conversation();

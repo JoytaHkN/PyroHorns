@@ -39,6 +39,7 @@ import {
   contactNames,
   fullDiagnostics,
   hasAllFilesAccess,
+  isWorking,
   readTextFile,
   voiceSelfTest,
 } from '@pyrohorns/llama';
@@ -335,6 +336,10 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     }),
   noVoice: () =>
     transcribe('', (heard) => ({ ok: !heard, note: heard ? `con música oyó «${heard}»` : 'con música sin voz no escribe nada' })),
+  workService: async () => {
+    const ok = isWorking();
+    return result(ok, ok ? 'el servicio en primer plano está en marcha' : 'el servicio en primer plano NO está en marcha');
+  },
   voiceLarge: async () => {
     if (!voiceModelInstalled(LARGE_VOICE_MODEL)) return result(null, 'modelo grande sin instalar');
     const phrase = 'Mañana tengo una reunión con el equipo.';

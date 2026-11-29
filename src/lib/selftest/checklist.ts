@@ -18,6 +18,7 @@ export type CheckKey =
   | 'voiceLoop'
   | 'noVoice'
   | 'voiceLarge'
+  | 'workService'
   | 'ownWords'
   | 'cloudNoKey'
   | 'nemotron'
@@ -58,7 +59,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Pantallas', ids: [29, 32, 45, 46] },
   { title: 'Dictado', ids: [1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 63] },
   { title: 'Modo de voz', ids: [64, 35, 36, 37, 55, 52, 47, 39, 40, 41] },
-  { title: 'Esperas y diagnóstico', ids: [50, 27, 51, 53] },
+  { title: 'Esperas y diagnóstico', ids: [65, 50, 27, 51, 53] },
 ];
 
 export const ITEMS: Item[] = [
@@ -124,6 +125,7 @@ export const ITEMS: Item[] = [
   { id: 62, title: 'Datos tras actualizar', auto: { check: 'data' }, manual: 'Tus conversaciones y notas siguen ahí.', go: '/agenda' },
   { id: 63, title: 'Modelo de voz grande', auto: { check: 'voiceLarge' } },
   { id: 64, title: 'Orbe', manual: 'Con el cuadro vacío se ve el orbe de cristal; en el modo de voz se mueve con tu voz, al pensar gira parejo y al responder ondea sin brincos.', go: '/chat' },
+  { id: 65, title: 'Seguir al bloquear o cambiar de app', auto: { check: 'workService' }, manual: 'Pide una respuesta larga, bloquea el teléfono un minuto y vuelve: está completa. Mientras tanto hay un aviso de PyroHorns.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

@@ -303,3 +303,16 @@ export async function cancel(handle: number): Promise<void> {
 export async function unloadModel(handle: number): Promise<void> {
   await Native.unloadModel(handle);
 }
+
+/** Servicio en primer plano mientras hay trabajo (P41). */
+export function startWork(label: string): void {
+  Native.startWork(label);
+}
+
+export function stopWork(): void {
+  Native.stopWork();
+}
+
+export function isWorking(): boolean {
+  return Native.isWorking();
+}

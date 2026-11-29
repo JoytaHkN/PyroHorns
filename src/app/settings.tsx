@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { PlasmaGradient } from '@/components/plasma';
 import { BackHeader, Screen } from '@/components/screen';
@@ -209,6 +209,12 @@ export default function Settings() {
           <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
           <Item icon="check" title="Autoprueba" subtitle="Revisa la app y recorre el guion sin hacer nada de verdad" onPress={() => router.push('/autoprueba')} />
           <Item icon="chip" title="Prueba de rendimiento" subtitle="Carga, primer token, tok/s y RAM (F1.5)" onPress={() => router.push('/benchmark')} />
+          <Item
+            icon="sliders"
+            title="Seguir en segundo plano"
+            subtitle="En Huawei: Ajustes del teléfono → Batería → Inicio de aplicaciones → PyroHorns → gestionar a mano y permitir «Ejecutar en segundo plano». Toca para abrir los ajustes de la app."
+            onPress={() => void Linking.openSettings()}
+          />
         </Group>
 
         <SectionLabel>Voz</SectionLabel>

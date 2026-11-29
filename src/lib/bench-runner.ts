@@ -1,4 +1,5 @@
 import { modelById } from '@/data/models';
+import { keepWorking } from './background';
 import { unloadLlamaModel } from '@/providers/llama';
 import { useBench } from '@/store/bench';
 import {
@@ -53,10 +54,12 @@ export async function runBench(groups: BenchGroup[]): Promise<void> {
   const runId = String(Date.now());
   store().setRunning(true);
   store().setProgress({ done, total, current: 'preparando' });
+  let release = () => {};
   store().pushLog(`Equipo al empezar: ${describeDevice(parseDeviceStatus(readDeviceStatus()))}`);
   try {
     await unloadLlamaModel(); // el chat puede tener un modelo cargado: solo uno a la vez en RAM
     keepScreenOn(true);
+    release = keepWorking('Prueba de rendimiento…');
 
     for (const group of groups) {
       if (stopRequested) break;
@@ -142,6 +145,7 @@ export async function runBench(groups: BenchGroup[]): Promise<void> {
     }
     store().pushLog(stopRequested ? 'Detenida por el usuario' : 'Terminada');
   } finally {
+    release();
     keepScreenOn(false);
     store().setInProgress(null);
     store().setProgress(null);

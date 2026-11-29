@@ -5,6 +5,7 @@
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import { fileSha256 } from '@pyrohorns/llama';
+import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { useSettings } from '@/store/settings';
 
@@ -51,8 +52,14 @@ export async function installVoiceModel(model: VoiceModel = VOICE_MODEL): Promis
   voiceDir().create({ idempotent: true, intermediates: true });
   const file = modelFile(model);
   if (file.exists) file.delete();
-  await File.downloadFileAsync(model.url, file);
-  const digest = await fileSha256(voiceModelPath(model));
+  const done = keepWorking('Descargando la voz…');
+  let digest: string;
+  try {
+    await File.downloadFileAsync(model.url, file);
+    digest = await fileSha256(voiceModelPath(model));
+  } finally {
+    done();
+  }
   if (file.size !== model.bytes || digest !== model.sha256) {
     file.delete();
     throw new Error('La voz descargada no coincide con la huella esperada; se borró y no se usará.');

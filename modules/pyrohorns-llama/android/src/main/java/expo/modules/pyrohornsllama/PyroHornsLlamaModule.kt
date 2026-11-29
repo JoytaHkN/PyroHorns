@@ -533,6 +533,11 @@ class PyroHornsLlamaModule : Module() {
 
     Events("onEvent", "onVoiceLevel")
 
+    // Trabajo en curso (P41): servicio en primer plano con aviso.
+    Function("startWork") { label: String -> PyroHornsWorkService.start(appCtx(), label) }
+    Function("stopWork") { PyroHornsWorkService.stop(appCtx()) }
+    Function("isWorking") { PyroHornsWorkService.running }
+
     View(PyroHornsOrbView::class) {
       Prop("state") { view: PyroHornsOrbView, state: String -> view.state = state }
     }

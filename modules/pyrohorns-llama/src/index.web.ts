@@ -165,3 +165,11 @@ export async function setTimer(_seconds: number, _label: string): Promise<void> 
 export async function cancel(): Promise<void> {}
 
 export async function unloadModel(): Promise<void> {}
+
+export function startWork(_label: string): void {}
+
+export function stopWork(): void {}
+
+export function isWorking(): boolean {
+  return false;
+}

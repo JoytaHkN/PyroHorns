@@ -40,6 +40,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   deviceStatus(): string;
   resetPeakMemory(): boolean;
   keepScreenOn(on: boolean): void;
+  startWork(label: string): void;
+  stopWork(): void;
+  isWorking(): boolean;
   generate(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean): Promise<void>;
   warm(handle: number, roles: string[], contents: string[], threads: number): Promise<void>;
   complete(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean, maxTokens: number): Promise<string>;

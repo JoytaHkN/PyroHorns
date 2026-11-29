@@ -22,10 +22,11 @@ import { registerCloud } from '@/lib/cloud';
 import { setSpeaker } from '@/lib/engine';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { APP_BUILD } from '@/lib/app-build';
+import { setWorkService } from '@/lib/background';
 import { speakText } from '@/lib/voice/speak';
 import { registerNativeLlama } from '@/lib/native';
 import { flushWrites } from '@/store/chat';
-import { appendDiag, appendDiagText, requestContactsPermission } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, requestContactsPermission, startWork, stopWork } from '@pyrohorns/llama';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
 
@@ -70,6 +71,7 @@ export default function RootLayout() {
   // Registra el motor nativo (F1.5); si no está, el chat sigue con MockProvider.
   useEffect(() => {
     void registerNativeLlama();
+    if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
     registerCloud();
     registerDevice();
     setSpeaker(speakText);

@@ -8,6 +8,7 @@ import { Orb } from '@/components/orb';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { APP_BUILD } from '@/lib/app-build';
+import { keepWorking } from '@/lib/background';
 import { stamp } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
@@ -45,6 +46,8 @@ async function execute(onError: (e: unknown) => void) {
   store.start(run, `${SHARED_MODELS_DIR}/diagnosticos/autoprueba-${stamp(now).replace(' ', '_').replace(/:/g, '')}.txt`);
   store.setCurrent('Empezando…');
   keepScreenOn(true);
+  // P41: sigue aunque se salga de la app o se bloquee.
+  const done = keepWorking('Autoprueba en marcha…');
   try {
     await runSelfTest(run, (next, current) => {
       useSelfTest.getState().update(next);
@@ -54,6 +57,7 @@ async function execute(onError: (e: unknown) => void) {
   } catch (e) {
     onError(e);
   } finally {
+    done();
     keepScreenOn(false);
     useSelfTest.getState().setCurrent(null);
   }
