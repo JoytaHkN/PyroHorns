@@ -56,11 +56,14 @@ Copia antes lo que quieras conservar. Los GGUF de `APK IA/` no se tocan. Quien t
 Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 
 21. [ ] Nemotron 3 Nano 4B: pídele un script → responde con texto, no con «Primera respuesta».
-22. [ ] «llama a» y una sola letra → pregunta a quién; un nombre a medias → ofrece contactos para tocar; nombre completo → abre el marcador.
+22. [✓] «llama a» y una sola letra → pregunta a quién; un nombre a medias → ofrece contactos para tocar; nombre completo → abre el marcador.
+    - 2026-11-29 (autoprueba 121): en simulación: una letra pregunta, una parte ofrece candidatos, nombre completo marcaría directo.
 23. [ ] Dictar el nombre de un favorito → sale bien (compáralo con la casilla 3).
-24. [ ] Dictar «agenda dentista mañana a las 10» → el título es «Dentista», sin coma.
+24. [~] Dictar «agenda dentista mañana a las 10» → el título es «Dentista», sin coma.
+    - 2026-11-29 (autoprueba 121): escrito, el título es «dentista»; la voz sintética se oyó «de entista» (P39-1).
 25. [ ] Las acciones y opciones salen sin burbuja vacía; si genera sin texto visible, dice «Escribiendo…».
-26. [ ] Globo con LFM3 → responde con sus palabras y cita [n], sin copiar la lista.
+26. [✗] Globo con LFM3 → responde con sus palabras y cita [n], sin copiar la lista.
+    - 2026-11-29 (autoprueba 121): «qué es Linux» responde bien; «comandos más usados» enumera los resultados (P39-2).
 27. [ ] Cerrar la app a mitad de una respuesta y volver → Diagnóstico no lo llama fallo del motor y las horas son las tuyas.
     - 2026-11-28 (105): las horas ya son las del teléfono; falta ver el título con un cierre nuevo (el rastro mostrado es el antiguo).
 28. [ ] Ajustes → Agente en la nube → ya no aparece la frase sobre tu cuenta.
@@ -83,7 +86,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 37. [ ] Al terminar de leer vuelve a escuchar solo; la pantalla no se apaga.
 38. [–] (cambiado en P35: ver casilla 47) Tocar fuera mientras habla → calla y escucha; tocar el círculo o «atrás» → sale.
 39. [ ] «llama a <nombre a medias>» → dice los contactos; di el nombre o «el segundo» → abre el marcador; al volver, sigue escuchando.
-40. [ ] «busca en internet …» → busca y lee la respuesta.
+40. [~] «busca en internet …» → busca y lee la respuesta.
+    - 2026-11-29 (autoprueba 121): en simulación busca; falta por voz real.
 41. [ ] Con el asistente en «con un toque»: «agenda dentista mañana a las 10» → pregunta; «sí» lo guarda.
 42. [ ] El botón del micrófono deja lo dictado en el cuadro, sin enviarlo.
 
@@ -106,16 +110,21 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     - 2026-11-28 (115): la sección «Textos» aparece; falta comprobar que desaparece al apagarlo.
 
 ## Respuesta en directo y llamadas (P37)
-54. [ ] La respuesta aparece palabra a palabra mientras se genera, no de golpe al final.
+54. [✓] La respuesta aparece palabra a palabra mientras se genera, no de golpe al final.
+    - 2026-11-29 (autoprueba 121): primer fragmento a 335 ms.
 55. [ ] En el modo de voz empieza a leer antes de que termine de escribir.
 56. [ ] «Detener» a mitad de una respuesta → se queda lo escrito.
-57. [ ] «puedes llamar a <nombre>» y «quiero llamar a <nombre>» → llaman o preguntan cuál.
-58. [ ] Con solo una parte del nombre → lista los contactos parecidos y al tocar o decir uno, abre el marcador.
+57. [✓] «puedes llamar a <nombre>» y «quiero llamar a <nombre>» → llaman o preguntan cuál.
+    - 2026-11-29 (autoprueba 121): en simulación.
+58. [~] Con solo una parte del nombre → lista los contactos parecidos y al tocar o decir uno, abre el marcador.
+    - 2026-11-29 (autoprueba 121): en simulación pregunta entre candidatos; falta tocar o decir uno y ver el marcador.
 59. [ ] Instalación nueva (o si nunca diste el permiso): al abrir, pide los contactos.
-60. [ ] «¿Puedes llamar por teléfono?» → el modelo no dice que no tiene acceso.
+60. [✓] «¿Puedes llamar por teléfono?» → el modelo no dice que no tiene acceso.
+    - 2026-11-29 (autoprueba 121): «Sí, puedo llamar por teléfono cuando me pidas como orden».
 
 ## Autoprueba y protección de datos (M7, M3-c, P38)
-61. [ ] Ajustes → Autoprueba → Ejecutar: avanza sola, no llama ni abre nada y guarda `autoprueba-*.txt` en `APK IA/diagnosticos/`.
+61. [✓] Ajustes → Autoprueba → Ejecutar: avanza sola, no llama ni abre nada y guarda `autoprueba-*.txt` en `APK IA/diagnosticos/`.
+    - 2026-11-29 (autoprueba 121): avanzó sola y guardó el informe.
 62. [ ] Al actualizar desde el APK anterior, conversaciones y notas siguen ahí.
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)

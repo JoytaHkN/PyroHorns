@@ -92,3 +92,9 @@
   17–18 y 12–13 tok/s. **Igual que la compilación fija con dotprod** del 24-11 (56,5 · 18,8 · 12,9): i8mm no mejora LFM3 Q4_K_M.
 - **Memoria:** primera carga de LFM3, 2525 MB; recarga en el mismo proceso, 4089 MB. Aviso de Android de nivel 15 (crítico) durante
   la recarga; tras descargar, 559 MB. Los tres cierres del sistema del día (17:59, 18:26, 22:54) fueron **en segundo plano**.
+
+## Autoprueba, compilación 121 (2026-11-29, LMR-LX9, LFM3)
+- **Respuesta en directo confirmada** (P37-1): primer fragmento a 335 ms; 24 en 1583 ms (≈ 19 tok/s).
+- Frases sin añadidos: primer fragmento a 2,1–2,3 s (LFM3 no puede recortar su memoria: cada conversación nueva reprocesa la
+  instrucción). Con las instrucciones del asistente (971 caracteres) o resultados de internet (≤ 1346): 7,2–7,4 s.
+- Voz → texto con whisper `base`, 4 hilos: 2,3 s de audio en 874 ms. Oyó «de entista» por «dentista».

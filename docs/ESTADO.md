@@ -20,24 +20,25 @@
 - **Compilación 108** (modo de voz) probada el 2026-11-29: de ahí sale **P35** (dictado, espacio del chat y voz).
 - **Compilación 115** (`80f8d63`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p36-prueba.apk`) probada: informe completo en
   `APK IA/diagnosticos/`. De ahí sale **P37** (la respuesta no llega en directo, entre otros). Casillas 43–50 y 52 sin resultado.
-- **APK para probar:** `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk` (+ `.sha256`): compilación 121, `a13ab27`, con P37,
-  M7 y la Autoprueba. CI en verde y contenido comprobado; **sin probar en el móvil**.
+- **Compilación 121** (`a13ab27`, `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk`): Autoprueba del 2026-11-29 con 24 bien y 1
+  fallo (`APK IA/diagnosticos/`). Respuesta en directo confirmada. Fallos y esperas → **P39**.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
 1. ✅ **P31, bloque 1** (`c397791`): M9, M10, M4, M5-b y M8-b. CI en verde; APK comprobado y firmado.
 2. ✅ **P37**, y **M7 + Autoprueba (M3-c, P38-c)** implementadas.
-3. **Usuario:** actualizar, ejecutar Ajustes → Autoprueba y luego `docs/guion-prueba.md` B a E.
+3. **Usuario:** `docs/guion-prueba.md` B a E (a mano). **Agente:** P39 cuando se decida, luego M6.
 4. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
    llama.cpp, contexto con el tokenizador real y compactado.
 5. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 6. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 2 de 3** (P37 y M7+Autoprueba). Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 0 de 3** (compilación 121 probada con la Autoprueba). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P35:** «busca en internet» en el chat (rec.); whisper `small` espera a la medida de P36.
+- **P39:** alcance (A rec.): whisper `small` para comparar, internet sin enumerar y espera con acciones (en M6).
+- **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
 - **Criterios de aceptación de v0.2** (propuestos en `PLAN.md` §5).
