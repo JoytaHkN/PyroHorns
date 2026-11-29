@@ -30,6 +30,8 @@
 - **Compilación 131** (`5271cce`): Autoprueba del 2026-11-29 (12:10): 53 bien, 7 fallan (2, 26, 39, 44, 50, 56, 65). P40 probada y
   **PyroHorns funciona como asistente del teléfono** en el Huawei. Arreglados 2, 26, 56 y el aviso de 65.
   **Sin causa: 39, 44, 50 y el resto de 65** (pedir qué se vio y un informe de Diagnóstico).
+- **Compilación 137** (`df24230`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p42-prueba.apk`): arreglos de la 131, orbe Fuego y vidrio
+  satinado en chat, voz y menú. Comprobado y firmado; **sin probar** (casillas 2, 26, 56, 64, 65, 68).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
