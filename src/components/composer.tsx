@@ -11,6 +11,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Icon } from './icons';
 import { Orb } from './orb';
 import { PlasmaGradient } from './plasma';
+import { SiriOrb } from './siri-orb';
 import { T } from './text';
 
 interface Props {
@@ -210,18 +211,27 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           accessibilityLabel={busy ? 'Detener' : voiceEntry ? 'Modo de voz' : 'Enviar'}
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
-          <PlasmaGradient
-            style={{
-              width: 40,
-              height: 40,
-              borderRadius: 20,
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: `0 0 18px ${pal.glow}`,
-            }}
-          >
-            <Icon name={busy ? 'stop' : voiceEntry ? 'wave' : 'up'} size={20} color="#1A0B05" strokeWidth={2.4} />
-          </PlasmaGradient>
+          {voiceEntry ? (
+            // Con el cuadro vacío es el orbe del modo de voz (P40). Los márgenes dejan que su resplandor no agrande la fila.
+            <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ position: 'absolute' }}>
+                <SiriOrb size={58} state="idle" />
+              </View>
+            </View>
+          ) : (
+            <PlasmaGradient
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 20,
+                alignItems: 'center',
+                justifyContent: 'center',
+                boxShadow: `0 0 18px ${pal.glow}`,
+              }}
+            >
+              <Icon name={busy ? 'stop' : 'up'} size={20} color="#1A0B05" strokeWidth={2.4} />
+            </PlasmaGradient>
+          )}
         </Pressable>
       </View>
     </View>

@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { AppState, BackHandler, Keyboard, Pressable, ScrollView, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { send, stop } from '@/lib/engine';
 import { errorSummary } from '@/lib/log';
@@ -19,12 +18,13 @@ import { usePalette } from '@/theme/use-palette';
 import { addVoiceLevelListener, keepScreenOn } from '@pyrohorns/llama';
 import { Icon } from './icons';
 import { AssistantActions } from './message';
-import { PlasmaGradient } from './plasma';
+import { SiriOrb } from './siri-orb';
 import { T } from './text';
 
 /** Silencio que cierra una frase en este modo (P34-6); en el chat son 2,5 s. */
 const SILENCE_SECONDS = 1.5;
-const SIZE = 180;
+/** Lienzo del orbe; la esfera ocupa el 70 %. */
+const SIZE = 300;
 
 const LABELS: Record<VoicePhase, string> = { listening: 'Te escucho', transcribing: 'Pasando a texto…', thinking: 'Pensando…', speaking: 'Hablando…' };
 const HINTS: Record<VoicePhase, string> = {
@@ -87,8 +87,6 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [state, setState] = useState<VoiceState>({ phase: 'listening' });
   const session = useRef<ReturnType<typeof createVoiceSession> | null>(null);
-  const level = useSharedValue(0);
-  const pulse = useSharedValue(0);
 
   // Lo que se diga en este modo: los mensajes posteriores a su apertura.
   const openedAt = useRef(conversation()?.messages.length ?? 0);
@@ -119,7 +117,6 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
     });
     session.current = voice;
     const offLevel = addVoiceLevelListener((event) => {
-      level.value = withTiming(event.level, { duration: 110 });
       if (event.ended) voice.recorded();
     });
     const app = AppState.addEventListener('change', (s) => {
@@ -133,28 +130,9 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
       diag('modo_voz', 'cerrar');
       keepScreenOn(false);
     };
-  }, [level]);
-
-  // El círculo respira siempre; más rápido al hablar. Mientras escucha, además crece con tu voz (P34-5).
-  useEffect(() => {
-    pulse.value = 0;
-    pulse.value = withRepeat(withTiming(1, { duration: state.phase === 'speaking' ? 450 : 1400, easing: Easing.inOut(Easing.quad) }), -1, true);
-    if (state.phase !== 'listening') level.value = withTiming(0, { duration: 200 });
-  }, [state.phase, pulse, level]);
-
-  // Dos anillos suaves alrededor del círculo; crecen con la respiración y con tu voz.
-  const outer = useAnimatedStyle(() => ({
-    opacity: 0.1 + level.value * 0.18,
-    transform: [{ scale: 1.36 + pulse.value * 0.08 + level.value * 0.4 }],
-  }));
-  const inner = useAnimatedStyle(() => ({
-    opacity: 0.22 + pulse.value * 0.08 + level.value * 0.25,
-    transform: [{ scale: 1.16 + pulse.value * 0.05 + level.value * 0.22 }],
-  }));
-  const core = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pulse.value * 0.03 + level.value * 0.06 }] }));
+  }, []);
 
   const text = answer ? speakableText(answer.content) : '';
-  const circle = { position: 'absolute', width: SIZE, height: SIZE } as const;
   // Una capa de la propia pantalla (no un Modal): «pantalla encendida» va en la ventana principal.
   return (
     <View style={{ position: 'absolute', inset: 0, zIndex: 100 } as object}>
@@ -178,11 +156,7 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
             accessibilityLabel={state.phase === 'listening' ? 'Terminar de hablar' : 'Interrumpir la respuesta'}
             style={{ width: SIZE, height: SIZE }}
           >
-            {[outer, inner, core].map((style, i) => (
-              <Animated.View key={i} style={[circle, style]}>
-                <PlasmaGradient style={{ flex: 1, borderRadius: SIZE / 2 }} />
-              </Animated.View>
-            ))}
+            <SiriOrb size={SIZE} state={state.error ? 'idle' : state.phase === 'transcribing' ? 'thinking' : state.phase} />
           </Pressable>
         </View>
 

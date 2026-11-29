@@ -32,16 +32,17 @@
 2. ✅ **P37**, y **M7 + Autoprueba (M3-c, P38-c)** implementadas.
 3. ✅ **P39 (A)**: whisper `small` opcional, internet sin enumerar y Autoprueba con toda la lista (61 casillas). **Usuario:**
    instalar, descargar la voz grande y pasar la Autoprueba. **Agente:** leer el resultado y seguir con M6 (incluye P39-3).
-4. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
+4. **EN CURSO (agente): P40 y P41** (decididos 1-a, 2-c + verificar b, 3-b): ✅ (i) orbe en la app y Autoprueba más automática (sin probar);
+   (ii) segundo plano; (iii) orbe fuera de la app. Después:
+5. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
    llama.cpp, contexto con el tokenizador real y compactado.
-5. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
-6. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
+6. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
+7. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
 **Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 0 de 3** (compilación 124 probada con la Autoprueba). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P40** (orbe y asistente fuera de la app) y **P41** (segundo plano): colores, forma de llamarlo, micrófono y orden.
 - **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.

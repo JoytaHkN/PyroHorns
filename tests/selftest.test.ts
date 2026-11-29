@@ -63,6 +63,8 @@ import { check, done } from './helpers';
   const results = [{ title: 'Los 40 comandos básicos de Linux | Blog', url: 'https://a.example', snippet: '' }, { title: 'Guía de la terminal para principiantes', url: 'https://b.example', snippet: '' }];
   check(!listsResults('Los más usados son:\n- ls\n- cd\n- grep, según [1].', results), 'una lista de comandos no es enumerar resultados');
   check(listsResults('1. [1] Una página\n2. [2] Otra', results) && listsResults('Los 40 comandos básicos de Linux y la Guía de la terminal para principiantes.', results), 'enumerar los resultados o sus títulos');
+  check(listsResults('Hay listas como [1] "60 comandos" de Tal, [2] «40 comandos» de Cual.', results), 'enumerarlos seguidos en una línea (visto en el móvil)');
+  check(!listsResults('Linux es un sistema libre [1] que usan muchos servidores [2].', results), 'citar sin enumerar está bien');
   check(wordHits('para el para', 'Para el.').hits === 2 && wordHits('niño', 'nino').hits === 1, 'palabras oídas');
   check(combine([true, true]) === true && combine([true, null]) === null && combine([null, false]) === false && combine([]) === null, 'junta comprobaciones');
 
@@ -79,6 +81,6 @@ import { check, done } from './helpers';
   check(itemMark(itemById(4), { ...state, manual: { 4: 'fail' } }) === '✗', 'a mano manda si falla');
   check(summary(state).startsWith('2 bien · 1 fallan') && summary(state).endsWith('1 fallan en tu guion'), 'resumen');
   const report = formatSelfTest(state);
-  check(report.includes('✓ 19. Versión instalada') && report.includes('a mano: sin probar') && report.includes('== Tu guion') && report.includes('62. Datos'), 'informe por casillas');
+  check(report.includes('✓ 19. Versión instalada') && report.includes('a mano: sin probar') && report.includes('== Tu guion') && report.includes('62. Datos') && report.includes('tocó el calendario'), 'informe por casillas');
   done();
 })();

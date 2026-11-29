@@ -27,7 +27,9 @@ export function listsResults(answer: string, results: SearchResult[]): boolean {
     return title.length >= 15 && flat.includes(title);
   }).length;
   const numbered = answer.split('\n').filter((line) => /^\s*(?:(?:[-*•]|\d+[.)])\s*)?\**\[\d+\]/.test(line)).length;
-  return titles >= 2 || numbered >= 2;
+  // «[1] "Un título" de Tal, [2] "Otro"…»: citas seguidas de un título entre comillas.
+  const quoted = answer.match(/\[\d+\]\s*["«“]/g)?.length ?? 0;
+  return titles >= 2 || numbered >= 2 || quoted >= 2;
 }
 
 /** Junta varias comprobaciones: una mala basta; para dar por bueno, todas. */

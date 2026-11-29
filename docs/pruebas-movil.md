@@ -131,6 +131,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 ## Voz grande e internet (P39)
 63. [ ] Ajustes → Voz → «Modelo de voz grande» → se descarga, se activa y dictar sigue funcionando (compara con «base»).
 
+## Orbe (P40)
+64. [ ] El botón del modo de voz es un orbe de cristal; en el modo de voz se mueve con tu voz al escuchar, al pensar gira
+    parejo y al responder ondea sin brincos ni vueltas bruscas.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

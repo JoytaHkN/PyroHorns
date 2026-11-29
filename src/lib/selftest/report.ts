@@ -63,7 +63,7 @@ export function formatSelfTest(run: SelfTestRun): string {
     run.app,
     `Dictado con: ${run.voice}`,
     summary(run),
-    'La app no llamó, creó ni abrió nada. ✓ pasa · ✗ falla · · falta a mano · – sin comprobar',
+    'No llamó, no abrió otras apps ni tocó el calendario; lo de prueba en el chat y en Notas se borró. ✓ pasa · ✗ falla · · falta a mano · – sin comprobar',
     ...GROUPS.flatMap((g) => ['', `== ${g.title} ==`, ...g.ids.flatMap((id) => itemLines(itemById(id), run))]),
     ...(run.custom.length
       ? ['', '== Tu guion (APK IA/pruebas/guion.txt) ==', ...run.custom.flatMap((c) => c.lines.map((line, i) => (i === 0 ? `${mark(c.ok)} ${line}` : `    ${line}`)))]

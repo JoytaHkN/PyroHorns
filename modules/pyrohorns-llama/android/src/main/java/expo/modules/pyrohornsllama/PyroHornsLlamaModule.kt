@@ -44,6 +44,8 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlin.math.sqrt
 import java.io.FileOutputStream
 import org.json.JSONArray
@@ -266,12 +268,19 @@ class PyroHornsLlamaModule : Module() {
     }
   }
 
+  private fun music(): FloatArray = FloatArray(16_000 * 4) { i ->
+    val t = i / 16_000.0
+    val chord = sin(2 * PI * 261.6 * t) + sin(2 * PI * 329.6 * t) + sin(2 * PI * 392.0 * t)
+    (chord * (0.12 + 0.08 * sin(2 * PI * 2.0 * t))).toFloat()
+  }
+
   // El mismo audio se transcribe con cada modelo, para compararlos (P39-1).
   private fun voiceSelfTest(phrase: String, modelPaths: List<String>, threads: Int, prompt: String): String {
     val context = appCtx()
     val file = File(context.cacheDir, "autoprueba.wav")
     val started = System.nanoTime()
-    val samples = try {
+    // Sin frase: cuatro segundos de «música» (un acorde que pulsa) para ver que no se toma por habla (casilla 2).
+    val samples = if (phrase.isEmpty()) music() else try {
       synthesizeSpeech(context, phrase, file)
       readWav16k(file)
     } finally {
@@ -524,6 +533,10 @@ class PyroHornsLlamaModule : Module() {
 
     Events("onEvent", "onVoiceLevel")
 
+    View(PyroHornsOrbView::class) {
+      Prop("state") { view: PyroHornsOrbView, state: String -> view.state = state }
+    }
+
     OnCreate {
       val dir = diagnosticsDir()
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
@@ -722,7 +735,9 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) {
         listenAndTranscribe(modelPath, threads, maxSeconds, silenceSeconds, prompt) { rms, ended ->
           // De 0 a 1; la raíz hace visible también la voz baja.
-          sendEvent("onVoiceLevel", bundleOf("level" to sqrt(rms / 0.2).coerceAtMost(1.0), "ended" to ended))
+          val level = sqrt(rms / 0.2).coerceAtMost(1.0)
+          OrbMic.level = level.toFloat()
+          sendEvent("onVoiceLevel", bundleOf("level" to level, "ended" to ended))
         }
       }
     }

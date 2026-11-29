@@ -1,6 +1,6 @@
 /**
- * Autoprueba en el teléfono (P38, P39): recorre las casillas que la app puede comprobar sola y las frases en simulación.
- * No llama, no crea y no abre nada.
+ * Autoprueba en el teléfono (P38–P40): recorre las casillas que la app puede comprobar sola y las frases en simulación.
+ * No llama, no abre otras apps ni toca el calendario. Para probar el chat usa conversaciones (y una nota) que borra al terminar.
  */
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
 import { checkDatabase } from '@/db/vault';
@@ -9,6 +9,7 @@ import { searchContactIndex } from '@/lib/assistant/contact-search';
 import { parseRoute } from '@/lib/assistant/intents';
 import type { PhoneContact } from '@/lib/assistant/run';
 import { APP_BUILD } from '@/lib/app-build';
+import { activateNativeLlama, confirmAction, currentAgent, revertAction, send, setProvider, stop } from '@/lib/engine';
 import { diag, diagText } from '@/lib/diag-log';
 import { collectFullReport } from '@/lib/diag-collect';
 import { parseFull } from '@/lib/full-report';
@@ -18,6 +19,8 @@ import { locateModel } from '@/lib/native';
 import { systemPrompt } from '@/lib/system-prompt';
 import { dictationModel, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, voiceModelPath } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
+import { replyFrom } from '@/lib/voice/sentences';
+import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
 import { spanishVoiceAvailable } from '@/lib/voice/speak';
 import { cleanTranscript } from '@/lib/voice/text';
 import { whisperPrompt } from '@/lib/voice/vocabulary';
@@ -54,8 +57,6 @@ interface Generated {
   firstMs: number | null;
   ms: number;
   tokens: number;
-  /** Cuánto tardó en parar tras pedírselo. */
-  stopMs: number;
 }
 
 interface Context {
@@ -67,6 +68,40 @@ interface Context {
 }
 
 const result = (ok: boolean | null, ...lines: string[]): ItemResult => ({ ok, lines });
+
+/**
+ * Conversación de prueba: no cambia la que está abierta y se borra al terminar. Con un modelo de la nube elegido no se usa,
+ * para no enviar nada fuera.
+ */
+async function scratch(run: (convId: string) => Promise<ItemResult>): Promise<ItemResult> {
+  if (modelById(activeModelId(useSettings.getState())).cloud) return result(null, 'el chat está en un modelo de la nube: no se prueba');
+  const chat = useChat.getState();
+  const open = chat.activeId;
+  const id = chat.newConversation(currentAgent());
+  chat.rename(id, 'Autoprueba');
+  chat.select(open);
+  try {
+    return await run(id);
+  } finally {
+    stop(id);
+    useChat.getState().remove(id);
+  }
+}
+
+const lastReply = (convId: string) =>
+  useChat.getState().conversations.find((c) => c.id === convId)?.messages.filter((m) => m.role === 'assistant').pop();
+
+/** Envía y detiene en cuanto la respuesta tiene `characters` letras. */
+async function sendAndStop(convId: string, text: string, characters: number, web = false): Promise<void> {
+  const unwatch = useChat.subscribe(() => {
+    if ((lastReply(convId)?.content.length ?? 0) >= characters) stop(convId);
+  });
+  try {
+    await send(text, convId, { web });
+  } finally {
+    unwatch();
+  }
+}
 
 const preview = (text: string, max = 160) => {
   const flat = text.replace(/\s+/g, ' ').trim();
@@ -85,7 +120,6 @@ async function generate(modelId: string, messages: ProviderMessage[], maxTokens:
   const ctrl = new AbortController();
   const started = Date.now();
   let firstMs: number | null = null;
-  let stoppedAt = 0;
   let tokens = 0;
   let text = '';
   try {
@@ -96,15 +130,12 @@ async function generate(modelId: string, messages: ProviderMessage[], maxTokens:
       firstMs ??= Date.now() - started;
       tokens++;
       if (ev.type === 'token') text += ev.text;
-      if (tokens >= maxTokens && !stoppedAt) {
-        stoppedAt = Date.now();
-        ctrl.abort();
-      }
+      if (tokens >= maxTokens) ctrl.abort();
     }
   } catch (e) {
     if (!(e instanceof Error && e.name === 'AbortError')) throw e;
   }
-  return { text, firstMs, ms: Date.now() - started, tokens, stopMs: stoppedAt ? Date.now() - stoppedAt : 0 };
+  return { text, firstMs, ms: Date.now() - started, tokens };
 }
 
 const ask = (modelId: string, content: string): ProviderMessage[] => [
@@ -187,9 +218,132 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     const g = await generate(c.model, ask(c.model, 'Di hola.'), 8);
     return result(loaded && g.tokens > 0, `${loaded ? 'seguía cargado' : 'NO seguía cargado'} · ${speed(g)}`);
   },
-  stop: async (c) => {
-    const g = await generate(c.model, ask(c.model, 'Cuenta con detalle la historia de la computación.'), 8);
-    return result(!!g.text && g.stopMs < 3000, `parada a los ${g.tokens} fragmentos en ${g.stopMs} ms · ${g.text ? 'quedó texto' : 'sin texto'}`);
+  stop: () =>
+    scratch(async (id) => {
+      await sendAndStop(id, 'Cuéntame con detalle la historia de la computación.', 40);
+      const reply = lastReply(id);
+      const ok = reply?.status === 'stopped' && reply.content.length >= 40;
+      return result(ok, `en el chat: estado «${reply?.status ?? '-'}» · se conservan ${reply?.content.length ?? 0} letras`);
+    }),
+  note: () =>
+    scratch(async (id) => {
+      if (useSettings.getState().assistant === 'off') return result(null, 'el asistente está apagado');
+      await send('anota nota de la autoprueba', id);
+      let reply = lastReply(id);
+      let call = reply?.toolCalls?.[0];
+      if (reply && call?.status === 'pending') {
+        await confirmAction(id, reply.id, call.id);
+        reply = lastReply(id);
+        call = reply?.toolCalls?.[0];
+      }
+      const ref = call?.ref;
+      const saved = !!ref && useChat.getState().items.some((i) => i.id === ref);
+      if (reply && call) await revertAction(id, reply.id, call.id);
+      const removed = !!ref && !useChat.getState().items.some((i) => i.id === ref);
+      return result(saved && removed, `nota ${saved ? 'guardada' : 'NO guardada'} y ${removed ? 'deshecha' : 'NO deshecha'}`);
+    }),
+  proposalWaits: () =>
+    scratch(async (id) => {
+      if (useSettings.getState().assistant !== 'auto') return result(null, 'solo se comprueba con el asistente en Automático');
+      // Un «modelo» fijo que propone un evento: así no depende de lo que se le ocurra al modelo real.
+      setProvider({
+        id: 'autoprueba',
+        async *stream() {
+          const day = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
+          yield { type: 'token' as const, text: '```accion\ntipo: evento\ntitulo: Reunión de prueba\ninicio: ' + day + ' 10:00\n```' };
+          yield { type: 'done' as const };
+        },
+      });
+      try {
+        await send('necesito que organices una reunión con el equipo el viernes', id);
+      } finally {
+        activateNativeLlama();
+      }
+      const call = lastReply(id)?.toolCalls?.find((x) => x.name === 'event');
+      return result(call?.status === 'pending', `evento propuesto: ${call ? (call.status === 'pending' ? 'espera tu toque' : call.status) : 'no se reconoció'}`);
+    }),
+  webChat: () =>
+    scratch(async (id) => {
+      await sendAndStop(id, '¿Qué es Linux?', 60, true);
+      const reply = lastReply(id);
+      const sources = reply?.web?.sources?.length ?? 0;
+      // El turno siguiente a una búsqueda es el que llegó a cerrar la app.
+      await sendAndStop(id, '¿Y para qué sirve?', 20);
+      const next = lastReply(id);
+      const ok = sources > 0 && !!reply?.content && !!next?.content && next.status !== 'error';
+      return result(ok, `en el chat: ${sources} fuentes · respuesta de ${reply?.content.length ?? 0} letras · turno siguiente ${next?.content ? 'sin cierre' : 'sin respuesta'}`);
+    }),
+  voiceLoop: () =>
+    scratch(async (id) => {
+      // El ciclo del modo de voz con el modelo real; el micrófono y la lectura son de mentira.
+      const phases: VoicePhase[] = [];
+      let listens = 0;
+      let count = 0;
+      let firstSaidAt = 0;
+      let answeredAt = 0;
+      let said = 0;
+      let again!: () => void;
+      const listenedAgain = new Promise<void>((resolve) => (again = resolve));
+      let session: ReturnType<typeof createVoiceSession> | null = null;
+      const deps: VoiceDeps = {
+        listen: () => {
+          if (++listens > 1) {
+            again();
+            return new Promise(() => {});
+          }
+          session?.recorded();
+          return Promise.resolve({ text: 'Cuéntame un chiste largo con varias frases.' });
+        },
+        stopMic: () => {},
+        discardMic: () => {},
+        async send(text) {
+          count = useChat.getState().conversations.find((x) => x.id === id)?.messages.length ?? 0;
+          await send(text, id);
+          answeredAt = Date.now();
+        },
+        reply: () => {
+          const conv = useChat.getState().conversations.find((x) => x.id === id);
+          return conv ? replyFrom(conv.messages, count) : null;
+        },
+        watch: (onChange) => useChat.subscribe(onChange),
+        say: (_, done) => {
+          said++;
+          firstSaidAt ||= Date.now();
+          done();
+        },
+        hush: () => {},
+        cancel: () => stop(id),
+        foreground: () => Promise.resolve(),
+      };
+      let failure = '';
+      session = createVoiceSession(deps, (patch) => {
+        if (patch.phase) phases.push(patch.phase);
+        if (patch.error) {
+          failure = patch.error;
+          again();
+        }
+      });
+      session.start();
+      await listenedAgain;
+      session.close();
+      const cycle = (['listening', 'transcribing', 'thinking', 'speaking'] as const).every((p) => phases.includes(p)) && listens > 1;
+      const early = said > 1 ? firstSaidAt < answeredAt : null;
+      return result(
+        failure || !cycle || early === false ? false : early,
+        failure || `ciclo ${cycle ? 'completo y vuelve a escuchar' : 'incompleto'} · ${said} frases · ${early === null ? 'una sola frase: no se puede medir' : early ? 'empieza a leer antes de terminar' : 'lee solo al terminar'}`,
+      );
+    }),
+  noVoice: () =>
+    transcribe('', (heard) => ({ ok: !heard, note: heard ? `con música oyó «${heard}»` : 'con música sin voz no escribe nada' })),
+  voiceLarge: async () => {
+    if (!voiceModelInstalled(LARGE_VOICE_MODEL)) return result(null, 'modelo grande sin instalar');
+    const phrase = 'Mañana tengo una reunión con el equipo.';
+    const out = JSON.parse(await voiceSelfTest(phrase, [voiceModelPath(LARGE_VOICE_MODEL)], 4, whisperPrompt([]))) as {
+      results: { text: string; transcribeMs: number }[];
+    };
+    const r = out.results[0]!;
+    const { hits, total } = wordHits(phrase, r.text);
+    return result(hits === total, `instalado · ${hits}/${total} palabras en ${r.transcribeMs} ms · ${dictationModel() === LARGE_VOICE_MODEL ? 'activado' : 'sin activar'}`);
   },
   markdown: async () => {
     const blocks = parseBlocks('## Título\n\nUna *palabra* en cursiva.');
@@ -201,13 +355,6 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
   calendar: async () => {
     const x = JSON.parse(await calendarSummary()) as { total: number; writable: number; visible: number };
     return result(x.visible > 0, `${x.total} calendarios · ${x.writable} con escritura · ${x.visible} visibles`);
-  },
-  web: async (c) => {
-    const results = await searchDuckDuckGo('Linux');
-    const first = ask(c.model, `${webContext(results, new Date())}\n\nPregunta: ¿Qué es Linux?`);
-    const one = await generate(c.model, first, 32);
-    const two = await generate(c.model, [...first, { role: 'assistant', content: one.text }, { role: 'user', content: '¿Y para qué sirve?' }], 24);
-    return result(results.length > 0 && one.tokens > 0 && two.tokens > 0, `${results.length} resultados · respuesta y turno siguiente sin cierre (${two.tokens} fragmentos)`);
   },
   ownWords: async (c) => {
     const question = 'cuáles son los comandos más usados de Linux';

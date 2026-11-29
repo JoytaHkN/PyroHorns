@@ -12,7 +12,12 @@ export type CheckKey =
   | 'stream'
   | 'reuse'
   | 'stop'
-  | 'web'
+  | 'note'
+  | 'proposalWaits'
+  | 'webChat'
+  | 'voiceLoop'
+  | 'noVoice'
+  | 'voiceLarge'
   | 'ownWords'
   | 'cloudNoKey'
   | 'nemotron'
@@ -52,25 +57,25 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31] },
   { title: 'Pantallas', ids: [29, 32, 45, 46] },
   { title: 'Dictado', ids: [1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 63] },
-  { title: 'Modo de voz', ids: [35, 36, 37, 55, 52, 47, 39, 40, 41] },
+  { title: 'Modo de voz', ids: [64, 35, 36, 37, 55, 52, 47, 39, 40, 41] },
   { title: 'Esperas y diagnóstico', ids: [50, 27, 51, 53] },
 ];
 
 export const ITEMS: Item[] = [
   { id: 1, title: 'Dictado con pausa', manual: 'Dicta con una pausa de 1–2 s: no corta; corta a los 2,5 s de silencio o al tocar el micrófono.', go: '/chat' },
-  { id: 2, title: 'Dictado con música', manual: 'Con música y sin hablar: «No te escuché», no escribe «[Música]».', go: '/chat' },
+  { id: 2, title: 'Dictado con música', auto: { check: 'noVoice' }, manual: 'Con música y sin hablar: «No te escuché», no escribe «[Música]».', go: '/chat' },
   { id: 3, title: 'Dictar un contacto', auto: { check: 'voiceName' }, manual: 'Dicta el nombre de un contacto: sale bien.', go: '/chat' },
   { id: 4, title: 'Evento en el calendario', auto: { check: 'calendar', steps: 'agenda dentista mañana a las 10 => evento' }, manual: 'En el chat, la misma frase: «Evento guardado…» y se ve en Calendario. Luego «Deshacer».', go: '/chat' },
   { id: 5, title: 'Alarma', auto: { steps: 'pon una alarma a las 7 => alarma' }, manual: 'En el chat: abre el Reloj con la hora (no la guardes).', go: '/chat' },
   { id: 6, title: 'Abrir el calendario', auto: { steps: 'abre el calendario del 17 de septiembre => calendario' }, manual: 'En el chat: abre Calendario en esa fecha y no crea nada.', go: '/chat' },
-  { id: 7, title: 'Evento que propone el modelo', auto: { steps: 'necesito que organices una reunión con el equipo el viernes => modelo' }, manual: 'En Automático, un evento propuesto por el modelo espera tu toque.', go: '/chat' },
+  { id: 7, title: 'Evento que propone el modelo', auto: { check: 'proposalWaits', steps: 'necesito que organices una reunión con el equipo el viernes => modelo' } },
   { id: 8, title: 'Responder en voz alta', auto: { check: 'tts' }, manual: 'Dicta una pregunta y envíala: la lee en español.', go: '/chat' },
-  { id: 9, title: 'Anotar', auto: { steps: 'anota comprar pan => nota' }, manual: '«anota comprar pan» y míralo en Notas; luego «Deshacer».', go: '/agenda' },
+  { id: 9, title: 'Anotar', auto: { check: 'note', steps: 'anota comprar pan => nota' } },
   { id: 10, title: 'Llamar abre el marcador', auto: { steps: 'llama a <contacto> => llamada' }, manual: 'En el chat: abre el marcador sin llamar.', go: '/chat' },
   { id: 11, title: 'Menú «@»', manual: 'Escribe «@»: sale el menú de comandos.', go: '/chat' },
   { id: 12, title: 'Segundo mensaje sin recargar', auto: { check: 'reuse' } },
   { id: 13, title: 'Títulos y cursiva', auto: { check: 'markdown' }, manual: 'Pide un título y una palabra en cursiva: se ven con formato.', go: '/chat' },
-  { id: 14, title: 'Internet y turno siguiente', auto: { check: 'web' }, manual: 'Con el globo: «Se buscó en DuckDuckGo» y fuentes.', go: '/chat' },
+  { id: 14, title: 'Internet y turno siguiente', auto: { check: 'webChat' } },
   { id: 15, title: 'Copiar código', manual: 'Pide un script y toca «Copiar código».', go: '/chat' },
   { id: 16, title: 'Nemotron Nano carga y responde', auto: { check: 'nemotron' } },
   { id: 17, title: 'Dory carga y responde', auto: { check: 'dory' } },
@@ -91,8 +96,8 @@ export const ITEMS: Item[] = [
   { id: 32, title: '«Notas» en el menú', manual: 'Menú lateral → «Notas», debajo de Termux.', go: '/chat' },
   { id: 34, title: 'Botón del micrófono', manual: 'Un toque empieza y otro termina; tocar «Escuchando…» también.', go: '/chat' },
   { id: 35, title: 'Botón de ondas', manual: 'Cuadro vacío: botón de ondas abre el modo voz; con texto, envía.', go: '/chat' },
-  { id: 36, title: 'Modo voz completo', manual: 'Habla: el círculo se mueve, transcribe, piensa y lee.', go: '/chat' },
-  { id: 37, title: 'Vuelve a escuchar', manual: 'Al terminar de leer escucha solo y la pantalla no se apaga.', go: '/chat' },
+  { id: 36, title: 'Modo voz completo', auto: { check: 'voiceLoop' }, manual: 'Habla: el orbe se mueve contigo, transcribe, piensa y lee.', go: '/chat' },
+  { id: 37, title: 'Vuelve a escuchar', auto: { check: 'voiceLoop' }, manual: 'Al terminar de leer escucha solo y la pantalla no se apaga.', go: '/chat' },
   { id: 39, title: 'Contactos por voz', auto: { steps: 'voz: llama a <parte> => elegir' }, manual: 'En modo voz: «llama a <parte>», di «el primero»; al volver, sigue escuchando.', go: '/chat' },
   { id: 40, title: 'Internet por voz', auto: { steps: 'voz: busca en internet qué es Linux => internet' }, manual: 'En modo voz, la misma frase: busca y lee.', go: '/chat' },
   { id: 41, title: 'Confirmar por voz', auto: { steps: 'voz: agenda dentista mañana a las 10. => evento' }, manual: 'Con «un toque»: en modo voz, la frase pregunta; di «sí».', go: '/chat' },
@@ -109,15 +114,16 @@ export const ITEMS: Item[] = [
   { id: 52, title: 'Esperas en modo voz', manual: 'En modo voz las esperas muestran los mensajes y sigue la ✕.', go: '/chat' },
   { id: 53, title: '«Incluir textos»', auto: { check: 'toggleTexts' } },
   { id: 54, title: 'Respuesta en directo', auto: { check: 'stream' } },
-  { id: 55, title: 'Modo voz lee mientras genera', manual: 'Pide un chiste largo: empieza a leer antes de terminar.', go: '/chat' },
-  { id: 56, title: 'Detener conserva lo escrito', auto: { check: 'stop' }, manual: 'Detén una respuesta a medias: lo escrito se queda.', go: '/chat' },
+  { id: 55, title: 'Modo voz lee mientras genera', auto: { check: 'voiceLoop' } },
+  { id: 56, title: 'Detener conserva lo escrito', auto: { check: 'stop' } },
   { id: 57, title: '«Puedes llamar a…»', auto: { steps: 'puedes llamar a <contacto> => llamada\nquiero llamar a <contacto> => llamada' } },
   { id: 58, title: 'Una parte del nombre', auto: { steps: 'llama a <parte> => elegir' }, manual: 'Toca o di un candidato: abre el marcador.', go: '/chat' },
   { id: 59, title: 'Permiso de contactos', auto: { check: 'permissions' }, manual: 'En una instalación nueva, al abrir los pide.' },
   { id: 60, title: 'Dice que puede llamar', auto: { steps: '¿Puedes llamar por teléfono? => modelo !no tengo acceso' } },
   { id: 61, title: 'Autoprueba', auto: { check: 'selfTest' } },
   { id: 62, title: 'Datos tras actualizar', auto: { check: 'data' }, manual: 'Tus conversaciones y notas siguen ahí.', go: '/agenda' },
-  { id: 63, title: 'Modelo de voz grande', manual: 'Ajustes → Voz: descarga el modelo grande, actívalo y compara tu dictado con el normal.', go: '/settings' },
+  { id: 63, title: 'Modelo de voz grande', auto: { check: 'voiceLarge' } },
+  { id: 64, title: 'Orbe', manual: 'Con el cuadro vacío se ve el orbe de cristal; en el modo de voz se mueve con tu voz, al pensar gira parejo y al responder ondea sin brincos.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

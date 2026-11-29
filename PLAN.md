@@ -624,20 +624,25 @@ Pulido del chat real (F1.5, 2026-11-24):
     último: lo medible lo hace sola y lo que necesita manos u ojos se muestra para marcar «pasa» o «falla».
   - El modelo grande es opcional: se descarga y se activa en Ajustes → Voz (por defecto se sigue dictando con `base`).
 - **P40. Orbe con realismo y asistente fuera de la app** (pedido el 2026-11-29, con imagen de referencia de Siri) —
-  **pendiente de decisión**. Vista previa animada en `APK IA/mockups/orbe/` (diseño propio; no se copian recursos de Apple).
+  **decidido el 2026-11-29: 1-a, 2-c y verificar la viabilidad de b**. Pedido al decidir: el movimiento nunca debe verse
+  caótico; siempre contenido y bajo control. Vista previa animada en `APK IA/mockups/orbe/` (diseño propio; no se copian recursos de Apple).
   El móvil de pruebas es Android 12 (SDK 31): sin AGSL, el orbe nativo se haría con OpenGL ES.
   1. **Colores:** (a) multicolor (rec.); (b) Plasma PyroHorns.
   2. **Cómo se llama desde fuera** (de lo más libre a lo más protegido): (a) botón flotante siempre visible, con el permiso
      «Mostrar sobre otras apps»; (b) PyroHorns como asistente predeterminado (gesto o botón; en Huawei sin verificar);
      **(c) mosaico en ajustes rápidos y acceso directo del icono, con el orbe sobre una pantalla transparente, sin permisos
      nuevos (rec. para empezar)**. La palabra de activación (P21) queda para después. Con el móvil bloqueado: decisión aparte.
-- **P41. Que nada se cancele al bloquear o cambiar de app** (pedido el 2026-11-29) — **pendiente de decisión**. Hoy el código
+- **P41. Que nada se cancele al bloquear o cambiar de app** (pedido el 2026-11-29) — **aprobada la opción (b) el 2026-11-29**. Hoy el código
   no cancela la respuesta ni la Autoprueba, pero sin servicio en primer plano Android puede frenarlas o cerrar la app.
   Opciones (de lo más libre a lo más protegido): (a) servicio en primer plano con aviso mientras haya trabajo (respuesta,
   Autoprueba, descargas, voz), CPU despierta con la pantalla apagada, **y micrófono también en segundo plano**; **(b) lo
   mismo, pero el micrófono solo con la app o el orbe a la vista (rec.)**; (c) dejarlo como está. En Huawei habrá además que
   permitirlo en los ajustes de batería. M6 («liberar el modelo en segundo plano») solo con la app sin trabajo.
-  - **Orden propuesto:** orbe en la app → P41 → orbe fuera de la app → M6.
+  - **Orden:** orbe en la app → P41 → orbe fuera de la app → M6.
+  - **Pedido junto con las decisiones:** automatizar en la Autoprueba lo que hoy se marca a mano y no necesita al usuario.
+    Hecho (bloque i): casillas 7, 9, 14, 55, 56 y 63 pasan a automáticas; 2, 36 y 37 se comprueban en parte, con
+    conversaciones y una nota de prueba que se borran. Pendientes de decisión: 4 (crear y borrar un evento real en el
+    calendario) y 5, 6, 10 (abrir Reloj, Calendario o marcador sacan de la app).
 
 ## 8. Riesgos
 
