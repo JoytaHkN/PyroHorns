@@ -701,6 +701,10 @@ Pulido del chat real (F1.5, 2026-11-24):
   ver y manejar todo el teléfono); (b) grabar la pantalla con el permiso de Android en cada ejecución (MediaProjection):
   recoge también Reloj, Calendario, marcador e inicio; los videos pueden llevar notificaciones y quedan en `APK IA/diagnosticos`;
   **(c) capturas automáticas solo de las pantallas de PyroHorns** (sin permisos), recorriendo la app sola (rec. para empezar).
+- **P46. Fallos del informe de las 20:11 (compilación 152)** — arreglado: orbe grande desplazado/cortado (lo coloca React
+  Native, sin la colocación de Android), cuadro alrededor en tema claro (la sombra se apaga antes del borde), capturas de
+  Calendario (la transición de `systemui` contaba como la otra app) y respuestas de la app a «cuántos modelos tengo» y
+  «puedes crear imágenes» (el modelo contestaba mal). Sin probar.
 
 ## 8. Riesgos
 

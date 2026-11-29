@@ -147,3 +147,4 @@
 - **2026-11-29** · Orbe visible en el cuadro de texto y P45: control automático por accesibilidad con capturas.
 - **2026-11-29** · APK `v0.2-p45` (compilación 150, `3d4e74e`) comprobado y firmado.
 - **2026-11-29** · Autoprueba 150 con capturas: la vuelta desde otras apps y la barra en tema claro.
+- **2026-11-29** · Informe 20:11 y Autoprueba 19:21: orbe grande bien colocado y sin cuadro, capturas de otras apps, respuestas propias sobre modelos e imágenes.

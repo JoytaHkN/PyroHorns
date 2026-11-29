@@ -12,6 +12,7 @@ import { uid, useChat, type AgentSnapshot, type Message } from '@/store/chat';
 import type { ToolCall } from '@/types/chat';
 import { keepWorking } from './background';
 import { withoutEcho } from './echo';
+import { appAnswer, appQuestion } from './app-answers';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
 import { canUndo, runAction, undoAction } from './assistant/run';
 import { foldText } from './assistant/template';
@@ -43,6 +44,12 @@ function engineFor(modelId: string): ChatProvider {
   if (!cloudProvider) throw new CloudError('Los modelos en la nube solo funcionan en la app de Android.');
   return cloudProvider;
 }
+
+/** Nombres de los modelos presentes en el teléfono (los pone la app; el motor no conoce las carpetas). */
+let installedModels: () => string[] = () => [];
+export const setInstalledModels = (fn: () => string[]) => {
+  installedModels = fn;
+};
 
 const controllers = new Map<string, AbortController>();
 
@@ -120,6 +127,9 @@ export async function send(
     if (opts.voice) say(decision === 'yes' ? resultOf(convId_, pending.aiId, pending.callId) : 'Descartada.');
     return convId_;
   }
+
+  const asked = !web && !opts.cloud ? appQuestion(text) : null;
+  if (asked) return answerNow(convId_, agent.modelId, appAnswer(asked, installedModels()), opts.voice);
 
   const route = mode !== 'off' && !web && !opts.cloud ? parseRoute(text, new Date()) : null;
   diagText('oido', opts.heard);

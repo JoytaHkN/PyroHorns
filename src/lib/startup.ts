@@ -6,9 +6,10 @@ import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
 import { setWorkService } from '@/lib/background';
 import { registerCloud } from '@/lib/cloud';
+import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
-import { setSpeaker } from '@/lib/engine';
-import { registerNativeLlama } from '@/lib/native';
+import { setInstalledModels, setSpeaker } from '@/lib/engine';
+import { locateModel, registerNativeLlama } from '@/lib/native';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -46,6 +47,7 @@ export function registerPhone(): void {
   if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
   registerCloud();
   registerDevice();
+  setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);
   // Al pasar a segundo plano se escribe lo pendiente del streaming.
   AppState.addEventListener('change', (s) => {

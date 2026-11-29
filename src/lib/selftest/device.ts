@@ -131,12 +131,17 @@ const seen = (app: string) =>
 
 async function opened(what: string, open: () => Promise<void>, name: string): Promise<ItemResult> {
   // Con el control automático se captura y se vuelve solo; sin él, se vuelve con «atrás».
-  let app: string | null = null;
   const auto = a11yEnabled();
+  // La captura termina después de volver a la app: hay que esperarla aparte para saber qué fotografió.
+  let shot: Promise<string> | null = null;
   const left = await visit(async () => {
     await open();
-    if (auto) app = await capture(name, 2000, true);
+    if (auto) {
+      shot = capture(name, 2000, true);
+      await shot;
+    }
   });
+  const app = shot ? await (shot as Promise<string>) : null;
   const ok = left && app !== 'none';
   return result(ok, `${ok ? 'se abrió' : 'NO se abrió'} ${what}${app === null ? '' : ` · ${seen(app)}`}`);
 }

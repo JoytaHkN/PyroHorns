@@ -47,8 +47,11 @@ class PyroHornsAccessibilityService : AccessibilityService() {
    */
   suspend fun capture(path: String, delayMs: Long, everywhere: Boolean, external: Boolean): String {
     // Las esperas son nativas: los temporizadores de JavaScript no corren con la app en segundo plano.
-    if (external && !waitFor(6000) { it.isNotEmpty() && it != packageName }) return "none"
+    // «systemui» aparece un instante durante la transición: no cuenta como la otra app.
+    val other = { app: String -> app.isNotEmpty() && app != packageName && app != "com.android.systemui" }
+    if (external && !waitFor(6000, other)) return "none"
     delay(delayMs)
+    if (external && !waitFor(3000, other)) return "none"
     val app = foreground()
     try {
       if (!everywhere && app !in allowed(this)) return "skip:$app"

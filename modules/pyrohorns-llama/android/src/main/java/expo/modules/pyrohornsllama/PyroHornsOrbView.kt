@@ -42,7 +42,6 @@ object OrbMic {
  * genera. Estados: idle, listening, thinking, speaking.
  */
 class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(context, appContext), TextureView.SurfaceTextureListener {
-  override val shouldUseAndroidLayout = true
 
   private var renderer: OrbRenderer? = null
   private val texture = TextureView(context)
@@ -57,6 +56,15 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
     texture.isOpaque = false
     texture.surfaceTextureListener = this
     addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+  }
+
+  // React Native coloca esta vista; la textura ocupa siempre todo su hueco. Con la colocación de Android el orbe salía
+  // desplazado o cortado cuando el resto de la pantalla cambiaba de tamaño.
+  override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+    val width = right - left
+    val height = bottom - top
+    texture.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+    texture.layout(0, 0, width, height)
   }
 
   override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
@@ -370,6 +378,8 @@ void main() {
   float shadow = g(length(vec2(p.x * 0.9, p.y + 0.10)) - R, 0.14) * 0.45 * (1.0 - smoothstep(-0.9, 0.3, p.y));
   float glow = exp(-max(r - R, 0.0) * 14.0) * (0.10 + level * 0.35) * (1.0 - smoothstep(0.84, 1.0, r));
   float outer = (1.0 - inside) * clamp(shadow + glow, 0.0, 1.0);
-  gl_FragColor = vec4(col * alpha * inside + (1.0 - inside) * around * glow, alpha * inside + outer);
+  // La sombra se apaga antes del borde de la vista: si no, se veía un cuadrado en el tema claro.
+  float edge = 1.0 - smoothstep(0.80, 0.99, r);
+  gl_FragColor = vec4(col * alpha * inside + (1.0 - inside) * around * glow * edge, alpha * inside + outer * edge);
 }
 """

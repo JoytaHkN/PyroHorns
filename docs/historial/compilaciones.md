@@ -1,0 +1,49 @@
+# Compilaciones probadas (historia movida de ESTADO.md el 2026-11-29)
+
+- **F1, F1.1 y F1.5 cerradas.** Acta de F1.5 en `PLAN.md` §5: motor propio (`modules/pyrohorns-llama`, llama.cpp
+  `dc33e61`), sin llama.rn.
+- **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3 «Notas y archivos».
+- En la app: chat local con 12+ modelos GGUF, memoria de conversación, internet (DuckDuckGo, botón), agente en la
+  nube, asistente (notas, tareas, calendario, alarmas), planilla de intenciones y voz sin nube (whisper.cpp).
+- **P31 aprobada el 2026-11-26** («todo lo recomendado» y **M8-b**).
+- **Probado en el móvil (2026-11-28):** compilación 97 (`c397791`), `APK IA/apk/PyroHorns-0.1.0-v0.2-p31-prueba.apk`. Resultado en
+  `docs/pruebas-movil.md`; los fallos son **P32** (`PLAN.md` §7).
+- Fusionados los parches #15, #16 y #17 (`0add510`). Solo queda abierto #6.
+- **Compilación 105** (P32 y P33): instalada y usada el 2026-11-28 (menú, selector de la nube e informe). Casillas 21–34 sin
+  resultado detallado.
+- **Compilación 108** (modo de voz) probada el 2026-11-29: de ahí sale **P35** (dictado, espacio del chat y voz).
+- **Compilación 115** (`80f8d63`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p36-prueba.apk`) probada: informe completo en
+  `APK IA/diagnosticos/`. De ahí sale **P37** (la respuesta no llega en directo, entre otros). Casillas 43–50 y 52 sin resultado.
+- **Compilación 121** (`a13ab27`, `APK IA/apk/PyroHorns-0.1.0-v0.2-m7-prueba.apk`): Autoprueba del 2026-11-29 con 24 bien y 1
+  fallo (`APK IA/diagnosticos/`). Respuesta en directo confirmada. Fallos y esperas → **P39**.
+- **Compilación 124** (`1aa9d90`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p39-prueba.apk`): P39. Autoprueba del 2026-11-29 (10:15):
+  33 bien, 1 falla (44 con voz sintética; a mano pasa), 26 por probar a mano. `small` entiende «dentista» (≈3× más lento).
+  La casilla 26 salió ✓ pero enumera los resultados en línea: el detector (`listsResults`) no lo ve; corregir.
+- **Compilación 129** (`224273d`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p40-prueba.apk`): P40 (orbe dentro y fuera de la app) y P41
+  (segundo plano), comprobado y firmado; **sin probar** (casillas 64–67 y la Autoprueba).
+- **Compilación 131** (`5271cce`): Autoprueba del 2026-11-29 (12:10): 53 bien, 7 fallan (2, 26, 39, 44, 50, 56, 65). P40 probada y
+  **PyroHorns funciona como asistente del teléfono** en el Huawei. Arreglados 2, 26, 56 y el aviso de 65.
+  **Sin causa: 39, 44, 50 y el resto de 65** (pedir qué se vio y un informe de Diagnóstico).
+- **Compilación 137** (`df24230`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p42-prueba.apk`): arreglos de la 131, orbe Fuego y vidrio
+  satinado en chat, voz y menú. Comprobado y firmado; **sin probar** (casillas 2, 26, 56, 64, 65, 68).
+- **Compilación 139** (`75a2f61`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p43-prueba.apk`): P43 (capturas del 2026-11-29). Sin probar; la 137
+  tampoco: probar esta.
+- **Compilación 139** probada (Autoprueba 13:26): fluidez 0,4–1,3 % lentas; el orbe grande de fuera no se veía.
+- **Compilación 141** (`3fff7ff`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p43b-prueba.apk`): orbe grande, «cabo 1°», esperas y orbe de
+  fuera retomable. Comprobado y firmado; sin probar.
+- **Compilación 141** probada (Autoprueba 14:16): 54 lenta (16 s hasta la primera palabra; el modelo va a la mitad desde la 137).
+- **Compilación 144** (`e395687`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p44-prueba.apk`): orbe en pausa cuando no se ve y descargas (P44).
+  Comprobado y firmado; sin probar (54, 69).
+- **Compilación 144** probada (Autoprueba 16:16 y rendimiento 19:16 **con térmico crítico y cargando**: no sirven para comparar).
+  Orbe grande y descargas funcionan; fallan 26 y 44 (voz sintética).
+- **Compilación 146** (`dd44db7`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p42b-prueba.apk`): fondo sobrio, vidrio en toda la app, icono y
+  arranque, desplegables y teclado sin voz. Comprobado y firmado; sin probar (68, 70).
+- **Compilación 146** probada (Autoprueba 17:44): 22 bien, 1 falla (44, voz sintética). Velocidad normal con el móvil a 36 °C:
+  la lentitud de la 137–144 era calor. El orbe del cuadro de texto no se veía.
+- **Compilación 150** (`3d4e74e`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p45-prueba.apk`): orbe del cuadro de texto y P45 (control
+  automático con capturas). Comprobado y firmado; sin probar (64, 71).
+- **Compilación 150** probada (Autoprueba 18:50): 22 bien, 1 falla (44); orbe visible; las capturas de Calendario y marcador
+  salieron corridas y la barra superior no se veía en tema claro.
+- **Compilación 152** (`71a3057`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p45b-prueba.apk`): esos dos arreglos. Sin probar (71).
+- Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
+

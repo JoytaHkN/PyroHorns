@@ -1,0 +1,20 @@
+/**
+ * Preguntas sobre la propia app que un modelo pequeño contesta mal (visto el 2026-11-29: «cuántos modelos» → «LFM3 1.7B.»).
+ * Las responde la app con lo que sabe, sin el modelo.
+ */
+const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+export type AppQuestion = 'models' | 'images';
+
+export function appQuestion(text: string): AppQuestion | null {
+  const t = fold(text);
+  if (/\bcuant[oa]s?\b[^.?!]*\bmodelos?\b[^.?!]*\b(memoria|celular|telefono|movil|tengo|tienes|mantienen|instalados|descargados)\b/.test(t)) return 'models';
+  if (/\b(puedes|sabes)\b[^.?!]*\b(crear|generar|hacer|ver|leer)\b[^.?!]*\bimagen(es)?\b/.test(t)) return 'images';
+  return null;
+}
+
+export function appAnswer(kind: AppQuestion, models: string[]): string {
+  if (kind === 'images') return 'Todavía no: PyroHorns no crea ni ve imágenes. El complemento de visión descargado aún no se usa.';
+  if (!models.length) return 'No encuentro ningún modelo en el teléfono. Descárgalos o impórtalos en Modelos.';
+  return `Tienes ${models.length} ${models.length === 1 ? 'modelo' : 'modelos'} en el teléfono:\n${models.map((m) => `- ${m}`).join('\n')}`;
+}
