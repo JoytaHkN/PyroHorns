@@ -334,3 +334,13 @@ export function openAssistantSettings(): void {
 export async function showAlarms(): Promise<void> {
   await Native.showAlarms();
 }
+
+/** Fluidez (P42): empieza a medir los fotogramas de la pantalla actual. */
+export function watchFrames(): void {
+  Native.watchFrames();
+}
+
+/** JSON {frames, slow, p90}: cuántos se dibujaron, cuántos tardaron más de 32 ms y el percentil 90 en ms. */
+export function frameStats(): string {
+  return Native.frameStats();
+}

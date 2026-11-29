@@ -185,3 +185,9 @@ export function openAssistantSettings(): void {}
 export async function showAlarms(): Promise<void> {
   throw new Error('Solo en Android.');
 }
+
+export function watchFrames(): void {}
+
+export function frameStats(): string {
+  return '{"frames":0,"slow":0,"p90":0}';
+}

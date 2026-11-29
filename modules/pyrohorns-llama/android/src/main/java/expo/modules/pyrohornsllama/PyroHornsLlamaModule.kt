@@ -31,6 +31,11 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.os.Handler
+import android.os.Looper
+import android.view.FrameMetrics
+import android.view.Window
+import java.lang.ref.WeakReference
 import android.view.WindowManager
 import androidx.core.os.bundleOf
 import expo.modules.kotlin.exception.Exceptions
@@ -78,6 +83,37 @@ class PyroHornsLlamaModule : Module() {
   }
 
   private fun appCtx(): Context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  // --- Fluidez (P42): cuánto tarda cada fotograma que dibuja la app, en tramos de 1 ms hasta 100. ---
+  private val frameBuckets = IntArray(101)
+  private var frameWindow = WeakReference<Window>(null)
+  private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
+    val ms = (metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000).toInt().coerceIn(0, 100)
+    synchronized(frameBuckets) { frameBuckets[ms]++ }
+  }
+
+  private fun watchFrames() {
+    val window = appContext.currentActivity?.window ?: return
+    if (frameWindow.get() === window) return
+    frameWindow = WeakReference(window)
+    window.decorView.post { window.addOnFrameMetricsAvailableListener(frameListener, Handler(Looper.getMainLooper())) }
+  }
+
+  private fun frameStats(): String {
+    val counts = synchronized(frameBuckets) { frameBuckets.copyOf() }
+    val total = counts.sum()
+    var seen = 0
+    var p90 = 0
+    for (ms in counts.indices) {
+      seen += counts[ms]
+      if (seen >= total * 0.9) {
+        p90 = ms
+        break
+      }
+    }
+    // Más de 32 ms: se perdió al menos un fotograma a 60 Hz.
+    return JSONObject().put("frames", total).put("slow", counts.drop(33).sum()).put("p90", p90).toString()
+  }
 
   // --- Voz (P25): micrófono y whisper.cpp ---
   private val whisperNative by lazy { PyroHornsWhisperNative() }
@@ -578,6 +614,10 @@ class PyroHornsLlamaModule : Module() {
     Function("startWork") { label: String -> PyroHornsWorkService.start(appCtx(), label) }
     Function("stopWork") { PyroHornsWorkService.stop(appCtx()) }
     Function("isWorking") { PyroHornsWorkService.running }
+
+    // Fluidez (P42).
+    Function("watchFrames") { watchFrames() }
+    Function("frameStats") { frameStats() }
 
     View(PyroHornsOrbView::class) {
       Prop("state") { view: PyroHornsOrbView, state: String -> view.state = state }

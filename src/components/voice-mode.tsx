@@ -3,6 +3,7 @@ import { BackHandler, Keyboard, Pressable, ScrollView, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useVoiceSession } from '@/lib/voice/use-voice-session';
 import { usePalette } from '@/theme/use-palette';
+import { Aurora, Glass, useGlass } from './glass';
 import { Icon } from './icons';
 import { AssistantActions } from './message';
 import { SiriOrb } from './siri-orb';
@@ -14,6 +15,7 @@ const SIZE = 300;
 /** Pantalla completa del modo de voz (P34, P35): el orbe escucha y responde; la ✕ sale. */
 export function VoiceMode({ onClose }: { onClose: () => void }) {
   const pal = usePalette();
+  const look = useGlass();
   const insets = useSafeAreaInsets();
   const voice = useVoiceSession();
   useEffect(() => Keyboard.dismiss(), []);
@@ -30,7 +32,8 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
   // Una capa de la propia pantalla (no un Modal): «pantalla encendida» va en la ventana principal.
   return (
     <View style={{ position: 'absolute', inset: 0, zIndex: 100 } as object}>
-      <View style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
+      <View style={{ flex: 1, backgroundColor: look.base, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
+        <Aurora />
         <View style={{ alignItems: 'center', gap: 4 }}>
           <T weight="bold" size={22}>
             {voice.title}
@@ -52,6 +55,8 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
         </View>
 
         <ScrollView style={{ maxHeight: 220, flexGrow: 0 }} contentContainerStyle={{ gap: 6 }}>
+          {voice.state.heard || voice.text ? (
+            <Glass style={{ padding: 12, gap: 6 }}>
           {voice.state.heard ? (
             <T size={13} tone="muted" style={{ textAlign: 'center' }}>
               «{voice.state.heard}»
@@ -61,6 +66,8 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
             <T size={14} style={{ textAlign: 'center' }}>
               {voice.text}
             </T>
+          ) : null}
+            </Glass>
           ) : null}
           {voice.answer && voice.activeId ? <AssistantActions m={voice.answer} convId={voice.activeId} /> : null}
         </ScrollView>
@@ -78,7 +85,9 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
             borderRadius: 28,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: pressed ? pal.line : pal.surface2,
+            borderWidth: 1,
+            borderColor: look.border,
+            backgroundColor: pressed ? pal.line : look.chip,
           })}
         >
           <Icon name="close" size={24} color={pal.text} />

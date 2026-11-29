@@ -8,6 +8,7 @@ import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { Glass, useGlass } from './glass';
 import { Icon } from './icons';
 import { Orb } from './orb';
 import { PlasmaGradient } from './plasma';
@@ -29,6 +30,7 @@ interface Props {
 
 export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode }: Props) {
   const pal = usePalette();
+  const look = useGlass();
   const [text, setText] = useState('');
   const [web, setWeb] = useState(false);
   const [cloud, setCloud] = useState(false);
@@ -63,18 +65,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   };
 
   return (
-    <View
-      style={{
-        margin: 8,
-        marginTop: 2,
-        backgroundColor: pal.surface,
-        borderRadius: 24,
-        borderWidth: 1,
-        borderColor: pal.line,
-        padding: 10,
-        gap: 6,
-      }}
-    >
+    <Glass style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6 }}>
       {/* Al instante tras cortar, donde irá la frase (P36). */}
       {transcribing ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -122,7 +113,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
               onPress={() => pickCommand(c.id)}
               accessibilityRole="button"
               accessibilityLabel={`Comando ${c.id}: ${c.hint}`}
-              style={({ pressed }) => ({ borderRadius: 999, borderWidth: 1, borderColor: pal.line, backgroundColor: pressed ? pal.surface2 : pal.surface2, paddingHorizontal: 12, paddingVertical: 6 })}
+              style={({ pressed }) => ({ borderRadius: 999, borderWidth: 1, borderColor: pal.line, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 6 })}
             >
               <T size={13} weight="semibold">{`@${c.id}`}</T>
               <T size={11} tone="muted">{c.hint}</T>
@@ -140,7 +131,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             flexDirection: 'row',
             alignItems: 'center',
             gap: 6,
-            backgroundColor: pal.surface2,
+            backgroundColor: look.chip,
             borderRadius: 999,
             paddingHorizontal: 12,
             paddingVertical: 7,
@@ -167,7 +158,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
               </T>
             </PlasmaGradient>
           ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: pal.surface2 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: look.chip }}>
               <Icon name="spark" size={14} color={pal.muted} />
               <T size={13} weight="medium" tone="muted">
                 Profundo
@@ -189,7 +180,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
                 <Icon name="globe" size={18} color="#1A0B05" />
               </PlasmaGradient>
             ) : (
-              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.surface2 }}>
+              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}>
                 <Icon name="globe" size={18} color={pal.muted} />
               </View>
             )}
@@ -201,7 +192,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           accessibilityLabel={listening ? 'Terminar de dictar' : 'Dictar por voz'}
           accessibilityState={{ selected: listening }}
           onPress={onMic}
-          style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? pal.surface2 : 'transparent' }}
+          style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? look.chip : 'transparent' }}
         >
           {listening ? <Icon name="stop" size={20} plasma /> : <Icon name="mic" size={20} color={pal.muted} />}
         </Pressable>
@@ -234,6 +225,6 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           )}
         </Pressable>
       </View>
-    </View>
+    </Glass>
   );
 }

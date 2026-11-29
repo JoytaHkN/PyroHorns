@@ -27,8 +27,9 @@
   La casilla 26 salió ✓ pero enumera los resultados en línea: el detector (`listsResults`) no lo ve; corregir.
 - **Compilación 129** (`224273d`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p40-prueba.apk`): P40 (orbe dentro y fuera de la app) y P41
   (segundo plano), comprobado y firmado; **sin probar** (casillas 64–67 y la Autoprueba).
-- **Compilación 131** (`5271cce`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p40b-prueba.apk`): lo de la 129 más la Autoprueba **B**
-  (evento real que se borra; abre Reloj, Calendario y marcador con 000). Comprobado y firmado; sin probar.
+- **Compilación 131** (`5271cce`): Autoprueba del 2026-11-29 (12:10): 53 bien, 7 fallan (2, 26, 39, 44, 50, 56, 65). P40 probada y
+  **PyroHorns funciona como asistente del teléfono** en el Huawei. Arreglados 2, 26, 56 y el aviso de 65.
+  **Sin causa: 39, 44, 50 y el resto de 65** (pedir qué se vio y un informe de Diagnóstico).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
@@ -43,11 +44,10 @@
 6. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 7. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 3 de 3** (P40 i–iii y P41 sin probar): probar antes de seguir. Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 3 de 3** (arreglos de la 131, orbe Fuego y vidrio satinado, sin probar): probar antes de seguir. Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
-- **P42:** aspecto de vidrio satinado y orbe realista (`mockups/orbe/nuevo-look.html`): **paleta** (Fuego rec.) y alcance (b rec.).
 - **P35:** «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.

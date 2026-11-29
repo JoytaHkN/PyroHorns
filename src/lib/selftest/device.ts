@@ -48,6 +48,7 @@ import {
   fullDiagnostics,
   hasAllFilesAccess,
   isAssistant,
+  frameStats,
   isWorking,
   readTextFile,
   voiceSelfTest,
@@ -384,6 +385,11 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     }),
   noVoice: () =>
     transcribe('', (heard) => ({ ok: !heard, note: heard ? `con música oyó «${heard}»` : 'con música sin voz no escribe nada' })),
+  frames: async () => {
+    const x = JSON.parse(frameStats()) as { frames: number; slow: number; p90: number };
+    const share = x.frames ? (100 * x.slow) / x.frames : 0;
+    return result(x.frames < 100 ? null : share < 10, `${x.frames} imágenes desde que se abrió la app · ${share.toFixed(1)} % lentas (más de 32 ms) · 9 de cada 10 en ${x.p90} ms o menos`);
+  },
   workService: async () => {
     const ok = isWorking();
     return result(ok, ok ? 'el servicio en primer plano está en marcha' : 'el servicio en primer plano NO está en marcha');

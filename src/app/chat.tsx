@@ -10,6 +10,7 @@ import { Mascot } from '@/components/mascot';
 import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
 import { VoiceMode } from '@/components/voice-mode';
+import { Glass } from '@/components/glass';
 import { RoundButton, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { modeById } from '@/data/agents';
@@ -121,23 +122,11 @@ export default function ChatScreen() {
   };
 
   return (
-    <Screen>
+    <Screen glass>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {/* Barra superior: menú + título + tokens | nueva conversación */}
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
-          <View
-            style={{
-              flex: 1,
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 6,
-              backgroundColor: pal.surface,
-              borderRadius: 999,
-              borderWidth: 1,
-              borderColor: pal.line,
-              paddingRight: 14,
-            }}
-          >
+          <Glass style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingRight: 14 }}>
             <Pressable onPress={() => setDrawer(true)} accessibilityLabel="Abrir menú" style={{ padding: 11 }}>
               <Icon name="menu" size={20} />
             </Pressable>
@@ -150,8 +139,8 @@ export default function ChatScreen() {
                 {settings.deep ? ' · Profundo' : ''}
               </T>
             </View>
-          </View>
-          <RoundButton icon="plus" label="Nueva conversación" plasma onPress={() => select(null)} />
+          </Glass>
+          <RoundButton icon="plus" label="Nueva conversación" plasma glass onPress={() => select(null)} />
         </View>
 
         <View style={{ flex: 1 }}>
@@ -175,24 +164,13 @@ export default function ChatScreen() {
             ) : null}
             <View style={{ gap: 8, alignSelf: 'stretch' }}>
               {SUGGESTIONS.map((s) => (
-                <Pressable
-                  key={s}
-                  onPress={() => onSend(s)}
-                  style={({ pressed }) => ({
-                    backgroundColor: pressed ? pal.surface2 : pal.surface,
-                    borderRadius: 16,
-                    borderWidth: 1,
-                    borderColor: pal.line,
-                    padding: 12,
-                    flexDirection: 'row',
-                    gap: 10,
-                    alignItems: 'center',
-                  })}
-                >
-                  <Icon name="spark" size={18} plasma />
-                  <T size={14} style={{ flex: 1 }}>
-                    {s}
-                  </T>
+                <Pressable key={s} onPress={() => onSend(s)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                  <Glass style={{ borderRadius: 16, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                    <Icon name="spark" size={18} plasma />
+                    <T size={14} style={{ flex: 1 }}>
+                      {s}
+                    </T>
+                  </Glass>
                 </Pressable>
               ))}
             </View>

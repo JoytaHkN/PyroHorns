@@ -651,7 +651,9 @@ Pulido del chat real (F1.5, 2026-11-24):
     Hecho (bloque i): casillas 7, 9, 14, 55, 56 y 63 pasan a automáticas; 2, 36 y 37 se comprueban en parte, con
     conversaciones y una nota de prueba que se borran. Pendientes de decisión: 4 (crear y borrar un evento real en el
     calendario) y 5, 6, 10 (abrir Reloj, Calendario o marcador sacan de la app).
-- **P42. Aspecto de vidrio satinado y orbe más realista** (pedido el 2026-11-29) — **pendiente de decisión**. El usuario pidió
+- **P42. Aspecto de vidrio satinado y orbe más realista** (pedido el 2026-11-29) — **decidido el 2026-11-29: paleta Fuego y alcance
+  (b)**, e implementado (vidrio con degradados, sin desenfoque real; la Autoprueba mide la fluidez, casilla 68: medirla
+  antes de llevar el aspecto al resto). El usuario pidió
   **sin colores tipo arcoíris**; después, que la mezcla azul-violeta-rosa no le convence y pidió otras paletas,
   incluida la de fuego de la app. La vista previa deja elegir **Fuego** (por defecto), Brasa, Oro y cobre, Hielo o Violeta
   (imagen fija en `mockups/orbe/paletas.png`). Vista previa en

@@ -14,7 +14,8 @@ Copia antes lo que quieras conservar. Los GGUF de `APK IA/` no se tocan. Quien t
 
 ## Voz y acciones (P25, P26)
 1. [ ] Con el micrófono, dictar una frase con una pausa de 1–2 s → no corta; corta a los 2,5 s de silencio o al tocar el micrófono.
-2. [ ] Dictar con música de fondo → no se envía «[Música]»; si no hay voz, avisa «No te escuché».
+2. [~] Dictar con música de fondo → no se envía «[Música]»; si no hay voz, avisa «No te escuché».
+    - 2026-11-29 (autoprueba 131): a mano pasa; el modelo de voz grande escribió «R.I.P.» con música sintética (arreglado, sin probar).
 3. [✗] Dictar un nombre de tus contactos → sale bien; si se corrigió, debajo aparece «Oí: …».
     - 2026-11-28: nombres cortos mal oídos (posiblemente «papá»); no apareció «Oí: …» (P32-3).
     - 2026-11-29: compilación 108: la corrección cambiaba palabras normales por contactos parecidos (arreglado en P35, casilla 43).
@@ -64,6 +65,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     - 2026-11-29 (autoprueba 121): escrito, el título es «dentista»; la voz sintética se oyó «de entista» (P39-1).
 25. [ ] Las acciones y opciones salen sin burbuja vacía; si genera sin texto visible, dice «Escribiendo…».
 26. [✗] Globo con LFM3 → responde con sus palabras y cita [n], sin copiar la lista.
+    - 2026-11-29 (autoprueba 131): seguía enumerando los resultados (arreglado quitando los títulos al modelo, sin probar).
     - 2026-11-29 (autoprueba 121): «qué es Linux» responde bien; «comandos más usados» enumera los resultados (P39-2).
 27. [ ] Cerrar la app a mitad de una respuesta y volver → Diagnóstico no lo llama fallo del motor y las horas son las tuyas.
     - 2026-11-28 (105): las horas ya son las del teléfono; falta ver el título con un cierre nuevo (el rastro mostrado es el antiguo).
@@ -86,7 +88,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     - 2026-11-28 (115): transcribe y responde, pero la respuesta no llega en directo (P37-1).
 37. [ ] Al terminar de leer vuelve a escuchar solo; la pantalla no se apaga.
 38. [–] (cambiado en P35: ver casilla 47) Tocar fuera mientras habla → calla y escucha; tocar el círculo o «atrás» → sale.
-39. [ ] «llama a <nombre a medias>» → dice los contactos; di el nombre o «el segundo» → abre el marcador; al volver, sigue escuchando.
+39. [✗] «llama a <nombre a medias>» → dice los contactos; di el nombre o «el segundo» → abre el marcador; al volver, sigue escuchando.
+    - 2026-11-29 (autoprueba 131): a mano falla; falta saber qué se vio.
 40. [~] «busca en internet …» → busca y lee la respuesta.
     - 2026-11-29 (autoprueba 121): en simulación busca; falta por voz real.
 41. [ ] Con el asistente en «con un toque»: «agenda dentista mañana a las 10» → pregunta; «sí» lo guarda.
@@ -94,7 +97,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 
 ## Dictado, espacio y voz (P35, APK posterior a la compilación 108)
 43. [ ] Dicta en el cuadro tres frases normales con «para», «realiza», «pasado» → salen tal como las dijiste.
-44. [ ] Dicta «llama a» y un contacto → el nombre sale bien o se ofrecen candidatos.
+44. [✗] Dicta «llama a» y un contacto → el nombre sale bien o se ofrecen candidatos.
+    - 2026-11-29 (autoprueba 131): falla a mano y con voz sintética; sin causa todavía.
 45. [ ] El chat ocupa menos: copiar junto a tu mensaje; iconos y datos de la respuesta en una fila.
 46. [ ] Doble toque en el chat → ya no hace nada.
 47. [ ] Modo de voz: el círculo termina de escuchar o interrumpe; la ✕ abajo a la derecha sale.
@@ -102,7 +106,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 ## Fluidez y diagnóstico (P36)
 48. [ ] Al terminar de dictar aparece al instante «Pasando tu voz a texto…» y luego tu frase, sin otra espera larga.
 49. [ ] Dicta varias frases largas → la transcripción no es peor que antes (la ventana ahora se ajusta al audio).
-50. [ ] Mientras espera: «Leyendo tu pregunta…» y frases que cambian, hasta que aparece la respuesta.
+50. [✗] Mientras espera: «Leyendo tu pregunta…» y frases que cambian, hasta que aparece la respuesta.
+    - 2026-11-29 (autoprueba 131): a mano falla; falta saber qué se vio.
 51. [✓] Diagnóstico → «Generar informe completo» → «Guardar en APK IA/diagnosticos» (con «Todo el almacenamiento») o «Copiar».
     - 2026-11-28 (115): informe guardado en `APK IA/diagnosticos/`.
 52. [ ] En el modo de voz las esperas muestran los mismos mensajes y la ✕ sigue saliendo.
@@ -114,7 +119,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 54. [✓] La respuesta aparece palabra a palabra mientras se genera, no de golpe al final.
     - 2026-11-29 (autoprueba 121): primer fragmento a 335 ms.
 55. [ ] En el modo de voz empieza a leer antes de que termine de escribir.
-56. [ ] «Detener» a mitad de una respuesta → se queda lo escrito.
+56. [✗] «Detener» a mitad de una respuesta → se queda lo escrito.
+    - 2026-11-29 (autoprueba 131): la respuesta detenida quedaba como completa (arreglado, sin probar).
 57. [✓] «puedes llamar a <nombre>» y «quiero llamar a <nombre>» → llaman o preguntan cuál.
     - 2026-11-29 (autoprueba 121): en simulación.
 58. [~] Con solo una parte del nombre → lista los contactos parecidos y al tocar o decir uno, abre el marcador.
@@ -132,18 +138,24 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 63. [ ] Ajustes → Voz → «Modelo de voz grande» → se descarga, se activa y dictar sigue funcionando (compara con «base»).
 
 ## Orbe (P40)
-64. [ ] El botón del modo de voz es un orbe de cristal; en el modo de voz se mueve con tu voz al escuchar, al pensar gira
+64. [ ] El botón del modo de voz es un orbe de cristal oscuro con luz color fuego; en el modo de voz se mueve con tu voz al escuchar, al pensar gira
     parejo y al responder ondea sin brincos ni vueltas bruscas.
 
 ## Segundo plano (P41)
-65. [ ] Pide una respuesta larga y bloquea el teléfono (o cambia de app) → al volver está completa; mientras trabaja hay un
+65. [✗] Pide una respuesta larga y bloquea el teléfono (o cambia de app) → al volver está completa; mientras trabaja hay un
+    - 2026-11-29 (autoprueba 131): a mano falla; el aviso podía tardar 10 s (arreglado); falta saber si la respuesta quedó incompleta.
     aviso «PyroHorns» en la barra.
 
 ## Fuera de la app (P40)
-66. [ ] Con el botón «PyroHorns» de los ajustes rápidos (o icono pulsado → «Hablar») y otra app abierta, el orbe baja sobre
+66. [✓] Con el botón «PyroHorns» de los ajustes rápidos (o icono pulsado → «Hablar») y otra app abierta, el orbe baja sobre
+    - 2026-11-29 (autoprueba 131): a mano pasa.
     lo que veías, escucha y responde; ✕, «atrás» o tocar fuera lo cierra.
-67. [ ] Ajustes → «Asistente del teléfono»: se puede elegir PyroHorns y el gesto o botón del asistente abre el orbe
+67. [✓] Ajustes → «Asistente del teléfono»: se puede elegir PyroHorns y el gesto o botón del asistente abre el orbe
+    - 2026-11-29 (autoprueba 131): PyroHorns se pudo elegir como asistente del teléfono (Huawei).
     (comprueba la viabilidad en Huawei; anota si no aparece).
+
+## Vidrio satinado (P42)
+68. [ ] Chat, menú y modo de voz se ven de vidrio con tonos fuego (oscuro y claro); deslizar y abrir el menú va fluido.
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

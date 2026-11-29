@@ -13,6 +13,7 @@ import { waitingText, wordCount } from '@/lib/waiting';
 import { useChat, type Message } from '@/store/chat';
 import { useEngine } from '@/store/engine';
 import { usePalette } from '@/theme/use-palette';
+import { Glass } from './glass';
 import { Icon, type IconName } from './icons';
 import { Markdown, openUrl } from './markdown';
 import { isOpenableUrl } from './markdown-parse';
@@ -37,20 +38,11 @@ function UserBubble({ m }: { m: Message }) {
     <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '92%', gap: 2 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
         <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.content, 'Mensaje copiado')} />
-        <View
-          style={{
-            flexShrink: 1,
-            backgroundColor: pal.surface2,
-            borderRadius: 18,
-            borderBottomRightRadius: 6,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-          }}
-        >
+        <Glass fire style={{ flexShrink: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
           <T selectable style={{ lineHeight: 22 }}>
             {m.content}
           </T>
-        </View>
+        </Glass>
       </View>
       {m.heard ? (
         <T selectable style={{ fontSize: 12, opacity: 0.6 }}>
@@ -272,7 +264,7 @@ export function AssistantActions({ m, convId }: { m: Message; convId: string }) 
         if (!c.status) return null;
         const action = JSON.parse(c.args) as AssistantAction;
         return (
-          <View key={c.id} style={{ gap: 6, borderRadius: 14, borderWidth: 1, borderColor: pal.line, backgroundColor: pal.surface, padding: 12 }}>
+          <Glass key={c.id} style={{ gap: 6, borderRadius: 18, padding: 12 }}>
             <T size={14} weight="semibold">
               {describeAction(action)}
             </T>
@@ -301,7 +293,7 @@ export function AssistantActions({ m, convId }: { m: Message; convId: string }) 
                 <CardButton label="Deshacer" onPress={() => void revertAction(convId, m.id, c.id)} />
               ) : null}
             </View>
-          </View>
+          </Glass>
         );
       })}
     </View>
@@ -336,19 +328,9 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
         </T>
       ) : null}
       {showBody && hasText && (
-        <PlasmaGradient style={{ borderRadius: 20, borderTopLeftRadius: 6, padding: 1.5 }}>
-          <View
-            style={{
-              backgroundColor: pal.surface,
-              borderRadius: 18.5,
-              borderTopLeftRadius: 5,
-              paddingHorizontal: 12,
-              paddingVertical: 9,
-            }}
-          >
-            <Markdown text={shown + (live ? ' ▍' : '')} />
-          </View>
-        </PlasmaGradient>
+        <Glass style={{ borderRadius: 20, borderTopLeftRadius: 6, paddingHorizontal: 13, paddingVertical: 10 }}>
+          <Markdown text={shown + (live ? ' ▍' : '')} />
+        </Glass>
       )}
       {showBody && <Sources m={m} />}
       {!live && parsedActions.invalid > 0 ? (

@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StatusBar, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Uniwind } from 'uniwind';
+import { Glass, useGlass } from '@/components/glass';
 import { Icon } from '@/components/icons';
 import { AssistantActions } from '@/components/message';
 import { SiriOrb } from '@/components/siri-orb';
@@ -29,9 +30,13 @@ const SIZE = 210;
 
 function Card({ title, subtitle, children }: { title: string; subtitle: string; children?: React.ReactNode }) {
   const pal = usePalette();
+  const look = useGlass();
   return (
     // Tocar la tarjeta no cierra: solo lo de fuera.
-    <Pressable onPress={() => {}} style={{ marginHorizontal: 14, borderRadius: 24, borderWidth: 1, borderColor: pal.line, backgroundColor: pal.surface, padding: 14, gap: 8 }}>
+    <Pressable onPress={() => {}} style={{ marginHorizontal: 14 }}>
+      {/* Fondo casi opaco: detrás está otra app y el texto tiene que leerse. */}
+      <View style={{ borderRadius: 24, backgroundColor: look.base, opacity: 0.97 }}>
+      <Glass style={{ borderRadius: 24, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <View style={{ flex: 1, gap: 2 }}>
           <T weight="bold" size={16}>
@@ -52,6 +57,8 @@ function Card({ title, subtitle, children }: { title: string; subtitle: string; 
         </Pressable>
       </View>
       {children}
+      </Glass>
+      </View>
     </Pressable>
   );
 }

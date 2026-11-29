@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchConversations, useChat } from '@/store/chat';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { Aurora, useGlass } from './glass';
 import { Icon, type IconName } from './icons';
 import { Mascot } from './mascot';
 import { PlasmaGradient } from './plasma';
@@ -47,6 +48,7 @@ interface Props {
 
 export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
   const pal = usePalette();
+  const look = useGlass();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const w = Math.min(320, width * 0.84);
@@ -113,9 +115,12 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
             bottom: 0,
             left: 0,
             width: w,
-            backgroundColor: pal.bg,
+            backgroundColor: look.base,
             borderTopRightRadius: 28,
             borderBottomRightRadius: 28,
+            borderRightWidth: 1,
+            borderColor: look.border,
+            overflow: 'hidden',
             paddingTop: insets.top + 12,
             paddingBottom: insets.bottom + 8,
             boxShadow: '0 10px 30px rgba(0,0,0,0.45)',
@@ -123,6 +128,7 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
           panel,
         ]}
       >
+        <Aurora />
         <ScrollView contentContainerStyle={{ paddingHorizontal: 12, gap: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 8 }}>
             <Mascot size={36} />
@@ -135,8 +141,10 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
               flexDirection: 'row',
               alignItems: 'center',
               gap: 8,
-              backgroundColor: pal.surface,
+              backgroundColor: look.chip,
               borderRadius: 14,
+              borderWidth: 1,
+              borderColor: look.border,
               paddingHorizontal: 12,
               marginBottom: 6,
             }}

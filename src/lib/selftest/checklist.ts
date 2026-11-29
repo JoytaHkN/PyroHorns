@@ -19,6 +19,7 @@ export type CheckKey =
   | 'noVoice'
   | 'voiceLarge'
   | 'workService'
+  | 'frames'
   | 'assistant'
   | 'ownWords'
   | 'cloudNoKey'
@@ -60,7 +61,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21] },
   { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31] },
-  { title: 'Pantallas', ids: [29, 32, 45, 46] },
+  { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 63] },
   { title: 'Modo de voz', ids: [64, 35, 36, 37, 55, 52, 47, 39, 40, 41] },
   { title: 'Fuera de la app', ids: [66, 67] },
@@ -133,6 +134,7 @@ export const ITEMS: Item[] = [
   { id: 65, title: 'Seguir al bloquear o cambiar de app', auto: { check: 'workService' }, manual: 'Pide una respuesta larga, bloquea el teléfono un minuto y vuelve: está completa. Mientras tanto hay un aviso de PyroHorns.', go: '/chat' },
   { id: 66, title: 'Orbe desde fuera', manual: 'Añade el botón «PyroHorns» a los ajustes rápidos y tócalo con otra app abierta: el orbe baja sobre lo que veías y te escucha; ✕ o tocar fuera lo cierra. Prueba también el icono pulsado → «Hablar».', go: '/settings' },
   { id: 67, title: 'Asistente del teléfono', auto: { check: 'assistant' }, manual: 'Ajustes → «Asistente del teléfono»: ¿se puede elegir PyroHorns? Si lo eliges, prueba el gesto o botón del asistente. Pasa si funciona.', go: '/settings' },
+  { id: 68, title: 'Vidrio satinado y fluidez', auto: { check: 'frames' }, manual: 'Chat, menú y modo de voz se ven de vidrio con tonos fuego; deslizar el chat y abrir el menú va fluido. Conviene usarlos un rato antes de la Autoprueba.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

@@ -12,7 +12,7 @@ import { registerNativeLlama } from '@/lib/native';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { appendDiag, appendDiagText, startWork, stopWork } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -51,5 +51,8 @@ export function registerPhone(): void {
   AppState.addEventListener('change', (s) => {
     diag('app', 'estado', { valor: s });
     if (s !== 'active') void flushWrites();
+    else if (Platform.OS === 'android') watchFrames();
   });
+  // Mide la fluidez de la pantalla (P42); la Autoprueba la lee.
+  if (Platform.OS === 'android') watchFrames();
 }
