@@ -43,6 +43,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   startWork(label: string): void;
   stopWork(): void;
   isWorking(): boolean;
+  closeAssistant(): void;
+  isAssistant(): boolean;
+  openAssistantSettings(): void;
   generate(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean): Promise<void>;
   warm(handle: number, roles: string[], contents: string[], threads: number): Promise<void>;
   complete(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean, maxTokens: number): Promise<string>;

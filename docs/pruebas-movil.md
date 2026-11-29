@@ -139,6 +139,12 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 65. [ ] Pide una respuesta larga y bloquea el teléfono (o cambia de app) → al volver está completa; mientras trabaja hay un
     aviso «PyroHorns» en la barra.
 
+## Fuera de la app (P40)
+66. [ ] Con el botón «PyroHorns» de los ajustes rápidos (o icono pulsado → «Hablar») y otra app abierta, el orbe baja sobre
+    lo que veías, escucha y responde; ✕, «atrás» o tocar fuera lo cierra.
+67. [ ] Ajustes → «Asistente del teléfono»: se puede elegir PyroHorns y el gesto o botón del asistente abre el orbe
+    (comprueba la viabilidad en Huawei; anota si no aparece).
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

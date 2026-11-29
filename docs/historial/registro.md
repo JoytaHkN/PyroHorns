@@ -133,3 +133,4 @@
 - **2026-11-29** · APK `v0.2-p39` (compilación 124, `1aa9d90`) comprobado y firmado.
 - **2026-11-29** · P40 (i): orbe nativo (OpenGL) en el botón y el modo de voz, Autoprueba más automática y detector de la casilla 26.
 - **2026-11-29** · P41 (b): servicio en primer plano mientras hay trabajo (respuesta, Autoprueba, descargas, importación, lectura).
+- **2026-11-29** · P40 (iii): orbe fuera de la app (pantalla transparente, ajustes rápidos, acceso del icono, intención ASSIST).

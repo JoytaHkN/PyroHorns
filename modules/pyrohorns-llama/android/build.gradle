@@ -57,3 +57,8 @@ android {
     }
   }
 }
+
+// P40: la pantalla del orbe es una ReactActivity.
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}

@@ -15,5 +15,30 @@
       android:name="expo.modules.pyrohornsllama.PyroHornsWorkService"
       android:exported="false"
       android:foregroundServiceType="dataSync" />
+    <!-- P40: el orbe fuera de la app. Exportada para que el sistema pueda abrirla como asistente. -->
+    <activity
+      android:name="expo.modules.pyrohornsllama.PyroHornsAssistActivity"
+      android:exported="true"
+      android:theme="@style/Theme.PyroHorns.Assist"
+      android:launchMode="singleTask"
+      android:taskAffinity="io.github.joytahkn.pyrohorns.assist"
+      android:excludeFromRecents="true"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode"
+      android:windowSoftInputMode="adjustResize">
+      <intent-filter>
+        <action android:name="android.intent.action.ASSIST" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+    </activity>
+    <service
+      android:name="expo.modules.pyrohornsllama.PyroHornsTileService"
+      android:exported="true"
+      android:icon="@drawable/pyrohorns_orb"
+      android:label="PyroHorns"
+      android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+      <intent-filter>
+        <action android:name="android.service.quicksettings.action.QS_TILE" />
+      </intent-filter>
+    </service>
   </application>
 </manifest>

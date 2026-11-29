@@ -39,6 +39,7 @@ import {
   contactNames,
   fullDiagnostics,
   hasAllFilesAccess,
+  isAssistant,
   isWorking,
   readTextFile,
   voiceSelfTest,
@@ -339,6 +340,10 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
   workService: async () => {
     const ok = isWorking();
     return result(ok, ok ? 'el servicio en primer plano está en marcha' : 'el servicio en primer plano NO está en marcha');
+  },
+  assistant: async () => {
+    const held = isAssistant();
+    return result(held ? true : null, held ? 'PyroHorns es el asistente del teléfono' : 'PyroHorns no está elegido como asistente del teléfono');
   },
   voiceLarge: async () => {
     if (!voiceModelInstalled(LARGE_VOICE_MODEL)) return result(null, 'modelo grande sin instalar');

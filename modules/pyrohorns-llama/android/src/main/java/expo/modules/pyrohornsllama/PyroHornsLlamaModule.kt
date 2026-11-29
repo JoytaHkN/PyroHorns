@@ -1,5 +1,9 @@
 package expo.modules.pyrohornsllama
 
+import android.app.role.RoleManager
+import android.content.pm.ShortcutInfo
+import android.content.pm.ShortcutManager
+import android.graphics.drawable.Icon
 import android.Manifest
 import android.app.ActivityManager
 import android.content.ContentUris
@@ -528,10 +532,47 @@ class PyroHornsLlamaModule : Module() {
       .toString()
   }
 
+  // Acceso «Hablar» al mantener pulsado el icono de la app (P40).
+  private fun publishShortcut(context: Context) {
+    if (Build.VERSION.SDK_INT < 25) return
+    try {
+      val shortcut = ShortcutInfo.Builder(context, "hablar")
+        .setShortLabel("Hablar")
+        .setLongLabel("Hablar con PyroHorns")
+        .setIcon(Icon.createWithResource(context, R.drawable.pyrohorns_orb))
+        .setIntent(PyroHornsAssistActivity.intent(context).setAction(Intent.ACTION_VIEW))
+        .build()
+      context.getSystemService(ShortcutManager::class.java)?.dynamicShortcuts = listOf(shortcut)
+    } catch (e: Exception) {
+      appendDiag("acceso del icono no publicado: ${e.javaClass.simpleName}")
+    }
+  }
+
   override fun definition() = ModuleDefinition {
     Name("PyroHornsLlama")
 
     Events("onEvent", "onVoiceLevel")
+
+    // El orbe fuera de la app (P40).
+    Function("closeAssistant") {
+      val activity = appContext.currentActivity
+      if (activity is PyroHornsAssistActivity) activity.runOnUiThread { activity.finish() }
+    }
+
+    Function("isAssistant") {
+      Build.VERSION.SDK_INT >= 29 &&
+        (appCtx().getSystemService(Context.ROLE_SERVICE) as RoleManager).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    }
+
+    // Donde el teléfono deja elegir el asistente (gesto o botón).
+    Function("openAssistantSettings") {
+      val open = { action: String -> appCtx().startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+      try {
+        open(Settings.ACTION_VOICE_INPUT_SETTINGS)
+      } catch (e: ActivityNotFoundException) {
+        open(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+      }
+    }
 
     // Trabajo en curso (P41): servicio en primer plano con aviso.
     Function("startWork") { label: String -> PyroHornsWorkService.start(appCtx(), label) }
@@ -545,6 +586,7 @@ class PyroHornsLlamaModule : Module() {
     OnCreate {
       val dir = diagnosticsDir()
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+      publishShortcut(context)
       keepPreviousSession(dir)
       rotateSessionLog(dir, context)
       // Los avisos de memoria de Android preceden a los cierres por memoria.

@@ -173,3 +173,11 @@ export function stopWork(): void {}
 export function isWorking(): boolean {
   return false;
 }
+
+export function closeAssistant(): void {}
+
+export function isAssistant(): boolean {
+  return false;
+}
+
+export function openAssistantSettings(): void {}

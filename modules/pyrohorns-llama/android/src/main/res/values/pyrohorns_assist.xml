@@ -1,0 +1,10 @@
+<resources>
+  <!-- P40: pantalla transparente del orbe fuera de la app. -->
+  <style name="Theme.PyroHorns.Assist" parent="Theme.AppCompat.DayNight.NoActionBar">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:backgroundDimEnabled">false</item>
+    <item name="android:windowAnimationStyle">@null</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+  </style>
+</resources>

@@ -1,0 +1,55 @@
+/**
+ * Lo que necesita la app para funcionar, la abra la pantalla principal o el orbe fuera de la app (P40). Se hace una sola vez.
+ */
+import { AppState, Platform } from 'react-native';
+import { APP_BUILD } from '@/lib/app-build';
+import { registerDevice } from '@/lib/assistant/device';
+import { setWorkService } from '@/lib/background';
+import { registerCloud } from '@/lib/cloud';
+import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
+import { setSpeaker } from '@/lib/engine';
+import { registerNativeLlama } from '@/lib/native';
+import { speakText } from '@/lib/voice/speak';
+import { flushWrites } from '@/store/chat';
+import { useSettings } from '@/store/settings';
+import { appendDiag, appendDiagText, startWork, stopWork } from '@pyrohorns/llama';
+
+type ErrorHandler = (error: unknown, fatal?: boolean) => void;
+
+let diagnosticsReady = false;
+let phoneReady = false;
+
+/** Diagnóstico de las versiones de prueba (P36): eventos técnicos y errores de JavaScript, sin contenido (S9). */
+export function setupDiagnostics(): void {
+  if (diagnosticsReady) return;
+  diagnosticsReady = true;
+  setDiagSink(appendDiag);
+  setDiagTextSink(appendDiagText, () => useSettings.getState().diagTexts);
+  diag('app', 'inicio', { compilacion: APP_BUILD });
+  const errorUtils = (globalThis as { ErrorUtils?: { getGlobalHandler(): ErrorHandler; setGlobalHandler(h: ErrorHandler): void } }).ErrorUtils;
+  if (!errorUtils) return;
+  const previous = errorUtils.getGlobalHandler();
+  errorUtils.setGlobalHandler((error, fatal) => {
+    const e = error as Error | undefined;
+    const stack = (e?.stack ?? '').split('\n').slice(0, 6).join(' | ');
+    appendDiag(`app error_js fatal=${!!fatal} ${e?.name ?? 'Error'}: ${String(e?.message ?? '').slice(0, 160)} ${stack.slice(0, 400)}`);
+    previous(error, fatal);
+  });
+}
+
+/** Motor nativo, nube, acciones del teléfono, voz y servicio en primer plano. */
+export function registerPhone(): void {
+  if (phoneReady) return;
+  phoneReady = true;
+  // Registra el motor nativo (F1.5); si no está, el chat sigue con MockProvider.
+  void registerNativeLlama();
+  if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
+  registerCloud();
+  registerDevice();
+  setSpeaker(speakText);
+  // Al pasar a segundo plano se escribe lo pendiente del streaming.
+  AppState.addEventListener('change', (s) => {
+    diag('app', 'estado', { valor: s });
+    if (s !== 'active') void flushWrites();
+  });
+}

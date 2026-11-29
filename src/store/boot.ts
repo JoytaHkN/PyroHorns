@@ -34,6 +34,9 @@ async function attach(repo: ChatRepo) {
   useChat.getState().hydrate(await repo.loadAll());
 }
 
+/** Arranque en curso: la app y el orbe pueden pedirlo a la vez y la base se abre una sola vez. */
+let starting: Promise<void> | null = null;
+
 export const useBoot = create<BootState>()((set, get) => {
   const apply = async (r: BootResult) => {
     if (r.state === 'ready') {
@@ -50,8 +53,13 @@ export const useBoot = create<BootState>()((set, get) => {
 
     start: async () => {
       if (get().state === 'ready') return;
-      set({ state: 'loading' });
-      await apply(await bootStorage());
+      starting ??= (async () => {
+        set({ state: 'loading' });
+        await apply(await bootStorage());
+      })().finally(() => {
+        starting = null;
+      });
+      return starting;
     },
 
     unlock: async (password) => {

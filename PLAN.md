@@ -640,6 +640,10 @@ Pulido del chat real (F1.5, 2026-11-24):
   mismo, pero el micrófono solo con la app o el orbe a la vista (rec.)**; (c) dejarlo como está. En Huawei habrá además que
   permitirlo en los ajustes de batería. M6 («liberar el modelo en segundo plano») solo con la app sin trabajo.
   - **Orden:** orbe en la app → P41 → orbe fuera de la app → M6.
+  - **Bloque iii implementado:** `PyroHornsAssistActivity` transparente (componente `PyroHornsAssistant` en `index.js`), botón de
+    ajustes rápidos, acceso del icono e intención `ASSIST` para probar si Huawei deja elegirla como asistente (casillas
+    66 y 67). La actividad está **exportada** (la necesita el asistente): otra app podría abrir el orbe, a la vista. Si se
+    quiere limitar a solo el sistema, se decide aparte.
   - **Pedido junto con las decisiones:** automatizar en la Autoprueba lo que hoy se marca a mano y no necesita al usuario.
     Hecho (bloque i): casillas 7, 9, 14, 55, 56 y 63 pasan a automáticas; 2, 36 y 37 se comprueban en parte, con
     conversaciones y una nota de prueba que se borran. Pendientes de decisión: 4 (crear y borrar un evento real en el

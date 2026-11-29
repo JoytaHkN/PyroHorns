@@ -15,6 +15,7 @@ import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { themePresets } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { openAssistantSettings } from '@pyrohorns/llama';
 
 /** Crear, cambiar o quitar la contraseña de copia (duda 1-b). Solo se pide al restaurar. */
 function BackupPasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -249,6 +250,17 @@ export default function Settings() {
             end={<Switch isSelected={voiceReply} onSelectedChange={setVoiceReply} />}
           />
           <Item icon="chat" title="Probar la voz" subtitle="Lee una frase con la voz del sistema" onPress={() => void testVoice()} />
+          <Item
+            icon="spark"
+            title="Botón en ajustes rápidos"
+            subtitle="Desliza la barra de arriba → editar (lápiz) → arrastra «PyroHorns». También: mantén pulsado el icono de la app → «Hablar»."
+          />
+          <Item
+            icon="spark"
+            title="Asistente del teléfono"
+            subtitle="Para llamarlo con el gesto o botón de asistente: elige PyroHorns, si tu teléfono lo ofrece. Toca para abrir los ajustes."
+            onPress={() => openAssistantSettings()}
+          />
         </Group>
         <T size={12} tone="muted">
           En el chat, el micrófono escribe lo que dictas en el cuadro y, con el cuadro vacío, el botón de ondas abre el modo de voz. Todo se transcribe en el teléfono, sin conexión.

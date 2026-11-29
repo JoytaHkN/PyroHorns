@@ -316,3 +316,16 @@ export function stopWork(): void {
 export function isWorking(): boolean {
   return Native.isWorking();
 }
+
+/** El orbe fuera de la app (P40). */
+export function closeAssistant(): void {
+  Native.closeAssistant();
+}
+
+export function isAssistant(): boolean {
+  return Native.isAssistant();
+}
+
+export function openAssistantSettings(): void {
+  Native.openAssistantSettings();
+}
