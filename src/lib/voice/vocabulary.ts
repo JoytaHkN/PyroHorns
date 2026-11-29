@@ -1,6 +1,6 @@
 /**
  * Vocabulario del dictado (P26-A1): las palabras con las que se dan las órdenes y los nombres de los contactos.
- * Lo usan whisper (como frase inicial), la corrección por palabras y el modelo.
+ * Las órdenes corrigen solo órdenes; los nombres van a whisper (frase inicial) y al nombre de una llamada o un correo.
  */
 
 /** Palabras de las órdenes: un dictado que casi coincida con alguna se corrige hacia ella. */
@@ -10,11 +10,6 @@ export const COMMAND_WORDS = [
   'temporizador', 'abre', 'muéstrame', 'hecha', 'mañana', 'pasado', 'lunes', 'martes', 'miércoles', 'jueves',
   'viernes', 'sábado', 'domingo',
 ];
-
-/** Órdenes y nombres, sin repetidos. */
-export function voiceVocabulary(names: string[]): string[] {
-  return [...new Set([...COMMAND_WORDS, ...names.map((n) => n.trim()).filter(Boolean)])];
-}
 
 /** Frase inicial para whisper: enseña cómo se dan las órdenes y cómo se llaman los contactos (hasta 25). */
 export function whisperPrompt(names: string[]): string {

@@ -542,6 +542,22 @@ Pulido del chat real (F1.5, 2026-11-24):
     hasta que cierres; con otra app delante (marcador, Reloj) deja de escuchar y sigue al volver; la corrección del dictado con el
     modelo se mantiene (P26-1b), así que suma unos segundos por frase.
 
+- **P35. Pedido del 2026-11-29 (tras probar la compilación 108)** — implementado, pendiente de probar en el móvil.
+  1. **Dictado poco fiel.** Causa reproducida: la corrección por vocabulario (`refine.ts`) cambiaba palabras normales por nombres de
+     contactos u órdenes parecidos (por ejemplo, «para»). Ahora solo se corrige una **orden** (y, en llamadas y correos, el nombre);
+     una frase libre se respeta, y la reescritura del modelo ya no recibe los contactos.
+  2. **Espacio del chat:** copiar junto a tu mensaje, iconos y datos de la respuesta en una fila, menos márgenes (misma letra), sin
+     línea de estado cuando no trabaja. Las listas informativas seguidas de una pregunta ya no salen también como botones.
+  3. **Voz:** se quita el doble toque. El micrófono dicta al cuadro; el botón de ondas abre el modo de voz, donde el círculo
+     termina de escuchar o interrumpe y una **✕ abajo a la derecha** sale.
+  - **Pendiente de decisión** (recomendada en negrita):
+    1. Reescritura del dictado con el modelo (P26-1b; hoy sumó 2,5–7 s por frase): (a) mantener; **(b) quitarla**.
+    2. Modelo de voz más preciso: (a) seguir con `base` (60 MB); **(b) ofrecer también `small` (190 MB) en Ajustes → Voz**, más lento
+       (sin medir en el móvil).
+    3. «busca en internet …» en el chat, escrito o dictado (hoy solo en el modo de voz): **(a) sí**; (b) no.
+  - Nota: whisper sigue recibiendo hasta 25 nombres de contactos como pista; si las frases libres siguen saliendo con nombres,
+    se prueba sin ellos.
+
 ## 8. Riesgos
 
 | Riesgo | Fase | Respuesta |

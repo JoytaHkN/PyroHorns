@@ -7,22 +7,28 @@ import { errorSummary } from '@/lib/log';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { refineTranscript } from '@/lib/voice/refine';
 import { replyFrom, speakableText } from '@/lib/voice/sentences';
-import { createVoiceSession, type VoiceDeps, type VoiceState } from '@/lib/voice/session';
+import { createVoiceSession, type VoiceDeps, type VoicePhase, type VoiceState } from '@/lib/voice/session';
 import { queueSpeech, stopSpeaking } from '@/lib/voice/speak';
 import { cleanTranscript } from '@/lib/voice/text';
-import { voiceVocabulary } from '@/lib/voice/vocabulary';
 import { useChat } from '@/store/chat';
 import { usePalette } from '@/theme/use-palette';
 import { addVoiceLevelListener, keepScreenOn } from '@pyrohorns/llama';
+import { Icon } from './icons';
 import { AssistantActions } from './message';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
 /** Silencio que cierra una frase en este modo (P34-6); en el chat son 2,5 s. */
 const SILENCE_SECONDS = 1.5;
-const SIZE = 200;
+const SIZE = 180;
 
-const LABELS = { listening: 'Escuchando…', transcribing: 'Transcribiendo…', thinking: 'Pensando…', speaking: 'Respondiendo…' };
+const LABELS: Record<VoicePhase, string> = { listening: 'Te escucho', transcribing: 'Pasando a texto…', thinking: 'Pensando…', speaking: 'Hablando…' };
+const HINTS: Record<VoicePhase, string> = {
+  listening: 'Habla; al hacer una pausa respondo. Toca el círculo si ya terminaste.',
+  transcribing: 'Un momento…',
+  thinking: 'Toca el círculo para detener.',
+  speaking: 'Toca el círculo para interrumpir.',
+};
 
 const conversation = () => {
   const chat = useChat.getState();
@@ -38,7 +44,7 @@ function phoneDeps(): VoiceDeps {
       const { raw, names } = await listen(SILENCE_SECONDS);
       const heard = cleanTranscript(raw);
       if (!heard) return { text: '' };
-      const refined = await refineTranscript(heard, { vocabulary: voiceVocabulary(names), names, complete: completeLocal });
+      const refined = await refineTranscript(heard, { names, complete: completeLocal });
       return { text: refined.text, ...(refined.changed ? { heard } : {}) };
     },
     stopMic: () => void stopMic(),
@@ -70,7 +76,7 @@ function phoneDeps(): VoiceDeps {
   };
 }
 
-/** Pantalla completa del modo de voz (P34): un círculo que escucha; tocarlo sale. */
+/** Pantalla completa del modo de voz (P34, P35): un círculo que escucha y responde; la ✕ sale. */
 export function VoiceMode({ onClose }: { onClose: () => void }) {
   const pal = usePalette();
   const insets = useSafeAreaInsets();
@@ -122,44 +128,48 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
     if (state.phase !== 'listening') level.value = withTiming(0, { duration: 200 });
   }, [state.phase, pulse, level]);
 
-  const halo = useAnimatedStyle(() => ({
-    opacity: 0.18 + pulse.value * 0.12 + level.value * 0.45,
-    transform: [{ scale: 1.08 + pulse.value * 0.08 + level.value * 0.45 }],
+  // Dos anillos suaves alrededor del círculo; crecen con la respiración y con tu voz.
+  const outer = useAnimatedStyle(() => ({
+    opacity: 0.1 + level.value * 0.18,
+    transform: [{ scale: 1.36 + pulse.value * 0.08 + level.value * 0.4 }],
   }));
-  const core = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pulse.value * 0.04 + level.value * 0.08 }] }));
+  const inner = useAnimatedStyle(() => ({
+    opacity: 0.22 + pulse.value * 0.08 + level.value * 0.25,
+    transform: [{ scale: 1.16 + pulse.value * 0.05 + level.value * 0.22 }],
+  }));
+  const core = useAnimatedStyle(() => ({ transform: [{ scale: 1 + pulse.value * 0.03 + level.value * 0.06 }] }));
 
   const text = answer ? speakableText(answer.content) : '';
+  const circle = { position: 'absolute', width: SIZE, height: SIZE } as const;
   // Una capa de la propia pantalla (no un Modal): «pantalla encendida» va en la ventana principal.
   return (
     <View style={{ position: 'absolute', inset: 0, zIndex: 100 } as object}>
-      <Pressable
-        onPress={() => session.current?.interrupt()}
-        accessible={false}
-        style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}
-      >
+      <View style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 24, paddingBottom: insets.bottom + 16, paddingHorizontal: 20 }}>
         <View style={{ alignItems: 'center', gap: 4 }}>
           <T weight="bold" size={22}>
             {state.error ? 'No se pudo escuchar' : LABELS[state.phase]}
           </T>
-          <T size={12} tone="muted" style={{ textAlign: 'center' }}>
-            {state.error ?? (state.phase === 'speaking' || state.phase === 'thinking' ? 'Toca fuera del círculo para interrumpir.' : 'Toca el círculo para salir.')}
+          <T size={13} tone="muted" style={{ textAlign: 'center' }}>
+            {state.error ?? HINTS[state.phase]}
           </T>
         </View>
 
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Salir del modo de voz">
-            <View style={{ width: SIZE, height: SIZE }}>
-              <Animated.View style={[{ position: 'absolute', width: SIZE, height: SIZE }, halo]}>
+          <Pressable
+            onPress={() => session.current?.tap()}
+            accessibilityRole="button"
+            accessibilityLabel={state.phase === 'listening' ? 'Terminar de hablar' : 'Interrumpir la respuesta'}
+            style={{ width: SIZE, height: SIZE }}
+          >
+            {[outer, inner, core].map((style, i) => (
+              <Animated.View key={i} style={[circle, style]}>
                 <PlasmaGradient style={{ flex: 1, borderRadius: SIZE / 2 }} />
               </Animated.View>
-              <Animated.View style={[{ width: SIZE, height: SIZE }, core]}>
-                <PlasmaGradient style={{ flex: 1, borderRadius: SIZE / 2 }} />
-              </Animated.View>
-            </View>
+            ))}
           </Pressable>
         </View>
 
-        <ScrollView style={{ maxHeight: 230 }} contentContainerStyle={{ gap: 8 }}>
+        <ScrollView style={{ maxHeight: 220, flexGrow: 0 }} contentContainerStyle={{ gap: 6 }}>
           {state.heard ? (
             <T size={13} tone="muted" style={{ textAlign: 'center' }}>
               «{state.heard}»
@@ -172,7 +182,26 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
           ) : null}
           {answer && activeId ? <AssistantActions m={answer} convId={activeId} /> : null}
         </ScrollView>
-      </Pressable>
+
+        <Pressable
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel="Salir del modo de voz"
+          hitSlop={8}
+          style={({ pressed }) => ({
+            alignSelf: 'flex-end',
+            marginTop: 12,
+            width: 56,
+            height: 56,
+            borderRadius: 28,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: pressed ? pal.line : pal.surface2,
+          })}
+        >
+          <Icon name="close" size={24} color={pal.text} />
+        </Pressable>
+      </View>
     </View>
   );
 }

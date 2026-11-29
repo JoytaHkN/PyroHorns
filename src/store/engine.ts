@@ -8,15 +8,15 @@ interface EngineState {
   /** true mientras se busca en internet. */
   searching: boolean;
   setSearching: (v: boolean) => void;
-  /** true mientras el micrófono escucha (doble toque en el chat). */
+  /** true mientras el micrófono escucha (dictado con su botón). */
   listening: boolean;
   setListening: (v: boolean) => void;
   /** Ya se cortó la grabación y se está pasando a texto. */
   transcribing: boolean;
   setTranscribing: (v: boolean) => void;
   /** Texto dictado con el botón del micrófono, a la espera de entrar en el cuadro de texto. */
-  dictated: string | null;
-  setDictated: (v: string | null) => void;
+  dictated: { text: string; heard?: string } | null;
+  setDictated: (v: EngineState['dictated']) => void;
   setNative: (v: boolean) => void;
   setLoading: (v: boolean) => void;
 }

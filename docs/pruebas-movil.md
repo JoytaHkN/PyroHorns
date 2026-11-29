@@ -15,6 +15,7 @@ Copia antes lo que quieras conservar. Los GGUF de `APK IA/` no se tocan. Quien t
 2. [ ] Dictar con música de fondo → no se envía «[Música]»; si no hay voz, avisa «No te escuché».
 3. [✗] Dictar un nombre de tus contactos → sale bien; si se corrigió, debajo aparece «Oí: …».
     - 2026-11-28: nombres cortos mal oídos (posiblemente «papá»); no apareció «Oí: …» (P32-3).
+    - 2026-11-29: compilación 108: la corrección cambiaba palabras normales por contactos parecidos (arreglado en P35, casilla 43).
 4. [~] «agenda dentista mañana a las 10» → «Evento guardado en «…»» y se ve en la app Calendario.
     - 2026-11-28: guardado en «Phone» y visible en Calendario, pero el título llevaba coma final (P32-4, arreglado: casilla 24).
 5. [✓] «pon una alarma a las 7» → abre el Reloj con la hora para confirmar.
@@ -70,11 +71,12 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 31. [ ] Ajustes → Agente en la nube → cada proveedor es una línea que se abre al tocar.
 32. [ ] Menú lateral → «Notas», debajo de Termux, abre Notas y tareas.
     - 2026-11-28 (105): «Notas» aparece debajo de Termux; falta tocarla.
-33. [ ] Dictando, doble toque en la conversación → pone «Transcribiendo…» al instante (di si tarda en ponerlo).
+33. [–] (sin doble toque desde P35) Dictando, doble toque en la conversación → pone «Transcribiendo…» al instante (di si tarda en ponerlo).
 34. [ ] El botón del micrófono empieza el dictado y otro toque lo termina; tocar el aviso «Escuchando…» también lo termina.
 
 ## Modo de voz (P34, compilación 108)
 35. [ ] Con el cuadro vacío el botón muestra ondas y abre el modo voz; con texto, envía.
+    - 2026-11-29: se ve el botón de ondas con el cuadro vacío.
 36. [ ] En el modo voz, al hablar el círculo se mueve; pasa por «Transcribiendo», «Pensando» y «Respondiendo», y lee la respuesta.
 37. [ ] Al terminar de leer vuelve a escuchar solo; la pantalla no se apaga.
 38. [ ] Tocar fuera mientras habla → calla y escucha; tocar el círculo o «atrás» → sale.
@@ -82,6 +84,13 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 40. [ ] «busca en internet …» → busca y lee la respuesta.
 41. [ ] Con el asistente en «con un toque»: «agenda dentista mañana a las 10» → pregunta; «sí» lo guarda.
 42. [ ] El botón del micrófono deja lo dictado en el cuadro, sin enviarlo.
+
+## Dictado, espacio y voz (P35, APK posterior a la compilación 108)
+43. [ ] Dicta en el cuadro tres frases normales con «para», «realiza», «pasado» → salen tal como las dijiste.
+44. [ ] Dicta «llama a» y un contacto → el nombre sale bien o se ofrecen candidatos.
+45. [ ] El chat ocupa menos: copiar junto a tu mensaje; iconos y datos de la respuesta en una fila.
+46. [ ] Doble toque en el chat → ya no hace nada.
+47. [ ] Modo de voz: el círculo termina de escuchar o interrumpe; la ✕ abajo a la derecha sale.
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

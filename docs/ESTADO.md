@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-28 · Claude Sonnet 5.5 en and-code
+**Última actualización:** 2026-11-29 · Claude Sonnet 5.5 en and-code
 
 ## Dónde estamos
 - **F1, F1.1 y F1.5 cerradas.** Acta de F1.5 en `PLAN.md` §5: motor propio (`modules/pyrohorns-llama`, llama.cpp
@@ -17,13 +17,13 @@
 - Fusionados los parches #15, #16 y #17 (`0add510`). Solo queda abierto #6.
 - **Compilación 105** (P32 y P33): instalada y usada el 2026-11-28 (menú, selector de la nube e informe). Casillas 21–34 sin
   resultado detallado.
-- **APK para probar:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p34-prueba.apk` (+ `.sha256`): compilación 108, `dcd4dc9`, con el
-  modo de voz (P34). CI en verde y contenido comprobado; **sin probar en el móvil** (casillas 35–42).
+- **Compilación 108** (modo de voz) probada el 2026-11-29: de ahí sale **P35** (dictado, espacio del chat y voz).
+- **P35 implementada**; falta su APK (casillas 43–47).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
 1. ✅ **P31, bloque 1** (`c397791`): M9, M10, M4, M5-b y M8-b. CI en verde; APK comprobado y firmado.
-2. **Usuario:** probar el APK con el modo de voz: casillas 35–42 y lo que falte de 21–34 (antes: 1, 2, 6–9, 13, 15, 17, 18).
+2. **Usuario:** probar el APK de P35 (casillas 43–47) y lo que falte (36–42; antes 1, 2, 6–9, 13, 15, 17, 18).
 3. **M7 + Autoprueba (M3-c):** probar la migración de la base desde cada versión y copiarla antes de migrar; pantalla
    «Autoprueba» en Ajustes.
 4. **M6, núcleo del motor:** regla de memoria al cargar en el chat (con «Cargar de todos modos» cada vez), salida restringida (GBNF/JSON), plantillas Jinja de
@@ -31,10 +31,11 @@
 5. **M2:** 10–20 pruebas en español por modo; con los resultados se revisa D1.
 6. **v0.3:** P28-F1 + P30-1 (diseño en `PLAN.md`, P28), P29-F1 (SAF) y P28-F5.
 
-**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1 de 3** (P34). Las
+**Límite de pruebas (M3-c):** como máximo 3 bloques que cambien el APK sin probar en el móvil. **Va 1 de 3** (P35). Las
 casillas sin probar se hacen antes de empezar v0.3.
 
 ## Pendiente de decisión del usuario
+- **P35:** quitar la reescritura del dictado (rec.), ofrecer whisper `small` (rec.) y «busca en internet» en el chat (rec.).
 - **PR #6 (uniwind 1.14):** CI en verde; afecta a los estilos. Recomendación: después de los arreglos de P32.
 - **gradle/actions v6:** su caché es propietaria y exige aceptar los términos de Gradle. Se usa la v5.
 - **Criterios de aceptación de v0.2** (propuestos en `PLAN.md` §5).

@@ -23,7 +23,6 @@ import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
 import { cleanTranscript } from '@/lib/voice/text';
-import { voiceVocabulary } from '@/lib/voice/vocabulary';
 import { preloadLlamaModel } from '@/providers/llama';
 import { useActiveConversation, useChat } from '@/store/chat';
 import { useEngine } from '@/store/engine';
@@ -67,12 +66,10 @@ export default function ChatScreen() {
     if (messages.length) requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
   }, [messages.length, last?.content.length]);
 
-  // Voz (P25): doble toque en el chat para hablar; otro doble toque para terminar (lo dicho se transcribe y se envía).
+  // Voz: el micrófono dicta al cuadro de texto; el botón de ondas abre el modo de voz (P35: sin doble toque).
   const { toast } = useToast();
   const listening = useEngine((s) => s.listening);
   const transcribing = useEngine((s) => s.transcribing);
-  const lastTouch = useRef(0);
-  const listenStart = useRef(0);
   // Cortar ya: se avisa en el acto, porque pasar a texto tarda unos segundos y parecía que no había cortado (P33).
   const stopVoice = () => {
     const engine = useEngine.getState();
@@ -90,10 +87,8 @@ export default function ChatScreen() {
     if (useEngine.getState().listening) stopVoice();
     else if (voiceReady()) setVoiceMode(true);
   };
-  // `box`: lo dictado queda en el cuadro de texto (botón del micrófono); si no, se envía (doble toque).
-  const startVoice = (box = false) => {
+  const startVoice = () => {
     if (!voiceReady()) return;
-    listenStart.current = Date.now();
     // Aviso también cuando la grabación se corta sola.
     const offLevel = addVoiceLevelListener((e) => e.ended && useEngine.getState().setTranscribing(true));
     useEngine.getState().setListening(true);
@@ -106,10 +101,9 @@ export default function ChatScreen() {
           toast.show({ label: 'No te escuché', description: 'Prueba otra vez, más cerca del micrófono.' });
           return;
         }
-        // Corrección con el vocabulario y, si hay un modelo del teléfono cargado, con él (P26-A3). Nunca en la nube.
-        const refined = await refineTranscript(heard, { vocabulary: voiceVocabulary(names), names, complete: completeLocal });
-        if (box) useEngine.getState().setDictated(refined.text);
-        else void send(refined.text, conv?.id ?? null, { voice: true, ...(refined.changed ? { heard } : {}) });
+        // Las órdenes se ajustan; una frase libre puede reescribirla el modelo cargado (P26-A3, P35). Nunca en la nube.
+        const refined = await refineTranscript(heard, { names, complete: completeLocal });
+        useEngine.getState().setDictated({ text: refined.text, ...(refined.changed ? { heard } : {}) });
       })
       .catch((e: unknown) => {
         useEngine.getState().setListening(false);
@@ -117,26 +111,13 @@ export default function ChatScreen() {
       })
       .finally(offLevel);
   };
-  const onDoubleTap = () => {
-    if (!useEngine.getState().listening) startVoice();
-    // El doble toque que acaba de abrir la escucha no la cierra: pasado un instante, sí (P26-B).
-    else if (Date.now() - listenStart.current >= 1500) stopVoice();
-  };
   // El botón del micrófono: un toque empieza y otro termina.
-  const onMic = () => (useEngine.getState().listening ? stopVoice() : startVoice(true));
-  const onTouchEnd = () => {
-    const now = Date.now();
-    if (now - lastTouch.current < 350) {
-      lastTouch.current = 0;
-      onDoubleTap();
-    } else {
-      lastTouch.current = now;
-    }
-  };
+  const onMic = () => (useEngine.getState().listening ? stopVoice() : startVoice());
 
-  const onSend = (text: string, web = false, cloud = false) => {
+  // `spoken`: el texto se dictó, así que la respuesta puede leerse (ajuste «Responder en voz alta»).
+  const onSend = (text: string, web = false, cloud = false, spoken: { heard?: string } | null = null) => {
     if (cloud && !cloudAvailable) return;
-    void send(text, conv?.id, { web, cloud });
+    void send(text, conv?.id, { web, cloud, ...(spoken ? { voice: true, ...spoken } : {}) });
   };
 
   return (
@@ -173,7 +154,7 @@ export default function ChatScreen() {
           <RoundButton icon="plus" label="Nueva conversación" plasma onPress={() => select(null)} />
         </View>
 
-        <View style={{ flex: 1 }} onTouchEnd={onTouchEnd}>
+        <View style={{ flex: 1 }}>
         {messages.length === 0 ? (
           // Desplazable: con el teclado abierto no se monta sobre la barra superior (P32-9).
           <ScrollView
@@ -223,9 +204,10 @@ export default function ChatScreen() {
             keyExtractor={(m) => m.id}
             renderItem={({ item }) => <MessageBubble m={item} convId={conv!.id} isLast={item.id === last?.id} />}
             extraData={last?.id}
-            contentContainerStyle={{ padding: 16, gap: 16 }}
-            ListFooterComponent={
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 4 }}>
+            contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 10 }}
+            // La línea de estado solo mientras trabaja (o si es de la nube): quieta, ocupaba una fila sin aportar.
+            ListFooterComponent={!(busy || loading || searching || model.cloud) ? undefined : (
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Orb size={10} active={busy || loading} />
                 <T size={12} tone="muted">
                   {searching
@@ -241,7 +223,7 @@ export default function ChatScreen() {
                             : `${model.name} · respuestas simuladas`}
                 </T>
               </View>
-            }
+            )}
           />
         )}
 
@@ -256,12 +238,12 @@ export default function ChatScreen() {
           >
             <Orb size={10} active />
             <T size={12} tone="muted">
-              {transcribing ? 'Transcribiendo…' : 'Escuchando… toca aquí, el micrófono o dos veces la conversación para terminar.'}
+              {transcribing ? 'Transcribiendo…' : 'Escuchando… toca el micrófono o aquí para terminar.'}
             </T>
           </Pressable>
         ) : null}
 
-        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} busy={busy} onSend={(t, w, c) => onSend(t, w, c)} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
+        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} busy={busy} onSend={onSend} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} onNew={() => select(null)} onAskDelete={setToDelete} />

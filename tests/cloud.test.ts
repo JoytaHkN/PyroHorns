@@ -73,6 +73,10 @@ async function run(fetcher: CloudFetch, key: string | null = 'clave-secreta', mo
   check(extractOptions('¿Con cuál sigo?\n\n1. **HTML**\n2. Python').options.join('|') === 'HTML|Python', 'pregunta y lista');
   check(extractOptions('Opciones:\n- Sí\n- No\n\n¿Te sirve alguna?').options.length === 2, 'lista y pregunta');
   check(extractOptions('Los pasos son:\n1. Instalar\n2. Abrir').options.length === 0, 'una lista sin pregunta no se convierte');
+  const facts = '- 2019: fue subcampeón tras perder la final del torneo.\n- 2022: no se clasificó para la fase final.\n\n¿Te interesan más detalles?';
+  check(extractOptions(facts).options.length === 0, 'datos largos seguidos de una pregunta no son botones');
+  const choice = extractOptions('¿Con cuál sigo?\n\n- HTML\n- Python');
+  check(choice.rest === '¿Con cuál sigo?', 'la lista convertida en botones no se repite en el texto');
   check(extractOptions('¿Ejemplo?\n- ' + 'x'.repeat(200) + '\n- b').options.length === 0, 'opciones demasiado largas: no');
   // P32-1: los modelos del teléfono copiaban el ejemplo; solo la nube recibe la instrucción.
   check(LOCAL_MODELS.every((m) => !systemPrompt(m.id).includes('Primera respuesta')), 'modelos del teléfono: sin ejemplo de opciones');

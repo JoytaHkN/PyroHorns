@@ -6,10 +6,14 @@ export interface Options {
   /** El texto sin el bloque de opciones. */
   text: string;
   options: string[];
+  /** Si las opciones salen de una lista: el texto sin ella, para no repetirla sobre los botones. */
+  rest?: string;
 }
 
 const MAX_OPTIONS = 6;
 const MAX_LENGTH = 90;
+/** Con la pregunta detrás de la lista, solo son opciones si son cortas; frases largas son información. */
+const MAX_CLOSING_LENGTH = 40;
 const BULLET = /^\s*(?:[-*•]|\d{1,2}[.)]|[a-f]\))\s+/i;
 
 const clean = (line: string) =>
@@ -35,8 +39,10 @@ export function extractOptions(content: string): Options {
   const options = lines.slice(start, end).map(clean);
   const before = lines.slice(0, start).filter((l) => l.trim());
   const asked = closing || /[?]\s*:?\s*\**\s*$|\b(elige|cuál prefieres|qué prefieres)\b/i.test(before[before.length - 1] ?? '');
-  if (!asked || options.length < 2 || options.length > MAX_OPTIONS || options.some((o) => !o || o.length > MAX_LENGTH)) {
+  const longest = closing ? MAX_CLOSING_LENGTH : MAX_LENGTH;
+  if (!asked || options.length < 2 || options.length > MAX_OPTIONS || options.some((o) => !o || o.length > longest)) {
     return { text: content, options: [] };
   }
-  return { text: content, options };
+  const rest = [...lines.slice(0, start), ...lines.slice(end)].join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { text: content, options, rest };
 }

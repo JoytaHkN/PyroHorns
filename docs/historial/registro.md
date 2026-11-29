@@ -118,3 +118,4 @@
 - **2026-11-28** · P32 (`005dcd5`) y P33 (`d166043`) implementadas tras la primera prueba en el móvil. P34 (modo de voz) registrada, pendiente de decisión.
 - **2026-11-28** · P34 aprobada («todo recomendado») e implementada. Informe de la compilación 105: Android cerró la app con 5,4 GB de RAM.
 - **2026-11-28** · APK `v0.2-p34` (compilación 108, `dcd4dc9`) comprobado y firmado. M6 llevará «Cargar de todos modos» (opción a).
+- **2026-11-29** · P35: dictado que ya no cambia palabras por contactos, chat más compacto, sin doble toque y modo de voz con ✕.

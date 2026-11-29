@@ -14,8 +14,8 @@ import { T } from './text';
 
 interface Props {
   busy: boolean;
-  /** `web`: buscar este mensaje en internet antes de responder. */
-  onSend: (text: string, web: boolean, cloud: boolean) => void;
+  /** `web`: buscar este mensaje en internet antes de responder. `spoken`: parte del texto se dictó. */
+  onSend: (text: string, web: boolean, cloud: boolean, spoken: { heard?: string } | null) => void;
   onStop: () => void;
   onOpenAgent: () => void;
   listening: boolean;
@@ -38,9 +38,11 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const voiceEntry = !busy && !text.trim();
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
   const dictated = useEngine((s) => s.dictated);
+  const [spoken, setSpoken] = useState<{ heard?: string } | null>(null);
   useEffect(() => {
     if (!dictated) return;
-    setText((t) => (t.trim() ? `${t.trimEnd()} ${dictated}` : dictated));
+    setText((t) => (t.trim() ? `${t.trimEnd()} ${dictated.text}` : dictated.text));
+    setSpoken(dictated.heard ? { heard: dictated.heard } : {});
     useEngine.getState().setDictated(null);
   }, [dictated]);
   // «@» abre el menú de comandos; al elegir uno se escribe «@comando » y lo que sigue es su argumento.
@@ -50,8 +52,9 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
 
   const submit = () => {
     if (!canSend) return;
-    onSend(text.trim(), web, cloud);
+    onSend(text.trim(), web, cloud, spoken);
     setText('');
+    setSpoken(null);
     setWeb(false); // se elige en cada mensaje
     setCloud(false);
   };
@@ -59,19 +62,22 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   return (
     <View
       style={{
-        margin: 12,
-        marginTop: 4,
+        margin: 8,
+        marginTop: 2,
         backgroundColor: pal.surface,
         borderRadius: 24,
         borderWidth: 1,
         borderColor: pal.line,
-        padding: 12,
-        gap: 10,
+        padding: 10,
+        gap: 6,
       }}
     >
       <TextInput
         value={text}
-        onChangeText={setText}
+        onChangeText={(t) => {
+          setText(t);
+          if (!t.trim()) setSpoken(null); // borrado: lo dictado ya no cuenta
+        }}
         placeholder={web ? 'Buscar en DuckDuckGo y preguntar…' : 'Pregunta lo que quieras…'}
         placeholderTextColor={pal.muted}
         multiline

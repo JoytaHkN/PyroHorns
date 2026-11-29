@@ -202,14 +202,14 @@ export default function Settings() {
           <Item
             icon="sliders"
             title="Responder en voz alta"
-            subtitle="Si hablas, el asistente contesta también en voz"
+            subtitle="Si envías algo dictado, el asistente contesta también en voz"
             onPress={() => setVoiceReply(!voiceReply)}
             end={<Switch isSelected={voiceReply} onSelectedChange={setVoiceReply} />}
           />
           <Item icon="chat" title="Probar la voz" subtitle="Lee una frase con la voz del sistema" onPress={() => void testVoice()} />
         </Group>
         <T size={12} tone="muted">
-          En el chat, toca dos veces la conversación (o el micrófono) para hablar y otra vez para terminar. Lo que digas se transcribe aquí, sin conexión.
+          En el chat, el micrófono escribe lo que dictas en el cuadro y, con el cuadro vacío, el botón de ondas abre el modo de voz. Todo se transcribe en el teléfono, sin conexión.
         </T>
 
         <SectionLabel>Asistente</SectionLabel>

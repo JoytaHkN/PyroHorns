@@ -146,7 +146,7 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
 
 export function Markdown({ text }: { text: string }) {
   return (
-    <View style={{ gap: 8 }}>
+    <View style={{ gap: 6 }}>
       {parseBlocks(text).map((b, i) =>
         b.kind === 'code' ? (
           <CodeBlock key={i} lang={b.lang} text={b.text} />

@@ -107,6 +107,16 @@ export function createVoiceSession(deps: VoiceDeps, onState: (patch: Partial<Voi
     }
   }
 
+  /** Calla (o deja de pensar) y vuelve a escuchar. */
+  const interrupt = () => {
+    if (!alive || (phase !== 'speaking' && phase !== 'thinking')) return;
+    turn++;
+    queued = 0;
+    deps.hush();
+    deps.cancel();
+    release();
+  };
+
   return {
     start() {
       if (alive) return;
@@ -117,14 +127,11 @@ export function createVoiceSession(deps: VoiceDeps, onState: (patch: Partial<Voi
     recorded() {
       if (alive && phase === 'listening') set('transcribing');
     },
-    /** Tocar fuera del círculo: calla (o deja de pensar) y vuelve a escuchar (P34-3). */
-    interrupt() {
-      if (!alive || (phase !== 'speaking' && phase !== 'thinking')) return;
-      turn++;
-      queued = 0;
-      deps.hush();
-      deps.cancel();
-      release();
+    /** Tocar el círculo: termina de escuchar (se envía lo dicho) o interrumpe la respuesta (P35). */
+    tap() {
+      if (!alive) return;
+      if (phase === 'listening') deps.stopMic();
+      else interrupt();
     },
     /** La app deja de estar a la vista. */
     background() {

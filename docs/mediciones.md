@@ -75,3 +75,9 @@
 - **Android cerró la app** (señal 9, «proceso matado») a las 17:59 con **5451 MB** de RAM del proceso. El informe no dice qué modelo
   había cargado.
 - Dory 1.0 4B (2,32 GiB, contexto 2048): lectura en bloques 1,06 s; modelo listo ≈ 4,3 s después de empezar a abrirlo.
+
+## Compilación 108 (2026-11-28/29, LMR-LX9, informe del Diagnóstico)
+- Reescritura del dictado o consulta de búsqueda con el modelo cargado (`complete`, ≈ 360 tokens): 2,6–3,6 s con modelos pequeños y
+  6,6–7,3 s con LFM3.
+- Android cerró otra vez la app (señal 9) a las 18:26 del 28, con 2929 MB de RAM.
+- Dory 1.0 4B: modelo listo ≈ 15 s después de abrirlo; instrucción (82 tokens) en 9,8 s.

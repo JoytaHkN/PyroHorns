@@ -32,26 +32,29 @@ function UserBubble({ m }: { m: Message }) {
   const pal = usePalette();
   const copy = useCopy();
   return (
-    <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '85%', gap: 2 }}>
-      <View
-        style={{
-          backgroundColor: pal.surface2,
-          borderRadius: 20,
-          borderBottomRightRadius: 6,
-          paddingHorizontal: 14,
-          paddingVertical: 10,
-        }}
-      >
-        <T selectable style={{ lineHeight: 22 }}>
-          {m.content}
-        </T>
+    <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '92%', gap: 2 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
+        <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.content, 'Mensaje copiado')} />
+        <View
+          style={{
+            flexShrink: 1,
+            backgroundColor: pal.surface2,
+            borderRadius: 18,
+            borderBottomRightRadius: 6,
+            paddingHorizontal: 12,
+            paddingVertical: 8,
+          }}
+        >
+          <T selectable style={{ lineHeight: 22 }}>
+            {m.content}
+          </T>
+        </View>
       </View>
       {m.heard ? (
         <T selectable style={{ fontSize: 12, opacity: 0.6 }}>
           Oí: «{m.heard}»
         </T>
       ) : null}
-      <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.content, 'Mensaje copiado')} />
     </View>
   );
 }
@@ -101,8 +104,8 @@ function Action({ icon, label, on, onPress }: { icon: IconName; label: string; o
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: !!on }}
-      hitSlop={4}
-      style={({ pressed }) => ({ padding: 8, borderRadius: 999, backgroundColor: pressed || on ? pal.surface2 : 'transparent' })}
+      hitSlop={6}
+      style={({ pressed }) => ({ padding: 7, borderRadius: 999, backgroundColor: pressed || on ? pal.surface2 : 'transparent' })}
     >
       <Icon name={icon} size={18} {...(on ? { plasma: true } : { color: pal.muted })} />
     </Pressable>
@@ -119,7 +122,7 @@ function MenuItem({ icon, label, onPress }: { icon: IconName; label: string; onP
 }
 
 /** Compartir, copiar, 👍, 👎 y ⋮ bajo cada respuesta terminada. */
-function Actions({ m, convId, isLast }: { m: Message; convId: string; isLast: boolean }) {
+function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; isLast: boolean; footer: string }) {
   const pal = usePalette();
   const copy = useCopy();
   const [menu, setMenu] = useState(false);
@@ -133,6 +136,11 @@ function Actions({ m, convId, isLast }: { m: Message; convId: string; isLast: bo
         <Action icon="thumbUp" label="Me gusta" on={m.feedback === 'up'} onPress={() => rate('up')} />
         <Action icon="thumbDown" label="No me gusta" on={m.feedback === 'down'} onPress={() => rate('down')} />
         <Action icon="more" label="Más opciones" on={menu} onPress={() => setMenu((v) => !v)} />
+        {footer ? (
+          <T size={11} tone="muted" numberOfLines={2} style={{ flex: 1, textAlign: 'right', marginLeft: 4, lineHeight: 14 }}>
+            {footer}
+          </T>
+        ) : null}
       </View>
       {menu ? (
         <View
@@ -301,10 +309,10 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
   // Los bloques de acción del asistente no se muestran como código: salen como tarjetas.
   const parsedActions = extractActions(m.content);
   const visible = parsedActions.text;
-  const { text, options } = extractOptions(visible);
+  const { text, options, rest } = extractOptions(visible);
   // Solo la última respuesta se contesta tocando; en las anteriores las opciones quedan como lista.
   const tappable = isLast && m.status === 'done' && options.length > 0;
-  const shown = !tappable && text !== visible ? `${text}\n\n${options.map((o) => `- ${o}`).join('\n')}` : text;
+  const shown = tappable ? (rest ?? text) : text !== visible ? `${text}\n\n${options.map((o) => `- ${o}`).join('\n')}` : text;
   // Sin texto que mostrar (una acción, solo opciones o un bloque oculto) no se dibuja una burbuja vacía (P32-5).
   const hasText = !!shown.trim();
   const hidden = live && showBody && !hasText ? m.content.split(/\s+/).filter(Boolean).length : 0;
@@ -314,7 +322,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
     m.status === 'stopped' ? 'Detenido' : null,
   ].filter(Boolean);
   return (
-    <View style={{ gap: 8, alignSelf: 'stretch' }}>
+    <View style={{ gap: 4, alignSelf: 'stretch' }}>
       <Thinking m={m} />
       {live && showBody && !hasText ? (
         <T size={13} tone="muted">
@@ -328,8 +336,8 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
               backgroundColor: pal.surface,
               borderRadius: 18.5,
               borderTopLeftRadius: 5,
-              paddingHorizontal: 14,
-              paddingVertical: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 9,
             }}
           >
             <Markdown text={shown + (live ? ' ▍' : '')} />
@@ -344,16 +352,13 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
       ) : null}
       <AssistantActions m={m} convId={convId} />
       {tappable ? <Choices options={options} convId={convId} /> : null}
-      {!live && (
-        <View style={{ gap: 2 }}>
-          {m.content ? <Actions m={m} convId={convId} isLast={isLast} /> : null}
-          {footer.length > 0 && (
-            <T size={11} tone="muted" style={{ marginLeft: 8 }}>
-              {footer.join(' · ')}
-            </T>
-          )}
-        </View>
-      )}
+      {live ? null : m.content ? (
+        <Actions m={m} convId={convId} isLast={isLast} footer={footer.join(' · ')} />
+      ) : footer.length > 0 ? (
+        <T size={11} tone="muted" style={{ marginLeft: 8 }}>
+          {footer.join(' · ')}
+        </T>
+      ) : null}
     </View>
   );
 }
