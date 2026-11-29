@@ -27,6 +27,8 @@
   La casilla 26 salió ✓ pero enumera los resultados en línea: el detector (`listsResults`) no lo ve; corregir.
 - **Compilación 129** (`224273d`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p40-prueba.apk`): P40 (orbe dentro y fuera de la app) y P41
   (segundo plano), comprobado y firmado; **sin probar** (casillas 64–67 y la Autoprueba).
+- **Compilación 131** (`5271cce`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p40b-prueba.apk`): lo de la 129 más la Autoprueba **B**
+  (evento real que se borra; abre Reloj, Calendario y marcador con 000). Comprobado y firmado; sin probar.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
 ## Siguiente paso (orden)
