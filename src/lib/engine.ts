@@ -22,7 +22,8 @@ import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import { agendaQuery } from './assistant/agenda';
 import { engineName, type SearchEngine, type WebAnswer } from './search/engines';
-import { SearchError, datedQuery, searchDuckDuckGo, webContext, withoutRepeats } from './web-search';
+import { searchResults } from './search/sources';
+import { SearchError, datedQuery, webContext, withoutRepeats } from './web-search';
 
 /** P53: vías de búsqueda que ya dan la respuesta (las pone la app); null = buscar y que responda el modelo. */
 type WebAnswerer = (question: string, signal: AbortSignal) => Promise<(WebAnswer & { engine: SearchEngine }) | null>;
@@ -450,11 +451,11 @@ async function searchIfAsked(convId: string, aiId: string, opts: StreamOptions &
   try {
     const rewritten = await searchQuery(messages.slice(0, messages.indexOf(question)), question.content, opts);
     const query = datedQuery(rewritten, question.content, new Date());
-    const results = await searchDuckDuckGo(query, opts.signal);
-    diag('internet', 'busqueda', { ms: Date.now() - started, resultados: results.length });
+    const { via, results } = await searchResults(useSettings.getState().searchEngine, query, opts.signal);
+    diag('internet', 'busqueda', { via, ms: Date.now() - started, resultados: results.length });
     const chat = useChat.getState();
-    chat.patchMessage(convId, question.id, { web: { context: webContext(results, new Date()) } });
-    chat.patchMessage(convId, aiId, { web: { query, sources: results.map(({ title, url }) => ({ title, url })) } });
+    chat.patchMessage(convId, question.id, { web: { context: webContext(results, new Date(), via, via === 'Exa' ? 500 : undefined) } });
+    chat.patchMessage(convId, aiId, { web: { query, via, sources: results.map(({ title, url }) => ({ title, url })) } });
   } catch (e) {
     diag('internet', 'fallo', { ms: Date.now() - started, error: e instanceof Error ? e.name : 'desconocido' });
     throw e;

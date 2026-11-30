@@ -49,8 +49,9 @@ export interface WebSource {
 export interface WebInfo {
   /** Solo usuario: resultados que se anteponen a la pregunta. Ausente si la búsqueda aún no se hizo o falló. */
   context?: string;
-  /** Solo IA: lo que se envió al buscador. */
+  /** Solo IA: lo que se envió al buscador, y a cuál (sin él, DuckDuckGo). */
   query?: string;
+  via?: string;
   /** Solo IA: páginas consultadas. */
   sources?: WebSource[];
   /** Solo IA: nombre de la vía de búsqueda que dio la respuesta (P53); sin él, DuckDuckGo. */

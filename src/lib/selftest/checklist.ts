@@ -147,7 +147,7 @@ export const ITEMS: Item[] = [
   { id: 76, title: 'Globo en el orbe', auto: { steps: 'voz: busca en internet qué es Linux => internet' }, manual: 'Con el globo encendido en el modo de voz o en el orbe de fuera, una pregunta busca en internet y responde claro, sin repetirse; «llama a …» sigue llamando.', go: '/chat' },
   { id: 77, title: 'Contactos con cualquier dictado', auto: { check: 'voiceName' }, manual: 'Con Parakeet o Canary elegido, dicta «llama a <contacto>»: encuentra a la persona.', go: '/chat' },
   { id: 78, title: 'Preguntar por la agenda', manual: 'Escribe o di «¿qué tengo mañana?» y «¿qué tengo esta semana?»: lee los eventos de tu calendario, con sus horas.', go: '/chat' },
-  { id: 79, title: 'Vías de búsqueda', manual: 'Ajustes → «Búsqueda en internet»: escribe una pregunta y «Probar las tres» (DuckDuckGo, Gemini con tu clave y Google en la app); anota cuál acierta y cuánto tarda. Elige una y pregunta con el globo.', go: '/search' },
+  { id: 79, title: 'Vías de búsqueda', manual: 'Ajustes → «Búsqueda en internet»: escribe una pregunta y «Probar todas» (Exa, DuckDuckGo, Gemini con tu clave y Google en la app); anota cuál acierta y cuánto tarda. Deja «Automática» y pregunta con el globo.', go: '/search' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

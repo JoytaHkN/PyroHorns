@@ -73,7 +73,7 @@ export const useSettings = create<SettingsState>()(
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
       voiceLarge: false,
       dictation: null,
-      searchEngine: 'ddg',
+      searchEngine: 'auto',
       geminiModel: GEMINI_DEFAULT_MODEL,
       setSearchEngine: (searchEngine) => set({ searchEngine }),
       setGeminiModel: (geminiModel) => set({ geminiModel }),

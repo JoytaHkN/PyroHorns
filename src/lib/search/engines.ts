@@ -2,16 +2,21 @@
  * Con qué se busca en internet (P53, decidido el 2026-11-30: A, B y C para compararlos). DuckDuckGo da resultados que resume
  * el modelo del teléfono; los demás dan la respuesta ya redactada por Google. Lógica sin el móvil.
  */
-export type SearchEngine = 'ddg' | 'gemini' | 'google-app' | 'google-browser';
+export type SearchEngine = 'auto' | 'exa' | 'ddg' | 'gemini' | 'google-app' | 'google-browser';
+
+/** Vías que dan resultados y los resume el modelo del teléfono. */
+export const givesResults = (e: SearchEngine) => e === 'exa' || e === 'ddg';
 
 export const SEARCH_ENGINES: readonly { id: SearchEngine; name: string; detail: string }[] = [
+  { id: 'auto', name: 'Automática', detail: 'Si hay clave de Google, Gemini; si no (o si falla), Exa, y si falla, DuckDuckGo y Wikipedia, resumidos por tu modelo.' },
+  { id: 'exa', name: 'Exa + modelo del teléfono', detail: 'Sin cuenta ni clave, rápido. La búsqueda va a la empresa Exa; su límite gratuito no está publicado.' },
   { id: 'ddg', name: 'DuckDuckGo + modelo del teléfono', detail: 'Sin cuenta ni clave. Del teléfono solo sale la búsqueda; la resume tu modelo.' },
   { id: 'gemini', name: 'Gemini con búsqueda de Google (B)', detail: 'Vía oficial, con tu clave de Google AI Studio. Respuesta y fuentes dentro de la app. La pregunta va a Google, que en el nivel gratuito puede usarla para mejorar sus productos.' },
   { id: 'google-app', name: 'Google dentro de la app (C, experimental)', detail: 'Un navegador oculto abre la búsqueda con IA y copia el texto. Va contra las condiciones de Google, puede fallar o pedir verificación, y se rompe si Google cambia la página.' },
   { id: 'google-browser', name: 'Preguntar en Google (A)', detail: 'Abre tu navegador con la pregunta. La respuesta se ve allí; la app no la lee.' },
 ];
 
-export const engineName = (id: string) => SEARCH_ENGINES.find((e) => e.id === id)?.name ?? 'DuckDuckGo';
+export const engineName = (id: string) => SEARCH_ENGINES.find((e) => e.id === id)?.name ?? 'Automática';
 
 /** El único nivel gratuito con búsqueda de Google es el de los modelos 2.5 (página de precios, 2026-11-30). */
 export const GEMINI_DEFAULT_MODEL = 'gemini-2.5-flash-lite';
@@ -72,8 +77,8 @@ export async function askGemini(question: string, key: string, model: string, po
     throw new AnswerError('No se pudo conectar con Gemini. Revisa la conexión.');
   }
   if (!res.ok) {
-    if (res.status === 400 || res.status === 401 || res.status === 403) throw new AnswerError(`Gemini rechazó la clave o la petición (error ${res.status}). Revisa la clave en Agente en la nube → Google.`);
-    if (res.status === 404) throw new AnswerError('Gemini ya no ofrece ese modelo. Cambia el nombre en Búsqueda en internet.');
+    if (res.status === 400 || res.status === 401) throw new AnswerError(`Gemini rechazó la clave o la petición (error ${res.status}). Revisa la clave en Agente en la nube → Google.`);
+    if (res.status === 403 || res.status === 404) throw new AnswerError(`Tu clave no puede usar ese modelo (error ${res.status}). Los 2.5, con búsqueda gratis, solo sirven a quien ya los usaba; con facturación activada, escribe otro en Búsqueda en internet.`);
     if (res.status === 429) throw new AnswerError('Se agotó el cupo de Gemini por ahora (error 429).');
     throw new AnswerError(`Gemini respondió con el error ${res.status}.`);
   }

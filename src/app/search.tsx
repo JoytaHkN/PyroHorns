@@ -10,7 +10,7 @@ import { errorSummary } from '@/lib/log';
 import { openUrl } from '@/components/markdown';
 import { GEMINI_DEFAULT_MODEL, SEARCH_ENGINES, googleUrl } from '@/lib/search/engines';
 import { answerWith } from '@/lib/search/phone';
-import { searchDuckDuckGo } from '@/lib/web-search';
+import { searchResults } from '@/lib/search/sources';
 import { useSettings } from '@/store/settings';
 
 interface Trial {
@@ -31,8 +31,11 @@ export default function Search() {
   const compare = async () => {
     setBusy(true);
     setTrials([]);
+    const listed = (engine: 'exa' | 'ddg') => async () =>
+      (await searchResults(engine, question)).results.map((r, i) => `[${i + 1}] ${r.title}. ${r.snippet.slice(0, 200)}`).join('\n');
     const runs: [string, () => Promise<string>][] = [
-      ['DuckDuckGo (resultados, sin resumir)', async () => (await searchDuckDuckGo(question)).map((r, i) => `[${i + 1}] ${r.title}. ${r.snippet}`).join('\n')],
+      ['Exa (resultados, sin resumir)', listed('exa')],
+      ['DuckDuckGo (resultados, sin resumir)', listed('ddg')],
       ['Gemini (B)', async () => (await answerWith('gemini', question)).text],
       ['Google dentro de la app (C)', async () => (await answerWith('google-app', question)).text],
     ];
@@ -85,7 +88,7 @@ export default function Search() {
             <Input value={question} onChangeText={setQuestion} placeholder="Escribe una pregunta" accessibilityLabel="Pregunta para comparar" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Button isDisabled={busy || !question.trim()} onPress={() => void compare()}>
-                <Button.Label>{busy ? 'Probando…' : 'Probar las tres'}</Button.Label>
+                <Button.Label>{busy ? 'Probando…' : 'Probar todas'}</Button.Label>
               </Button>
               <Button variant="ghost" isDisabled={!question.trim()} onPress={() => openUrl(googleUrl(question))}>
                 <Button.Label>Abrir en Google (A)</Button.Label>

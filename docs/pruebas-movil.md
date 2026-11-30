@@ -195,7 +195,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     tu calendario (horas y eventos de todo el día).
 
 ## Vías de búsqueda (P53)
-79. [ ] Ajustes → «Búsqueda en internet»: «Probar las tres» con la misma pregunta; anota cuál acierta y cuánto tarda
+79. [ ] Ajustes → «Búsqueda en internet»: «Probar todas» con la misma pregunta; anota cuál acierta y cuánto tarda
     (Gemini necesita la clave de Google en «Agente en la nube»). «Abrir en Google» abre el navegador. Con cada vía elegida,
     el globo del chat y del orbe responden y muestran sus fuentes.
 

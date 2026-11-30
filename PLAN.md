@@ -788,7 +788,11 @@ Pulido del chat real (F1.5, 2026-11-24):
     (`gemini-2.5-flash-lite` por defecto, editable; `gemini-2.5-flash` se retira el 2026-12-01).
   - C: WebView sin mostrar, con el agente de Android tal cual; no resuelve verificaciones ni cookies (avisa). Va contra las
     condiciones de Google: elegido por el usuario para comprobar. Si se publica la app, decidir si se quita.
-  - **Propuestas sin decidir:** (1) **Exa sin clave** (`mcp.exa.ai`): medido el 2026-11-30, 0,6 s y dio el resultado
+  - **Añadidos el 2026-11-30 (pedidos por el usuario):** Exa sin clave y **«Automática»**, que queda como vía por defecto:
+    Gemini si hay clave y funciona → Exa → DuckDuckGo → Wikipedia (estas tres resumidas por el modelo del teléfono).
+    Clave de Gemini: Google indica que los 2.5 (únicos con búsqueda gratis) solo sirven a quien ya los usaba; con una clave
+    nueva, la búsqueda de Gemini probablemente pida facturación. En ese caso «Automática» sigue con Exa.
+  - **Propuestas anteriores:** (1) **Exa sin clave** (`mcp.exa.ai`): medido el 2026-11-30, 0,6 s y dio el resultado
     correcto de un partido del día anterior; cupo no publicado; la pregunta va a Exa. (2) **Wikipedia** (sin clave, 0,5 s),
     solo enciclopedia. (3) **Tavily** con clave propia (≈ 1000 al mes gratis, según terceros). (4) **«Automática»** como una
     sola opción: Exa → DuckDuckGo → Wikipedia, resumido por el modelo del teléfono, y Gemini si hay clave. Descartadas:

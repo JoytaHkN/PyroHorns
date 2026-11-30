@@ -19,8 +19,8 @@
   internet más claras. Sin probar (76, 77).
 - **P52:** preguntar por la agenda («¿qué tengo mañana?»); el Diagnóstico anota sensores térmicos y topes de la CPU (la
   app no frena por temperatura, solo la anota). Sin probar (78).
-- **P53:** Ajustes → «Búsqueda en internet»: DuckDuckGo, Gemini (clave propia), Google oculto (experimental) y abrir Google,
-  con un comparador. Sin probar (79). Propuestas sin decidir (Exa sin clave, «Automática»): `PLAN.md` P53.
+- **P53:** Ajustes → «Búsqueda en internet»: «Automática» (por defecto: Gemini si hay clave → Exa → DuckDuckGo →
+  Wikipedia), Exa, DuckDuckGo, Gemini, Google oculto (experimental) y abrir Google, con comparador. Sin probar (79).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p52-prueba.apk` (compilación 176 · `4c2d203`), comprobado y firmado, sin probar (75–78).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
@@ -38,10 +38,10 @@
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3: límite alcanzado** (P51, P52 y P53). No empezar otro bloque sin probar.
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3: límite alcanzado** (P51, P52 y P53). No empezar otro bloque sin probar (Exa y «Automática» son parte de P53, pedidas por el usuario).
 
 ## Pendiente de decisión del usuario
-- P53: qué vía de búsqueda queda; ¿Exa sin clave, Wikipedia, Tavily o «Automática»?
+- P53: qué vías se quedan tras probarlas (la de Google oculto va contra sus condiciones).
 - Dictado por defecto: ¿Parakeet, o whisper para los contactos? (P48, medidas en `docs/mediciones.md`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.

@@ -147,6 +147,7 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   check(useChat.getState().activeId === null, 'sin conversación activa tras borrar');
 
   // Internet: los resultados acompañan a la pregunta y las fuentes a la respuesta.
+  useSettings.getState().setSearchEngine('ddg'); // aquí se prueba el flujo con DuckDuckGo
   const realFetch = globalThis.fetch;
   let searches = 0;
   globalThis.fetch = (async () => {

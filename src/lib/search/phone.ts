@@ -5,11 +5,12 @@ import { cloudAvailable, getCloudKey } from '@/lib/cloud';
 import { setWebAnswerer } from '@/lib/engine';
 import { useSettings } from '@/store/settings';
 import { pageText } from '@pyrohorns/llama';
-import { AnswerError, askGemini, cleanGoogle, googleUrl, type SearchEngine, type WebAnswer } from './engines';
+import { AnswerError, askGemini, cleanGoogle, givesResults, googleUrl, type SearchEngine, type WebAnswer } from './engines';
+import { diag } from '@/lib/diag-log';
 
 const GOOGLE_TIMEOUT = 25_000;
 
-export async function answerWith(engine: Exclude<SearchEngine, 'ddg'>, question: string, signal?: AbortSignal): Promise<WebAnswer> {
+export async function answerWith(engine: 'gemini' | 'google-app' | 'google-browser', question: string, signal?: AbortSignal): Promise<WebAnswer> {
   const url = googleUrl(question);
   if (engine === 'google-browser') {
     await Linking.openURL(url);
@@ -28,6 +29,19 @@ export async function answerWith(engine: Exclude<SearchEngine, 'ddg'>, question:
 export function registerWebSearch() {
   setWebAnswerer(async (question, signal) => {
     const engine = useSettings.getState().searchEngine;
-    return engine === 'ddg' ? null : { engine, ...(await answerWith(engine, question, signal)) };
+    if (givesResults(engine)) return null;
+    if (engine === 'auto') {
+      // Gemini solo si hay clave; si falla, siguen los buscadores sin clave.
+      if (!cloudAvailable || !(await getCloudKey('google'))) return null;
+      try {
+        return { engine: 'gemini' as const, ...(await answerWith('gemini', question, signal)) };
+      } catch (e) {
+        if (signal.aborted) throw e;
+        diag('internet', 'gemini_fallo', { error: e instanceof Error ? e.message : 'desconocido' });
+        return null;
+      }
+    }
+    const direct = engine as 'gemini' | 'google-app' | 'google-browser';
+    return { engine: direct, ...(await answerWith(direct, question, signal)) };
   });
 }
