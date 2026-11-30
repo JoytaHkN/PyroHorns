@@ -750,6 +750,17 @@ Pulido del chat real (F1.5, 2026-11-24):
   de PyroHorns; la del teléfono queda como respaldo interno si una propia no puede leer. Daniela con 4 hilos (medido 1,6×
   más rápida) y las frases largas se leen por trozos (comas) para que empiece antes. La planilla entiende horas con letras
   («a las diez», «siete y media», «ocho menos cuarto»), como las escriben Canary y Parakeet.
+- **P51. Internet en el orbe, contactos con cualquier dictado y respuestas claras** (pedido el 2026-11-30, compilación 173) —
+  implementado, pendiente de móvil (casillas 76 y 77).
+  - Botón de globo en el modo de voz y en el orbe de fuera (hereda el del cuadro de texto). Con él, las preguntas buscan en
+    internet; las órdenes, «sí»/«no» y las preguntas sobre la app se siguen resolviendo en el teléfono.
+  - Con Canary, Parakeet o Moonshine, lo que parece un nombre que no está en la agenda se repasa con whisper base (≈ 1,5 s
+    más solo en esos casos); el audio del último dictado queda en memoria hasta ese repaso (S9: no se guarda).
+  - Internet: «ayer»/«hoy» se buscan como fecha; cada resultado lleva su título; se pide el dato en la primera frase y no
+    inventar; se quitan frases repetidas; al modelo solo va el turno anterior. Una respuesta repetida igual se saca del
+    historial (el modelo repetía «¿Qué te gustaría que le pregunte?»).
+  - Sin decidir: abrir las páginas de los resultados para leer más (saldrían peticiones del teléfono a esos sitios);
+    consultar de viva voz la agenda del calendario («¿qué tengo mañana?»), que hoy la planilla no hace.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

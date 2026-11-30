@@ -139,6 +139,8 @@ class PyroHornsLlamaModule : Module() {
   private val whisperNative by lazy { PyroHornsWhisperNative() }
   private var whisperHandle = 0L
   private var whisperPath = ""
+  // Último dictado, solo en memoria (S9), por si hay que repasar un nombre de contacto con whisper (P48).
+  @Volatile private var lastSpeech: FloatArray? = null
   private val stopListening = AtomicBoolean(false)
   private val discardListening = AtomicBoolean(false)
 
@@ -241,6 +243,7 @@ class PyroHornsLlamaModule : Module() {
     }
     if (!heardSpeech) return ""
     normalize(samples, n)
+    lastSpeech = samples.copyOf(n)
     // 50 posiciones por segundo de audio y un margen; por debajo de 512 la precisión se resiente.
     val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
     val started = System.nanoTime()
@@ -1009,6 +1012,23 @@ class PyroHornsLlamaModule : Module() {
 
     // Escucha y devuelve lo dicho en español. Se resuelve cuando termina la escucha (silencio, parar o tiempo máximo).
     // `prompt` es el vocabulario que se enseña a whisper (órdenes y nombres de contactos).
+    // El mismo audio del último dictado con whisper (los nombres de contactos, P48); se suelta al usarlo.
+    AsyncFunction("transcribeLast") Coroutine { modelPath: String, threads: Int, prompt: String ->
+      withContext(Dispatchers.IO) {
+        val samples = lastSpeech
+        lastSpeech = null
+        if (samples == null) {
+          ""
+        } else {
+          val started = System.nanoTime()
+          val audioCtx = (ceil(samples.size / 16000.0 * 50).toInt() + 192).coerceIn(512, 1500)
+          val text = whisperNative.transcribe(whisperFor(modelPath), samples, threads, prompt, audioCtx)
+          appendDiag("voz repaso_nombres ms=${(System.nanoTime() - started) / 1_000_000} caracteres=${text.length}")
+          text
+        }
+      }
+    }
+
     AsyncFunction("listenOnce") Coroutine { modelPath: String, threads: Int, maxSeconds: Double, silenceSeconds: Double, prompt: String ->
       withContext(Dispatchers.IO) {
         listenAndTranscribe(modelPath, threads, maxSeconds, silenceSeconds, prompt) { rms, ended ->

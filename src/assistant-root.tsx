@@ -15,6 +15,7 @@ import { Glass, useGlass } from '@/components/glass';
 import { Icon } from '@/components/icons';
 import { AssistantActions } from '@/components/message';
 import { SiriOrb } from '@/components/siri-orb';
+import { WebToggle } from '@/components/web-toggle';
 import { T } from '@/components/text';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
 import { diag } from '@/lib/diag-log';
@@ -92,6 +93,9 @@ function Conversation() {
           <SiriOrb size={SIZE} state={voice.orb} />
         </Pressable>
       </Drop>
+      <View style={{ alignItems: 'center' }}>
+        <WebToggle on={voice.web} onPress={voice.toggleWeb} />
+      </View>
       <Card title={voice.title} subtitle={voice.hint}>
         {voice.state.heard || voice.text || voice.answer ? (
           <ScrollView style={{ maxHeight: 260 }} contentContainerStyle={{ gap: 6 }}>

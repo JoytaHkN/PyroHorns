@@ -1,7 +1,10 @@
 /** Escucha con el micrófono y devuelve lo dicho en español (whisper.cpp, sin conexión). */
-import { contactNames, discardListening, listenOnce, requestMicrophonePermission, stopListening } from '@pyrohorns/llama';
+import { contactIndex, contactNames, discardListening, listenOnce, requestMicrophonePermission, stopListening, transcribeLast } from '@pyrohorns/llama';
+import { searchContactIndex, type ContactEntry } from '@/lib/assistant/contact-search';
 import { diag, diagText } from '@/lib/diag-log';
-import { dictationPath } from './model';
+import { VOICE_MODEL, chosenDictation, dictationPath, voiceModelInstalled, voiceModelPath } from './model';
+import { needsContactCheck, pickByContacts } from './names';
+import { cleanTranscript } from './text';
 import { whisperPrompt } from './vocabulary';
 
 /** Tiempo máximo de una frase (límite del búfer nativo) y silencio que la cierra (P26-B). */
@@ -31,7 +34,8 @@ export async function listen(silenceSeconds = SILENCE_SECONDS): Promise<Heard> {
   if (stopped) return { raw: '', names };
   const started = Date.now();
   diag('voz', 'escuchar', { silencio: silenceSeconds, nombres: names.length });
-  const raw = await listenOnce(dictationPath(), THREADS, MAX_SECONDS, silenceSeconds, whisperPrompt(names));
+  const first = await listenOnce(dictationPath(), THREADS, MAX_SECONDS, silenceSeconds, whisperPrompt(names));
+  const raw = await checkNames(first, names);
   // Incluye la grabación; el módulo nativo anota aparte cuánto duró la transcripción.
   diag('voz', 'texto', { ms: Date.now() - started, caracteres: raw.length });
   diagText('oido', raw);
@@ -49,3 +53,19 @@ export const discardMic = () => {
   stopped = true;
   return discardListening();
 };
+
+/** Con Canary, Parakeet o Moonshine, repasa con whisper base lo que parece un nombre que no está en la agenda (P48). */
+async function checkNames(raw: string, names: string[]): Promise<string> {
+  const heard = cleanTranscript(raw);
+  if (!heard || !chosenDictation() || !voiceModelInstalled(VOICE_MODEL)) return raw;
+  try {
+    const index = JSON.parse(await contactIndex()) as ContactEntry[];
+    const has = (name: string) => searchContactIndex(name, index, 1).length > 0;
+    if (!needsContactCheck(heard, has)) return raw;
+    const other = cleanTranscript(await transcribeLast(voiceModelPath(VOICE_MODEL), THREADS, whisperPrompt(names)));
+    const picked = pickByContacts(heard, other, has);
+    return picked === heard ? raw : picked;
+  } catch {
+    return raw; // sin permiso de contactos o sin repaso: vale lo oído
+  }
+}

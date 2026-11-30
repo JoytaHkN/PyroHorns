@@ -79,7 +79,8 @@ export default function ChatScreen() {
     engine.setTranscribing(true);
     void stopMic();
   };
-  const [voiceMode, setVoiceMode] = useState(false);
+  /** null: cerrado; si no, si el globo estaba encendido al abrirlo. */
+  const [voiceMode, setVoiceMode] = useState<{ web: boolean } | null>(null);
   const [focused, setFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
@@ -92,9 +93,9 @@ export default function ChatScreen() {
     toast.show({ label: 'Voz sin instalar', description: 'Instálala en Ajustes → Voz (una vez, 60 MB).' });
     return false;
   };
-  const openVoiceMode = () => {
+  const openVoiceMode = (web: boolean) => {
     if (useEngine.getState().listening) stopVoice();
-    else if (voiceReady()) setVoiceMode(true);
+    else if (voiceReady()) setVoiceMode({ web });
   };
   const startVoice = () => {
     if (!voiceReady()) return;
@@ -229,12 +230,12 @@ export default function ChatScreen() {
           </Pressable>
         ) : null}
 
-        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={voiceMode || !focused} busy={busy} onSend={onSend} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
+        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} onNew={() => select(null)} onAskDelete={setToDelete} />
       <AgentPicker open={picker} onOpenChange={setPicker} />
-      {voiceMode ? <VoiceMode onClose={() => setVoiceMode(false)} /> : null}
+      {voiceMode ? <VoiceMode web={voiceMode.web} onClose={() => setVoiceMode(null)} /> : null}
 
       <Dialog isOpen={!!toDelete} onOpenChange={(v) => !v && setToDelete(null)}>
         <Dialog.Portal>

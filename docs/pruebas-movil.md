@@ -185,6 +185,11 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 75. [ ] El orbe nuevo (cintas de fuego con volumen, canto de color y halo) se ve entero en el cuadro de texto, sin corte
     abajo a la derecha, y el del modo de voz no desaparece al volver de otra app ni al cambiar de pantalla.
 
+## Globo en el orbe y contactos (P51)
+76. [ ] Con el globo encendido en el modo de voz (o en el orbe de fuera), una pregunta busca en internet y responde claro, sin
+    repetirse; «llama a …» y «agenda …» siguen haciéndose.
+77. [ ] Con Canary, Parakeet o Moonshine elegido, dictar «llama a <contacto>» o solo un nombre encuentra a la persona.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

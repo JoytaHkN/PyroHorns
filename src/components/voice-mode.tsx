@@ -8,16 +8,17 @@ import { Icon } from './icons';
 import { AssistantActions } from './message';
 import { SiriOrb } from './siri-orb';
 import { T } from './text';
+import { WebToggle } from './web-toggle';
 
 /** Lienzo del orbe; la esfera ocupa el 70 %. */
 const SIZE = 300;
 
 /** Pantalla completa del modo de voz (P34, P35): el orbe escucha y responde; la ✕ sale. */
-export function VoiceMode({ onClose }: { onClose: () => void }) {
+export function VoiceMode({ onClose, web }: { onClose: () => void; web?: boolean }) {
   const pal = usePalette();
   const look = useGlass();
   const insets = useSafeAreaInsets();
-  const voice = useVoiceSession();
+  const voice = useVoiceSession(web);
   useEffect(() => Keyboard.dismiss(), []);
 
   // «Atrás» sale del modo de voz, no de la conversación.
@@ -72,14 +73,14 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
           {voice.answer && voice.activeId ? <AssistantActions m={voice.answer} convId={voice.activeId} /> : null}
         </ScrollView>
 
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 12 }}>
+        <WebToggle on={voice.web} onPress={voice.toggleWeb} />
         <Pressable
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel="Salir del modo de voz"
           hitSlop={8}
           style={({ pressed }) => ({
-            alignSelf: 'flex-end',
-            marginTop: 12,
             width: 56,
             height: 56,
             borderRadius: 28,
@@ -92,6 +93,7 @@ export function VoiceMode({ onClose }: { onClose: () => void }) {
         >
           <Icon name="close" size={24} color={pal.text} />
         </Pressable>
+        </View>
       </View>
     </View>
   );

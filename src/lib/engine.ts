@@ -20,7 +20,7 @@ import { buildContext, estimateTokens } from './context';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
-import { SearchError, searchDuckDuckGo, webContext } from './web-search';
+import { SearchError, datedQuery, searchDuckDuckGo, webContext, withoutRepeats } from './web-search';
 
 /** F1.5/F2: usa el módulo nativo si está disponible, si no el mock. */
 export { setNativeLlamaModule };
@@ -369,7 +369,10 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     // El motor del teléfono no lanza error al detenerlo: simplemente termina. Sin esto la respuesta quedaba como completa y
     // podían ejecutarse las acciones de un texto a medias.
     if (ctrl.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
-    if (raw) patch({ content: withoutEcho(raw, question, true) });
+    if (raw) {
+      const clean = withoutEcho(raw, question, true);
+      patch((m) => ({ content: m.web ? withoutRepeats(clean) : clean }));
+    }
     // Un proveedor que termina sin "done" no debe dejar el mensaje generando.
     // Si no llegó texto ni acciones, se dice en vez de dejar una burbuja en blanco (P26-E).
     patch((m) => ({
@@ -406,7 +409,8 @@ async function searchIfAsked(convId: string, aiId: string, opts: StreamOptions &
   useEngine.getState().setSearching(true);
   const started = Date.now();
   try {
-    const query = await searchQuery(messages.slice(0, messages.indexOf(question)), question.content, opts);
+    const rewritten = await searchQuery(messages.slice(0, messages.indexOf(question)), question.content, opts);
+    const query = datedQuery(rewritten, question.content, new Date());
     const results = await searchDuckDuckGo(query, opts.signal);
     diag('internet', 'busqueda', { ms: Date.now() - started, resultados: results.length });
     const chat = useChat.getState();

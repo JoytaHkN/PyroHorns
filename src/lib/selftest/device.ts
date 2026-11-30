@@ -31,6 +31,7 @@ import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } 
 import { brokenAppVoices, listSpanishVoices, spanishVoiceAvailable } from '@/lib/voice/speak';
 import { APP_VOICES, BUNDLED_VOICE } from '@/data/voices';
 import { cleanTranscript } from '@/lib/voice/text';
+import { pickByContacts } from '@/lib/voice/names';
 import { ttsLines, type TtsReport } from '@/lib/voice/voices';
 import { whisperPrompt } from '@/lib/voice/vocabulary';
 import { searchDuckDuckGo, webContext } from '@/lib/web-search';
@@ -282,14 +283,21 @@ async function transcribe(phrase: string, judge: (heard: string) => { ok: boolea
   };
   const used = dictationName();
   let ok: boolean | null = null;
+  // Canary, Parakeet y Moonshine repasan los nombres con whisper base, como al dictar (P48).
+  const index = await contactIndex()
+    .then((json) => JSON.parse(json) as ContactEntry[])
+    .catch(() => [] as ContactEntry[]);
+  const has = (name: string) => searchContactIndex(name, index, 1).length > 0;
+  const base = cleanTranscript(out.results[0]!.text);
   const lines = models.map((m, i) => {
     const r = out.results[i]!;
-    const heard = cleanTranscript(r.text);
+    const own = cleanTranscript(r.text);
+    const heard = i > 0 && DICTATION_MODELS.some((d) => d.id === m.name) ? pickByContacts(own, base, has) : own;
     const verdict = judge(heard ? refineTranscript(heard).text : '');
     if (m.name === used) ok = verdict.ok;
     // whisper recibe los favoritos como pista y podría colar uno en lo oído: no va al informe (S9).
     const note = names.reduce((text, name) => redact(text, name), r.error ? `error: ${r.error}` : verdict.note);
-    return `${m.name}${m.name === used ? ' (en uso)' : ''}: ${verdict.ok ? 'bien' : 'mal'} · ${r.transcribeMs} ms · ${note}`;
+    return `${m.name}${m.name === used ? ' (en uso)' : ''}: ${verdict.ok ? 'bien' : 'mal'} · ${r.transcribeMs} ms${heard !== own ? ' + nombre repasado con whisper' : ''} · ${note}`;
   });
   return result(ok, ...lines, `audio de ${out.seconds.toFixed(1)} s · whisper ${out.engine === 'rapida' ? 'rápido (dotprod)' : (out.engine ?? '?')}`);
 }

@@ -159,7 +159,7 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   const wid = await send('¿Qué pasó hoy?', null, { web: true });
   await flushWrites();
   const found = (await new SqlChatRepo(db, fts).loadAll()).conversations.find((x) => x.id === wid)!;
-  check(!!found.messages[0]!.web?.context?.includes('[1] dato'), 'los resultados se guardan con la pregunta');
+  check(!!found.messages[0]!.web?.context?.includes('[1] Fuente. dato'), 'los resultados se guardan con la pregunta');
   check(found.messages[1]!.web?.sources?.[0]?.url === 'https://fuente.example/a', 'las fuentes se guardan con la respuesta');
   await regenerate(wid);
   check(searches === 1 && conv(wid).messages[1]!.web?.sources?.length === 1, 'regenerar reutiliza la búsqueda');

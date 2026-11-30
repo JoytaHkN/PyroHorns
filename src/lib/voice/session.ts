@@ -14,6 +14,8 @@ export interface VoiceDeps {
   discardMic(): void;
   /** Envía y termina cuando la respuesta está completa. */
   send(text: string, web: boolean, heard?: string): Promise<void>;
+  /** El globo del modo de voz: ¿busca en internet esta frase? */
+  searches?(text: string): boolean;
   reply(): VoiceReply | null;
   /** Avisa cada vez que cambia la conversación; devuelve cómo dejar de avisar. */
   watch(onChange: () => void): () => void;
@@ -83,7 +85,7 @@ export function createVoiceSession(deps: VoiceDeps, onState: (patch: Partial<Voi
     const { text, web } = webRequest(said);
     const unwatch = deps.watch(() => feed(false));
     try {
-      await deps.send(text, web, heard);
+      await deps.send(text, web || !!deps.searches?.(text), heard);
     } finally {
       unwatch();
     }

@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Opus 5.5 en and-code (P47, P48 y P50)
+**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P51)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -15,26 +15,29 @@
   Moonshine. Probado en la 170: Parakeet acierta más; Canary es rápido pero escribía horas con letras (ya se entienden);
   ninguno de los tres acierta nombres de contactos (los whisper sí). Medidas: `docs/mediciones.md`.
 - **P50:** orbe C, sin recorte en el cuadro de texto y con reparación automática si se queda en blanco. Sin probar (75).
+- **P51:** globo en el orbe (dentro y fuera), contactos con cualquier dictado (repaso con whisper base) y respuestas con
+  internet más claras. Sin probar (76, 77).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p50-prueba.apk` (compilación 173 · `041dcbf`, 107 MB), comprobado y firmado, sin probar (75, 72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 170 (09:32): 22 bien, 5 fallan (2, 3, 23, 24 y 44): todos por dictar con Canary (contactos, «diez», «um»).
-  Fluidez buena (0,6 % lentas); peor fotograma 100 ms en inicio y chat, 94 ms en Ajustes.
+- Autoprueba 173 (13:41, Parakeet, térmico grave): 22 bien, 3 fallan: 3 y 23 (contactos; lo arregla P51, sin probar) y 44
+  («llama a …» falla con los cinco modelos; sin causa conocida). El orbe mide bien en los tres tamaños.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK nuevo, mirar el orbe C (75), probar daniela y dictar; pasar la Autoprueba y «lee la
-   autoprueba» (y, si un orbe desaparece, «Guardar» en Diagnóstico: ahora registra cada suceso del orbe).
-2. Decidir el dictado por defecto (Parakeet acierta más; los whisper reconocen contactos). Falta: orbe grande, «cuántos modelos tengo».
+1. **Usuario:** instalar el APK nuevo; probar 75, 76 y 77 (globo en el orbe, un resultado deportivo, «llama a …»); pasar la
+   Autoprueba y «lee la autoprueba».
+2. Decidir el dictado por defecto y las dos cosas sin decidir de P51. Falta: orbe grande, «cuántos modelos tengo».
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P47 y P50, ajustes pedidos el 2026-11-30 tras probar la compilación 170).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P51; la compilación 173 ya se probó en parte).
 
 ## Pendiente de decisión del usuario
+- P51: ¿abrir las páginas de los resultados de internet? ¿consultar de viva voz la agenda del calendario?
 - Dictado por defecto: ¿Parakeet, o whisper para los contactos? (P48, medidas en `docs/mediciones.md`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.

@@ -310,6 +310,11 @@ export async function requestContactsPermission(): Promise<boolean> {
 }
 
 /** Toda la agenda (JSON): id, nombre, favorito y si tiene teléfono. */
+/** P48: el audio del último dictado, transcrito con otro modelo de whisper; '' si ya no está. */
+export async function transcribeLast(modelPath: string, threads: number, prompt: string): Promise<string> {
+  return Native.transcribeLast(modelPath, threads, prompt);
+}
+
 export async function contactIndex(): Promise<string> {
   return Native.contactIndex();
 }

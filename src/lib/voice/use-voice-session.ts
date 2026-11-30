@@ -10,6 +10,7 @@ import { useChat } from '@/store/chat';
 import { useEngine } from '@/store/engine';
 import { addVoiceLevelListener, keepScreenOn } from '@pyrohorns/llama';
 import { discardMic, listen, stopMic } from './listen';
+import { goesToWeb } from './names';
 import { refineTranscript } from './refine';
 import { replyFrom, speakableText } from './sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase, type VoiceState } from './session';
@@ -33,7 +34,7 @@ const conversation = () => {
 };
 
 /** Une la sesión de voz con el micrófono, el chat y la voz del teléfono. */
-function phoneDeps(): VoiceDeps {
+function phoneDeps(globe: { current: boolean }): VoiceDeps {
   /** Mensajes que había antes de enviar lo último que se dijo. */
   let count = 0;
   return {
@@ -45,6 +46,7 @@ function phoneDeps(): VoiceDeps {
       return { text: refined.text, ...(refined.changed ? { heard } : {}) };
     },
     stopMic: () => void stopMic(),
+    searches: (text) => globe.current && goesToWeb(text),
     discardMic: () => void discardMic(),
     async send(text, web, heard) {
       const current = conversation();
@@ -81,7 +83,14 @@ function phoneDeps(): VoiceDeps {
   };
 }
 
-export function useVoiceSession() {
+export function useVoiceSession(initialWeb = false) {
+  const [web, setWeb] = useState(initialWeb);
+  const globe = useRef(initialWeb);
+  const toggleWeb = () => {
+    globe.current = !globe.current;
+    diag('modo_voz', 'globo', { activo: globe.current });
+    setWeb(globe.current);
+  };
   const [state, setState] = useState<VoiceState>({ phase: 'listening' });
   const session = useRef<ReturnType<typeof createVoiceSession> | null>(null);
 
@@ -98,7 +107,7 @@ export function useVoiceSession() {
   useEffect(() => {
     keepScreenOn(true);
     diag('modo_voz', 'abrir');
-    const voice = createVoiceSession(phoneDeps(), (patch) => {
+    const voice = createVoiceSession(phoneDeps(globe), (patch) => {
       if (patch.phase) diag('modo_voz', patch.phase);
       if (patch.error) diag('modo_voz', 'error');
       setState((s) => ({ ...s, ...patch }));
@@ -122,6 +131,9 @@ export function useVoiceSession() {
 
   return {
     state,
+    /** Globo: lo que se diga busca en internet (P18), hasta apagarlo o cerrar. */
+    web,
+    toggleWeb,
     activeId,
     answer,
     text: answer ? speakableText(answer.content) : '',

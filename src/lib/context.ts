@@ -22,18 +22,38 @@ export interface ContextOptions {
  * - nunca se reenvía el razonamiento (`thinking`);
  * - se omiten los mensajes con error y las respuestas vacías;
  * - si no cabe todo, se descartan los mensajes más antiguos;
- * - el último mensaje del usuario siempre se incluye.
+ * - el último mensaje del usuario siempre se incluye;
+ * - una respuesta del modelo que se repitió igual se omite junto con su pregunta (si no, el modelo la copia sin parar,
+ *   visto el 2026-11-30: «¿Qué te gustaría que le pregunte?»);
+ * - con internet solo va el turno anterior: lo demás distraía a un modelo pequeño al resumir los resultados.
  * El compactado con LFM3 (resumir en vez de descartar) llega con el motor real.
  */
+/** Quita los turnos cuya respuesta salió repetida, y con internet todo lo anterior al último turno. */
+export function relevant(messages: Message[]): Message[] {
+  const key = (m: Message) => m.content.trim().toLowerCase();
+  const times = new Map<string, number>();
+  for (const m of messages) if (m.role === 'assistant' && m.content.trim()) times.set(key(m), (times.get(key(m)) ?? 0) + 1);
+  const skip = new Set<number>();
+  messages.forEach((m, i) => {
+    if (m.role !== 'assistant' || (times.get(key(m)) ?? 0) < 2) return;
+    skip.add(i);
+    if (messages[i - 1]?.role === 'user' && i - 1 !== messages.length - 1) skip.add(i - 1);
+  });
+  const out = messages.filter((_, i) => !skip.has(i));
+  const last = out[out.length - 1];
+  return last?.role === 'user' && last.web?.context ? out.slice(-3) : out;
+}
+
 export function buildContext(messages: Message[], opts: ContextOptions): ProviderMessage[] {
   const reserve = opts.reserveTokens ?? Math.min(2048, Math.floor(opts.contextTokens / 4));
   const budget = Math.max(0, opts.contextTokens - reserve);
-  const usable = messages.filter((m) => m.status !== 'error' && !(m.role === 'assistant' && !m.content.trim()));
+  const usable = relevant(messages.filter((m) => m.status !== 'error' && !(m.role === 'assistant' && !m.content.trim())));
   const out: ProviderMessage[] = [];
   let used = 0;
   for (let i = usable.length - 1; i >= 0; i--) {
     const m = usable[i]!;
-    const content = modelText(m);
+    // Los resultados de internet de turnos anteriores ya no se reenvían cuando hay una búsqueda nueva.
+    const content = i < usable.length - 1 && usable[usable.length - 1]!.web?.context ? m.content : modelText(m);
     const cost = estimateTokens(content);
     const isLast = out.length === 0;
     if (!isLast && used + cost > budget) break;

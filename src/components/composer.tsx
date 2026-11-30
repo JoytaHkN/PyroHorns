@@ -25,7 +25,8 @@ interface Props {
   /** Empieza o termina el dictado. */
   onMic: () => void;
   /** Con el cuadro vacío, el botón de enviar abre el modo de voz (P34). */
-  onVoiceMode: () => void;
+  /** `web`: el globo estaba encendido al abrir el orbe. */
+  onVoiceMode: (web: boolean) => void;
   /** El orbe no se ve (otra pantalla o el modo de voz encima): no se dibuja. */
   orbPaused?: boolean;
 }
@@ -199,7 +200,16 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           {listening ? <Icon name="stop" size={20} plasma /> : <Icon name="mic" size={20} color={pal.muted} />}
         </Pressable>
         <Pressable
-          onPress={busy ? onStop : voiceEntry ? onVoiceMode : submit}
+          onPress={
+            busy
+              ? onStop
+              : voiceEntry
+                ? () => {
+                    onVoiceMode(web);
+                    setWeb(false); // sigue encendido dentro del modo de voz
+                  }
+                : submit
+          }
           accessibilityRole="button"
           accessibilityLabel={busy ? 'Detener' : voiceEntry ? 'Modo de voz' : 'Enviar'}
           // Con el orbe, el botón mide lo mismo que él (58) y los márgenes negativos devuelven la fila a 40: antes el orbe vivía

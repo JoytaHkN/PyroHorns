@@ -263,3 +263,7 @@ export function dictationDir(): string {
 export async function dictationExtract(_archive: string, _dest: string, _kind: string, _stamp: string): Promise<void> {
   throw new Error('Solo en el teléfono.');
 }
+
+export async function transcribeLast(_modelPath: string, _threads: number, _prompt: string): Promise<string> {
+  return '';
+}

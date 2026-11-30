@@ -56,5 +56,6 @@
 - **Compilación 170** (`10e9634`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p48b-prueba.apk`, 107 MB): lo de la 167 más Canary, Parakeet y Moonshine como dictado opcional. Comprobado y firmado; sin probar.
 - **Compilación 170** probada (Autoprueba 09:32): 22 bien, 5 fallan (todas por dictar con Canary). Medidas en `docs/mediciones.md`.
 - **Compilación 173** (`041dcbf`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p50-prueba.apk`, 107 MB): solo voces propias, daniela con 4 hilos y por trozos, orbe C sin recorte y que se repara solo, horas con letras. Comprobado y firmado; sin probar.
+- **Compilación 173** probada (Autoprueba 13:41): 22 bien, 3 fallan (3, 23, 44).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
