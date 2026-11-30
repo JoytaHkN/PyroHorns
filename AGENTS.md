@@ -47,6 +47,8 @@ necesario está en este repo**, no en la memoria de ningún agente.
 - Clave de firma de prelanzamiento: `APK IA/firma-prelanzamiento/` (fuera del repo; ya está en los
   secretos de GitHub). Para la v1 se creará una clave nueva en el PC.
 - Modelos GGUF y mockup: en la raíz de `APK IA`, fuera del repo.
+- **Descargar el APK de GitHub Actions:** las descargas largas se cortan en este entorno. Bajarlo por trozos con `curl -r`
+  (8 MB, varios a la vez, reintentando cada uno) desde la URL de `actions/artifacts/<id>/zip` y comprobar tamaño y zip.
 - **Visores** (orbe, voces de lectura, modelos de dictado): `APK IA/mockups/`, fuera del repo, con un índice. Para
   enseñarlos: `python3 -m http.server 8765 --bind 127.0.0.1 --directory "/sdcard/IA/Proyectos/APK IA/mockups"` en
   segundo plano y abrir `http://127.0.0.1:8765/` con `browser_show`. Las muestras de voz se generan con ONNX Runtime de

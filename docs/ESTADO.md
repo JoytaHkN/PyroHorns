@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Opus 5.5 en and-code (P47 corregido y P48)
+**Última actualización:** 2026-11-30 · Claude Opus 5.5 en and-code (P47, P48 y P50)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -16,7 +16,7 @@
   ninguno de los tres acierta nombres de contactos (los whisper sí). Medidas: `docs/mediciones.md`.
 - **P50:** orbe C, sin recorte en el cuadro de texto y con reparación automática si se queda en blanco. Sin probar (75).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p48b-prueba.apk` (compilación 170 · `10e9634`, 107 MB), comprobado y firmado, sin probar (68, 72, 73, 74).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p50-prueba.apk` (compilación 173 · `041dcbf`, 107 MB), comprobado y firmado, sin probar (75, 72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 170 (09:32): 22 bien, 5 fallan (2, 3, 23, 24 y 44): todos por dictar con Canary (contactos, «diez», «um»).
   Fluidez buena (0,6 % lentas); peor fotograma 100 ms en inicio y chat, 94 ms en Ajustes.

@@ -157,3 +157,4 @@
 - **2026-11-30** · P47 leyendo por frases (`c223fb1`); APK `v0.2-p47voces` (compilación 164) comprobado y firmado.
 - **2026-11-30** · P47 corregido y P48 (`637e7c1`); APK `v0.2-p48` (compilación 167) comprobado y firmado.
 - **2026-11-30** · P48: Canary, Parakeet y Moonshine opcionales (`10e9634`); APK `v0.2-p48b` (compilación 170) comprobado y firmado. Comparación de orbes (P50) en `mockups/orbe/comparar.html`.
+- **2026-11-30** · P47 (solo voces propias, daniela 4 hilos), P50 (orbe C) y horas con letras (`041dcbf`); APK `v0.2-p50` (compilación 173) comprobado y firmado.
