@@ -23,4 +23,6 @@ const report = { engine: 'com.x', engines: [{ name: 'com.x', label: 'Voz X' }], 
 check(engineLabel(report) === 'Voz X' && ttsLines(report).length === 2 && ttsLines(report)[1]!.endsWith('es [red] [sin descargar]'), 'informe del motor');
 check(ttsLines({ ...report, compared: 3, distinct: 1, stable: true })[2]!.includes('de 1 forma'), 'dice cuántas suenan distinto');
 check(ttsLines({ ...report, compared: 3, distinct: 3, stable: false })[2]!.includes('no vale'), 'sin repetición no compara');
+const broken = ttsLines({ ...report, compared: 0, failed: ['es'], distinct: 0, stable: false });
+check(broken.length === 3 && broken[2] === 'voces que no crearon audio: es', 'anota la voz que falla');
 done();

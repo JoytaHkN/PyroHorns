@@ -172,6 +172,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 72. [ ] Ajustes → Voz → «Tipo de voz»: velocidad y tono cambian la muestra; con otro motor o voces de red, las voces suenan
     distinto; el modo de voz lee con lo elegido, también al volver a abrir la app.
     - 2026-11-30 (compilación 157): las 3 voces (`es-ES`, `es`, `es-MX`) suenan igual.
+    - 2026-11-30 (compilación 159): la comparación de audio falló por un error de la app (corregido).
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

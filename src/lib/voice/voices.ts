@@ -78,7 +78,8 @@ export interface TtsReport {
   engines: { name: string; label: string }[];
   voices: { id: string; network: boolean; installed: boolean }[];
   compared?: number;
-  rejected?: number;
+  /** Voces que no crearon audio. */
+  failed?: string[];
   distinct?: number;
   stable?: boolean;
 }
@@ -93,11 +94,12 @@ export function ttsLines(r: TtsReport): string[] {
       .map((v) => `${v.id}${v.network ? ' [red]' : ''}${v.installed ? '' : ' [sin descargar]'}`)
       .join(', ') || '—'}`,
   ];
+  if (r.failed?.length) lines.push(`voces que no crearon audio: ${r.failed.join(', ')}`);
   if (r.compared) {
     lines.push(
       !r.stable
         ? 'comparación de audio: no vale (el motor no repite el mismo audio)'
-        : `comparación de audio: ${r.compared} voces sin internet suenan de ${r.distinct} forma(s) distinta(s)${r.rejected ? ` · ${r.rejected} rechazadas` : ''}`,
+        : `comparación de audio: ${r.compared} voces sin internet suenan de ${r.distinct} forma(s) distinta(s)`,
     );
   }
   return lines;

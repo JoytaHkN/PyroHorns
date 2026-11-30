@@ -15,14 +15,15 @@
   compara el audio. Sin probar (casilla 72).
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44red-prueba.apk` (compilación 159 · `5c0a38c`), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 157 (22:55): 22 bien, 1 falla: 44 (dictar «llama a …» con voz sintética). La 26 pasa, aunque la respuesta
-  aún cita los resultados uno por uno. El orbe se mide bien.
+- Autoprueba 159 (23:28): 20 bien, 4 fallan: 26, 44 y, nuevos, 5 y 6 (Reloj y Calendario no se abrieron; sin causa
+  conocida, repetir). La comparación de voces falló por un error de la app, ya corregido.
+- El usuario quiere probar RHVoice y SherpaTTS: APK de F-Droid verificados en `APK IA/apk/voces/` (no van dentro de la app).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK nuevo, pasar la Autoprueba (la 8 dice el motor y si las voces suenan distinto) y decir
-   «lee la autoprueba». Falta: orbe grande (claro y oscuro) y preguntar «cuántos modelos tengo».
-2. P44, tipo de voz: según lo que diga la 8, cambiar de motor en el teléfono o decidir si la app elige motor por sí misma.
+1. **Usuario:** instalar el APK nuevo y RHVoice y/o SherpaTTS, descargar una voz en español en cada uno y elegirlo como
+   motor preferido; cerrar y abrir PyroHorns; pasar la Autoprueba y «lee la autoprueba». Falta: orbe grande y «cuántos modelos tengo».
+2. P44, tipo de voz: si Huawei no deja cambiar el motor preferido, decidir si la app elige motor por sí misma.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,

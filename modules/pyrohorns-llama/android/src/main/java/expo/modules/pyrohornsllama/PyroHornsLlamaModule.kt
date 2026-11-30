@@ -307,23 +307,24 @@ class PyroHornsLlamaModule : Module() {
       val out = JSONObject().put("engine", tts.defaultEngine ?: "").put("engines", engines).put("voices", voices)
       val local = spanish.filter { !it.isNetworkConnectionRequired }.take(6)
       if (phrase.isNotEmpty() && local.size > 1) {
+        // Una voz que falle no tumba el informe: se anota cuál y se sigue.
         val audio = { voice: android.speech.tts.Voice ->
-          if (tts.setVoice(voice) != TextToSpeech.SUCCESS) {
-            null
-          } else {
+          runCatching {
+            check(tts.setVoice(voice) == TextToSpeech.SUCCESS)
             file.delete()
             synthesizeToFile(tts, phrase, file)
             MessageDigest.getInstance("MD5").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
-          }
+          }.getOrNull()
         }
-        // La primera dos veces: si el motor no repite el mismo audio, la comparación no vale.
-        val first = audio(local[0])
-        val stable = first != null && first == audio(local[0])
-        val sounds = listOf(first) + local.drop(1).map(audio)
-        out.put("compared", local.size)
-          .put("rejected", sounds.count { it == null })
+        val sounds = local.map(audio)
+        // Se repite una que haya sonado: si el motor no da el mismo audio, la comparación no vale.
+        val again = sounds.indexOfFirst { it != null }
+        val failed = JSONArray()
+        local.forEachIndexed { i, v -> if (sounds[i] == null) failed.put(v.name) }
+        out.put("compared", sounds.count { it != null })
+          .put("failed", failed)
           .put("distinct", sounds.filterNotNull().distinct().size)
-          .put("stable", stable)
+          .put("stable", again >= 0 && sounds[again] == audio(local[again]))
       }
       return out.toString()
     } finally {
