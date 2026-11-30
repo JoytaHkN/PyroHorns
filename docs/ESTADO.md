@@ -13,17 +13,16 @@
 - **P44, tipo de voz** hecho (Ajustes → Voz → «Tipo de voz»: voz, velocidad y tono), con las voces de red incluidas
   (decidido el 2026-11-30). En la 157 las 3 voces del Huawei sonaban igual: la app ya muestra el motor y la Autoprueba
   compara el audio. Sin probar (casilla 72).
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44red-prueba.apk` (compilación 159 · `5c0a38c`), comprobado y firmado, sin probar (72).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44motor-prueba.apk` (compilación 161 · `4b4bf73`), comprobado y firmado, sin probar.
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 159 (23:28): 20 bien, 4 fallan: 26, 44 y, nuevos, 5 y 6 (Reloj y Calendario no se abrieron; sin causa
-  conocida, repetir). La comparación de voces falló por un error de la app, ya corregido.
-- El usuario quiere probar RHVoice y SherpaTTS: APK de F-Droid verificados en `APK IA/apk/voces/` (no van dentro de la app).
+- Autoprueba 159 (23:53), con RHVoice como motor preferido: 22 bien, 3 fallan (3: la voz del sistema no creó el audio de
+  prueba · 44 · 64: una medida del orbe salió sin margen). 5 y 6 vuelven a pasar. RHVoice solo tiene a Mateo; hay además
+  Google TTS y SherpaTTS instalados.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK nuevo y RHVoice y/o SherpaTTS, descargar una voz en español en cada uno y elegirlo como
-   motor preferido; cerrar y abrir PyroHorns; pasar la Autoprueba y «lee la autoprueba». Falta: orbe grande y «cuántos modelos tengo».
-2. P44, tipo de voz: si Huawei no deja cambiar el motor preferido, decidir si la app elige motor por sí misma.
+1. **Usuario:** decidir P47 (voces dentro de PyroHorns, `PLAN.md` §7).
+2. Programar P47 según lo decidido. Falta del usuario: orbe grande y «cuántos modelos tengo».
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
@@ -33,6 +32,7 @@
 **Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (arreglos tras el informe de las 20:11, que la Autoprueba solo comprueba en parte, y tipo de voz).
 
 ## Pendiente de decisión del usuario
+- **P47** voces en español dentro de la app (1: a/b/c · 2: a/b).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 

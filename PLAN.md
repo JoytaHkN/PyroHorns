@@ -695,6 +695,20 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Decidido por el usuario el 2026-11-30: incluir las voces de red** (marcadas «usa internet»; al elegir una, el texto de
     las respuestas va a su proveedor; el dictado sigue en el teléfono). Además, la app muestra el motor de voz, abre «Texto a
     voz» y la Autoprueba compara el audio de las voces. Elegir motor dentro de la app (lectura nativa propia): sin decidir.
+- **P47. Voces en español dentro de PyroHorns** (pedido el 2026-11-30: «descarga directa» o «integrada en la APK») —
+  **propuesta, pendiente de decisión; sin código.**
+  - **Motivo:** el Huawei ofrece una sola voz con tres nombres; RHVoice con Mateo da otra sola voz. La lectura actual
+    (`expo-speech`) usa el motor preferido y puede seguir con el anterior hasta forzar el cierre de la app.
+  - **Propuesta:** motor `sherpa-onnx` (Apache-2.0) + ONNX Runtime (MIT, según PyPI) + `espeak-ng` (GPL-3.0) en el APK y voces
+    Piper descargadas desde la app, con huella SHA-256 y atribución. La voz del sistema queda como alternativa.
+  - **Voces y licencia de sus datos (fichas de `rhasspy/piper-voices`):** `es_ES-davefx` CC0 · `es_ES-sharvard` CC BY 3.0
+    (2 hablantes) · `es_MX-ald` Unlicense · `es_ES-carlfm` dominio público (calidad baja). **Dudosas:** `es_AR-daniela` (datos
+    CC BY-SA 4.0, afinada de «lessac») y `es_ES-mls_10246` (CC BY 4.0, afinada de «ryan»): no he verificado la licencia de esas
+    bases; `es_MX-claude` (declara apache-2.0 sin origen claro de los datos).
+  - **Tamaños (paquetes de sherpa-onnx):** 13–35 MB reducidas, 26–115 MB completas. Aumento del APK sin medir.
+  - **F-Droid (D3):** no admite binarios precompilados; antes de enviarlo habría que compilar el motor desde el código.
+  - **Decisiones:** (1) a: motor en el APK y voces por descarga (rec.) · b: además, una voz dentro del APK · c: sin motor propio,
+    la app elige entre los motores instalados. (2) a: solo las voces de licencia clara (rec.) · b: también las dudosas.
 - **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
   icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
   el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).
