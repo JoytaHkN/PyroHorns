@@ -13,9 +13,9 @@
 - **P47, voces dentro de la app:** quedan davefx (incluida), sharvard mujer y daniela, en variante normal (la fp16 no cargaba).
 - **P48:** whisper rápido (dotprod/fp16, elegido por la CPU), sin tirón de la lista de voces al abrir Ajustes, fluidez por
   pantalla y Diagnóstico completo (límites amplios hasta la v1). Sin probar (casillas 68, 72, 73).
-- **P48, ampliación:** Canary, Parakeet y Moonshine como descarga opcional («Modelo de dictado»); en el código, sin compilar.
+- **P48, ampliación:** Canary, Parakeet y Moonshine como descarga opcional («Modelo de dictado»). Sin probar (74).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p48-prueba.apk` (compilación 167 · `637e7c1`, 106 MB), comprobado y firmado, sin probar (68, 72, 73).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p48b-prueba.apk` (compilación 170 · `10e9634`, 107 MB), comprobado y firmado, sin probar (68, 72, 73, 74).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 164 (02:36): 19 bien, 6 fallan. **La voz propia no carga** (paquetes fp16 mal convertidos, `PLAN.md` P47).
   Dictado `small` 4,6–9,3 s y 16,7 s en el modo de voz (térmico 2): es la demora del orbe (P48). Fallan también 6, 26, 44,
@@ -23,7 +23,7 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK con los modelos de dictado (o el `v0.2-p48`), probar 68, 72, 73 y 74, recorrer Ajustes y
+1. **Usuario:** instalar el APK vigente, probar 68, 72, 73 y 74, recorrer Ajustes y
    otras pantallas, pasar la Autoprueba y «lee la autoprueba». Elegir orbe en `mockups/orbe/comparar.html` (P50).
 2. Ajustar según el informe. Falta: orbe grande y «cuántos modelos tengo». P49 (ajustes de voz como and-code): planificación futura.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes

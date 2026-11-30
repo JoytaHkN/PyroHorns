@@ -53,5 +53,6 @@
 - **Compilación 163** (`c4d25f8`): voces dentro de la app (P47). Compiló y se comprobó, pero no se entregó: leía el texto entero de una vez.
 - **Compilación 164** (`c223fb1`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p47voces-prueba.apk`, 75 MB): P47 leyendo por frases. Comprobado y firmado; sin probar (72).
 - **Compilación 167** (`637e7c1`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p48-prueba.apk`, 106 MB): voces davefx, sharvard mujer y daniela; whisper rápido; fluidez por pantalla; Diagnóstico completo. Comprobado y firmado; sin probar.
+- **Compilación 170** (`10e9634`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p48b-prueba.apk`, 107 MB): lo de la 167 más Canary, Parakeet y Moonshine como dictado opcional. Comprobado y firmado; sin probar.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
