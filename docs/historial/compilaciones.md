@@ -46,5 +46,7 @@
   salieron corridas y la barra superior no se veía en tema claro.
 - **Compilación 152** (`71a3057`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p45b-prueba.apk`): esos dos arreglos. Sin probar (71).
 - **Compilación 157** (`40751ac`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p44voz-prueba.apk`): tipo de voz (P44). Comprobado y firmado; sin probar (72).
+- **Compilación 157** probada (Autoprueba 22:55): 22 bien, 1 falla (44); las 3 voces suenan igual (72).
+- **Compilación 159** (`5c0a38c`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p44red-prueba.apk`): voces de red, motor de voz visible y comparación de audio. Comprobado y firmado; sin probar (72).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 

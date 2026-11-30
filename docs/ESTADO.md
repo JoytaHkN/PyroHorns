@@ -13,7 +13,7 @@
 - **P44, tipo de voz** hecho (Ajustes → Voz → «Tipo de voz»: voz, velocidad y tono), con las voces de red incluidas
   (decidido el 2026-11-30). En la 157 las 3 voces del Huawei sonaban igual: la app ya muestra el motor y la Autoprueba
   compara el audio. Sin probar (casilla 72).
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44voz-prueba.apk` (compilación 157 · `40751ac`), comprobado y firmado, sin probar (72).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44red-prueba.apk` (compilación 159 · `5c0a38c`), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 157 (22:55): 22 bien, 1 falla: 44 (dictar «llama a …» con voz sintética). La 26 pasa, aunque la respuesta
   aún cita los resultados uno por uno. El orbe se mide bien.

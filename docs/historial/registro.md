@@ -151,3 +151,4 @@
 - **2026-11-29** · APK `v0.2-p46` (compilación 154, `8f28a96`) comprobado y firmado.
 - **2026-11-30** · P44, tipo de voz: voz en español del teléfono, velocidad y tono en Ajustes (`e0514bd`).
 - **2026-11-30** · APK `v0.2-p44voz` (compilación 157, `40751ac`) comprobado y firmado.
+- **2026-11-30** · Voces de red, motor de voz y comparación de audio; APK `v0.2-p44red` (compilación 159, `5c0a38c`) comprobado y firmado.
