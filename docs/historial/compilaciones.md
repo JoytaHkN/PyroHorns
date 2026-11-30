@@ -61,5 +61,6 @@
 - **Compilación 176** (`4c2d203`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p52-prueba.apk`): preguntar por la agenda y sensores térmicos. Comprobado y firmado; sin probar.
 - **Compilación 178** (`75278fa`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p53-prueba.apk`): búsqueda en un solo lado (Automática, Exa, DuckDuckGo, Gemini, Google en la app y en el navegador) con comparador. Comprobado y firmado; sin probar.
 - **Compilación 178** probada (Autoprueba 19:07): 22 bien, 4 fallan; orbe grande invisible en el modo de voz.
+- **Compilación 180** (`263216c`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p54-prueba.apk`): arreglos de P54. Comprobado y firmado; sin probar.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 

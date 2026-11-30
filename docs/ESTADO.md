@@ -24,7 +24,7 @@
 - **P54:** arreglos tras la 178 (agenda con otras frases, contactos, motivo de Gemini, orbe grande invisible: causa sin
   confirmar). Sin probar.
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p53-prueba.apk` (compilación 178 · `75278fa`), comprobado y firmado, sin probar (75–79).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p54-prueba.apk` (compilación 180 · `263216c`), comprobado y firmado, sin probar.
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 178 (19:07): 22 bien, 4 fallan: 3, 23, 77 (contactos) y 44. Exa respondió en ≈ 0,5–1 s; Gemini rechazó la
   clave. Sensores: con «grave» (batería 44 °C, chip 60 °C) el tope de la CPU no bajó respecto de estar frío.
