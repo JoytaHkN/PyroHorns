@@ -4,7 +4,12 @@
  */
 export type DiagData = Record<string, string | number | boolean | null | undefined>;
 
-const MAX_RECENT = 400;
+/**
+ * Límites del Diagnóstico de las versiones de prueba: amplios a propósito (pedido el 2026-11-30, «toda la información posible»).
+ * Antes de la v1 se reducen (P36, Diagnóstico genérico) para ganar memoria y velocidad.
+ */
+export const DIAG_VALUE_MAX = 4000;
+const MAX_RECENT = 2000;
 const recent: string[] = [];
 let sink: ((line: string) => void) | null = null;
 
@@ -16,7 +21,7 @@ export const setDiagSink = (fn: ((line: string) => void) | null) => {
 export function formatEvent(area: string, event: string, data: DiagData = {}): string {
   const fields = Object.entries(data)
     .filter(([, v]) => v !== undefined && v !== null && v !== '')
-    .map(([k, v]) => `${k}=${typeof v === 'string' ? v.replace(/\s+/g, '_').slice(0, 60) : typeof v === 'number' ? Math.round(v * 100) / 100 : v}`);
+    .map(([k, v]) => `${k}=${typeof v === 'string' ? v.replace(/\s+/g, '_').slice(0, DIAG_VALUE_MAX) : typeof v === 'number' ? Math.round(v * 100) / 100 : v}`);
   return [area, event, ...fields].join(' ');
 }
 
@@ -38,7 +43,7 @@ export const recentEvents = () => recent.slice();
  * qué respondió el modelo. Nunca la lista de contactos ni los resultados de las acciones (llevan números).
  */
 export type TextKind = 'oido' | 'corregido' | 'enviado' | 'respuesta' | 'razonamiento';
-const MAX_TEXT = 2000;
+const MAX_TEXT = 8000;
 let textSink: ((line: string) => void) | null = null;
 let textsOn: () => boolean = () => false;
 

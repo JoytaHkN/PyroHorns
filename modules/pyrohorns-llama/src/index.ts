@@ -65,7 +65,7 @@ export function clearDiagTexts(): void {
 }
 
 /** Informe completo (JSON), o null si el módulo no está. */
-export async function fullDiagnostics(logcatLines = 400): Promise<string | null> {
+export async function fullDiagnostics(logcatLines = 3000): Promise<string | null> {
   try {
     return await Native.fullDiagnostics(logcatLines);
   } catch {
@@ -102,8 +102,13 @@ export function voicesDir(): string {
 }
 
 /** Descomprime un paquete de voz; `source` es una ruta o «asset:…». */
-export async function voiceExtract(source: string, dest: string, data: string): Promise<void> {
-  await Native.voiceExtract(source, dest, data);
+export async function voiceExtract(source: string, dest: string, data: string, stamp: string): Promise<void> {
+  await Native.voiceExtract(source, dest, data, stamp);
+}
+
+/** Borra voces que no están en `keep` («id:marca») y restos de instalaciones a medias. */
+export function voicePrune(keep: string[]): void {
+  Native.voicePrune(keep);
 }
 
 /** Termina al acabar de sonar o al detenerse. */
@@ -118,11 +123,6 @@ export function voiceStop(): void {
 /** Genera sin sonar: JSON {ms, seconds}. */
 export async function voiceMeasure(dir: string, data: string, text: string, sid: number): Promise<string> {
   return Native.voiceMeasure(dir, data, text, sid);
-}
-
-/** Da su nombre definitivo a un archivo ya comprobado. */
-export function voiceMove(from: string, to: string): void {
-  Native.voiceMove(from, to);
 }
 
 export function voiceDelete(path: string): void {
@@ -382,7 +382,12 @@ export function watchFrames(): void {
   Native.watchFrames();
 }
 
-/** JSON {frames, slow, p90}: cuántos se dibujaron, cuántos tardaron más de 32 ms y el percentil 90 en ms. */
+/** Fotogramas desde el último cambio de pantalla (y vacía el contador): mismo JSON que `frameStats`. */
+export function screenFrames(): string {
+  return Native.screenFrames();
+}
+
+/** JSON {frames, slow, p90, worst}: cuántos se dibujaron, cuántos tardaron más de 32 ms, el percentil 90 y el peor, en ms. */
 export function frameStats(): string {
   return Native.frameStats();
 }

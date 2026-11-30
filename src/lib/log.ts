@@ -6,8 +6,9 @@ type Meta = Record<string, string | number | boolean | null | undefined>;
 
 /** Nombre y mensaje del error, recortados. No incluye pilas ni parámetros de consultas. */
 export function errorSummary(err: unknown): string {
-  if (err instanceof Error) return `${err.name}: ${err.message}`.slice(0, 200);
-  return String(err).slice(0, 200);
+  // Amplio en las versiones de prueba (con la causa que añade el módulo nativo); se reduce antes de la v1 (P36).
+  if (err instanceof Error) return `${err.name}: ${err.message}`.slice(0, 4000);
+  return String(err).slice(0, 4000);
 }
 
 export const log = {

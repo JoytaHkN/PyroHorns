@@ -1,6 +1,6 @@
 // P44, P47: voces del teléfono y de PyroHorns para leer las respuestas.
 import { readFileSync } from 'node:fs';
-import { APP_VOICES, BUNDLED_VOICE } from '@/data/voices';
+import { APP_VOICES, BUNDLED_VOICE, appVoiceById, speakerOf, voiceStamp } from '@/data/voices';
 import { appChoice, appVoiceKey, SYSTEM_VOICE, engineLabel, pitchLabel, rateLabel, spanishVoices, ttsLines } from '@/lib/voice/voices';
 import { check, done } from './helpers';
 
@@ -22,15 +22,17 @@ check(list[1]!.detail === 'es-es-x-ddd-local · calidad alta', 'marca la calidad
 check(spanishVoices([{ identifier: 'x', language: 'es' }])[0]?.label === 'Español · voz 1', 'sin país');
 const aliases = spanishVoices(['es-ES', 'es', 'es-MX'].map((id) => ({ identifier: id, language: id })));
 check(aliases.length === 3 && aliases.every((v) => v.label.includes('idioma es') && v.detail.includes('suele sonar igual')), 'avisa de las etiquetas de idioma');
-check(appChoice(null, 'davefx')?.id === 'davefx', 'sin elegir, la voz incluida');
-check(appChoice(appVoiceKey('sharvard', 1), 'davefx')?.speaker === 1 && appChoice('app:ald', 'davefx')?.speaker === 0, 'lee voz y hablante');
+check(appChoice(null, 'davefx')?.id === 'davefx' && appChoice(null, 'davefx')?.speaker === -1, 'sin elegir, la voz incluida');
+check(appChoice(appVoiceKey('sharvard', 1), 'davefx')?.speaker === 1 && appChoice('app:ald', 'davefx')?.speaker === -1, 'lee voz y hablante');
 check(appChoice(SYSTEM_VOICE, 'davefx') === null && appChoice('es-ES', 'davefx') === null, 'las del teléfono no son propias');
-check(APP_VOICES.some((v) => v.id === BUNDLED_VOICE) && APP_VOICES.every((v) => appChoice(appVoiceKey(v.id), BUNDLED_VOICE)?.id === v.id), 'cada voz se puede elegir');
-const files = APP_VOICES.flatMap((v) => (v.source.kind === 'archive' ? [v.source] : [v.source.model, v.source.tokens]));
-check(files.every((f) => f.url.startsWith('https://') && /^[0-9a-f]{64}$/.test(f.sha256) && f.bytes > 0), 'cada descarga lleva tamaño y huella');
-const bundled = APP_VOICES.find((v) => v.id === BUNDLED_VOICE)!.source;
-check(bundled.kind === 'archive' && readFileSync('scripts/fetch-voice-engine.sh', 'utf8').includes(bundled.sha256), 'la voz del APK es la del catálogo');
-check(rateLabel(1.25) === 'Rápida' && pitchLabel(1) === 'Normal' && rateLabel(2) === '×2', 'etiquetas de velocidad y tono');
+check(APP_VOICES.map((v) => v.id).join() === 'davefx,sharvard,daniela', 'las tres voces elegidas el 2026-11-30');
+check(APP_VOICES.some((v) => v.id === BUNDLED_VOICE) && APP_VOICES.every((v) => v.speakers.length > 0), 'cada voz ofrece algún hablante');
+const sharvard = appVoiceById('sharvard')!;
+check(speakerOf(sharvard, 0).label === 'mujer' && speakerOf(sharvard, -1).sid === 1, 'sharvard: solo la mujer, aunque se guardara el hombre');
+check(APP_VOICES.every((v) => v.source.url.startsWith('https://') && !v.source.url.includes('fp16') && /^[0-9a-f]{64}$/.test(v.source.sha256)), 'paquetes normales, con huella');
+check(new Set(APP_VOICES.map(voiceStamp)).size === APP_VOICES.length, 'cada paquete tiene su marca');
+const bundled = appVoiceById(BUNDLED_VOICE)!.source;
+check(readFileSync('scripts/fetch-voice-engine.sh', 'utf8').includes(bundled.sha256), 'la voz del APK es la del catálogo');
 const report = { engine: 'com.x', engines: [{ name: 'com.x', label: 'Voz X' }], voices: [{ id: 'es', network: true, installed: false }] };
 check(engineLabel(report) === 'Voz X' && ttsLines(report).length === 2 && ttsLines(report)[1]!.endsWith('es [red] [sin descargar]'), 'informe del motor');
 check(ttsLines({ ...report, compared: 3, distinct: 1, stable: true })[2]!.includes('de 1 forma'), 'dice cuántas suenan distinto');

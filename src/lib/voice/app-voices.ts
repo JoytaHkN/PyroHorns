@@ -1,30 +1,35 @@
 /** Voces de PyroHorns en el teléfono (P47): dónde están, cómo se instalan y cómo se borran. */
-import { BUNDLED_VOICE, type AppVoice, type RemoteFile } from '@/data/voices';
-import {
-  addDownloadListener,
-  downloadFile,
-  fileSha256,
-  fileSize,
-  voiceDelete,
-  voiceExtract,
-  voiceMove,
-  voicesDir,
-} from '@pyrohorns/llama';
+import { APP_VOICES, BUNDLED_VOICE, appVoiceById, voiceStamp, type AppVoice, type RemoteFile } from '@/data/voices';
+import { addDownloadListener, downloadFile, fileSha256, fileSize, voiceDelete, voiceExtract, voicePrune, voicesDir } from '@pyrohorns/llama';
 
 export const appVoiceDir = (id: string) => `${voicesDir()}/${id}`;
 /** Datos de pronunciación (espeak-ng), comunes a todas las voces; salen del paquete incluido. */
 export const pronunciationDir = () => `${voicesDir()}/espeak-ng-data`;
 
-export const appVoiceInstalled = (id: string): boolean =>
-  fileSize(`${appVoiceDir(id)}/model.onnx`) > 0 && fileSize(`${appVoiceDir(id)}/tokens.txt`) > 0;
+/** Instalada solo si está completa y viene del paquete actual del catálogo (la marca la deja la descompresión). */
+export function appVoiceInstalled(id: string): boolean {
+  const voice = appVoiceById(id);
+  const dir = appVoiceDir(id);
+  return (
+    !!voice &&
+    fileSize(`${dir}/model.onnx`) > 0 &&
+    fileSize(`${dir}/tokens.txt`) > 0 &&
+    fileSize(`${dir}/fuente-${voiceStamp(voice)}`) >= 0
+  );
+}
 
 let preparing: Promise<void> | null = null;
 
-/** Descomprime la voz incluida la primera vez (unos segundos). */
+/**
+ * Deja la voz incluida lista la primera vez (unos segundos) y borra lo que ya no vale: voces quitadas del catálogo,
+ * paquetes de una versión anterior (las «-fp16» de la compilación 164) y descargas a medias.
+ */
 export function ensureBundledVoice(): Promise<void> {
   preparing ??= (async () => {
+    voicePrune(APP_VOICES.map((v) => `${v.id}:${voiceStamp(v)}`));
     if (appVoiceInstalled(BUNDLED_VOICE) && fileSize(`${pronunciationDir()}/phontab`) > 0) return;
-    await voiceExtract(`asset:voices/${BUNDLED_VOICE}.tar.bz2`, appVoiceDir(BUNDLED_VOICE), pronunciationDir());
+    const voice = appVoiceById(BUNDLED_VOICE)!;
+    await voiceExtract(`asset:voices/${BUNDLED_VOICE}.tar.bz2`, appVoiceDir(BUNDLED_VOICE), pronunciationDir(), voiceStamp(voice));
   })().catch((e) => {
     preparing = null;
     throw e;
@@ -59,31 +64,14 @@ export interface InstallEvents {
 
 export async function installAppVoice(voice: AppVoice, events: InstallEvents): Promise<void> {
   await ensureBundledVoice();
-  const source = voice.source;
-  const dir = appVoiceDir(voice.id);
-  if (source.kind === 'archive') {
-    const archive = `${voicesDir()}/${voice.id}.tar.bz2`;
-    events.target(archive);
-    if (!(await fetchVerified(source, archive, (n) => events.progress(n, source.bytes), events.checking))) return;
-    try {
-      await voiceExtract(archive, dir, pronunciationDir());
-    } finally {
-      voiceDelete(archive);
-    }
-    return;
+  const archive = `${voicesDir()}/${voice.id}.tar.bz2`;
+  events.target(archive);
+  if (!(await fetchVerified(voice.source, archive, (n) => events.progress(n, voice.source.bytes), events.checking))) return;
+  try {
+    await voiceExtract(archive, appVoiceDir(voice.id), pronunciationDir(), voiceStamp(voice));
+  } finally {
+    voiceDelete(archive);
   }
-  // Archivos sueltos: toman su nombre definitivo solo después de comprobarse los dos.
-  const total = source.model.bytes + source.tokens.bytes;
-  const parts = [
-    { file: source.tokens, name: 'tokens.txt', before: 0 },
-    { file: source.model, name: 'model.onnx', before: source.tokens.bytes },
-  ];
-  for (const part of parts) {
-    const temp = `${dir}/${part.name}.nuevo`;
-    events.target(temp);
-    if (!(await fetchVerified(part.file, temp, (n) => events.progress(part.before + n, total), events.checking))) return;
-  }
-  for (const part of parts) voiceMove(`${dir}/${part.name}.nuevo`, `${dir}/${part.name}`);
 }
 
 export function removeAppVoice(id: string): void {

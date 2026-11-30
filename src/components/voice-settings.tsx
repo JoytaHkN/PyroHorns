@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { openTtsSettings, ttsReport } from '@pyrohorns/llama';
-import { APP_VOICES, BUNDLED_VOICE, type AppVoice } from '@/data/voices';
+import { APP_VOICES, BUNDLED_VOICE, speakerOf, type AppVoice } from '@/data/voices';
 import { appVoiceInstalled, removeAppVoice } from '@/lib/voice/app-voices';
 import { listSpanishVoices, speakText } from '@/lib/voice/speak';
 import {
@@ -114,14 +114,14 @@ function Chips({
   );
 }
 
-/** Una voz de PyroHorns: se descarga, se elige (por hablante si trae varios) o se borra. */
+/** Una voz de PyroHorns: se descarga, se elige o se borra (mantener pulsado). */
 function AppVoiceRows({ voice, selected, choose }: { voice: AppVoice; selected: { id: string; speaker: number } | null; choose: (key: string) => void }) {
   const active = useVoiceDownloads((s) => (s.active?.id === voice.id ? s.active : null));
   const [, setRemoved] = useState(0);
   const bundled = voice.id === BUNDLED_VOICE;
-  const installed = bundled || appVoiceInstalled(voice.id);
+  const installed = appVoiceInstalled(voice.id);
 
-  if (!installed || active) {
+  if ((!bundled && !installed) || active) {
     const progress = active
       ? active.checking
         ? 'Comprobando…'
@@ -129,8 +129,8 @@ function AppVoiceRows({ voice, selected, choose }: { voice: AppVoice; selected: 
       : `${voice.megabytes} MB · ${voice.license}`;
     return (
       <Row
-        title={voice.name}
-        detail={progress}
+        title={`${voice.name} · ${voice.speakers.map((s) => s.label).join(' y ')}`}
+        detail={voice.note ? `${progress} · ${voice.note}` : progress}
         chosen={false}
         action={active ? 'Detener' : 'Descargar'}
         onPress={active ? stopVoiceDownload : () => void downloadVoice(voice)}
@@ -142,16 +142,18 @@ function AppVoiceRows({ voice, selected, choose }: { voice: AppVoice; selected: 
     if (selected?.id === voice.id) choose(appVoiceKey(BUNDLED_VOICE));
     setRemoved((n) => n + 1);
   };
-  const speakers = voice.speakers.length ? voice.speakers : [''];
+  const current = selected?.id === voice.id ? speakerOf(voice, selected.speaker).sid : null;
   return (
     <>
-      {speakers.map((speaker, i) => (
+      {voice.speakers.map((speaker) => (
         <Row
-          key={i}
-          title={speaker ? `${voice.name} · ${speaker}` : voice.name}
-          detail={`${bundled ? 'incluida' : 'descargada · mantén pulsado para borrar'} · ${voice.license}`}
-          chosen={selected?.id === voice.id && selected.speaker === i}
-          onPress={() => choose(appVoiceKey(voice.id, i))}
+          key={speaker.sid}
+          title={`${voice.name} · ${speaker.label}`}
+          detail={[bundled ? (installed ? 'incluida' : 'incluida · se prepara al usarla') : 'descargada · mantén pulsado para borrar', voice.license, voice.note]
+            .filter(Boolean)
+            .join(' · ')}
+          chosen={current === speaker.sid}
+          onPress={() => choose(appVoiceKey(voice.id, speaker.sid))}
           onLongPress={bundled ? undefined : remove}
         />
       ))}
@@ -172,8 +174,10 @@ export function VoiceSettings() {
 
   // Se vuelve a leer al abrir: el usuario puede haber instalado voces desde los ajustes del teléfono.
   useEffect(() => {
+    // Pedir la lista arranca el motor de voz del teléfono (SherpaTTS carga su modelo): solo con el desplegable abierto.
+    if (!open) return;
     void listSpanishVoices().then(setVoices);
-    if (open && Platform.OS === 'android') {
+    if (Platform.OS === 'android') {
       void ttsReport('')
         .then((json) => setEngine(engineLabel(JSON.parse(json) as TtsReport)))
         .catch(() => setEngine(null));

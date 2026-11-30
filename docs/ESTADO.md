@@ -3,15 +3,18 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P47, voces dentro de la app)
+**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P47 corregido y P48)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
-- **P47, voces dentro de la app** (1b y 2b): sherpa-onnx 1.13.8 con `davefx` en el APK y 6 voces descargables en Ajustes →
-  Voz → «Tipo de voz». Las voces iguales eran etiquetas de idioma de un mismo motor (`PLAN.md` P47). Sin probar (casilla 72).
+- **P47, voces dentro de la app:** quedan davefx (incluida), sharvard mujer y daniela, en variante normal (la fp16 no cargaba).
+- **P48:** whisper rápido (dotprod/fp16, elegido por la CPU), sin tirón de la lista de voces al abrir Ajustes, fluidez por
+  pantalla y Diagnóstico completo (límites amplios hasta la v1). Sin probar (casillas 68, 72, 73).
+- **Visores** (fuera del repo, `APK IA/mockups/`): orbe, voces y modelos de dictado. Abrirlos: `python3 -m http.server 8765
+  --directory "/sdcard/IA/Proyectos/APK IA/mockups"` y `http://127.0.0.1:8765/` en el navegador de and-code.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p47voces-prueba.apk` (compilación 164 · `c223fb1`, 75 MB), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 164 (02:36): 19 bien, 6 fallan. **La voz propia no carga** (paquetes fp16 mal convertidos, `PLAN.md` P47).
@@ -20,19 +23,19 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** escuchar `APK IA/voces-muestras/index.html`, elegir qué voces quedan y decidir P48 (dictado y fluidez).
-2. Arreglar P47 (variante normal, sin reintentos) con las voces elegidas y aplicar lo decidido de P48. Es arreglo del
-   bloque sin probar; no abre otro. Falta del usuario: orbe grande y «cuántos modelos tengo».
+1. **Usuario:** instalar el APK nuevo, probar 72 y 73, recorrer Ajustes y otras pantallas, pasar la Autoprueba y «lee la
+   autoprueba». Decidir si se prueban Canary, Parakeet o Moonshine (visor `mockups/dictado/`). Falta: orbe grande y «cuántos modelos tengo».
+2. Ajustar según el informe (fluidez por pantalla y tiempos del dictado).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3: límite alcanzado** (arreglos de las 20:11, en parte; tipo de voz; voces dentro de la app). No empezar otro bloque sin probar.
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3: límite alcanzado** (tipo de voz; voces dentro de la app; P48, autorizado por el usuario el 2026-11-30). No empezar otro bloque sin probar.
 
 ## Pendiente de decisión del usuario
-- Voces que se quedan (P47) y P48: dictado (compilación con dotprod, Canary, Parakeet) y tirones.
+- Dictado: ¿probar Canary 180M, Parakeet 0.6B v3 o Moonshine español (licencia no comercial)? (P48, `mockups/dictado/`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 

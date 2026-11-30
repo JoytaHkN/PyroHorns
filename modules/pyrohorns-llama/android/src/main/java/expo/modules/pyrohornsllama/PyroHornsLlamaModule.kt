@@ -68,7 +68,8 @@ class PyroHornsLlamaModule : Module() {
   private val native = PyroHornsLlamaNative()
 
   companion object {
-    private const val APP_LOG_MAX = 300_000
+    // Amplio en las versiones de prueba (2026-11-30); se reduce antes de la v1 (P36).
+    private const val APP_LOG_MAX = 3_000_000
     // Voz (P26-B): el umbral sale del ruido de la sala medido en los primeros 0,5 s, entre estos límites.
     private const val CALIBRATION_FRAMES = 5 // tramos de 100 ms
     private const val THRESHOLD_MIN = 0.006
@@ -89,10 +90,15 @@ class PyroHornsLlamaModule : Module() {
 
   // --- Fluidez (P42): cuánto tarda cada fotograma que dibuja la app, en tramos de 1 ms hasta 100. ---
   private val frameBuckets = IntArray(101)
+  // P48: lo mismo, solo desde el último cambio de pantalla; `screenFrames` lo lee y lo vacía.
+  private val screenBuckets = IntArray(101)
   private var frameWindow = WeakReference<Window>(null)
   private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
     val ms = (metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000).toInt().coerceIn(0, 100)
-    synchronized(frameBuckets) { frameBuckets[ms]++ }
+    synchronized(frameBuckets) {
+      frameBuckets[ms]++
+      screenBuckets[ms]++
+    }
   }
 
   private fun watchFrames() {
@@ -102,8 +108,17 @@ class PyroHornsLlamaModule : Module() {
     window.decorView.post { window.addOnFrameMetricsAvailableListener(frameListener, Handler(Looper.getMainLooper())) }
   }
 
-  private fun frameStats(): String {
-    val counts = synchronized(frameBuckets) { frameBuckets.copyOf() }
+  private fun frameStats(): String = statsOf(synchronized(frameBuckets) { frameBuckets.copyOf() })
+
+  private fun screenFrames(): String = statsOf(
+    synchronized(frameBuckets) {
+      val copy = screenBuckets.copyOf()
+      screenBuckets.fill(0)
+      copy
+    },
+  )
+
+  private fun statsOf(counts: IntArray): String {
     val total = counts.sum()
     var seen = 0
     var p90 = 0
@@ -115,7 +130,9 @@ class PyroHornsLlamaModule : Module() {
       }
     }
     // Más de 32 ms: se perdió al menos un fotograma a 60 Hz.
-    return JSONObject().put("frames", total).put("slow", counts.drop(33).sum()).put("p90", p90).toString()
+    // El peor fotograma (100 = 100 ms o más) delata los tirones sueltos que la media esconde.
+    val worst = counts.indices.lastOrNull { counts[it] > 0 } ?: 0
+    return JSONObject().put("frames", total).put("slow", counts.drop(33).sum()).put("p90", p90).put("worst", worst).toString()
   }
 
   // --- Voz (P25): micrófono y whisper.cpp ---
@@ -233,7 +250,7 @@ class PyroHornsLlamaModule : Module() {
     val done = System.nanoTime()
     appendDiag(
       "voz transcripcion ms=${(done - loaded) / 1_000_000} cargaMs=${(loaded - started) / 1_000_000} ventana=$audioCtx hilos=$threads " +
-        "caracteres=${text.length} termico=${thermalStatus(context)}"
+        "caracteres=${text.length} termico=${thermalStatus(context)} motor=${PyroHornsWhisperNative.variant}"
     )
     return text
   }
@@ -411,6 +428,7 @@ class PyroHornsLlamaModule : Module() {
       results.put(JSONObject().put("text", text).put("transcribeMs", (System.nanoTime() - before) / 1_000_000))
     }
     return JSONObject()
+      .put("engine", PyroHornsWhisperNative.variant)
       .put("synthMs", synthMs)
       .put("seconds", seconds)
       .put("results", results)
@@ -510,10 +528,10 @@ class PyroHornsLlamaModule : Module() {
         if (run.length >= 8) out.append(run).append('\n')
         run.setLength(0)
       }
-      if (out.length > 3000) break
+      if (out.length > 20000) break
     }
-    if (run.length >= 8 && out.length <= 3000) out.append(run)
-    return out.toString().take(3000)
+    if (run.length >= 8 && out.length <= 20000) out.append(run)
+    return out.toString().take(20000)
   }
 
   private fun lastExitReason(context: Context): Int? {
@@ -559,7 +577,7 @@ class PyroHornsLlamaModule : Module() {
       runCatching {
         val file = File(diagnosticsDir(), "app-events.log")
         if (file.length() > APP_LOG_MAX) file.writeText(file.readText().takeLast(APP_LOG_MAX / 2))
-        file.appendText("${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())} ${line.replace('\n', ' ').take(300)}\n")
+        file.appendText("${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())} ${line.replace('\n', ' ').take(8000)}\n")
       }
     }
   }
@@ -572,7 +590,7 @@ class PyroHornsLlamaModule : Module() {
       runCatching {
         val file = textsFile(context)
         if (file.length() > APP_LOG_MAX) file.writeText(file.readText().takeLast(APP_LOG_MAX / 2))
-        file.appendText("${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())} ${line.replace('\n', ' ').take(2100)}\n")
+        file.appendText("${SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())} ${line.replace('\n', ' ').take(8100)}\n")
       }
     }
   }
@@ -607,7 +625,7 @@ class PyroHornsLlamaModule : Module() {
     val process = ProcessBuilder("logcat", "-d", "-v", "time", "-t", lines.toString(), "*:W").redirectErrorStream(true).start()
     val text = process.inputStream.bufferedReader().readText()
     process.waitFor()
-    text.takeLast(30000)
+    text.takeLast(300_000)
   }.getOrElse { "no disponible: ${it.javaClass.simpleName}" }
 
   private fun fullDiagnostics(context: Context, logcatLines: Int): String {
@@ -629,15 +647,15 @@ class PyroHornsLlamaModule : Module() {
       .put("storageFreeMb", context.filesDir.usableSpace / 1048576)
       .put("storageTotalMb", context.filesDir.totalSpace / 1048576)
       .put("permissions", permissions)
-      .put("crashLog", read("crash-last.log", 40000))
+      .put("crashLog", read("crash-last.log", 400_000))
       .put("crashDate", File(dir, "crash-last.log").let { if (it.exists()) it.lastModified() else 0L })
-      .put("sessionLog", read("session.log", 40000))
-      .put("prevSessionLog", read("session.prev.log", 20000))
-      .put("appLog", read("app-events.log", 60000))
-      .put("prevAppLog", read("app-events.prev.log", 30000))
+      .put("sessionLog", read("session.log", 400_000))
+      .put("prevSessionLog", read("session.prev.log", 200_000))
+      .put("appLog", read("app-events.log", 1_000_000))
+      .put("prevAppLog", read("app-events.prev.log", 500_000))
       .put("exits", exitInfos(context, 16))
       .put("logcat", logcatTail(logcatLines))
-      .put("texts", textsFile(context).let { if (it.exists()) it.readText().takeLast(60000) else "" })
+      .put("texts", textsFile(context).let { if (it.exists()) it.readText().takeLast(600_000) else "" })
       .toString()
   }
 
@@ -685,9 +703,10 @@ class PyroHornsLlamaModule : Module() {
 
     // Voces propias (P47). La carpeta, la descompresión de paquetes y la lectura con sherpa-onnx.
     Function("voicesDir") { PyroHornsVoices.root(appCtx()).path }
-    AsyncFunction("voiceExtract") Coroutine { source: String, dest: String, data: String ->
-      withContext(Dispatchers.IO) { PyroHornsVoices.extract(appCtx(), source, insideVoices(dest), insideVoices(data)) }
+    AsyncFunction("voiceExtract") Coroutine { source: String, dest: String, data: String, stamp: String ->
+      withContext(Dispatchers.IO) { PyroHornsVoices.extract(appCtx(), source, insideVoices(dest), insideVoices(data), stamp) }
     }
+    Function("voicePrune") { keep: List<String> -> PyroHornsVoices.prune(appCtx(), keep) }
     AsyncFunction("voiceSpeak") { dir: String, data: String, text: String, sid: Int, speed: Double, pitch: Double, promise: Promise ->
       PyroHornsVoices.speak(File(dir), File(data), text, sid, speed.toFloat(), pitch.toFloat()) { error ->
         if (error == null) promise.resolve(null) else promise.reject("ERR_VOICE", error.message ?: "No se pudo leer con la voz.", error)
@@ -696,11 +715,6 @@ class PyroHornsLlamaModule : Module() {
     Function("voiceStop") { PyroHornsVoices.stop() }
     AsyncFunction("voiceMeasure") Coroutine { dir: String, data: String, text: String, sid: Int ->
       withContext(Dispatchers.IO) { PyroHornsVoices.measure(File(dir), File(data), text, sid) }
-    }
-    // Da su nombre definitivo a un archivo ya comprobado.
-    Function("voiceMove") { from: String, to: String ->
-      val target = insideVoices(to).apply { delete() }
-      check(insideVoices(from).renameTo(target)) { "No se pudo guardar la voz." }
     }
     Function("voiceDelete") { path: String ->
       PyroHornsVoices.release()
@@ -725,6 +739,7 @@ class PyroHornsLlamaModule : Module() {
     // Fluidez (P42).
     Function("watchFrames") { watchFrames() }
     Function("frameStats") { frameStats() }
+    Function("screenFrames") { screenFrames() }
     Function("orbStatus") { OrbStatus.text() }
 
     // Iconos de las barras del sistema oscuros en el tema claro (el ajuste de la librería no se aplicaba en el Huawei).

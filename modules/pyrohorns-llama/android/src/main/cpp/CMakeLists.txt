@@ -25,52 +25,60 @@ target_link_libraries(pyrohorns_llama llama ggml android log)
 # --- Voz (P25): whisper.cpp (MIT) ---------------------------------------------------------------------------------------
 # Se compila en un proyecto CMake aparte (ExternalProject) con su propio ggml, en bibliotecas estáticas y con los símbolos
 # ocultos. Así no choca con el ggml de llama.cpp, que va en bibliotecas compartidas propias. La biblioteca resultante
-# (libpyrohorns_whisper.so) exporta solo las funciones JNI.
+# (libpyrohorns_whisper.so y, desde P48, libpyrohorns_whisper_fast.so) exporta solo las funciones JNI.
 set(WHISPER_DIR "${PYROHORNS_LLAMA_ROOT}/cpp/whisper.cpp")
 if(NOT EXISTS "${WHISPER_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Falta whisper.cpp en ${WHISPER_DIR}. Ejecuta sh scripts/vendor-whisper.sh")
 endif()
-set(WHISPER_BIN "${CMAKE_CURRENT_BINARY_DIR}/whisper-build")
-set(WHISPER_LIBS
-  "${WHISPER_BIN}/lib/libwhisper.a"
-  "${WHISPER_BIN}/lib/libggml.a"
-  "${WHISPER_BIN}/lib/libggml-cpu.a"
-  "${WHISPER_BIN}/lib/libggml-base.a")
-
 include(ExternalProject)
-ExternalProject_Add(whisper_ext
-  SOURCE_DIR "${WHISPER_DIR}"
-  BINARY_DIR "${WHISPER_BIN}"
-  INSTALL_COMMAND ""
-  CMAKE_ARGS
-    -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
-    -DANDROID_ABI=${ANDROID_ABI}
-    -DANDROID_PLATFORM=${ANDROID_PLATFORM}
-    -DANDROID_STL=c++_shared
-    -DCMAKE_BUILD_TYPE=Release
-    -DBUILD_SHARED_LIBS=OFF
-    -DCMAKE_POSITION_INDEPENDENT_CODE=ON
-    -DCMAKE_C_VISIBILITY_PRESET=hidden
-    -DCMAKE_CXX_VISIBILITY_PRESET=hidden
-    -DCMAKE_VISIBILITY_INLINES_HIDDEN=ON
-    -DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=${WHISPER_BIN}/lib
-    -DWHISPER_BUILD_EXAMPLES=OFF
-    -DWHISPER_BUILD_TESTS=OFF
-    -DWHISPER_BUILD_SERVER=OFF
-    -DGGML_NATIVE=OFF
-    -DGGML_OPENMP=OFF
-    -DGGML_BACKEND_DL=OFF
-    -DGGML_CPU_ALL_VARIANTS=OFF
-  BUILD_BYPRODUCTS ${WHISPER_LIBS}
-)
 
-add_library(pyrohorns_whisper SHARED whisper-jni.cpp)
-add_dependencies(pyrohorns_whisper whisper_ext)
-target_include_directories(pyrohorns_whisper PRIVATE
-  "${WHISPER_DIR}/include"
-  "${WHISPER_DIR}/ggml/include"
-)
-target_link_libraries(pyrohorns_whisper PRIVATE
-  -Wl,--start-group ${WHISPER_LIBS} -Wl,--end-group
-  android log
-)
+# P48: dos versiones. La genérica (armv8-a) funciona en cualquier móvil arm64; la rápida usa dotprod y fp16, que tienen
+# casi todos los móviles desde 2018 (con llama.cpp dieron ≈ 2,5× en este teléfono). La app carga la rápida solo si la CPU
+# anuncia esas instrucciones (PyroHornsWhisperNative); si no, la genérica. Ambas exportan las mismas funciones JNI.
+function(pyrohorns_whisper NAME ARCH)
+  set(BIN "${CMAKE_CURRENT_BINARY_DIR}/whisper-build-${NAME}")
+  set(LIBS
+    "${BIN}/lib/libwhisper.a"
+    "${BIN}/lib/libggml.a"
+    "${BIN}/lib/libggml-cpu.a"
+    "${BIN}/lib/libggml-base.a")
+  ExternalProject_Add(whisper_ext_${NAME}
+    SOURCE_DIR "${WHISPER_DIR}"
+    BINARY_DIR "${BIN}"
+    INSTALL_COMMAND ""
+    CMAKE_ARGS
+      -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+      -DANDROID_ABI=${ANDROID_ABI}
+      -DANDROID_PLATFORM=${ANDROID_PLATFORM}
+      -DANDROID_STL=c++_shared
+      -DCMAKE_BUILD_TYPE=Release
+      -DBUILD_SHARED_LIBS=OFF
+      -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+      -DCMAKE_C_VISIBILITY_PRESET=hidden
+      -DCMAKE_CXX_VISIBILITY_PRESET=hidden
+      -DCMAKE_VISIBILITY_INLINES_HIDDEN=ON
+      -DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=${BIN}/lib
+      -DWHISPER_BUILD_EXAMPLES=OFF
+      -DWHISPER_BUILD_TESTS=OFF
+      -DWHISPER_BUILD_SERVER=OFF
+      -DGGML_NATIVE=OFF
+      -DGGML_OPENMP=OFF
+      -DGGML_BACKEND_DL=OFF
+      -DGGML_CPU_ALL_VARIANTS=OFF
+      -DGGML_CPU_ARM_ARCH=${ARCH}
+    BUILD_BYPRODUCTS ${LIBS}
+  )
+  add_library(${NAME} SHARED whisper-jni.cpp)
+  add_dependencies(${NAME} whisper_ext_${NAME})
+  target_include_directories(${NAME} PRIVATE
+    "${WHISPER_DIR}/include"
+    "${WHISPER_DIR}/ggml/include"
+  )
+  target_link_libraries(${NAME} PRIVATE
+    -Wl,--start-group ${LIBS} -Wl,--end-group
+    android log
+  )
+endfunction()
+
+pyrohorns_whisper(pyrohorns_whisper armv8-a)
+pyrohorns_whisper(pyrohorns_whisper_fast armv8.2-a+dotprod+fp16)

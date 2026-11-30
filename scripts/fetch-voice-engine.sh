@@ -20,7 +20,7 @@ mkdir -p "$MAIN/jniLibs/arm64-v8a" "$MAIN/assets/voices"
 cp "$TMP/jniLibs/arm64-v8a/libsherpa-onnx-jni.so" "$MAIN/jniLibs/arm64-v8a/"
 
 # La misma huella que «davefx» en src/data/voices.ts.
-fetch "$BASE/tts-models/vits-piper-es_ES-davefx-medium-fp16.tar.bz2" \
-  604087d0701eaff11319882ad2b1fac78db3d91e662f20b3e3be729fe1934d2b "$TMP/voice.tar.bz2"
+fetch "$BASE/tts-models/vits-piper-es_ES-davefx-medium.tar.bz2" \
+  a3f6beb54a9cb893279f72978a22f807a4d9fc9c7848157b524d5cc7b7f58b22 "$TMP/voice.tar.bz2"
 cp "$TMP/voice.tar.bz2" "$MAIN/assets/voices/davefx.tar.bz2"
 echo "✓ Motor de voz y voz incluida preparados"

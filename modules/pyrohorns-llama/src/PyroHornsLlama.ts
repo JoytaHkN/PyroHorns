@@ -42,11 +42,11 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   ttsReport(phrase: string): Promise<string>;
   openTtsSettings(): void;
   voicesDir(): string;
-  voiceExtract(source: string, dest: string, data: string): Promise<void>;
+  voiceExtract(source: string, dest: string, data: string, stamp: string): Promise<void>;
+  voicePrune(keep: string[]): void;
   voiceSpeak(dir: string, data: string, text: string, sid: number, speed: number, pitch: number): Promise<void>;
   voiceStop(): void;
   voiceMeasure(dir: string, data: string, text: string, sid: number): Promise<string>;
-  voiceMove(from: string, to: string): void;
   voiceDelete(path: string): boolean;
   calendarSummary(): Promise<string>;
   loadModel(path: string, contextTokens: number, threads: number, useMmap: boolean): Promise<number>;
@@ -61,6 +61,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   isWorking(): boolean;
   watchFrames(): void;
   frameStats(): string;
+  screenFrames(): string;
   orbStatus(): string;
   a11yEnabled(): boolean;
   setLightBars(light: boolean): void;

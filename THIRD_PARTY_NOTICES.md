@@ -63,14 +63,8 @@ Voces que el teléfono descarga si el usuario las pide (la app no las redistribu
 
 | Voz | Datos | Licencia declarada |
 |---|---|---|
-| `es_ES-sharvard-medium` | https://datashare.ed.ac.uk/handle/10283/574 | CC BY 3.0 |
-| `es_MX-ald-medium` | https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset | Unlicense |
-| `es_ES-carlfm-x_low` | https://github.com/carlfm01/my-speech-datasets | Dominio público |
-| `es_AR-daniela-high` | https://www.openslr.org/61/ | CC BY-SA 4.0 · afinada de «lessac», cuya licencia no se verificó |
-| `es_ES-mls_10246-low` | http://www.openslr.org/94/ | CC BY 4.0 · afinada de «ryan», cuya licencia no se verificó |
-| `es_MX-claude-high` | https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish | Apache-2.0 declarada; origen de los datos sin verificar |
-
-Las tres últimas se incluyen por decisión del titular (2026-11-30).
+| `es_ES-sharvard-medium` (solo la voz de mujer) | https://datashare.ed.ac.uk/handle/10283/574 | CC BY 3.0 |
+| `es_AR-daniela-high` | https://www.openslr.org/61/ | CC BY-SA 4.0 · afinada de «lessac», cuya licencia no se verificó (incluida por decisión del titular, 2026-11-30) |
 
 ## Modelos de lenguaje (no se distribuyen)
 

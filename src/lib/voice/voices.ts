@@ -41,14 +41,17 @@ const REGIONS: Record<string, string> = {
 /** «Voz del teléfono» sin elegir una concreta. */
 export const SYSTEM_VOICE = 'sistema';
 
-/** Elección guardada de una voz de PyroHorns (P47): «app:id» o «app:id:hablante». */
-export const appVoiceKey = (id: string, speaker = 0) => (speaker ? `app:${id}:${speaker}` : `app:${id}`);
+/** Elección guardada de una voz de PyroHorns (P47): «app:id:hablante» (el número de hablante del modelo). */
+export const appVoiceKey = (id: string, speaker = 0) => `app:${id}:${speaker}`;
 
-/** La voz de PyroHorns elegida; sin elección, la incluida en el APK; null si se eligió una del teléfono. */
+/**
+ * La voz de PyroHorns elegida; sin elección, la incluida en el APK; null si se eligió una del teléfono. Sin número de
+ * hablante, -1: el primero que ofrezca la voz.
+ */
 export function appChoice(selected: string | null, bundled: string): { id: string; speaker: number } | null {
-  if (selected === null) return { id: bundled, speaker: 0 };
+  if (selected === null) return { id: bundled, speaker: -1 };
   const match = /^app:([a-z0-9]+)(?::(\d+))?$/.exec(selected);
-  return match ? { id: match[1]!, speaker: Number(match[2] ?? 0) } : null;
+  return match ? { id: match[1]!, speaker: match[2] === undefined ? -1 : Number(match[2]) } : null;
 }
 
 /**

@@ -64,7 +64,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
-  { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 63] },
+  { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 63] },
   { title: 'Modo de voz', ids: [64, 35, 36, 37, 55, 52, 47, 39, 40, 41] },
   { title: 'Fuera de la app', ids: [66, 67, 71] },
   { title: 'Esperas y diagnóstico', ids: [65, 50, 27, 51, 53] },
@@ -140,7 +140,8 @@ export const ITEMS: Item[] = [
   { id: 69, title: 'Descargar un modelo', manual: 'Modelos → «Descargar» en uno pequeño (MiniCPM o LFM3 sin restricciones): avanza, comprueba la huella y se puede usar. Prueba también detener y continuar.', go: '/models' },
   { id: 70, title: 'El teclado no se toma por voz', manual: 'Modo de voz o dictado: escribe en el teclado sin hablar; no debe salir texto. Un «sí» corto sí debe oírse.', go: '/chat' },
   { id: 71, title: 'Control automático y capturas', auto: { check: 'captures' }, manual: 'Con el control encendido, la Autoprueba recorre las pantallas y vuelve sola de Reloj, Calendario y marcador, sin pulsar llamar.', go: '/settings' },
-  { id: 72, title: 'Tipo de voz', manual: 'Ajustes → Voz → «Tipo de voz»: la voz incluida lee sin internet; descarga otra y suena distinta; en «sharvard», hombre y mujer; velocidad y tono cambian; el modo de voz usa la elegida.', go: '/settings' },
+  { id: 72, title: 'Tipo de voz', manual: 'Ajustes → Voz → «Tipo de voz»: davefx lee sin internet; descarga sharvard (mujer) y daniela y suenan distintas; velocidad y tono cambian; el modo de voz usa la elegida.', go: '/settings' },
+  { id: 73, title: 'Dictado rápido', auto: { check: 'voiceWords' }, manual: 'Dicta una frase corta con el modelo grande: el texto llega claramente antes que en la compilación 164 (allí, 5–17 s).', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

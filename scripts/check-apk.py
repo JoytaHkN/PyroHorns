@@ -10,7 +10,7 @@ import struct
 import sys
 import zipfile
 
-LIBS = ['libpyrohorns_llama.so', 'libpyrohorns_whisper.so', 'libllama.so', 'libggml.so', 'libggml-base.so', 'libexpo-sqlite.so', 'libcrypto.so', 'libsherpa-onnx-jni.so']
+LIBS = ['libpyrohorns_llama.so', 'libpyrohorns_whisper.so', 'libpyrohorns_whisper_fast.so', 'libllama.so', 'libggml.so', 'libggml-base.so', 'libexpo-sqlite.so', 'libcrypto.so', 'libsherpa-onnx-jni.so']
 ASSETS = ['assets/voices/davefx.tar.bz2']  # P47: la voz incluida
 MIN_CPU_VARIANTS = 5
 PERMISSIONS = [

@@ -34,8 +34,8 @@ export function setupDiagnostics(): void {
   const previous = errorUtils.getGlobalHandler();
   errorUtils.setGlobalHandler((error, fatal) => {
     const e = error as Error | undefined;
-    const stack = (e?.stack ?? '').split('\n').slice(0, 6).join(' | ');
-    appendDiag(`app error_js fatal=${!!fatal} ${e?.name ?? 'Error'}: ${String(e?.message ?? '').slice(0, 160)} ${stack.slice(0, 400)}`);
+    const stack = (e?.stack ?? '').split('\n').slice(0, 30).join(' | ');
+    appendDiag(`app error_js fatal=${!!fatal} ${e?.name ?? 'Error'}: ${String(e?.message ?? '').slice(0, 2000)} ${stack.slice(0, 4000)}`);
     previous(error, fatal);
   });
 }

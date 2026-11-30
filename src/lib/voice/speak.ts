@@ -4,7 +4,7 @@
  */
 import * as Speech from 'expo-speech';
 import { Platform } from 'react-native';
-import { BUNDLED_VOICE } from '@/data/voices';
+import { BUNDLED_VOICE, appVoiceById, speakerOf } from '@/data/voices';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { useSettings } from '@/store/settings';
@@ -16,6 +16,8 @@ import { appChoice, spanishVoices, SYSTEM_VOICE, type VoiceOption } from './voic
 
 // Cambia al detener: lo que aún no había empezado ya no suena.
 let epoch = 0;
+/** Voces propias que fallaron en esta sesión: no se reintentan en cada frase (compilación 164: 204 intentos). */
+const broken = new Set<string>();
 
 /** La voz de PyroHorns que toca leer, o null si se usa una del teléfono. */
 export const chosenAppVoice = () =>
@@ -32,23 +34,42 @@ function systemSpeak(text: string, voice: string | null, onEnd?: () => void): vo
   Speech.speak(text, onEnd ? { ...options, onDone: onEnd, onStopped: onEnd, onError: onEnd } : options);
 }
 
+/** La voz propia que se puede usar: la elegida, o la incluida si aquella falta o falló; null si ninguna sirve. */
+function usableAppVoice(choice: { id: string; speaker: number }): { id: string; sid: number } | null {
+  for (const id of [choice.id, BUNDLED_VOICE]) {
+    const voice = appVoiceById(id);
+    if (!voice || broken.has(id) || (id !== BUNDLED_VOICE && !appVoiceInstalled(id))) continue;
+    return { id, sid: speakerOf(voice, id === choice.id ? choice.speaker : -1).sid };
+  }
+  return null;
+}
+
 async function appSpeak(text: string, choice: { id: string; speaker: number }, onEnd?: () => void): Promise<void> {
   const mine = epoch;
   const { speechRate, speechPitch } = useSettings.getState();
+  let using: { id: string; sid: number } | null = null;
   try {
     await ensureBundledVoice();
     if (mine !== epoch) return onEnd?.();
-    // Una voz borrada o sin terminar de descargar se sustituye por la incluida.
-    const installed = appVoiceInstalled(choice.id);
-    const id = installed ? choice.id : BUNDLED_VOICE;
-    await voiceSpeak(appVoiceDir(id), pronunciationDir(), text, installed ? choice.speaker : 0, speechRate, speechPitch);
+    using = usableAppVoice(choice);
+    if (!using) {
+      if (mine === epoch) systemSpeak(text, null, onEnd);
+      return;
+    }
+    await voiceSpeak(appVoiceDir(using.id), pronunciationDir(), text, using.sid, speechRate, speechPitch);
     onEnd?.();
   } catch (e) {
-    diag('voz', 'propia_fallo', { error: errorSummary(e) });
+    // Se anota una vez por voz, con el error completo, y no se vuelve a intentar hasta reabrir la app.
+    const id = using?.id ?? BUNDLED_VOICE;
+    if (!broken.has(id)) diag('voz', 'propia_fallo', { voz: id, error: errorSummary(e) });
+    broken.add(id);
     if (mine === epoch) systemSpeak(text, null, onEnd);
     else onEnd?.();
   }
 }
+
+/** Para la Autoprueba: voces propias que fallaron en esta sesión. */
+export const brokenAppVoices = () => [...broken];
 
 function say(text: string, onEnd?: () => void): void {
   const app = chosenAppVoice();

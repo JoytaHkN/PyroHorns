@@ -169,11 +169,13 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     `APK IA/diagnosticos/capturas-…` y vuelve sola de Reloj, Calendario y marcador (no llama).
 
 ## Tipo de voz (P44)
-72. [ ] Ajustes → Voz → «Tipo de voz»: la voz incluida lee sin internet (modo avión); descarga otra y suena distinta; en
-    «sharvard», hombre y mujer suenan distinto; velocidad y tono cambian; el modo de voz usa la elegida, también al volver a
-    abrir la app. Anota cuánto tarda en empezar a hablar.
-    - 2026-11-30 (compilación 157): las 3 voces (`es-ES`, `es`, `es-MX`) suenan igual.
-    - 2026-11-30 (compilación 159): la comparación de audio falló por un error de la app (corregido).
+72. [ ] Ajustes → Voz → «Tipo de voz»: davefx lee sin internet (modo avión); descarga sharvard (mujer) y daniela y suenan
+    distintas; velocidad y tono cambian; el modo de voz usa la elegida, también al volver a abrir la app.
+    - 2026-11-30 (compilación 164): ninguna voz propia cargó (paquetes fp16); se cambia a la variante normal.
+
+## Dictado rápido (P48)
+73. [ ] Con el modelo grande, una frase corta se transcribe claramente antes que en la compilación 164 (5–17 s). La
+    Autoprueba indica «whisper rápido (dotprod)» bajo las casillas de dictado.
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

@@ -7,10 +7,10 @@ import {
   Outfit_700Bold,
   useFonts,
 } from '@expo-google-fonts/outfit';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -18,7 +18,8 @@ import { Uniwind } from 'uniwind';
 import { RestoreScreen } from '@/components/restore-screen';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
-import { requestContactsPermission, setLightBars } from '@pyrohorns/llama';
+import { requestContactsPermission, screenFrames, setLightBars } from '@pyrohorns/llama';
+import { diag } from '@/lib/diag-log';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
 
@@ -59,6 +60,19 @@ export default function RootLayout() {
   }, []);
 
   useEffect(registerPhone, []);
+
+  // P48: fluidez de cada pantalla al dejarla (los tirones al entrar en Ajustes no se veían en la media de toda la app).
+  const pathname = usePathname();
+  const shown = useRef({ path: '', at: 0 });
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const prev = shown.current;
+    const x = JSON.parse(screenFrames()) as { frames: number; slow: number; p90: number; worst: number };
+    if (prev.path && x.frames) {
+      diag('pantalla', 'fluidez', { pantalla: prev.path, s: (Date.now() - prev.at) / 1000, imagenes: x.frames, lentas: x.slow, p90: x.p90, peor: x.worst });
+    }
+    shown.current = { path: pathname, at: Date.now() };
+  }, [pathname]);
 
   const ready = fontsLoaded && boot !== 'loading';
   // Contactos desde la primera vez, para reconocer nombres al llamar (P37-6). Si se niega, se vuelve a pedir al llamar.

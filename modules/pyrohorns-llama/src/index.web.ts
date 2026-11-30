@@ -234,7 +234,7 @@ export function voicesDir(): string {
   return '';
 }
 
-export async function voiceExtract(_source: string, _dest: string, _data: string): Promise<void> {
+export async function voiceExtract(_source: string, _dest: string, _data: string, _stamp: string): Promise<void> {
   throw new Error('Solo en el teléfono.');
 }
 
@@ -248,6 +248,10 @@ export async function voiceMeasure(_dir: string, _data: string, _text: string, _
   throw new Error('Solo en el teléfono.');
 }
 
-export function voiceMove(_from: string, _to: string): void {}
+export function voicePrune(_keep: string[]): void {}
 
 export function voiceDelete(_path: string): void {}
+
+export function screenFrames(): string {
+  return '{"frames":0,"slow":0,"p90":0,"worst":0}';
+}

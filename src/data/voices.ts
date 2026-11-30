@@ -1,9 +1,10 @@
 /**
  * Voces en español de PyroHorns (P47): modelos Piper leídos con sherpa-onnx dentro de la app. Licencias y atribución en
- * THIRD_PARTY_NOTICES.md. Tamaños y huellas tomados de las fuentes; si no coinciden, la voz no se instala.
+ * THIRD_PARTY_NOTICES.md. Elegidas por el usuario el 2026-11-30 tras escucharlas: davefx, sharvard (solo la voz de mujer)
+ * y daniela. Variante normal (fp32): la «-fp16» de sherpa-onnx no carga en ONNX Runtime y la «-int8» tarda el doble.
+ * Tamaños y huellas tomados de la publicación; si no coinciden, la voz no se instala.
  */
 const RELEASE = 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models';
-const MLS = 'https://huggingface.co/csukuangfj/vits-piper-es_ES-mls_10246-low/resolve/308471a6fae64f9ba25d53241cede306c2a917f1';
 
 export interface RemoteFile {
   url: string;
@@ -11,17 +12,23 @@ export interface RemoteFile {
   sha256: string;
 }
 
-export type VoiceSource = ({ kind: 'archive' } & RemoteFile) | { kind: 'files'; model: RemoteFile; tokens: RemoteFile };
+/** Hablante dentro del modelo: `sid` es su número para sherpa-onnx. */
+export interface Speaker {
+  label: string;
+  sid: number;
+}
 
 export interface AppVoice {
   id: string;
   name: string;
   /** Licencia de los datos de la voz, según su ficha. */
   license: string;
-  /** Nombres de los hablantes cuando el modelo trae más de uno. */
-  speakers: readonly string[];
+  /** Hablantes que se ofrecen (en sharvard, el hombre se descartó). */
+  speakers: readonly Speaker[];
   megabytes: number;
-  source: VoiceSource;
+  /** Aviso que se muestra en la lista. */
+  note?: string;
+  source: RemoteFile;
 }
 
 /** La que va dentro del APK (`scripts/fetch-voice-engine.sh` la mete al compilar). */
@@ -32,56 +39,47 @@ export const APP_VOICES: readonly AppVoice[] = [
     id: 'davefx',
     name: 'davefx · España',
     license: 'datos CC0',
-    speakers: [],
-    megabytes: 36,
-    source: { kind: 'archive', url: `${RELEASE}/vits-piper-es_ES-davefx-medium-fp16.tar.bz2`, bytes: 35898551, sha256: '604087d0701eaff11319882ad2b1fac78db3d91e662f20b3e3be729fe1934d2b' },
+    speakers: [{ label: 'hombre', sid: 0 }],
+    megabytes: 67,
+    source: {
+      url: `${RELEASE}/vits-piper-es_ES-davefx-medium.tar.bz2`,
+      bytes: 67184952,
+      sha256: 'a3f6beb54a9cb893279f72978a22f807a4d9fc9c7848157b524d5cc7b7f58b22',
+    },
   },
   {
     id: 'sharvard',
     name: 'sharvard · España',
     license: 'datos CC BY 3.0',
-    speakers: ['hombre', 'mujer'],
-    megabytes: 42,
-    source: { kind: 'archive', url: `${RELEASE}/vits-piper-es_ES-sharvard-medium-fp16.tar.bz2`, bytes: 41936560, sha256: '72bca80bba7ab78e3a49d97393840e2452f2b7c42370e9f1d5b0762b70b911ee' },
-  },
-  {
-    id: 'ald',
-    name: 'ald · México',
-    license: 'datos Unlicense',
-    speakers: [],
-    megabytes: 36,
-    source: { kind: 'archive', url: `${RELEASE}/vits-piper-es_MX-ald-medium-fp16.tar.bz2`, bytes: 35908235, sha256: 'd3c7fb175f06d40595a135140af17f8ca553001ec35bda256977405a39879ad4' },
-  },
-  {
-    id: 'carlfm',
-    name: 'carlfm · España (calidad baja)',
-    license: 'datos de dominio público',
-    speakers: [],
-    megabytes: 27,
-    source: { kind: 'archive', url: `${RELEASE}/vits-piper-es_ES-carlfm-x_low.tar.bz2`, bytes: 26520563, sha256: '15585c5add2ab1915ce69e8c966c7c9fb0b6afb21f9b92f18110fda5a4787f99' },
+    speakers: [{ label: 'mujer', sid: 1 }],
+    megabytes: 80,
+    source: {
+      url: `${RELEASE}/vits-piper-es_ES-sharvard-medium.tar.bz2`,
+      bytes: 80318184,
+      sha256: 'b30a7a83df0518f0ee1c7039506648cade99f1f9b498fc49ed2ced2e2536bb5a',
+    },
   },
   {
     id: 'daniela',
     name: 'daniela · Argentina',
     license: 'datos CC BY-SA 4.0 · modelo base sin verificar',
-    speakers: [],
-    megabytes: 59,
-    source: { kind: 'archive', url: `${RELEASE}/vits-piper-es_AR-daniela-high-fp16.tar.bz2`, bytes: 58533984, sha256: 'efe8b6a931c61cdc0b4b41ba79af089b4b25f637ea45c90c7cca61884cbe0dd1' },
-  },
-  {
-    id: 'claude',
-    name: 'claude · México',
-    license: 'declara Apache-2.0 · origen de los datos sin verificar',
-    speakers: [],
-    megabytes: 36,
-    source: { kind: 'archive', url: `${RELEASE}/vits-piper-es_MX-claude-high-fp16.tar.bz2`, bytes: 35879528, sha256: '0cd86b81d1dfb40babb0d7f2c821451a7d661f825ab16a023a6e79d653e206cf' },
-  },
-  {
-    id: 'mls10246',
-    name: 'mls 10246 · España (calidad baja)',
-    license: 'datos CC BY 4.0 · modelo base sin verificar',
-    speakers: [],
-    megabytes: 63,
-    source: { kind: 'files', model: { url: `${MLS}/es_ES-mls_10246-low.onnx`, bytes: 63104654, sha256: '4ca269892c94a61bcce7fe58c2444059b96b76e74427c36538d0d3611f5644bc' }, tokens: { url: `${MLS}/tokens.txt`, bytes: 763, sha256: '42d1a69ed2b91a51928a711aa228ed9f3dc021c6d359a3e9c4f37eb1d20f80bd' } },
+    speakers: [{ label: 'mujer', sid: 0 }],
+    megabytes: 116,
+    note: 'Calidad alta pero lenta en este móvil: tarda casi lo que dura el audio en prepararlo.',
+    source: {
+      url: `${RELEASE}/vits-piper-es_AR-daniela-high.tar.bz2`,
+      bytes: 115562134,
+      sha256: '71cbf6b7f646ab74f3c51336151abef41e6c54467ac929ffdb19ed706a07dd7b',
+    },
   },
 ];
+
+export const appVoiceById = (id: string) => APP_VOICES.find((v) => v.id === id);
+
+/** El hablante pedido si la voz lo ofrece; si no (p. ej. «sharvard» hombre, ya quitado), el primero de la voz. */
+export function speakerOf(voice: AppVoice, sid: number): Speaker {
+  return voice.speakers.find((s) => s.sid === sid) ?? voice.speakers[0]!;
+}
+
+/** Marca que deja la instalación: identifica el paquete exacto, para rehacer la voz si cambia (p. ej. de fp16 a normal). */
+export const voiceStamp = (voice: AppVoice) => voice.source.sha256.slice(0, 16);

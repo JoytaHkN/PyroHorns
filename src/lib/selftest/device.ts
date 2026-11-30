@@ -14,7 +14,7 @@ import type { PhoneContact, SavedEvent } from '@/lib/assistant/run';
 import { APP_BUILD } from '@/lib/app-build';
 import { activateNativeLlama, confirmAction, currentAgent, revertAction, send, setProvider, stop } from '@/lib/engine';
 import { describeDevice, parseDeviceStatus } from '@/lib/bench';
-import { diag, diagText } from '@/lib/diag-log';
+import { diag, diagText, recentEvents } from '@/lib/diag-log';
 import { collectFullReport } from '@/lib/diag-collect';
 import { parseFull, stamp } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
@@ -26,7 +26,7 @@ import { refineTranscript } from '@/lib/voice/refine';
 import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from '@/lib/voice/app-voices';
-import { listSpanishVoices, spanishVoiceAvailable } from '@/lib/voice/speak';
+import { brokenAppVoices, listSpanishVoices, spanishVoiceAvailable } from '@/lib/voice/speak';
 import { APP_VOICES, BUNDLED_VOICE } from '@/data/voices';
 import { cleanTranscript } from '@/lib/voice/text';
 import { ttsLines, type TtsReport } from '@/lib/voice/voices';
@@ -268,6 +268,7 @@ async function transcribe(phrase: string, judge: (heard: string) => { ok: boolea
   const names = await contactNames(25).catch(() => [] as string[]);
   const out = JSON.parse(await voiceSelfTest(phrase, models.map((m) => voiceModelPath(m)), 4, whisperPrompt(names))) as {
     seconds: number;
+    engine?: string;
     results: { text: string; transcribeMs: number }[];
   };
   const used = dictationModel().file;
@@ -281,7 +282,7 @@ async function transcribe(phrase: string, judge: (heard: string) => { ok: boolea
     const note = names.reduce((text, name) => redact(text, name), verdict.note);
     return `${m === VOICE_MODEL ? 'base' : 'small'}${m.file === used ? ' (en uso)' : ''}: ${verdict.ok ? 'bien' : 'mal'} · ${r.transcribeMs} ms · ${note}`;
   });
-  return result(ok, ...lines, `audio de ${out.seconds.toFixed(1)} s`);
+  return result(ok, ...lines, `audio de ${out.seconds.toFixed(1)} s · whisper ${out.engine === 'rapida' ? 'rápido (dotprod)' : (out.engine ?? '?')}`);
 }
 
 const said = (phrase: string, minimum: number) =>
@@ -451,9 +452,24 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     return result(lines.every((l) => l.startsWith('bien')) ? true : lines.some((l) => !l.startsWith('bien')) ? false : null, ...lines);
   },
   frames: async () => {
-    const x = JSON.parse(frameStats()) as { frames: number; slow: number; p90: number };
+    const x = JSON.parse(frameStats()) as { frames: number; slow: number; p90: number; worst: number };
     const share = x.frames ? (100 * x.slow) / x.frames : 0;
-    return result(x.frames < 100 ? null : share < 10, `${x.frames} imágenes desde que se abrió la app · ${share.toFixed(1)} % lentas (más de 32 ms) · 9 de cada 10 en ${x.p90} ms o menos`);
+    // P48: por pantalla, con el peor fotograma de cada una (lo registra el cambio de pantalla).
+    const screens = new Map<string, { frames: number; slow: number; worst: number }>();
+    for (const line of recentEvents()) {
+      if (!line.startsWith('pantalla fluidez ')) continue;
+      const f = Object.fromEntries(line.split(' ').slice(2).map((kv) => kv.split('=') as [string, string]));
+      const s = screens.get(f.pantalla!) ?? { frames: 0, slow: 0, worst: 0 };
+      screens.set(f.pantalla!, { frames: s.frames + Number(f.imagenes), slow: s.slow + Number(f.lentas), worst: Math.max(s.worst, Number(f.peor)) });
+    }
+    const perScreen = [...screens]
+      .sort((a, b) => b[1].worst - a[1].worst)
+      .map(([path, s]) => `${path}: ${s.frames} imágenes · ${s.slow} lentas · peor ${s.worst >= 100 ? '100 ms o más' : `${s.worst} ms`}`);
+    return result(
+      x.frames < 100 ? null : share < 10,
+      `${x.frames} imágenes desde que se abrió la app · ${share.toFixed(1)} % lentas (más de 32 ms) · 9 de cada 10 en ${x.p90} ms o menos · peor ${x.worst} ms`,
+      ...(perScreen.length ? perScreen : ['sin datos por pantalla todavía: recorre la app antes de la Autoprueba']),
+    );
   },
   workService: async () => {
     const ok = isWorking();
@@ -538,10 +554,20 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       try {
         await ensureBundledVoice();
         for (const v of APP_VOICES.filter((x) => appVoiceInstalled(x.id))) {
-          const m = JSON.parse(await voiceMeasure(appVoiceDir(v.id), pronunciationDir(), phrase, 0)) as { ms: number; seconds: number };
-          if (v.id === BUNDLED_VOICE) ownOk = m.seconds > 1;
-          own.push(`voz de PyroHorns ${v.id}: ${m.seconds.toFixed(1)} s de audio en ${m.ms} ms`);
+          for (const sp of v.speakers) {
+            // Cada voz por separado: una que falle no impide medir las demás.
+            try {
+              const m = JSON.parse(await voiceMeasure(appVoiceDir(v.id), pronunciationDir(), phrase, sp.sid)) as { ms: number; seconds: number };
+              if (v.id === BUNDLED_VOICE) ownOk = m.seconds > 1;
+              own.push(`voz de PyroHorns ${v.id} (${sp.label}): ${m.seconds.toFixed(1)} s de audio en ${m.ms} ms`);
+            } catch (e) {
+              if (v.id === BUNDLED_VOICE) ownOk = false;
+              own.push(`voz de PyroHorns ${v.id} (${sp.label}): ${errorSummary(e)}`);
+            }
+          }
         }
+        const broken = brokenAppVoices();
+        if (broken.length) own.push(`fallaron al leer en esta sesión: ${broken.join(', ')}`);
       } catch (e) {
         ownOk = false;
         own.push(`voces de PyroHorns: ${errorSummary(e)}`);

@@ -144,7 +144,7 @@ object PyroHornsVoices {
    * Descomprime un paquete de voz (.tar.bz2). `source` es una ruta o «asset:…». El modelo queda como model.onnx; los datos
    * de pronunciación (espeak-ng-data), comunes a todas las voces, van a `data` si todavía no están.
    */
-  fun extract(context: Context, source: String, dest: File, data: File) {
+  fun extract(context: Context, source: String, dest: File, data: File, stamp: String) {
     val input = if (source.startsWith("asset:")) context.assets.open(source.removePrefix("asset:")) else FileInputStream(source)
     val voiceTmp = File("${dest.path}.tmp").apply { deleteRecursively(); mkdirs() }
     val keepData = !File(data, "phontab").isFile
@@ -166,6 +166,8 @@ object PyroHornsVoices {
       }
     }
     check(File(voiceTmp, "model.onnx").isFile && File(voiceTmp, "tokens.txt").isFile) { "El paquete de la voz no está completo." }
+    // Marca del paquete: si el catálogo cambia de paquete, la voz se rehace en vez de usar la antigua.
+    File(voiceTmp, "fuente-$stamp").createNewFile()
     if (keepData) {
       check(File(dataTmp, "phontab").isFile) { "El paquete no trae los datos de pronunciación." }
       data.deleteRecursively()
@@ -173,6 +175,28 @@ object PyroHornsVoices {
     }
     dest.deleteRecursively()
     check(voiceTmp.renameTo(dest)) { "No se pudo guardar la voz." }
+  }
+
+  /**
+   * Borra lo que no está en `keep` («id:marca»): voces quitadas del catálogo, paquetes de otra versión y restos de
+   * descargas o descompresiones a medias. Los datos de pronunciación se conservan.
+   */
+  fun prune(context: Context, keep: List<String>) {
+    val wanted = keep.associate { it.substringBefore(':') to it.substringAfter(':') }
+    val children = root(context).listFiles() ?: return
+    var removed = false
+    for (child in children) {
+      if (child.name == "espeak-ng-data") continue
+      val stamp = wanted[child.name]
+      val current = child.isDirectory && stamp != null && File(child, "fuente-$stamp").exists()
+      // Una descarga en curso (.tar.bz2.part) se conserva para poder continuarla.
+      val partial = child.name.endsWith(".tar.bz2.part") && child.name.substringBefore('.') in wanted
+      if (!current && !partial) {
+        child.deleteRecursively()
+        removed = true
+      }
+    }
+    if (removed) release()
   }
 
   // Ninguna entrada puede salirse de su carpeta.

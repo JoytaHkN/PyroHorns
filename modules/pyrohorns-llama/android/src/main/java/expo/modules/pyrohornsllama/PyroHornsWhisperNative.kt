@@ -1,10 +1,27 @@
 package expo.modules.pyrohornsllama
 
-/** Puente JNI a whisper.cpp (libpyrohorns_whisper.so). Se carga solo cuando se usa la voz. */
+import java.io.File
+
+/**
+ * Puente JNI a whisper.cpp. Se carga solo cuando se usa la voz. P48: si la CPU tiene dotprod y fp16 se usa la versión
+ * rápida (libpyrohorns_whisper_fast.so); si no, o si no carga, la genérica (libpyrohorns_whisper.so).
+ */
 class PyroHornsWhisperNative {
   companion object {
+    /** «rapida» o «generica», para el Diagnóstico. */
+    val variant: String
+
     init {
-      System.loadLibrary("pyrohorns_whisper")
+      val features = runCatching {
+        File("/proc/cpuinfo").readLines().firstOrNull { it.startsWith("Features") }?.substringAfter(':')?.trim()?.split(' ')?.toSet()
+      }.getOrNull() ?: emptySet()
+      val fast = "asimddp" in features && "fphp" in features && "asimdhp" in features
+      variant = if (fast && runCatching { System.loadLibrary("pyrohorns_whisper_fast") }.isSuccess) {
+        "rapida"
+      } else {
+        System.loadLibrary("pyrohorns_whisper")
+        "generica"
+      }
     }
   }
 

@@ -1,11 +1,12 @@
 // P36: informe completo, registro de eventos y mensajes de espera.
-import { diag, diagText, formatEvent, recentEvents, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
+import { DIAG_VALUE_MAX, diag, diagText, formatEvent, recentEvents, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { formatFullReport, parseFull, reportFileName, type AppSnapshot, type FullDiagnostics } from '@/lib/full-report';
 import { MUSINGS, waitingText } from '@/lib/waiting';
 import { check, done } from './helpers';
 
 check(formatEvent('voz', 'texto', { ms: 1234.5678, ok: true, vacio: '', nada: undefined }) === 'voz texto ms=1234.57 ok=true', 'formato de un evento');
-check(formatEvent('a', 'b', { s: 'x'.repeat(200) }).length < 80, 'los textos se recortan: no caben conversaciones');
+check(formatEvent('a', 'b', { s: 'x'.repeat(200) }).includes('x'.repeat(200)), 'un error largo se guarda entero (versiones de prueba)');
+check(formatEvent('a', 'b', { s: 'x'.repeat(DIAG_VALUE_MAX + 50) }).length <= DIAG_VALUE_MAX + 10, 'con un tope para no llenar la memoria');
 const lines: string[] = [];
 setDiagSink((l) => lines.push(l));
 diag('app', 'inicio');

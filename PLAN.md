@@ -722,7 +722,15 @@ Pulido del chat real (F1.5, 2026-11-24):
     Variante normal (fp32): las 7 voces cargan; en este móvil generan 4,5–5,7 s de audio en 0,4–0,7 s (`daniela`: 4,1 s).
     La `int8` tarda el doble. **Arreglo pendiente:** usar la variante normal (APK ≈ +31 MB) y que una voz que no carga no
     se reintente en cada frase. Vista previa de las voces en `APK IA/voces-muestras/` (fuera del repo).
-- **P48. Dictado más rápido y fluidez** (pedido el 2026-11-30) — **propuesta, sin código.**
+- **P47, decisión del 2026-11-30 (tras escuchar `APK IA/mockups/voces/`):** se quedan **davefx** (incluida), **sharvard solo
+  mujer** y **daniela**, en la variante normal; una voz que falla no se reintenta en cada frase y al arrancar se borran las
+  voces quitadas o de un paquete anterior. Implementado, pendiente de móvil.
+- **P48. Dictado más rápido y fluidez** (pedido el 2026-11-30) — **decidido el 2026-11-30: «sí» a acelerar el dictado y a los
+  arreglos de fluidez**; implementado, pendiente de móvil: whisper en dos versiones (genérica y armv8.2-a+dotprod+fp16, la app
+  elige por la CPU; casilla 73), lista de voces del teléfono solo con el desplegable abierto y fluidez por pantalla en el
+  Diagnóstico y en la casilla 68. **Canary, Parakeet y Moonshine español: presentados (`APK IA/mockups/dictado/`), sin decidir.**
+  Además (pedido el mismo día): el Diagnóstico guarda la información completa (datos de hasta 4000 caracteres, líneas de
+  8000, errores con su causa, registros de hasta 3 MB y 3000 líneas de Android). **Antes de la v1 se reducen** (P36).
   - **Medido:** en el modo de voz, 16,7 s transcribiendo una frase de 4 s con `small` (térmico 2); 4,6–9,3 s en la Autoprueba.
     Es la demora del orbe: la respuesta y la lectura tardan ≈ 2 s más.
   - **Causa principal:** whisper se compila para armv8-a genérico (`GGML_NATIVE=OFF`, sin `GGML_CPU_ARM_ARCH`): sin
