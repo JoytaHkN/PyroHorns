@@ -6,6 +6,7 @@ import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
 import { setWorkService } from '@/lib/background';
 import { registerCloud } from '@/lib/cloud';
+import { registerWebSearch } from '@/lib/search/phone';
 import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
@@ -48,6 +49,7 @@ export function registerPhone(): void {
   void registerNativeLlama();
   if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
   registerCloud();
+  registerWebSearch();
   registerDevice();
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);

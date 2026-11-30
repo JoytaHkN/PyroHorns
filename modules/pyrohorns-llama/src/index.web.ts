@@ -271,3 +271,7 @@ export async function transcribeLast(_modelPath: string, _threads: number, _prom
 export async function listEvents(_startMs: number, _endMs: number): Promise<string> {
   return '[]';
 }
+
+export async function pageText(_url: string, _timeoutMs: number): Promise<string> {
+  throw new Error('Solo en el teléfono.');
+}

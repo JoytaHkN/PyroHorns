@@ -21,7 +21,15 @@ import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import { agendaQuery } from './assistant/agenda';
+import { engineName, type SearchEngine, type WebAnswer } from './search/engines';
 import { SearchError, datedQuery, searchDuckDuckGo, webContext, withoutRepeats } from './web-search';
+
+/** P53: vías de búsqueda que ya dan la respuesta (las pone la app); null = buscar y que responda el modelo. */
+type WebAnswerer = (question: string, signal: AbortSignal) => Promise<(WebAnswer & { engine: SearchEngine }) | null>;
+let webAnswerer: WebAnswerer | null = null;
+export const setWebAnswerer = (fn: WebAnswerer | null) => {
+  webAnswerer = fn;
+};
 
 /** F1.5/F2: usa el módulo nativo si está disponible, si no el mock. */
 export { setNativeLlamaModule };
@@ -332,6 +340,24 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
   /** Inicio del razonamiento: «Pensó N s» mide solo el razonamiento (no la carga del modelo ni el prefill). */
   let thinkStart: number | null = null;
   try {
+    // P53: con Gemini o Google la respuesta llega hecha; no pasa por el modelo.
+    const messagesNow = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
+    const asking = messagesNow[messagesNow.findIndex((m) => m.id === aiId) - 1];
+    if (webAnswerer && asking?.role === 'user' && asking.web) {
+      useEngine.getState().setSearching(true);
+      try {
+        const answer = await webAnswerer(asking.content, ctrl.signal);
+        if (answer) {
+          if (ctrl.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+          patch({ content: answer.text, status: 'done', web: { engine: engineName(answer.engine), sources: answer.sources } });
+          diag('internet', 'respuesta', { via: answer.engine, ms: Date.now() - started, caracteres: answer.text.length });
+          diagText('respuesta', answer.text);
+          return;
+        }
+      } finally {
+        useEngine.getState().setSearching(false);
+      }
+    }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
     const system = systemPrompt(agent.modelId);
     const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;

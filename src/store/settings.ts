@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { modelForMode, type ModeId } from '@/data/agents';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
+import { GEMINI_DEFAULT_MODEL, type SearchEngine } from '@/lib/search/engines';
 import { persistStorage } from './storage';
 
 export type SchemePref = 'dark' | 'light';
@@ -23,6 +24,11 @@ interface SettingsState {
   speechRate: number;
   speechPitch: number;
   setSpeech: (s: Partial<Pick<SettingsState, 'speechVoice' | 'speechRate' | 'speechPitch'>>) => void;
+  /** P53: con qué busca el globo, y el modelo de Gemini. */
+  searchEngine: SearchEngine;
+  geminiModel: string;
+  setSearchEngine: (e: SearchEngine) => void;
+  setGeminiModel: (m: string) => void;
   /** P48: modelo de dictado de sherpa-onnx elegido (canary, parakeet, moonshine); null = whisper (base o grande). */
   dictation: string | null;
   setDictation: (id: string | null) => void;
@@ -67,6 +73,10 @@ export const useSettings = create<SettingsState>()(
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
       voiceLarge: false,
       dictation: null,
+      searchEngine: 'ddg',
+      geminiModel: GEMINI_DEFAULT_MODEL,
+      setSearchEngine: (searchEngine) => set({ searchEngine }),
+      setGeminiModel: (geminiModel) => set({ geminiModel }),
       setDictation: (dictation) => set({ dictation }),
       speechVoice: null,
       speechRate: 1,

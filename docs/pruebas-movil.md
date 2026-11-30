@@ -194,6 +194,11 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 78. [ ] «¿Qué tengo mañana?», «¿tengo reuniones el viernes?» y «¿qué tengo esta semana?», escritas y por voz: coinciden con
     tu calendario (horas y eventos de todo el día).
 
+## Vías de búsqueda (P53)
+79. [ ] Ajustes → «Búsqueda en internet»: «Probar las tres» con la misma pregunta; anota cuál acierta y cuánto tarda
+    (Gemini necesita la clave de Google en «Agente en la nube»). «Abrir en Google» abre el navegador. Con cada vía elegida,
+    el globo del chat y del orbe responden y muestran sus fuentes.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

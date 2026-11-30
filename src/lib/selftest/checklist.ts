@@ -47,7 +47,7 @@ export interface Auto {
   steps?: string;
 }
 
-export type Screen = '/chat' | '/models' | '/cloud' | '/agenda' | '/settings' | '/diagnostico';
+export type Screen = '/chat' | '/models' | '/cloud' | '/agenda' | '/settings' | '/diagnostico' | '/search';
 
 export interface Item {
   id: number;
@@ -62,7 +62,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
   { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78] },
-  { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31] },
+  { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
   { title: 'Modo de voz', ids: [64, 75, 35, 36, 37, 55, 52, 47, 39, 40, 41, 76] },
@@ -147,6 +147,7 @@ export const ITEMS: Item[] = [
   { id: 76, title: 'Globo en el orbe', auto: { steps: 'voz: busca en internet qué es Linux => internet' }, manual: 'Con el globo encendido en el modo de voz o en el orbe de fuera, una pregunta busca en internet y responde claro, sin repetirse; «llama a …» sigue llamando.', go: '/chat' },
   { id: 77, title: 'Contactos con cualquier dictado', auto: { check: 'voiceName' }, manual: 'Con Parakeet o Canary elegido, dicta «llama a <contacto>»: encuentra a la persona.', go: '/chat' },
   { id: 78, title: 'Preguntar por la agenda', manual: 'Escribe o di «¿qué tengo mañana?» y «¿qué tengo esta semana?»: lee los eventos de tu calendario, con sus horas.', go: '/chat' },
+  { id: 79, title: 'Vías de búsqueda', manual: 'Ajustes → «Búsqueda en internet»: escribe una pregunta y «Probar las tres» (DuckDuckGo, Gemini con tu clave y Google en la app); anota cuál acierta y cuánto tarda. Elige una y pregunta con el globo.', go: '/search' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

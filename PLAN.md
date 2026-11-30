@@ -780,6 +780,19 @@ Pulido del chat real (F1.5, 2026-11-24):
     Google» que abre el navegador con la pregunta (permitido; la app no lee la respuesta); **B)** Gemini API con búsqueda de
     Google, con clave propia del usuario (S5): oficial y con nivel gratuito cuyo cupo hay que confirmar; **C)** leer la
     página con un navegador oculto: no recomendada (va contra las condiciones y se rompe cuando Google cambia la página).
+- **P53, decidido el 2026-11-30: A, B y C, para compararlas** — implementado, pendiente de móvil (casilla 79). Ajustes →
+  «Búsqueda en internet»: elige con qué busca el globo (DuckDuckGo + modelo, como antes y por defecto; Gemini; Google
+  dentro de la app; abrir Google en el navegador) y «Probar las tres» con la misma pregunta.
+  - A: solo se envía la pregunta en la dirección.
+  - B: `generateContent` con `google_search`; clave de «Agente en la nube → Google» (S5). Gratis solo en modelos 2.5
+    (`gemini-2.5-flash-lite` por defecto, editable; `gemini-2.5-flash` se retira el 2026-12-01).
+  - C: WebView sin mostrar, con el agente de Android tal cual; no resuelve verificaciones ni cookies (avisa). Va contra las
+    condiciones de Google: elegido por el usuario para comprobar. Si se publica la app, decidir si se quita.
+  - **Propuestas sin decidir:** (1) **Exa sin clave** (`mcp.exa.ai`): medido el 2026-11-30, 0,6 s y dio el resultado
+    correcto de un partido del día anterior; cupo no publicado; la pregunta va a Exa. (2) **Wikipedia** (sin clave, 0,5 s),
+    solo enciclopedia. (3) **Tavily** con clave propia (≈ 1000 al mes gratis, según terceros). (4) **«Automática»** como una
+    sola opción: Exa → DuckDuckGo → Wikipedia, resumido por el modelo del teléfono, y Gemini si hay clave. Descartadas:
+    RSS de Google Noticias y de Bing (sus `robots.txt` lo prohíben); Brave pide tarjeta para su crédito.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

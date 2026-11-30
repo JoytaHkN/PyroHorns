@@ -53,6 +53,8 @@ export interface WebInfo {
   query?: string;
   /** Solo IA: páginas consultadas. */
   sources?: WebSource[];
+  /** Solo IA: nombre de la vía de búsqueda que dio la respuesta (P53); sin él, DuckDuckGo. */
+  engine?: string;
 }
 
 export interface Message {
