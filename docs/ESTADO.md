@@ -12,7 +12,7 @@
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
 - **P44, tipo de voz** hecho (Ajustes → Voz → «Tipo de voz»: voz del teléfono en español, velocidad y tono). Solo se
   ofrecen voces sin internet (P25). Sin probar en el móvil (casilla 72).
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p46-prueba.apk` (compilación 154 · `8f28a96`), sin el tipo de voz.
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44voz-prueba.apk` (compilación 157 · `40751ac`), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 154 (20:44): 21 bien, 2 fallan: 26 (el modelo enumera los resultados de internet) y 44 (dictar «llama a …»
   con voz sintética). En 40 la respuesta por voz mezcló caracteres chinos. El orbe se mide bien (203×203).
