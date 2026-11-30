@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import {
   addEvent,
   deleteEvent,
+  listEvents,
   dialNumber,
   openCalendarAt,
   openWhatsApp,
@@ -13,6 +14,7 @@ import {
   setAlarm,
   setTimer,
 } from '@pyrohorns/llama';
+import type { CalendarEvent } from './agenda';
 import { searchContactIndex, type ContactEntry } from './contact-search';
 import { setDevice, type PhoneContact, type SavedEvent } from './run';
 
@@ -23,6 +25,10 @@ export function registerDevice() {
       if (!(await requestCalendarPermission())) throw new Error('Sin permiso de calendario no puedo crear el evento.');
       // El módulo devuelve JSON: el id, el calendario y si está visible (P26-C3).
       return JSON.parse(await addEvent(title, start, end)) as SavedEvent;
+    },
+    async events(from, to) {
+      if (!(await requestCalendarPermission())) throw new Error('Sin permiso de calendario no puedo leer tu agenda.');
+      return JSON.parse(await listEvents(from, to)) as CalendarEvent[];
     },
     async contacts(name) {
       if (!(await requestContactsPermission())) throw new Error('Sin permiso de contactos no puedo buscar a esa persona.');

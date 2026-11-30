@@ -267,3 +267,7 @@ export async function dictationExtract(_archive: string, _dest: string, _kind: s
 export async function transcribeLast(_modelPath: string, _threads: number, _prompt: string): Promise<string> {
   return '';
 }
+
+export async function listEvents(_startMs: number, _endMs: number): Promise<string> {
+  return '[]';
+}

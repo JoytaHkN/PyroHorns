@@ -2,6 +2,7 @@
 import { uid, useChat } from '@/store/chat';
 import type { AgendaItem } from '@/types/chat';
 import { dayText, durationText, when, type Action } from './actions';
+import { agendaAnswer, type AgendaRange, type CalendarEvent } from './agenda';
 import { pickContact } from './contacts';
 
 export interface PhoneContact {
@@ -27,6 +28,8 @@ export interface Device {
   /** Pide el permiso de calendario si falta, guarda el evento y lo vuelve a leer para confirmarlo. */
   addEvent(title: string, start: number, end: number): Promise<SavedEvent>;
   deleteEvent(id: string): Promise<void>;
+  /** Eventos de los calendarios visibles (pide el permiso si falta). */
+  events(from: number, to: number): Promise<CalendarEvent[]>;
   setAlarm(hour: number, minute: number, label: string): Promise<void>;
   setTimer(seconds: number, label: string): Promise<void>;
   /** Abre la app Calendario en ese día (solo lectura). */
@@ -42,6 +45,9 @@ const phone = (): Device => {
   if (!device) throw new Error('Esta acción solo funciona en la app de Android.');
   return device;
 };
+
+/** La respuesta a «¿qué tengo mañana?», con lo que haya en el calendario del teléfono. */
+export const readAgenda = async (range: AgendaRange) => agendaAnswer(range, await phone().events(range.from, range.to));
 
 const fold = (s: string) =>
   s

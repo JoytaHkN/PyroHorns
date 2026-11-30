@@ -4,6 +4,7 @@
  * contactos) y se usa lo suyo solo si lleva a un contacto. Lógica sin el móvil.
  */
 import { appQuestion } from '@/lib/app-answers';
+import { agendaQuery } from '@/lib/assistant/agenda';
 import { parseRoute } from '@/lib/assistant/intents';
 import { editDistance } from './refine';
 
@@ -22,7 +23,7 @@ function contactName(text: string, now: Date): string | null {
 
 /** Con el globo encendido, las órdenes («llama a…», «agenda…») y las respuestas «sí» o «no» no van a internet. */
 export function goesToWeb(text: string, now = new Date()): boolean {
-  return !COMMON.test(fold(text)) && !parseRoute(text, now) && !appQuestion(text);
+  return !COMMON.test(fold(text)) && !parseRoute(text, now) && !appQuestion(text) && !agendaQuery(text, now);
 }
 
 export function needsContactCheck(text: string, has: HasContact, now = new Date()): boolean {

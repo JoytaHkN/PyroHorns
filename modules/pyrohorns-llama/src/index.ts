@@ -315,6 +315,11 @@ export async function transcribeLast(modelPath: string, threads: number, prompt:
   return Native.transcribeLast(modelPath, threads, prompt);
 }
 
+/** P52: JSON [{title, start, end, allDay}] de los calendarios visibles. */
+export async function listEvents(startMs: number, endMs: number): Promise<string> {
+  return Native.listEvents(startMs, endMs);
+}
+
 export async function contactIndex(): Promise<string> {
   return Native.contactIndex();
 }

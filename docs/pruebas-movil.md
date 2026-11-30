@@ -190,6 +190,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     repetirse; «llama a …» y «agenda …» siguen haciéndose.
 77. [ ] Con Canary, Parakeet o Moonshine elegido, dictar «llama a <contacto>» o solo un nombre encuentra a la persona.
 
+## Preguntar por la agenda (P52)
+78. [ ] «¿Qué tengo mañana?», «¿tengo reuniones el viernes?» y «¿qué tengo esta semana?», escritas y por voz: coinciden con
+    tu calendario (horas y eventos de todo el día).
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

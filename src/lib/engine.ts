@@ -14,12 +14,13 @@ import { keepWorking } from './background';
 import { withoutEcho } from './echo';
 import { appAnswer, appQuestion } from './app-answers';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
-import { canUndo, runAction, undoAction } from './assistant/run';
+import { canUndo, runAction, undoAction, readAgenda } from './assistant/run';
 import { foldText } from './assistant/template';
 import { buildContext, estimateTokens } from './context';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
+import { agendaQuery } from './assistant/agenda';
 import { SearchError, datedQuery, searchDuckDuckGo, webContext, withoutRepeats } from './web-search';
 
 /** F1.5/F2: usa el módulo nativo si está disponible, si no el mock. */
@@ -131,6 +132,17 @@ export async function send(
   const asked = !web && !opts.cloud ? appQuestion(text) : null;
   if (asked) return answerNow(convId_, agent.modelId, appAnswer(asked, installedModels()), opts.voice);
 
+  // «¿Qué tengo mañana?»: lo lee la app del calendario, sin el modelo (P52).
+  const agenda = mode !== 'off' && !web && !opts.cloud ? agendaQuery(text, new Date()) : null;
+  if (agenda) {
+    diag('chat', 'envio', { ruta: 'agenda', voz: !!opts.voice });
+    try {
+      return answerNow(convId_, agent.modelId, await readAgenda(agenda), opts.voice, true);
+    } catch (e) {
+      return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude leer el calendario.', opts.voice, true);
+    }
+  }
+
   const route = mode !== 'off' && !web && !opts.cloud ? parseRoute(text, new Date()) : null;
   diagText('oido', opts.heard);
   diagText('enviado', text);
@@ -198,8 +210,9 @@ function say(text: string) {
 }
 
 /** Respuesta de la propia app (sin modelo): se escribe y, con voz, se lee. */
-function answerNow(convId: string, modelId: string, text: string, voice?: boolean): string {
-  diagText('respuesta', text);
+function answerNow(convId: string, modelId: string, text: string, voice?: boolean, privateData?: boolean): string {
+  // S9: lo leído del calendario no va al diagnóstico, ni con «Incluir textos».
+  if (!privateData) diagText('respuesta', text);
   useChat.getState().addMessage(convId, { id: uid(), role: 'assistant', content: text, createdAt: Date.now(), status: 'done', modelId });
   if (voice) say(text);
   return convId;

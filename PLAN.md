@@ -761,6 +761,25 @@ Pulido del chat real (F1.5, 2026-11-24):
     historial (el modelo repetía «¿Qué te gustaría que le pregunte?»).
   - Sin decidir: abrir las páginas de los resultados para leer más (saldrían peticiones del teléfono a esos sitios);
     consultar de viva voz la agenda del calendario («¿qué tengo mañana?»), que hoy la planilla no hace.
+- **P52. Preguntar por la agenda** (decidido el 2026-11-30: «sí, añade») — implementado, pendiente de móvil (casilla 78):
+  «¿qué tengo mañana?», reuniones de un día, esta semana o la próxima; lee los calendarios visibles, sin el modelo. No va al
+  diagnóstico (S9). Ojo: la respuesta queda en la conversación; si después se usa la nube en esa misma conversación, viaja
+  con el historial.
+- **Temperatura (pregunta del 2026-11-30).** La app solo **anota** el estado térmico de Android; no reduce hilos ni
+  velocidad por él (solo la prueba de rendimiento hace pausas y avisa). «Grave» es un nivel de Android, no grados; el 38 °C
+  que acompaña es de la batería y se midió justo tras la Autoprueba. Huawei no publica umbrales por modelo (solo uso entre
+  0 y 35 °C de ambiente y teléfono hasta 45 °C a temperatura ambiente). Desde ahora el Diagnóstico anota además los
+  sensores del chip y la carcasa y el tope de frecuencia, si el teléfono deja leerlos, para contrastarlo.
+- **P53. Internet: páginas completas, VPN y búsqueda con IA de Google** (pregunta del 2026-11-30) — investigado, **sin
+  decidir ni programar.**
+  - VPN: oculta la IP a las webs y el tráfico al operador; no protege de contenido engañoso (S18) ni de lo que haga quien da
+    la VPN. Si el usuario tiene una VPN activa en Android, la app ya pasa por ella: no hay que hacer nada en la app.
+    Leyendo solo el texto, sin JavaScript ni cookies, el riesgo de abrir páginas es sobre todo de privacidad.
+  - Google (`udm=50`): sin un navegador con JavaScript no entrega respuesta (medido: 93 KB, pide JavaScript), `robots.txt`
+    prohíbe `/search` y sus condiciones prohíben el acceso automatizado que lo ignore. Opciones: **A)** botón «Preguntar en
+    Google» que abre el navegador con la pregunta (permitido; la app no lee la respuesta); **B)** Gemini API con búsqueda de
+    Google, con clave propia del usuario (S5): oficial y con nivel gratuito cuyo cupo hay que confirmar; **C)** leer la
+    página con un navegador oculto: no recomendada (va contra las condiciones y se rompe cuando Google cambia la página).
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

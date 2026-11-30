@@ -178,6 +178,8 @@ export interface DeviceStatus {
   thermal: number;
   /** Modo ahorro de energía activo (Android puede limitar la CPU). */
   powerSave: boolean;
+  /** Sensores del chip y la carcasa y tope de frecuencia, leídos del kernel; vacío si no se pueden leer. */
+  sensors?: string;
 }
 
 const THERMAL_LABELS: string[] = ['normal', 'ligero', 'moderado', 'grave', 'crítico', 'emergencia', 'apagado'];
@@ -201,6 +203,7 @@ export function parseDeviceStatus(json: string | null): DeviceStatus | null {
       charging: d.charging === true,
       thermal: Number(d.thermal ?? -1),
       powerSave: d.powerSave === true,
+      ...(d.sensors ? { sensors: String(d.sensors) } : {}),
     };
   } catch {
     return null;
@@ -217,7 +220,7 @@ export function describeDevice(s: DeviceStatus | null | undefined): string {
   if (!s) return 'desconocido';
   const pct = s.batteryPct >= 0 ? `${s.batteryPct} %` : '?';
   const temp = s.batteryTempC >= 0 ? `${s.batteryTempC.toFixed(1).replace('.', ',')} °C` : '? °C';
-  return `batería ${pct} · ${temp} · térmico ${thermalLabel(s.thermal)} · ${s.charging ? 'cargando' : 'sin cargador'} · ahorro de energía ${s.powerSave ? 'sí' : 'no'}`;
+  return `batería ${pct} · ${temp} · térmico ${thermalLabel(s.thermal)} · ${s.charging ? 'cargando' : 'sin cargador'} · ahorro de energía ${s.powerSave ? 'sí' : 'no'}${s.sensors ? ` · ${s.sensors}` : ''}`;
 }
 
 export interface BenchResult {

@@ -267,6 +267,29 @@ class PyroHornsLlamaModule : Module() {
     return text
   }
 
+  // Lecturas directas del kernel, para contrastar el «estado térmico» de Android: sensores del chip y de la carcasa (si el
+  // teléfono deja leerlos) y el tope de frecuencia actual de cada grupo de núcleos frente a su máximo.
+  private fun thermalSensors(): String {
+    fun read(path: String): String? = runCatching { File(path).readText().trim() }.getOrNull()
+    val wanted = mapOf("soc_thermal" to "chip", "shell_front" to "pantalla", "shell_back" to "trasera", "shell_frame" to "marco")
+    val found = linkedMapOf<String, Int>()
+    for (zone in File("/sys/class/thermal").listFiles().orEmpty()) {
+      val label = wanted[read("${zone.path}/type")] ?: continue
+      val value = read("${zone.path}/temp")?.toIntOrNull() ?: continue
+      if (value > 0) found[label] = if (value > 1000) value / 1000 else value
+    }
+    val caps = (0..15).mapNotNull { n ->
+      val cpu = "/sys/devices/system/cpu/cpu$n/cpufreq"
+      val cap = read("$cpu/scaling_max_freq")?.toLongOrNull() ?: return@mapNotNull null
+      val max = read("$cpu/cpuinfo_max_freq")?.toLongOrNull() ?: return@mapNotNull null
+      cap / 1000 to max / 1000
+    }.distinct()
+    return listOfNotNull(
+      found.entries.joinToString(" ") { "${it.key} ${it.value} °C" }.ifEmpty { null },
+      caps.joinToString(" ") { "${it.first}/${it.second}" }.ifEmpty { null }?.let { "tope CPU (MHz) $it" },
+    ).joinToString(" · ")
+  }
+
   // Estado térmico de Android (0 normal … 6 apagado); -1 si no se conoce.
   private fun thermalStatus(context: Context): Int =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) -1
@@ -1108,6 +1131,43 @@ class PyroHornsLlamaModule : Module() {
       JSONObject().put("total", total).put("writable", writable).put("visible", visible).toString()
     }
 
+    // P52: eventos de los calendarios visibles entre dos instantes (JSON), para «¿qué tengo mañana?». Solo lectura.
+    AsyncFunction("listEvents") { startMs: Double, endMs: Double ->
+      val context = appCtx()
+      check(context.checkSelfPermission(Manifest.permission.READ_CALENDAR) == PackageManager.PERMISSION_GRANTED) {
+        "Sin permiso de calendario."
+      }
+      // Un día de margen: los eventos de todo el día vienen en hora UTC; la app filtra después.
+      val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+        ContentUris.appendId(it, startMs.toLong() - 86_400_000)
+        ContentUris.appendId(it, endMs.toLong() + 86_400_000)
+      }.build()
+      val events = JSONArray()
+      context.contentResolver.query(
+        uri,
+        arrayOf(
+          CalendarContract.Instances.TITLE,
+          CalendarContract.Instances.BEGIN,
+          CalendarContract.Instances.END,
+          CalendarContract.Instances.ALL_DAY
+        ),
+        "${CalendarContract.Instances.VISIBLE} = 1",
+        null,
+        "${CalendarContract.Instances.BEGIN} ASC"
+      )?.use { cursor ->
+        while (cursor.moveToNext() && events.length() < 200) {
+          events.put(
+            JSONObject()
+              .put("title", cursor.getString(0) ?: "")
+              .put("start", cursor.getLong(1))
+              .put("end", cursor.getLong(2))
+              .put("allDay", cursor.getInt(3) == 1)
+          )
+        }
+      }
+      events.toString()
+    }
+
     // Texto de un archivo, o vacío si no está (el guion de la Autoprueba).
     AsyncFunction("readTextFile") { path: String ->
       val file = File(path)
@@ -1245,6 +1305,7 @@ class PyroHornsLlamaModule : Module() {
           status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
         )
         .put("thermal", thermal)
+        .put("sensors", thermalSensors())
         .put("powerSave", power.isPowerSaveMode)
         .toString()
     }

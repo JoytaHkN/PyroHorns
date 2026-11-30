@@ -71,6 +71,7 @@ const block = (body: string) => '```accion\n' + body + '\n```';
       return { id: `ev${events.length}`, calendar: 'Trabajo', visible: true };
     },
     deleteEvent: async () => void events.pop(),
+    events: async () => [],
     setAlarm: async () => {},
     setTimer: async () => {
       throw new Error('sin reloj');
