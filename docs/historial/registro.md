@@ -149,3 +149,4 @@
 - **2026-11-29** · Autoprueba 150 con capturas: la vuelta desde otras apps y la barra en tema claro.
 - **2026-11-29** · Informe 20:11 y Autoprueba 19:21: orbe grande bien colocado y sin cuadro, capturas de otras apps, respuestas propias sobre modelos e imágenes.
 - **2026-11-29** · APK `v0.2-p46` (compilación 154, `8f28a96`) comprobado y firmado.
+- **2026-11-30** · P44, tipo de voz: voz en español del teléfono, velocidad y tono en Ajustes (`e0514bd`).
