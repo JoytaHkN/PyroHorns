@@ -181,6 +181,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 74. [ ] Ajustes → Voz → «Modelo de dictado»: Canary, Parakeet y Moonshine se descargan, se eligen y dictan. La Autoprueba
     (casillas 43 y 49) pasa la misma frase por cada modelo instalado: anota cuál acierta más y cuál tarda menos.
 
+## Orbe C (P50)
+75. [ ] El orbe nuevo (cintas de fuego con volumen, canto de color y halo) se ve entero en el cuadro de texto, sin corte
+    abajo a la derecha, y el del modo de voz no desaparece al volver de otra app ni al cambiar de pantalla.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

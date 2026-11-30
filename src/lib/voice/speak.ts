@@ -11,17 +11,16 @@ import { useSettings } from '@/store/settings';
 import { voiceSpeak, voiceStop } from '@pyrohorns/llama';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from './app-voices';
 import { splitSentences } from './sentences';
-import { toSpeech } from './text';
-import { appChoice, spanishVoices, SYSTEM_VOICE, type VoiceOption } from './voices';
+import { speechChunks, toSpeech } from './text';
+import { ownVoiceChoice, spanishVoices, SYSTEM_VOICE, type VoiceOption } from './voices';
 
 // Cambia al detener: lo que aún no había empezado ya no suena.
 let epoch = 0;
 /** Voces propias que fallaron en esta sesión: no se reintentan en cada frase (compilación 164: 204 intentos). */
 const broken = new Set<string>();
 
-/** La voz de PyroHorns que toca leer, o null si se usa una del teléfono. */
-export const chosenAppVoice = () =>
-  Platform.OS === 'android' ? appChoice(useSettings.getState().speechVoice, BUNDLED_VOICE) : null;
+/** La voz de PyroHorns que toca leer (en Android siempre una propia desde el 2026-11-30); null en el visor web. */
+export const chosenAppVoice = () => (Platform.OS === 'android' ? ownVoiceChoice(useSettings.getState().speechVoice) : null);
 
 function systemSpeak(text: string, voice: string | null, onEnd?: () => void): void {
   const { speechRate, speechPitch } = useSettings.getState();
@@ -73,8 +72,10 @@ export const brokenAppVoices = () => [...broken];
 
 function say(text: string, onEnd?: () => void): void {
   const app = chosenAppVoice();
-  if (app) void appSpeak(text, app, onEnd);
-  else systemSpeak(text, useSettings.getState().speechVoice, onEnd);
+  if (!app) return systemSpeak(text, useSettings.getState().speechVoice, onEnd);
+  const chunks = speechChunks(text);
+  // `onEnd` (el modo de voz espera a que termine la frase) solo con el último trozo.
+  chunks.forEach((chunk, i) => void appSpeak(chunk, app, i === chunks.length - 1 ? onEnd : undefined));
 }
 
 export function stopSpeaking(): void {

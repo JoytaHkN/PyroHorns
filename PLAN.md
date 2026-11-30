@@ -746,13 +746,20 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Tirones al abrir Ajustes:** al montar «Tipo de voz» se pide la lista de voces del teléfono aunque esté plegado, lo que
     arranca el motor de voz preferido (SherpaTTS carga su modelo); además, cada toque de muestra reintentaba la voz rota.
     La fluidez global medida es buena (0,7 % de imágenes lentas): falta medirla por pantalla para ver otros picos.
+- **P47, decisión del 2026-11-30 (tarde):** fuera las voces del teléfono (SherpaTTS no gustó): «Tipo de voz» ofrece solo las
+  de PyroHorns; la del teléfono queda como respaldo interno si una propia no puede leer. Daniela con 4 hilos (medido 1,6×
+  más rápida) y las frases largas se leen por trozos (comas) para que empiece antes. La planilla entiende horas con letras
+  («a las diez», «siete y media», «ocho menos cuarto»), como las escriben Canary y Parakeet.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a
   escuchar tras cada respuesta); **palabra de activación** propia (frase libre, sensibilidad, «Aplicar») con un modelo Vosk
   por idioma que se descarga aparte (≈ 40 MB); y **«Objetivo del asistente»**: qué agente, qué modelo y qué espacio de
   trabajo se activan. Encaja con P21 («Hey JJ») y P25. Se decide cuando se retome.
-- **P50. Orbe más realista** (pedido el 2026-11-30) — **propuesta, sin código.** El shader de la app es el mismo que el visor
+- **P50. Orbe más realista** (pedido el 2026-11-30) — **decidido el 2026-11-30: opción C**, implementada y sin probar (casilla 75):
+  shader del visor «Orbe» con colores Fuego y cristal cálido; además, el orbe del cuadro de texto ya no se recorta (vivía
+  en una caja de 40 dp siendo de 58) y el orbe se rehace solo si su imagen sale en blanco o Android invalida la superficie;
+  esos sucesos van al Diagnóstico («orbe …»). Antes: El shader de la app es el mismo que el visor
   «paletas» (`mockups/orbe/nuevo-look.html`); allí parece más real porque detrás hay luces de color desenfocadas que se ven a
   través del borde translúcido, mientras que la app tiene fondo sobrio (P42). El visor «Orbe» (`mockups/orbe/index.html`)
   es otro dibujo, más realista: lente más fuerte, borde de color en todo el canto, cintas con volumen, brillos que llegan

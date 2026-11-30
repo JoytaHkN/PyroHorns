@@ -1,22 +1,10 @@
 /** Tipo de voz con la que se leen las respuestas (P44, P47): voces de PyroHorns o del teléfono, velocidad y tono. */
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
-import { openTtsSettings, ttsReport } from '@pyrohorns/llama';
 import { APP_VOICES, BUNDLED_VOICE, speakerOf, type AppVoice } from '@/data/voices';
 import { appVoiceInstalled, removeAppVoice } from '@/lib/voice/app-voices';
-import { listSpanishVoices, speakText } from '@/lib/voice/speak';
-import {
-  SPEECH_PITCHES,
-  SPEECH_RATES,
-  SYSTEM_VOICE,
-  appChoice,
-  appVoiceKey,
-  engineLabel,
-  pitchLabel,
-  rateLabel,
-  type TtsReport,
-  type VoiceOption,
-} from '@/lib/voice/voices';
+import { speakText } from '@/lib/voice/speak';
+import { SPEECH_PITCHES, SPEECH_RATES, appVoiceKey, ownVoiceChoice, pitchLabel, rateLabel } from '@/lib/voice/voices';
 import { useSettings } from '@/store/settings';
 import { downloadVoice, stopVoiceDownload, useVoiceDownloads } from '@/store/voice-downloads';
 import { usePalette } from '@/theme/use-palette';
@@ -161,39 +149,27 @@ function AppVoiceRows({ voice, selected, choose }: { voice: AppVoice; selected: 
   );
 }
 
+/**
+ * Solo las voces de PyroHorns (decidido el 2026-11-30: las del teléfono no gustaron). La voz del teléfono queda únicamente
+ * como respaldo interno si una propia no puede leer.
+ */
 export function VoiceSettings() {
   const [open, setOpen] = useState(false);
-  const [voices, setVoices] = useState<VoiceOption[] | null>(null);
-  const [engine, setEngine] = useState<string | null>(null);
   const downloadError = useVoiceDownloads((s) => s.error);
-  const android = Platform.OS === 'android';
   const voice = useSettings((s) => s.speechVoice);
   const rate = useSettings((s) => s.speechRate);
   const pitch = useSettings((s) => s.speechPitch);
   const setSpeech = useSettings((s) => s.setSpeech);
-
-  // Se vuelve a leer al abrir: el usuario puede haber instalado voces desde los ajustes del teléfono.
-  useEffect(() => {
-    // Pedir la lista arranca el motor de voz del teléfono (SherpaTTS carga su modelo): solo con el desplegable abierto.
-    if (!open) return;
-    void listSpanishVoices().then(setVoices);
-    if (Platform.OS === 'android') {
-      void ttsReport('')
-        .then((json) => setEngine(engineLabel(JSON.parse(json) as TtsReport)))
-        .catch(() => setEngine(null));
-    }
-  }, [open]);
 
   // Cada cambio se oye al momento.
   const choose = (change: Parameters<typeof setSpeech>[0]) => {
     setSpeech(change);
     speakText(SAMPLE);
   };
-  const own = android ? appChoice(voice, BUNDLED_VOICE) : null;
-  const current = own
-    ? (APP_VOICES.find((v) => v.id === own.id)?.name ?? 'Voz de PyroHorns')
-    : (voices?.find((v) => v.id === voice)?.label ?? 'Voz del teléfono');
+  const own = ownVoiceChoice(voice);
+  const current = APP_VOICES.find((v) => v.id === own.id)?.name ?? 'Voz de PyroHorns';
 
+  if (Platform.OS !== 'android') return null;
   return (
     <Collapsible
       title="Tipo de voz"
@@ -203,36 +179,13 @@ export function VoiceSettings() {
     >
       <Chips label="Velocidad" options={SPEECH_RATES} value={rate} onChange={(speechRate) => choose({ speechRate })} />
       <Chips label="Tono" options={SPEECH_PITCHES} value={pitch} onChange={(speechPitch) => choose({ speechPitch })} />
-      {android ? (
-        <View>
-          <Heading>Voces de PyroHorns · sin internet después de descargarlas</Heading>
-          {APP_VOICES.map((v) => (
-            <AppVoiceRows key={v.id} voice={v} selected={own} choose={(speechVoice) => choose({ speechVoice })} />
-          ))}
-          {downloadError ? <T size={12}>{downloadError}</T> : null}
-        </View>
-      ) : null}
       <View>
-        <Heading>{`Voces del teléfono${engine ? ` · motor: ${engine}` : ''}`}</Heading>
-        <Row
-          title="Voz del teléfono"
-          detail="La predeterminada para el español"
-          chosen={!own && !voices?.some((v) => v.id === voice)}
-          onPress={() => choose({ speechVoice: SYSTEM_VOICE })}
-        />
-        {voices?.map((v) => (
-          <Row key={v.id} title={v.label} detail={v.detail} chosen={!own && v.id === voice} onPress={() => choose({ speechVoice: v.id })} />
+        <Heading>Voces de PyroHorns · sin internet después de descargarlas</Heading>
+        {APP_VOICES.map((v) => (
+          <AppVoiceRows key={v.id} voice={v} selected={own} choose={(speechVoice) => choose({ speechVoice })} />
         ))}
-        {voices === null ? <Heading>Buscando voces…</Heading> : null}
+        {downloadError ? <T size={12}>{downloadError}</T> : null}
       </View>
-      {Platform.OS === 'android' ? (
-        <Row
-          title="Cambiar de motor o añadir voces"
-          detail="Solo para las voces del teléfono. Tras cambiar de motor, fuerza la detención de PyroHorns en los ajustes de apps."
-          chosen={false}
-          onPress={() => openTtsSettings()}
-        />
-      ) : null}
     </Collapsible>
   );
 }

@@ -1,4 +1,5 @@
 import { parseRoute, rewriteCommand, stripHonorifics } from '@/lib/assistant/intents';
+import { spokenTime } from '@/lib/assistant/slots';
 import { check, done } from './helpers';
 
 const now = new Date(2026, 10, 25, 9, 0); // miércoles 25 de noviembre de 2026, 09:00
@@ -71,4 +72,16 @@ check(act('dame una receta de tortilla') === null, 'lo que no es del teléfono v
 check(act('buenas tardes') === null, 'saludo: va al modelo');
 
 check(stripHonorifics('sargento Ramírez') === 'Ramírez' && stripHonorifics('la señora Ana') === 'Ana', 'quita tratamientos');
+// P48: Canary y Parakeet escriben las horas con letras.
+{
+  const when = new Date(2026, 10, 30, 9, 0);
+  const ev = parseRoute('Agenda dentista mañana a las diez.', when);
+  check(ev?.kind === 'action' && ev.action.type === 'event' && ev.action.title === 'dentista' && new Date(ev.action.start).getHours() === 10, '«a las diez» crea el evento a las 10');
+  const al = parseRoute('Pon una alarma a las siete y media', when);
+  check(al?.kind === 'action' && al.action.type === 'alarm' && al.action.hour === 7 && al.action.minute === 30, '«a las siete y media» → 7:30');
+  const tarde = parseRoute('agenda reunión el viernes a las cinco de la tarde', when);
+  check(tarde?.kind === 'action' && tarde.action.type === 'event' && new Date(tarde.action.start).getHours() === 17, '«a las cinco de la tarde» → 17:00');
+  check(spokenTime('a la una y cuarto') === 'a la 1:15' && spokenTime('a las ocho menos cuarto') === 'a las 7:45', 'y cuarto y menos cuarto');
+  check(spokenTime('a las 7 y media') === 'a las 7:30' && spokenTime('a las 10') === 'a las 10', 'cifras con «y media»; sin cambios si ya va con cifras');
+}
 done();

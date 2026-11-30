@@ -44,8 +44,36 @@ export function durationSeconds(text: string): number | null {
   return seconds > 0 && seconds <= 86400 ? seconds : null;
 }
 
-/** «a las 17:00», «a las 9 de la noche», «18:30» → hora y minuto; `rest` es el texto sin la hora. */
-export function timeOf(s: string): { h: number; m: number; rest: string } | null {
+const HOUR_WORDS: Record<string, number> = {
+  una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8, nueve: 9, diez: 10, once: 11, doce: 12,
+};
+
+/**
+ * Horas dichas con letras → con cifras: «a las diez» → «a las 10», «a las siete y media» → «a las 7:30», «a la una y
+ * cuarto» → «a la 1:15», «a las ocho menos cuarto» → «a las 7:45». Canary y Parakeet escriben así las horas (P48).
+ */
+export function spokenTime(s: string): string {
+  return s.replace(
+    /\b(a las|a la|las)\s+(\d{1,2}|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce)\b(?:\s+(y\s+media|y\s+cuarto|menos\s+cuarto|en\s+punto))?/gi,
+    (all, pre: string, hour: string, extra: string | undefined) => {
+      let h = /^\d+$/.test(hour) ? Number(hour) : HOUR_WORDS[foldText(hour)];
+      if (h === undefined || (!extra && /^\d+$/.test(hour))) return all;
+      let m = 0;
+      const e = foldText(extra ?? '').replace(/\s+/g, ' ');
+      if (e === 'y media') m = 30;
+      else if (e === 'y cuarto') m = 15;
+      else if (e === 'menos cuarto') {
+        h = h === 1 ? 12 : h - 1;
+        m = 45;
+      }
+      return `${pre} ${h}${m ? `:${String(m).padStart(2, '0')}` : ''}`;
+    },
+  );
+}
+
+/** «a las 17:00», «a las 9 de la noche», «18:30», «a las diez y media» → hora y minuto; `rest` es el texto sin la hora. */
+export function timeOf(text: string): { h: number; m: number; rest: string } | null {
+  const s = spokenTime(text);
   const a = s.match(/\b(?:a las|a la|las)\s+(\d{1,2})(?::(\d{2}))?\s*(?:h\b|hrs?\b|horas?\b)?(?:\s*de la\s+(ma[ñn]ana|tarde|noche))?/i);
   const b = a ?? s.match(/\b(\d{1,2}):(\d{2})(?:\s*(?:h|hrs)\b)?(?:\s*de la\s+(ma[ñn]ana|tarde|noche))?/i);
   if (!b) return null;

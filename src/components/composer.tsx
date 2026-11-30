@@ -202,15 +202,12 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           onPress={busy ? onStop : voiceEntry ? onVoiceMode : submit}
           accessibilityRole="button"
           accessibilityLabel={busy ? 'Detener' : voiceEntry ? 'Modo de voz' : 'Enviar'}
-          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
+          // Con el orbe, el botón mide lo mismo que él (58) y los márgenes negativos devuelven la fila a 40: antes el orbe vivía
+          // en una caja de 40 y Android recortaba su borde derecho e inferior (P50).
+          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, ...(voiceEntry ? { margin: -9 } : null) })}
         >
           {voiceEntry ? (
-            // Con el cuadro vacío es el orbe del modo de voz (P40). Los márgenes dejan que su resplandor no agrande la fila.
-            <View style={{ width: 40, height: 40, alignItems: 'center', justifyContent: 'center' }}>
-              <View style={{ position: 'absolute' }}>
-                <SiriOrb size={58} state={orbPaused ? 'paused' : 'idle'} />
-              </View>
-            </View>
+            <SiriOrb size={58} state={orbPaused ? 'paused' : 'idle'} />
           ) : (
             <PlasmaGradient
               style={{

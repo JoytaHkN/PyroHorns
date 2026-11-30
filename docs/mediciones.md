@@ -98,3 +98,21 @@
 - Frases sin añadidos: primer fragmento a 2,1–2,3 s (LFM3 no puede recortar su memoria: cada conversación nueva reprocesa la
   instrucción). Con las instrucciones del asistente (971 caracteres) o resultados de internet (≤ 1346): 7,2–7,4 s.
 - Voz → texto con whisper `base`, 4 hilos: 2,3 s de audio en 874 ms. Oyó «de entista» por «dentista».
+
+## Dictado y voces en el Huawei (Autoprueba de la compilación 170, 2026-11-30)
+
+Mismo audio sintético por cada modelo (ms de transcripción; ✓/✗ según la casilla):
+
+| Frase (audio) | base | small | Canary | Parakeet | Moonshine |
+|---|---|---|---|---|---|
+| contacto (1,9 s) | 1555 ✓ | 4863 ✓ | 1391 ✗ | 2478 ✗ | 1596 ✗ |
+| «agenda dentista…» (2,2 s) | 1506 ✗ | 4681 ✓ | 1509 ✗ (escribe «diez») | 2536 ✓ | 1718 ✓ |
+| 10 palabras (3,5 s) | 1520 ✓ | 4853 ✓ | 1565 ✓ | 2473 ✓ | 1943 ✗ (7/10) |
+| frase larga (10 s) | 2073 (27/29) | 6397 ✓ | 2708 ✓ | 3116 ✓ | 4086 ✓ |
+| música sin voz (4 s) | ✓ | ✓ | ✗ («um») | ✓ | ✓ |
+
+Los nombres de contactos solo los aciertan los whisper (reciben la lista como pista). whisper con dotprod no mejoró de forma
+clara frente a la compilación 164 (small 4,7–6,4 s frente a 4,6–9,3 s, con distinto calor).
+
+Voces (frase de 2,3–2,6 s, incluida la carga): davefx 1,19 s · sharvard 1,12 s · daniela 3,79 s. Daniela medida en este
+móvil (ONNX Runtime 1.24, 4,0 s de audio): 1 hilo 4,64 s · 2 hilos 4,45 s · 4 hilos 2,73 s · 6 hilos 2,55 s · 8 hilos 2,43 s.

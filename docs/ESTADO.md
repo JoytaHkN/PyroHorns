@@ -10,32 +10,32 @@
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
-- **P47, voces dentro de la app:** quedan davefx (incluida), sharvard mujer y daniela, en variante normal (la fp16 no cargaba).
-- **P48:** whisper rápido (dotprod/fp16, elegido por la CPU), sin tirón de la lista de voces al abrir Ajustes, fluidez por
-  pantalla y Diagnóstico completo (límites amplios hasta la v1). Sin probar (casillas 68, 72, 73).
-- **P48, ampliación:** Canary, Parakeet y Moonshine como descarga opcional («Modelo de dictado»). Sin probar (74).
+- **P47:** solo voces de PyroHorns (davefx, sharvard mujer, daniela); daniela con 4 hilos y lectura por trozos.
+- **P48:** whisper con dotprod, fluidez por pantalla, Diagnóstico completo y dictado opcional con Canary, Parakeet y
+  Moonshine. Probado en la 170: Parakeet acierta más; Canary es rápido pero escribía horas con letras (ya se entienden);
+  ninguno de los tres acierta nombres de contactos (los whisper sí). Medidas: `docs/mediciones.md`.
+- **P50:** orbe C, sin recorte en el cuadro de texto y con reparación automática si se queda en blanco. Sin probar (75).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p48b-prueba.apk` (compilación 170 · `10e9634`, 107 MB), comprobado y firmado, sin probar (68, 72, 73, 74).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 164 (02:36): 19 bien, 6 fallan. **La voz propia no carga** (paquetes fp16 mal convertidos, `PLAN.md` P47).
-  Dictado `small` 4,6–9,3 s y 16,7 s en el modo de voz (térmico 2): es la demora del orbe (P48). Fallan también 6, 26, 44,
-  63 (5/7 palabras) y 64 (una medida del orbe).
+- Autoprueba 170 (09:32): 22 bien, 5 fallan (2, 3, 23, 24 y 44): todos por dictar con Canary (contactos, «diez», «um»).
+  Fluidez buena (0,6 % lentas); peor fotograma 100 ms en inicio y chat, 94 ms en Ajustes.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK vigente, probar 68, 72, 73 y 74, recorrer Ajustes y
-   otras pantallas, pasar la Autoprueba y «lee la autoprueba». Elegir orbe en `mockups/orbe/comparar.html` (P50).
-2. Ajustar según el informe. Falta: orbe grande y «cuántos modelos tengo». P49 (ajustes de voz como and-code): planificación futura.
+1. **Usuario:** instalar el APK nuevo, mirar el orbe C (75), probar daniela y dictar; pasar la Autoprueba y «lee la
+   autoprueba» (y, si un orbe desaparece, «Guardar» en Diagnóstico: ahora registra cada suceso del orbe).
+2. Decidir el dictado por defecto (Parakeet acierta más; los whisper reconocen contactos). Falta: orbe grande, «cuántos modelos tengo».
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Límite superado: van 4** (tipo de voz; voces; P48; modelos de dictado), los dos últimos por decisión del usuario del 2026-11-30. No empezar otro bloque sin probar.
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P47 y P50, ajustes pedidos el 2026-11-30 tras probar la compilación 170).
 
 ## Pendiente de decisión del usuario
-- P50: qué orbe llevar a la app (A, B o C en `mockups/orbe/comparar.html`).
+- Dictado por defecto: ¿Parakeet, o whisper para los contactos? (P48, medidas en `docs/mediciones.md`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 

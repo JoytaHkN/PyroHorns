@@ -33,3 +33,20 @@ export function cleanTranscript(raw: string): string {
   if (PROMPT_ECHO.test(text) || SILENCE_PHRASES.some((re) => re.test(text))) return '';
   return text;
 }
+
+/**
+ * Trozos para la voz propia: una frase larga se parte por comas, punto y coma o dos puntos (sin dejar trozos de menos de
+ * 25 letras), así el primer trozo suena antes mientras se prepara el siguiente. Con daniela, la primera palabra llegaba
+ * tarde en frases largas.
+ */
+export function speechChunks(text: string, max = 70): string[] {
+  if (text.length <= max) return [text];
+  const parts = text.split(/(?<=[,;:])\s+/);
+  const out: string[] = [];
+  for (const part of parts) {
+    const last = out[out.length - 1];
+    if (last !== undefined && (last.length < 25 || part.length < 25)) out[out.length - 1] = `${last} ${part}`;
+    else out.push(part);
+  }
+  return out;
+}

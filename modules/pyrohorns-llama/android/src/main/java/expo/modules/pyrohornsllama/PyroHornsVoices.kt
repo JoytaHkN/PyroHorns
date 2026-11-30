@@ -46,7 +46,10 @@ object PyroHornsVoices {
     check(model.isFile && tokens.isFile && File(data, "phontab").isFile) { "Faltan archivos de la voz." }
     free()
     val vits = OfflineTtsVitsModelConfig(model = model.path, tokens = tokens.path, dataDir = data.path)
-    val config = OfflineTtsConfig(model = OfflineTtsModelConfig(vits = vits, numThreads = 2))
+    // Las voces de calidad alta (daniela, 110 MB) van con 4 hilos: medido en el Huawei, 4 s de audio pasan de 4,5 s a
+    // 2,7 s (con 8, 2,4 s). Las medianas (≈ 60 MB) ya son rápidas con 2 y dejan núcleos libres para el modelo del chat.
+    val threads = if (model.length() > 90L * 1024 * 1024) 4 else 2
+    val config = OfflineTtsConfig(model = OfflineTtsModelConfig(vits = vits, numThreads = threads))
     return OfflineTts(config = config).also {
       engine = it
       loaded = dir.path

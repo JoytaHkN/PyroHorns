@@ -1,5 +1,6 @@
 // P44, P47: voces del teléfono y de PyroHorns para leer las respuestas.
 import { readFileSync } from 'node:fs';
+import { speechChunks } from '@/lib/voice/text';
 import { DICTATION_MODELS, dictationStamp } from '@/data/dictation';
 import { APP_VOICES, BUNDLED_VOICE, appVoiceById, speakerOf, voiceStamp } from '@/data/voices';
 import { appChoice, appVoiceKey, SYSTEM_VOICE, engineLabel, pitchLabel, rateLabel, spanishVoices, ttsLines } from '@/lib/voice/voices';
@@ -45,4 +46,9 @@ check(DICTATION_MODELS.map((m) => m.id).join() === 'canary,parakeet,moonshine', 
 check(DICTATION_MODELS.every((m) => m.kind === m.id && m.source.url.startsWith('https://github.com/k2-fsa/') && /^[0-9a-f]{64}$/.test(m.source.sha256)), 'cada modelo con origen y huella');
 check(DICTATION_MODELS.every((m) => Math.abs(m.megabytes - m.source.bytes / 1e6) < 1), 'el tamaño que se muestra es el real');
 check(new Set(DICTATION_MODELS.map(dictationStamp)).size === DICTATION_MODELS.length, 'cada paquete tiene su marca');
+// Trozos de lectura: una frase larga se parte por comas sin dejar trocitos.
+const larga = 'Mañana a las diez tienes cita con el dentista, y por la tarde una reunión con el equipo de trabajo.';
+check(speechChunks(larga).length === 2 && speechChunks(larga).join(' ') === larga, 'frase larga en dos trozos, sin perder texto');
+check(speechChunks('Hola, soy PyroHorns.').length === 1, 'frase corta, un trozo');
+check(speechChunks('Sí, claro, lo apunto ahora mismo para que no se te olvide, de verdad, sin falta alguna.').every((c) => c.length >= 25), 'sin trocitos de menos de 25 letras');
 done();

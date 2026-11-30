@@ -54,6 +54,11 @@ export function appChoice(selected: string | null, bundled: string): { id: strin
   return match ? { id: match[1]!, speaker: match[2] === undefined ? -1 : Number(match[2]) } : null;
 }
 
+/** Voz propia que se usa: la elegida si es de PyroHorns; si se había elegido una del teléfono (ya no se ofrecen), la incluida. */
+export function ownVoiceChoice(selected: string | null): { id: string; speaker: number } {
+  return appChoice(selected, 'davefx') ?? { id: 'davefx', speaker: -1 };
+}
+
 /**
  * Los motores que no declaran sus voces reciben de Android una «voz» por idioma (es, es-ES, es-MX), llamada como el
  * idioma: son etiquetas de la misma voz (comprobado en el código de TextToSpeechService el 2026-11-30).

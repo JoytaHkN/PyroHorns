@@ -808,6 +808,7 @@ class PyroHornsLlamaModule : Module() {
       publishShortcut(context)
       keepPreviousSession(dir)
       rotateSessionLog(dir, context)
+      OrbStatus.sink = { appendDiag(it) }
       // Los avisos de memoria de Android preceden a los cierres por memoria.
       context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
         override fun onTrimMemory(level: Int) {
