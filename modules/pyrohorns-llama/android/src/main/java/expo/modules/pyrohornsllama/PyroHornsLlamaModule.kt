@@ -244,6 +244,15 @@ class PyroHornsLlamaModule : Module() {
     // 50 posiciones por segundo de audio y un margen; por debajo de 512 la precisión se resiente.
     val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
     val started = System.nanoTime()
+    // P48: Canary, Parakeet o Moonshine si se eligió uno (carpeta con «tipo»); si no, whisper.
+    if (PyroHornsAsr.handles(modelPath)) {
+      val text = PyroHornsAsr.transcribe(modelPath, samples.copyOf(n), threads)
+      appendDiag(
+        "voz transcripcion ms=${(System.nanoTime() - started) / 1_000_000} hilos=$threads caracteres=${text.length} " +
+          "termico=${thermalStatus(context)} motor=${File(modelPath).name}"
+      )
+      return text
+    }
     val handle = whisperFor(modelPath)
     val loaded = System.nanoTime()
     val text = whisperNative.transcribe(handle, samples.copyOf(n), threads, prompt, audioCtx)
@@ -261,10 +270,11 @@ class PyroHornsLlamaModule : Module() {
     else (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
 
   // --- Autoprueba (P38): la voz del sistema crea un audio y whisper lo transcribe, sin micrófono. ---
+  // Solo dentro de las carpetas de voces y de modelos de dictado (fuera de las copias de seguridad).
   private fun insideVoices(path: String): File {
-    val root = PyroHornsVoices.root(appCtx()).canonicalPath
     val file = File(path)
-    check(file.canonicalPath.startsWith(root + File.separator)) { "Ruta fuera de la carpeta de voces." }
+    val roots = listOf(PyroHornsVoices.root(appCtx()), PyroHornsAsr.root(appCtx())).map { it.canonicalPath + File.separator }
+    check(roots.any { file.canonicalPath.startsWith(it) }) { "Ruta fuera de las carpetas de voces." }
     return file
   }
 
@@ -422,10 +432,18 @@ class PyroHornsLlamaModule : Module() {
     val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
     val results = JSONArray()
     for (path in modelPaths) {
-      val handle = whisperFor(path)
       val before = System.nanoTime()
-      val text = whisperNative.transcribe(handle, samples, threads, prompt, audioCtx)
-      results.put(JSONObject().put("text", text).put("transcribeMs", (System.nanoTime() - before) / 1_000_000))
+      // Un modelo que falle no impide probar los demás: se anota su error.
+      val text = runCatching {
+        if (PyroHornsAsr.handles(path)) {
+          PyroHornsAsr.transcribe(path, samples, threads)
+        } else {
+          whisperNative.transcribe(whisperFor(path), samples, threads, prompt, audioCtx)
+        }
+      }
+      val item = JSONObject().put("text", text.getOrDefault("")).put("transcribeMs", (System.nanoTime() - before) / 1_000_000)
+      text.exceptionOrNull()?.let { item.put("error", "${it.javaClass.simpleName}: ${it.message}") }
+      results.put(item)
     }
     return JSONObject()
       .put("engine", PyroHornsWhisperNative.variant)
@@ -707,6 +725,11 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { PyroHornsVoices.extract(appCtx(), source, insideVoices(dest), insideVoices(data), stamp) }
     }
     Function("voicePrune") { keep: List<String> -> PyroHornsVoices.prune(appCtx(), keep) }
+    // P48: modelos de dictado de sherpa-onnx.
+    Function("dictationDir") { PyroHornsAsr.root(appCtx()).path }
+    AsyncFunction("dictationExtract") Coroutine { archive: String, dest: String, kind: String, stamp: String ->
+      withContext(Dispatchers.IO) { PyroHornsAsr.extract(insideVoices(archive), insideVoices(dest), kind, stamp) }
+    }
     AsyncFunction("voiceSpeak") { dir: String, data: String, text: String, sid: Int, speed: Double, pitch: Double, promise: Promise ->
       PyroHornsVoices.speak(File(dir), File(data), text, sid, speed.toFloat(), pitch.toFloat()) { error ->
         if (error == null) promise.resolve(null) else promise.reject("ERR_VOICE", error.message ?: "No se pudo leer con la voz.", error)
@@ -718,6 +741,7 @@ class PyroHornsLlamaModule : Module() {
     }
     Function("voiceDelete") { path: String ->
       PyroHornsVoices.release()
+      PyroHornsAsr.release()
       insideVoices(path).deleteRecursively()
     }
 
@@ -789,11 +813,15 @@ class PyroHornsLlamaModule : Module() {
         override fun onTrimMemory(level: Int) {
           appendDiag("memoria aviso nivel=$level ${memorySnapshot(context)}")
           // P47: con la memoria al límite se suelta la voz; se vuelve a cargar al leer.
-          if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) PyroHornsVoices.release()
+          if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) {
+            PyroHornsVoices.release()
+            PyroHornsAsr.release()
+          }
         }
         override fun onLowMemory() {
           appendDiag("memoria baja ${memorySnapshot(context)}")
           PyroHornsVoices.release()
+          PyroHornsAsr.release()
         }
         override fun onConfigurationChanged(newConfig: Configuration) {}
       })

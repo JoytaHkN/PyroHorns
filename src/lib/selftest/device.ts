@@ -21,7 +21,9 @@ import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { locateModel } from '@/lib/native';
 import { systemPrompt } from '@/lib/system-prompt';
-import { dictationModel, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, voiceModelPath } from '@/lib/voice/model';
+import { dictationModel, dictationName, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, voiceModelPath } from '@/lib/voice/model';
+import { dictationInstalled, dictationModelDir } from '@/lib/voice/dictation-models';
+import { DICTATION_MODELS } from '@/data/dictation';
 import { refineTranscript } from '@/lib/voice/refine';
 import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
@@ -261,26 +263,33 @@ async function heavy(modelId: string, question: string): Promise<ItemResult> {
   return result(ok, `${modelById(modelId).name}: ${speed(g)}`, `«${preview(g.text)}»`);
 }
 
-/** El mismo audio (voz del sistema) pasa por cada modelo de voz instalado; cuenta el que se usa para dictar. */
+/**
+ * El mismo audio (voz del sistema) pasa por cada modelo de dictado instalado: whisper base y grande y, desde P48,
+ * Canary, Parakeet y Moonshine. Cuenta el que se usa para dictar.
+ */
 async function transcribe(phrase: string, judge: (heard: string) => { ok: boolean; note: string }): Promise<ItemResult> {
   if (!voiceModelInstalled()) return result(null, 'modelo de voz sin instalar');
-  const models = [VOICE_MODEL, ...(voiceModelInstalled(LARGE_VOICE_MODEL) ? [LARGE_VOICE_MODEL] : [])];
+  const models = [
+    { name: 'base', path: voiceModelPath(VOICE_MODEL) },
+    ...(voiceModelInstalled(LARGE_VOICE_MODEL) ? [{ name: 'small', path: voiceModelPath(LARGE_VOICE_MODEL) }] : []),
+    ...DICTATION_MODELS.filter((m) => dictationInstalled(m.id)).map((m) => ({ name: m.id, path: dictationModelDir(m.id) })),
+  ];
   const names = await contactNames(25).catch(() => [] as string[]);
-  const out = JSON.parse(await voiceSelfTest(phrase, models.map((m) => voiceModelPath(m)), 4, whisperPrompt(names))) as {
+  const out = JSON.parse(await voiceSelfTest(phrase, models.map((m) => m.path), 4, whisperPrompt(names))) as {
     seconds: number;
     engine?: string;
-    results: { text: string; transcribeMs: number }[];
+    results: { text: string; transcribeMs: number; error?: string }[];
   };
-  const used = dictationModel().file;
+  const used = dictationName();
   let ok: boolean | null = null;
   const lines = models.map((m, i) => {
     const r = out.results[i]!;
     const heard = cleanTranscript(r.text);
     const verdict = judge(heard ? refineTranscript(heard).text : '');
-    if (m.file === used) ok = verdict.ok;
+    if (m.name === used) ok = verdict.ok;
     // whisper recibe los favoritos como pista y podría colar uno en lo oído: no va al informe (S9).
-    const note = names.reduce((text, name) => redact(text, name), verdict.note);
-    return `${m === VOICE_MODEL ? 'base' : 'small'}${m.file === used ? ' (en uso)' : ''}: ${verdict.ok ? 'bien' : 'mal'} · ${r.transcribeMs} ms · ${note}`;
+    const note = names.reduce((text, name) => redact(text, name), r.error ? `error: ${r.error}` : verdict.note);
+    return `${m.name}${m.name === used ? ' (en uso)' : ''}: ${verdict.ok ? 'bien' : 'mal'} · ${r.transcribeMs} ms · ${note}`;
   });
   return result(ok, ...lines, `audio de ${out.seconds.toFixed(1)} s · whisper ${out.engine === 'rapida' ? 'rápido (dotprod)' : (out.engine ?? '?')}`);
 }

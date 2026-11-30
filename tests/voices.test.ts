@@ -1,5 +1,6 @@
 // P44, P47: voces del teléfono y de PyroHorns para leer las respuestas.
 import { readFileSync } from 'node:fs';
+import { DICTATION_MODELS, dictationStamp } from '@/data/dictation';
 import { APP_VOICES, BUNDLED_VOICE, appVoiceById, speakerOf, voiceStamp } from '@/data/voices';
 import { appChoice, appVoiceKey, SYSTEM_VOICE, engineLabel, pitchLabel, rateLabel, spanishVoices, ttsLines } from '@/lib/voice/voices';
 import { check, done } from './helpers';
@@ -39,4 +40,9 @@ check(ttsLines({ ...report, compared: 3, distinct: 1, stable: true })[2]!.includ
 check(ttsLines({ ...report, compared: 3, distinct: 3, stable: false })[2]!.includes('no vale'), 'sin repetición no compara');
 const broken = ttsLines({ ...report, compared: 0, failed: ['es'], distinct: 0, stable: false });
 check(broken.length === 3 && broken[2] === 'voces que no crearon audio: es', 'anota la voz que falla');
+// P48: modelos de dictado opcionales.
+check(DICTATION_MODELS.map((m) => m.id).join() === 'canary,parakeet,moonshine', 'Canary, Parakeet y Moonshine (decidido el 2026-11-30)');
+check(DICTATION_MODELS.every((m) => m.kind === m.id && m.source.url.startsWith('https://github.com/k2-fsa/') && /^[0-9a-f]{64}$/.test(m.source.sha256)), 'cada modelo con origen y huella');
+check(DICTATION_MODELS.every((m) => Math.abs(m.megabytes - m.source.bytes / 1e6) < 1), 'el tamaño que se muestra es el real');
+check(new Set(DICTATION_MODELS.map(dictationStamp)).size === DICTATION_MODELS.length, 'cada paquete tiene su marca');
 done();

@@ -12,7 +12,7 @@ import { describeCpu, describeDevice, parseDeviceStatus } from './bench';
 import { cloudAvailable, getCloudKey } from './cloud';
 import { formatFullReport, parseFull, type AppSnapshot } from './full-report';
 import { locateModel } from './native';
-import { dictationModel, voiceModelInstalled } from './voice/model';
+import { dictationModel, dictationName, voiceModelInstalled } from './voice/model';
 import { spanishVoiceAvailable } from './voice/speak';
 
 async function snapshot(): Promise<AppSnapshot> {
@@ -46,6 +46,7 @@ async function snapshot(): Promise<AppSnapshot> {
       tema: s.scheme,
       motorNativo: useEngine.getState().native,
       modeloDeVoz: voiceModelInstalled() ? dictationModel().file : false,
+      dictado: dictationName(),
       vozEnEspanol: await spanishVoiceAvailable(),
       clavesNube: keys.join(',') || 'ninguna',
     },

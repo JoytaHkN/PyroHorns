@@ -13,7 +13,8 @@
 - **P47, voces dentro de la app:** quedan davefx (incluida), sharvard mujer y daniela, en variante normal (la fp16 no cargaba).
 - **P48:** whisper rápido (dotprod/fp16, elegido por la CPU), sin tirón de la lista de voces al abrir Ajustes, fluidez por
   pantalla y Diagnóstico completo (límites amplios hasta la v1). Sin probar (casillas 68, 72, 73).
-- **Visores** (fuera del repo, `APK IA/mockups/`): orbe, voces y modelos de dictado. Cómo abrirlos: `AGENTS.md`, Entorno.
+- **P48, ampliación:** Canary, Parakeet y Moonshine como descarga opcional («Modelo de dictado»); en el código, sin compilar.
+- **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p48-prueba.apk` (compilación 167 · `637e7c1`, 106 MB), comprobado y firmado, sin probar (68, 72, 73).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 164 (02:36): 19 bien, 6 fallan. **La voz propia no carga** (paquetes fp16 mal convertidos, `PLAN.md` P47).
@@ -22,19 +23,19 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK nuevo, probar 72 y 73, recorrer Ajustes y otras pantallas, pasar la Autoprueba y «lee la
-   autoprueba». Decidir si se prueban Canary, Parakeet o Moonshine (visor `mockups/dictado/`). Falta: orbe grande y «cuántos modelos tengo».
-2. Ajustar según el informe (fluidez por pantalla y tiempos del dictado).
+1. **Usuario:** instalar el APK con los modelos de dictado (o el `v0.2-p48`), probar 68, 72, 73 y 74, recorrer Ajustes y
+   otras pantallas, pasar la Autoprueba y «lee la autoprueba». Elegir orbe en `mockups/orbe/comparar.html` (P50).
+2. Ajustar según el informe. Falta: orbe grande y «cuántos modelos tengo». P49 (ajustes de voz como and-code): planificación futura.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3: límite alcanzado** (tipo de voz; voces dentro de la app; P48, autorizado por el usuario el 2026-11-30). No empezar otro bloque sin probar.
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Límite superado: van 4** (tipo de voz; voces; P48; modelos de dictado), los dos últimos por decisión del usuario del 2026-11-30. No empezar otro bloque sin probar.
 
 ## Pendiente de decisión del usuario
-- Dictado: ¿probar Canary 180M, Parakeet 0.6B v3 o Moonshine español (licencia no comercial)? (P48, `mockups/dictado/`).
+- P50: qué orbe llevar a la app (A, B o C en `mockups/orbe/comparar.html`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 

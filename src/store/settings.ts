@@ -23,6 +23,9 @@ interface SettingsState {
   speechRate: number;
   speechPitch: number;
   setSpeech: (s: Partial<Pick<SettingsState, 'speechVoice' | 'speechRate' | 'speechPitch'>>) => void;
+  /** P48: modelo de dictado de sherpa-onnx elegido (canary, parakeet, moonshine); null = whisper (base o grande). */
+  dictation: string | null;
+  setDictation: (id: string | null) => void;
   /** Dictar con el modelo de voz grande, si está instalado (P39-1). */
   voiceLarge: boolean;
   /** Control automático de la Autoprueba en cualquier app (P45); por defecto solo en las que abre. */
@@ -63,6 +66,8 @@ export const useSettings = create<SettingsState>()(
       a11yEverywhere: false,
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
       voiceLarge: false,
+      dictation: null,
+      setDictation: (dictation) => set({ dictation }),
       speechVoice: null,
       speechRate: 1,
       speechPitch: 1,

@@ -8,6 +8,8 @@ import { fileSha256 } from '@pyrohorns/llama';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { useSettings } from '@/store/settings';
+import { dictationById } from '@/data/dictation';
+import { dictationInstalled, dictationModelDir } from './dictation-models';
 
 export const VOICE_MODEL = {
   file: 'ggml-base-q5_1.bin',
@@ -70,3 +72,18 @@ export function removeVoiceModel(model: VoiceModel = VOICE_MODEL): void {
   const file = modelFile(model);
   if (file.exists) file.delete();
 }
+
+/** P48: el modelo de dictado elegido (canary, parakeet o moonshine) si está instalado; si no, null y se usa whisper. */
+export function chosenDictation(): string | null {
+  const id = useSettings.getState().dictation;
+  return id && dictationById(id) && dictationInstalled(id) ? id : null;
+}
+
+/** Lo que recibe el módulo nativo para dictar: la carpeta del modelo elegido o el archivo de whisper. */
+export const dictationPath = (): string => {
+  const id = chosenDictation();
+  return id ? dictationModelDir(id) : voiceModelPath();
+};
+
+/** Nombre corto del modelo con el que se dicta, para los informes. */
+export const dictationName = (): string => chosenDictation() ?? (dictationModel() === VOICE_MODEL ? 'base' : 'small');

@@ -177,6 +177,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 73. [ ] Con el modelo grande, una frase corta se transcribe claramente antes que en la compilación 164 (5–17 s). La
     Autoprueba indica «whisper rápido (dotprod)» bajo las casillas de dictado.
 
+## Otros modelos de dictado (P48)
+74. [ ] Ajustes → Voz → «Modelo de dictado»: Canary, Parakeet y Moonshine se descargan, se eligen y dictan. La Autoprueba
+    (casillas 43 y 49) pasa la misma frase por cada modelo instalado: anota cuál acierta más y cuál tarda menos.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

@@ -15,7 +15,7 @@ import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { GROUPS, itemById, type Item } from '@/lib/selftest/checklist';
 import { runSelfTest } from '@/lib/selftest/device';
 import { formatSelfTest, itemMark, mark, summary, type Manual, type SelfTestRun } from '@/lib/selftest/report';
-import { dictationModel, VOICE_MODEL } from '@/lib/voice/model';
+import { dictationName } from '@/lib/voice/model';
 import { useEngine } from '@/store/engine';
 import { useSelfTest } from '@/store/selftest';
 import { useSettings } from '@/store/settings';
@@ -38,7 +38,7 @@ async function execute(onError: (e: unknown) => void) {
   const run: SelfTestRun = {
     app: APP_BUILD,
     at: now.getTime(),
-    voice: dictationModel() === VOICE_MODEL ? 'base' : 'small',
+    voice: dictationName(),
     auto: {},
     // Las marcas a mano valen mientras sea el mismo APK.
     manual: store.run?.app === APP_BUILD ? store.run.manual : {},

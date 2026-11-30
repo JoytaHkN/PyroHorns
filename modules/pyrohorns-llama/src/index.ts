@@ -116,6 +116,16 @@ export async function voiceSpeak(dir: string, data: string, text: string, sid: n
   await Native.voiceSpeak(dir, data, text, sid, speed, pitch);
 }
 
+/** P48: carpeta de los modelos de dictado de sherpa-onnx (fuera de las copias de seguridad). */
+export function dictationDir(): string {
+  return Native.dictationDir();
+}
+
+/** Descomprime un paquete de dictado y deja su tipo y su marca. */
+export async function dictationExtract(archive: string, dest: string, kind: string, stamp: string): Promise<void> {
+  await Native.dictationExtract(archive, dest, kind, stamp);
+}
+
 export function voiceStop(): void {
   Native.voiceStop();
 }

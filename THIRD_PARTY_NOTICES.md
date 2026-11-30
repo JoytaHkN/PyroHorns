@@ -51,7 +51,7 @@ Dentro del APK (`scripts/fetch-voice-engine.sh` las descarga al compilar, con hu
 
 | Componente | Licencia | Uso y origen |
 |---|---|---|
-| sherpa-onnx v1.13.8 (`k2-fsa/sherpa-onnx`): biblioteca precompilada `libsherpa-onnx-jni.so` y `Tts.kt` sin cambios | Apache-2.0 | Lectura en voz alta. Código de esa versión: https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8 |
+| sherpa-onnx v1.13.8 (`k2-fsa/sherpa-onnx`): biblioteca precompilada `libsherpa-onnx-jni.so` y, sin cambios, `Tts.kt`, `OfflineRecognizer.kt` (solo las clases), `OfflineStream.kt`, `FeatureConfig.kt`, `HomophoneReplacerConfig.kt` y `QnnConfig.kt` | Apache-2.0 | Lectura en voz alta y, desde P48, dictado con otros modelos. Código de esa versión: https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8 |
 | ONNX Runtime (enlazado dentro de la biblioteca) | MIT | Ejecución de los modelos de voz. |
 | eSpeak NG (`csukuangfj/espeak-ng`, commit `ed530aa`, enlazado dentro de la biblioteca, y `espeak-ng-data`) | GPL-3.0-or-later | Pronunciación. Código: https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1 |
 | piper-phonemize (`csukuangfj/piper-phonemize`, enlazado dentro de la biblioteca) | GPL-3.0 (según GitHub) | Convierte la pronunciación a la entrada del modelo. |
@@ -65,6 +65,17 @@ Voces que el teléfono descarga si el usuario las pide (la app no las redistribu
 |---|---|---|
 | `es_ES-sharvard-medium` (solo la voz de mujer) | https://datashare.ed.ac.uk/handle/10283/574 | CC BY 3.0 |
 | `es_AR-daniela-high` | https://www.openslr.org/61/ | CC BY-SA 4.0 · afinada de «lessac», cuya licencia no se verificó (incluida por decisión del titular, 2026-11-30) |
+
+## Modelos de dictado opcionales (P48, no se distribuyen)
+
+El teléfono los descarga solo si el usuario los pide, desde la publicación `asr-models` de sherpa-onnx, y comprueba tamaño y
+SHA-256 (`src/data/dictation.ts`):
+
+| Modelo | Licencia |
+|---|---|
+| NVIDIA Canary 180M flash (`nvidia/canary-180m-flash`), int8 | CC-BY-4.0 |
+| NVIDIA Parakeet TDT 0.6B v3 (`nvidia/parakeet-tdt-0.6b-v3`), int8 | CC-BY-4.0 |
+| Moonshine base español (Useful Sensors / Moonshine AI), cuantizado | Moonshine AI Community License: uso gratuito, también comercial, por debajo de 1 millón de dólares de ingresos anuales; no es una licencia OSI. Incluido por decisión del titular (2026-11-30) |
 
 ## Modelos de lenguaje (no se distribuyen)
 

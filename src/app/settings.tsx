@@ -6,11 +6,12 @@ import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { PlasmaGradient } from '@/components/plasma';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { DictationSettings } from '@/components/dictation-settings';
 import { VoiceSettings } from '@/components/voice-settings';
 import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
 import { chosenAppVoice, spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
-import { LARGE_VOICE_MODEL, VOICE_MODEL, installVoiceModel, removeVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
+import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -136,27 +137,6 @@ export default function Settings() {
       setInstallingVoice(false);
     }
   };
-  const voiceLarge = useSettings((s) => s.voiceLarge);
-  const setVoiceLarge = useSettings((s) => s.setVoiceLarge);
-  const [largeInstalled, setLargeInstalled] = useState(() => voiceModelInstalled(LARGE_VOICE_MODEL));
-  const installLarge = async () => {
-    setInstallingVoice(true);
-    toast.show({ label: 'Descargando la voz grande…', description: `Unos ${LARGE_VOICE_MODEL.megabytes} MB. No cierres la app.` });
-    try {
-      await installVoiceModel(LARGE_VOICE_MODEL);
-      setLargeInstalled(true);
-      toast.show({ variant: 'success', label: 'Voz grande instalada', description: 'Actívala aquí para dictar con ella.' });
-    } catch (e) {
-      toast.show({ variant: 'danger', label: 'No se pudo instalar la voz', description: errorSummary(e) });
-    } finally {
-      setInstallingVoice(false);
-    }
-  };
-  const removeLarge = () => {
-    removeVoiceModel(LARGE_VOICE_MODEL);
-    setLargeInstalled(false);
-    setVoiceLarge(false);
-  };
   const testVoice = async () => {
     if (!chosenAppVoice() && !(await spanishVoiceAvailable())) {
       toast.show({ label: 'Sin voz en español', description: 'Instala una voz en español en Ajustes del teléfono → Texto a voz.' });
@@ -224,25 +204,11 @@ export default function Settings() {
           <Item
             first
             icon="spark"
-            title="Voz en este teléfono"
+            title="Dictado sin conexión"
             subtitle={voiceInstalled ? 'Instalada · funciona sin conexión' : `Falta · descarga única de ${VOICE_MODEL.megabytes} MB, verificada`}
             onPress={installingVoice || voiceInstalled ? undefined : () => void installVoice()}
             end={voiceInstalled ? <PlasmaTag>Lista</PlasmaTag> : undefined}
           />
-          {voiceInstalled ? (
-            <Item
-              icon="spark"
-              title="Modelo de voz grande"
-              subtitle={
-                largeInstalled
-                  ? 'Instalado · al activarlo, dictar entiende con él (más lento)'
-                  : `Opcional · descarga de ${LARGE_VOICE_MODEL.megabytes} MB, verificada. La Autoprueba lo compara`
-              }
-              onPress={installingVoice ? undefined : largeInstalled ? () => setVoiceLarge(!voiceLarge) : () => void installLarge()}
-              end={largeInstalled ? <Switch isSelected={voiceLarge} onSelectedChange={setVoiceLarge} /> : undefined}
-            />
-          ) : null}
-          {largeInstalled ? <Item icon="sliders" title="Borrar el modelo grande" subtitle="Libera el espacio" onPress={removeLarge} /> : null}
           <Item
             icon="sliders"
             title="Responder en voz alta"
@@ -263,6 +229,7 @@ export default function Settings() {
             onPress={() => openAssistantSettings()}
           />
         </Group>
+        <DictationSettings />
         <VoiceSettings />
         <T size={12} tone="muted">
           En el chat, el micrófono escribe lo que dictas en el cuadro y, con el cuadro vacío, el botón de ondas abre el modo de voz. Todo se transcribe en el teléfono, sin conexión.

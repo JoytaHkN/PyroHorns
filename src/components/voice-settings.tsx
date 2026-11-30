@@ -35,7 +35,7 @@ interface RowProps {
   action?: string;
 }
 
-function Row({ title, detail, chosen, onPress, onLongPress, action }: RowProps) {
+export function Row({ title, detail, chosen, onPress, onLongPress, action }: RowProps) {
   return (
     <Pressable
       onPress={onPress}
@@ -62,7 +62,7 @@ function Row({ title, detail, chosen, onPress, onLongPress, action }: RowProps) 
   );
 }
 
-function Heading({ children }: { children: string }) {
+export function Heading({ children }: { children: string }) {
   return (
     <T size={12} tone="muted">
       {children}

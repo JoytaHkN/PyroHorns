@@ -22,7 +22,8 @@ PERMISSIONS = [
 PKG = 'Lexpo/modules/pyrohornsllama/'
 # Clases que el código nativo busca por nombre, con los métodos que deben conservarlo.
 # P47: el JNI de sherpa-onnx las busca por nombre.
-SHERPA = [f'Lcom/k2fsa/sherpa/onnx/{c};' for c in ('OfflineTts', 'OfflineTtsConfig', 'OfflineTtsModelConfig', 'OfflineTtsVitsModelConfig', 'GeneratedAudio')]
+SHERPA = [f'Lcom/k2fsa/sherpa/onnx/{c};' for c in ('OfflineTts', 'OfflineTtsConfig', 'OfflineTtsModelConfig', 'OfflineTtsVitsModelConfig', 'GeneratedAudio',
+                                                          'OfflineRecognizer', 'OfflineRecognizerConfig', 'OfflineModelConfig', 'OfflineStream', 'OfflineRecognizerResult')]
 JNI = {'LlamaEventSink': ['emit'], 'PyroHornsLlamaNative': ['loadModel'], 'PyroHornsWhisperNative': []}
 
 

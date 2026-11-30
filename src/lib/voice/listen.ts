@@ -1,7 +1,7 @@
 /** Escucha con el micrófono y devuelve lo dicho en español (whisper.cpp, sin conexión). */
 import { contactNames, discardListening, listenOnce, requestMicrophonePermission, stopListening } from '@pyrohorns/llama';
 import { diag, diagText } from '@/lib/diag-log';
-import { voiceModelPath } from './model';
+import { dictationPath } from './model';
 import { whisperPrompt } from './vocabulary';
 
 /** Tiempo máximo de una frase (límite del búfer nativo) y silencio que la cierra (P26-B). */
@@ -31,7 +31,7 @@ export async function listen(silenceSeconds = SILENCE_SECONDS): Promise<Heard> {
   if (stopped) return { raw: '', names };
   const started = Date.now();
   diag('voz', 'escuchar', { silencio: silenceSeconds, nombres: names.length });
-  const raw = await listenOnce(voiceModelPath(), THREADS, MAX_SECONDS, silenceSeconds, whisperPrompt(names));
+  const raw = await listenOnce(dictationPath(), THREADS, MAX_SECONDS, silenceSeconds, whisperPrompt(names));
   // Incluye la grabación; el módulo nativo anota aparte cuánto duró la transcripción.
   diag('voz', 'texto', { ms: Date.now() - started, caracteres: raw.length });
   diagText('oido', raw);

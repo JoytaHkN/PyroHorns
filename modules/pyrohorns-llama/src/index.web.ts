@@ -255,3 +255,11 @@ export function voiceDelete(_path: string): void {}
 export function screenFrames(): string {
   return '{"frames":0,"slow":0,"p90":0,"worst":0}';
 }
+
+export function dictationDir(): string {
+  return '';
+}
+
+export async function dictationExtract(_archive: string, _dest: string, _kind: string, _stamp: string): Promise<void> {
+  throw new Error('Solo en el teléfono.');
+}

@@ -729,6 +729,9 @@ Pulido del chat real (F1.5, 2026-11-24):
   arreglos de fluidez**; implementado, pendiente de móvil: whisper en dos versiones (genérica y armv8.2-a+dotprod+fp16, la app
   elige por la CPU; casilla 73), lista de voces del teléfono solo con el desplegable abierto y fluidez por pantalla en el
   Diagnóstico y en la casilla 68. **Canary, Parakeet y Moonshine español: presentados (`APK IA/mockups/dictado/`), sin decidir.**
+  **Ampliación decidida el 2026-11-30:** Canary, Parakeet y Moonshine como descarga opcional en Ajustes → Voz → «Modelo de
+  dictado» (casilla 74), leídos con el sherpa-onnx del APK; la Autoprueba pasa la misma frase por todos los instalados.
+  Moonshine: licencia comunitaria (gratis por debajo de 1 M$ de ingresos), aceptada por el titular. Implementado, sin probar.
   Además (pedido el mismo día): el Diagnóstico guarda la información completa (datos de hasta 4000 caracteres, líneas de
   8000, errores con su causa, registros de hasta 3 MB y 3000 líneas de Android). **Antes de la v1 se reducen** (P36).
   - **Medido:** en el modo de voz, 16,7 s transcribiendo una frase de 4 s con `small` (térmico 2); 4,6–9,3 s en la Autoprueba.
@@ -743,6 +746,19 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Tirones al abrir Ajustes:** al montar «Tipo de voz» se pide la lista de voces del teléfono aunque esté plegado, lo que
     arranca el motor de voz preferido (SherpaTTS carga su modelo); además, cada toque de muestra reintentaba la voz rota.
     La fluidez global medida es buena (0,7 % de imágenes lentas): falta medirla por pantalla para ver otros picos.
+- **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
+  capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
+  en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a
+  escuchar tras cada respuesta); **palabra de activación** propia (frase libre, sensibilidad, «Aplicar») con un modelo Vosk
+  por idioma que se descarga aparte (≈ 40 MB); y **«Objetivo del asistente»**: qué agente, qué modelo y qué espacio de
+  trabajo se activan. Encaja con P21 («Hey JJ») y P25. Se decide cuando se retome.
+- **P50. Orbe más realista** (pedido el 2026-11-30) — **propuesta, sin código.** El shader de la app es el mismo que el visor
+  «paletas» (`mockups/orbe/nuevo-look.html`); allí parece más real porque detrás hay luces de color desenfocadas que se ven a
+  través del borde translúcido, mientras que la app tiene fondo sobrio (P42). El visor «Orbe» (`mockups/orbe/index.html`)
+  es otro dibujo, más realista: lente más fuerte, borde de color en todo el canto, cintas con volumen, brillos que llegan
+  al blanco y halo exterior. Comparación en `mockups/orbe/comparar.html`: (A) el actual, (B) el actual con luz de color
+  detrás, (C) el dibujo del visor «Orbe» con colores Fuego. Cualquiera se puede llevar a la app (es cambiar el shader de
+  `PyroHornsOrbView.kt` y, para B, dibujar la luz en la misma textura). Elige el usuario.
 - **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
   icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
   el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).
