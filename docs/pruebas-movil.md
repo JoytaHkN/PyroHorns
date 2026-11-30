@@ -168,6 +168,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 71. [ ] Autoprueba → «Control automático» → actívalo en Accesibilidad. Al ejecutar recorre las pantallas, guarda capturas en
     `APK IA/diagnosticos/capturas-…` y vuelve sola de Reloj, Calendario y marcador (no llama).
 
+## Tipo de voz (P44)
+72. [ ] Ajustes → Voz → «Tipo de voz»: al tocar una voz, velocidad o tono se oye la muestra distinta; el modo de voz lee con lo
+    elegido, también al volver a abrir la app. Anota cuántas voces en español salen.
+
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).
 - Diagnóstico: llama «cierre del motor» a un cierre hecho por ti a mitad de respuesta, y muestra las horas en UTC (P32-7).

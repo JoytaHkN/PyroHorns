@@ -3,29 +3,32 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-29 · Claude Sonnet 5.5 en and-code (cierre para cambiar de chat)
+**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P44, tipo de voz)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p46-prueba.apk` (compilación 154 · `8f28a96`), comprobado y firmado, sin probar.
+- **P44, tipo de voz** hecho (Ajustes → Voz → «Tipo de voz»: voz del teléfono en español, velocidad y tono). Solo se
+  ofrecen voces sin internet (P25). Sin probar en el móvil (casilla 72).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p46-prueba.apk` (compilación 154 · `8f28a96`), sin el tipo de voz.
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Última prueba (compilación 152, 19:21): 22 bien, 1 falla (44, dictar «llama a …» con voz sintética). Informe de las 20:11.
+- Autoprueba 154 (20:44): 21 bien, 2 fallan: 26 (el modelo enumera los resultados de internet) y 44 (dictar «llama a …»
+  con voz sintética). En 40 la respuesta por voz mezcló caracteres chinos. El orbe se mide bien (203×203).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK vigente; mirar el orbe grande (modo de voz, tema claro y oscuro), preguntar «cuántos modelos
-   tengo», pasar la Autoprueba (control «Listo») y decir «lee la autoprueba».
-2. **P44, tipo de voz:** elegir entre las voces en español del teléfono, velocidad y tono (decidido: orden A).
+1. **Usuario:** instalar el APK con el tipo de voz; probar la 72 y anotar cuántas voces salen (la Autoprueba también las
+   lista en la 8). Falta de la compilación 154: mirar el orbe grande (claro y oscuro) y preguntar «cuántos modelos tengo».
+2. ✅ P44, tipo de voz (pendiente de móvil). Voces descargables serían otro paso, sin decidir.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
-   (`stable-diffusion.cpp`, función grande).
+   (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (arreglos tras el informe de las 20:11).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (arreglos tras el informe de las 20:11, que la Autoprueba solo comprueba en parte, y tipo de voz).
 
 ## Pendiente de decisión del usuario
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
@@ -38,6 +41,7 @@
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
+- 26 falla en la 154: el modelo enumera los resultados pese a pedirle que responda. 40: texto en chino mezclado.
 - Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
 - Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de
   la app. Pasa a M6.

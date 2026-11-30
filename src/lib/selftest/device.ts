@@ -25,7 +25,7 @@ import { dictationModel, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, vo
 import { refineTranscript } from '@/lib/voice/refine';
 import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
-import { spanishVoiceAvailable } from '@/lib/voice/speak';
+import { listSpanishVoices, spanishVoiceAvailable } from '@/lib/voice/speak';
 import { cleanTranscript } from '@/lib/voice/text';
 import { whisperPrompt } from '@/lib/voice/vocabulary';
 import { searchDuckDuckGo, webContext } from '@/lib/web-search';
@@ -523,7 +523,14 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
   },
   tts: async () => {
     const ok = await spanishVoiceAvailable();
-    return result(ok, ok ? 'hay voz del sistema en español' : 'no hay voz en español');
+    const voices = await listSpanishVoices();
+    const { speechVoice, speechRate, speechPitch } = useSettings.getState();
+    return result(
+      ok,
+      ok ? 'hay voz del sistema en español' : 'no hay voz en español',
+      `${voices.length} voces sin internet: ${voices.map((v) => v.id).join(', ') || '—'}`,
+      `elegida: ${speechVoice ?? 'la del teléfono'} · velocidad ${speechRate} · tono ${speechPitch}`,
+    );
   },
   voiceName: async (c) =>
     c.contact

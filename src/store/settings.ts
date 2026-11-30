@@ -18,6 +18,11 @@ interface SettingsState {
   /** Responder en voz alta cuando la pregunta llegó por voz. */
   voiceReply: boolean;
   setVoiceReply: (v: boolean) => void;
+  /** Voz del sistema que lee las respuestas (P44); null = la predeterminada del teléfono. */
+  speechVoice: string | null;
+  speechRate: number;
+  speechPitch: number;
+  setSpeech: (s: Partial<Pick<SettingsState, 'speechVoice' | 'speechRate' | 'speechPitch'>>) => void;
   /** Dictar con el modelo de voz grande, si está instalado (P39-1). */
   voiceLarge: boolean;
   /** Control automático de la Autoprueba en cualquier app (P45); por defecto solo en las que abre. */
@@ -58,6 +63,10 @@ export const useSettings = create<SettingsState>()(
       a11yEverywhere: false,
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
       voiceLarge: false,
+      speechVoice: null,
+      speechRate: 1,
+      speechPitch: 1,
+      setSpeech: (speech) => set(speech),
       setVoiceLarge: (voiceLarge) => set({ voiceLarge }),
       contactsAsked: false,
       setContactsAsked: () => set({ contactsAsked: true }),

@@ -690,6 +690,9 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Otras peticiones, aparte:** imágenes (generar pide `stable-diffusion.cpp`, MIT: función grande y lenta en el móvil);
     ver imágenes y **OCR** (llama.cpp multimodal con Qwen3-VL o MiniCPM-V y su `mmproj`, F4); **tipo de voz** (elegir entre las
     voces en español del sistema, con velocidad y tono; voces descargables serían otro paso).
+  - **Tipo de voz (2026-11-30), implementado, pendiente de móvil:** Ajustes → Voz → «Tipo de voz»: voces en español del
+    teléfono, 4 velocidades y 3 tonos, con muestra al tocar. Las voces «de red» no se listan (P25, sin nube); si se quieren,
+    se decide aparte.
 - **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
   icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
   el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).

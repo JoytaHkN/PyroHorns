@@ -6,6 +6,7 @@ import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { PlasmaGradient } from '@/components/plasma';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { VoiceSettings } from '@/components/voice-settings';
 import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
 import { spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
@@ -262,6 +263,7 @@ export default function Settings() {
             onPress={() => openAssistantSettings()}
           />
         </Group>
+        <VoiceSettings />
         <T size={12} tone="muted">
           En el chat, el micrófono escribe lo que dictas en el cuadro y, con el cuadro vacío, el botón de ondas abre el modo de voz. Todo se transcribe en el teléfono, sin conexión.
         </T>
