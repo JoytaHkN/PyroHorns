@@ -14,7 +14,7 @@
 - **P48:** whisper rápido (dotprod/fp16, elegido por la CPU), sin tirón de la lista de voces al abrir Ajustes, fluidez por
   pantalla y Diagnóstico completo (límites amplios hasta la v1). Sin probar (casillas 68, 72, 73).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe, voces y modelos de dictado. Cómo abrirlos: `AGENTS.md`, Entorno.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p47voces-prueba.apk` (compilación 164 · `c223fb1`, 75 MB), comprobado y firmado, sin probar (72).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p48-prueba.apk` (compilación 167 · `637e7c1`, 106 MB), comprobado y firmado, sin probar (68, 72, 73).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 164 (02:36): 19 bien, 6 fallan. **La voz propia no carga** (paquetes fp16 mal convertidos, `PLAN.md` P47).
   Dictado `small` 4,6–9,3 s y 16,7 s en el modo de voz (térmico 2): es la demora del orbe (P48). Fallan también 6, 26, 44,

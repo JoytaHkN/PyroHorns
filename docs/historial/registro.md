@@ -155,3 +155,4 @@
 - **2026-11-30** · APK `v0.2-p44motor` (compilación 161, `4b4bf73`) y propuesta P47: voces dentro de la app, pendiente de decisión.
 - **2026-11-30** · P47: voces en español dentro de la app, `davefx` incluida y 6 descargables (`c4d25f8`).
 - **2026-11-30** · P47 leyendo por frases (`c223fb1`); APK `v0.2-p47voces` (compilación 164) comprobado y firmado.
+- **2026-11-30** · P47 corregido y P48 (`637e7c1`); APK `v0.2-p48` (compilación 167) comprobado y firmado.
