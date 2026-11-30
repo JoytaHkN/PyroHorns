@@ -50,7 +50,9 @@ necesario está en este repo**, no en la memoria de ningún agente.
 - **Visores** (orbe, voces de lectura, modelos de dictado): `APK IA/mockups/`, fuera del repo, con un índice. Para
   enseñarlos: `python3 -m http.server 8765 --bind 127.0.0.1 --directory "/sdcard/IA/Proyectos/APK IA/mockups"` en
   segundo plano y abrir `http://127.0.0.1:8765/` con `browser_show`. Las muestras de voz se generan con ONNX Runtime de
-  Alpine (`py3-onnxruntime`, `espeak-ng`); gcc no funciona en este PRoot.
+  Alpine (`py3-onnxruntime`, `espeak-ng`); gcc no funciona en este PRoot. Los orbes se pueden dibujar sin pantalla para
+  revisarlos (el navegador de and-code no deja capturarlo): `mockups/orbe/render.py`, con `mesa-egl`, `mesa-gles`,
+  `mesa-dri-gallium`, `py3-opengl` y `py3-pillow`, y `EGL_PLATFORM=surfaceless GALLIUM_DRIVER=llvmpipe`.
 
 - **Informes de la app:** «Guardar» en Diagnóstico → `APK IA/diagnosticos/informe-*.txt`; la Autoprueba →
   `autoprueba-*.txt`. Recorre `src/lib/selftest/checklist.ts` (las casillas de `docs/pruebas-movil.md`); en
