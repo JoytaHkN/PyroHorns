@@ -716,6 +716,25 @@ Pulido del chat real (F1.5, 2026-11-24):
   - **Versión:** sherpa-onnx 1.13.8, porque la 2.0 quitó eSpeak NG, que las voces Piper necesitan.
   - Las voces se guardan fuera de las copias de seguridad (se pueden volver a descargar). Una descarga cuya huella no
     coincide se borra, como en la voz del dictado.
+  - **Fallo en la compilación 164 (2026-11-30):** los paquetes `-fp16` de sherpa-onnx están mal convertidos y ONNX Runtime
+    los rechaza («Type (tensor(float16)) of output arg (/enc_p/Cast_1) does not match expected type (tensor(float))»):
+    `davefx` y `claude` no cargaron (204 intentos en la sesión, uno por frase). Comprobado aquí con ONNX Runtime 1.24.
+    Variante normal (fp32): las 7 voces cargan; en este móvil generan 4,5–5,7 s de audio en 0,4–0,7 s (`daniela`: 4,1 s).
+    La `int8` tarda el doble. **Arreglo pendiente:** usar la variante normal (APK ≈ +31 MB) y que una voz que no carga no
+    se reintente en cada frase. Vista previa de las voces en `APK IA/voces-muestras/` (fuera del repo).
+- **P48. Dictado más rápido y fluidez** (pedido el 2026-11-30) — **propuesta, sin código.**
+  - **Medido:** en el modo de voz, 16,7 s transcribiendo una frase de 4 s con `small` (térmico 2); 4,6–9,3 s en la Autoprueba.
+    Es la demora del orbe: la respuesta y la lectura tardan ≈ 2 s más.
+  - **Causa principal:** whisper se compila para armv8-a genérico (`GGML_NATIVE=OFF`, sin `GGML_CPU_ARM_ARCH`): sin
+    dotprod ni fp16, que este móvil tiene. Con llama.cpp, dotprod dio ≈ 2,5× (P13). No se pudo medir aquí (PRoot rompió
+    los enlaces de gcc y binutils). `flash_attn` ya está activo. Propuesta: dos versiones de la biblioteca (genérica y
+    armv8.2-a+dotprod+fp16) y elegir al cargar según la CPU, para no cerrar la app en móviles sin esas instrucciones.
+  - **Otros modelos (sherpa-onnx, ya en el APK con soporte para ellos):** Canary 180M flash int8 (153 MB, CC-BY-4.0, en-es-de-fr)
+    y Parakeet TDT 0.6B v3 int8 (487 MB, CC-BY-4.0, 25 idiomas). Moonshine base es (50 MB) descartado: licencia no comercial.
+    Whisper turbo (563 MB) es más lento que small.
+  - **Tirones al abrir Ajustes:** al montar «Tipo de voz» se pide la lista de voces del teléfono aunque esté plegado, lo que
+    arranca el motor de voz preferido (SherpaTTS carga su modelo); además, cada toque de muestra reintentaba la voz rota.
+    La fluidez global medida es buena (0,7 % de imágenes lentas): falta medirla por pantalla para ver otros picos.
 - **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
   icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
   el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).

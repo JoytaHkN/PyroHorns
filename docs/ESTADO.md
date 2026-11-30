@@ -14,14 +14,15 @@
   Voz → «Tipo de voz». Las voces iguales eran etiquetas de idioma de un mismo motor (`PLAN.md` P47). Sin probar (casilla 72).
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p47voces-prueba.apk` (compilación 164 · `c223fb1`, 75 MB), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 159 (23:53), con RHVoice como motor preferido: 22 bien, 3 fallan (3: la voz del sistema no creó el audio de
-  prueba · 44 · 64: una medida del orbe salió sin margen). 5 y 6 vuelven a pasar. RHVoice solo tiene a Mateo; hay además
-  Google TTS y SherpaTTS instalados.
+- Autoprueba 164 (02:36): 19 bien, 6 fallan. **La voz propia no carga** (paquetes fp16 mal convertidos, `PLAN.md` P47).
+  Dictado `small` 4,6–9,3 s y 16,7 s en el modo de voz (térmico 2): es la demora del orbe (P48). Fallan también 6, 26, 44,
+  63 (5/7 palabras) y 64 (una medida del orbe).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK con las voces, probar la 72, pasar la Autoprueba (la 8 mide cada voz) y «lee la autoprueba».
-2. Ajustar P47 según lo que se oiga. Falta del usuario: orbe grande y «cuántos modelos tengo».
+1. **Usuario:** escuchar `APK IA/voces-muestras/index.html`, elegir qué voces quedan y decidir P48 (dictado y fluidez).
+2. Arreglar P47 (variante normal, sin reintentos) con las voces elegidas y aplicar lo decidido de P48. Es arreglo del
+   bloque sin probar; no abre otro. Falta del usuario: orbe grande y «cuántos modelos tengo».
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
@@ -31,6 +32,7 @@
 **Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3: límite alcanzado** (arreglos de las 20:11, en parte; tipo de voz; voces dentro de la app). No empezar otro bloque sin probar.
 
 ## Pendiente de decisión del usuario
+- Voces que se quedan (P47) y P48: dictado (compilación con dotprod, Canary, Parakeet) y tirones.
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 
