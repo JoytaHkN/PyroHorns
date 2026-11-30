@@ -22,4 +22,10 @@ const text = agendaAnswer(range, [
 ]);
 check(text.includes('2 eventos') && text.includes('10:00: Dentista') && text.includes('todo el día: Cumpleaños') && !text.includes('Otro día'), 'respuesta del día');
 check(agendaAnswer(range, []) === 'Mañana, martes 1 de diciembre, no tienes eventos en el calendario.', 'sin eventos');
+// Frases dichas tal cual el 2026-11-30.
+check(q('¿Me podrías decir que tengo para mañana?')?.label.startsWith('Mañana') === true, 'con rodeo: qué tengo para mañana');
+const past = q('Dime cuáles fueron mis últimos eventos o citas que agendé en el calendario.');
+check(!!past && past.latest === true && past.from < now.getTime() && past.to > now.getTime(), 'últimos eventos que agendé');
+check(q('cuáles son mis próximos eventos')?.label === 'En los próximos 30 días', 'próximos eventos');
+check(q('¿me puedes decir cómo se hace una tortilla mañana?') === null, 'el rodeo solo no basta');
 done();

@@ -51,7 +51,9 @@ export function VoiceMode({ onClose, web }: { onClose: () => void; web?: boolean
             accessibilityLabel={voice.state.phase === 'listening' ? 'Terminar de hablar' : 'Interrumpir la respuesta'}
             style={{ width: SIZE, height: SIZE }}
           >
-            <SiriOrb size={SIZE} state={voice.orb} />
+            {/* Una superficie nueva en cada paso: en el Huawei el orbe dejaba de verse tras la primera respuesta aunque
+                seguía dibujándose (capturas del 2026-11-30). */}
+            <SiriOrb key={voice.state.phase} size={SIZE} state={voice.orb} />
           </Pressable>
         </View>
 

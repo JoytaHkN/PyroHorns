@@ -56,6 +56,15 @@ function wordScore(said: string, own: string): number {
   return d <= allowed ? 3 + d : Infinity;
 }
 
+/** ¿Hay un contacto que case de verdad (igual, comienzo o mismo sonido) con todo lo dicho? Una errata no cuenta. */
+export function hasStrongContact(query: string, index: ContactEntry[]): boolean {
+  const said = words(query);
+  return !!said.length && index.some((e) => {
+    const own = words(e.name);
+    return said.every((w) => Math.min(Infinity, ...own.map((o) => wordScore(w, o))) <= 2);
+  });
+}
+
 /** Los contactos que mejor casan con todo lo dicho; a igual parecido, favoritos y nombres cortos primero. */
 export function searchContactIndex(query: string, index: ContactEntry[], limit = 8): ContactEntry[] {
   const said = words(query);

@@ -8,7 +8,7 @@ import { AppState, Platform } from 'react-native';
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
 import { checkDatabase } from '@/db/vault';
 import type { ContactEntry } from '@/lib/assistant/contact-search';
-import { searchContactIndex } from '@/lib/assistant/contact-search';
+import { hasStrongContact, searchContactIndex } from '@/lib/assistant/contact-search';
 import { parseRoute } from '@/lib/assistant/intents';
 import type { PhoneContact, SavedEvent } from '@/lib/assistant/run';
 import { APP_BUILD } from '@/lib/app-build';
@@ -287,7 +287,7 @@ async function transcribe(phrase: string, judge: (heard: string) => { ok: boolea
   const index = await contactIndex()
     .then((json) => JSON.parse(json) as ContactEntry[])
     .catch(() => [] as ContactEntry[]);
-  const has = (name: string) => searchContactIndex(name, index, 1).length > 0;
+  const has = (name: string) => hasStrongContact(name, index);
   const base = cleanTranscript(out.results[0]!.text);
   const lines = models.map((m, i) => {
     const r = out.results[i]!;
@@ -615,8 +615,11 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     c.contact
       ? transcribe(`Llama a ${c.contact}`, (heard) => {
           const route = parseRoute(heard, new Date());
-          const ok = route?.kind === 'action' && route.action.type === 'call' && reaches(c, route.action.name);
-          return { ok, note: ok ? 'llamada al contacto' : 'no reconoce la llamada o el nombre' };
+          const call = route?.kind === 'action' && route.action.type === 'call' ? route.action : null;
+          const ok = !!call && reaches(c, call.name);
+          // Sin repetir lo oído (puede ser un nombre, S9): solo qué parte falló.
+          const why = call ? `entiende la llamada, pero el nombre no lleva al contacto (${call.name.split(/\s+/).length} palabras)` : `no entiende la orden (${heard.split(/\s+/).length} palabras; ${/^\W*llama/i.test(heard) ? 'empieza por «llama»' : 'no empieza por «llama»'})`;
+          return { ok, note: ok ? 'llamada al contacto' : why };
         })
       : result(null, 'no hay un contacto con teléfono para probar'),
   voiceDentist: () =>

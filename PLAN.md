@@ -797,6 +797,14 @@ Pulido del chat real (F1.5, 2026-11-24):
     solo enciclopedia. (3) **Tavily** con clave propia (≈ 1000 al mes gratis, según terceros). (4) **«Automática»** como una
     sola opción: Exa → DuckDuckGo → Wikipedia, resumido por el modelo del teléfono, y Gemini si hay clave. Descartadas:
     RSS de Google Noticias y de Bing (sus `robots.txt` lo prohíben); Brave pide tarjeta para su crédito.
+- **P54. Fallos de la compilación 178** (Autoprueba 19:07 y capturas del 2026-11-30) — arreglos, pendientes de móvil:
+  - Agenda: «¿me podrías decir qué tengo para mañana?» y «mis últimos eventos que agendé» no encajaban; ahora sí.
+  - Contactos: el repaso con whisper sí corría, pero un parecido de una errata contaba como acierto; ahora solo cuentan
+    coincidencias fuertes. «llama uh tonta» no lo reconoció ninguno de los dos modelos.
+  - Gemini: Google rechaza la clave guardada (error 400); la app muestra su motivo y en «Automática» no insiste.
+  - Orbe grande invisible en el modo de voz: el registro decía que se dibujaba bien. Causa sin confirmar. Cambios: superficie
+    nueva en cada paso, el orbe pequeño no se monta mientras está tapado y el Diagnóstico anota cuántas imágenes llegan.
+  - Los resultados de internet ya no se reenvían en turnos siguientes.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

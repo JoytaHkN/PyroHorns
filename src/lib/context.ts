@@ -52,8 +52,8 @@ export function buildContext(messages: Message[], opts: ContextOptions): Provide
   let used = 0;
   for (let i = usable.length - 1; i >= 0; i--) {
     const m = usable[i]!;
-    // Los resultados de internet de turnos anteriores ya no se reenvían cuando hay una búsqueda nueva.
-    const content = i < usable.length - 1 && usable[usable.length - 1]!.web?.context ? m.content : modelText(m);
+    // Los resultados de internet solo acompañan a su propia pregunta: en turnos siguientes el modelo los citaba sin venir a cuento.
+    const content = i < usable.length - 1 && m.web?.context ? m.content : modelText(m);
     const cost = estimateTokens(content);
     const isLast = out.length === 0;
     if (!isLast && used + cost > budget) break;

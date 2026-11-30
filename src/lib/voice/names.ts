@@ -43,6 +43,6 @@ export function pickByContacts(heard: string, whisper: string, has: HasContact, 
   const a = fold(heard);
   const b = fold(whisper);
   // Nombre dicho solo: tiene que parecerse a lo oído, para no cambiar una frase cualquiera por un contacto.
-  const close = editDistance(a, b) <= Math.ceil(Math.max(a.length, b.length) / 2);
+  const close = editDistance(a, b) <= Math.ceil(Math.max(a.length, b.length) * 0.65);
   return b && b.split(/\s+/).length <= 4 && close && has(b) ? whisper : heard;
 }

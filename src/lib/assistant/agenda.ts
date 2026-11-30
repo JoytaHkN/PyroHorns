@@ -16,6 +16,8 @@ export interface AgendaRange {
   /** Excluido. */
   to: number;
   label: string;
+  /** Con muchos eventos, enseñar los últimos en vez de los primeros. */
+  latest?: boolean;
 }
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -28,17 +30,30 @@ const ASKS = [
   /^(?:oye )?(?:dime |y )?(?:lo )?que (?:tengo|hay)\b(?=.*\b(?:agenda|calendario|hoy|manana|semana|lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b)/,
   // «tengo alguna reunión mañana», «qué citas tengo», «cuáles son mis eventos»
   new RegExp(`^(?:oye )?(?:que |cuales |cuantos |cuantas )?(?:tengo (?:alguna? |algun )?${THINGS}|${THINGS} (?:tengo|hay)|(?:cuales son |dime |muestrame |lee(?:me)? )?mis ${THINGS})`),
+  // «cuáles fueron mis últimos eventos o citas», «los próximos eventos que tengo»
+  new RegExp(`^(?:oye )?(?:cuales (?:son|fueron|han sido) )?(?:mis|los|las) (?:ultimos?|ultimas?|proximos?|proximas?) ${THINGS}`),
   // «revisa mi agenda», «léeme la agenda de mañana», «cómo está mi agenda»
   /^(?:oye )?(?:revisa|dime|lee|leeme|muestrame|como esta|como viene)\b.*\b(?:mi|la) (?:agenda|calendario)\b/,
 ];
+
+/** «¿Me podrías decir…», «dime…», «quiero saber…»: el rodeo no cambia lo que se pide. */
+const POLITE = /^(?:(?:oye|hey|hola|por favor|y) )*(?:(?:me )?(?:puedes|podrias|podria) (?:decir(?:me)?|dar(?:me)?|leer(?:me)?|mostrar(?:me)?) |puedes decirme |podrias decirme |(?:quiero|quisiera|necesito) saber |dime |me dices |cuentame |sabes )?/;
 
 const at = (d: Date, days = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 const dayText = (d: Date) => `${DAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`;
 
 export function agendaQuery(text: string, now: Date): AgendaRange | null {
-  const t = fold(text);
+  const t = fold(text).replace(POLITE, '');
   if (!ASKS.some((re) => re.test(t))) return null;
   const today = at(now);
+  if (/\b(?:ultim[oa]s?|anteriores|pasad[oa]s?|fueron|agende)\b/.test(t) && !/\bpasado manana\b/.test(t)) {
+    // Lo ya agendado: el último mes y, si dijo «agendé», también lo que viene.
+    const ahead = /\bagende\b/.test(t) ? 30 : 1;
+    return { from: at(today, -30).getTime(), to: at(today, ahead).getTime(), label: ahead > 1 ? 'Entre hace un mes y el próximo' : 'En los últimos 30 días', latest: true };
+  }
+  if (/\bproxim[oa]s?\b/.test(t) && !/\bsemana\b/.test(t) && !dateFromText(text, now)) {
+    return { from: today.getTime(), to: at(today, 30).getTime(), label: 'En los próximos 30 días' };
+  }
   if (/\b(?:semana|proximos dias)\b/.test(t)) {
     const next = /\b(?:proxima semana|semana que viene|siguiente semana)\b/.test(t);
     // Esta semana: desde hoy hasta el domingo; la próxima: de lunes a domingo.
@@ -69,7 +84,7 @@ export function agendaAnswer(range: AgendaRange, events: CalendarEvent[]): strin
     .filter(({ e, start }) => (e.allDay ? start.getTime() >= range.from && start.getTime() < range.to : e.start < range.to && e.end > range.from))
     .sort((a, b) => a.start.getTime() - b.start.getTime() || Number(b.e.allDay) - Number(a.e.allDay));
   if (!list.length) return `${range.label} no tienes eventos en el calendario.`;
-  const lines = list.slice(0, 15).map(({ e, start }) => {
+  const lines = (range.latest ? list.slice(-15) : list.slice(0, 15)).map(({ e, start }) => {
     const hour = e.allDay ? 'todo el día' : `${pad(start.getHours())}:${pad(start.getMinutes())}`;
     return `• ${oneDay ? '' : `${dayText(start)}, `}${hour}: ${e.title.trim() || 'Sin título'}.`;
   });

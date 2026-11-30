@@ -1,6 +1,6 @@
 /** Escucha con el micrófono y devuelve lo dicho en español (whisper.cpp, sin conexión). */
 import { contactIndex, contactNames, discardListening, listenOnce, requestMicrophonePermission, stopListening, transcribeLast } from '@pyrohorns/llama';
-import { searchContactIndex, type ContactEntry } from '@/lib/assistant/contact-search';
+import { hasStrongContact, type ContactEntry } from '@/lib/assistant/contact-search';
 import { diag, diagText } from '@/lib/diag-log';
 import { VOICE_MODEL, chosenDictation, dictationPath, voiceModelInstalled, voiceModelPath } from './model';
 import { needsContactCheck, pickByContacts } from './names';
@@ -60,12 +60,15 @@ async function checkNames(raw: string, names: string[]): Promise<string> {
   if (!heard || !chosenDictation() || !voiceModelInstalled(VOICE_MODEL)) return raw;
   try {
     const index = JSON.parse(await contactIndex()) as ContactEntry[];
-    const has = (name: string) => searchContactIndex(name, index, 1).length > 0;
+    // Un parecido de una o dos letras no basta: justo ahí falla el modelo y whisper suele acertar.
+    const has = (name: string) => hasStrongContact(name, index);
     if (!needsContactCheck(heard, has)) return raw;
     const other = cleanTranscript(await transcribeLast(voiceModelPath(VOICE_MODEL), THREADS, whisperPrompt(names)));
     const picked = pickByContacts(heard, other, has);
+    diag('voz', 'repaso', { cambiado: picked !== heard });
     return picked === heard ? raw : picked;
-  } catch {
+  } catch (e) {
+    diag('voz', 'repaso_fallo', { error: e instanceof Error ? e.message : 'desconocido' });
     return raw; // sin permiso de contactos o sin repaso: vale lo oído
   }
 }

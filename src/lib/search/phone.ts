@@ -26,17 +26,23 @@ export async function answerWith(engine: 'gemini' | 'google-app' | 'google-brows
   return { text: cleanGoogle(page.url, page.text, question), sources: [{ title: 'Búsqueda en Google', url }] };
 }
 
+/** En «Automática», una clave que Google rechaza no se vuelve a probar hasta reabrir la app (≈ 1 s perdido cada vez). */
+let rejected = '';
+
 export function registerWebSearch() {
   setWebAnswerer(async (question, signal) => {
     const engine = useSettings.getState().searchEngine;
     if (givesResults(engine)) return null;
     if (engine === 'auto') {
       // Gemini solo si hay clave; si falla, siguen los buscadores sin clave.
-      if (!cloudAvailable || !(await getCloudKey('google'))) return null;
+      const key = cloudAvailable ? await getCloudKey('google') : null;
+      const tried = `${key}|${useSettings.getState().geminiModel}`;
+      if (!key || rejected === tried) return null;
       try {
         return { engine: 'gemini' as const, ...(await answerWith('gemini', question, signal)) };
       } catch (e) {
         if (signal.aborted) throw e;
+        if (e instanceof Error && /error (400|401|403|404)/.test(e.message)) rejected = tried;
         diag('internet', 'gemini_fallo', { error: e instanceof Error ? e.message : 'desconocido' });
         return null;
       }

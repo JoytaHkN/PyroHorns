@@ -59,6 +59,10 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
       renderer?.state = value
     }
 
+  // Diagnóstico (P50): cuántas imágenes llegan de verdad a la pantalla, y dónde está la vista.
+  private var shown = 0
+  private var reported = 0L
+
   init {
     texture.isOpaque = false
     texture.surfaceTextureListener = this
@@ -92,14 +96,25 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
 
   override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
     val current = renderer ?: return true
-    OrbStatus.log("superficie destruida")
+    OrbStatus.log("superficie destruida ${width}x$height")
     renderer = null
     current.quit()
     // La libera el hilo de dibujo, después de soltar OpenGL.
     return false
   }
 
-  override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {}
+  override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
+    shown++
+    val now = SystemClock.elapsedRealtime()
+    if (now - reported < 5000) return
+    if (reported > 0) {
+      val at = IntArray(2)
+      getLocationOnScreen(at)
+      OrbStatus.log("visto ${width}x$height en ${at[0]},${at[1]} imagenes=$shown alfa=$alpha visible=${isShown} estado=$state")
+    }
+    shown = 0
+    reported = now
+  }
 
   override fun onWindowVisibilityChanged(visibility: Int) {
     super.onWindowVisibilityChanged(visibility)

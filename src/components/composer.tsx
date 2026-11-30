@@ -217,7 +217,9 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, ...(voiceEntry ? { margin: -9 } : null) })}
         >
           {voiceEntry ? (
-            <SiriOrb size={58} state={orbPaused ? 'paused' : 'idle'} />
+            // Tapado (modo de voz u otra pantalla) no se monta: crear y destruir su superficie en ese momento coincidía con la
+            // desaparición del orbe grande.
+            orbPaused ? <View style={{ width: 58, height: 58 }} /> : <SiriOrb size={58} state="idle" />
           ) : (
             <PlasmaGradient
               style={{

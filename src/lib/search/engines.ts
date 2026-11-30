@@ -77,10 +77,16 @@ export async function askGemini(question: string, key: string, model: string, po
     throw new AnswerError('No se pudo conectar con Gemini. Revisa la conexión.');
   }
   if (!res.ok) {
-    if (res.status === 400 || res.status === 401) throw new AnswerError(`Gemini rechazó la clave o la petición (error ${res.status}). Revisa la clave en Agente en la nube → Google.`);
-    if (res.status === 403 || res.status === 404) throw new AnswerError(`Tu clave no puede usar ese modelo (error ${res.status}). Los 2.5, con búsqueda gratis, solo sirven a quien ya los usaba; con facturación activada, escribe otro en Búsqueda en internet.`);
+    // El motivo que da Google (p. ej. «API key not valid»), sin la pregunta ni la clave.
+    const reason = await res
+      .json()
+      .then((d) => String((d as { error?: { message?: string } })?.error?.message ?? ''))
+      .catch(() => '');
+    const why = reason ? ` Google dice: «${reason.split(question).join('…').split(key).join('…').slice(0, 160)}»` : '';
+    if (res.status === 400 || res.status === 401) throw new AnswerError(`Gemini rechazó la clave o la petición (error ${res.status}). Revisa la clave en Agente en la nube → Google.${why}`);
+    if (res.status === 403 || res.status === 404) throw new AnswerError(`Tu clave no puede usar ese modelo (error ${res.status}). Los 2.5, con búsqueda gratis, solo sirven a quien ya los usaba; con facturación activada, escribe otro en Búsqueda en internet.${why}`);
     if (res.status === 429) throw new AnswerError('Se agotó el cupo de Gemini por ahora (error 429).');
-    throw new AnswerError(`Gemini respondió con el error ${res.status}.`);
+    throw new AnswerError(`Gemini respondió con el error ${res.status}.${why}`);
   }
   return parseGemini(await res.json());
 }
