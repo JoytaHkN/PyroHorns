@@ -10,6 +10,7 @@ import { errorSummary } from '@/lib/log';
 import { useSettings } from '@/store/settings';
 import { voiceSpeak, voiceStop } from '@pyrohorns/llama';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from './app-voices';
+import { splitSentences } from './sentences';
 import { toSpeech } from './text';
 import { appChoice, spanishVoices, SYSTEM_VOICE, type VoiceOption } from './voices';
 
@@ -65,7 +66,8 @@ export function speakText(text: string): void {
   const clean = toSpeech(text);
   if (!clean) return;
   stopSpeaking();
-  say(clean);
+  // Por frases: la voz propia genera cada una entera antes de que suene, así empieza sin esperar a todo el texto.
+  for (const sentence of splitSentences(clean, true)) say(sentence);
 }
 
 /** Añade una frase a la cola de lectura (modo de voz); `onEnd` al terminar, cortarse o fallar. */
