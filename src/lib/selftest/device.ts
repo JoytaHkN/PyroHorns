@@ -4,7 +4,7 @@
  * llamar): elegido por el usuario el 2026-11-29.
  */
 import { router } from 'expo-router';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
 import { checkDatabase } from '@/db/vault';
 import type { ContactEntry } from '@/lib/assistant/contact-search';
@@ -25,7 +25,9 @@ import { dictationModel, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, vo
 import { refineTranscript } from '@/lib/voice/refine';
 import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
+import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from '@/lib/voice/app-voices';
 import { listSpanishVoices, spanishVoiceAvailable } from '@/lib/voice/speak';
+import { APP_VOICES, BUNDLED_VOICE } from '@/data/voices';
 import { cleanTranscript } from '@/lib/voice/text';
 import { ttsLines, type TtsReport } from '@/lib/voice/voices';
 import { whisperPrompt } from '@/lib/voice/vocabulary';
@@ -61,6 +63,7 @@ import {
   readTextFile,
   voiceSelfTest,
   ttsReport,
+  voiceMeasure,
 } from '@pyrohorns/llama';
 import { GROUPS, itemById, type CheckKey, type Item } from './checklist';
 import { combine, fold, listsResults, wordHits } from './measure';
@@ -524,20 +527,37 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     return result(false, 'no avisó');
   },
   tts: async () => {
-    const ok = await spanishVoiceAvailable();
+    const system = await spanishVoiceAvailable();
     const voices = await listSpanishVoices();
     const { speechVoice, speechRate, speechPitch } = useSettings.getState();
+    const phrase = 'Hola, soy PyroHorns. Así suena mi voz.';
+    // P47: cada voz de PyroHorns instalada genera la frase (sin sonar); es lo que decide la casilla en el teléfono.
+    const own: string[] = [];
+    let ownOk = Platform.OS !== 'android';
+    if (Platform.OS === 'android') {
+      try {
+        await ensureBundledVoice();
+        for (const v of APP_VOICES.filter((x) => appVoiceInstalled(x.id))) {
+          const m = JSON.parse(await voiceMeasure(appVoiceDir(v.id), pronunciationDir(), phrase, 0)) as { ms: number; seconds: number };
+          if (v.id === BUNDLED_VOICE) ownOk = m.seconds > 1;
+          own.push(`voz de PyroHorns ${v.id}: ${m.seconds.toFixed(1)} s de audio en ${m.ms} ms`);
+        }
+      } catch (e) {
+        ownOk = false;
+        own.push(`voces de PyroHorns: ${errorSummary(e)}`);
+      }
+    }
     let engine: string[] = [];
     try {
-      engine = ttsLines(JSON.parse(await ttsReport('Hola, soy PyroHorns. Así suena mi voz.')) as TtsReport);
+      engine = ttsLines(JSON.parse(await ttsReport(phrase)) as TtsReport);
     } catch (e) {
       engine = [`no se pudo leer el motor de voz: ${errorSummary(e)}`];
     }
     return result(
-      ok,
-      ok ? 'hay voz del sistema en español' : 'no hay voz en español',
-      `${voices.length} voces en la lista: ${voices.map((v) => v.id).join(', ') || '—'}`,
-      `elegida: ${speechVoice ?? 'la del teléfono'} · velocidad ${speechRate} · tono ${speechPitch}`,
+      ownOk,
+      ...own,
+      `elegida: ${speechVoice ?? 'la incluida'} · velocidad ${speechRate} · tono ${speechPitch}`,
+      `${system ? 'hay' : 'no hay'} voz del teléfono en español · ${voices.length} en la lista: ${voices.map((v) => v.id).join(', ') || '—'}`,
       ...engine,
     );
   },

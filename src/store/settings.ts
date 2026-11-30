@@ -18,7 +18,7 @@ interface SettingsState {
   /** Responder en voz alta cuando la pregunta llegó por voz. */
   voiceReply: boolean;
   setVoiceReply: (v: boolean) => void;
-  /** Voz del sistema que lee las respuestas (P44); null = la predeterminada del teléfono. */
+  /** Voz que lee las respuestas (P44, P47): null = la incluida; «app:…» otra de PyroHorns; «sistema» o su nombre, del teléfono. */
   speechVoice: string | null;
   speechRate: number;
   speechPitch: number;

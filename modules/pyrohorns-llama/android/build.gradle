@@ -61,4 +61,6 @@ android {
 // P40: la pantalla del orbe es una ReactActivity.
 dependencies {
   implementation 'com.facebook.react:react-android'
+  // P47: abrir los paquetes de voz (.tar.bz2). Apache-2.0.
+  implementation 'org.apache.commons:commons-compress:1.27.1'
 }

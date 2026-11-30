@@ -244,6 +244,13 @@ class PyroHornsLlamaModule : Module() {
     else (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
 
   // --- Autoprueba (P38): la voz del sistema crea un audio y whisper lo transcribe, sin micrófono. ---
+  private fun insideVoices(path: String): File {
+    val root = PyroHornsVoices.root(appCtx()).canonicalPath
+    val file = File(path)
+    check(file.canonicalPath.startsWith(root + File.separator)) { "Ruta fuera de la carpeta de voces." }
+    return file
+  }
+
   private fun openTts(context: Context): TextToSpeech {
     val ready = CountDownLatch(1)
     var status = TextToSpeech.ERROR
@@ -676,6 +683,30 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
+    // Voces propias (P47). La carpeta, la descompresión de paquetes y la lectura con sherpa-onnx.
+    Function("voicesDir") { PyroHornsVoices.root(appCtx()).path }
+    AsyncFunction("voiceExtract") Coroutine { source: String, dest: String, data: String ->
+      withContext(Dispatchers.IO) { PyroHornsVoices.extract(appCtx(), source, insideVoices(dest), insideVoices(data)) }
+    }
+    AsyncFunction("voiceSpeak") { dir: String, data: String, text: String, sid: Int, speed: Double, pitch: Double, promise: Promise ->
+      PyroHornsVoices.speak(File(dir), File(data), text, sid, speed.toFloat(), pitch.toFloat()) { error ->
+        if (error == null) promise.resolve(null) else promise.reject("ERR_VOICE", error.message ?: "No se pudo leer con la voz.", error)
+      }
+    }
+    Function("voiceStop") { PyroHornsVoices.stop() }
+    AsyncFunction("voiceMeasure") Coroutine { dir: String, data: String, text: String, sid: Int ->
+      withContext(Dispatchers.IO) { PyroHornsVoices.measure(File(dir), File(data), text, sid) }
+    }
+    // Da su nombre definitivo a un archivo ya comprobado.
+    Function("voiceMove") { from: String, to: String ->
+      val target = insideVoices(to).apply { delete() }
+      check(insideVoices(from).renameTo(target)) { "No se pudo guardar la voz." }
+    }
+    Function("voiceDelete") { path: String ->
+      PyroHornsVoices.release()
+      insideVoices(path).deleteRecursively()
+    }
+
     // Ajustes de «Texto a voz»: elegir motor o descargar voces (P44).
     Function("openTtsSettings") {
       val open = { action: String -> appCtx().startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -740,8 +771,15 @@ class PyroHornsLlamaModule : Module() {
       rotateSessionLog(dir, context)
       // Los avisos de memoria de Android preceden a los cierres por memoria.
       context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
-        override fun onTrimMemory(level: Int) = appendDiag("memoria aviso nivel=$level ${memorySnapshot(context)}")
-        override fun onLowMemory() = appendDiag("memoria baja ${memorySnapshot(context)}")
+        override fun onTrimMemory(level: Int) {
+          appendDiag("memoria aviso nivel=$level ${memorySnapshot(context)}")
+          // P47: con la memoria al límite se suelta la voz; se vuelve a cargar al leer.
+          if (level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL) PyroHornsVoices.release()
+        }
+        override fun onLowMemory() {
+          appendDiag("memoria baja ${memorySnapshot(context)}")
+          PyroHornsVoices.release()
+        }
         override fun onConfigurationChanged(newConfig: Configuration) {}
       })
       native.initBackend(File(dir, "session.log").path, context.applicationInfo.nativeLibraryDir)

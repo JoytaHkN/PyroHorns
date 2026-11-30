@@ -229,3 +229,25 @@ export async function ttsReport(_phrase: string): Promise<string> {
 }
 
 export function openTtsSettings(): void {}
+
+export function voicesDir(): string {
+  return '';
+}
+
+export async function voiceExtract(_source: string, _dest: string, _data: string): Promise<void> {
+  throw new Error('Solo en el teléfono.');
+}
+
+export async function voiceSpeak(_dir: string, _data: string, _text: string, _sid: number, _speed: number, _pitch: number): Promise<void> {
+  throw new Error('Solo en el teléfono.');
+}
+
+export function voiceStop(): void {}
+
+export async function voiceMeasure(_dir: string, _data: string, _text: string, _sid: number): Promise<string> {
+  throw new Error('Solo en el teléfono.');
+}
+
+export function voiceMove(_from: string, _to: string): void {}
+
+export function voiceDelete(_path: string): void {}

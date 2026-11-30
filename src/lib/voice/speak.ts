@@ -1,30 +1,79 @@
-/** Voz de salida con la voz del sistema (expo-speech). No descarga nada y no necesita conexión. */
+/**
+ * Voz de salida. Por defecto, las voces de PyroHorns (sherpa-onnx dentro de la app, sin internet; P47). También las del
+ * teléfono (expo-speech), que se usan si la propia falla y en el visor web.
+ */
 import * as Speech from 'expo-speech';
+import { Platform } from 'react-native';
+import { BUNDLED_VOICE } from '@/data/voices';
+import { diag } from '@/lib/diag-log';
+import { errorSummary } from '@/lib/log';
 import { useSettings } from '@/store/settings';
+import { voiceSpeak, voiceStop } from '@pyrohorns/llama';
+import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from './app-voices';
 import { toSpeech } from './text';
-import { spanishVoices, type VoiceOption } from './voices';
+import { appChoice, spanishVoices, SYSTEM_VOICE, type VoiceOption } from './voices';
 
-/** Voz, velocidad y tono elegidos en Ajustes. Sin voz elegida, la del sistema para el español. */
-function options() {
-  const { speechVoice, speechRate, speechPitch } = useSettings.getState();
-  return { language: 'es', voice: speechVoice ?? undefined, rate: speechRate, pitch: speechPitch };
+// Cambia al detener: lo que aún no había empezado ya no suena.
+let epoch = 0;
+
+/** La voz de PyroHorns que toca leer, o null si se usa una del teléfono. */
+export const chosenAppVoice = () =>
+  Platform.OS === 'android' ? appChoice(useSettings.getState().speechVoice, BUNDLED_VOICE) : null;
+
+function systemSpeak(text: string, voice: string | null, onEnd?: () => void): void {
+  const { speechRate, speechPitch } = useSettings.getState();
+  const options = {
+    language: 'es',
+    voice: voice && voice !== SYSTEM_VOICE && !voice.startsWith('app:') ? voice : undefined,
+    rate: speechRate,
+    pitch: speechPitch,
+  };
+  Speech.speak(text, onEnd ? { ...options, onDone: onEnd, onStopped: onEnd, onError: onEnd } : options);
+}
+
+async function appSpeak(text: string, choice: { id: string; speaker: number }, onEnd?: () => void): Promise<void> {
+  const mine = epoch;
+  const { speechRate, speechPitch } = useSettings.getState();
+  try {
+    await ensureBundledVoice();
+    if (mine !== epoch) return onEnd?.();
+    // Una voz borrada o sin terminar de descargar se sustituye por la incluida.
+    const installed = appVoiceInstalled(choice.id);
+    const id = installed ? choice.id : BUNDLED_VOICE;
+    await voiceSpeak(appVoiceDir(id), pronunciationDir(), text, installed ? choice.speaker : 0, speechRate, speechPitch);
+    onEnd?.();
+  } catch (e) {
+    diag('voz', 'propia_fallo', { error: errorSummary(e) });
+    if (mine === epoch) systemSpeak(text, null, onEnd);
+    else onEnd?.();
+  }
+}
+
+function say(text: string, onEnd?: () => void): void {
+  const app = chosenAppVoice();
+  if (app) void appSpeak(text, app, onEnd);
+  else systemSpeak(text, useSettings.getState().speechVoice, onEnd);
+}
+
+export function stopSpeaking(): void {
+  epoch++;
+  void Speech.stop();
+  if (Platform.OS === 'android') voiceStop();
 }
 
 export function speakText(text: string): void {
   const clean = toSpeech(text);
   if (!clean) return;
-  Speech.stop();
-  Speech.speak(clean, options());
+  stopSpeaking();
+  say(clean);
 }
 
 /** Añade una frase a la cola de lectura (modo de voz); `onEnd` al terminar, cortarse o fallar. */
 export function queueSpeech(text: string, onEnd: () => void): void {
   const clean = toSpeech(text);
   if (!clean) return onEnd();
-  Speech.speak(clean, { ...options(), onDone: onEnd, onStopped: onEnd, onError: onEnd });
+  say(clean, onEnd);
 }
-
-export const stopSpeaking = (): void => void Speech.stop();
 
 /** Voces en español del teléfono; vacía si no hay o no se pueden leer. */
 export async function listSpanishVoices(): Promise<VoiceOption[]> {

@@ -707,8 +707,15 @@ Pulido del chat real (F1.5, 2026-11-24):
     bases; `es_MX-claude` (declara apache-2.0 sin origen claro de los datos).
   - **Tamaños (paquetes de sherpa-onnx):** 13–35 MB reducidas, 26–115 MB completas. Aumento del APK sin medir.
   - **F-Droid (D3):** no admite binarios precompilados; antes de enviarlo habría que compilar el motor desde el código.
-  - **Decisiones:** (1) a: motor en el APK y voces por descarga (rec.) · b: además, una voz dentro del APK · c: sin motor propio,
-    la app elige entre los motores instalados. (2) a: solo las voces de licencia clara (rec.) · b: también las dudosas.
+  - **Decidido por el usuario el 2026-11-30: 1b (motor y una voz dentro del APK, las demás por descarga) y 2b (también las
+    dudosas).** Implementado, pendiente de móvil. Voz incluida: `es_ES-davefx` (CC0), la predeterminada.
+  - **Causa verificada de las voces iguales:** (1) un motor que no declara sus voces recibe de Android una «voz» por idioma
+    llamada `es`, `es-ES`, `es-MX` (`TextToSpeechService.onGetVoices`): son etiquetas de la misma voz. RHVoice añade además a
+    Mateo un alias «Spanish». (2) `expo-speech` crea su lector una vez y la app siguió con el motor anterior tras cambiarlo
+    (la Autoprueba vio dos listas distintas a la vez). Qué motor del Huawei daba las tres etiquetas no se pudo confirmar.
+  - **Versión:** sherpa-onnx 1.13.8, porque la 2.0 quitó eSpeak NG, que las voces Piper necesitan.
+  - Las voces se guardan fuera de las copias de seguridad (se pueden volver a descargar). Una descarga cuya huella no
+    coincide se borra, como en la voz del dictado.
 - **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
   icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
   el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).

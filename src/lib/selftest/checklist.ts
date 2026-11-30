@@ -140,7 +140,7 @@ export const ITEMS: Item[] = [
   { id: 69, title: 'Descargar un modelo', manual: 'Modelos → «Descargar» en uno pequeño (MiniCPM o LFM3 sin restricciones): avanza, comprueba la huella y se puede usar. Prueba también detener y continuar.', go: '/models' },
   { id: 70, title: 'El teclado no se toma por voz', manual: 'Modo de voz o dictado: escribe en el teclado sin hablar; no debe salir texto. Un «sí» corto sí debe oírse.', go: '/chat' },
   { id: 71, title: 'Control automático y capturas', auto: { check: 'captures' }, manual: 'Con el control encendido, la Autoprueba recorre las pantallas y vuelve sola de Reloj, Calendario y marcador, sin pulsar llamar.', go: '/settings' },
-  { id: 72, title: 'Tipo de voz', manual: 'Ajustes → Voz → «Tipo de voz»: velocidad y tono cambian la muestra; con otro motor o voces de red, las voces suenan distinto; el modo de voz lee con lo elegido, también al volver a abrir la app.', go: '/settings' },
+  { id: 72, title: 'Tipo de voz', manual: 'Ajustes → Voz → «Tipo de voz»: la voz incluida lee sin internet; descarga otra y suena distinta; en «sharvard», hombre y mujer; velocidad y tono cambian; el modo de voz usa la elegida.', go: '/settings' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

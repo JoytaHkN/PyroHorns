@@ -9,7 +9,7 @@ import { T } from '@/components/text';
 import { VoiceSettings } from '@/components/voice-settings';
 import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
-import { spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
+import { chosenAppVoice, spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
 import { LARGE_VOICE_MODEL, VOICE_MODEL, installVoiceModel, removeVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
@@ -158,7 +158,7 @@ export default function Settings() {
     setVoiceLarge(false);
   };
   const testVoice = async () => {
-    if (!(await spanishVoiceAvailable())) {
+    if (!chosenAppVoice() && !(await spanishVoiceAvailable())) {
       toast.show({ label: 'Sin voz en español', description: 'Instala una voz en español en Ajustes del teléfono → Texto a voz.' });
     }
     speakText('Hola, soy PyroHorns. Puedo ayudarte también con la voz.');
@@ -250,7 +250,7 @@ export default function Settings() {
             onPress={() => setVoiceReply(!voiceReply)}
             end={<Switch isSelected={voiceReply} onSelectedChange={setVoiceReply} />}
           />
-          <Item icon="chat" title="Probar la voz" subtitle="Lee una frase con la voz del sistema" onPress={() => void testVoice()} />
+          <Item icon="chat" title="Probar la voz" subtitle="Lee una frase con la voz elegida" onPress={() => void testVoice()} />
           <Item
             icon="spark"
             title="Botón en ajustes rápidos"

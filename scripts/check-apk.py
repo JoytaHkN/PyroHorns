@@ -10,7 +10,8 @@ import struct
 import sys
 import zipfile
 
-LIBS = ['libpyrohorns_llama.so', 'libpyrohorns_whisper.so', 'libllama.so', 'libggml.so', 'libggml-base.so', 'libexpo-sqlite.so', 'libcrypto.so']
+LIBS = ['libpyrohorns_llama.so', 'libpyrohorns_whisper.so', 'libllama.so', 'libggml.so', 'libggml-base.so', 'libexpo-sqlite.so', 'libcrypto.so', 'libsherpa-onnx-jni.so']
+ASSETS = ['assets/voices/davefx.tar.bz2']  # P47: la voz incluida
 MIN_CPU_VARIANTS = 5
 PERMISSIONS = [
     'android.permission.' + p
@@ -20,6 +21,8 @@ PERMISSIONS = [
 ] + ['com.android.alarm.permission.SET_ALARM']
 PKG = 'Lexpo/modules/pyrohornsllama/'
 # Clases que el código nativo busca por nombre, con los métodos que deben conservarlo.
+# P47: el JNI de sherpa-onnx las busca por nombre.
+SHERPA = [f'Lcom/k2fsa/sherpa/onnx/{c};' for c in ('OfflineTts', 'OfflineTtsConfig', 'OfflineTtsModelConfig', 'OfflineTtsVitsModelConfig', 'GeneratedAudio')]
 JNI = {'LlamaEventSink': ['emit'], 'PyroHornsLlamaNative': ['loadModel'], 'PyroHornsWhisperNative': []}
 
 
@@ -53,6 +56,7 @@ def main():
         names = set(z.namelist())
         libs = {n.rsplit('/', 1)[1] for n in names if n.startswith('lib/arm64-v8a/')}
         problems += [f'falta la biblioteca {lib}' for lib in LIBS if lib not in libs]
+        problems += [f'falta el recurso {a}' for a in ASSETS if a not in names]
         variants = [lib for lib in libs if lib.startswith('libggml-cpu-')]
         if len(variants) < MIN_CPU_VARIANTS:
             problems.append(f'solo hay {len(variants)} variantes de ggml-cpu (mínimo {MIN_CPU_VARIANTS})')
@@ -68,6 +72,7 @@ def main():
                 problems.append(f'R8 quitó o renombró la clase {cls}')
                 continue
             problems += [f'R8 quitó o renombró {cls}.{m}' for m in wanted if m not in found]
+        problems += [f'R8 quitó o renombró {c}' for c in SHERPA if c not in methods]
 
         # Las cadenas del manifiesto binario van en UTF-16 (a veces desalineadas) o en UTF-8.
         raw = z.read('AndroidManifest.xml')

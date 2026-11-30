@@ -38,6 +38,25 @@ const REGIONS: Record<string, string> = {
   '419': 'Latinoamérica',
 };
 
+/** «Voz del teléfono» sin elegir una concreta. */
+export const SYSTEM_VOICE = 'sistema';
+
+/** Elección guardada de una voz de PyroHorns (P47): «app:id» o «app:id:hablante». */
+export const appVoiceKey = (id: string, speaker = 0) => (speaker ? `app:${id}:${speaker}` : `app:${id}`);
+
+/** La voz de PyroHorns elegida; sin elección, la incluida en el APK; null si se eligió una del teléfono. */
+export function appChoice(selected: string | null, bundled: string): { id: string; speaker: number } | null {
+  if (selected === null) return { id: bundled, speaker: 0 };
+  const match = /^app:([a-z0-9]+)(?::(\d+))?$/.exec(selected);
+  return match ? { id: match[1]!, speaker: Number(match[2] ?? 0) } : null;
+}
+
+/**
+ * Los motores que no declaran sus voces reciben de Android una «voz» por idioma (es, es-ES, es-MX), llamada como el
+ * idioma: son etiquetas de la misma voz (comprobado en el código de TextToSpeechService el 2026-11-30).
+ */
+const isLanguageTag = (id: string) => /^[a-z]{2,3}([-_]([A-Z]{2}|\d{3}))?$/.test(id);
+
 const region = (language: string) => language.split(/[-_]/)[1]?.toUpperCase() ?? '';
 
 /** Las voces «de red» envían a su proveedor el texto que leen; se ofrecen marcadas (elegido el 2026-11-30). */
@@ -59,10 +78,16 @@ export function spanishVoices(voices: readonly SystemVoice[]): VoiceOption[] {
     const code = region(v.language);
     const place = REGIONS[code] ?? code;
     const n = (count[code] = (count[code] ?? 0) + 1);
+    const name = place ? `Español (${place})` : 'Español';
+    const alias = isLanguageTag(v.identifier);
     return {
       id: v.identifier,
-      label: `${place ? `Español (${place})` : 'Español'} · voz ${n}`,
-      detail: [v.identifier, v.quality === 'Enhanced' ? 'calidad alta' : '', isNetwork(v.identifier) ? 'usa internet' : '']
+      label: alias ? `${name} · idioma ${v.identifier}` : `${name} · voz ${n}`,
+      detail: [
+        alias ? 'etiqueta de idioma: suele sonar igual que las otras' : v.identifier,
+        v.quality === 'Enhanced' ? 'calidad alta' : '',
+        isNetwork(v.identifier) ? 'usa internet' : '',
+      ]
         .filter(Boolean)
         .join(' · '),
     };

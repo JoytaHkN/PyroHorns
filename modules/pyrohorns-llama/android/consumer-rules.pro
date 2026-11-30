@@ -2,3 +2,10 @@
 -keep interface expo.modules.pyrohornsllama.LlamaEventSink { *; }
 -keep class * implements expo.modules.pyrohornsllama.LlamaEventSink { *; }
 -keep class expo.modules.pyrohornsllama.PyroHornsLlamaNative { *; }
+# P47: el JNI de sherpa-onnx lee las clases de configuración y sus campos por nombre.
+-keep class com.k2fsa.sherpa.onnx.** { *; }
+# commons-compress nombra compresores opcionales que no se incluyen ni se usan.
+-dontwarn org.tukaani.xz.**
+-dontwarn com.github.luben.zstd.**
+-dontwarn org.brotli.dec.**
+-dontwarn org.objectweb.asm.**

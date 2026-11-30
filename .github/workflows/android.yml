@@ -51,6 +51,8 @@ jobs:
           path: ~/.ccache
           key: ccache-android-${{ github.run_id }}
           restore-keys: ccache-android-
+      - name: Motor de voz y voz incluida (huellas fijadas, P47)
+        run: sh scripts/fetch-voice-engine.sh
       - run: npm ci --no-audit --no-fund
       - name: Generar el proyecto Android
         run: npx expo prebuild --platform android --no-install

@@ -3,16 +3,15 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P44, tipo de voz)
+**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P47, voces dentro de la app)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
-- **P44, tipo de voz** hecho (Ajustes → Voz → «Tipo de voz»: voz, velocidad y tono), con las voces de red incluidas
-  (decidido el 2026-11-30). En la 157 las 3 voces del Huawei sonaban igual: la app ya muestra el motor y la Autoprueba
-  compara el audio. Sin probar (casilla 72).
+- **P47, voces dentro de la app** (1b y 2b): sherpa-onnx 1.13.8 con `davefx` en el APK y 6 voces descargables en Ajustes →
+  Voz → «Tipo de voz». Las voces iguales eran etiquetas de idioma de un mismo motor (`PLAN.md` P47). Sin probar (casilla 72).
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44motor-prueba.apk` (compilación 161 · `4b4bf73`), comprobado y firmado, sin probar.
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 159 (23:53), con RHVoice como motor preferido: 22 bien, 3 fallan (3: la voz del sistema no creó el audio de
@@ -21,18 +20,17 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** decidir P47 (voces dentro de PyroHorns, `PLAN.md` §7).
-2. Programar P47 según lo decidido. Falta del usuario: orbe grande y «cuántos modelos tengo».
+1. **Usuario:** instalar el APK con las voces, probar la 72, pasar la Autoprueba (la 8 mide cada voz) y «lee la autoprueba».
+2. Ajustar P47 según lo que se oiga. Falta del usuario: orbe grande y «cuántos modelos tengo».
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (arreglos tras el informe de las 20:11, que la Autoprueba solo comprueba en parte, y tipo de voz).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3: límite alcanzado** (arreglos de las 20:11, en parte; tipo de voz; voces dentro de la app). No empezar otro bloque sin probar.
 
 ## Pendiente de decisión del usuario
-- **P47** voces en español dentro de la app (1: a/b/c · 2: a/b).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 
@@ -43,6 +41,8 @@
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
+- F-Droid no admite la biblioteca de voz precompilada: antes de publicar allí hay que compilarla desde el código.
+- Sin comprobar: los modelos de dictado y los GGUF de la carpeta de la app podrían exceder la copia de seguridad de Android (S8).
 - 26 falla a veces: el modelo enumera los resultados. 40 mezcla a veces chino o inglés.
 - Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
 - Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de

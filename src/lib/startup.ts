@@ -8,8 +8,10 @@ import { setWorkService } from '@/lib/background';
 import { registerCloud } from '@/lib/cloud';
 import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
+import { errorSummary } from '@/lib/log';
 import { setInstalledModels, setSpeaker } from '@/lib/engine';
 import { locateModel, registerNativeLlama } from '@/lib/native';
+import { ensureBundledVoice } from '@/lib/voice/app-voices';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -49,6 +51,8 @@ export function registerPhone(): void {
   registerDevice();
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);
+  // P47: la voz incluida se prepara en segundo plano para que la primera lectura no espere.
+  if (Platform.OS === 'android') void ensureBundledVoice().catch((e) => diag('voz', 'preparar_fallo', { error: errorSummary(e) }));
   // Al pasar a segundo plano se escribe lo pendiente del streaming.
   AppState.addEventListener('change', (s) => {
     diag('app', 'estado', { valor: s });

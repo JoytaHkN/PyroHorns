@@ -45,6 +45,33 @@ ggml-org/llama.cpp#30306 (MIT), aún no aceptada en el proyecto original, adapta
 | Plantillas de intenciones de OHF-Voice/intents (Home Assistant) | CC-BY-4.0 | Nombres y frases de `Hass…` en `src/lib/assistant/catalog.ts`, adaptadas al español y a la sintaxis de las plantillas. Cambios: se conservan solo las frases que aplican a un teléfono. |
 | expo-speech (voz del sistema) | MIT | Lectura en voz alta con la voz del sistema. |
 
+## Voces de PyroHorns (P47)
+
+Dentro del APK (`scripts/fetch-voice-engine.sh` las descarga al compilar, con huella fijada):
+
+| Componente | Licencia | Uso y origen |
+|---|---|---|
+| sherpa-onnx v1.13.8 (`k2-fsa/sherpa-onnx`): biblioteca precompilada `libsherpa-onnx-jni.so` y `Tts.kt` sin cambios | Apache-2.0 | Lectura en voz alta. Código de esa versión: https://github.com/k2-fsa/sherpa-onnx/tree/v1.13.8 |
+| ONNX Runtime (enlazado dentro de la biblioteca) | MIT | Ejecución de los modelos de voz. |
+| eSpeak NG (`csukuangfj/espeak-ng`, commit `ed530aa`, enlazado dentro de la biblioteca, y `espeak-ng-data`) | GPL-3.0-or-later | Pronunciación. Código: https://github.com/csukuangfj/espeak-ng/tree/ed530aa113046142eb5115cf2fc9157854d0ffe1 |
+| piper-phonemize (`csukuangfj/piper-phonemize`, enlazado dentro de la biblioteca) | GPL-3.0 (según GitHub) | Convierte la pronunciación a la entrada del modelo. |
+| Apache Commons Compress 1.27.1 (y sus dependencias de Apache Commons) | Apache-2.0 | Descomprimir los paquetes de voz. |
+| Voz `es_ES-davefx-medium` (Piper), incluida | Datos CC0 | Voz por defecto. Datos: https://github.com/OHF-Voice/voice-datasets |
+
+Voces que el teléfono descarga si el usuario las pide (la app no las redistribuye), convertidas para sherpa-onnx a partir de
+`rhasspy/piper-voices`; cada licencia es la que declara su ficha (`MODEL_CARD`):
+
+| Voz | Datos | Licencia declarada |
+|---|---|---|
+| `es_ES-sharvard-medium` | https://datashare.ed.ac.uk/handle/10283/574 | CC BY 3.0 |
+| `es_MX-ald-medium` | https://huggingface.co/datasets/rmcpantoja/Ald_Mexican_Spanish_speech_dataset | Unlicense |
+| `es_ES-carlfm-x_low` | https://github.com/carlfm01/my-speech-datasets | Dominio público |
+| `es_AR-daniela-high` | https://www.openslr.org/61/ | CC BY-SA 4.0 · afinada de «lessac», cuya licencia no se verificó |
+| `es_ES-mls_10246-low` | http://www.openslr.org/94/ | CC BY 4.0 · afinada de «ryan», cuya licencia no se verificó |
+| `es_MX-claude-high` | https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish | Apache-2.0 declarada; origen de los datos sin verificar |
+
+Las tres últimas se incluyen por decisión del titular (2026-11-30).
+
 ## Modelos de lenguaje (no se distribuyen)
 
 La app no incluye ni redistribuye modelos. Desde «Modelos», el teléfono puede descargarlos de Hugging Face, de los

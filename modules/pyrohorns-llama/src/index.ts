@@ -96,6 +96,39 @@ export function openTtsSettings(): void {
   Native.openTtsSettings();
 }
 
+/** Voces propias (P47). Carpeta donde se guardan (fuera de las copias de seguridad). */
+export function voicesDir(): string {
+  return Native.voicesDir();
+}
+
+/** Descomprime un paquete de voz; `source` es una ruta o «asset:…». */
+export async function voiceExtract(source: string, dest: string, data: string): Promise<void> {
+  await Native.voiceExtract(source, dest, data);
+}
+
+/** Termina al acabar de sonar o al detenerse. */
+export async function voiceSpeak(dir: string, data: string, text: string, sid: number, speed: number, pitch: number): Promise<void> {
+  await Native.voiceSpeak(dir, data, text, sid, speed, pitch);
+}
+
+export function voiceStop(): void {
+  Native.voiceStop();
+}
+
+/** Genera sin sonar: JSON {ms, seconds}. */
+export async function voiceMeasure(dir: string, data: string, text: string, sid: number): Promise<string> {
+  return Native.voiceMeasure(dir, data, text, sid);
+}
+
+/** Da su nombre definitivo a un archivo ya comprobado. */
+export function voiceMove(from: string, to: string): void {
+  Native.voiceMove(from, to);
+}
+
+export function voiceDelete(path: string): void {
+  Native.voiceDelete(path);
+}
+
 export async function calendarSummary(): Promise<string> {
   return Native.calendarSummary();
 }

@@ -29,6 +29,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
+      - name: Motor de voz y voz incluida (huellas fijadas, P47)
+        run: sh scripts/fetch-voice-engine.sh
       - run: npm ci --no-audit --no-fund
       - run: npm run typecheck && npm test
       - name: Generar el proyecto Android

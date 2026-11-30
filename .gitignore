@@ -12,3 +12,7 @@ dist/
 *.pem
 firma-*/
 secretos*.txt
+
+# P47: biblioteca y voz que descarga scripts/fetch-voice-engine.sh
+modules/pyrohorns-llama/android/src/main/jniLibs/
+modules/pyrohorns-llama/android/src/main/assets/voices/
