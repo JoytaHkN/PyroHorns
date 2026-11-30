@@ -160,3 +160,4 @@
 - **2026-11-30** · P47 (solo voces propias, daniela 4 hilos), P50 (orbe C) y horas con letras (`041dcbf`); APK `v0.2-p50` (compilación 173) comprobado y firmado.
 - **2026-11-30** · P51 (`521cfbd`); APK `v0.2-p51` (compilación 175) comprobado y firmado.
 - **2026-11-30** · P52 (`4c2d203`), APK `v0.2-p52`; P53: vías de búsqueda A, B y C con comparador.
+- **2026-11-30** · Exa y «Automática» (`75278fa`); APK `v0.2-p53` (compilación 178) comprobado y firmado.

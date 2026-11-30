@@ -22,7 +22,7 @@
 - **P53:** Ajustes → «Búsqueda en internet»: «Automática» (por defecto: Gemini si hay clave → Exa → DuckDuckGo →
   Wikipedia), Exa, DuckDuckGo, Gemini, Google oculto (experimental) y abrir Google, con comparador. Sin probar (79).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p52-prueba.apk` (compilación 176 · `4c2d203`), comprobado y firmado, sin probar (75–78).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p53-prueba.apk` (compilación 178 · `75278fa`), comprobado y firmado, sin probar (75–79).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 173 (13:41, Parakeet, térmico grave): 22 bien, 3 fallan: 3 y 23 (contactos; lo arregla P51, sin probar) y 44
   («llama a …» falla con los cinco modelos; sin causa conocida). El orbe mide bien en los tres tamaños.
