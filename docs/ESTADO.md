@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P47 corregido y P48)
+**Última actualización:** 2026-11-30 · Claude Opus 5.5 en and-code (P47 corregido y P48)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -13,8 +13,7 @@
 - **P47, voces dentro de la app:** quedan davefx (incluida), sharvard mujer y daniela, en variante normal (la fp16 no cargaba).
 - **P48:** whisper rápido (dotprod/fp16, elegido por la CPU), sin tirón de la lista de voces al abrir Ajustes, fluidez por
   pantalla y Diagnóstico completo (límites amplios hasta la v1). Sin probar (casillas 68, 72, 73).
-- **Visores** (fuera del repo, `APK IA/mockups/`): orbe, voces y modelos de dictado. Abrirlos: `python3 -m http.server 8765
-  --directory "/sdcard/IA/Proyectos/APK IA/mockups"` y `http://127.0.0.1:8765/` en el navegador de and-code.
+- **Visores** (fuera del repo, `APK IA/mockups/`): orbe, voces y modelos de dictado. Cómo abrirlos: `AGENTS.md`, Entorno.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p47voces-prueba.apk` (compilación 164 · `c223fb1`, 75 MB), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 164 (02:36): 19 bien, 6 fallan. **La voz propia no carga** (paquetes fp16 mal convertidos, `PLAN.md` P47).

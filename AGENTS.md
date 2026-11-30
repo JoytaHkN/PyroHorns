@@ -47,6 +47,10 @@ necesario está en este repo**, no en la memoria de ningún agente.
 - Clave de firma de prelanzamiento: `APK IA/firma-prelanzamiento/` (fuera del repo; ya está en los
   secretos de GitHub). Para la v1 se creará una clave nueva en el PC.
 - Modelos GGUF y mockup: en la raíz de `APK IA`, fuera del repo.
+- **Visores** (orbe, voces de lectura, modelos de dictado): `APK IA/mockups/`, fuera del repo, con un índice. Para
+  enseñarlos: `python3 -m http.server 8765 --bind 127.0.0.1 --directory "/sdcard/IA/Proyectos/APK IA/mockups"` en
+  segundo plano y abrir `http://127.0.0.1:8765/` con `browser_show`. Las muestras de voz se generan con ONNX Runtime de
+  Alpine (`py3-onnxruntime`, `espeak-ng`); gcc no funciona en este PRoot.
 
 - **Informes de la app:** «Guardar» en Diagnóstico → `APK IA/diagnosticos/informe-*.txt`; la Autoprueba →
   `autoprueba-*.txt`. Recorre `src/lib/selftest/checklist.ts` (las casillas de `docs/pruebas-movil.md`); en
