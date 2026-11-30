@@ -46,6 +46,7 @@ import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -243,31 +244,90 @@ class PyroHornsLlamaModule : Module() {
     else (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
 
   // --- Autoprueba (P38): la voz del sistema crea un audio y whisper lo transcribe, sin micrófono. ---
-  private fun synthesizeSpeech(context: Context, phrase: String, file: File) {
+  private fun openTts(context: Context): TextToSpeech {
     val ready = CountDownLatch(1)
     var status = TextToSpeech.ERROR
     val tts = TextToSpeech(context) { result ->
       status = result
       ready.countDown()
     }
-    try {
-      check(ready.await(15, TimeUnit.SECONDS) && status == TextToSpeech.SUCCESS) { "La voz del sistema no responde." }
-      tts.language = Locale("es", "ES")
-      val done = CountDownLatch(1)
-      var failed = false
-      tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-        override fun onStart(utteranceId: String?) {}
-        override fun onDone(utteranceId: String?) = done.countDown()
+    if (ready.await(15, TimeUnit.SECONDS) && status == TextToSpeech.SUCCESS) return tts
+    tts.shutdown()
+    throw IllegalStateException("La voz del sistema no responde.")
+  }
 
-        @Deprecated("Deprecated in Java")
-        override fun onError(utteranceId: String?) {
-          failed = true
-          done.countDown()
-        }
-      })
-      check(tts.synthesizeToFile(phrase, null, file, "autoprueba") == TextToSpeech.SUCCESS) { "No se pudo crear el audio de prueba." }
-      check(done.await(30, TimeUnit.SECONDS) && !failed) { "La voz del sistema no creó el audio de prueba." }
+  private fun synthesizeToFile(tts: TextToSpeech, phrase: String, file: File) {
+    val done = CountDownLatch(1)
+    var failed = false
+    tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+      override fun onStart(utteranceId: String?) {}
+      override fun onDone(utteranceId: String?) = done.countDown()
+
+      @Deprecated("Deprecated in Java")
+      override fun onError(utteranceId: String?) {
+        failed = true
+        done.countDown()
+      }
+    })
+    check(tts.synthesizeToFile(phrase, null, file, "autoprueba") == TextToSpeech.SUCCESS) { "No se pudo crear el audio de prueba." }
+    check(done.await(30, TimeUnit.SECONDS) && !failed) { "La voz del sistema no creó el audio de prueba." }
+  }
+
+  private fun synthesizeSpeech(context: Context, phrase: String, file: File) {
+    val tts = openTts(context)
+    try {
+      tts.language = Locale("es", "ES")
+      synthesizeToFile(tts, phrase, file)
     } finally {
+      tts.shutdown()
+    }
+  }
+
+  // Tipo de voz (P44): motor en uso, voces en español y, con una frase, cuántas suenan de verdad distinto.
+  // Solo se sintetizan las voces sin internet; las de red no se prueban aquí.
+  private fun ttsReport(phrase: String): String {
+    val context = appCtx()
+    val tts = openTts(context)
+    val file = File(context.cacheDir, "voces.wav")
+    try {
+      val spanish = (tts.voices ?: emptySet())
+        .filter { it.locale.language == "es" || it.locale.language == "spa" }
+        .sortedBy { it.name }
+      val engines = JSONArray()
+      for (e in tts.engines) engines.put(JSONObject().put("name", e.name).put("label", e.label))
+      val voices = JSONArray()
+      for (v in spanish) {
+        voices.put(
+          JSONObject()
+            .put("id", v.name)
+            .put("network", v.isNetworkConnectionRequired)
+            .put("installed", v.features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) != true),
+        )
+      }
+      val out = JSONObject().put("engine", tts.defaultEngine ?: "").put("engines", engines).put("voices", voices)
+      val local = spanish.filter { !it.isNetworkConnectionRequired }.take(6)
+      if (phrase.isNotEmpty() && local.size > 1) {
+        val audio = { voice: android.speech.tts.Voice ->
+          if (tts.setVoice(voice) != TextToSpeech.SUCCESS) {
+            null
+          } else {
+            file.delete()
+            synthesizeToFile(tts, phrase, file)
+            MessageDigest.getInstance("MD5").digest(file.readBytes()).joinToString("") { "%02x".format(it) }
+          }
+        }
+        // La primera dos veces: si el motor no repite el mismo audio, la comparación no vale.
+        val first = audio(local[0])
+        val stable = first != null && first == audio(local[0])
+        val sounds = listOf(first) + local.drop(1).map(audio)
+        out.put("compared", local.size)
+          .put("rejected", sounds.count { it == null })
+          .put("distinct", sounds.filterNotNull().distinct().size)
+          .put("stable", stable)
+      }
+      return out.toString()
+    } finally {
+      file.delete()
       tts.shutdown()
     }
   }
@@ -615,6 +675,16 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
+    // Ajustes de «Texto a voz»: elegir motor o descargar voces (P44).
+    Function("openTtsSettings") {
+      val open = { action: String -> appCtx().startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+      try {
+        open("com.android.settings.TTS_SETTINGS")
+      } catch (e: Exception) {
+        open(Settings.ACTION_SETTINGS)
+      }
+    }
+
     // Trabajo en curso (P41): servicio en primer plano con aviso.
     Function("startWork") { label: String -> PyroHornsWorkService.start(appCtx(), label) }
     Function("stopWork") { PyroHornsWorkService.stop(appCtx()) }
@@ -902,6 +972,10 @@ class PyroHornsLlamaModule : Module() {
     // Síncrona: solo levanta una marca y no espera turno en la cola de funciones del módulo.
     AsyncFunction("voiceSelfTest") Coroutine { phrase: String, modelPaths: List<String>, threads: Int, prompt: String ->
       withContext(Dispatchers.IO) { voiceSelfTest(phrase, modelPaths, threads, prompt) }
+    }
+
+    AsyncFunction("ttsReport") Coroutine { phrase: String ->
+      withContext(Dispatchers.IO) { ttsReport(phrase) }
     }
 
     // Cuántos calendarios hay y cuántos admiten escritura, sin escribir nada.

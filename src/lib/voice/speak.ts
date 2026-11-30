@@ -26,7 +26,7 @@ export function queueSpeech(text: string, onEnd: () => void): void {
 
 export const stopSpeaking = (): void => void Speech.stop();
 
-/** Voces en español del teléfono que no necesitan internet; vacía si no hay o no se pueden leer. */
+/** Voces en español del teléfono; vacía si no hay o no se pueden leer. */
 export async function listSpanishVoices(): Promise<VoiceOption[]> {
   try {
     return spanishVoices(await Speech.getAvailableVoicesAsync());

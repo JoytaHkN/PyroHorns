@@ -27,6 +27,7 @@ import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
 import { listSpanishVoices, spanishVoiceAvailable } from '@/lib/voice/speak';
 import { cleanTranscript } from '@/lib/voice/text';
+import { ttsLines, type TtsReport } from '@/lib/voice/voices';
 import { whisperPrompt } from '@/lib/voice/vocabulary';
 import { searchDuckDuckGo, webContext } from '@/lib/web-search';
 import { parseBlocks, parseInline } from '@/components/markdown-parse';
@@ -59,6 +60,7 @@ import {
   isWorking,
   readTextFile,
   voiceSelfTest,
+  ttsReport,
 } from '@pyrohorns/llama';
 import { GROUPS, itemById, type CheckKey, type Item } from './checklist';
 import { combine, fold, listsResults, wordHits } from './measure';
@@ -525,11 +527,18 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     const ok = await spanishVoiceAvailable();
     const voices = await listSpanishVoices();
     const { speechVoice, speechRate, speechPitch } = useSettings.getState();
+    let engine: string[] = [];
+    try {
+      engine = ttsLines(JSON.parse(await ttsReport('Hola, soy PyroHorns. Así suena mi voz.')) as TtsReport);
+    } catch (e) {
+      engine = [`no se pudo leer el motor de voz: ${errorSummary(e)}`];
+    }
     return result(
       ok,
       ok ? 'hay voz del sistema en español' : 'no hay voz en español',
-      `${voices.length} voces sin internet: ${voices.map((v) => v.id).join(', ') || '—'}`,
+      `${voices.length} voces en la lista: ${voices.map((v) => v.id).join(', ') || '—'}`,
       `elegida: ${speechVoice ?? 'la del teléfono'} · velocidad ${speechRate} · tono ${speechPitch}`,
+      ...engine,
     );
   },
   voiceName: async (c) =>

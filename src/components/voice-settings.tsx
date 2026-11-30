@@ -1,8 +1,9 @@
 /** Tipo de voz con la que se leen las respuestas (P44): voz del teléfono, velocidad y tono. */
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
+import { openTtsSettings, ttsReport } from '@pyrohorns/llama';
 import { listSpanishVoices, speakText } from '@/lib/voice/speak';
-import { SPEECH_PITCHES, SPEECH_RATES, pitchLabel, rateLabel, type VoiceOption } from '@/lib/voice/voices';
+import { SPEECH_PITCHES, SPEECH_RATES, engineLabel, pitchLabel, rateLabel, type TtsReport, type VoiceOption } from '@/lib/voice/voices';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Collapsible, PlasmaTag } from './list';
@@ -78,6 +79,7 @@ function Chips({
 export function VoiceSettings() {
   const [open, setOpen] = useState(false);
   const [voices, setVoices] = useState<VoiceOption[] | null>(null);
+  const [engine, setEngine] = useState<string | null>(null);
   const voice = useSettings((s) => s.speechVoice);
   const rate = useSettings((s) => s.speechRate);
   const pitch = useSettings((s) => s.speechPitch);
@@ -86,6 +88,11 @@ export function VoiceSettings() {
   // Se vuelve a leer al abrir: el usuario puede haber instalado voces desde los ajustes del teléfono.
   useEffect(() => {
     void listSpanishVoices().then(setVoices);
+    if (open && Platform.OS === 'android') {
+      void ttsReport('')
+        .then((json) => setEngine(engineLabel(JSON.parse(json) as TtsReport)))
+        .catch(() => setEngine(null));
+    }
   }, [open]);
 
   // Cada cambio se oye al momento.
@@ -116,10 +123,16 @@ export function VoiceSettings() {
         ))}
       </View>
       <T size={11} tone="muted">
-        {voices === null
-          ? 'Buscando voces…'
-          : `${voices.length} voces en español sin internet. Para añadir más: Ajustes del teléfono → Texto a voz.`}
+        {voices === null ? 'Buscando voces…' : `${voices.length} voces en español${engine ? ` · motor: ${engine}` : ''}.`}
       </T>
+      {Platform.OS === 'android' ? (
+        <Row
+          title="Cambiar de motor o añadir voces"
+          detail="Abre «Texto a voz» del teléfono. Si todas suenan igual, el motor tiene una sola voz. Tras cambiarlo, cierra y abre PyroHorns."
+          chosen={false}
+          onPress={() => openTtsSettings()}
+        />
+      ) : null}
     </Collapsible>
   );
 }

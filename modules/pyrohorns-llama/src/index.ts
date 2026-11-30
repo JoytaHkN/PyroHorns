@@ -87,6 +87,15 @@ export async function voiceSelfTest(phrase: string, modelPaths: string[], thread
   return Native.voiceSelfTest(phrase, modelPaths, threads, prompt);
 }
 
+/** JSON con el motor de voz, sus voces en español y, si hay frase, cuántas suenan distinto (P44). */
+export async function ttsReport(phrase: string): Promise<string> {
+  return Native.ttsReport(phrase);
+}
+
+export function openTtsSettings(): void {
+  Native.openTtsSettings();
+}
+
 export async function calendarSummary(): Promise<string> {
   return Native.calendarSummary();
 }

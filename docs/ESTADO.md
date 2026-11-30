@@ -10,18 +10,19 @@
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
-- **P44, tipo de voz** hecho (Ajustes → Voz → «Tipo de voz»: voz del teléfono en español, velocidad y tono). Solo se
-  ofrecen voces sin internet (P25). Sin probar en el móvil (casilla 72).
+- **P44, tipo de voz** hecho (Ajustes → Voz → «Tipo de voz»: voz, velocidad y tono), con las voces de red incluidas
+  (decidido el 2026-11-30). En la 157 las 3 voces del Huawei sonaban igual: la app ya muestra el motor y la Autoprueba
+  compara el audio. Sin probar (casilla 72).
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44voz-prueba.apk` (compilación 157 · `40751ac`), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 154 (20:44): 21 bien, 2 fallan: 26 (el modelo enumera los resultados de internet) y 44 (dictar «llama a …»
-  con voz sintética). En 40 la respuesta por voz mezcló caracteres chinos. El orbe se mide bien (203×203).
+- Autoprueba 157 (22:55): 22 bien, 1 falla: 44 (dictar «llama a …» con voz sintética). La 26 pasa, aunque la respuesta
+  aún cita los resultados uno por uno. El orbe se mide bien.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK con el tipo de voz; probar la 72 y anotar cuántas voces salen (la Autoprueba también las
-   lista en la 8). Falta de la compilación 154: mirar el orbe grande (claro y oscuro) y preguntar «cuántos modelos tengo».
-2. ✅ P44, tipo de voz (pendiente de móvil). Voces descargables serían otro paso, sin decidir.
+1. **Usuario:** instalar el APK nuevo, pasar la Autoprueba (la 8 dice el motor y si las voces suenan distinto) y decir
+   «lee la autoprueba». Falta: orbe grande (claro y oscuro) y preguntar «cuántos modelos tengo».
+2. P44, tipo de voz: según lo que diga la 8, cambiar de motor en el teléfono o decidir si la app elige motor por sí misma.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
@@ -41,7 +42,7 @@
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
-- 26 falla en la 154: el modelo enumera los resultados pese a pedirle que responda. 40: texto en chino mezclado.
+- 26 falla a veces: el modelo enumera los resultados. 40 mezcla a veces chino o inglés.
 - Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
 - Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de
   la app. Pasa a M6.

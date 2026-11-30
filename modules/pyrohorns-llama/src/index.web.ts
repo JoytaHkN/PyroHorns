@@ -223,3 +223,9 @@ export async function a11yClick(_label: string): Promise<boolean> {
 
 /** Iconos de las barras del sistema oscuros (tema claro) o claros. */
 export function setLightBars(_light: boolean): void {}
+
+export async function ttsReport(_phrase: string): Promise<string> {
+  throw new Error('Solo en el teléfono.');
+}
+
+export function openTtsSettings(): void {}

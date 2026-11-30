@@ -39,6 +39,8 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   writeTextFile(path: string, text: string): Promise<void>;
   readTextFile(path: string): Promise<string>;
   voiceSelfTest(phrase: string, modelPaths: string[], threads: number, prompt: string): Promise<string>;
+  ttsReport(phrase: string): Promise<string>;
+  openTtsSettings(): void;
   calendarSummary(): Promise<string>;
   loadModel(path: string, contextTokens: number, threads: number, useMmap: boolean): Promise<number>;
   bench(handle: number, nPrompt: number, nGen: number, threads: number): Promise<string>;

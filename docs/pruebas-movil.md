@@ -169,8 +169,9 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     `APK IA/diagnosticos/capturas-…` y vuelve sola de Reloj, Calendario y marcador (no llama).
 
 ## Tipo de voz (P44)
-72. [ ] Ajustes → Voz → «Tipo de voz»: al tocar una voz, velocidad o tono se oye la muestra distinta; el modo de voz lee con lo
-    elegido, también al volver a abrir la app. Anota cuántas voces en español salen.
+72. [ ] Ajustes → Voz → «Tipo de voz»: velocidad y tono cambian la muestra; con otro motor o voces de red, las voces suenan
+    distinto; el modo de voz lee con lo elegido, también al volver a abrir la app.
+    - 2026-11-30 (compilación 157): las 3 voces (`es-ES`, `es`, `es-MX`) suenan igual.
 
 ## Otros fallos vistos el 2026-11-28 (compilación 97)
 - Burbuja vacía encima de las tarjetas de acción y de las opciones (P32-5).

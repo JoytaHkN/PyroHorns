@@ -691,8 +691,10 @@ Pulido del chat real (F1.5, 2026-11-24):
     ver imágenes y **OCR** (llama.cpp multimodal con Qwen3-VL o MiniCPM-V y su `mmproj`, F4); **tipo de voz** (elegir entre las
     voces en español del sistema, con velocidad y tono; voces descargables serían otro paso).
   - **Tipo de voz (2026-11-30), implementado, pendiente de móvil:** Ajustes → Voz → «Tipo de voz»: voces en español del
-    teléfono, 4 velocidades y 3 tonos, con muestra al tocar. Las voces «de red» no se listan (P25, sin nube); si se quieren,
-    se decide aparte.
+    teléfono, 4 velocidades y 3 tonos, con muestra al tocar. En la compilación 157 las 3 voces del Huawei sonaban igual.
+  - **Decidido por el usuario el 2026-11-30: incluir las voces de red** (marcadas «usa internet»; al elegir una, el texto de
+    las respuestas va a su proveedor; el dictado sigue en el teléfono). Además, la app muestra el motor de voz, abre «Texto a
+    voz» y la Autoprueba compara el audio de las voces. Elegir motor dentro de la app (lectura nativa propia): sin decidir.
 - **P42, ampliación del 2026-11-29:** fondo **sobrio** (luces neutras) con el mismo detalle; el estilo de vidrio en **toda** la app;
   icono, arranque y mascota nuevos (`scripts/make-icon.py`); versiones original y sin restricciones en menús desplegables;
   el micrófono exige 0,3 s seguidos de sonido y descarta lo que whisper no cree habla (teclado).

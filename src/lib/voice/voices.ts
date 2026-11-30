@@ -40,12 +40,16 @@ const REGIONS: Record<string, string> = {
 
 const region = (language: string) => language.split(/[-_]/)[1]?.toUpperCase() ?? '';
 
-/** Voces en español que leen en el teléfono: las «de red» enviarían el texto fuera (P25, sin nube). España primero. */
+/** Las voces «de red» envían a su proveedor el texto que leen; se ofrecen marcadas (elegido el 2026-11-30). */
+const isNetwork = (id: string) => /network/i.test(id);
+
+/** Voces en español del teléfono: primero las que no usan internet y, dentro de cada grupo, España primero. */
 export function spanishVoices(voices: readonly SystemVoice[]): VoiceOption[] {
   const local = voices
-    .filter((v) => /^(es|spa)([-_]|$)/i.test(v.language ?? '') && !/network/i.test(v.identifier))
+    .filter((v) => /^(es|spa)([-_]|$)/i.test(v.language ?? ''))
     .sort(
       (a, b) =>
+        Number(isNetwork(a.identifier)) - Number(isNetwork(b.identifier)) ||
         Number(region(b.language) === 'ES') - Number(region(a.language) === 'ES') ||
         region(a.language).localeCompare(region(b.language)) ||
         a.identifier.localeCompare(b.identifier),
@@ -58,10 +62,43 @@ export function spanishVoices(voices: readonly SystemVoice[]): VoiceOption[] {
     return {
       id: v.identifier,
       label: `${place ? `Español (${place})` : 'Español'} · voz ${n}`,
-      detail: v.quality === 'Enhanced' ? `${v.identifier} · calidad alta` : v.identifier,
+      detail: [v.identifier, v.quality === 'Enhanced' ? 'calidad alta' : '', isNetwork(v.identifier) ? 'usa internet' : '']
+        .filter(Boolean)
+        .join(' · '),
     };
   });
 }
 
 export const rateLabel = (value: number) => SPEECH_RATES.find((r) => r.value === value)?.label ?? `×${value}`;
 export const pitchLabel = (value: number) => SPEECH_PITCHES.find((p) => p.value === value)?.label ?? `×${value}`;
+
+/** Lo que devuelve el módulo nativo sobre el motor de voz. */
+export interface TtsReport {
+  engine: string;
+  engines: { name: string; label: string }[];
+  voices: { id: string; network: boolean; installed: boolean }[];
+  compared?: number;
+  rejected?: number;
+  distinct?: number;
+  stable?: boolean;
+}
+
+export const engineLabel = (r: TtsReport) => r.engines.find((e) => e.name === r.engine)?.label ?? (r.engine || 'desconocido');
+
+/** Líneas del informe de la Autoprueba (sin datos personales). */
+export function ttsLines(r: TtsReport): string[] {
+  const lines = [
+    `motor: ${engineLabel(r)} (${r.engine}) · instalados: ${r.engines.map((e) => e.name).join(', ') || '—'}`,
+    `voces del motor en español: ${r.voices
+      .map((v) => `${v.id}${v.network ? ' [red]' : ''}${v.installed ? '' : ' [sin descargar]'}`)
+      .join(', ') || '—'}`,
+  ];
+  if (r.compared) {
+    lines.push(
+      !r.stable
+        ? 'comparación de audio: no vale (el motor no repite el mismo audio)'
+        : `comparación de audio: ${r.compared} voces sin internet suenan de ${r.distinct} forma(s) distinta(s)${r.rejected ? ` · ${r.rejected} rechazadas` : ''}`,
+    );
+  }
+  return lines;
+}
