@@ -50,5 +50,7 @@
 - **Compilación 159** (`5c0a38c`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p44red-prueba.apk`): voces de red, motor de voz visible y comparación de audio. Comprobado y firmado; sin probar (72).
 - **Compilación 159** probada (Autoprueba 23:28 y 23:53): el informe del motor falló una vez; con RHVoice, 22 bien y 3 fallan.
 - **Compilación 161** (`4b4bf73`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p44motor-prueba.apk`): informe del motor de voz que no se cae. Comprobado y firmado; sin probar.
+- **Compilación 163** (`c4d25f8`): voces dentro de la app (P47). Compiló y se comprobó, pero no se entregó: leía el texto entero de una vez.
+- **Compilación 164** (`c223fb1`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p47voces-prueba.apk`, 75 MB): P47 leyendo por frases. Comprobado y firmado; sin probar (72).
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 

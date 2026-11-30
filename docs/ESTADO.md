@@ -12,7 +12,7 @@
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
 - **P47, voces dentro de la app** (1b y 2b): sherpa-onnx 1.13.8 con `davefx` en el APK y 6 voces descargables en Ajustes →
   Voz → «Tipo de voz». Las voces iguales eran etiquetas de idioma de un mismo motor (`PLAN.md` P47). Sin probar (casilla 72).
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p44motor-prueba.apk` (compilación 161 · `4b4bf73`), comprobado y firmado, sin probar.
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p47voces-prueba.apk` (compilación 164 · `c223fb1`, 75 MB), comprobado y firmado, sin probar (72).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 159 (23:53), con RHVoice como motor preferido: 22 bien, 3 fallan (3: la voz del sistema no creó el audio de
   prueba · 44 · 64: una medida del orbe salió sin margen). 5 y 6 vuelven a pasar. RHVoice solo tiene a Mateo; hay además
