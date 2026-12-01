@@ -957,9 +957,8 @@ class PyroHornsLlamaModule : Module() {
     }
 
     // La última posición conocida del teléfono, redondeada a ~1 km; no se guarda ni sale del teléfono. JSON o "".
-    AsyncFunction("coarsePlace") Coroutine {
-      withContext(Dispatchers.IO) { coarsePlace(appCtx()) }
-    }
+    // Consulta rápida de la última posición guardada por el sistema: no hace falta un hilo aparte.
+    AsyncFunction("coarsePlace") { coarsePlace(appCtx()) }
 
     AsyncFunction("requestContactsPermission") { promise: Promise ->
       val context = appCtx()
