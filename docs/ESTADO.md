@@ -29,7 +29,7 @@
   control por accesibilidad pulsa ✓ (ver P56; hay que encenderlo). Sin probar (81). «¿Dónde estoy?» fallaba (función asíncrona leída como síncrona) y el
   modelo repetía instrucciones internas; corregido: ahora contesta la app. Sin probar (82).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56-prueba.apk` (compilación 187 · `72a28ee`), comprobado y firmado, sin probar (79–83).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56a-prueba.apk` (compilación 190 · `868cdc5`), comprobado y firmado, sin probar (79–83).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 187 (23:17, Canary): 21 bien, 5 fallan: 3, 23 y 77 (contactos con Canary; Whisper base sí), 24 («dentista») y
   44 («llama a …»), ambas con Canary y base. Los nombres de contacto siguen siendo lo peor del dictado.
@@ -46,7 +46,7 @@
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (P55 y P56).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3** (P55, P56 y sus correcciones con P56-A): no añadir más hasta probar en el móvil.
 
 ## Pendiente de decisión del usuario
 - Alarmas que propone el modelo (frases que la app no reconoce): hoy esperan un toque; ¿se crean solas también?
