@@ -940,6 +940,9 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
     chat (texto en directo, conversación, modelos, cancelar) · AG-2 cerrar sesión, actualizar, desinstalar y diagnóstico.
   - **Elegido:** se hace **después de cerrar v0.2** · `agy` **solo conversa y planifica**, sin ejecutar nada · se incluye en
     **todas las versiones** y F-Droid se revisa más adelante.
+- **v0.2, decidido el 2026-12-01:** **A = a**, el resto de M6 (GBNF/JSON, plantillas Jinja, tokenizador, compactado) sale de
+  v0.2 y queda pendiente (la regla de memoria sigue). **B = b**, las casillas de voz deben pasar en automático. El usuario
+  propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P61. Datos de contacto del perfil** — 2026-12-01 (opción **c** elegida; antes el modelo recibía todo el perfil y recitó
   correo y teléfono ante una frase mal oída): correo, teléfono, dirección y código postal no llegan a ningún modelo (tampoco
   desde las notas libres ni las respuestas anteriores); si se preguntan, contesta la app. En el mismo bloque: la casilla 60

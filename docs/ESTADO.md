@@ -51,6 +51,11 @@
   a frases cortas sin nombres.
 - **P61:** correo, teléfono y dirección fuera de todos los modelos (los contesta la app; opción c), corregida la casilla 60 y
   repaso de contactos solo hasta 3 palabras. Sin probar (89, 90).
+- **Autoprueba 205 (LFM3):** 21 bien, 6 fallan (3, 23, 43, 73, 74, 77: voz sintética), 59 sin marcar a mano. La 60 pasa.
+- **Ruido del motor del auto:** el umbral de voz topa en 0,03 (`THRESHOLD_MAX`) y el ruido lo supera: todo cuenta como voz y la
+  escucha no termina sola (11 grabaciones; hay que tocar para cortar). Sin corregir: faltan grabaciones reales para medirlo.
+- **P61 en el móvil:** ninguna respuesta del modelo con correo o teléfono; «¿cuál es mi correo y mi número?» (doble) no la
+  reconoce la app. Ante «Qué es» el modelo aún recita nombre y apodo.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
