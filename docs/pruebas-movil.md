@@ -254,3 +254,8 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 ## Franja en el modo de voz de dentro (P65)
 95. [ ] El modo de voz de la app muestra la misma franja arriba (no el orbe redondo), también con el tema claro, con la
     hora y la batería legibles. Se mueve al hablar; tocar la franja o el centro corta o interrumpe; la ✕ sale.
+
+## Regla de memoria (P66)
+96. [ ] Con LFM3 cargado y otras apps abiertas, elige «Nemotron 3.5 Bolt» y envía un mensaje: sale un aviso con lo que necesita y lo
+    que hay libre. «Cancelar» deja LFM3 cargado y no pierdes nada; «Cargar de todos modos» lo carga (Android puede cerrar la app).
+    Con LFM3, Qwen3 o Dory no sale aviso.

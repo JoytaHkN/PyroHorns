@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
-import { cloudAvailable } from '@/lib/cloud';
 import { COMMANDS } from '@/lib/assistant/intents';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -104,7 +103,8 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           maxHeight: 140,
           minHeight: 24,
           padding: 0,
-          outlineStyle: 'none',
+          // Solo en la web: en Android React Native avisa en cada arranque («Could not parse OutlineStyle:none»).
+          ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
         } as object}
         accessibilityLabel="Mensaje"
       />
@@ -116,7 +116,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
               onPress={() => pickCommand(c.id)}
               accessibilityRole="button"
               accessibilityLabel={`Comando ${c.id}: ${c.hint}`}
-              style={({ pressed }) => ({ borderRadius: 999, borderWidth: 1, borderColor: pal.line, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 6 })}
+              style={() => ({ borderRadius: 999, borderWidth: 1, borderColor: pal.line, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 6 })}
             >
               <T size={13} weight="semibold">{`@${c.id}`}</T>
               <T size={11} tone="muted">{c.hint}</T>

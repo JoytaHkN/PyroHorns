@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { searchConversations, useChat } from '@/store/chat';
@@ -156,7 +156,7 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
               placeholder="Buscar conversaciones"
               accessibilityLabel="Buscar conversaciones"
               placeholderTextColor={pal.muted}
-              style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 10, outlineStyle: 'none' } as object}
+              style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 10, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
             />
           </View>
           <NavRow icon="plus" label="Nueva conversación" on={!activeId} onPress={() => { onNew(); onClose(); }} />

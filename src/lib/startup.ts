@@ -1,7 +1,7 @@
 /**
  * Lo que necesita la app para funcionar, la abra la pantalla principal o el orbe fuera de la app (P40). Se hace una sola vez.
  */
-import { AppState, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
 import { setWorkService } from '@/lib/background';
@@ -10,6 +10,11 @@ import { registerWebSearch } from '@/lib/search/phone';
 import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
+import { applyMemoryRule } from '@/lib/memory-rule';
+import { parseMemoryInfo } from '@/lib/bench';
+import { modelById } from '@/data/models';
+import { useSelfTest } from '@/store/selftest';
+import { setMemoryGate } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
 import { placeFor, whereAmI } from '@/lib/place';
 import { hasPrivate, sharedProfile } from '@/lib/profile-private';
@@ -19,7 +24,7 @@ import { ensureBundledVoice } from '@/lib/voice/app-voices';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { appendDiag, appendDiagText, deviceModel, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, deviceModel, readMemoryInfo, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -56,6 +61,25 @@ export function registerPhone(): void {
   registerDevice();
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);
+  setMemoryGate(async ({ modelId, ctx, releasedGiB, ask }) => {
+    // La Autoprueba carga modelos grandes a propósito y sin nadie delante: no se pregunta ni se frena.
+    if (useSelfTest.getState().current !== null) return;
+    const model = modelById(modelId);
+    const availKb = parseMemoryInfo(readMemoryInfo())?.availKb ?? -1;
+    try {
+      await applyMemoryRule(model, ctx, availKb, releasedGiB, ask, (title, message) =>
+        new Promise<boolean>((resolve) =>
+          Alert.alert(title, message, [
+            { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Cargar de todos modos', onPress: () => resolve(true) },
+          ], { cancelable: true, onDismiss: () => resolve(false) }),
+        ),
+      );
+    } catch (e) {
+      diag('modelo', 'no_cabe', { modelo: modelId, contexto: ctx, libreMb: Math.round(availKb / 1024) });
+      throw e;
+    }
+  });
   setPlaceProvider(placeFor);
   setLocator(whereAmI);
   setSurroundings(() => {

@@ -302,6 +302,8 @@ async function heardBy(input: string, models: { name: string; path: string }[], 
   const out = JSON.parse(await voiceSelfTest(input, models.map((m) => m.path), 4, whisperPrompt(names))) as {
     seconds: number;
     engine?: string;
+    /** La grabación no tenía voz: no se transcribió, como al dictar. */
+    gated?: boolean;
     results: { text: string; transcribeMs: number; error?: string }[];
   };
   const used = dictationName();
@@ -322,6 +324,7 @@ async function heardBy(input: string, models: { name: string; path: string }[], 
     const note = [...names, recordedContact ?? ''].reduce((text, name) => redact(text, name), r.error ? `error: ${r.error}` : verdict.note);
     return `${m.name}${m.name === used ? ' (en uso)' : ''}: ${verdict.ok ? 'bien' : 'mal'} · ${r.transcribeMs} ms${heard !== own ? ' + nombre repasado con whisper' : ''} · ${note}`;
   });
+  if (out.gated) lines.push('sin voz en la grabación: no se transcribe (como en la app)');
   return result(ok, ...lines, `audio de ${out.seconds.toFixed(1)} s · whisper ${out.engine === 'rapida' ? 'rápido (dotprod)' : (out.engine ?? '?')}`);
 }
 

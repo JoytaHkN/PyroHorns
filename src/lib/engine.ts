@@ -5,7 +5,7 @@ import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
 import { LlamaProvider, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
-import type { ChatProvider, ProviderMessage, StreamOptions } from '@/providers/types';
+import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { uid, useChat, type AgentSnapshot, type Message } from '@/store/chat';
@@ -17,6 +17,7 @@ import { assistContext, describeAction, extractActions, problemOf, wantsAction, 
 import { canUndo, runAction, undoAction, readAgenda, openAlarms } from './assistant/run';
 import { foldText } from './assistant/template';
 import { buildContext, estimateTokens } from './context';
+import { MemoryDeclined } from './memory-rule';
 import { hidePrivate, privateAnswer, privateQuestion } from './profile-private';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
@@ -511,7 +512,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       status: aborted ? 'stopped' : 'error',
       content: aborted
         ? m.content
-        : `${m.content}${m.content ? '\n\n' : ''}⚠️ ${e instanceof SearchError || e instanceof CloudError ? e.message : errorSummary(e)}`,
+        : `${m.content}${m.content ? '\n\n' : ''}⚠️ ${e instanceof SearchError || e instanceof CloudError || e instanceof MemoryDeclined ? e.message : errorSummary(e)}`,
     }));
   } finally {
     controllers.delete(convId_);

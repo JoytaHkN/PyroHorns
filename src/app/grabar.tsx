@@ -38,7 +38,10 @@ export default function Record() {
 
   const toggle = async (id: string, c: Condition) => {
     const key = `${id}${c}`;
-    if (active === key) return void stopListening();
+    if (active === key) {
+      void stopListening();
+      return;
+    }
     if (active) return;
     if (!(await requestMicrophonePermission())) return fail(new Error('Sin permiso de micrófono.'));
     setActive(key);
@@ -66,6 +69,11 @@ export default function Record() {
           Nombre de un contacto favorito, tal como está en el teléfono
         </T>
         <Input value={contact} onChangeText={saveContact} placeholder="Nombre del contacto" accessibilityLabel="Contacto de prueba" />
+        <T size={12} tone="muted">
+          {contact.trim()
+            ? 'Guardado. Se usa en las frases 3 y 4.'
+            : 'Sin este nombre, las frases 3 y 4 no se usan en la Autoprueba (queda la voz sintética).'}
+        </T>
         <T size={13} weight="semibold">
           {count} de {SAMPLE_PHRASES.length * CONDITIONS.length} grabadas
         </T>

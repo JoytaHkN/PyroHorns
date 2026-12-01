@@ -1,4 +1,4 @@
-import { LOCAL_MODELS } from '@/data/models';
+import { LOCAL_MODELS, estimateRamGiB } from '@/data/models';
 import { ThinkSplitter } from '@/lib/think-parser';
 import { diag } from '@/lib/diag-log';
 import { useEngine } from '@/store/engine';
@@ -43,6 +43,16 @@ const DEFAULT_THREADS = 6;
 
 let nativeModule: NativeLlamaModule | null = null;
 
+/**
+ * Regla de memoria (M6): la pone la app, que sabe leer la memoria libre y preguntar al usuario. Si no se debe cargar,
+ * lanza `MemoryDeclined`. `ask` falso: no preguntar (carga anticipada o textos cortos). Sin ella se carga siempre.
+ */
+export type MemoryGate = (req: { modelId: string; ctx: number; releasedGiB: number; ask: boolean }) => Promise<void>;
+let memoryGate: MemoryGate | null = null;
+export const setMemoryGate = (gate: MemoryGate | null) => {
+  memoryGate = gate;
+};
+
 type LoadTarget = Pick<StreamOptions, 'modelId' | 'contextTokens'>;
 
 type PreloadTarget = LoadTarget & {
@@ -75,9 +85,10 @@ function acquire(): Promise<() => void> {
 }
 
 /** Carga el modelo si no está ya cargado con el mismo contexto; si cambia el modelo o el contexto, descarga el anterior. */
-async function ensureLoaded(native: NativeLlamaModule, opts: LoadTarget): Promise<string> {
+async function ensureLoaded(native: NativeLlamaModule, opts: LoadTarget, ask = true): Promise<string> {
   const key = `${opts.modelId}@${opts.contextTokens}`;
   if (loaded && loaded.key === key) return loaded.id;
+  await checkMemory(opts, ask);
   await dropLoaded(native);
   useEngine.getState().setLoading(true);
   const started = Date.now();
@@ -93,6 +104,17 @@ async function ensureLoaded(native: NativeLlamaModule, opts: LoadTarget): Promis
   } finally {
     useEngine.getState().setLoading(false);
   }
+}
+
+/** Antes de soltar el modelo anterior: si no se carga el nuevo, el anterior sigue disponible. */
+async function checkMemory(opts: LoadTarget, ask: boolean): Promise<void> {
+  const model = LOCAL_MODELS.find((m) => m.id === opts.modelId);
+  if (!memoryGate || !model) return;
+  // El modelo que ya está cargado se descarga antes de cargar este: su memoria vuelve a estar libre.
+  const [oldId, oldCtx] = loaded?.key.split('@') ?? [];
+  const old = oldId ? LOCAL_MODELS.find((m) => m.id === oldId) : undefined;
+  const releasedGiB = old ? estimateRamGiB(old, Number(oldCtx)) : 0;
+  await memoryGate({ modelId: opts.modelId, ctx: opts.contextTokens, releasedGiB, ask });
 }
 
 async function dropLoaded(native: NativeLlamaModule) {
@@ -114,7 +136,7 @@ export async function preloadLlamaModel(target: PreloadTarget): Promise<void> {
   try {
     if (wanted !== target) return;
     const fresh = loaded?.key !== `${target.modelId}@${target.contextTokens}`;
-    const id = await ensureLoaded(native, target);
+    const id = await ensureLoaded(native, target, false);
     // Si mientras tanto llegó un mensaje u otro modelo (`wanted` cambió), no se adelanta nada.
     if (fresh && target.system && native.warm && wanted === target) {
       useEngine.getState().setLoading(true);
@@ -166,7 +188,7 @@ export const LlamaProvider: ChatProvider = {
     wanted = null;
     const release = await acquire();
     try {
-      const modelId = await ensureLoaded(native, opts);
+      const modelId = await ensureLoaded(native, opts, false);
       if (opts.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
       const abort = () => void native.cancel(modelId).catch(() => {});
       opts.signal?.addEventListener('abort', abort, { once: true });
@@ -203,7 +225,8 @@ export const LlamaProvider: ChatProvider = {
         yield ev;
       }
     } catch (e) {
-      failed = !(e instanceof Error && e.name === 'AbortError');
+      // Detener o no querer cargar un modelo que no cabe no son fallos del motor: el modelo anterior sigue bueno.
+      failed = !(e instanceof Error && (e.name === 'AbortError' || e.name === 'MemoryDeclined'));
       throw e;
     } finally {
       // Tras un error el contexto nativo puede quedar en mal estado: la próxima vez se carga de nuevo.

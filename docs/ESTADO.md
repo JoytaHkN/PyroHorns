@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P65)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P66)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -13,35 +13,32 @@
 - P47–P61 (voces, dictado, orbe, búsqueda, perfil, memoria del modelo, datos de contacto): `docs/historial/bitacora-p47-p61.md`.
   Visores fuera del repo en `APK IA/mockups/` (cómo abrirlos: `AGENTS.md`).
 - **APK vigente:** ver la última línea de `docs/historial/compilaciones.md`.
-- **Autoprueba 205 (LFM3):** 21 bien, 6 fallan (3, 23, 43, 73, 74, 77: voz sintética), 59 sin marcar a mano. La 60 pasa.
-- **Ruido del motor del auto:** el umbral de voz topa en 0,03 (`THRESHOLD_MAX`) y el ruido lo supera: todo cuenta como voz y la
-  escucha no termina sola (11 grabaciones; hay que tocar para cortar). Sin corregir: faltan grabaciones reales para medirlo.
-- **P61 en el móvil:** ninguna respuesta del modelo con correo o teléfono; «¿cuál es mi correo y mi número?» (doble) no la
-  reconoce la app. Ante «Qué es» el modelo aún recita nombre y apodo.
-- **P62:** Autoprueba → «Grabar frases» (la Autoprueba usa esas grabaciones), «guardada como X» al llamar y dos datos a la
-  vez. Sin probar (91, 92). **Orbe de fuera visto cortado** (captura del usuario, 08:34: solo un cuarto; el registro decía
-  «bien»): causa sin saber, no tocado.
-- **Criterios de cierre de v0.2 aprobados** (2026-12-01). **P63:** orbe de fuera más pequeño y arriba (fallaba con
-  ventanas flotantes; causa sin confirmar). Sin probar (93).
-- **P64 y P65:** la franja «A · Cintas fuego» (85) sustituye al orbe redondo fuera de la app y en el modo de voz. El botón del
-  cuadro de texto sigue redondo. En los registros aún no figura dibujada en el teléfono. Sin probar (94, 95).
-- **Autoprueba 212:** 21 bien, 4 fallan: 3, 23, 77 (voz sintética: falta `pruebas/audio/contacto.txt`) y 2 (la prueba transcribe
-  sin el filtro «hay voz» que sí aplica la app: fallo de la prueba, sin corregir). Con la voz del usuario, Canary pasa 24, 43, 49,
-  73 y 74 (la ñ bien). Grabadas las 20 en silencio; **ninguna con ruido**.
-- **Cierres por memoria (criterio 3, sin programar):** 08:48 (4,9 GB), 12:05 LOW_MEMORY (5,7 GB) y 12:41 (5,9 GB) con modelos
-  grandes (Nemotron Bolt, Qwen3-VL); teléfono en térmico crítico (43 °C) con 11 % de batería.
+- **P61–P65 (sin probar a mano: 89–95):** datos de contacto fuera de los modelos (los contesta la app); «guardada como X» y dos datos a
+  la vez; Autoprueba → «Grabar frases» (usa la voz del usuario); la franja «A · Cintas fuego» (85) es el orbe por defecto fuera de la
+  app y en el modo de voz (el botón del cuadro de texto sigue redondo; el orbe de fuera se veía cortado con ventanas flotantes:
+  causa sin confirmar y la franja aún no figura dibujada en los registros). **Criterios de cierre de v0.2 aprobados** (2026-12-01).
+- **Autoprueba 216 (con grabaciones del usuario, silencio y ruido):** 21 bien, 7 fallan. Canary acierta con la voz real (24, 49, 73,
+  74 en silencio; en ruido 43 dice «realizó» por «realiza»). Siguen 3, 23 y 77 por falta de `pruebas/audio/contacto.txt` (el
+  usuario no lo escribió) y la 2 (arreglada en P66). **Las grabaciones con motor tienen ruido 0,004: no reproducen el problema
+  del fin de habla** (el umbral topó en 0,03 en el auto): hace falta una con ruido fuerte. `AudioTrack_Buffer_Timeout`: 0 en los
+  dos últimos informes (pocas lecturas: sin evidencia suficiente).
+- **Cierres por memoria (08:48, 12:05, 12:41, 15:03):** Nemotron Bolt (RSS hasta 6,1 GB) + and-code abierto (2,2–4,6 GB libres).
+  Los modelos de siempre (Nano 4B, Dory: ≈ 5 GB) no cambiaron con P60. Chat de planificación de 11:57–12:41 sin respuesta guardada
+  y plan a 2,7 tok/s con el teléfono a 40 °C. Evaluaciones: `docs/evaluaciones.md` (script 2/10, plan 4/10).
+- **P66:** regla de memoria al cargar (M6, opción a), prueba de la casilla 2 con filtro de voz, depuración (compilador estricto,
+  `outlineStyle` solo en web). Sin probar (96). Plan de acción revisado en `PLAN.md` §5.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar P65, probar 89–95, escribir el contacto en «Grabar frases» y grabar con el motor encendido.
+1. **Usuario:** instalar P66; probar 89–96 (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
-4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
-   tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
+4. **M6, resto del núcleo** (la regla de memoria ya está, P66): salida restringida, plantillas Jinja, tokenizador real y compactado.
+   Incluir P39-3. Fuera de v0.2 (decisión A = a, 2026-12-01).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Superado** por pedido del usuario (P61–P65
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Superado** por pedido del usuario (P61–P66
 sin marcar a mano): no añadir más hasta que pruebe.
 
 ## Pendiente de decisión del usuario

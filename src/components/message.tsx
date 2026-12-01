@@ -18,7 +18,6 @@ import { Icon, type IconName } from './icons';
 import { Markdown, openUrl } from './markdown';
 import { isOpenableUrl } from './markdown-parse';
 import { Orb } from './orb';
-import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
 /** Copia un texto al portapapeles y avisa. */
@@ -32,7 +31,6 @@ function useCopy() {
 }
 
 function UserBubble({ m }: { m: Message }) {
-  const pal = usePalette();
   const copy = useCopy();
   return (
     <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '92%', gap: 2 }}>
@@ -256,7 +254,6 @@ function CardButton({ label, onPress }: { label: string; onPress: () => void }) 
 
 /** Acciones del asistente: qué se va a hacer o se hizo, con sus botones. */
 export function AssistantActions({ m, convId }: { m: Message; convId: string }) {
-  const pal = usePalette();
   if (!m.toolCalls?.some((c) => c.status)) return null;
   return (
     <View style={{ gap: 6 }}>
@@ -301,7 +298,6 @@ export function AssistantActions({ m, convId }: { m: Message; convId: string }) 
 }
 
 function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: boolean }) {
-  const pal = usePalette();
   const live = m.status === 'thinking' || m.status === 'streaming';
   const showBody = m.status !== 'thinking' || !!m.content;
   // Los bloques de acción del asistente no se muestran como código: salen como tarjetas.

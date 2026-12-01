@@ -554,6 +554,29 @@ class PyroHornsLlamaModule : Module() {
     return n.toDouble() / rate
   }
 
+  // La misma regla que usa la escucha para decidir si hubo voz (P62): umbral = 3 × el tramo más bajo de los 5 primeros de
+  // 100 ms, entre THRESHOLD_MIN y THRESHOLD_MAX, y al menos SPEECH_CHUNKS tramos seguidos por encima. Así una grabación de
+  // prueba sin voz no se transcribe, como en la app (whisper inventa texto con ruido).
+  private fun speechDetected(samples: FloatArray): Boolean {
+    val chunk = 1600
+    val levels = ArrayList<Double>()
+    var i = 0
+    while (i + chunk <= samples.size) {
+      var energy = 0.0
+      for (j in i until i + chunk) energy += samples[j] * samples[j]
+      levels.add(sqrt(energy / chunk))
+      i += chunk
+    }
+    if (levels.size <= CALIBRATION_FRAMES) return false
+    val threshold = ((levels.take(CALIBRATION_FRAMES).minOrNull() ?: 0.0) * 3).coerceIn(THRESHOLD_MIN, THRESHOLD_MAX)
+    var run = 0
+    for (k in CALIBRATION_FRAMES until levels.size) {
+      run = if (levels[k] > threshold) run + 1 else 0
+      if (run >= SPEECH_CHUNKS) return true
+    }
+    return false
+  }
+
   private fun music(): FloatArray = FloatArray(16_000 * 4) { i ->
     val t = i / 16_000.0
     val chord = sin(2 * PI * 261.6 * t) + sin(2 * PI * 329.6 * t) + sin(2 * PI * 392.0 * t)
@@ -573,6 +596,9 @@ class PyroHornsLlamaModule : Module() {
     } finally {
       file.delete()
     }
+    // Una grabación del usuario sin voz (solo ruido o música) no se transcribe: igual que al dictar.
+    val recorded = phrase.startsWith("/") && phrase.endsWith(".wav")
+    val gated = recorded && !speechDetected(samples)
     normalize(samples, samples.size)
     val synthMs = (System.nanoTime() - started) / 1_000_000
     val seconds = samples.size / 16000.0
@@ -582,7 +608,9 @@ class PyroHornsLlamaModule : Module() {
       val before = System.nanoTime()
       // Un modelo que falle no impide probar los demás: se anota su error.
       val text = runCatching {
-        if (PyroHornsAsr.handles(path)) {
+        if (gated) {
+          ""
+        } else if (PyroHornsAsr.handles(path)) {
           PyroHornsAsr.transcribe(path, samples, threads)
         } else {
           whisperNative.transcribe(whisperFor(path), samples, threads, prompt, audioCtx)
@@ -595,6 +623,7 @@ class PyroHornsLlamaModule : Module() {
     return JSONObject()
       .put("engine", PyroHornsWhisperNative.variant)
       .put("synthMs", synthMs)
+      .put("gated", gated)
       .put("seconds", seconds)
       .put("results", results)
       .toString()

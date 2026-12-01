@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { speechChunks } from '@/lib/voice/text';
 import { DICTATION_MODELS, dictationStamp } from '@/data/dictation';
 import { APP_VOICES, BUNDLED_VOICE, appVoiceById, speakerOf, voiceStamp } from '@/data/voices';
-import { appChoice, appVoiceKey, SYSTEM_VOICE, engineLabel, pitchLabel, rateLabel, spanishVoices, ttsLines } from '@/lib/voice/voices';
+import { appChoice, appVoiceKey, SYSTEM_VOICE, engineLabel, spanishVoices, ttsLines } from '@/lib/voice/voices';
 import { check, done } from './helpers';
 
 const list = spanishVoices([

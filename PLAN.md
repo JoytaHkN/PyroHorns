@@ -160,6 +160,22 @@ El trabajo se planifica por hitos; las fases F2–F6 quedan como mapa de alcance
 3. Ningún cierre por memoria al cargar un modelo desde el chat: si no cabe, avisa.
 4. Un juego de 10–20 pruebas en español por modo con resultados anotados.
 
+**Plan de acción revisado (2026-12-01, propuesta; el orden de v0.2 y de Antigravity ya estaba decidido).**
+Lo que lo cambia, con datos del día:
+- **La memoria manda.** El teléfono tiene 11,6 GB pero con and-code y sus agentes abiertos quedan 2,2–4,6 GB libres; Nemotron Bolt (5,1–6,2 GB) llegó a 6,1 GB de proceso y Android cerró la app tres veces (a ≈ 5,7 GB). Los modelos de siempre (Nano 4B, Dory) llegan a ≈ 5 GB y no cambiaron con P60. → regla de memoria (P66) y **LFM3 por defecto**; Bolt y Qwen3-VL solo a mano.
+- **Las marcas a mano son el cuello de botella del cierre:** cada Autoprueba deja ≈ 60 casillas «sin probar». Propuesta: **casillas esenciales** (≈ 15: 54, 12, 9, 4, 10, 22, 60, 89, 90, 91, 94, 95, 36, 65, 88) para cerrar v0.2; el resto pasa a regresión.
+- **La voz ya se puede probar con la voz del usuario** (`APK IA/pruebas/audio`, 20 frases × silencio/ruido): ampliar la Autoprueba a las frases 06–19 y medir el fin de habla.
+- **Los modelos locales fallan en tareas largas** (script 2/10, plan 4/10; `docs/evaluaciones.md`): M2 debe medirlo por modo y revisar D1 con datos.
+
+Orden propuesto:
+1. **Probar** P61–P66 en el móvil y marcar las esenciales *(usuario)*. Hecho cuando: Autoprueba con las esenciales en ✓ y sin cierres por memoria con LFM3.
+2. **Cerrar v0.2:** criterio 3 (regla de memoria, hecha, falta probarla) · criterio 4 (M2: 10–20 preguntas por modo con la rúbrica) · **fin de habla con ruido fuerte** (necesita una grabación con el motor y el aire encendidos, o el auto en marcha: las actuales tienen ruido de 0,004, como el silencio).
+3. **P59-AG-0 Antigravity** (después de cerrar v0.2): primero medir qué cuesta un Debian + `agy` en este teléfono (≈ 0,8 GB libres en disco y RAM que compite con el modelo local).
+4. **v0.3 Notas y archivos** (P28-F1 + P30-1, P29-F1, P28-F5). El usuario ya pidió al chat un plan «como Notion y AppFlowy»: confirma la prioridad.
+5. Después: resto de M6 (formato forzado, plantillas, tokenizador, compactado), P44 (visión) y F-Droid (la biblioteca de voz y `agy` no son libres).
+
+Propuestas de mejora del propio plan (sin aprobar): (a) cambiar M3-c a «máximo 3 bloques **o** 1 semana sin probar», porque el límite se rebasó por falta de marcas, no por prisa; (b) partir §7 (≈ 670 líneas de propuestas) en `docs/propuestas.md` y dejar aquí solo decisiones y orden; (c) una casilla por cada decisión de seguridad (S1–S19) verificable en la Autoprueba.
+
 **Antes de la v1:** dejar genérico el Diagnóstico (P36).
 
 **v0.3 «Notas y archivos».** P28-F1 + P30-1, P29-F1 y P28-F5.
@@ -945,6 +961,10 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P64. Orbe de fuera en franja superior** — pedido el 2026-12-01: no redondo, a todo el ancho de arriba, con efecto de
   habla. **Vista previa hecha, sin código**: A cintas fuego · B fuego líquido · C llamas (antes barras, descartadas) (`APK IA/mockups/orbe/barra.html`).
+- **P66 — 2026-12-01 (regla de memoria y depuración):** aplicada la opción a de M6 (aviso con cifras y «Cargar de todos modos» cada
+  vez; la Autoprueba no pregunta); la prueba de la casilla 2 aplica el filtro «hay voz» a las grabaciones; comprobaciones
+  estrictas del compilador activadas (`noUnusedLocals`, `noUnusedParameters`); limpiados 9 avisos. `npm audit`: 4 avisos solo de
+  herramientas de compilación (no van en el APK); su arreglo automático bajaría Expo a la 52, **no aplicar**.
 - **P65 — 2026-12-01:** la franja es el orbe por defecto en todas las invocaciones (fuera y modo de voz); el botón del cuadro de
   texto sigue redondo. P64 fusionado en `main`.
 - **P64, elegido el 2026-12-01:** A · Cintas fuego, 85 de alto, solo el orbe de fuera. Programado y fusionado con P65.

@@ -28,7 +28,6 @@ import { preloadLlamaModel } from '@/providers/llama';
 import { useActiveConversation, useChat } from '@/store/chat';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
-import { usePalette } from '@/theme/use-palette';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
 
 const SUGGESTIONS = [
@@ -38,7 +37,6 @@ const SUGGESTIONS = [
 ];
 
 export default function ChatScreen() {
-  const pal = usePalette();
   const conv = useActiveConversation();
   const native = useEngine((s) => s.native);
   const loading = useEngine((s) => s.loading);

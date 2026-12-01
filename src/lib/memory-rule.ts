@@ -1,0 +1,59 @@
+/**
+ * Regla de memoria al cargar un modelo (M6, decidida el 2026-11-28, opción a): si el modelo no cabe en la RAM libre, la app
+ * avisa y ofrece «Cargar de todos modos», cada vez (sin recordar la elección). Puro, sin el teléfono.
+ * Medido el 2026-12-01: Nemotron Bolt (5,1–6,2 GB) llegó a 6,1 GB de proceso y Android cerró la app tres veces (a ≈ 5,7 GB).
+ */
+import { estimateRamGiB, fitsInMemory, type LocalModel } from '@/data/models';
+
+export interface MemoryVerdict {
+  fits: boolean;
+  needGiB: number;
+  freeGiB: number;
+}
+
+const KIB_PER_GIB = 1024 * 1024;
+
+/**
+ * ¿Cabe `model` con `ctx` tokens? `availKb` es la memoria disponible que informa Android (≤ 0: no se sabe, y entonces se
+ * deja pasar). `releasedGiB` es la del modelo que se descargará antes de cargar este.
+ */
+export function memoryVerdict(model: LocalModel, ctx: number, availKb: number, releasedGiB = 0): MemoryVerdict {
+  const needGiB = estimateRamGiB(model, ctx);
+  if (!(availKb > 0)) return { fits: true, needGiB, freeGiB: -1 };
+  const freeGiB = availKb / KIB_PER_GIB + Math.max(0, releasedGiB);
+  return { fits: fitsInMemory(model, ctx, freeGiB), needGiB, freeGiB };
+}
+
+const gb = (n: number) => n.toFixed(1).replace('.', ',');
+
+/** El texto del aviso. */
+export function memoryMessage(model: LocalModel, v: MemoryVerdict): string {
+  return (
+    `${model.name} necesita unos ${gb(v.needGiB)} GB de memoria y ahora hay unos ${gb(v.freeGiB)} GB libres. ` +
+    'Si lo cargas, Android puede cerrar PyroHorns y perderías lo que esté escribiéndose. ' +
+    'Puedes cerrar otras apps y probar de nuevo, o elegir un modelo más pequeño (LFM3 cabe).'
+  );
+}
+
+/** Se lanza cuando la regla dice que no cabe y el usuario no quiso cargarlo. No es un fallo del motor. */
+export class MemoryDeclined extends Error {
+  override name = 'MemoryDeclined';
+  constructor(model: LocalModel, v: MemoryVerdict) {
+    super(`No cargué ${model.name}: necesita unos ${gb(v.needGiB)} GB y hay unos ${gb(v.freeGiB)} GB libres. Elige un modelo más pequeño o cierra otras apps.`);
+  }
+}
+
+/** La regla completa, sin interfaz: `ask` pregunta al usuario con `confirm`; sin preguntar, no cargar lo que no cabe. */
+export async function applyMemoryRule(
+  model: LocalModel,
+  ctx: number,
+  availKb: number,
+  releasedGiB: number,
+  ask: boolean,
+  confirm: (title: string, message: string) => Promise<boolean>,
+): Promise<MemoryVerdict> {
+  const v = memoryVerdict(model, ctx, availKb, releasedGiB);
+  if (v.fits) return v;
+  if (ask && (await confirm('Este modelo no cabe', memoryMessage(model, v)))) return v;
+  throw new MemoryDeclined(model, v);
+}
