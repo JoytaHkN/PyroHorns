@@ -245,3 +245,8 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 ## Orbe de fuera con ventanas flotantes (P63)
 93. [ ] Con otra app en ventana flotante, abre el orbe de fuera: sale más pequeño y arriba, junto a la barra de estado, y
     se ve entero. Si aún sale cortado, captura de pantalla y dónde estaba la ventana flotante.
+
+## Franja de voz fuera de la app (P64)
+94. [ ] Orbe de fuera: sale una franja de cintas a todo el ancho, pegada arriba; se mueve con tu voz, al pensar pasa un
+    destello y al responder ondea. La hora y la batería se leen. Tocar la franja corta o interrumpe. Con otra app en
+    ventana flotante se ve entera.
