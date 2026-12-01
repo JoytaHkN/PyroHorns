@@ -185,7 +185,7 @@ function Sources({ m }: { m: Message }) {
   return (
     <View style={{ gap: 2, marginLeft: 8 }}>
       <T size={11} tone="muted" weight="semibold" selectable>
-        {m.web?.engine ? `Respuesta de ${m.web.engine}` : m.web?.query ? `Se buscó en ${m.web.via ?? 'DuckDuckGo'}: «${m.web.query}»` : 'Fuentes'}
+        {m.web?.engine ? `Respuesta de ${m.web.engine}` : m.web?.query ? `Se buscó en internet${m.web.via ? ` (${m.web.via})` : ''}: «${m.web.query}»` : 'Fuentes'}
       </T>
       {sources.map((s, i) => (
         <T

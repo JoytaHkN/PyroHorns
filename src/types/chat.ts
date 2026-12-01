@@ -111,6 +111,8 @@ export interface ProfileEntry {
   id: string;
   text: string;
   createdAt: number;
+  /** Campo del formulario (nombre, ciudad, foto…); sin campo, es una nota libre. */
+  field?: string;
 }
 
 export interface ChatData {

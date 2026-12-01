@@ -53,6 +53,8 @@ jobs:
           restore-keys: ccache-android-
       - name: Motor de voz y voz incluida (huellas fijadas, P47)
         run: sh scripts/fetch-voice-engine.sh
+      - name: Localidades para la ubicación (GeoNames, P55-E)
+        run: sh scripts/fetch-places.sh
       - run: npm ci --no-audit --no-fund
       - name: Generar el proyecto Android
         run: npx expo prebuild --platform android --no-install

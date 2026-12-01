@@ -283,3 +283,7 @@ export async function requestLocationPermission(): Promise<boolean> {
 export async function coarsePlace(): Promise<string> {
   return '';
 }
+
+export function nearestPlaces(_lat: number, _lon: number, _count: number): string {
+  return '[]';
+}

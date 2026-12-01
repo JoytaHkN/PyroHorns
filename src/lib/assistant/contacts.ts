@@ -41,6 +41,9 @@ export function matchChoice(text: string, choices: string[]): string | null {
     .replace(/^(?:(?:llama|marca)\s+)?(?:(?:a|al|el|la)\s+)+/, '');
   const ordinal = ORDINALS[said];
   if (ordinal !== undefined) return choices[ordinal] ?? null;
+  // «2», «número 2», «el 2»: la posición en la lista numerada de la pantalla.
+  const digit = said.match(/^(?:numero\s+|el\s+)?(\d{1,2})$/);
+  if (digit) return choices[Number(digit[1]) - 1] ?? null;
   const wanted = words(said);
   if (!wanted.length) return null;
   const same = choices.filter((c) => fold(c) === said);

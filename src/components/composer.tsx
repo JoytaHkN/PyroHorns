@@ -84,7 +84,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           setText(t);
           if (!t.trim()) setSpoken(null); // borrado: lo dictado ya no cuenta
         }}
-        placeholder={web ? 'Buscar en DuckDuckGo y preguntar…' : 'Pregunta lo que quieras…'}
+        placeholder={web ? 'Buscar en internet y preguntar…' : 'Pregunta lo que quieras…'}
         placeholderTextColor={pal.muted}
         multiline
         onSubmitEditing={submit}

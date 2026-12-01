@@ -84,6 +84,8 @@ interface ChatState {
   /** Lo que el usuario sabe de sí mismo y quiere que el asistente tenga en cuenta (P55-A). */
   profile: ProfileEntry[];
   addProfile: (text: string) => void;
+  /** Pone o cambia un campo del formulario; texto vacío lo quita. */
+  setProfileField: (field: string, text: string) => void;
   removeProfile: (id: string) => void;
   hydrate: (data: ChatData) => void;
   newConversation: (agent: AgentSnapshot, projectId?: string | null) => string;
@@ -125,6 +127,18 @@ export const useChat = create<ChatState>()((set, get) => ({
     const clean = text.replace(/\s+/g, ' ').trim().slice(0, 300);
     if (!clean) return;
     const entry: ProfileEntry = { id: uid(), text: clean, createdAt: Date.now() };
+    set((s) => ({ profile: [...s.profile, entry] }));
+    enqueue((r) => r.saveProfile(entry));
+  },
+  setProfileField: (field, text) => {
+    const clean = text.replace(/\s+/g, ' ').trim().slice(0, 300);
+    const old = get().profile.find((p) => p.field === field);
+    if (old) {
+      enqueue((r) => r.deleteProfile(old.id));
+      set((s) => ({ profile: s.profile.filter((p) => p.id !== old.id) }));
+    }
+    if (!clean) return;
+    const entry: ProfileEntry = { id: uid(), text: clean, createdAt: Date.now(), field };
     set((s) => ({ profile: [...s.profile, entry] }));
     enqueue((r) => r.saveProfile(entry));
   },

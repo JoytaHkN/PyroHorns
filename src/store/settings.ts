@@ -74,7 +74,7 @@ export const useSettings = create<SettingsState>()(
       searchEngine: 'auto',
       setSearchEngine: (searchEngine) => set({ searchEngine }),
       setDictation: (dictation) => set({ dictation }),
-      speechVoice: null,
+      speechVoice: 'app:sharvard:1',
       speechRate: 1,
       speechPitch: 1,
       setSpeech: (speech) => set(speech),

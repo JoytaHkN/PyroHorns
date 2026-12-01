@@ -1,3 +1,4 @@
+import { matchChoice } from '@/lib/assistant/contacts';
 // P34: el modo de voz sin micrófono ni voz, y lo que se lee de cada respuesta.
 import { replyFrom, speakableText, splitSentences, webRequest, type VoiceReply } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
@@ -21,7 +22,7 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   check(replyFrom([msg('user', 'a'), msg('assistant', 'Hola.')], 0)?.text === 'Hola.', 'la respuesta nueva');
   check(replyFrom([msg('user', 'llama'), msg('assistant', '', [call])], 0)?.extra.includes('Di sí o no') === true, 'una acción pendiente se pregunta');
   const choosing: ToolCall = { ...call, status: 'choose', result: 'Elige.', choices: ['Ana Soto', 'Ana Ruiz'] };
-  check(replyFrom([msg('user', 'llama'), msg('assistant', '', [choosing])], 0)?.extra === 'Elige. Ana Soto, Ana Ruiz.', 'los contactos a elegir se dicen');
+  check(replyFrom([msg('user', 'llama'), msg('assistant', '', [choosing])], 0)?.extra === 'Hay 2 personas con ese nombre. Escoge una tocándola o di su número.', 'con voz no se dicen los nombres: se pide escoger');
   const decided = [msg('user', 'x'), msg('assistant', '', [{ ...call, status: 'done', result: 'Marcador abierto.' }]), msg('user', 'sí')];
   const after = replyFrom(decided, 2);
   check(after?.text === '' && after.extra === 'Marcador abierto.', '«sí» cuenta cómo quedó la acción anterior');
@@ -107,5 +108,6 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
   await hear('después de cerrar');
   check(sends.length === before && listens.length === 0, 'cerrado: no envía ni vuelve a escuchar');
 
-  done();
+  check(matchChoice('2', ['Ana Soto', 'Ana Ruiz']) === 'Ana Ruiz' && matchChoice('número 1', ['Ana Soto', 'Ana Ruiz']) === 'Ana Soto', 'elegir por número');
+done();
 })();

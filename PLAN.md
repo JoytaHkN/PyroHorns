@@ -827,6 +827,21 @@ Pulido del chat real (F1.5, 2026-11-24):
     - **Aprendizaje por usuario** (que mejore con su uso). (a) Perfil local editable y borrable (nombre, preferencias,
       contactos frecuentes), cifrado como las conversaciones (S7); (b) solo preferencias resumidas, sin texto de
       conversaciones (S9); (c) ninguno: el modelo no recuerda nada entre conversaciones.
+- **P56. Alarmas, ciudad, perfil y elección de contacto** (pedido el 2026-12-01) — implementado, pendiente de móvil.
+  - Alarmas y temporizadores: se crean directo (EXTRA_SKIP_UI), sin tocar nada. Lo que dice el asistente: la hora con
+    «de la mañana/tarde/noche» y el día («hoy», «mañana» o la fecha). Límite: el Reloj repite las alarmas cada día; no se
+    puede comprobar desde la app que quedó guardada.
+  - Ciudad (opción B, ampliada): al preguntar «¿dónde estoy?», la app dice la localidad más cercana, a cuántos km y la
+    siguiente más cercana con su rumbo. Datos: GeoNames cities5000 (CC BY 4.0), preparados al compilar
+    (`scripts/fetch-places.sh`, huella fijada), sin internet. Lo que no está en esa lista (aldeas pequeñas) no sale.
+  - Perfil (A): formulario con los datos típicos de un registro (nombre, apellidos, apodo, nacimiento, género, correo,
+    teléfono, país, ciudad, dirección, código postal, idiomas, ocupación, empresa, web, intereses), foto de perfil (en la
+    carpeta de la app) y notas libres. Migración v7 de la base cifrada.
+  - Elegir contacto: con voz no se leen los nombres; se pide «escoge una tocándola o di su número». En pantalla, la lista
+    numerada; «2», «número 2» o el nombre sirven para elegir.
+  - Por defecto: dictado **Canary**; voz **Sharvard mujer** (español; si no está descargada, usa davefx hasta que lo esté).
+  - El botón del globo dice «Buscar en internet» (ya no DuckDuckGo).
+  - Wikipedia fuera de la búsqueda.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

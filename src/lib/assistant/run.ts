@@ -4,6 +4,7 @@ import type { AgendaItem } from '@/types/chat';
 import { dayText, durationText, when, type Action } from './actions';
 import { agendaAnswer, type AgendaRange, type CalendarEvent } from './agenda';
 import { pickContact } from './contacts';
+import { dayLabel } from './slots';
 
 export interface PhoneContact {
   name: string;
@@ -69,8 +70,19 @@ export interface Outcome {
   choices?: string[];
 }
 
+/** Lo que se dice al crear una alarma: la hora con «de la mañana/tarde/noche» y el día en que sonará. Sin nombres. */
+export function alarmSpoken(hour: number, minute: number, now: Date): string {
+  const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
+  if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
+  const diff = Math.round((at.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
+  const day = diff === 0 ? 'hoy' : diff === 1 ? 'mañana' : dayLabel(at);
+  const part = hour >= 20 || hour < 5 ? 'de la noche' : hour < 12 ? 'de la mañana' : 'de la tarde';
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `Puse la alarma para ${day}, a las ${h12}:${String(minute).padStart(2, '0')} ${part}. El Reloj repite las alarmas cada día; si no quieres que suene, bórrala ahí.`;
+}
+
 const choose = (name: string, candidates: PhoneContact[]): Outcome => ({
-  result: `Elige a quién te refieres con «${name}».`,
+  result: `Hay ${new Set(candidates.map((c) => c.name)).size} personas con «${name}». Escoge una tocándola o diciendo su número.`,
   choices: [...new Set(candidates.map((c) => c.name))],
 });
 
@@ -132,11 +144,10 @@ export async function runAction(a: Action): Promise<Outcome> {
       if (!c.emails.length) return { result: `${c.name} no tiene correo guardado.` };
       return { result: `${c.name}: ${c.emails.join(', ')}` };
     }
-    case 'alarm':
+    case 'alarm': {
       await phone().setAlarm(a.hour, a.minute, a.label);
-      return {
-        result: `Abrí el Reloj con la alarma de las ${String(a.hour).padStart(2, '0')}:${String(a.minute).padStart(2, '0')}. Confirma que quedó guardada.`,
-      };
+      return { result: alarmSpoken(a.hour, a.minute, new Date()) };
+    }
     case 'timer':
       await phone().setTimer(a.seconds, a.label);
       return { result: `Abrí el Reloj con el temporizador de ${durationText(a.seconds)}. Confirma que quedó puesto.` };

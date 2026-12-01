@@ -66,6 +66,15 @@ Voces que el teléfono descarga si el usuario las pide (la app no las redistribu
 | `es_ES-sharvard-medium` (solo la voz de mujer) | https://datashare.ed.ac.uk/handle/10283/574 | CC BY 3.0 |
 | `es_AR-daniela-high` | https://www.openslr.org/61/ | CC BY-SA 4.0 · afinada de «lessac», cuya licencia no se verificó (incluida por decisión del titular, 2026-11-30) |
 
+## Localidades para la ubicación (P55-E)
+
+`scripts/fetch-places.sh` descarga GeoNames `cities5000` (todas las localidades de más de 5000 habitantes) con su huella
+SHA-256 fijada y la convierte a un listado compacto dentro del APK: nombre, país, coordenadas y población.
+
+| Datos | Licencia | Origen |
+|---|---|---|
+| GeoNames `cities5000` | CC BY 4.0 (atribución: «Datos de GeoNames, geonames.org, CC BY 4.0») | https://download.geonames.org/export/dump/cities5000.zip |
+
 ## Modelos de dictado opcionales (P48, no se distribuyen)
 
 El teléfono los descarga solo si el usuario los pide, desde la publicación `asr-models` de sherpa-onnx, y comprueba tamaño y

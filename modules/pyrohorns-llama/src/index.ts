@@ -335,6 +335,11 @@ export async function coarsePlace(): Promise<string> {
   return Native.coarsePlace();
 }
 
+/** P55-E: las localidades más cercanas a un punto, con km y rumbo (JSON). Sin internet. */
+export function nearestPlaces(lat: number, lon: number, count: number): string {
+  return Native.nearestPlaces(lat, lon, count);
+}
+
 export async function contactIndex(): Promise<string> {
   return Native.contactIndex();
 }

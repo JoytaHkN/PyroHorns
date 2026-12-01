@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P55)
+**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P56)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -22,30 +22,31 @@
 - **P53:** Ajustes → «Búsqueda en internet»: «Automática» (por defecto: Gemini si hay clave → Exa → DuckDuckGo →
   Wikipedia), Exa, DuckDuckGo, Gemini, Google oculto (experimental) y abrir Google, con comparador. Sin probar (79).
 - **P54:** agenda con otras frases, contactos, motivo de Gemini, orbe grande (visible en tus capturas).
-- **P55:** sin Gemini ni ventana oculta; Wikipedia fuera; **Canary por defecto** (y Whisper 190 MB); el modelo conoce
-  fecha, hora, teléfono y app; **ubicación aproximada solo al preguntar** y **perfil del usuario** cifrado y editable
-  (Ajustes). Sin probar (79, 80).
+- **P55:** Canary y Whisper 190 MB; fuera Wikipedia, Gemini y la ventana oculta de Google; el modelo conoce la fecha, el
+  teléfono y la app. **P56:** alarmas directas con su hora; ciudad más cercana (GeoNames, sin internet); perfil en formulario
+  con foto; elección de contacto por número; voz por defecto sharvard mujer. Sin probar (79, 80, y las nuevas: 81–83).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p55-prueba.apk` (compilación 185 · `ac24814`), comprobado y firmado, sin probar (79, 80).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 180 (21:21, Canary): 22 bien, 6 fallan: 2 (Canary oye «um»; ya filtrado), 3, 23 y 77 (contactos: solo
-  Whisper los acierta), 24 («dentista», Canary y base fallan) y 44 («llama a …», ningún modelo). El orbe grande se ve.
+- Autoprueba 185 (22:42, Canary): 22 bien, 4 fallan: 3, 23 y 77 (contactos con Canary; Whisper base sí) y 24 («dentista»,
+  Canary y base). Los nombres de contacto siguen siendo lo peor del dictado.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar; probar la fecha y el teléfono (80), «¿dónde estoy?» (pide permiso), añadir un dato en Ajustes y
-   preguntar «¿qué sabes de mí?»; dictar con Canary; pasar la Autoprueba y «lee la autoprueba».
-2. Decidir si la ciudad se busca con un servicio (envía coordenadas fuera del teléfono) o se queda en coordenadas.
+1. **Usuario:** instalar la compilación nueva; probar «pon una alarma a las siete y media» (debe crearla sin tocar nada),
+   «¿dónde estoy?», el formulario de perfil con una foto, y elegir entre dos contactos por número; pasar la Autoprueba y
+   «lee la autoprueba».
+2. Decidir si el dictado de contactos vuelve a Whisper por defecto (Canary falla los nombres).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P55).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (P55 y P56).
 
 ## Pendiente de decisión del usuario
-- P55: nombre de ciudad (¿servicio de geocodificación?); el resto está decidido.
+- Dictado de contactos: ¿Whisper por defecto? (Canary falla nombres).
 - Dictado por defecto: ¿Parakeet, o whisper para los contactos? (P48, medidas en `docs/mediciones.md`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.

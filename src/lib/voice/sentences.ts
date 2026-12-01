@@ -41,7 +41,8 @@ export function callsToSay(m: Message): string {
     .map((c) => {
       if (!c.status) return '';
       if (c.status === 'pending') return `${describeAction(JSON.parse(c.args) as Action)}. ¿Lo hago? Di sí o no.`;
-      if (c.status === 'choose') return `${c.result ?? ''} ${(c.choices ?? []).join(', ')}.`;
+      // Con voz no se leen los nombres: se pide escoger (la lista sale en pantalla, numerada).
+      if (c.status === 'choose') return `Hay ${(c.choices ?? []).length} personas con ese nombre. Escoge una tocándola o di su número.`;
       return c.result ?? '';
     })
     .filter(Boolean)

@@ -106,9 +106,9 @@ export class SqlChatRepo implements ChatRepo {
     const items = await this.db.all<{ id: string; kind: string; text: string; due: number | null; done: number; created_at: number }>(
       'SELECT * FROM items ORDER BY created_at',
     );
-    const profile = await this.db.all<{ id: string; texto: string; created_at: number }>('SELECT * FROM perfil ORDER BY created_at');
+    const profile = await this.db.all<{ id: string; texto: string; created_at: number; campo: string | null }>('SELECT * FROM perfil ORDER BY created_at');
     return {
-      profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at })),
+      profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at, ...(p.campo ? { field: p.campo } : {}) })),
       conversations,
       projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: p.created_at })),
       items: items.map((i) => ({
@@ -213,7 +213,10 @@ export class SqlChatRepo implements ChatRepo {
   }
 
   async saveProfile(e: ProfileEntry): Promise<void> {
-    await this.db.run('INSERT INTO perfil (id, texto, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET texto = excluded.texto', [e.id, e.text, e.createdAt]);
+    await this.db.run(
+      'INSERT INTO perfil (id, texto, created_at, campo) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET texto = excluded.texto',
+      [e.id, e.text, e.createdAt, e.field ?? null],
+    );
   }
 
   async deleteProfile(id: string): Promise<void> {

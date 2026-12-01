@@ -290,6 +290,32 @@ class PyroHornsLlamaModule : Module() {
     ).joinToString(" · ")
   }
 
+  // Localidades (GeoNames, sin internet): las más cercanas a un punto, con la distancia y el rumbo. JSON [{name, cc, km, dir}].
+  private val places: List<Triple<String, String, DoubleArray>> by lazy {
+    appCtx().assets.open("places/cities.tsv").bufferedReader().useLines { lines ->
+      lines.mapNotNull { line ->
+        val f = line.split('\t')
+        if (f.size < 4) null else Triple(f[0], f[1], doubleArrayOf(f[2].toDouble(), f[3].toDouble()))
+      }.toList()
+    }
+  }
+
+  private fun nearestPlaces(lat: Double, lon: Double, count: Int): String {
+    val toRad = Math.PI / 180
+    val compass = arrayOf("norte", "noreste", "este", "sureste", "sur", "suroeste", "oeste", "noroeste")
+    val ranked = places.map { (name, cc, at) ->
+      val dLat = (at[0] - lat) * toRad
+      val dLon = (at[1] - lon) * toRad
+      val a = Math.sin(dLat / 2).let { it * it } + Math.cos(lat * toRad) * Math.cos(at[0] * toRad) * Math.sin(dLon / 2).let { it * it }
+      val km = 2 * 6371.0 * Math.asin(Math.sqrt(a))
+      val bearing = (Math.toDegrees(Math.atan2(Math.sin(dLon) * Math.cos(at[0] * toRad), Math.cos(lat * toRad) * Math.sin(at[0] * toRad) - Math.sin(lat * toRad) * Math.cos(at[0] * toRad) * Math.cos(dLon))) + 360) % 360
+      Triple(name, cc, km to compass[((bearing + 22.5) / 45).toInt() % 8])
+    }.sortedBy { it.third.first }.take(count)
+    val out = JSONArray()
+    for ((name, cc, pair) in ranked) out.put(JSONObject().put("name", name).put("cc", cc).put("km", Math.round(pair.first * 10) / 10.0).put("dir", pair.second))
+    return out.toString()
+  }
+
   private fun coarsePlace(context: Context): String {
     check(context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
       "Sin permiso de ubicación."
@@ -548,7 +574,7 @@ class PyroHornsLlamaModule : Module() {
     return checkNotNull(best) { "No hay ningún calendario en el que escribir. Crea uno en la app Calendario." }
   }
 
-  // Se abre la pantalla del Reloj con los datos escritos: el usuario confirma (P26-C4). Sin EXTRA_SKIP_UI no hay forma de saber si quedó.
+  // Se pide al Reloj con EXTRA_SKIP_UI: la creación es directa. No se puede comprobar desde la app que quedó guardada.
   private fun openClock(intent: Intent) {
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
@@ -960,6 +986,11 @@ class PyroHornsLlamaModule : Module() {
     // Consulta rápida de la última posición guardada por el sistema: no hace falta un hilo aparte.
     AsyncFunction("coarsePlace") { coarsePlace(appCtx()) }
 
+    // Las localidades más cercanas a un punto (P55-E). Primero la más cercana, luego las siguientes.
+    AsyncFunction("nearestPlaces") { lat: Double, lon: Double, count: Int ->
+      nearestPlaces(lat, lon, count)
+    }
+
     AsyncFunction("requestContactsPermission") { promise: Promise ->
       val context = appCtx()
       val wanted = arrayOf(Manifest.permission.READ_CONTACTS)
@@ -1257,12 +1288,14 @@ class PyroHornsLlamaModule : Module() {
       appCtx().contentResolver.delete(uri, null, null) > 0
     }
 
+    // Crea la alarma directamente (2026-12-01: sin tocar nada). El Reloj no muestra pantalla; la app ya anunció la hora.
     AsyncFunction("setAlarm") { hour: Int, minute: Int, label: String ->
       openClock(
         Intent(AlarmClock.ACTION_SET_ALARM)
           .putExtra(AlarmClock.EXTRA_HOUR, hour)
           .putExtra(AlarmClock.EXTRA_MINUTES, minute)
           .putExtra(AlarmClock.EXTRA_MESSAGE, label)
+          .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
       )
     }
 
@@ -1276,6 +1309,7 @@ class PyroHornsLlamaModule : Module() {
         Intent(AlarmClock.ACTION_SET_TIMER)
           .putExtra(AlarmClock.EXTRA_LENGTH, seconds)
           .putExtra(AlarmClock.EXTRA_MESSAGE, label)
+          .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
       )
     }
 

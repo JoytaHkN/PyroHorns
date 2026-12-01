@@ -12,6 +12,7 @@ import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { setInstalledModels, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
 import { placeFor } from '@/lib/place';
+import { fieldLabel } from '@/data/profile';
 import { dictationName } from '@/lib/voice/model';
 import { locateModel, registerNativeLlama } from '@/lib/native';
 import { ensureBundledVoice } from '@/lib/voice/app-voices';
@@ -56,7 +57,7 @@ export function registerPhone(): void {
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);
   setPlaceProvider(placeFor);
-  setSurroundings(() => ({ device: deviceModel(), build: APP_BUILD, voice: dictationName(), profile: useChat.getState().profile.map((p) => p.text) }));
+  setSurroundings(() => ({ device: deviceModel(), build: APP_BUILD, voice: dictationName(), profile: useChat.getState().profile.filter((p) => p.field !== 'foto').map((p) => (p.field ? `${fieldLabel(p.field)}: ${p.text}` : p.text)) }));
   // P47: la voz incluida se prepara en segundo plano para que la primera lectura no espere.
   if (Platform.OS === 'android') void ensureBundledVoice().catch((e) => diag('voz', 'preparar_fallo', { error: errorSummary(e) }));
   // Al pasar a segundo plano se escribe lo pendiente del streaming.

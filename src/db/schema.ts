@@ -71,6 +71,10 @@ const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL
   );
   `,
+  // v7: campo del formulario de perfil (nombre, ciudad…); sin campo, es una nota libre
+  `
+  ALTER TABLE perfil ADD COLUMN campo TEXT;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

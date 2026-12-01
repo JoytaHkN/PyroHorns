@@ -3,7 +3,8 @@
  * Se pide el permiso en ese momento, se usa para esa respuesta y no se guarda ni sale del teléfono.
  */
 import { Platform } from 'react-native';
-import { coarsePlace, requestLocationPermission } from '@pyrohorns/llama';
+import { coarsePlace, nearestPlaces, requestLocationPermission } from '@pyrohorns/llama';
+import { placeSentence, type NearPlace } from './place-text';
 import { asksPlace } from './place-ask';
 
 
@@ -15,7 +16,14 @@ export async function placeFor(question: string): Promise<string | null> {
     const raw = await coarsePlace();
     if (!raw) return 'No hay una posición reciente del teléfono: dilo si lo preguntan, sin inventar un lugar.';
     const fix = JSON.parse(raw) as { lat: number; lon: number; minutes: number };
-    return `Ubicación aproximada del teléfono ahora (lat ${fix.lat}, lon ${fix.lon}, hace ${fix.minutes} min; unos 1 km). Solo para esta respuesta. No tienes un mapa: si preguntan qué hay cerca, dilo.`;
+    // Las localidades se buscan en el propio teléfono (sin internet); si faltan, se dice solo la posición.
+    let near: NearPlace[] = [];
+    try {
+      near = JSON.parse(nearestPlaces(fix.lat, fix.lon, 2)) as NearPlace[];
+    } catch {
+      near = [];
+    }
+    return placeSentence(near, fix.minutes);
   } catch {
     return null;
   }
