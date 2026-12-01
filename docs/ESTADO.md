@@ -43,12 +43,16 @@
   dictado (sin perder palabras cortas) y arreglo del final de las frases leídas. Sin probar (86–88).
 - **Autoprueba 201 (P60, Canary):** 72 bien, 7 fallan, 7 sin comprobar (chat en la nube). A mano marcadas ✓, incluidas las
   nuevas (83–88). Sin cierres. 60: **regresión de P58** reproducida («¿Puedes llamar por teléfono?» se toma como orden); sin
-  corregir. 43/73/74: Canary pierde la ñ con el audio de la voz de Huawei (el motor del teléfono cambió desde la 191; causa
-  sin confirmar). 3/23/77: ya conocidas. El punto de control de la instrucción se guarda y restaura (154 tokens).
+  corregir. 43/73/74: Canary pierde la ñ solo con el audio sintético de la voz de Huawei. 3/23/77: ya conocidas. El punto de control de la instrucción se guarda y restaura (154 tokens).
+- **Diagnóstico 07:50 (201):** la ñ **no es fallo** (dictado real con Canary: «El niño llega mañana»). LFM3 reutiliza la memoria
+  en conversación (439/456 y 476/889; primer token 1,0 s y 7,6 s). **P60 no quitó** `AudioTrack_Buffer_Timeout`. Ante una
+  frase mal oída el modelo **recitó datos del perfil** (nombre, correo, teléfono) y se leyeron en voz alta: decidir.
+  Android mató la app a las 07:42 en segundo plano (PSS 4,2 GB): regla de memoria de M6. El repaso de nombres suma 1,5–2,3 s
+  a frases cortas sin nombres.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. Corregir la 60 (propuesto) y aclarar la ñ repitiendo la Autoprueba con SherpaTTS como motor del teléfono.
+1. Corregir la 60 (propuesto) y decidir qué hacer con los datos del perfil.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
