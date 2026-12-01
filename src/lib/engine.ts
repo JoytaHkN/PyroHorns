@@ -142,6 +142,13 @@ export async function send(
   const asked = !web && !opts.cloud ? appQuestion(text) : null;
   if (asked) return answerNow(convId_, agent.modelId, appAnswer(asked, installedModels()), opts.voice);
 
+  // «¿Dónde estoy?»: lo contesta la app; el modelo pequeño repetía las instrucciones en vez de responder.
+  const here = !opts.cloud ? await locator(text) : null;
+  if (here) {
+    diag('chat', 'envio', { ruta: 'ubicacion', voz: !!opts.voice });
+    return answerNow(convId_, agent.modelId, here, opts.voice, true); // S9: el lugar no va al diagnóstico
+  }
+
   // «¿Qué tengo mañana?»: lo lee la app del calendario, sin el modelo (P52).
   const agenda = mode !== 'off' && !web && !opts.cloud ? agendaQuery(text, new Date()) : null;
   if (agenda) {
@@ -218,6 +225,12 @@ export const setPlaceProvider = (fn: (question: string) => Promise<string | null
 };
 
 const environment = (place?: string | null) => environmentText(new Date(), { ...surroundings(), place });
+
+/** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
+let locator: (question: string) => Promise<string | null> = async () => null;
+export const setLocator = (fn: (question: string) => Promise<string | null>) => {
+  locator = fn;
+};
 
 /** Voz de salida (la pone la app al arrancar; el motor no depende de la librería de voz). */
 let speaker: ((text: string) => void) | null = null;

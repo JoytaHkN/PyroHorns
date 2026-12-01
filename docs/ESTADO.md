@@ -25,11 +25,13 @@
 - **P55:** Canary y Whisper 190 MB; fuera Wikipedia, Gemini y la ventana oculta de Google; el modelo conoce la fecha, el
   teléfono y la app. **P56:** alarmas directas con su hora; ciudad más cercana (GeoNames, sin internet); perfil en formulario
   con foto; elección de contacto por número; voz por defecto sharvard mujer. Sin probar (79, 80, y las nuevas: 81–83).
+- **Prueba en la 187:** la alarma se creó sin tocar nada. «¿Dónde estoy?» fallaba (función asíncrona leída como síncrona) y el
+  modelo repetía instrucciones internas; corregido: ahora contesta la app. Sin probar (82).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56-prueba.apk` (compilación 187 · `72a28ee`), comprobado y firmado, sin probar (79–83).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 185 (22:42, Canary): 22 bien, 4 fallan: 3, 23 y 77 (contactos con Canary; Whisper base sí) y 24 («dentista»,
-  Canary y base). Los nombres de contacto siguen siendo lo peor del dictado.
+- Autoprueba 187 (23:17, Canary): 21 bien, 5 fallan: 3, 23 y 77 (contactos con Canary; Whisper base sí), 24 («dentista») y
+  44 («llama a …»), ambas con Canary y base. Los nombres de contacto siguen siendo lo peor del dictado.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)

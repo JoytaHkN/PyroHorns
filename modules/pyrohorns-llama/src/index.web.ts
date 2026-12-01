@@ -284,6 +284,6 @@ export async function coarsePlace(): Promise<string> {
   return '';
 }
 
-export function nearestPlaces(_lat: number, _lon: number, _count: number): string {
+export async function nearestPlaces(_lat: number, _lon: number, _count: number): Promise<string> {
   return '[]';
 }

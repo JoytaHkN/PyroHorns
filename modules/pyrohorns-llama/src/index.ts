@@ -336,7 +336,7 @@ export async function coarsePlace(): Promise<string> {
 }
 
 /** P55-E: las localidades más cercanas a un punto, con km y rumbo (JSON). Sin internet. */
-export function nearestPlaces(lat: number, lon: number, count: number): string {
+export async function nearestPlaces(lat: number, lon: number, count: number): Promise<string> {
   return Native.nearestPlaces(lat, lon, count);
 }
 

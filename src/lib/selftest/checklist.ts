@@ -61,7 +61,7 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80] },
+  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
@@ -75,7 +75,7 @@ export const ITEMS: Item[] = [
   { id: 2, title: 'Dictado con música', auto: { check: 'noVoice' }, manual: 'Con música y sin hablar: «No te escuché», no escribe «[Música]».', go: '/chat' },
   { id: 3, title: 'Dictar un contacto', auto: { check: 'voiceName' }, manual: 'Dicta el nombre de un contacto: sale bien.', go: '/chat' },
   { id: 4, title: 'Evento en el calendario', auto: { check: 'calendarEvent', steps: 'agenda dentista mañana a las 10 => evento' } },
-  { id: 5, title: 'Alarma', auto: { check: 'clock', steps: 'pon una alarma a las 7 => alarma' }, manual: 'En el chat: abre el Reloj con la hora (no la guardes).', go: '/chat' },
+  { id: 5, title: 'Alarma', auto: { check: 'clock', steps: 'pon una alarma a las 7 => alarma' }, manual: 'En el chat: crea la alarma sin tocar nada y dice la hora. Revísala en el Reloj y bórrala.', go: '/chat' },
   { id: 6, title: 'Abrir el calendario', auto: { check: 'openCalendar', steps: 'abre el calendario del 17 de septiembre => calendario' } },
   { id: 7, title: 'Evento que propone el modelo', auto: { check: 'proposalWaits', steps: 'necesito que organices una reunión con el equipo el viernes => modelo' } },
   { id: 8, title: 'Responder en voz alta', auto: { check: 'tts' }, manual: 'Dicta una pregunta y envíala: la lee en español.', go: '/chat' },
@@ -149,6 +149,9 @@ export const ITEMS: Item[] = [
   { id: 78, title: 'Preguntar por la agenda', manual: 'Escribe o di «¿qué tengo mañana?» y «¿qué tengo esta semana?»: lee los eventos de tu calendario, con sus horas.', go: '/chat' },
   { id: 79, title: 'Vías de búsqueda', manual: 'Ajustes → «Búsqueda en internet»: escribe una pregunta y «Probar todas» (Exa, DuckDuckGo, Gemini con tu clave y Google en la app); anota cuál acierta y cuánto tarda. Deja «Automática» y pregunta con el globo.', go: '/search' },
   { id: 80, title: 'Fecha, teléfono y perfil', manual: 'Pregunta «¿qué día y hora es?» y «¿qué teléfono tengo?»: responde con la fecha y el equipo reales. En Ajustes → «Lo que el asistente sabe de ti», añade un dato y pregunta «¿qué sabes de mí?».', go: '/settings' },
+  { id: 81, title: 'Alarma sin tocar nada', manual: 'Di «pon una alarma a las siete y media»: la crea sola y dice el día y «de la mañana». Revisa en el Reloj la hora y si quedó de una vez o repetida; bórrala.', go: '/chat' },
+  { id: 82, title: 'Dónde estoy', manual: 'Pregunta «¿dónde estoy?» (la primera vez pide permiso): dice la localidad más cercana, a cuántos km, y la siguiente.', go: '/chat' },
+  { id: 83, title: 'Perfil y elegir contacto', manual: 'Ajustes → «Lo que el asistente sabe de ti»: pon nombre y ciudad, elige una foto y pregunta «¿qué sabes de mí?». Pide llamar a un nombre repetido: opciones numeradas, sin decir los nombres.', go: '/settings' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

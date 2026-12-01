@@ -186,13 +186,13 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     abajo a la derecha, y el del modo de voz no desaparece al volver de otra app ni al cambiar de pantalla.
 
 ## Entorno del modelo (P55)
-80. [ ] Pregunta «¿qué día y hora es?», «¿qué teléfono tengo?» y «¿dónde estoy?» (pide permiso de ubicación; responde con coordenadas aproximadas o dice que no tiene una posición). Añade un dato en Ajustes → «Lo que el asistente sabe de ti» y pregunta «¿qué sabes de mí?».
+80. [ ] Pregunta «¿qué día y hora es?», «¿qué teléfono tengo?». Añade un dato en Ajustes → «Lo que el asistente sabe de ti» y pregunta «¿qué sabes de mí?».
 
 ## Alarmas, ciudad y perfil (P56)
-81. [ ] «Pon una alarma a las siete y media»: la crea sin tocar nada y lo dice con «de la mañana» y el día. Revisa el Reloj.
+81. [ ] «Pon una alarma a las siete y media»: la crea sin tocar nada y lo dice con «de la mañana» y el día. Revisa en el Reloj la hora y si quedó de una vez o repetida.
 82. [ ] «¿Dónde estoy?» pide permiso de ubicación; responde con la localidad más cercana, a cuántos km, y la siguiente.
 83. [ ] Ajustes → «Lo que el asistente sabe de ti»: pon nombre y ciudad, elige una foto y pregunta «¿qué sabes de mí?».
-    Al llamar a alguien con un nombre repetido, la app pide escoger por número y no dice los nombres en voz alta.
+    Al llamar a alguien con un nombre repetido, las opciones salen numeradas y no dice los nombres en voz alta.
 
 ## Globo en el orbe y contactos (P51)
 76. [ ] Con el globo encendido en el modo de voz (o en el orbe de fuera), una pregunta busca en internet y responde claro, sin

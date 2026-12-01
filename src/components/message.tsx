@@ -282,8 +282,8 @@ export function AssistantActions({ m, convId }: { m: Message; convId: string }) 
               ) : null}
               {c.status === 'choose' ? (
                 <>
-                  {(c.choices ?? []).map((name) => (
-                    <CardButton key={name} label={name} onPress={() => void chooseContact(convId, m.id, c.id, name)} />
+                  {(c.choices ?? []).map((name, i) => (
+                    <CardButton key={name} label={`${i + 1}. ${name}`} onPress={() => void chooseContact(convId, m.id, c.id, name)} />
                   ))}
                   <CardButton label="Descartar" onPress={() => dismissAction(convId, m.id, c.id)} />
                 </>

@@ -95,9 +95,9 @@ async function route(step: Step, phrase: string, modelId: string, deps: SimDeps)
       case 'task':
         return { kind: 'tarea', detail: `anotaría «${a.text}»` };
       case 'alarm':
-        return { kind: 'alarma', detail: `abriría el Reloj a las ${String(a.hour).padStart(2, '0')}:${String(a.minute).padStart(2, '0')}` };
+        return { kind: 'alarma', detail: `crearía una alarma a las ${String(a.hour).padStart(2, '0')}:${String(a.minute).padStart(2, '0')}` };
       case 'timer':
-        return { kind: 'temporizador', detail: `abriría el Reloj con ${a.seconds} s` };
+        return { kind: 'temporizador', detail: `pondría un temporizador de ${a.seconds} s` };
       case 'openCalendar':
         return { kind: 'calendario', detail: `abriría el Calendario en ${when(a.start)}` };
       default:

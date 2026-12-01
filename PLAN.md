@@ -829,8 +829,8 @@ Pulido del chat real (F1.5, 2026-11-24):
       conversaciones (S9); (c) ninguno: el modelo no recuerda nada entre conversaciones.
 - **P56. Alarmas, ciudad, perfil y elección de contacto** (pedido el 2026-12-01) — implementado, pendiente de móvil.
   - Alarmas y temporizadores: se crean directo (EXTRA_SKIP_UI), sin tocar nada. Lo que dice el asistente: la hora con
-    «de la mañana/tarde/noche» y el día («hoy», «mañana» o la fecha). Límite: el Reloj repite las alarmas cada día; no se
-    puede comprobar desde la app que quedó guardada.
+    «de la mañana/tarde/noche» y el día («hoy», «mañana» o la fecha). Límite: no se puede comprobar desde la app que quedó
+    guardada, ni se ha comprobado en el móvil si el Reloj la deja de una sola vez o repetida.
   - Ciudad (opción B, ampliada): al preguntar «¿dónde estoy?», la app dice la localidad más cercana, a cuántos km y la
     siguiente más cercana con su rumbo. Datos: GeoNames cities5000 (CC BY 4.0), preparados al compilar
     (`scripts/fetch-places.sh`, huella fijada), sin internet. Lo que no está en esa lista (aldeas pequeñas) no sale.

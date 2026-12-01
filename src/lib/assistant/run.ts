@@ -78,7 +78,7 @@ export function alarmSpoken(hour: number, minute: number, now: Date): string {
   const day = diff === 0 ? 'hoy' : diff === 1 ? 'mañana' : dayLabel(at);
   const part = hour >= 20 || hour < 5 ? 'de la noche' : hour < 12 ? 'de la mañana' : 'de la tarde';
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `Puse la alarma para ${day}, a las ${h12}:${String(minute).padStart(2, '0')} ${part}. El Reloj repite las alarmas cada día; si no quieres que suene, bórrala ahí.`;
+  return `Puse la alarma para ${day}, a las ${h12}:${String(minute).padStart(2, '0')} ${part}.`;
 }
 
 const choose = (name: string, candidates: PhoneContact[]): Outcome => ({
@@ -150,7 +150,7 @@ export async function runAction(a: Action): Promise<Outcome> {
     }
     case 'timer':
       await phone().setTimer(a.seconds, a.label);
-      return { result: `Abrí el Reloj con el temporizador de ${durationText(a.seconds)}. Confirma que quedó puesto.` };
+      return { result: `Puse un temporizador de ${durationText(a.seconds)}.` };
     case 'openCalendar':
       await phone().openCalendar(a.start);
       return { result: `Calendario abierto en ${dayText(a.start)}.` };
