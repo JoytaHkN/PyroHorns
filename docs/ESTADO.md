@@ -62,7 +62,8 @@
 - **Criterios de cierre de v0.2 aprobados** (2026-12-01). **P63:** orbe de fuera más pequeño y arriba (fallaba con
   ventanas flotantes; causa sin confirmar). Sin probar (93).
 - **P64 (propuesta, sin código):** orbe de fuera como franja a lo ancho arriba, con efecto de habla (pedido el 2026-12-01).
-  Vista previa en `APK IA/mockups/orbe/barra.html` (A cintas fuego, B fuego líquido, C llamas). Falta que el usuario elija.
+  Vista previa en `APK IA/mockups/orbe/barra.html` (A cintas fuego, B fuego líquido, C llamas). Elegido A a 85; programado en la rama
+  `p64-orbe-franja`, **sin fusionar** (límite M3-c). Sin probar (94).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
