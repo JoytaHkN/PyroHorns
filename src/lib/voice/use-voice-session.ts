@@ -22,10 +22,10 @@ const SILENCE_SECONDS = 1.5;
 
 export const PHASE_LABELS: Record<VoicePhase, string> = { listening: 'Te escucho', transcribing: 'Pasando a texto…', thinking: 'Pensando…', speaking: 'Hablando…' };
 const HINTS: Record<VoicePhase, string> = {
-  listening: 'Habla; al hacer una pausa respondo. Toca el orbe si ya terminaste.',
+  listening: 'Habla; al hacer una pausa respondo. Toca la franja si ya terminaste.',
   transcribing: 'Un momento…',
-  thinking: 'Toca el orbe para detener.',
-  speaking: 'Toca el orbe para interrumpir.',
+  thinking: 'Toca la franja para detener.',
+  speaking: 'Toca la franja para interrumpir.',
 };
 
 const conversation = () => {

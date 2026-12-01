@@ -250,3 +250,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 94. [ ] Orbe de fuera: sale una franja de cintas a todo el ancho, pegada arriba; se mueve con tu voz, al pensar pasa un
     destello y al responder ondea. La hora y la batería se leen. Tocar la franja corta o interrumpe. Con otra app en
     ventana flotante se ve entera.
+
+## Franja en el modo de voz de dentro (P65)
+95. [ ] El modo de voz de la app muestra la misma franja arriba (no el orbe redondo), también con el tema claro, con la
+    hora y la batería legibles. Se mueve al hablar; tocar la franja o el centro corta o interrumpe; la ✕ sale.

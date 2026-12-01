@@ -61,7 +61,7 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94] },
+  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
@@ -163,6 +163,7 @@ export const ITEMS: Item[] = [
   { id: 92, title: 'Contacto guardado y dos datos', manual: '«Llama a mamá, la tengo guardada como Ma» busca «Ma»; «¿cuál es mi correo y mi número?» contesta los dos.', go: '/chat' },
   { id: 93, title: 'Orbe de fuera con ventanas flotantes', manual: 'Con otra app en ventana flotante, abre el orbe de fuera: sale más pequeño y arriba, y se ve entero. Si sale cortado, captura de pantalla y dónde estaba la ventana flotante.', go: '/chat' },
   { id: 94, title: 'Franja de voz fuera de la app', manual: 'Orbe de fuera: franja de cintas a todo el ancho, pegada arriba; se mueve con tu voz, al pensar pasa un destello y al responder ondea. La hora y la batería se leen. Tocar la franja corta o interrumpe. Con otra app en ventana flotante se ve entera.', go: '/chat' },
+  { id: 95, title: 'Franja en el modo de voz', manual: 'El modo de voz de la app muestra la franja arriba, también en el tema claro, con la hora y la batería legibles. Se mueve al hablar; tocar la franja o el centro corta o interrumpe; la ✕ sale.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

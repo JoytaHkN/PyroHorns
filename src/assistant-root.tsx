@@ -14,6 +14,7 @@ import { Uniwind } from 'uniwind';
 import { Glass, useGlass } from '@/components/glass';
 import { Icon } from '@/components/icons';
 import { AssistantActions } from '@/components/message';
+import { BAND_HEIGHT } from '@/components/band';
 import { SpeechBand } from '@/components/siri-orb';
 import { WebToggle } from '@/components/web-toggle';
 import { T } from '@/components/text';
@@ -27,8 +28,6 @@ import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { closeAssistant } from '@pyrohorns/llama';
 
-/** P64: alto de la franja de voz, desde el borde de la pantalla (elegido por el usuario en la vista previa). */
-const BAND_HEIGHT = 85;
 /** Conversación del último orbe de fuera, y cuánto tiempo se puede retomar. */
 let lastOutside: string | null = null;
 const RESUME_MS = 5 * 60_000;
@@ -161,7 +160,7 @@ export function AssistantRoot() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <HeroUINativeProvider config={{ devInfo: { stylingPrinciples: false } }}>
         <StatusBar barStyle="light-content" />
-        <Pressable onPress={closeAssistant} accessibilityLabel="Cerrar el orbe" style={{ flex: 1 }}>
+        <Pressable onPress={closeAssistant} accessibilityLabel="Cerrar la voz" style={{ flex: 1 }}>
           <LinearGradient colors={['rgba(0,0,0,0.78)', 'rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '75%' }} />
           <View style={{ gap: 2 }}>
             <Content />

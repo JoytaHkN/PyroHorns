@@ -945,8 +945,9 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P64. Orbe de fuera en franja superior** — pedido el 2026-12-01: no redondo, a todo el ancho de arriba, con efecto de
   habla. **Vista previa hecha, sin código**: A cintas fuego · B fuego líquido · C llamas (antes barras, descartadas) (`APK IA/mockups/orbe/barra.html`).
-- **P64, elegido el 2026-12-01:** A · Cintas fuego, 85 de alto, solo el orbe de fuera. Programado en la rama
-  `p64-orbe-franja` (no entra en `main` hasta probar los bloques anteriores o que el usuario lo pida: M3-c).
+- **P65 — 2026-12-01:** la franja es el orbe por defecto en todas las invocaciones (fuera y modo de voz); el botón del cuadro de
+  texto sigue redondo. P64 fusionado en `main`.
+- **P64, elegido el 2026-12-01:** A · Cintas fuego, 85 de alto, solo el orbe de fuera. Programado y fusionado con P65.
 - **P63. Orbe de fuera con ventanas flotantes** — 2026-12-01: falla en general con otras apps en ventana flotante (usuario).
   Causa sin confirmar (el registro lo da por bien dibujado). Aplicada la alternativa pedida: de 210 a 150 y pegado a la barra
   de estado.
