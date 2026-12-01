@@ -68,8 +68,8 @@ Voces que el teléfono descarga si el usuario las pide (la app no las redistribu
 
 ## Localidades para la ubicación (P55-E)
 
-`scripts/fetch-places.sh` descarga GeoNames `cities5000` (todas las localidades de más de 5000 habitantes) con su huella
-SHA-256 fijada y la convierte a un listado compacto dentro del APK: nombre, país, coordenadas y población.
+`scripts/fetch-places.sh` descarga una copia fija y sin modificar de GeoNames `cities5000` (todas las localidades de más
+de 5000 habitantes), publicada en este repositorio (`datos-geonames-2026-12-01`), con su huella SHA-256, y la convierte a un listado compacto dentro del APK: nombre, país, coordenadas y población.
 
 | Datos | Licencia | Origen |
 |---|---|---|
