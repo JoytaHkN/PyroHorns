@@ -41,10 +41,14 @@
   abrir calendario y alarmas, «am/pm», «a dónde estoy», país, frases inventadas y lectura de listas. Sin probar (84, 85).
 - **P60:** puntos de control del motor para modelos híbridos (LFM3), voz y dictado precalentados, recorte del silencio en el
   dictado (sin perder palabras cortas) y arreglo del final de las frases leídas. Sin probar (86–88).
+- **Autoprueba 201 (P60, Canary):** 72 bien, 7 fallan, 7 sin comprobar (chat en la nube). A mano marcadas ✓, incluidas las
+  nuevas (83–88). Sin cierres. 60: **regresión de P58** reproducida («¿Puedes llamar por teléfono?» se toma como orden); sin
+  corregir. 43/73/74: Canary pierde la ñ con el audio de la voz de Huawei (el motor del teléfono cambió desde la 191; causa
+  sin confirmar). 3/23/77: ya conocidas. El punto de control de la instrucción se guarda y restaura (154 tokens).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar la compilación P60 y probar 83–88; enviar el informe para medir «checkpoint» y «ya en memoria».
+1. Corregir la 60 (propuesto) y aclarar la ñ repitiendo la Autoprueba con SherpaTTS como motor del teléfono.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
@@ -52,8 +56,8 @@
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Van 3** (P57, P58 y P60): no
-añadir más cambios al APK hasta probar.
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Van 0** (P57, P58 y P60 probados
+a mano en la 201).
 
 ## Pendiente de decisión del usuario
 - Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).
