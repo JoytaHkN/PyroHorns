@@ -51,6 +51,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   dictationExtract(archive: string, dest: string, kind: string, stamp: string): Promise<void>;
   voiceSpeak(dir: string, data: string, text: string, sid: number, speed: number, pitch: number): Promise<void>;
   voiceStop(): void;
+  voiceWarm(dir: string, data: string): void;
   voiceMeasure(dir: string, data: string, text: string, sid: number): Promise<string>;
   voiceDelete(path: string): boolean;
   calendarSummary(): Promise<string>;

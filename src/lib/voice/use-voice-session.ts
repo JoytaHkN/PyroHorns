@@ -14,7 +14,7 @@ import { goesToWeb } from './names';
 import { refineTranscript } from './refine';
 import { replyFrom, speakableText } from './sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase, type VoiceState } from './session';
-import { queueSpeech, stopSpeaking } from './speak';
+import { queueSpeech, stopSpeaking, warmSpeech } from './speak';
 import { cleanTranscript } from './text';
 
 /** Silencio que cierra una frase al conversar (P34-6); en el chat son 2,5 s. */
@@ -120,6 +120,7 @@ export function useVoiceSession(initialWeb = false) {
       if (s !== 'active') voice.background();
     });
     voice.start();
+    void warmSpeech();
     return () => {
       offLevel();
       app.remove();

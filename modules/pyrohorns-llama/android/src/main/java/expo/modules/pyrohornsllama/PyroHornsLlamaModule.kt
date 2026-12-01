@@ -78,7 +78,7 @@ class PyroHornsLlamaModule : Module() {
     private const val SPEECH_CHUNKS = 3 // 0,3 s seguidos
     // El dictado se sube hasta este pico (sin pasar de MAX_GAIN veces) para que whisper lo oiga bien.
     private const val PEAK_TARGET = 0.9f
-    private const val MAX_GAIN = 20f
+    private const val MAX_GAIN = 10f
   }
 
   private fun diagnosticsDir(): File {
@@ -192,9 +192,13 @@ class PyroHornsLlamaModule : Module() {
     var loud = 0
     var silentMs = 0.0
     var speechSamples = 0
+    // Final y nivel de cada tramo, para recortar el silencio al terminar.
+    val levels = ArrayList<Pair<Int, Double>>()
     val calibration = ArrayList<Double>(CALIBRATION_FRAMES)
     var threshold = THRESHOLD_MIN
     recorder.startRecording()
+    // Canary, Parakeet o Moonshine se cargan mientras se habla; si falla, la transcripción da el error.
+    if (PyroHornsAsr.handles(modelPath)) Thread { runCatching { PyroHornsAsr.warm(modelPath, threads) } }.start()
     try {
       while (!stopListening.get() && n < capacity) {
         val read = recorder.read(chunk, 0, minOf(chunk.size, capacity - n))
@@ -207,6 +211,7 @@ class PyroHornsLlamaModule : Module() {
         }
         n += read
         val rms = sqrt(energy / read)
+        levels.add(n to rms)
         onLevel(rms, false)
         if (rms <= threshold) loud = 0
         if (calibration.size < CALIBRATION_FRAMES) {
@@ -231,34 +236,63 @@ class PyroHornsLlamaModule : Module() {
     }
     onLevel(0.0, true)
     val seconds = n.toDouble() / rate
-    // Sin texto ni nombres en el diagnóstico (S9): solo duración, niveles y tiempos.
-    appendDiag(
-      "voz grabacion s=%.1f voz_s=%.1f habla=%b umbral=%.4f silencio=%.1f termico=%d".format(
-        seconds, speechSamples.toDouble() / rate, heardSpeech, threshold, silenceSeconds, thermalStatus(context)
-      )
-    )
     if (discardListening.get()) {
+      appendDiag("voz grabacion s=%.1f voz_s=%.1f habla=%b umbral=%.4f silencio=%.1f termico=%d".format(seconds, speechSamples.toDouble() / rate, heardSpeech, threshold, silenceSeconds, thermalStatus(context)))
       appendDiag("voz descartada")
       return ""
     }
-    if (!heardSpeech) return ""
-    normalize(samples, n)
-    lastSpeech = samples.copyOf(n)
+    if (!heardSpeech) {
+      appendDiag("voz grabacion s=%.1f voz_s=%.1f habla=%b umbral=%.4f silencio=%.1f termico=%d".format(seconds, speechSamples.toDouble() / rate, heardSpeech, threshold, silenceSeconds, thermalStatus(context)))
+      return ""
+    }
+    // Recorta el silencio inicial/final dejando 250 ms de margen: acelera la transcripción y evita alucinaciones al final.
+    val pad = rate / 4
+    // Cuenta cualquier tramo con voz, aunque sea corto: una palabra suelta tras una pausa no llega a los 0,3 s seguidos.
+    val first = levels.indexOfFirst { it.second > threshold }
+    val last = levels.indexOfLast { it.second > threshold }
+    // Si ya se hablaba mientras se medía el ruido, el principio no se toca.
+    val trimFrom = if (first > CALIBRATION_FRAMES) maxOf(0, levels[first - 1].first - pad) else 0
+    val trimTo = if (last >= 0) minOf(n, levels[last].first + pad) else n
+    val trimmed = samples.copyOfRange(trimFrom, trimTo)
+    val (rawPeak, gain) = normalize(trimmed, trimmed.size)
+    // Sin texto ni nombres en el diagnóstico (S9): solo duración, niveles y tiempos.
+    appendDiag(
+      "voz grabacion s=%.1f recortado_ms=%d voz_s=%.1f habla=%b umbral=%.4f pico=%.4f ganancia=%.1f silencio=%.1f termico=%d".format(
+        seconds, (trimmed.size * 1000) / rate, speechSamples.toDouble() / rate, heardSpeech, threshold, rawPeak, gain, silenceSeconds, thermalStatus(context)
+      )
+    )
+    lastSpeech = trimmed
+    val trimmedSeconds = trimmed.size.toDouble() / rate
     // 50 posiciones por segundo de audio y un margen; por debajo de 512 la precisión se resiente.
-    val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
+    val audioCtx = (ceil(trimmedSeconds * 50).toInt() + 192).coerceIn(512, 1500)
     val started = System.nanoTime()
-    // Con muy poca voz y mucho texto, el modelo está inventando a partir del ruido (visto el 2026-12-01: 132 letras con
-    // 0,5 s de voz). Lo dicho de verdad no pasó de 25 letras por segundo.
+    // Con muy poca voz y mucho texto (o bucles repetidos sobre ruido), el modelo está inventando (visto el 2026-12-01).
     val voiced = speechSamples.toDouble() / rate
+    fun hasLoop(t: String): Boolean {
+      val words = t.lowercase().split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }
+      if (words.size < 12) return false
+      for (len in 3..6) {
+        for (i in 0..(words.size - len * 3)) {
+          val phrase = words.subList(i, i + len)
+          if (words.subList(i + len, i + len * 2) == phrase && words.subList(i + len * 2, i + len * 3) == phrase) return true
+        }
+      }
+      return false
+    }
     fun plausible(text: String): String {
-      val length = text.trim().length
+      val trimmedText = text.trim()
+      val length = trimmedText.length
+      if (hasLoop(trimmedText)) {
+        appendDiag("voz texto_descartado motivo=bucle caracteres=$length voz_s=${"%.1f".format(voiced)}")
+        return ""
+      }
       if (voiced >= 1.5 || length <= 8 || length <= voiced * 30) return text
-      appendDiag("voz texto_descartado caracteres=$length voz_s=${"%.1f".format(voiced)}")
+      appendDiag("voz texto_descartado motivo=proporcion caracteres=$length voz_s=${"%.1f".format(voiced)}")
       return ""
     }
     // P48: Canary, Parakeet o Moonshine si se eligió uno (carpeta con «tipo»); si no, whisper.
     if (PyroHornsAsr.handles(modelPath)) {
-      val text = PyroHornsAsr.transcribe(modelPath, samples.copyOf(n), threads)
+      val text = PyroHornsAsr.transcribe(modelPath, trimmed.copyOf(), threads)
       appendDiag(
         "voz transcripcion ms=${(System.nanoTime() - started) / 1_000_000} hilos=$threads caracteres=${text.length} " +
           "termico=${thermalStatus(context)} motor=${File(modelPath).name}"
@@ -267,7 +301,7 @@ class PyroHornsLlamaModule : Module() {
     }
     val handle = whisperFor(modelPath)
     val loaded = System.nanoTime()
-    val text = whisperNative.transcribe(handle, samples.copyOf(n), threads, prompt, audioCtx)
+    val text = whisperNative.transcribe(handle, trimmed.copyOf(), threads, prompt, audioCtx)
     val done = System.nanoTime()
     appendDiag(
       "voz transcripcion ms=${(done - loaded) / 1_000_000} cargaMs=${(loaded - started) / 1_000_000} ventana=$audioCtx hilos=$threads " +
@@ -530,12 +564,13 @@ class PyroHornsLlamaModule : Module() {
   }
 
   // Sube el dictado hasta un pico razonable (sin pasar de MAX_GAIN): así se oyen también las voces bajas.
-  private fun normalize(samples: FloatArray, n: Int) {
+  private fun normalize(samples: FloatArray, n: Int): Pair<Float, Float> {
     var peak = 0f
     for (i in 0 until n) peak = maxOf(peak, abs(samples[i]))
-    if (peak <= 0f) return
-    val gain = minOf(PEAK_TARGET / peak, MAX_GAIN)
+    if (peak <= 0f) return 0f to 1f
+    val gain = minOf(PEAK_TARGET / peak, MAX_GAIN).coerceAtLeast(1f)
     for (i in 0 until n) samples[i] = (samples[i] * gain).coerceIn(-1f, 1f)
+    return peak to gain
   }
 
   // SHA-256 en streaming (el modelo pesa ~60 MB): se compara con la huella fijada antes de usarlo.
@@ -812,6 +847,7 @@ class PyroHornsLlamaModule : Module() {
       }
     }
     Function("voiceStop") { PyroHornsVoices.stop() }
+    Function("voiceWarm") { dir: String, data: String -> PyroHornsVoices.warm(File(dir), File(data)) }
     AsyncFunction("voiceMeasure") Coroutine { dir: String, data: String, text: String, sid: Int ->
       withContext(Dispatchers.IO) { PyroHornsVoices.measure(File(dir), File(data), text, sid) }
     }
@@ -885,6 +921,7 @@ class PyroHornsLlamaModule : Module() {
       keepPreviousSession(dir)
       rotateSessionLog(dir, context)
       OrbStatus.sink = { appendDiag(it) }
+      PyroHornsVoices.sink = { appendDiag(it) }
       // Los avisos de memoria de Android preceden a los cierres por memoria.
       context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
         override fun onTrimMemory(level: Int) {

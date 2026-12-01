@@ -82,6 +82,11 @@ object PyroHornsAsr {
     }
   }
 
+  /** Precalienta el modelo de dictado en memoria antes de que termine de hablar. */
+  fun warm(dir: String, threads: Int) {
+    if (handles(dir)) load(File(dir), threads)
+  }
+
   /** Audio mono a 16 kHz en coma flotante (-1 a 1) → texto en español. */
   @Synchronized
   fun transcribe(dir: String, samples: FloatArray, threads: Int): String {

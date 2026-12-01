@@ -924,7 +924,7 @@ conversación, así que el contexto vive en el repo:
 La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario».
 
 - **P59. Antigravity como agente en la nube, con cuenta personal de Google** — pedido el 2026-12-01 («tal cual lo hace
-  and-code»). **Propuesta, sin aprobar; no hay código.**
+  and-code»). **Decidido el 2026-12-01; sin código.**
   - **Cómo lo hace and-code** (MIT, revisado en `9d0141c`): descarga el CLI oficial `agy` desde las versiones de
     `google-antigravity/antigravity-cli` (huella SHA-256), en un Debian bookworm bajo proot (necesita glibc). Inicio de sesión:
     abre `agy`, elige «Google OAuth», abre la dirección en el navegador y se pega el código. La credencial la guarda `agy`; la
@@ -938,4 +938,7 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
     800 MB libres para instalar o actualizar.
   - **Fases:** AG-0 prueba en el móvil (proot + Debian + `agy`, iniciar sesión y una respuesta, medir) · AG-1 proveedor en el
     chat (texto en directo, conversación, modelos, cancelar) · AG-2 cerrar sesión, actualizar, desinstalar y diagnóstico.
-  - **Por decidir:** hito (ahora o después de v0.2) · qué puede hacer `agy` en el teléfono · F-Droid.
+  - **Elegido:** se hace **después de cerrar v0.2** · `agy` **solo conversa y planifica**, sin ejecutar nada · se incluye en
+    **todas las versiones** y F-Droid se revisa más adelante.
+- **P60. Bloque nativo que quedó a medias** — terminado el 2026-12-01 (opción elegida): puntos de control para modelos
+  híbridos, precalentado de dictado y voz, recorte del silencio (corregido: perdía palabras cortas) y final de frases leídas.

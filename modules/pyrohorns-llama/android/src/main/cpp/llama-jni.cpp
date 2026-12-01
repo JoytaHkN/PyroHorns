@@ -23,6 +23,11 @@
 
 namespace {
 
+struct Checkpoint {
+  std::vector<llama_token> tokens;
+  std::vector<uint8_t> data;
+};
+
 struct ModelState {
   llama_model * model = nullptr;
   llama_context * ctx = nullptr;
@@ -33,6 +38,10 @@ struct ModelState {
   // El texto exacto de esos tokens (prompt + respuesta). Si el prompt siguiente empieza igual, solo se tokeniza lo nuevo:
   // volver a tokenizar la respuesta puede dar otros tokens y obligaría a procesar todo de nuevo.
   std::string cachedText;
+  // Puntos de control en RAM para modelos híbridos (p. ej. LFM3), donde llama_memory_seq_rm parcial devuelve false.
+  Checkpoint sysCheckpoint;
+  std::vector<Checkpoint> turnCheckpoints;
+  static constexpr size_t MAX_CHECKPOINT_BYTES = 48u << 20;
 
   // Libera el modelo, el contexto y el sampler: antes no se liberaba nada y cada mensaje dejaba el modelo en RAM.
   ~ModelState() {
@@ -344,21 +353,103 @@ std::vector<llama_token> tokenize(const llama_vocab * vocab, const std::string &
   return tokens;
 }
 
-// Cuántos tokens del principio del prompt ya están en la caché KV. Deja la caché solo con esos (o vacía si la memoria del
-// modelo no permite recortarla, como puede pasar en los híbridos o con ventana deslizante).
+size_t turnCheckpointBytes(const ModelState & state) {
+  size_t total = 0;
+  for (const auto & cp : state.turnCheckpoints) total += cp.data.size();
+  return total;
+}
+
+bool captureSeqCheckpoint(ModelState & state, Checkpoint & dst, const std::vector<llama_token> & tokens, size_t maxBytes) {
+  if (tokens.size() < 8) return false;
+  const size_t sz = llama_state_seq_get_size(state.ctx, 0);
+  if (sz == 0 || sz > maxBytes) return false;
+  std::vector<uint8_t> buf(sz);
+  const size_t written = llama_state_seq_get_data(state.ctx, buf.data(), buf.size(), 0);
+  if (written == 0) return false;
+  buf.resize(written);
+  dst.tokens = tokens;
+  dst.data = std::move(buf);
+  return true;
+}
+
+void saveSysCheckpoint(ModelState & state, const std::vector<llama_token> & tokens) {
+  if (!state.sysCheckpoint.tokens.empty() && state.sysCheckpoint.tokens == tokens) return;
+  Checkpoint cp;
+  if (captureSeqCheckpoint(state, cp, tokens, ModelState::MAX_CHECKPOINT_BYTES / 2)) {
+    state.sysCheckpoint = std::move(cp);
+    crumb("checkpoint: sistema guardado (" + std::to_string(state.sysCheckpoint.tokens.size()) + " tokens, " +
+          std::to_string(state.sysCheckpoint.data.size() >> 10) + " KiB)");
+  }
+}
+
+void pushTurnCheckpoint(ModelState & state, const std::vector<llama_token> & tokens) {
+  if (tokens.size() < 16) return;
+  if (!state.turnCheckpoints.empty() && state.turnCheckpoints.back().tokens == tokens) return;
+  const size_t sysSize = state.sysCheckpoint.data.size();
+  const size_t avail = ModelState::MAX_CHECKPOINT_BYTES > sysSize ? ModelState::MAX_CHECKPOINT_BYTES - sysSize : 0;
+  const size_t sz = llama_state_seq_get_size(state.ctx, 0);
+  if (sz == 0 || sz > avail) return;
+  while (!state.turnCheckpoints.empty() && (state.turnCheckpoints.size() >= 2 || turnCheckpointBytes(state) + sz > avail)) {
+    state.turnCheckpoints.erase(state.turnCheckpoints.begin());
+  }
+  Checkpoint cp;
+  if (captureSeqCheckpoint(state, cp, tokens, avail)) {
+    state.turnCheckpoints.push_back(std::move(cp));
+    crumb("checkpoint: turno guardado (" + std::to_string(state.turnCheckpoints.back().tokens.size()) + " tokens, " +
+          std::to_string(state.turnCheckpoints.back().data.size() >> 10) + " KiB)");
+  }
+}
+
+int32_t restoreBestCheckpoint(ModelState & state, const std::vector<llama_token> & tokens) {
+  const Checkpoint * best = nullptr;
+  auto consider = [&](const Checkpoint & cp) {
+    if (cp.tokens.empty() || cp.tokens.size() >= tokens.size()) return;
+    if (best != nullptr && cp.tokens.size() <= best->tokens.size()) return;
+    if (std::equal(cp.tokens.begin(), cp.tokens.end(), tokens.begin())) best = &cp;
+  };
+  consider(state.sysCheckpoint);
+  for (const auto & cp : state.turnCheckpoints) consider(cp);
+  if (best == nullptr) return 0;
+  llama_memory_t memory = llama_get_memory(state.ctx);
+  llama_memory_clear(memory, true);
+  if (llama_state_seq_set_data(state.ctx, best->data.data(), best->data.size(), 0) == 0) {
+    llama_memory_clear(memory, true);
+    crumb("checkpoint: fallo al restaurar");
+    return 0;
+  }
+  state.cached = best->tokens;
+  state.cachedText.clear();
+  crumb("checkpoint: restaurado " + std::to_string(best->tokens.size()) + " tokens (" +
+        std::to_string(best->data.size() >> 10) + " KiB)");
+  return static_cast<int32_t>(best->tokens.size());
+}
+
+// Cuántos tokens del principio del prompt ya están en la caché KV. Deja la caché solo con esos (o restaura un punto de
+// control si la memoria del modelo no permite recortarla, como pasa en los híbridos como LFM3).
 int32_t reuseCache(ModelState & state, const std::vector<llama_token> & tokens) {
   size_t n = 0;
   // Siempre se procesa al menos el último token: hacen falta sus probabilidades.
   while (n < state.cached.size() && n + 1 < tokens.size() && state.cached[n] == tokens[n]) ++n;
   llama_memory_t memory = llama_get_memory(state.ctx);
   if (n > 0 && n < state.cached.size() && !llama_memory_seq_rm(memory, 0, static_cast<llama_pos>(n), -1)) {
-    crumb("gen: la memoria no se puede recortar, se procesa todo de nuevo");
-    n = 0;
+    crumb("gen: divergencia pos=" + std::to_string(n) + " de " + std::to_string(state.cached.size()) +
+          " (nuevo=" + std::to_string(tokens.size()) + ")");
+    n = static_cast<size_t>(restoreBestCheckpoint(state, tokens));
+    if (n == 0) {
+      crumb("gen: la memoria no se puede recortar, se procesa todo de nuevo");
+      llama_memory_clear(memory, true);
+    }
+  } else if (n == 0) {
+    if (!state.cached.empty()) {
+      crumb("gen: divergencia pos=0 de " + std::to_string(state.cached.size()) +
+            " (nuevo=" + std::to_string(tokens.size()) + ")");
+    }
+    n = static_cast<size_t>(restoreBestCheckpoint(state, tokens));
+    if (n == 0) llama_memory_clear(memory, true);
   }
   if (n > 0 && n < state.cached.size()) {
     crumb("gen: coinciden " + std::to_string(n) + " de " + std::to_string(state.cached.size()) + " tokens en memoria");
   }
-  if (n == 0) llama_memory_clear(memory, true);
   state.cached.resize(n);
   state.cachedText.clear();  // se repone con el prompt cuando se haya procesado
   return static_cast<int32_t>(n);
@@ -538,12 +629,28 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
     } else {
       reused = reuseCache(*state, tokens);
     }
+    const auto started = std::chrono::steady_clock::now();
+    std::unique_ptr<llama_batch_ext, void (*)(llama_batch_ext *)> batch(llama_batch_ext_init(state->ctx), llama_batch_ext_free);
+    // Si empezamos de cero (primera vez o instrucción distinta), se guarda el punto de control tras evaluar solo la instrucción.
+    if (reused == 0 && !turns.empty() && turns[0].role == "system") {
+      const std::string sysPromptText = formatPrompt(state->model, {turns[0]}, false);
+      const std::vector<llama_token> sysTokens = tokenize(vocab, sysPromptText);
+      if (sysTokens.size() >= 8 && sysTokens.size() < tokens.size() &&
+          std::equal(sysTokens.begin(), sysTokens.end(), tokens.begin())) {
+        batchSetTokens(batch.get(), sysTokens.data(), static_cast<int32_t>(sysTokens.size()), 0);
+        if (llama_process(state->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) == 0) {
+          state->cached = sysTokens;
+          saveSysCheckpoint(*state, sysTokens);
+          reused = static_cast<int32_t>(sysTokens.size());
+        } else {
+          llama_memory_clear(llama_get_memory(state->ctx), true);
+        }
+      }
+    }
     crumb("gen: " + std::to_string(nPrompt) + " tokens de prompt (" + std::to_string(reused) + " ya en memoria)");
 
-    std::unique_ptr<llama_batch_ext, void (*)(llama_batch_ext *)> batch(llama_batch_ext_init(state->ctx), llama_batch_ext_free);
     batchSetTokens(batch.get(), tokens.data() + reused, nPrompt - reused, reused);
 
-    const auto started = std::chrono::steady_clock::now();
     crumb("gen: evaluando el prompt");
     if (llama_process(state->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
       crumb("gen: llama_process falló con el prompt");
@@ -600,6 +707,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
 
     const auto finished = std::chrono::steady_clock::now();
     const int64_t totalUs = std::chrono::duration_cast<std::chrono::microseconds>(finished - started).count();
+    if (generated > 0 && !state->cancelled.load()) pushTurnCheckpoint(*state, state->cached);
     crumb("gen: rss " + std::to_string(rssMb()) + " MB");
     crumb("gen: fin (" + std::to_string(generated) + " tokens)");
     emit(env, sink, "usage", "", usageJson(ttftUs, totalUs, nPrompt, generated));
@@ -643,6 +751,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_warm(
     }
     state->cached.insert(state->cached.end(), tokens.begin() + reused, tokens.end());
     state->cachedText = prompt;
+    saveSysCheckpoint(*state, state->cached);
     crumb("warm: instrucción procesada (" + std::to_string(pending) + " tokens) en " +
           std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count()) + " ms");
     crumb("idle");
@@ -743,6 +852,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_bench(
     llama_memory_clear(llama_get_memory(state->ctx), true);
     state->cached.clear();
     state->cachedText.clear();
+    state->turnCheckpoints.clear();
     llama_sampler_reset(state->sampler);
 
     // Texto fijo repetido hasta tener tokens de sobra; se recorta a nPrompt.

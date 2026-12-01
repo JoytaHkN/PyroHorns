@@ -223,3 +223,9 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
     momento, con «Chile».
 85. [ ] Tres preguntas seguidas al modelo: la segunda y la tercera empiezan mucho antes. Una lista se lee mientras se escribe.
     En silencio o con ruido no envía frases inventadas.
+
+## Dictado, voz y memoria del modelo (P60)
+86. [ ] Dictar una frase que acabe en una palabra corta tras una pausa («pon una alarma a las… dos») y otra empezando a hablar
+    nada más abrir el micrófono → no se pierde ninguna palabra. Con voz baja sigue entendiendo.
+87. [ ] Modo de voz: la primera respuesta empieza a sonar antes; las frases cortas no se cortan al final ni quedan huecos largos.
+88. [ ] Con LFM3, tres preguntas seguidas y luego otra conversación; enviar el informe (líneas «checkpoint» y «ya en memoria»).

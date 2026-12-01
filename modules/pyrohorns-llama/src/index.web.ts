@@ -244,6 +244,8 @@ export async function voiceSpeak(_dir: string, _data: string, _text: string, _si
 
 export function voiceStop(): void {}
 
+export function voiceWarm(_dir: string, _data: string): void {}
+
 export async function voiceMeasure(_dir: string, _data: string, _text: string, _sid: number): Promise<string> {
   throw new Error('Solo en el teléfono.');
 }

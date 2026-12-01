@@ -130,6 +130,11 @@ export function voiceStop(): void {
   Native.voiceStop();
 }
 
+/** Carga la voz en segundo plano. */
+export function voiceWarm(dir: string, data: string): void {
+  Native.voiceWarm(dir, data);
+}
+
 /** Genera sin sonar: JSON {ms, seconds}. */
 export async function voiceMeasure(dir: string, data: string, text: string, sid: number): Promise<string> {
   return Native.voiceMeasure(dir, data, text, sid);

@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P57)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P60)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -38,23 +38,23 @@
 - **P57:** formulario de perfil con listas desplegables y formatos automáticos. Sin probar (83).
 - **P58:** corregida la lentitud (la hora en la instrucción impedía reutilizar la memoria del modelo), órdenes con rodeos,
   abrir calendario y alarmas, «am/pm», «a dónde estoy», país, frases inventadas y lectura de listas. Sin probar (84, 85).
+- **P60:** puntos de control del motor para modelos híbridos (LFM3), voz y dictado precalentados, recorte del silencio en el
+  dictado (sin perder palabras cortas) y arreglo del final de las frases leídas. Sin probar (86–88).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar la compilación nueva y probar 83, 84 y 85; enviar el informe para medir «ya en memoria».
-2. Si la memoria sigue sin reutilizarse: puntos de control del motor para modelos híbridos (cambio en C++).
+1. **Usuario:** instalar la compilación P60 y probar 83–88; enviar el informe para medir «checkpoint» y «ya en memoria».
+2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (P57 y P58).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Van 3** (P57, P58 y P60): no
+añadir más cambios al APK hasta probar.
 
 ## Pendiente de decisión del usuario
-- **P59:** Antigravity con cuenta personal como en and-code (pedido el 2026-12-01; propuesta en `PLAN.md`, sin código).
-- Cambios nativos **sin commit** en `pyrohorns-llama` (puntos de control, precalentado de voz, recorte del dictado), del
-  2026-12-01 04:50 UTC, a medias y sin compilar: decidir si se terminan o se apartan. No perderlos.
 - Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.

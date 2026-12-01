@@ -8,7 +8,7 @@ import { BUNDLED_VOICE, appVoiceById, speakerOf } from '@/data/voices';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { useSettings } from '@/store/settings';
-import { voiceSpeak, voiceStop } from '@pyrohorns/llama';
+import { voiceSpeak, voiceStop, voiceWarm } from '@pyrohorns/llama';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from './app-voices';
 import { splitSentences } from './sentences';
 import { speechChunks, toSpeech } from './text';
@@ -69,6 +69,19 @@ async function appSpeak(text: string, choice: { id: string; speaker: number }, o
 
 /** Para la Autoprueba: voces propias que fallaron en esta sesión. */
 export const brokenAppVoices = () => [...broken];
+
+/** Carga la voz propia mientras se escucha, para que la primera frase no espere. Si falla, la lectura ya lo trata. */
+export async function warmSpeech(): Promise<void> {
+  const choice = chosenAppVoice();
+  if (!choice) return;
+  try {
+    await ensureBundledVoice();
+    const using = usableAppVoice(choice);
+    if (using) voiceWarm(appVoiceDir(using.id), pronunciationDir());
+  } catch (e) {
+    diag('voz', 'precalentar_fallo', { error: errorSummary(e) });
+  }
+}
 
 function say(text: string, onEnd?: () => void): void {
   const app = chosenAppVoice();

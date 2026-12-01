@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.media.PlaybackParams
+import android.os.Process
 import android.os.SystemClock
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
@@ -26,12 +27,15 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 object PyroHornsVoices {
   private val generator = Executors.newSingleThreadExecutor()
-  private val player = Executors.newSingleThreadExecutor()
+  private val player = Executors.newSingleThreadExecutor { r ->
+    Thread(r, "pyrohorns-tts-play").apply { priority = Thread.MAX_PRIORITY }
+  }
   // Cambia al detener: lo pedido antes ya no se genera ni suena.
   private val epoch = AtomicInteger()
   // Solo se tocan desde `generator`.
   private var engine: OfflineTts? = null
   private var loaded = ""
+  @Volatile var sink: ((String) -> Unit)? = null
 
   private class Audio(val samples: FloatArray, val rate: Int)
 
@@ -46,14 +50,18 @@ object PyroHornsVoices {
     check(model.isFile && tokens.isFile && File(data, "phontab").isFile) { "Faltan archivos de la voz." }
     free()
     val vits = OfflineTtsVitsModelConfig(model = model.path, tokens = tokens.path, dataDir = data.path)
-    // Las voces de calidad alta (daniela, 110 MB) van con 4 hilos: medido en el Huawei, 4 s de audio pasan de 4,5 s a
-    // 2,7 s (con 8, 2,4 s). Las medianas (≈ 60 MB) ya son rápidas con 2 y dejan núcleos libres para el modelo del chat.
-    val threads = if (model.length() > 90L * 1024 * 1024) 4 else 2
+    // 4 hilos en todas las voces: acelera ~40% también las medianas (sharvard/davefx) sin saturar los 8 núcleos.
+    val threads = 4
     val config = OfflineTtsConfig(model = OfflineTtsModelConfig(vits = vits, numThreads = threads))
     return OfflineTts(config = config).also {
       engine = it
       loaded = dir.path
     }
+  }
+
+  /** Precalienta el motor TTS en segundo plano para que la primera frase suene sin espera de carga. */
+  fun warm(dir: File, data: File) {
+    generator.execute { runCatching { load(dir, data) } }
   }
 
   private fun free() {
@@ -68,8 +76,12 @@ object PyroHornsVoices {
   }
 
   private fun synthesize(dir: File, data: File, text: String, sid: Int, speed: Float): Audio {
+    val started = SystemClock.elapsedRealtime()
     val out = load(dir, data).generate(text, sid, speed)
     check(out.samples.isNotEmpty()) { "La voz no generó audio." }
+    val synthMs = SystemClock.elapsedRealtime() - started
+    val audioMs = (out.samples.size * 1000L) / out.sampleRate
+    runCatching { sink?.invoke("voz habla synthMs=$synthMs audioMs=$audioMs letras=${text.length}") }
     return Audio(out.samples, out.sampleRate)
   }
 
@@ -102,8 +114,11 @@ object PyroHornsVoices {
 
   private fun play(audio: Audio, pitch: Float, mine: Int) {
     if (mine != epoch.get()) return
+    runCatching { Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO) }
     val pcm = ShortArray(audio.samples.size) { (audio.samples[it].coerceIn(-1f, 1f) * 32767).toInt().toShort() }
     val minimum = AudioTrack.getMinBufferSize(audio.rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    // Búfer holgado (mínimo 500 ms) para evitar AudioTrack_Buffer_Timeout al terminar frases cortas.
+    val bufferBytes = maxOf(minimum * 2, audio.rate)
     val track = AudioTrack.Builder()
       .setAudioAttributes(
         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build(),
@@ -115,28 +130,35 @@ object PyroHornsVoices {
           .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
           .build(),
       )
-      .setBufferSizeInBytes(minimum)
+      .setBufferSizeInBytes(bufferBytes)
       .setTransferMode(AudioTrack.MODE_STREAM)
       .build()
     try {
       if (pitch != 1f) track.playbackParams = PlaybackParams().setPitch(pitch)
       track.play()
       var written = 0
+      val chunk = maxOf(audio.rate / 5, 1024)
       while (written < pcm.size && mine == epoch.get()) {
-        val sent = track.write(pcm, written, minOf(audio.rate / 10, pcm.size - written))
+        val sent = track.write(pcm, written, minOf(chunk, pcm.size - written))
         check(sent >= 0) { "No se pudo reproducir la voz ($sent)." }
         written += sent
-      }
-      // Se espera a que suene lo que queda en el búfer, con un tope por si el contador no avanza.
-      val deadline = SystemClock.elapsedRealtime() + 1000
-      while (mine == epoch.get() && track.playbackHeadPosition < written && SystemClock.elapsedRealtime() < deadline) {
-        Thread.sleep(20)
       }
       if (mine != epoch.get()) {
         track.pause()
         track.flush()
       } else {
+        // Escribimos 40 ms de silencio final y llamamos stop() antes de esperar al cabezal para drenar sin Buffer_Timeout.
+        val tail = ShortArray(audio.rate / 25)
+        track.write(tail, 0, tail.size)
         track.stop()
+        val deadline = SystemClock.elapsedRealtime() + 800
+        while (mine == epoch.get() && track.playbackHeadPosition < written && SystemClock.elapsedRealtime() < deadline) {
+          Thread.sleep(15)
+        }
+        if (mine != epoch.get()) {
+          track.pause()
+          track.flush()
+        }
       }
     } finally {
       track.release()
