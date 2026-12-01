@@ -241,3 +241,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 91. [ ] Autoprueba → «Grabar frases»: escribe el contacto, graba las frases en silencio y con el motor encendido (✓ en cada
     botón). Al volver a ejecutar, las casillas de voz dicen «tu voz en silencio» y «tu voz con ruido».
 92. [ ] «Llama a mamá, la tengo guardada como Ma» busca «Ma»; «¿cuál es mi correo y mi número?» contesta los dos.
+
+## Orbe de fuera con ventanas flotantes (P63)
+93. [ ] Con otra app en ventana flotante, abre el orbe de fuera: sale más pequeño y arriba, junto a la barra de estado, y
+    se ve entero. Si aún sale cortado, captura de pantalla y dónde estaba la ventana flotante.

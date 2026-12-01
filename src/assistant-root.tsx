@@ -27,7 +27,10 @@ import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { closeAssistant } from '@pyrohorns/llama';
 
-const SIZE = 210;
+// P63: más pequeño y más arriba (pedido por el usuario): con ventanas flotantes abiertas el orbe se veía cortado.
+const SIZE = 150;
+/** El resplandor (15 % de cada lado) puede quedar bajo la barra de estado: la esfera empieza justo debajo. */
+const GLOW = Math.round(SIZE * 0.12);
 /** Conversación del último orbe de fuera, y cuánto tiempo se puede retomar. */
 let lastOutside: string | null = null;
 const RESUME_MS = 5 * 60_000;
@@ -157,7 +160,7 @@ export function AssistantRoot() {
         <StatusBar barStyle="light-content" />
         <Pressable onPress={closeAssistant} accessibilityLabel="Cerrar el orbe" style={{ flex: 1 }}>
           <LinearGradient colors={['rgba(0,0,0,0.78)', 'rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '75%' }} />
-          <View style={{ paddingTop: (StatusBar.currentHeight ?? 24) + 4, gap: 4 }}>
+          <View style={{ paddingTop: Math.max(0, (StatusBar.currentHeight ?? 24) - GLOW), gap: 2 }}>
             <Content />
           </View>
         </Pressable>

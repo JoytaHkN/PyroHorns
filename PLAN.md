@@ -154,7 +154,7 @@ Objetivo: comprobar lo más arriesgado antes de construir F2.
 El trabajo se planifica por hitos; las fases F2–F6 quedan como mapa de alcance. Una idea nueva va a la
 «lista de pendientes» y no entra en el hito en curso salvo decisión del usuario.
 
-**v0.2 «Asistente local fiable».** M4, M5, M7, M3 (autoprueba), M6 y M2. Criterios **propuestos**, pendientes de visto bueno:
+**v0.2 «Asistente local fiable».** M4, M5, M7, M3 (autoprueba), M6 y M2. Criterios **aprobados el 2026-12-01**:
 1. Las casillas de `docs/pruebas-movil.md` pasan en el móvil.
 2. Actualizar la app conserva las conversaciones (probado desde cada versión del esquema).
 3. Ningún cierre por memoria al cargar un modelo desde el chat: si no cabe, avisa.
@@ -943,6 +943,9 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
 - **v0.2, decidido el 2026-12-01:** **A = a**, el resto de M6 (GBNF/JSON, plantillas Jinja, tokenizador, compactado) sale de
   v0.2 y queda pendiente (la regla de memoria sigue). **B = b**, las casillas de voz deben pasar en automático. El usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
+- **P63. Orbe de fuera con ventanas flotantes** — 2026-12-01: falla en general con otras apps en ventana flotante (usuario).
+  Causa sin confirmar (el registro lo da por bien dibujado). Aplicada la alternativa pedida: de 210 a 150 y pegado a la barra
+  de estado.
 - **P62. Grabaciones del usuario para las pruebas de audio** — 2026-12-01 (opción **b** elegida): pantalla «Grabar frases»
   (20 frases, en silencio y con ruido; mismo micrófono que el dictado), guardadas en `APK IA/pruebas/audio/`, fuera del repo;
   la Autoprueba las usa en las casillas de voz y exige las dos (B = b). En el mismo bloque: «guardada como X» al llamar y
