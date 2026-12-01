@@ -65,5 +65,6 @@
 - **Compilación 185** (`ac24814`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p55-prueba.apk`): Canary por defecto, ubicación aproximada al preguntar, perfil cifrado y sin Wikipedia ni Gemini. Comprobado y firmado; sin probar. (La 183 falló en Kotlin.)
 - **Compilación 187** (`72a28ee`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p56-prueba.apk`): alarmas directas, ciudad más cercana, perfil con formulario y foto, elección por número, voz sharvard y Canary por defecto. Comprobado y firmado; sin probar.
 - **Compilación 191** (`868cdc5`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p56a-prueba.apk`): «¿dónde estoy?» lo contesta la app, contactos numerados y la alarma se confirma pulsando ✓ por accesibilidad. Comprobado y firmado; sin probar.
+- **Compilación 195** (`11b787b`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p57-prueba.apk`): formulario de perfil con listas y formatos automáticos. Comprobado y firmado; sin probar. La anterior falló porque GeoNames cambió su archivo: desde `90f1ecb` se usa una copia fija publicada en `datos-geonames-2026-12-01`.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
