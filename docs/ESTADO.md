@@ -29,10 +29,12 @@
   control por accesibilidad pulsa ✓ (ver P56; hay que encenderlo). Sin probar (81). «¿Dónde estoy?» fallaba (función asíncrona leída como síncrona) y el
   modelo repetía instrucciones internas; corregido: ahora contesta la app. Sin probar (82).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56a-prueba.apk` (compilación 190 · `868cdc5`), comprobado y firmado, sin probar (79–83).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56a-prueba.apk` (compilación 191 · `868cdc5`), comprobado y firmado; probado en parte (ver abajo).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 187 (23:17, Canary): 21 bien, 5 fallan: 3, 23 y 77 (contactos con Canary; Whisper base sí), 24 («dentista») y
-  44 («llama a …»), ambas con Canary y base. Los nombres de contacto siguen siendo lo peor del dictado.
+- Autoprueba 191 (23:59, Canary): 21 bien, 5 fallan, las mismas: 3, 23, 24, 44 y 77 (todas de dictado con voz sintética).
+- **Probado en la 191:** alarma por voz dentro de la app confirmada sola (`alarma_confirmar estado=guardada`); falta ver en el
+  Reloj que quedó de una vez, y el orbe de fuera. La ciudad sale. **Fallos (sin corregir, propuestos):** «¿A dónde estoy?» va
+  al modelo e inventa; el país sale como código («CL»); el modo de voz envía frases inventadas a partir de 0,3–0,6 s de voz.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
