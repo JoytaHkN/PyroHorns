@@ -949,6 +949,7 @@ class PyroHornsLlamaModule : Module() {
 
     View(PyroHornsOrbView::class) {
       Prop("state") { view: PyroHornsOrbView, state: String -> view.state = state }
+      Prop("band") { view: PyroHornsOrbView, band: Boolean -> view.band = band }
     }
 
     OnCreate {

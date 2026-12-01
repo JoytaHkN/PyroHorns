@@ -14,7 +14,7 @@ import { Uniwind } from 'uniwind';
 import { Glass, useGlass } from '@/components/glass';
 import { Icon } from '@/components/icons';
 import { AssistantActions } from '@/components/message';
-import { SiriOrb } from '@/components/siri-orb';
+import { SpeechBand } from '@/components/siri-orb';
 import { WebToggle } from '@/components/web-toggle';
 import { T } from '@/components/text';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
@@ -27,10 +27,8 @@ import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { closeAssistant } from '@pyrohorns/llama';
 
-// P63: más pequeño y más arriba (pedido por el usuario): con ventanas flotantes abiertas el orbe se veía cortado.
-const SIZE = 150;
-/** El resplandor (15 % de cada lado) puede quedar bajo la barra de estado: la esfera empieza justo debajo. */
-const GLOW = Math.round(SIZE * 0.12);
+/** P64: alto de la franja de voz, desde el borde de la pantalla (elegido por el usuario en la vista previa). */
+const BAND_HEIGHT = 85;
 /** Conversación del último orbe de fuera, y cuánto tiempo se puede retomar. */
 let lastOutside: string | null = null;
 const RESUME_MS = 5 * 60_000;
@@ -70,21 +68,26 @@ function Card({ title, subtitle, children }: { title: string; subtitle: string; 
   );
 }
 
-/** La entrada desde arriba, como una gota que se redondea. */
+/** La entrada desde arriba: la franja baja desde el borde. */
 function Drop({ children }: { children: React.ReactNode }) {
   const t = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    Animated.spring(t, { toValue: 1, friction: 7, tension: 60, useNativeDriver: true }).start();
+    Animated.spring(t, { toValue: 1, friction: 8, tension: 60, useNativeDriver: true }).start();
   }, [t]);
   const style = {
     opacity: t.interpolate({ inputRange: [0, 0.3], outputRange: [0, 1], extrapolate: 'clamp' }),
-    transform: [
-      { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [-90, 0] }) },
-      { scaleX: t.interpolate({ inputRange: [0, 1], outputRange: [0.2, 1] }) },
-      { scaleY: t.interpolate({ inputRange: [0, 1], outputRange: [0.1, 1] }) },
-    ],
+    transform: [{ translateY: t.interpolate({ inputRange: [0, 1], outputRange: [-BAND_HEIGHT, 0] }) }],
   };
-  return <Animated.View style={[{ alignItems: 'center' }, style]}>{children}</Animated.View>;
+  return <Animated.View style={style}>{children}</Animated.View>;
+}
+
+/** Sin franja (aviso de app bloqueada o sin voz), la tarjeta no puede quedar bajo la barra de estado. */
+function Notice(props: { title: string; subtitle: string }) {
+  return (
+    <View style={{ paddingTop: (StatusBar.currentHeight ?? 24) + 8 }}>
+      <Card {...props} />
+    </View>
+  );
 }
 
 function Conversation() {
@@ -92,8 +95,8 @@ function Conversation() {
   return (
     <>
       <Drop>
-        <Pressable onPress={voice.tap} accessibilityRole="button" accessibilityLabel="Orbe: terminar o interrumpir">
-          <SiriOrb size={SIZE} state={voice.orb} />
+        <Pressable onPress={voice.tap} accessibilityRole="button" accessibilityLabel="Franja de voz: terminar o interrumpir">
+          <SpeechBand height={BAND_HEIGHT} state={voice.orb} />
         </Pressable>
       </Drop>
       <View style={{ alignItems: 'center' }}>
@@ -132,9 +135,9 @@ function Content() {
     });
   }, [boot]);
 
-  if (boot !== 'ready' && boot !== 'loading') return <Card title="PyroHorns está bloqueada" subtitle="Abre la app para desbloquear tus conversaciones." />;
-  if (!ready) return <Card title="Abriendo…" subtitle="Un momento." />;
-  if (!voiceModelInstalled()) return <Card title="Falta la voz" subtitle="Instálala en PyroHorns → Ajustes → Voz." />;
+  if (boot !== 'ready' && boot !== 'loading') return <Notice title="PyroHorns está bloqueada" subtitle="Abre la app para desbloquear tus conversaciones." />;
+  if (!ready) return <Notice title="Abriendo…" subtitle="Un momento." />;
+  if (!voiceModelInstalled()) return <Notice title="Falta la voz" subtitle="Instálala en PyroHorns → Ajustes → Voz." />;
   return <Conversation />;
 }
 
@@ -160,7 +163,7 @@ export function AssistantRoot() {
         <StatusBar barStyle="light-content" />
         <Pressable onPress={closeAssistant} accessibilityLabel="Cerrar el orbe" style={{ flex: 1 }}>
           <LinearGradient colors={['rgba(0,0,0,0.78)', 'rgba(0,0,0,0.45)', 'rgba(0,0,0,0)']} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '75%' }} />
-          <View style={{ paddingTop: Math.max(0, (StatusBar.currentHeight ?? 24) - GLOW), gap: 2 }}>
+          <View style={{ gap: 2 }}>
             <Content />
           </View>
         </Pressable>

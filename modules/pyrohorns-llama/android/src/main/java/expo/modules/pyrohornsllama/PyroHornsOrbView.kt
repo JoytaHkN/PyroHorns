@@ -53,6 +53,9 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
   private var renderer: OrbRenderer? = null
   private val texture = TextureView(context)
 
+  /** P64: franja en vez de esfera. Se fija antes de que exista la superficie. */
+  var band = false
+
   var state = "idle"
     set(value) {
       field = value
@@ -83,7 +86,7 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
     val size = min(width, height).coerceAtLeast(1)
     OrbStatus.report(size, "creado $size px")
     OrbStatus.log("superficie ${width}x$height estado=$state visible=${windowVisibility == View.VISIBLE}")
-    renderer = OrbRenderer(surface, size).also {
+    renderer = OrbRenderer(surface, size, band).also {
       it.state = state
       it.visible = windowVisibility == View.VISIBLE
       it.start()
@@ -122,7 +125,7 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
   }
 }
 
-private class OrbRenderer(private val surface: SurfaceTexture, private var size: Int) : Choreographer.FrameCallback {
+private class OrbRenderer(private val surface: SurfaceTexture, private var size: Int, private val band: Boolean) : Choreographer.FrameCallback {
   private val thread = HandlerThread("pyrohorns-orb")
   private lateinit var handler: Handler
 
@@ -208,7 +211,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
     if (!visible || (state == "paused" && frames > 0)) return schedule()
     // En reposo bastan 15 imágenes por segundo; en los orbes grandes (cuestan mucho más), 30.
     tick++
-    val every = if (state == "idle") 4 else if (size > 600) 2 else 1
+    val every = if (state == "idle") 4 else if (band || size > 600) 2 else 1
     if (tick % every == 0) draw()
     schedule()
   }
@@ -307,7 +310,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
 
     val program = GLES20.glCreateProgram()
     GLES20.glAttachShader(program, compile(GLES20.GL_VERTEX_SHADER, "attribute vec2 v; void main(){gl_Position=vec4(v,0.0,1.0);}"))
-    GLES20.glAttachShader(program, compile(GLES20.GL_FRAGMENT_SHADER, FRAGMENT))
+    GLES20.glAttachShader(program, compile(GLES20.GL_FRAGMENT_SHADER, if (band) BAND else FRAGMENT))
     GLES20.glLinkProgram(program)
     val linked = IntArray(1)
     GLES20.glGetProgramiv(program, GLES20.GL_LINK_STATUS, linked, 0)
@@ -425,5 +428,50 @@ void main() {
   }
   float haloA = clamp(max(halo.r, max(halo.g, halo.b)), 0.0, 1.0) * (1.0 - inside);
   gl_FragColor = vec4(col * inside + halo * (1.0 - inside), inside + haloA);
+}
+"""
+
+// P64: franja de lado a lado en la parte superior para el orbe de fuera. Es «A · Cintas fuego» de
+// APK IA/mockups/orbe/barra.html, elegida por el usuario el 2026-12-01 a 85 de alto.
+private const val BAND = """
+precision highp float;
+uniform vec2 res;
+uniform float phase, level, think;
+const vec3 c1 = vec3(1.00, 0.20, 0.40), c2 = vec3(1.00, 0.60, 0.00), c3 = vec3(1.00, 0.80, 0.00), c4 = vec3(1.00, 0.36, 0.16);
+vec3 around(float k) {
+  k = fract(k) * 4.0;
+  return k < 1.0 ? mix(c1, c2, k) : k < 2.0 ? mix(c2, c3, k - 1.0) : k < 3.0 ? mix(c3, c4, k - 2.0) : mix(c4, c1, k - 3.0);
+}
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / res;
+  float x = uv.x * 2.0 - 1.0;
+  float env = pow(max(1.0 - x * x, 0.0), 0.9);
+  // fondo: el mismo degradado de fuego, de color abajo a oscuro arriba
+  float base = 0.30 - 0.06 * env - sin(uv.x * 5.0 - phase) * 0.02;
+  vec3 tint = around(uv.x * 0.7 + phase * 0.04);
+  float depth = clamp((uv.y - base) / (1.0 - base), 0.0, 1.0);
+  vec3 col = mix(tint, vec3(0.10, 0.03, 0.02), smoothstep(0.0, 0.75, depth));
+  float a = smoothstep(base - 0.16, base + 0.22, uv.y) * 0.86;
+  col *= a;
+  for (int k = 0; k < 4; k++) {
+    float i = float(k);
+    float amp = (0.04 + level * 0.28) * (0.8 + 0.2 * sin(phase * 0.6 + i * 1.57)) * (1.0 - 0.75 * think);
+    float y = 0.44 + sin(x * (4.2 + i * 0.7) - phase * 2.2 + i * 1.57) * amp * env;
+    float d = abs(uv.y - y);
+    float h = 0.016 + level * 0.030 * env + think * 0.012;
+    float rim = exp(-d * d / (h * h * 0.30)) * (0.25 + 0.75 * env);
+    float halo = exp(-d * d / (h * h * 6.0)) * env;
+    vec3 line = around(uv.x * 0.7 + i * 0.22 + phase * 0.04);
+    // se mezcla en vez de sumar: sumadas, las cuatro cintas se volvían todas amarillas
+    float cover = clamp(rim * 0.85 + halo * 0.30, 0.0, 1.0);
+    vec3 paint = mix(line, vec3(1.0, 0.92, 0.75), rim * 0.30);
+    col = mix(col, paint, cover); a = max(a, cover);
+  }
+  float sweep = exp(-pow((uv.x - (0.5 + 0.55 * sin(phase * 1.3))) * 5.0, 2.0)) * exp(-pow((uv.y - 0.44) * 6.0, 2.0));
+  col += c3 * sweep * think * 0.9;
+  col *= 1.0 - 0.55 * smoothstep(0.64, 0.84, uv.y);
+  float fade = smoothstep(0.0, 0.12, uv.y);
+  gl_FragColor = vec4(min(col, vec3(1.0)) * fade, clamp(a, 0.0, 1.0) * fade);
 }
 """

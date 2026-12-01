@@ -13,3 +13,7 @@ export function SiriOrb({ size }: { size: number; state: OrbState }) {
     </View>
   );
 }
+
+export function SpeechBand({ height }: { height: number; state: OrbState }) {
+  return <PlasmaGradient style={{ alignSelf: 'stretch', height }} />;
+}
