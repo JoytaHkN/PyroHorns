@@ -19,8 +19,7 @@ import { contextTokens, modelById } from '@/data/models';
 import { conversationTokens, formatTokens } from '@/lib/context';
 import { cloudAvailable } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
-import { send, stop } from '@/lib/engine';
-import { systemPrompt } from '@/lib/system-prompt';
+import { send, stop, instructionFor } from '@/lib/engine';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
@@ -61,7 +60,7 @@ export default function ChatScreen() {
 
   // Carga anticipada: al abrir el chat y al cambiar de modelo o de contexto.
   useEffect(() => {
-    if (native && !model.cloud) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: systemPrompt(model.id) });
+    if (native && !model.cloud) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
   }, [native, model.id, ctx]);
 
   useEffect(() => {

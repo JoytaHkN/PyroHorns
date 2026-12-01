@@ -73,6 +73,7 @@ const block = (body: string) => '```accion\n' + body + '\n```';
     deleteEvent: async () => void events.pop(),
     events: async () => [],
     setAlarm: async () => 'guardada' as const,
+    showAlarms: async () => {},
     setTimer: async () => {
       throw new Error('sin reloj');
     },

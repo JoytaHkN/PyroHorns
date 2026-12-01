@@ -216,3 +216,10 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 - Pantalla de inicio con el teclado abierto: la mascota se monta sobre la barra superior (P32-9).
 
 Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
+
+## Órdenes, abrir y rapidez (P58)
+84. [ ] «¿Me puedes agendar una hora al dentista mañana a las tres pm?» la guarda a las 15:00 con título limpio; «muéstrame el
+    calendario, ¿dónde quedó?» abre ese día; «abre mis alarmas» abre el Reloj; «¿qué hora es?» y «¿a dónde estoy?» contestan al
+    momento, con «Chile».
+85. [ ] Tres preguntas seguidas al modelo: la segunda y la tercera empiezan mucho antes. Una lista se lee mientras se escribe.
+    En silencio o con ruido no envía frases inventadas.

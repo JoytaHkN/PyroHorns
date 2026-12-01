@@ -1,18 +1,11 @@
 /** Frase de ubicación para el modelo (P55-E): la localidad más cercana, a cuántos km, y la siguiente. Pura, sin el teléfono. */
+import { countryName } from '@/data/countries';
+
 export interface NearPlace {
   name: string;
   cc: string;
   km: number;
   dir: string;
-}
-
-/** Nombre del país en español a partir de su código (CL → Chile). Si no se conoce, el propio código. */
-export function countryName(cc: string): string {
-  try {
-    return new Intl.DisplayNames(['es'], { type: 'region' }).of(cc) ?? cc;
-  } catch {
-    return cc;
-  }
 }
 
 export function placeSentence(near: NearPlace[], minutes: number): string {

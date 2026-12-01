@@ -74,13 +74,17 @@ export function spokenTime(s: string): string {
 /** «a las 17:00», «a las 9 de la noche», «18:30», «a las diez y media» → hora y minuto; `rest` es el texto sin la hora. */
 export function timeOf(text: string): { h: number; m: number; rest: string } | null {
   const s = spokenTime(text);
-  const a = s.match(/\b(?:a las|a la|las)\s+(\d{1,2})(?::(\d{2}))?\s*(?:h\b|hrs?\b|horas?\b)?(?:\s*de la\s+(ma[ñn]ana|tarde|noche))?/i);
-  const b = a ?? s.match(/\b(\d{1,2}):(\d{2})(?:\s*(?:h|hrs)\b)?(?:\s*de la\s+(ma[ñn]ana|tarde|noche))?/i);
+  // «3 pm», «3 p.m.», «3 de la tarde»: sin esto «a las tres pm» se guardaba a las 03:00.
+  const PERIOD = String.raw`(?:\s*(?:de la\s+(ma[ñn]ana|tarde|noche|madrugada)\b|([ap])\.?\s?m\b\.?))?`;
+  const a = s.match(new RegExp(String.raw`\b(?:a las|a la|las)\s+(\d{1,2})(?::(\d{2}))?\s*(?:h\b|hrs?\b|horas?\b)?` + PERIOD, 'i'));
+  const b = a ?? s.match(new RegExp(String.raw`\b(\d{1,2}):(\d{2})(?:\s*(?:h|hrs)\b)?` + PERIOD, 'i'));
   if (!b) return null;
   let h = Number(b[1]);
   const m = Number(b[2] ?? 0);
   const period = foldText(b[3] ?? '');
-  if ((period === 'tarde' || period === 'noche') && h < 12) h += 12;
+  const half = (b[4] ?? '').toLowerCase();
+  if ((period === 'tarde' || period === 'noche' || half === 'p') && h < 12) h += 12;
+  if (half === 'a' && h === 12) h = 0;
   if (h > 23 || m > 59) return null;
   return { h, m, rest: s.replace(b[0], ' ') };
 }

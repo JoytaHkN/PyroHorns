@@ -83,10 +83,14 @@ export function simplifyCall(text: string): string {
   return polite.replace(/^([\s¿¡]*(?:llama|marca))\s+al\s+(?:tel[eé]fono|n[uú]mero|contacto)\s+de\s+/i, '$1 a ');
 }
 
+/** «¿Me puedes agendar…?», «puedes abrir…»: el rodeo no cambia lo que se pide. */
+const POLITE =
+  /^[\s¿¡]*(?:(?:oye|hola|por favor)[,\s]+)*(?:(?:me\s+)?(?:puedes|podr[ií]as|podr[ií]a|puede)|quiero que|necesito que)\s+(?:me\s+)?(?=(?:agend|abr|pon|mostr|muestr|anot|llam|despert|despiert|recordar|recu[eé]rd))/i;
+
 /** Intención de una frase, o null si no es algo que la app haga (entonces decide el modelo). */
 export function parseRoute(input: string, now: Date): Route | null {
   // «Agen de»: así llegó a oír la voz «agenda».
-  const heard = input.replace(/^[\s¿¡]*ag[eé]n\s+de\b/i, 'agenda');
+  const heard = input.replace(/^[\s¿¡]*ag[eé]n\s+de\b/i, 'agenda').replace(POLITE, '');
   const clean = simplifyCall(heard.replace(FILLER, ' ').replace(/\s+/g, ' ').trim());
   if (!clean) return null;
   for (const intent of CATALOG) {

@@ -6,6 +6,7 @@
 import { appQuestion } from '@/lib/app-answers';
 import { agendaQuery } from '@/lib/assistant/agenda';
 import { parseRoute } from '@/lib/assistant/intents';
+import { viewRequest } from '@/lib/assistant/views';
 import { editDistance } from './refine';
 
 /** ¿Algún contacto casa con este nombre? */
@@ -23,13 +24,14 @@ function contactName(text: string, now: Date): string | null {
 
 /** Con el globo encendido, las órdenes («llama a…», «agenda…») y las respuestas «sí» o «no» no van a internet. */
 export function goesToWeb(text: string, now = new Date()): boolean {
-  return !COMMON.test(fold(text)) && !parseRoute(text, now) && !appQuestion(text) && !agendaQuery(text, now);
+  return !COMMON.test(fold(text)) && !parseRoute(text, now) && !viewRequest(text, now) && !appQuestion(text) && !agendaQuery(text, now);
 }
 
 export function needsContactCheck(text: string, has: HasContact, now = new Date()): boolean {
   const name = contactName(text, now);
   if (name !== null) return !has(name);
-  if (parseRoute(text, now)) return false;
+  // Una pregunta o algo que la app ya sabe hacer no es un nombre: sin repaso, que añade más de un segundo.
+  if (parseRoute(text, now) || viewRequest(text, now) || appQuestion(text) || /[¿?]/.test(text)) return false;
   const plain = fold(text);
   // Una frase corta que no es orden ni respuesta puede ser un nombre dicho solo, o una orden mal oída.
   return !!plain && !COMMON.test(plain) && plain.split(/\s+/).length <= MAX_WORDS && !has(plain);

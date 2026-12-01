@@ -61,13 +61,13 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83] },
+  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
   { title: 'Modo de voz', ids: [64, 75, 35, 36, 37, 55, 52, 47, 39, 40, 41, 76] },
   { title: 'Fuera de la app', ids: [66, 67, 71] },
-  { title: 'Esperas y diagnóstico', ids: [65, 50, 27, 51, 53] },
+  { title: 'Esperas y diagnóstico', ids: [65, 50, 27, 51, 53, 85] },
 ];
 
 export const ITEMS: Item[] = [
@@ -152,6 +152,8 @@ export const ITEMS: Item[] = [
   { id: 81, title: 'Alarma sin tocar nada', manual: 'Con el control automático encendido, di «pon una alarma a las siete y media»: se abre el Reloj, pulsa ✓ sola y dice «Puse la alarma para…». Compruébala en el Reloj (una sola vez) y bórrala. Con el control apagado, pide tocar ✓.', go: '/chat' },
   { id: 82, title: 'Dónde estoy', manual: 'Pregunta «¿dónde estoy?» (la primera vez pide permiso): dice la localidad más cercana, a cuántos km, y la siguiente.', go: '/chat' },
   { id: 83, title: 'Perfil y elegir contacto', manual: 'Ajustes → «Lo que el asistente sabe de ti»: elige fecha (día, mes, año), género, país, idiomas e intereses; escribe un teléfono y un correo (se completan solos), pon una foto y pregunta «¿qué sabes de mí?». Pide llamar a un nombre repetido: opciones numeradas, sin decir los nombres.', go: '/settings' },
+  { id: 84, title: 'Órdenes con rodeos y abrir', manual: '«¿Me puedes agendar una hora al dentista mañana a las tres pm?» la guarda a las 15:00 con título limpio; «muéstrame el calendario, ¿dónde quedó?» abre ese día; «abre mis alarmas» abre el Reloj; «¿qué hora es?» y «¿a dónde estoy?» contestan al momento, con «Chile».', go: '/chat' },
+  { id: 85, title: 'Rapidez al conversar', manual: 'Haz tres preguntas seguidas al modelo: la segunda y la tercera empiezan a contestar mucho antes que la primera. Una lista se empieza a leer mientras se escribe. En silencio o con ruido no envía frases inventadas.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

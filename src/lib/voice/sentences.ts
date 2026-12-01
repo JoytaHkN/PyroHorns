@@ -5,12 +5,13 @@ import type { Message } from '@/types/chat';
 /** Frases ya completas. Mientras el texto llega (`final` falso) la última solo vale si detrás ya hay un espacio. */
 export function splitSentences(text: string, final: boolean): string[] {
   const out: string[] = [];
-  const end = /[.!?…]+(?=\s|$)/g;
+  // También cada línea: una lista sin puntos no se empezaba a leer hasta terminar de escribirse.
+  const end = /[.!?…]+(?=\s|$)|\n+/g;
   let start = 0;
   for (let m = end.exec(text); m; m = end.exec(text)) {
     const stop = m.index + m[0].length;
     // «3.» puede ser el comienzo de «3.5».
-    if (!final && stop === text.length) break;
+    if (!final && stop === text.length && !m[0].startsWith('\n')) break;
     const sentence = text.slice(start, stop).trim();
     if (sentence) out.push(sentence);
     start = stop;

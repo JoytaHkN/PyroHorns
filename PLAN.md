@@ -851,6 +851,17 @@ Pulido del chat real (F1.5, 2026-11-24):
   listas de día, mes y año; género, país (con buscador), idiomas e intereses se eligen de listas, con opción de añadir otro;
   las comas, las barras y los espacios del teléfono se ponen solos; el correo se completa y al sitio web se le añade
   `https://`. Sin librerías nuevas (`src/components/select.tsx`, `src/lib/profile-format.ts`). Lo ya guardado se conserva.
+- **P58. Fallos de la prueba del 2026-12-01 y rapidez** (aprobado: «los pendientes de respuesta están todos aprobados») —
+  implementado, pendiente de móvil.
+  - **Lentitud:** desde P55 la instrucción llevaba la hora con minutos; en LFM3 la memoria no se puede recortar y cada
+    turno releía toda la conversación (hasta 3.413 tokens, 62 s). Ahora la instrucción solo cambia con el día, la ubicación
+    va junto a la pregunta y la preparación previa usa el mismo texto. Falta medirlo en el móvil («ya en memoria»).
+  - «¿Me puedes…?/puedes…» se reconoce como orden; abrir calendario (también «donde quedó») y alarmas sin el modelo; la hora
+    y el día los contesta la app; «am/pm» se lee (antes «tres pm» se guardaba a las 03:00); título sin «en el calendario».
+  - «A dónde estoy» y variantes; país en español; texto inventado por el dictado descartado (más de 30 letras por segundo
+    con menos de 1,5 s de voz); las listas se leen por líneas; el repaso de nombres ya no corre en preguntas.
+  - Límites: Android no deja leer ni borrar las alarmas del Reloj. Las alarmas y eventos que **propone el modelo** siguen
+    esperando un toque (P26-C2): pendiente de confirmación expresa.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

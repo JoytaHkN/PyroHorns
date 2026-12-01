@@ -12,6 +12,7 @@ import {
   contactIndex,
   requestContactsPermission,
   setAlarm,
+  showAlarms,
   setTimer,
 } from '@pyrohorns/llama';
 import type { CalendarEvent } from './agenda';
@@ -41,6 +42,7 @@ export function registerDevice() {
     deleteEvent,
     setAlarm,
     setTimer,
+    showAlarms: async () => showAlarms(),
     openCalendar: openCalendarAt,
   });
 }

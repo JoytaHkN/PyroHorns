@@ -36,21 +36,23 @@
   la ciudad sale. **Fallos (sin corregir, propuestos):** «¿A dónde estoy?» va al modelo e inventa; el país sale como código
   («CL»); el modo de voz envía frases inventadas a partir de 0,3–0,6 s de voz.
 - **P57:** formulario de perfil con listas desplegables y formatos automáticos. Sin probar (83).
+- **P58:** corregida la lentitud (la hora en la instrucción impedía reutilizar la memoria del modelo), órdenes con rodeos,
+  abrir calendario y alarmas, «am/pm», «a dónde estoy», país, frases inventadas y lectura de listas. Sin probar (84, 85).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar la compilación nueva y probar el formulario de perfil (83).
-2. Decidir los tres arreglos propuestos: «a dónde estoy», nombre del país y frases inventadas del modo de voz.
+1. **Usuario:** instalar la compilación nueva y probar 83, 84 y 85; enviar el informe para medir «ya en memoria».
+2. Si la memoria sigue sin reutilizarse: puntos de control del motor para modelos híbridos (cambio en C++).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P57); P55 y P56 se probaron en parte en la 191.
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (P57 y P58).
 
 ## Pendiente de decisión del usuario
-- Alarmas que propone el modelo (frases que la app no reconoce): hoy esperan un toque; ¿se crean solas también?
+- Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 

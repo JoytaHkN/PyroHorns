@@ -38,6 +38,8 @@ export interface Device {
   /** Si quedó guardada, o por qué hay que confirmarla a mano. */
   setAlarm(hour: number, minute: number, label: string): Promise<AlarmOutcome>;
   setTimer(seconds: number, label: string): Promise<void>;
+  /** Abre la lista de alarmas del Reloj. Android no deja leerlas ni borrarlas desde otra app. */
+  showAlarms(): Promise<void>;
   /** Abre la app Calendario en ese día (solo lectura). */
   openCalendar(start: number): Promise<void>;
 }
@@ -54,6 +56,11 @@ const phone = (): Device => {
 
 /** La respuesta a «¿qué tengo mañana?», con lo que haya en el calendario del teléfono. */
 export const readAgenda = async (range: AgendaRange) => agendaAnswer(range, await phone().events(range.from, range.to));
+
+export async function openAlarms(): Promise<string> {
+  await phone().showAlarms();
+  return 'Abrí tus alarmas en el Reloj. Puedo crear alarmas, pero Android no me deja leerlas ni borrarlas.';
+}
 
 const fold = (s: string) =>
   s

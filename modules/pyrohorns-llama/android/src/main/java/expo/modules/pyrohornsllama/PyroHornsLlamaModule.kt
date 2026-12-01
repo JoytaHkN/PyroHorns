@@ -247,6 +247,15 @@ class PyroHornsLlamaModule : Module() {
     // 50 posiciones por segundo de audio y un margen; por debajo de 512 la precisión se resiente.
     val audioCtx = (ceil(seconds * 50).toInt() + 192).coerceIn(512, 1500)
     val started = System.nanoTime()
+    // Con muy poca voz y mucho texto, el modelo está inventando a partir del ruido (visto el 2026-12-01: 132 letras con
+    // 0,5 s de voz). Lo dicho de verdad no pasó de 25 letras por segundo.
+    val voiced = speechSamples.toDouble() / rate
+    fun plausible(text: String): String {
+      val length = text.trim().length
+      if (voiced >= 1.5 || length <= 8 || length <= voiced * 30) return text
+      appendDiag("voz texto_descartado caracteres=$length voz_s=${"%.1f".format(voiced)}")
+      return ""
+    }
     // P48: Canary, Parakeet o Moonshine si se eligió uno (carpeta con «tipo»); si no, whisper.
     if (PyroHornsAsr.handles(modelPath)) {
       val text = PyroHornsAsr.transcribe(modelPath, samples.copyOf(n), threads)
@@ -254,7 +263,7 @@ class PyroHornsLlamaModule : Module() {
         "voz transcripcion ms=${(System.nanoTime() - started) / 1_000_000} hilos=$threads caracteres=${text.length} " +
           "termico=${thermalStatus(context)} motor=${File(modelPath).name}"
       )
-      return text
+      return plausible(text)
     }
     val handle = whisperFor(modelPath)
     val loaded = System.nanoTime()
@@ -264,7 +273,7 @@ class PyroHornsLlamaModule : Module() {
       "voz transcripcion ms=${(done - loaded) / 1_000_000} cargaMs=${(loaded - started) / 1_000_000} ventana=$audioCtx hilos=$threads " +
         "caracteres=${text.length} termico=${thermalStatus(context)} motor=${PyroHornsWhisperNative.variant}"
     )
-    return text
+    return plausible(text)
   }
 
   // Lecturas directas del kernel, para contrastar el «estado térmico» de Android: sensores del chip y de la carcasa (si el

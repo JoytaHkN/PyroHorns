@@ -14,12 +14,13 @@ import { keepWorking } from './background';
 import { withoutEcho } from './echo';
 import { appAnswer, appQuestion } from './app-answers';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
-import { canUndo, runAction, undoAction, readAgenda } from './assistant/run';
+import { canUndo, runAction, undoAction, readAgenda, openAlarms } from './assistant/run';
 import { foldText } from './assistant/template';
 import { buildContext, estimateTokens } from './context';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
+import { viewRequest, type ViewRequest } from './assistant/views';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
 import { engineName, type SearchEngine, type WebAnswer } from './search/engines';
@@ -149,6 +150,17 @@ export async function send(
     return answerNow(convId_, agent.modelId, here, opts.voice, true); // S9: el lugar no va al diagnóstico
   }
 
+  // «Muéstrame el calendario», «abre mis alarmas»: se abre la pantalla, sin el modelo.
+  const view = mode !== 'off' && !web && !opts.cloud ? viewRequest(text) : null;
+  if (view) {
+    diag('chat', 'envio', { ruta: 'abrir', voz: !!opts.voice });
+    try {
+      return answerNow(convId_, agent.modelId, await openView(view), opts.voice, true);
+    } catch (e) {
+      return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude abrir esa pantalla.', opts.voice, true);
+    }
+  }
+
   // «¿Qué tengo mañana?»: lo lee la app del calendario, sin el modelo (P52).
   const agenda = mode !== 'off' && !web && !opts.cloud ? agendaQuery(text, new Date()) : null;
   if (agenda) {
@@ -213,6 +225,26 @@ export async function send(
   return convId_;
 }
 
+/** Inicio del último evento que guardó el asistente, en cualquier conversación. */
+function lastEventStart(): number | null {
+  const events = useChat
+    .getState()
+    .conversations.flatMap((c) => c.messages)
+    .filter((m) => m.toolCalls?.some((t) => t.name === 'event' && t.status === 'done'))
+    .sort((a, b) => b.createdAt - a.createdAt);
+  const call = events[0]?.toolCalls?.find((t) => t.name === 'event' && t.status === 'done');
+  return call ? (JSON.parse(call.args) as { start: number }).start : null;
+}
+
+async function openView(view: ViewRequest): Promise<string> {
+  if (view.view === 'alarms') return openAlarms();
+  const saved = view.last ? lastEventStart() : null;
+  const day = new Date(saved ?? view.start ?? Date.now());
+  const start = new Date(day.getFullYear(), day.getMonth(), day.getDate()).getTime();
+  const { result } = await runAction({ type: 'openCalendar', start });
+  return view.last && saved === null ? `No tengo ningún evento guardado por mí. ${result}` : result;
+}
+
 /** Lo que sabe el modelo de su entorno; la app lo pone al arrancar (el motor no depende del teléfono). */
 let surroundings: () => Surroundings = () => ({ device: 'Android', build: 'PyroHorns', voice: 'Whisper' });
 export const setSurroundings = (fn: () => Surroundings) => {
@@ -224,7 +256,13 @@ export const setPlaceProvider = (fn: (question: string) => Promise<string | null
   placeProvider = fn;
 };
 
-const environment = (place?: string | null) => environmentText(new Date(), { ...surroundings(), place });
+const environment = () => environmentText(new Date(), surroundings());
+
+/**
+ * La instrucción del modelo. No cambia de un turno a otro (ni lleva la hora): el motor solo reutiliza lo ya leído si el
+ * texto empieza igual; con la hora dentro releía toda la conversación en cada pregunta.
+ */
+export const instructionFor = (modelId: string) => systemPrompt(modelId, environment());
 
 /** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
 let locator: (question: string) => Promise<string | null> = async () => null;
@@ -387,8 +425,9 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       }
     }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
+    const system = instructionFor(agent.modelId);
     // La ubicación (si la pregunta la pide) vale para esta respuesta; no queda en el mensaje ni en el historial.
-    const system = systemPrompt(agent.modelId, environment(await placeProvider(question)));
+    const place = await placeProvider(question);
     const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
     const history = [
       { role: 'system' as const, content: system },
@@ -397,6 +436,9 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
         { contextTokens: ctx - estimateTokens(system) },
       ),
     ];
+    // Va junto a la pregunta, al final: delante cambiaría todo el texto ya leído.
+    const lastTurn = history[history.length - 1]!;
+    if (place && lastTurn.role === 'user') history[history.length - 1] = { ...lastTurn, content: `${place}\n\n${lastTurn.content}` };
     for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal })) {
       switch (ev.type) {
         case 'thinking_delta':

@@ -40,7 +40,8 @@ function calendarRoute(resto: string, now: Date): Route {
   const t = timeOf(resto);
   if (!t) return ask('¿A qué hora?');
   const d = dayOf(t.rest, now);
-  let rest = d.rest;
+  // «en el calendario» dice dónde guardarlo, no cómo se llama.
+  let rest = d.rest.replace(/\b(?:en|a)\s+(?:el|mi)\s+(?:calendario|agenda)\b/gi, ' ');
   let guest: string | undefined;
   const g = rest.match(/\bcon\s+(.+)$/i);
   if (g) {
