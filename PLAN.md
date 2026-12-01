@@ -828,9 +828,11 @@ Pulido del chat real (F1.5, 2026-11-24):
       contactos frecuentes), cifrado como las conversaciones (S7); (b) solo preferencias resumidas, sin texto de
       conversaciones (S9); (c) ninguno: el modelo no recuerda nada entre conversaciones.
 - **P56. Alarmas, ciudad, perfil y elección de contacto** (pedido el 2026-12-01) — implementado, pendiente de móvil.
-  - Alarmas y temporizadores: se crean directo (EXTRA_SKIP_UI), sin tocar nada. Lo que dice el asistente: la hora con
-    «de la mañana/tarde/noche» y el día («hoy», «mañana» o la fecha). Límite: no se puede comprobar desde la app que quedó
-    guardada, ni se ha comprobado en el móvil si el Reloj la deja de una sola vez o repetida.
+  - Alarmas y temporizadores: se piden con EXTRA_SKIP_UI. **Comprobado el 2026-12-01: el Reloj de Huawei (14.0.1.285) lo
+    ignora en las alarmas** (solo lo lee en el temporizador): abre el editor y no guarda hasta tocar ✓. Su servicio que sí
+    crea sin pantalla exige un permiso de firma. Cómo crearlas sin tocar: pendiente de decisión (pulsar ✓ por
+    accesibilidad, alarma propia de PyroHorns o dejarlo así). Dictado: Canary para todo (decidido). Lo que dice el asistente: la hora con
+    «de la mañana/tarde/noche» y el día («hoy», «mañana» o la fecha). La app no puede comprobar que quedó guardada.
   - Ciudad (opción B, ampliada): al preguntar «¿dónde estoy?», la app dice la localidad más cercana, a cuántos km y la
     siguiente más cercana con su rumbo. Datos: GeoNames cities5000 (CC BY 4.0), preparados al compilar
     (`scripts/fetch-places.sh`, huella fijada), sin internet. Lo que no está en esa lista (aldeas pequeñas) no sale.

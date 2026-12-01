@@ -70,7 +70,10 @@ export interface Outcome {
   choices?: string[];
 }
 
-/** Lo que se dice al crear una alarma: la hora con «de la mañana/tarde/noche» y el día en que sonará. Sin nombres. */
+/**
+ * El Reloj de Huawei ignora «sin pantalla» en las alarmas (comprobado en el móvil y en su APK 14.0.1.285): abre el editor y no
+ * guarda hasta tocar ✓. No se afirma que quedó puesta.
+ * Lo que se dice: la hora con «de la mañana/tarde/noche» y el día en que sonará. Sin nombres. */
 export function alarmSpoken(hour: number, minute: number, now: Date): string {
   const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
   if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
@@ -78,7 +81,7 @@ export function alarmSpoken(hour: number, minute: number, now: Date): string {
   const day = diff === 0 ? 'hoy' : diff === 1 ? 'mañana' : dayLabel(at);
   const part = hour >= 20 || hour < 5 ? 'de la noche' : hour < 12 ? 'de la mañana' : 'de la tarde';
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `Puse la alarma para ${day}, a las ${h12}:${String(minute).padStart(2, '0')} ${part}.`;
+  return `Abrí el Reloj con la alarma para ${day}, a las ${h12}:${String(minute).padStart(2, '0')} ${part}. Si te pide confirmarla, toca ✓ para que quede puesta.`;
 }
 
 const choose = (name: string, candidates: PhoneContact[]): Outcome => ({
