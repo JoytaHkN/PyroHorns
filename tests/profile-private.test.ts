@@ -16,14 +16,18 @@ check(shared.includes('Ana') && shared.includes('Villa Falsa'), 'nombre y ciudad
 check(!/correo\.cl|1234|Inventada|987|foto/.test(shared), 'ni correo, teléfono, dirección ni foto, tampoco desde las notas');
 check(hasPrivate(profile) && !hasPrivate([entry('Ana', 'nombre')]), 'sabe si ha ocultado algo');
 
-const q = privateQuestion;
+const q = (t: string) => privateQuestion(t)?.join(',') ?? null;
 check(q('¿Cuál es mi correo?') === 'correo' && q('dime mi número de teléfono') === 'telefono' && q('¿Dónde vivo?') === 'direccion', 'preguntas por tus datos');
 check(q('qué correo tengo') === 'correo' && q('oye, cuál es mi dirección') === 'direccion', 'otras formas');
+check(q('Hola, ¿cuál es mi correo y mi número telefónico?') === 'correo,telefono' && q('cuál es mi correo y mi número') === 'correo,telefono', 'dos datos a la vez (visto en el móvil)');
 check(q('¿qué teléfono tengo?') === null, '«qué teléfono tengo» pregunta por el aparato (casilla 80)');
 check(q('revisa mi correo') === null && q('envía un correo a Ana') === null && q('anota mi dirección nueva') === null && q('¿qué es un correo?') === null, 'órdenes y otras preguntas no');
+check(q('cuál es mi correo y envíalo a Ana') === null, 'si pide algo más, no es solo la pregunta');
 
-check(privateAnswer('telefono', profile).includes('+56 9 1234 5678'), 'la app lo contesta');
-check(privateAnswer('correo', []).includes('Ajustes'), 'si no está, dice dónde escribirlo');
+check(privateAnswer(['telefono'], profile).includes('+56 9 1234 5678'), 'la app lo contesta');
+const both = privateAnswer(['correo', 'telefono'], profile);
+check(both.includes('ana.prueba@correo.cl') && both.includes('1234 5678'), 'contesta los dos');
+check(privateAnswer(['correo'], []).includes('Ajustes'), 'si no está, dice dónde escribirlo');
 
 const leaked = 'Ana: ANA.PRUEBA@correo.cl, +56912345678, calle inventada 123, 987654321.';
 check(!/prueba|912345678|inventada|987654/i.test(hidePrivate(leaked, profile)), 'se oculta aunque cambie la forma de escribirlo');

@@ -24,6 +24,10 @@ check(event('Me puedes agendar una hora al dentista mañana a las doce PM')?.h =
 // Casilla 60 (regresión de P58): preguntar si puede llamar no es pedir una llamada.
 check(['¿Puedes llamar por teléfono?', 'puedes llamar por teléfono', '¿Puedes llamar?'].every((f) => parseRoute(f, now) === null), '«¿puedes llamar por teléfono?» lo contesta el modelo');
 check(parseRoute('¿puedes llamar por WhatsApp a Ana?', now) !== null && parseRoute('llama por teléfono', now)?.kind === 'question', 'las órdenes siguen igual');
+const called = (f: string) => { const r = parseRoute(f, now); return r?.kind === 'action' && r.action.type === 'call' ? r.action.name : null; };
+check(called('Llama por teléfono a mamá, la tengo guardada como ma.')?.toLowerCase() === 'ma', 'vale el nombre con el que está guardado (visto en el móvil)');
+check(called('Llama a mamá, está guardada como Ma') === 'Ma' && called('llama al teléfono de mi mamá que está como Ma') === 'Ma', 'otras formas de decirlo');
+check(called('llama a Ana Como') === 'Ana Como', 'un apellido «Como» no se corta');
 const alarm = parseRoute('puedes poner una alarma a las 7', now);
 check(alarm?.kind === 'action' && alarm.action.type === 'alarm', '«puedes poner una alarma»');
 const view = (t: string) => viewRequest(t, now);

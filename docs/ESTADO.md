@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P61)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P62)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -56,10 +56,13 @@
   escucha no termina sola (11 grabaciones; hay que tocar para cortar). Sin corregir: faltan grabaciones reales para medirlo.
 - **P61 en el móvil:** ninguna respuesta del modelo con correo o teléfono; «¿cuál es mi correo y mi número?» (doble) no la
   reconoce la app. Ante «Qué es» el modelo aún recita nombre y apodo.
+- **P62:** Autoprueba → «Grabar frases» (la Autoprueba usa esas grabaciones), «guardada como X» al llamar y dos datos a la
+  vez. Sin probar (91, 92). **Orbe de fuera visto cortado** (captura del usuario, 08:34: solo un cuarto; el registro decía
+  «bien»): causa sin saber, no tocado.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar la compilación de P61 y probar 89 y 90 (y la 60 en la Autoprueba, con LFM3 elegido).
+1. **Usuario:** instalar la compilación de P62, grabar las frases y pasar la Autoprueba. Con eso, corregir el ruido.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
@@ -67,7 +70,7 @@
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P61).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Van 2** (P61 y P62).
 
 ## Pendiente de decisión del usuario
 - Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).

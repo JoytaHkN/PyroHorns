@@ -50,25 +50,38 @@ export function hidePrivate(text: string, profile: ProfileEntry[]): string {
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[¿?¡!.,]/g, ' ').replace(/\s+/g, ' ').trim();
 const LEAD = '(?:(?:oye|hola|y|dime|dame|sabes|conoces|muestrame|recuerdame|me dices|me puedes decir|puedes decirme) )*';
-const WHAT = '(correo|email|mail|telefono|numero|celular|direccion|domicilio|codigo postal)';
-const MINE = new RegExp(`^${LEAD}(?:cual (?:es|era) )?mi (?:numero de )?${WHAT}(?: (?:electronico|de telefono|de celular))?$`);
+const ITEM = '(?:numero (?:de )?)?(correo|email|mail|telefono|numero|celular|direccion|domicilio|codigo postal)(?: (?:electronico|telefonico|de telefono|de celular|de correo))?';
+const MINE = new RegExp(`^${LEAD}(?:cual(?:es)? (?:es|son|era) )?mi ${ITEM}$`);
+// Lo que sigue a una «y»: «… y mi número».
+const ALSO = new RegExp(`^(?:(?:cual es|tambien) )?(?:mi )?${ITEM}$`);
 // «¿Qué teléfono tengo?» pregunta por el aparato: ese lo contesta el modelo con los datos del equipo.
 const HAVE = new RegExp(`^${LEAD}que (correo|email|direccion|numero|codigo postal)(?: de telefono)? tengo$`);
 const LIVE = new RegExp(`^${LEAD}donde vivo$`);
 
-/** ¿La frase pregunta por un dato privado propio? */
-export function privateQuestion(text: string): PrivateField | null {
-  const t = fold(text);
-  if (LIVE.test(t)) return 'direccion';
-  const what = (MINE.exec(t) ?? HAVE.exec(t))?.[1];
-  if (!what) return null;
+function fieldOf(what: string): PrivateField {
   if (what === 'correo' || what === 'email' || what === 'mail') return 'correo';
   if (what === 'direccion' || what === 'domicilio') return 'direccion';
   return what === 'codigo postal' ? 'codigo_postal' : 'telefono';
 }
 
-export function privateAnswer(field: PrivateField, profile: ProfileEntry[]): string {
-  const value = profile.find((p) => p.field === field)?.text.trim();
-  const label = fieldLabel(field).toLowerCase();
-  return value ? `Tu ${label}: ${value}.` : `No tengo tu ${label}. Puedes escribirlo en Ajustes → «Lo que el asistente sabe de ti».`;
+/** Datos privados propios que pregunta la frase; null si pregunta o pide otra cosa. */
+export function privateQuestion(text: string): PrivateField[] | null {
+  const parts = fold(text).split(' y ').filter(Boolean);
+  const fields: PrivateField[] = [];
+  for (const [i, part] of parts.entries()) {
+    const what = i === 0 ? (LIVE.test(part) ? 'direccion' : (MINE.exec(part) ?? HAVE.exec(part))?.[1]) : ALSO.exec(part)?.[1];
+    if (!what) return null;
+    fields.push(fieldOf(what));
+  }
+  return fields.length ? [...new Set(fields)] : null;
+}
+
+export function privateAnswer(fields: PrivateField[], profile: ProfileEntry[]): string {
+  return fields
+    .map((field) => {
+      const value = profile.find((p) => p.field === field)?.text.trim();
+      const label = fieldLabel(field).toLowerCase();
+      return value ? `Tu ${label}: ${value}.` : `No tengo tu ${label}. Puedes escribirlo en Ajustes → «Lo que el asistente sabe de ti».`;
+    })
+    .join('\n');
 }

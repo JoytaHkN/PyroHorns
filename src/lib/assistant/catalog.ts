@@ -54,9 +54,13 @@ function calendarRoute(resto: string, now: Date): Route {
   return act({ type: 'event', title, start, minutes: 60, ...(guest ? { guest } : {}) });
 }
 
+/** «mamá, la tengo guardada como Ma»: el que vale es el nombre con el que está guardado. */
+const SAVED_AS = /^.*?[,\s]+(?:que\s+)?(?:(?:la|lo)\s+tengo|est[aá])\s+(?:(?:guardad|agendad|anotad|registrad)[oa]\s+)?como\s+(.+)$/i;
+
 /** Llamada: el nombre sin tratamientos y el canal (teléfono o WhatsApp). */
 function callRoute(s: Slots): Route {
-  const name = stripHonorifics(s.nombre ?? '');
+  const said = (s.nombre ?? '').replace(/[.!?…\s]+$/, '');
+  const name = stripHonorifics(SAVED_AS.exec(said)?.[1] ?? s.nombre ?? '');
   if (!name || /^por\b/i.test(name)) return ask('¿A quién quieres llamar?');
   const canal = foldText(s.canal ?? '');
   return act({ type: 'call', name, channel: /whats|wasap|^wa$/.test(canal) ? 'whatsapp' : 'phone' });

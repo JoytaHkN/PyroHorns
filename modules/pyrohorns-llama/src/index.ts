@@ -295,6 +295,11 @@ export async function openCalendarAt(millis: number): Promise<void> {
   await Native.openCalendarAt(millis);
 }
 
+/** Graba una frase de prueba en un WAV hasta `stopListening`; devuelve los segundos. */
+export async function recordSample(path: string): Promise<number> {
+  return Native.recordSample(path);
+}
+
 export async function stopListening(): Promise<void> {
   Native.stopListening();
 }

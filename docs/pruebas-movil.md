@@ -236,3 +236,8 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
     «¿Puedes llamar por teléfono?» contesta que sí, sin preguntar a quién.
 90. [ ] Dictar «el niño llega mañana» responde sin la pausa del repaso; «llama a <contacto>» y un nombre dicho solo siguen
     encontrando a la persona.
+
+## Grabar frases, contacto guardado y dos datos (P62)
+91. [ ] Autoprueba → «Grabar frases»: escribe el contacto, graba las frases en silencio y con el motor encendido (✓ en cada
+    botón). Al volver a ejecutar, las casillas de voz dicen «tu voz en silencio» y «tu voz con ruido».
+92. [ ] «Llama a mamá, la tengo guardada como Ma» busca «Ma»; «¿cuál es mi correo y mi número?» contesta los dos.

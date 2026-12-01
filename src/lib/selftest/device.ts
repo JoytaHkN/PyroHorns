@@ -19,6 +19,8 @@ import { collectFullReport } from '@/lib/diag-collect';
 import { parseFull, stamp } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
+import { CONDITIONS, sampleFile, sampleId } from './samples';
+import { CONTACT_FILE, SAMPLES_DIR } from './samples-dir';
 import { locateModel } from '@/lib/native';
 import { systemPrompt } from '@/lib/system-prompt';
 import { dictationModel, dictationName, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, voiceModelPath } from '@/lib/voice/model';
@@ -64,6 +66,7 @@ import {
   orbStatus,
   isWorking,
   readTextFile,
+  fileSize,
   voiceSelfTest,
   ttsReport,
   voiceMeasure,
@@ -268,6 +271,9 @@ async function heavy(modelId: string, question: string): Promise<ItemResult> {
  * El mismo audio (voz del sistema) pasa por cada modelo de dictado instalado: whisper base y grande y, desde P48,
  * Canary, Parakeet y Moonshine. Cuenta el que se usa para dictar.
  */
+/** Contacto que el usuario nombró al grabar (P62); su nombre no va al informe. */
+let recordedContact: string | null = null;
+
 async function transcribe(phrase: string, judge: (heard: string) => { ok: boolean; note: string }): Promise<ItemResult> {
   if (!voiceModelInstalled()) return result(null, 'modelo de voz sin instalar');
   const models = [
@@ -275,8 +281,25 @@ async function transcribe(phrase: string, judge: (heard: string) => { ok: boolea
     ...(voiceModelInstalled(LARGE_VOICE_MODEL) ? [{ name: 'small', path: voiceModelPath(LARGE_VOICE_MODEL) }] : []),
     ...DICTATION_MODELS.filter((m) => dictationInstalled(m.id)).map((m) => ({ name: m.id, path: dictationModelDir(m.id) })),
   ];
+  // P62: con grabaciones del usuario se prueban las dos (silencio y ruido); sin ellas, la voz sintética del teléfono.
+  const id = sampleId(phrase, recordedContact);
+  const recorded = id
+    ? CONDITIONS.map((c) => ({ input: sampleFile(SAMPLES_DIR, id, c.key), label: c.heard })).filter((x) => fileSize(x.input) > 44)
+    : [];
+  if (!recorded.length) return heardBy(phrase, models, judge);
+  const parts: ItemResult[] = [];
+  for (const r of recorded) {
+    const part = await heardBy(r.input, models, judge);
+    parts.push({ ok: part.ok, lines: [`${r.label}:`, ...part.lines] });
+  }
+  const ok = parts.some((p) => p.ok === false) ? false : parts.every((p) => p.ok) ? true : null;
+  return result(ok, ...parts.flatMap((p) => p.lines));
+}
+
+/** Transcribe una frase (sintetizada) o una grabación (ruta .wav) con cada modelo de dictado. */
+async function heardBy(input: string, models: { name: string; path: string }[], judge: (heard: string) => { ok: boolean; note: string }): Promise<ItemResult> {
   const names = await contactNames(25).catch(() => [] as string[]);
-  const out = JSON.parse(await voiceSelfTest(phrase, models.map((m) => m.path), 4, whisperPrompt(names))) as {
+  const out = JSON.parse(await voiceSelfTest(input, models.map((m) => m.path), 4, whisperPrompt(names))) as {
     seconds: number;
     engine?: string;
     results: { text: string; transcribeMs: number; error?: string }[];
@@ -296,7 +319,7 @@ async function transcribe(phrase: string, judge: (heard: string) => { ok: boolea
     const verdict = judge(heard ? refineTranscript(heard).text : '');
     if (m.name === used) ok = verdict.ok;
     // whisper recibe los favoritos como pista y podría colar uno en lo oído: no va al informe (S9).
-    const note = names.reduce((text, name) => redact(text, name), r.error ? `error: ${r.error}` : verdict.note);
+    const note = [...names, recordedContact ?? ''].reduce((text, name) => redact(text, name), r.error ? `error: ${r.error}` : verdict.note);
     return `${m.name}${m.name === used ? ' (en uso)' : ''}: ${verdict.ok ? 'bien' : 'mal'} · ${r.transcribeMs} ms${heard !== own ? ' + nombre repasado con whisper' : ''} · ${note}`;
   });
   return result(ok, ...lines, `audio de ${out.seconds.toFixed(1)} s · whisper ${out.engine === 'rapida' ? 'rápido (dotprod)' : (out.engine ?? '?')}`);
@@ -697,7 +720,9 @@ export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun,
     .then((json) => JSON.parse(json) as ContactEntry[])
     .catch(() => [] as ContactEntry[]);
   const usable = (x: ContactEntry) => !!x.phone && x.name.length >= 4;
-  const contact = (index.find((x) => x.starred && usable(x)) ?? index.find(usable))?.name ?? null;
+  const typed = hasAllFilesAccess() ? (await readTextFile(CONTACT_FILE).catch(() => '')).trim() : '';
+  recordedContact = (typed && searchContactIndex(typed, index)[0]?.name) || null;
+  const contact = recordedContact ?? (index.find((x) => x.starred && usable(x)) ?? index.find(usable))?.name ?? null;
   const context: Context = { model, index, contact };
   const deps: SimDeps = {
     contacts: async (name) => {

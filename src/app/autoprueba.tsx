@@ -161,6 +161,11 @@ export default function SelfTest() {
         </T>
         {native ? <AutoControl /> : null}
         {native ? (
+          <Group>
+            <ListItem first icon="check" title="Grabar frases" subtitle="Tu voz, en silencio y con ruido, para probar el dictado." onPress={() => router.push('/grabar')} />
+          </Group>
+        ) : null}
+        {native ? (
           <Card center onPress={running ? undefined : start}>
             <T weight="semibold" tone="ink">
               {running ? 'Probando…' : run ? 'Volver a ejecutar' : 'Ejecutar'}

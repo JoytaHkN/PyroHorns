@@ -518,6 +518,42 @@ class PyroHornsLlamaModule : Module() {
     }
   }
 
+  // P62: graba tal como oye la app (misma fuente y frecuencia que el dictado), sin recortar ni subir el volumen, hasta
+  // pulsar parar o 30 s. Devuelve los segundos.
+  private fun recordSample(path: String): Double {
+    stopListening.set(false)
+    check(appCtx().checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { "Sin permiso de micrófono." }
+    val rate = 16_000
+    val minBuffer = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    check(minBuffer > 0) { "Este teléfono no ofrece micrófono para la voz." }
+    val recorder = AudioRecord(
+      MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuffer, rate * 2)
+    )
+    check(recorder.state == AudioRecord.STATE_INITIALIZED) { "No se pudo abrir el micrófono." }
+    val samples = ShortArray(rate * 30)
+    var n = 0
+    recorder.startRecording()
+    try {
+      while (!stopListening.get() && n < samples.size) {
+        val read = recorder.read(samples, n, minOf(rate / 10, samples.size - n))
+        if (read <= 0) break
+        n += read
+      }
+    } finally {
+      recorder.stop()
+      recorder.release()
+    }
+    val wav = ByteBuffer.allocate(44 + n * 2).order(ByteOrder.LITTLE_ENDIAN)
+    wav.put("RIFF".toByteArray()).putInt(36 + n * 2).put("WAVEfmt ".toByteArray()).putInt(16)
+    wav.putShort(1).putShort(1).putInt(rate).putInt(rate * 2).putShort(2).putShort(16)
+    wav.put("data".toByteArray()).putInt(n * 2)
+    for (i in 0 until n) wav.putShort(samples[i])
+    val file = File(path)
+    file.parentFile?.mkdirs()
+    file.writeBytes(wav.array())
+    return n.toDouble() / rate
+  }
+
   private fun music(): FloatArray = FloatArray(16_000 * 4) { i ->
     val t = i / 16_000.0
     val chord = sin(2 * PI * 261.6 * t) + sin(2 * PI * 329.6 * t) + sin(2 * PI * 392.0 * t)
@@ -530,7 +566,8 @@ class PyroHornsLlamaModule : Module() {
     val file = File(context.cacheDir, "autoprueba.wav")
     val started = System.nanoTime()
     // Sin frase: cuatro segundos de «música» (un acorde que pulsa) para ver que no se toma por habla (casilla 2).
-    val samples = if (phrase.isEmpty()) music() else try {
+    // Una ruta .wav es una grabación del usuario (P62).
+    val samples = if (phrase.isEmpty()) music() else if (phrase.startsWith("/") && phrase.endsWith(".wav")) readWav16k(File(phrase)) else try {
       synthesizeSpeech(context, phrase, file)
       readWav16k(file)
     } finally {
@@ -1279,6 +1316,10 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("readTextFile") { path: String ->
       val file = File(path)
       if (file.isFile && file.canRead()) file.readText().take(20000) else ""
+    }
+
+    AsyncFunction("recordSample") Coroutine { path: String ->
+      withContext(Dispatchers.IO) { recordSample(path) }
     }
 
     Function("stopListening") {
