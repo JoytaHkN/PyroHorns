@@ -85,7 +85,7 @@ export function simplifyCall(text: string): string {
 
 /** «¿Me puedes agendar…?», «puedes abrir…»: el rodeo no cambia lo que se pide. */
 const POLITE =
-  /^[\s¿¡]*(?:(?:oye|hola|por favor)[,\s]+)*(?:(?:me\s+)?(?:puedes|podr[ií]as|podr[ií]a|puede)|quiero que|necesito que)\s+(?:me\s+)?(?=(?:agend|abr|pon|mostr|muestr|anot|llam|despert|despiert|recordar|recu[eé]rd))/i;
+  /^[\s¿¡]*(?:(?:oye|hola|por favor)[,\s]+)*(?:(?:me\s+)?(?:puedes|podr[ií]as|podr[ií]a|puede)|quiero que|necesito que)\s+(?:me\s+)?(?!llamar(?:\s+por\s+tel[eé]fono)?[\s?!.]*$)(?=(?:agend|abr|pon|mostr|muestr|anot|llam|despert|despiert|recordar|recu[eé]rd))/i;
 
 /** Intención de una frase, o null si no es algo que la app haga (entonces decide el modelo). */
 export function parseRoute(input: string, now: Date): Route | null {

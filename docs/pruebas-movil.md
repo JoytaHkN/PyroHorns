@@ -229,3 +229,10 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
     nada más abrir el micrófono → no se pierde ninguna palabra. Con voz baja sigue entendiendo.
 87. [ ] Modo de voz: la primera respuesta empieza a sonar antes; las frases cortas no se cortan al final ni quedan huecos largos.
 88. [ ] Con LFM3, tres preguntas seguidas y luego otra conversación; enviar el informe (líneas «checkpoint» y «ya en memoria»).
+
+## Datos de contacto y frases cortas (P61)
+89. [ ] En una conversación nueva, con correo y teléfono escritos en el perfil: «¿cuál es mi correo?» y «dime mi número» los
+    contesta la app al momento. «¿Qué sabes de mí?» y una frase sin sentido no dicen correo, teléfono ni dirección.
+    «¿Puedes llamar por teléfono?» contesta que sí, sin preguntar a quién.
+90. [ ] Dictar «el niño llega mañana» responde sin la pausa del repaso; «llama a <contacto>» y un nombre dicho solo siguen
+    encontrando a la persona.

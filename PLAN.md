@@ -940,5 +940,9 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
     chat (texto en directo, conversación, modelos, cancelar) · AG-2 cerrar sesión, actualizar, desinstalar y diagnóstico.
   - **Elegido:** se hace **después de cerrar v0.2** · `agy` **solo conversa y planifica**, sin ejecutar nada · se incluye en
     **todas las versiones** y F-Droid se revisa más adelante.
+- **P61. Datos de contacto del perfil** — 2026-12-01 (opción **c** elegida; antes el modelo recibía todo el perfil y recitó
+  correo y teléfono ante una frase mal oída): correo, teléfono, dirección y código postal no llegan a ningún modelo (tampoco
+  desde las notas libres ni las respuestas anteriores); si se preguntan, contesta la app. En el mismo bloque: la casilla 60
+  y el repaso de contactos solo en frases de hasta 3 palabras.
 - **P60. Bloque nativo que quedó a medias** — terminado el 2026-12-01 (opción elegida): puntos de control para modelos
   híbridos, precalentado de dictado y voz, recorte del silencio (corregido: perdía palabras cortas) y final de frases leídas.

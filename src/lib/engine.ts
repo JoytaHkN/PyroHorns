@@ -17,6 +17,7 @@ import { assistContext, describeAction, extractActions, problemOf, wantsAction, 
 import { canUndo, runAction, undoAction, readAgenda, openAlarms } from './assistant/run';
 import { foldText } from './assistant/template';
 import { buildContext, estimateTokens } from './context';
+import { hidePrivate, privateAnswer, privateQuestion } from './profile-private';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
@@ -138,6 +139,13 @@ export async function send(
     else dismissAction(convId_, pending.aiId, pending.callId);
     if (opts.voice) say(decision === 'yes' ? resultOf(convId_, pending.aiId, pending.callId) : 'Descartada.');
     return convId_;
+  }
+
+  // «¿Cuál es mi correo?»: lo contesta la app, también con la nube o el globo: ningún modelo tiene ese dato (P61).
+  const own = privateQuestion(text);
+  if (own) {
+    diag('chat', 'envio', { ruta: 'perfil', voz: !!opts.voice });
+    return answerNow(convId_, agent.modelId, privateAnswer(own, useChat.getState().profile), opts.voice, true); // S9
   }
 
   const asked = !web && !opts.cloud ? appQuestion(text) : null;
@@ -433,7 +441,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       { role: 'system' as const, content: system },
       ...buildContext(
         messages.slice(0, messages.findIndex((m) => m.id === aiId)),
-        { contextTokens: ctx - estimateTokens(system) },
+        { contextTokens: ctx - estimateTokens(system), hide: (t) => hidePrivate(t, useChat.getState().profile) },
       ),
     ];
     // Va junto a la pregunta, al final: delante cambiaría todo el texto ya leído.

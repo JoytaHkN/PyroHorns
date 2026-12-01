@@ -61,7 +61,7 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87] },
+  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
@@ -157,6 +157,8 @@ export const ITEMS: Item[] = [
   { id: 86, title: 'Dictado sin perder palabras', manual: 'Dicta una frase que acabe en una palabra corta tras una pausa («pon una alarma a las… dos») y otra empezando a hablar nada más abrir el micrófono: no se pierde ninguna palabra. Con voz baja sigue entendiendo.', go: '/chat' },
   { id: 87, title: 'La voz empieza antes', manual: 'En el modo de voz, la primera respuesta empieza a sonar antes; las frases cortas no se cortan al final ni quedan huecos largos.', go: '/chat' },
   { id: 88, title: 'Memoria con LFM3', manual: 'Con LFM3 haz tres preguntas seguidas y luego otra conversación; envía el informe (líneas «checkpoint» y «ya en memoria»).', go: '/chat' },
+  { id: 89, title: 'Datos de contacto', manual: 'En una conversación nueva, con correo y teléfono en el perfil: «¿cuál es mi correo?» y «dime mi número» los contesta la app al momento. «¿Qué sabes de mí?» no dice correo, teléfono ni dirección. «¿Puedes llamar por teléfono?» contesta que sí, sin preguntar a quién.', go: '/chat' },
+  { id: 90, title: 'Frases cortas sin repaso', manual: 'Dicta «el niño llega mañana»: responde sin la pausa del repaso. «Llama a <contacto>» y un nombre dicho solo siguen encontrando a la persona.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

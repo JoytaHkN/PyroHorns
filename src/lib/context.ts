@@ -15,6 +15,8 @@ export interface ContextOptions {
   contextTokens: number;
   /** Tokens reservados para la respuesta. Por defecto, una cuarta parte del contexto (máx. 2048). */
   reserveTokens?: number;
+  /** Se aplica a las respuestas anteriores antes de dárselas al modelo (datos privados, P61). */
+  hide?: (text: string) => string;
 }
 
 /**
@@ -53,7 +55,8 @@ export function buildContext(messages: Message[], opts: ContextOptions): Provide
   for (let i = usable.length - 1; i >= 0; i--) {
     const m = usable[i]!;
     // Los resultados de internet solo acompañan a su propia pregunta: en turnos siguientes el modelo los citaba sin venir a cuento.
-    const content = i < usable.length - 1 && m.web?.context ? m.content : modelText(m);
+    const raw = i < usable.length - 1 && m.web?.context ? m.content : modelText(m);
+    const content = m.role === 'assistant' && opts.hide ? opts.hide(raw) : raw;
     const cost = estimateTokens(content);
     const isLast = out.length === 0;
     if (!isLast && used + cost > budget) break;

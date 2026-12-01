@@ -21,6 +21,8 @@ export interface Surroundings {
   voice: string;
   /** Lo que el usuario escribió sobre sí mismo (perfil, P55-A). */
   profile?: string[];
+  /** Hay datos de contacto que no se le dan al modelo (P61). */
+  hidden?: boolean;
 }
 
 export function environmentText(now: Date, s: Surroundings): string {
@@ -30,5 +32,6 @@ export function environmentText(now: Date, s: Surroundings): string {
     `El dictado usa ${s.voice}. Tú no ves la pantalla ni el micrófono: recibes el texto que la app te da.`,
     'No conoces la ubicación del usuario ni su nombre salvo que lo diga en la conversación o aparezca abajo; no los inventes.',
     s.profile?.length ? `Lo que el usuario escribió sobre sí mismo (es suyo; úsalo sin repetirlo de más): ${s.profile.slice(0, 12).map((t) => t.slice(0, 200)).join(' | ')}.` : '',
+    s.hidden ? 'Su correo, teléfono y dirección los guarda la app y los contesta ella; tú no los tienes.' : '',
   ].filter(Boolean).join(' ');
 }

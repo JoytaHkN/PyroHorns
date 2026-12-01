@@ -7,6 +7,7 @@ import { appQuestion } from '@/lib/app-answers';
 import { agendaQuery } from '@/lib/assistant/agenda';
 import { parseRoute } from '@/lib/assistant/intents';
 import { viewRequest } from '@/lib/assistant/views';
+import { privateQuestion } from '@/lib/profile-private';
 import { editDistance } from './refine';
 
 /** ¿Algún contacto casa con este nombre? */
@@ -14,7 +15,8 @@ export type HasContact = (name: string) => boolean;
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9 ]/g, '').trim();
 const COMMON = /^(si|no|vale|ok|bueno|gracias|hola|para|stop|cancela|hazlo|dale|claro)$/;
-const MAX_WORDS = 6;
+// Un nombre dicho solo es corto; con 6, frases normales («el niño llega mañana») sumaban 1,5–2,3 s de repaso.
+const MAX_WORDS = 3;
 
 /** El nombre que pide una orden de llamar, escribir por WhatsApp o enviar un correo; null si no es una de esas. */
 function contactName(text: string, now: Date): string | null {
@@ -24,14 +26,14 @@ function contactName(text: string, now: Date): string | null {
 
 /** Con el globo encendido, las órdenes («llama a…», «agenda…») y las respuestas «sí» o «no» no van a internet. */
 export function goesToWeb(text: string, now = new Date()): boolean {
-  return !COMMON.test(fold(text)) && !parseRoute(text, now) && !viewRequest(text, now) && !appQuestion(text) && !agendaQuery(text, now);
+  return !COMMON.test(fold(text)) && !parseRoute(text, now) && !viewRequest(text, now) && !appQuestion(text) && !privateQuestion(text) && !agendaQuery(text, now);
 }
 
 export function needsContactCheck(text: string, has: HasContact, now = new Date()): boolean {
   const name = contactName(text, now);
   if (name !== null) return !has(name);
   // Una pregunta o algo que la app ya sabe hacer no es un nombre: sin repaso, que añade más de un segundo.
-  if (parseRoute(text, now) || viewRequest(text, now) || appQuestion(text) || /[¿?]/.test(text)) return false;
+  if (parseRoute(text, now) || viewRequest(text, now) || appQuestion(text) || privateQuestion(text) || /[¿?]/.test(text)) return false;
   const plain = fold(text);
   // Una frase corta que no es orden ni respuesta puede ser un nombre dicho solo, o una orden mal oída.
   return !!plain && !COMMON.test(plain) && plain.split(/\s+/).length <= MAX_WORDS && !has(plain);

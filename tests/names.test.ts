@@ -14,5 +14,7 @@ check(pickByContacts('Charicha', 'Yaritza', has) === 'Yaritza', 'nombre dicho so
 check(pickByContacts('qué hora es', 'Yaritza', has) === 'qué hora es', 'una frase distinta no se cambia por un contacto');
 check(!needsContactCheck('sí', has) && !needsContactCheck('anota comprar pan', has), 'respuestas y otras órdenes no se repasan');
 check(!needsContactCheck('cuál fue el resultado del partido de ayer de la universidad', has), 'una frase larga no se repasa');
+check(!needsContactCheck('El niño llega mañana.', has) && !needsContactCheck('puedes llamar por teléfono', has), 'una frase de cuatro palabras no es un nombre');
+check(!needsContactCheck('cuál es mi correo', has) && !goesToWeb('cuál es mi correo'), 'preguntar por tus datos ni se repasa ni va a internet');
 check(goesToWeb('cuál fue el resultado del partido de ayer') && !goesToWeb('llama a Yaritza') && !goesToWeb('sí') && !goesToWeb('cuántos modelos tengo'), 'con el globo, las órdenes no van a internet');
 done();

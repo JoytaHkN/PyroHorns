@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P60)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P61)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -49,10 +49,12 @@
   frase mal oída el modelo **recitó datos del perfil** (nombre, correo, teléfono) y se leyeron en voz alta: decidir.
   Android mató la app a las 07:42 en segundo plano (PSS 4,2 GB): regla de memoria de M6. El repaso de nombres suma 1,5–2,3 s
   a frases cortas sin nombres.
+- **P61:** correo, teléfono y dirección fuera de todos los modelos (los contesta la app; opción c), corregida la casilla 60 y
+  repaso de contactos solo hasta 3 palabras. Sin probar (89, 90).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. Corregir la 60 (propuesto) y decidir qué hacer con los datos del perfil.
+1. **Usuario:** instalar la compilación de P61 y probar 89 y 90 (y la 60 en la Autoprueba, con LFM3 elegido).
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
@@ -60,8 +62,7 @@
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Van 0** (P57, P58 y P60 probados
-a mano en la 201).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P61).
 
 ## Pendiente de decisión del usuario
 - Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).
