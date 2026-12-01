@@ -6,29 +6,110 @@ import { File, Paths } from 'expo-file-system';
 import { Button, Input } from 'heroui-native';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
-import { PROFILE_FIELDS } from '@/data/profile';
+import { dialOf } from '@/data/countries';
+import { PROFILE_FIELDS, type ProfileFieldDef } from '@/data/profile';
 import { errorSummary } from '@/lib/log';
+import { MONTHS, daysIn, emailSuggestions, formatBirth, formatPhone, inList, normalizeWeb, parseBirth, parseList, toggleInList, type DateParts } from '@/lib/profile-format';
 import { useChat } from '@/store/chat';
 import { Collapsible } from './list';
+import { Select } from './select';
 import { T } from './text';
 import { Heading, Row } from './voice-settings';
 
 const PHOTO = () => new File(Paths.document, 'perfil', 'foto.jpg');
 
-function FieldInput({ field, value, onSave }: { field: (typeof PROFILE_FIELDS)[number]; value: string; onSave: (key: string, text: string) => void }) {
-  const [text, setText] = useState(value);
+interface FieldProps {
+  field: ProfileFieldDef;
+  value: string;
+  onSave: (key: string, text: string) => void;
+}
+
+/** Fecha con tres listas: día, mes y año. Se guarda cuando están las tres. */
+function BirthInput({ field, value, onSave }: FieldProps) {
+  const [parts, setParts] = useState<DateParts>(() => parseBirth(value));
+  const now = new Date().getFullYear();
+  const set = (next: DateParts) => {
+    const date = formatBirth(next);
+    setParts(date ? parseBirth(date) : next);
+    if (date) onSave(field.key, date);
+  };
+  const clear = () => {
+    setParts({});
+    onSave(field.key, '');
+  };
+  const days = Array.from({ length: daysIn(parts.month, parts.year) }, (_, i) => String(i + 1));
+  const years = Array.from({ length: 110 }, (_, i) => String(now - i));
   return (
-    <Input
-      value={text}
-      onChangeText={setText}
-      onEndEditing={() => text.trim() !== value && onSave(field.key, text)}
-      placeholder={field.placeholder || field.label}
-      keyboardType={field.keyboard === 'email-address' ? 'email-address' : field.keyboard === 'phone-pad' ? 'phone-pad' : field.keyboard === 'numeric' ? 'number-pad' : field.keyboard === 'url' ? 'url' : 'default'}
-      autoCapitalize={field.keyboard === 'email-address' || field.keyboard === 'url' ? 'none' : 'sentences'}
-      autoCorrect={false}
-      accessibilityLabel={field.label}
-    />
+    <View style={{ gap: 4 }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Select flex={1} label="Día" placeholder="Día" value={parts.day ? String(parts.day) : ''} options={days} selected={(o) => Number(o) === parts.day} onPick={(o) => set({ ...parts, day: Number(o) })} onClear={clear} />
+        <Select flex={1.6} label="Mes" placeholder="Mes" value={parts.month ? MONTHS[parts.month - 1]! : ''} options={MONTHS} selected={(o) => MONTHS.indexOf(o) + 1 === parts.month} onPick={(o) => set({ ...parts, month: MONTHS.indexOf(o) + 1 })} onClear={clear} />
+        <Select flex={1.2} label="Año" placeholder="Año" value={parts.year ? String(parts.year) : ''} options={years} selected={(o) => Number(o) === parts.year} onPick={(o) => set({ ...parts, year: Number(o) })} onClear={clear} />
+      </View>
+      {value && !parseBirth(value).year ? <T size={11} tone="muted">{`Guardado antes: ${value}. Elige de nuevo para cambiarlo.`}</T> : null}
+    </View>
   );
+}
+
+function Suggestion({ text, onPress }: { text: string; onPress: () => void }) {
+  return (
+    <Button variant="ghost" size="sm" onPress={onPress}>
+      <Button.Label>{text}</Button.Label>
+    </Button>
+  );
+}
+
+function TextField({ field, value, onSave, dial }: FieldProps & { dial?: string }) {
+  const [text, setText] = useState(value);
+  const phone = field.keyboard === 'phone-pad';
+  const email = field.keyboard === 'email-address';
+  const web = field.keyboard === 'url';
+  const save = (raw: string) => {
+    const next = phone ? formatPhone(raw) : web ? normalizeWeb(raw) : raw.trim();
+    setText(next);
+    if (next !== value) onSave(field.key, next);
+  };
+  return (
+    <View style={{ gap: 4 }}>
+      <Input
+        value={text}
+        onChangeText={setText}
+        onEndEditing={() => save(text)}
+        placeholder={phone && dial ? `+${dial} …` : field.placeholder || field.label}
+        keyboardType={email ? 'email-address' : phone ? 'phone-pad' : field.keyboard === 'numeric' ? 'number-pad' : web ? 'url' : 'default'}
+        autoCapitalize={email || web ? 'none' : 'words'}
+        autoCorrect={false}
+        autoComplete={email ? 'email' : phone ? 'tel' : field.key === 'codigo_postal' ? 'postal-code' : undefined}
+        accessibilityLabel={field.label}
+      />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+        {phone && dial && !text.trim().startsWith('+') ? <Suggestion text={`Añadir +${dial}`} onPress={() => save(`+${dial} ${text}`)} /> : null}
+        {email ? emailSuggestions(text).slice(0, 3).map((s) => <Suggestion key={s} text={s} onPress={() => save(s)} />) : null}
+      </View>
+    </View>
+  );
+}
+
+function Field({ field, value, onSave, dial }: FieldProps & { dial?: string }) {
+  if (field.kind === 'date') return <BirthInput field={field} value={value} onSave={onSave} />;
+  if (field.kind === 'choice' || field.kind === 'multi') {
+    const multiple = field.kind === 'multi';
+    return (
+      <Select
+        label={field.label}
+        placeholder={field.placeholder}
+        value={value}
+        options={field.options ?? []}
+        extra={multiple ? parseList(value) : value ? [value] : []}
+        multiple={multiple}
+        custom
+        selected={(o) => (multiple ? inList(value, o) : o === value)}
+        onPick={(o) => onSave(field.key, multiple ? toggleInList(value, o) : o)}
+        onClear={() => onSave(field.key, '')}
+      />
+    );
+  }
+  return <TextField field={field} value={value} onSave={onSave} dial={dial} />;
 }
 
 export function ProfileSettings() {
@@ -85,7 +166,7 @@ export function ProfileSettings() {
             <T size={12} tone="muted">
               {f.label}
             </T>
-            <FieldInput field={f} value={value(f.key)} onSave={setProfileField} />
+            <Field field={f} value={value(f.key)} onSave={setProfileField} dial={dialOf(value('pais'))} />
           </View>
         ))}
 

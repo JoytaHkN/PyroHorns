@@ -151,7 +151,7 @@ export const ITEMS: Item[] = [
   { id: 80, title: 'Fecha, teléfono y perfil', manual: 'Pregunta «¿qué día y hora es?» y «¿qué teléfono tengo?»: responde con la fecha y el equipo reales. En Ajustes → «Lo que el asistente sabe de ti», añade un dato y pregunta «¿qué sabes de mí?».', go: '/settings' },
   { id: 81, title: 'Alarma sin tocar nada', manual: 'Con el control automático encendido, di «pon una alarma a las siete y media»: se abre el Reloj, pulsa ✓ sola y dice «Puse la alarma para…». Compruébala en el Reloj (una sola vez) y bórrala. Con el control apagado, pide tocar ✓.', go: '/chat' },
   { id: 82, title: 'Dónde estoy', manual: 'Pregunta «¿dónde estoy?» (la primera vez pide permiso): dice la localidad más cercana, a cuántos km, y la siguiente.', go: '/chat' },
-  { id: 83, title: 'Perfil y elegir contacto', manual: 'Ajustes → «Lo que el asistente sabe de ti»: pon nombre y ciudad, elige una foto y pregunta «¿qué sabes de mí?». Pide llamar a un nombre repetido: opciones numeradas, sin decir los nombres.', go: '/settings' },
+  { id: 83, title: 'Perfil y elegir contacto', manual: 'Ajustes → «Lo que el asistente sabe de ti»: elige fecha (día, mes, año), género, país, idiomas e intereses; escribe un teléfono y un correo (se completan solos), pon una foto y pregunta «¿qué sabes de mí?». Pide llamar a un nombre repetido: opciones numeradas, sin decir los nombres.', go: '/settings' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

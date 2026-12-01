@@ -833,8 +833,8 @@ Pulido del chat real (F1.5, 2026-11-24):
     crea sin pantalla exige un permiso de firma. **Elegida la opción A (2026-12-01):** el control por accesibilidad de la
     Autoprueba (P45) pulsa el ✓ (`android:id/icon2`) solo en el editor de alarmas de `com.huawei.deskclock` y solo justo
     después de pedir la alarma; comprueba que el editor se cierra y, si no, lo dice. Apagado, se confirma a mano.
-    Descartadas: alarma propia de PyroHorns y dejarlo con confirmación. Sin probar; tampoco con la pantalla bloqueada ni
-    desde el orbe de fuera. Las alarmas que propone el modelo siguen esperando un toque (P26-C2). Dictado: Canary para todo (decidido). Lo que dice el asistente: la hora con
+    Descartadas: alarma propia de PyroHorns y dejarlo con confirmación. **Probada el 2026-12-01** dentro de la app y desde el orbe
+    de fuera; sin probar con la pantalla bloqueada. Las alarmas que propone el modelo siguen esperando un toque (P26-C2). Dictado: Canary para todo (decidido). Lo que dice el asistente: la hora con
     «de la mañana/tarde/noche» y el día («hoy», «mañana» o la fecha). La app no puede comprobar que quedó guardada.
   - Ciudad (opción B, ampliada): al preguntar «¿dónde estoy?», la app dice la localidad más cercana, a cuántos km y la
     siguiente más cercana con su rumbo. Datos: GeoNames cities5000 (CC BY 4.0), preparados al compilar
@@ -847,6 +847,10 @@ Pulido del chat real (F1.5, 2026-11-24):
   - Por defecto: dictado **Canary**; voz **Sharvard mujer** (español; si no está descargada, usa davefx hasta que lo esté).
   - El botón del globo dice «Buscar en internet» (ya no DuckDuckGo).
   - Wikipedia fuera de la búsqueda.
+- **P57. Formulario de perfil más fácil** (pedido el 2026-12-01) — implementado, pendiente de móvil. Fecha de nacimiento con
+  listas de día, mes y año; género, país (con buscador), idiomas e intereses se eligen de listas, con opción de añadir otro;
+  las comas, las barras y los espacios del teléfono se ponen solos; el correo se completa y al sitio web se le añade
+  `https://`. Sin librerías nuevas (`src/components/select.tsx`, `src/lib/profile-format.ts`). Lo ya guardado se conserva.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P56)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P57)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -32,23 +32,22 @@
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56a-prueba.apk` (compilación 191 · `868cdc5`), comprobado y firmado; probado en parte (ver abajo).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 191 (23:59, Canary): 21 bien, 5 fallan, las mismas: 3, 23, 24, 44 y 77 (todas de dictado con voz sintética).
-- **Probado en la 191:** alarma por voz dentro de la app confirmada sola (`alarma_confirmar estado=guardada`); falta ver en el
-  Reloj que quedó de una vez, y el orbe de fuera. La ciudad sale. **Fallos (sin corregir, propuestos):** «¿A dónde estoy?» va
-  al modelo e inventa; el país sale como código («CL»); el modo de voz envía frases inventadas a partir de 0,3–0,6 s de voz.
+- **Probado en la 191:** alarma por voz confirmada sola, dentro de la app y desde el orbe de fuera; elegir contacto por número;
+  la ciudad sale. **Fallos (sin corregir, propuestos):** «¿A dónde estoy?» va al modelo e inventa; el país sale como código
+  («CL»); el modo de voz envía frases inventadas a partir de 0,3–0,6 s de voz.
+- **P57:** formulario de perfil con listas desplegables y formatos automáticos. Sin probar (83).
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar la compilación nueva; probar «pon una alarma a las siete y media» (debe crearla sin tocar nada),
-   «¿dónde estoy?», el formulario de perfil con una foto, y elegir entre dos contactos por número; pasar la Autoprueba y
-   «lee la autoprueba».
-2. Encender el control automático y probar la alarma (81). Dictado: Canary para todo (decidido el 2026-12-01).
+1. **Usuario:** instalar la compilación nueva y probar el formulario de perfil (83).
+2. Decidir los tres arreglos propuestos: «a dónde estoy», nombre del país y frases inventadas del modo de voz.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 3** (P55, P56 y sus correcciones con P56-A): no añadir más hasta probar en el móvil.
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P57); P55 y P56 se probaron en parte en la 191.
 
 ## Pendiente de decisión del usuario
 - Alarmas que propone el modelo (frases que la app no reconoce): hoy esperan un toque; ¿se crean solas también?
