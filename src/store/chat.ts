@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
 import { fold } from '@/db/repo';
 import { log } from '@/lib/log';
-import type { AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project } from '@/types/chat';
+import type { AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry } from '@/types/chat';
 
 export type { AgentSnapshot, Conversation, Message, Project } from '@/types/chat';
 
@@ -81,6 +81,10 @@ interface ChatState {
   items: AgendaItem[];
   saveItem: (item: AgendaItem) => void;
   removeItem: (id: string) => void;
+  /** Lo que el usuario sabe de sí mismo y quiere que el asistente tenga en cuenta (P55-A). */
+  profile: ProfileEntry[];
+  addProfile: (text: string) => void;
+  removeProfile: (id: string) => void;
   hydrate: (data: ChatData) => void;
   newConversation: (agent: AgentSnapshot, projectId?: string | null) => string;
   select: (id: string | null) => void;
@@ -116,9 +120,23 @@ export const useChat = create<ChatState>()((set, get) => ({
     enqueue((r) => r.deleteItem(id));
   },
 
+  profile: [],
+  addProfile: (text) => {
+    const clean = text.replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (!clean) return;
+    const entry: ProfileEntry = { id: uid(), text: clean, createdAt: Date.now() };
+    set((s) => ({ profile: [...s.profile, entry] }));
+    enqueue((r) => r.saveProfile(entry));
+  },
+  removeProfile: (id) => {
+    set((s) => ({ profile: s.profile.filter((p) => p.id !== id) }));
+    enqueue((r) => r.deleteProfile(id));
+  },
+
   hydrate: (data) =>
     set({
       items: data.items ?? [],
+      profile: data.profile ?? [],
       conversations: [...data.conversations].sort((a, b) => b.updatedAt - a.updatedAt),
       projects: data.projects,
       activeId: null,

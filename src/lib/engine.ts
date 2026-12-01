@@ -211,7 +211,13 @@ let surroundings: () => Surroundings = () => ({ device: 'Android', build: 'PyroH
 export const setSurroundings = (fn: () => Surroundings) => {
   surroundings = fn;
 };
-const environment = () => environmentText(new Date(), surroundings());
+/** Ubicación aproximada, si la pregunta la pide (la pone la app: el motor no toca el teléfono). */
+let placeProvider: (question: string) => Promise<string | null> = async () => null;
+export const setPlaceProvider = (fn: (question: string) => Promise<string | null>) => {
+  placeProvider = fn;
+};
+
+const environment = (place?: string | null) => environmentText(new Date(), { ...surroundings(), place });
 
 /** Voz de salida (la pone la app al arrancar; el motor no depende de la librería de voz). */
 let speaker: ((text: string) => void) | null = null;
@@ -368,7 +374,8 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       }
     }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
-    const system = systemPrompt(agent.modelId, environment());
+    // La ubicación (si la pregunta la pide) vale para esta respuesta; no queda en el mensaje ni en el historial.
+    const system = systemPrompt(agent.modelId, environment(await placeProvider(question)));
     const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
     const history = [
       { role: 'system' as const, content: system },

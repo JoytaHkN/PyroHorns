@@ -1,5 +1,5 @@
 // P53: Exa, Wikipedia y la cadena «Automática». Respuestas inventadas.
-import { parseExa, searchExa, searchResults, searchWikipedia, type Searchers } from '@/lib/search/sources';
+import { parseExa, searchExa, searchResults, type Searchers } from '@/lib/search/sources';
 import { SearchError } from '@/lib/web-search';
 import { check, done } from './helpers';
 
@@ -22,11 +22,6 @@ const sse = `event: message\ndata: ${JSON.stringify({
   const limit = await searchExa('consulta secreta', undefined, async () => ({ status: 429, text: async () => '' })).catch((e: Error) => e);
   check(limit instanceof SearchError && limit.message.includes('límite') && !limit.message.includes('secreta'), 'límite, sin la consulta (S9)');
 
-  const wiki = await searchWikipedia('linux', undefined, async () => ({
-    status: 200,
-    text: async () => JSON.stringify({ query: { search: [{ title: 'GNU Linux', snippet: 'un <span>sistema</span> &quot;libre&quot;' }] } }),
-  }));
-  check(wiki[0]!.url === 'https://es.wikipedia.org/wiki/GNU_Linux' && wiki[0]!.snippet === 'un sistema "libre"', 'Wikipedia');
 
   const tried: string[] = [];
   const fail = (name: string) => async () => {
@@ -37,11 +32,11 @@ const sse = `event: message\ndata: ${JSON.stringify({
     tried.push(name);
     return [{ title: name, url: 'https://x.example', snippet: '' }];
   };
-  const searchers = (s: Partial<Searchers>): Searchers => ({ Exa: fail('Exa'), DuckDuckGo: fail('DuckDuckGo'), Wikipedia: ok('Wikipedia'), ...s });
-  check((await searchResults('auto', 'q', undefined, searchers({}))).via === 'Wikipedia' && tried.join() === 'Exa,DuckDuckGo,Wikipedia', 'automática: sigue hasta que uno responde');
+  const searchers = (s: Partial<Searchers>): Searchers => ({ Exa: fail('Exa'), DuckDuckGo: ok('DuckDuckGo'), ...s });
+  check((await searchResults('auto', 'q', undefined, searchers({}))).via === 'DuckDuckGo' && tried.join() === 'Exa,DuckDuckGo', 'automática: sigue hasta que uno responde');
   tried.length = 0;
   check((await searchResults('auto', 'q', undefined, searchers({ Exa: ok('Exa') }))).via === 'Exa' && tried.join() === 'Exa', 'primero Exa');
-  const only = await searchResults('ddg', 'q', undefined, searchers({})).catch((e: Error) => e.message);
+  const only = await searchResults('ddg', 'q', undefined, searchers({ DuckDuckGo: fail('DuckDuckGo') })).catch((e: Error) => e.message);
   check(only === 'DuckDuckGo falló', 'con un buscador elegido no se prueba otro');
   done();
 })();

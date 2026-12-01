@@ -325,6 +325,16 @@ export function deviceModel(): string {
   return Native.deviceModel();
 }
 
+/** Permiso de ubicación aproximada (P55-B); se pide solo al preguntar dónde está el teléfono. */
+export async function requestLocationPermission(): Promise<boolean> {
+  return (await Native.requestLocationPermission()).granted;
+}
+
+/** JSON {lat, lon, minutes} de la última posición conocida (~1 km), o '' si no hay ninguna. */
+export async function coarsePlace(): Promise<string> {
+  return Native.coarsePlace();
+}
+
 export async function contactIndex(): Promise<string> {
   return Native.contactIndex();
 }

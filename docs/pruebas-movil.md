@@ -186,7 +186,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
     abajo a la derecha, y el del modo de voz no desaparece al volver de otra app ni al cambiar de pantalla.
 
 ## Entorno del modelo (P55)
-80. [ ] Pregunta «¿qué día y hora es?» y «¿qué teléfono tengo?»: responde con la fecha y el equipo reales, sin inventar.
+80. [ ] Pregunta «¿qué día y hora es?», «¿qué teléfono tengo?» y «¿dónde estoy?» (pide permiso de ubicación; responde con coordenadas aproximadas o dice que no tiene una posición). Añade un dato en Ajustes → «Lo que el asistente sabe de ti» y pregunta «¿qué sabes de mí?».
 
 ## Globo en el orbe y contactos (P51)
 76. [ ] Con el globo encendido en el modo de voz (o en el orbe de fuera), una pregunta busca en internet y responde claro, sin

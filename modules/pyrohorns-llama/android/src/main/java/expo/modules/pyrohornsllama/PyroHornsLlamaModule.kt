@@ -290,6 +290,21 @@ class PyroHornsLlamaModule : Module() {
     ).joinToString(" · ")
   }
 
+  private fun coarsePlace(context: Context): String {
+    check(context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+      "Sin permiso de ubicación."
+    }
+    val manager = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+    val fix = listOf(android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.PASSIVE_PROVIDER)
+      .mapNotNull { provider -> runCatching { manager.getLastKnownLocation(provider) }.getOrNull() }
+      .maxByOrNull { it.time } ?: return ""
+    // Dos decimales: unos 1,1 km. Sin servicio de nombres de lugar: nada sale del teléfono.
+    val lat = Math.round(fix.latitude * 100) / 100.0
+    val lon = Math.round(fix.longitude * 100) / 100.0
+    val minutes = (System.currentTimeMillis() - fix.time) / 60_000
+    return JSONObject().put("lat", lat).put("lon", lon).put("minutes", minutes).toString()
+  }
+
   // Estado térmico de Android (0 normal … 6 apagado); -1 si no se conoce.
   private fun thermalStatus(context: Context): Int =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) -1
@@ -928,6 +943,22 @@ class PyroHornsLlamaModule : Module() {
       } else {
         Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
       }
+    }
+
+    // Ubicación aproximada (P55-B): solo al preguntar por dónde está el teléfono; permiso de «ubicación aproximada».
+    AsyncFunction("requestLocationPermission") { promise: Promise ->
+      val context = appCtx()
+      val wanted = arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION)
+      if (context.checkSelfPermission(wanted[0]) == PackageManager.PERMISSION_GRANTED) {
+        promise.resolve(mapOf("granted" to true))
+      } else {
+        Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
+      }
+    }
+
+    // La última posición conocida del teléfono, redondeada a ~1 km; no se guarda ni sale del teléfono. JSON o "".
+    AsyncFunction("coarsePlace") Coroutine {
+      withContext(Dispatchers.IO) { coarsePlace(appCtx()) }
     }
 
     AsyncFunction("requestContactsPermission") { promise: Promise ->

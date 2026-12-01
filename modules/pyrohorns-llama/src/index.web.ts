@@ -275,3 +275,11 @@ export async function listEvents(_startMs: number, _endMs: number): Promise<stri
 export function deviceModel(): string {
   return 'navegador';
 }
+
+export async function requestLocationPermission(): Promise<boolean> {
+  return false;
+}
+
+export async function coarsePlace(): Promise<string> {
+  return '';
+}

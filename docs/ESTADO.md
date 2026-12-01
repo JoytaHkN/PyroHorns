@@ -22,8 +22,9 @@
 - **P53:** Ajustes → «Búsqueda en internet»: «Automática» (por defecto: Gemini si hay clave → Exa → DuckDuckGo →
   Wikipedia), Exa, DuckDuckGo, Gemini, Google oculto (experimental) y abrir Google, con comparador. Sin probar (79).
 - **P54:** agenda con otras frases, contactos, motivo de Gemini, orbe grande (visible en tus capturas).
-- **P55:** Gemini y la ventana oculta de Google quitados; dictado: Canary y Whisper 190 MB; el modelo conoce fecha, hora,
-  teléfono y app. **Decidir:** ubicación y aprendizaje por usuario (opciones en `PLAN.md` P55). Sin probar (79, 80).
+- **P55:** sin Gemini ni ventana oculta; Wikipedia fuera; **Canary por defecto** (y Whisper 190 MB); el modelo conoce
+  fecha, hora, teléfono y app; **ubicación aproximada solo al preguntar** y **perfil del usuario** cifrado y editable
+  (Ajustes). Sin probar (79, 80).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p54-prueba.apk` (compilación 180 · `263216c`), comprobado y firmado, sin probar.
   Historia de compilaciones: `docs/historial/compilaciones.md`.
@@ -32,9 +33,9 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar la compilación nueva; probar la fecha y el teléfono (80), dictar con Whisper 190 MB y con Canary;
-   decidir ubicación y aprendizaje por usuario (P55); pasar la Autoprueba y «lee la autoprueba».
-2. Dictado por defecto: los contactos y «dentista» solo los aciertan los Whisper. Falta: «cuántos modelos».
+1. **Usuario:** instalar; probar la fecha y el teléfono (80), «¿dónde estoy?» (pide permiso), añadir un dato en Ajustes y
+   preguntar «¿qué sabes de mí?»; dictar con Canary; pasar la Autoprueba y «lee la autoprueba».
+2. Decidir si la ciudad se busca con un servicio (envía coordenadas fuera del teléfono) o se queda en coordenadas.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
@@ -44,7 +45,7 @@
 **Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P55).
 
 ## Pendiente de decisión del usuario
-- P55: ubicación (a/b/c) y aprendizaje por usuario (a/b/c).
+- P55: nombre de ciudad (¿servicio de geocodificación?); el resto está decidido.
 - Dictado por defecto: ¿Parakeet, o whisper para los contactos? (P48, medidas en `docs/mediciones.md`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.

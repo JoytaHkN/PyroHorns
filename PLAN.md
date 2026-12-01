@@ -814,7 +814,14 @@ Pulido del chat real (F1.5, 2026-11-24):
   - Entorno: el modelo recibe fecha y hora locales, el teléfono (fabricante, modelo, Android), la versión de la app y la
     voz en uso, y sabe qué no sabe (ubicación, nombre). El modelo del teléfono se entera del equipo por el sistema, no por
     texto escrito en el código (el repositorio es público).
-  - **Decisiones pendientes del usuario (no implementadas, sensibles):**
+  - **Decidido el 2026-12-01:** Wikipedia fuera de la búsqueda; **ubicación B** (aproximada, solo al preguntar «¿dónde
+    estoy?», «¿qué hay cerca?», con permiso la primera vez, sin guardarla); **aprendizaje A** (perfil que escribe el
+    usuario, en la base cifrada S7, editable y borrable en Ajustes → «Lo que el asistente sabe de ti»); **Canary por
+    defecto** (si no está descargado, dicta con Whisper base hasta descargarlo).
+    Limites: la ubicación son coordenadas a ~1 km, sin nombre de ciudad ni lugares cercanos: el nombre de la ciudad
+    necesita un servicio de geocodificación que recibiría las coordenadas (decisión aparte). El aprendizaje automático
+    (que el modelo proponga datos a guardar) no está; solo lo que escribe el usuario.
+  - **Decisiones anteriores (ya resueltas arriba):**
     - **Ubicación.** (a) Ninguna; (b) ciudad aproximada, leída solo al preguntar «¿qué hay cerca?», sin guardarla;
       (c) ubicación precisa, con permiso, al preguntar. Requiere un permiso nuevo de Android.
     - **Aprendizaje por usuario** (que mejore con su uso). (a) Perfil local editable y borrable (nombre, preferencias,

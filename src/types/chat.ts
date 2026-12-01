@@ -106,8 +106,16 @@ export interface Project {
   createdAt: number;
 }
 
+/** Dato que el usuario guarda sobre sí mismo para el asistente (P55-A): cifrado en el teléfono, editable y borrable. */
+export interface ProfileEntry {
+  id: string;
+  text: string;
+  createdAt: number;
+}
+
 export interface ChatData {
   conversations: Conversation[];
   projects: Project[];
   items?: AgendaItem[];
+  profile?: ProfileEntry[];
 }

@@ -63,6 +63,14 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE messages ADD COLUMN heard TEXT;
   `,
+  // v6: perfil que escribe el usuario para el asistente (P55-A)
+  `
+  CREATE TABLE perfil (
+    id TEXT PRIMARY KEY,
+    texto TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

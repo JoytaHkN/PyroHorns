@@ -5,7 +5,7 @@
 export type SearchEngine = 'auto' | 'exa' | 'ddg' | 'google-browser';
 
 export const SEARCH_ENGINES: readonly { id: SearchEngine; name: string; detail: string }[] = [
-  { id: 'auto', name: 'Automática', detail: 'Exa; si falla, DuckDuckGo y Wikipedia. Tu modelo del teléfono resume los resultados.' },
+  { id: 'auto', name: 'Automática', detail: 'Exa; si falla, DuckDuckGo. Tu modelo del teléfono resume los resultados.' },
   { id: 'exa', name: 'Exa + modelo del teléfono', detail: 'Sin cuenta ni clave, rápido. La búsqueda va a la empresa Exa; su límite gratuito no está publicado.' },
   { id: 'ddg', name: 'DuckDuckGo + modelo del teléfono', detail: 'Sin cuenta ni clave. Del teléfono solo sale la búsqueda; la resume tu modelo.' },
   { id: 'google-browser', name: 'Preguntar en Google (navegador)', detail: 'Abre tu navegador con la pregunta. La respuesta se ve allí; la app no la lee.' },

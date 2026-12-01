@@ -7,6 +7,7 @@ import { PlasmaGradient } from '@/components/plasma';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { DictationSettings } from '@/components/dictation-settings';
+import { ProfileSettings } from '@/components/profile-settings';
 import { VoiceSettings } from '@/components/voice-settings';
 import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
@@ -237,6 +238,7 @@ export default function Settings() {
         </T>
 
         <SectionLabel>Asistente</SectionLabel>
+        <ProfileSettings />
         <Group>
           {ASSISTANT_MODES.map((a, i) => (
             <Item

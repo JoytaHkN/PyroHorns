@@ -84,35 +84,12 @@ export async function searchExa(query: string, signal?: AbortSignal, fetcher: Fe
   return results;
 }
 
-export async function searchWikipedia(query: string, signal?: AbortSignal, fetcher: Fetcher = defaultFetch): Promise<SearchResult[]> {
-  const body = await get(
-    'Wikipedia',
-    `https://es.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=${MAX_RESULTS}&srsearch=${encodeURIComponent(query.slice(0, 300))}`,
-    { headers: { 'User-Agent': 'PyroHorns', Accept: 'application/json' } },
-    fetcher,
-    signal,
-  );
-  let found: { title: string; snippet?: string }[] = [];
-  try {
-    found = (JSON.parse(body) as { query?: { search?: typeof found } }).query?.search ?? [];
-  } catch {
-    // respuesta que no es JSON: sin resultados
-  }
-  if (!found.length) throw new SearchError('Wikipedia no encontró nada.');
-  return found.map((r) => ({
-    title: r.title,
-    url: `https://es.wikipedia.org/wiki/${encodeURIComponent(r.title.replace(/ /g, '_'))}`,
-    snippet: (r.snippet ?? '').replace(/<[^>]*>/g, '').replace(/&quot;/g, '"').replace(/&amp;/g, '&'),
-  }));
-}
-
 type Search = (query: string, signal?: AbortSignal) => Promise<SearchResult[]>;
 export interface Searchers {
   Exa: Search;
   DuckDuckGo: Search;
-  Wikipedia: Search;
 }
-const SEARCHERS: Searchers = { Exa: searchExa, DuckDuckGo: searchDuckDuckGo, Wikipedia: searchWikipedia };
+const SEARCHERS: Searchers = { Exa: searchExa, DuckDuckGo: searchDuckDuckGo };
 
 /** Con «Automática», el primero que responda; con un buscador elegido, solo ese. */
 export async function searchResults(
@@ -121,7 +98,7 @@ export async function searchResults(
   signal?: AbortSignal,
   searchers: Searchers = SEARCHERS,
 ): Promise<{ via: keyof Searchers; results: SearchResult[] }> {
-  const chain: (keyof Searchers)[] = engine === 'exa' ? ['Exa'] : engine === 'ddg' ? ['DuckDuckGo'] : ['Exa', 'DuckDuckGo', 'Wikipedia'];
+  const chain: (keyof Searchers)[] = engine === 'exa' ? ['Exa'] : engine === 'ddg' ? ['DuckDuckGo'] : ['Exa', 'DuckDuckGo'];
   let last: unknown;
   for (const via of chain) {
     try {

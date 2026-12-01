@@ -70,7 +70,7 @@ export const useSettings = create<SettingsState>()(
       a11yEverywhere: false,
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
       voiceLarge: false,
-      dictation: null,
+      dictation: 'canary',
       searchEngine: 'auto',
       setSearchEngine: (searchEngine) => set({ searchEngine }),
       setDictation: (dictation) => set({ dictation }),

@@ -1,5 +1,5 @@
 import type { ModeId } from '@/data/agents';
-import type { AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo } from '@/types/chat';
+import type { AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
 import type { SqlDb } from './sql';
 
@@ -106,7 +106,9 @@ export class SqlChatRepo implements ChatRepo {
     const items = await this.db.all<{ id: string; kind: string; text: string; due: number | null; done: number; created_at: number }>(
       'SELECT * FROM items ORDER BY created_at',
     );
+    const profile = await this.db.all<{ id: string; texto: string; created_at: number }>('SELECT * FROM perfil ORDER BY created_at');
     return {
+      profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at })),
       conversations,
       projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: p.created_at })),
       items: items.map((i) => ({
@@ -208,6 +210,14 @@ export class SqlChatRepo implements ChatRepo {
        ON CONFLICT(id) DO UPDATE SET text = excluded.text, due = excluded.due, done = excluded.done`,
       [i.id, i.kind, i.text, i.due ?? null, i.done ? 1 : 0, i.createdAt],
     );
+  }
+
+  async saveProfile(e: ProfileEntry): Promise<void> {
+    await this.db.run('INSERT INTO perfil (id, texto, created_at) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET texto = excluded.texto', [e.id, e.text, e.createdAt]);
+  }
+
+  async deleteProfile(id: string): Promise<void> {
+    await this.db.run('DELETE FROM perfil WHERE id = ?', [id]);
   }
 
   async deleteItem(id: string): Promise<void> {

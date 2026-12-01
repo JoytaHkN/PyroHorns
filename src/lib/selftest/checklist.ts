@@ -61,7 +61,7 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78] },
+  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
@@ -148,6 +148,7 @@ export const ITEMS: Item[] = [
   { id: 77, title: 'Contactos con cualquier dictado', auto: { check: 'voiceName' }, manual: 'Con Parakeet o Canary elegido, dicta «llama a <contacto>»: encuentra a la persona.', go: '/chat' },
   { id: 78, title: 'Preguntar por la agenda', manual: 'Escribe o di «¿qué tengo mañana?» y «¿qué tengo esta semana?»: lee los eventos de tu calendario, con sus horas.', go: '/chat' },
   { id: 79, title: 'Vías de búsqueda', manual: 'Ajustes → «Búsqueda en internet»: escribe una pregunta y «Probar todas» (Exa, DuckDuckGo, Gemini con tu clave y Google en la app); anota cuál acierta y cuánto tarda. Deja «Automática» y pregunta con el globo.', go: '/search' },
+  { id: 80, title: 'Fecha, teléfono y perfil', manual: 'Pregunta «¿qué día y hora es?» y «¿qué teléfono tengo?»: responde con la fecha y el equipo reales. En Ajustes → «Lo que el asistente sabe de ti», añade un dato y pregunta «¿qué sabes de mí?».', go: '/settings' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

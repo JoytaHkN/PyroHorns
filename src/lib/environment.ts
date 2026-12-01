@@ -20,6 +20,10 @@ export interface Surroundings {
   build: string;
   /** Modelo de dictado en uso. */
   voice: string;
+  /** Lo que el usuario escribió sobre sí mismo (perfil, P55-A). */
+  profile?: string[];
+  /** Ubicación aproximada, solo si esta pregunta la pidió (P55-B). */
+  place?: string | null;
 }
 
 export function environmentText(now: Date, s: Surroundings): string {
@@ -27,6 +31,8 @@ export function environmentText(now: Date, s: Surroundings): string {
     clockText(now),
     `Estás en un teléfono (${s.device}) dentro de la app PyroHorns, versión ${s.build}, escrita en React Native y Expo, con un motor de inferencia propio en C++ (llama.cpp y whisper).`,
     `El dictado usa ${s.voice}. Tú no ves la pantalla ni el micrófono: recibes el texto que la app te da.`,
-    'No conoces la ubicación del usuario ni su nombre salvo que lo diga en la conversación; no los inventes.',
-  ].join(' ');
+    'No conoces la ubicación del usuario ni su nombre salvo que lo diga en la conversación o aparezca abajo; no los inventes.',
+    s.place ? s.place : '',
+    s.profile?.length ? `Lo que el usuario escribió sobre sí mismo (es suyo; úsalo sin repetirlo de más): ${s.profile.slice(0, 12).map((t) => t.slice(0, 200)).join(' | ')}.` : '',
+  ].filter(Boolean).join(' ');
 }
