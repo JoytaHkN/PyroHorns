@@ -52,6 +52,9 @@
 **Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (P57 y P58).
 
 ## Pendiente de decisión del usuario
+- **P59:** Antigravity con cuenta personal como en and-code (pedido el 2026-12-01; propuesta en `PLAN.md`, sin código).
+- Cambios nativos **sin commit** en `pyrohorns-llama` (puntos de control, precalentado de voz, recorte del dictado), del
+  2026-12-01 04:50 UTC, a medias y sin compilar: decidir si se terminan o se apartan. No perderlos.
 - Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.

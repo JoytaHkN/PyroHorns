@@ -922,3 +922,20 @@ conversación, así que el contexto vive en el repo:
 
 ## 10. Preguntas abiertas
 La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario».
+
+- **P59. Antigravity como agente en la nube, con cuenta personal de Google** — pedido el 2026-12-01 («tal cual lo hace
+  and-code»). **Propuesta, sin aprobar; no hay código.**
+  - **Cómo lo hace and-code** (MIT, revisado en `9d0141c`): descarga el CLI oficial `agy` desde las versiones de
+    `google-antigravity/antigravity-cli` (huella SHA-256), en un Debian bookworm bajo proot (necesita glibc). Inicio de sesión:
+    abre `agy`, elige «Google OAuth», abre la dirección en el navegador y se pega el código. La credencial la guarda `agy`; la
+    app no la lee. Chat: `agy -p --output-format stream-json`, `--conversation` para seguir y `agy models` para la lista.
+  - **Condiciones** (antigravity.google/terms §6 y FAQ, leídas el 2026-12-01): permitido usar `agy` sin modificar, en modo sin
+    interfaz y con una interfaz de terceros. Prohibido usar su credencial fuera del programa oficial (o sea: nada de llamar a la
+    API desde la app con ese acceso) y usarlo como simple proxy del modelo. La sanción es la suspensión de Antigravity.
+  - **Licencia:** el repo de `agy` no tiene LICENSE: no se puede empaquetar en el APK; se descarga en el teléfono. Choca
+    previsiblemente con F-Droid (D3). proot: verificar licencia antes de copiar o empaquetar.
+  - **Coste:** adelanta la parte de Linux de F5. `agy` ≈ 92 MB de descarga y 225 MB en disco, más Debian; and-code pide
+    800 MB libres para instalar o actualizar.
+  - **Fases:** AG-0 prueba en el móvil (proot + Debian + `agy`, iniciar sesión y una respuesta, medir) · AG-1 proveedor en el
+    chat (texto en directo, conversación, modelos, cancelar) · AG-2 cerrar sesión, actualizar, desinstalar y diagnóstico.
+  - **Por decidir:** hito (ahora o después de v0.2) · qué puede hacer `agy` en el teléfono · F-Droid.
