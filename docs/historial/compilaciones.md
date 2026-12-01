@@ -62,5 +62,6 @@
 - **Compilación 178** (`75278fa`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p53-prueba.apk`): búsqueda en un solo lado (Automática, Exa, DuckDuckGo, Gemini, Google en la app y en el navegador) con comparador. Comprobado y firmado; sin probar.
 - **Compilación 178** probada (Autoprueba 19:07): 22 bien, 4 fallan; orbe grande invisible en el modo de voz.
 - **Compilación 180** (`263216c`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p54-prueba.apk`): arreglos de P54. Comprobado y firmado; sin probar.
+- **Compilación 185** (`ac24814`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p55-prueba.apk`): Canary por defecto, ubicación aproximada al preguntar, perfil cifrado y sin Wikipedia ni Gemini. Comprobado y firmado; sin probar. (La 183 falló en Kotlin.)
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 

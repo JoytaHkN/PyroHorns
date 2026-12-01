@@ -26,7 +26,7 @@
   fecha, hora, teléfono y app; **ubicación aproximada solo al preguntar** y **perfil del usuario** cifrado y editable
   (Ajustes). Sin probar (79, 80).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p54-prueba.apk` (compilación 180 · `263216c`), comprobado y firmado, sin probar.
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p55-prueba.apk` (compilación 185 · `ac24814`), comprobado y firmado, sin probar (79, 80).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 180 (21:21, Canary): 22 bien, 6 fallan: 2 (Canary oye «um»; ya filtrado), 3, 23 y 77 (contactos: solo
   Whisper los acierta), 24 («dentista», Canary y base fallan) y 44 («llama a …», ningún modelo). El orbe grande se ve.
