@@ -13,6 +13,8 @@ export function toSpeech(markdown: string): string {
 }
 
 /** Frases que whisper escribe cuando no hay voz (sobre todo al terminar de una música o un ruido). */
+/** Muletillas que un modelo escribe cuando no hay voz («um», «uh», «eh»). */
+const FILLER_ONLY = /^(um+|uh+|eh+|mm+|ah+|hm+)[.!?]*$/i;
 const SILENCE_PHRASES = [/^r\.\s?i\.\s?p\.?$/i, /^gracias por (ver|escuchar)\b/i, /^subt[ií]tulos?\b/i, /^suscr[ií]bete\b/i, /^thanks for watching\b/i];
 /** Eco del vocabulario que se le pasa a whisper: a veces lo repite cuando no hay nada que oír. */
 const PROMPT_ECHO = /^(dictado en espa[ñn]ol|[oó]rdenes:|contactos:)/i;
@@ -30,7 +32,7 @@ export function cleanTranscript(raw: string): string {
     .replace(/\s+/g, ' ')
     .trim();
   if (!/\p{L}/u.test(text)) return '';
-  if (PROMPT_ECHO.test(text) || SILENCE_PHRASES.some((re) => re.test(text))) return '';
+  if (PROMPT_ECHO.test(text) || FILLER_ONLY.test(text) || SILENCE_PHRASES.some((re) => re.test(text))) return '';
   return text;
 }
 

@@ -10,13 +10,14 @@ import { registerWebSearch } from '@/lib/search/phone';
 import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
-import { setInstalledModels, setSpeaker } from '@/lib/engine';
+import { setInstalledModels, setSpeaker, setSurroundings } from '@/lib/engine';
+import { dictationName } from '@/lib/voice/model';
 import { locateModel, registerNativeLlama } from '@/lib/native';
 import { ensureBundledVoice } from '@/lib/voice/app-voices';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { appendDiag, appendDiagText, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, deviceModel, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -53,6 +54,7 @@ export function registerPhone(): void {
   registerDevice();
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);
+  setSurroundings(() => ({ device: deviceModel(), build: APP_BUILD, voice: dictationName() }));
   // P47: la voz incluida se prepara en segundo plano para que la primera lectura no espere.
   if (Platform.OS === 'android') void ensureBundledVoice().catch((e) => diag('voz', 'preparar_fallo', { error: errorSummary(e) }));
   // Al pasar a segundo plano se escribe lo pendiente del streaming.

@@ -87,7 +87,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   requestContactsPermission(): Promise<{ granted: boolean }>;
   transcribeLast(modelPath: string, threads: number, prompt: string): Promise<string>;
   listEvents(startMs: number, endMs: number): Promise<string>;
-  pageText(url: string, timeoutMs: number): Promise<string>;
+  deviceModel(): string;
   contactIndex(): Promise<string>;
   contactDetails(ids: string[]): Promise<string>;
   contactNames(limit: number): Promise<string[]>;

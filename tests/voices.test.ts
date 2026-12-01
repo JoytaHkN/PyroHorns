@@ -42,7 +42,7 @@ check(ttsLines({ ...report, compared: 3, distinct: 3, stable: false })[2]!.inclu
 const broken = ttsLines({ ...report, compared: 0, failed: ['es'], distinct: 0, stable: false });
 check(broken.length === 3 && broken[2] === 'voces que no crearon audio: es', 'anota la voz que falla');
 // P48: modelos de dictado opcionales.
-check(DICTATION_MODELS.map((m) => m.id).join() === 'canary,parakeet,moonshine', 'Canary, Parakeet y Moonshine (decidido el 2026-11-30)');
+check(DICTATION_MODELS.map((m) => m.id).join() === 'canary', 'solo Canary (2026-12-01: Parakeet y Moonshine fuera)');
 check(DICTATION_MODELS.every((m) => m.kind === m.id && m.source.url.startsWith('https://github.com/k2-fsa/') && /^[0-9a-f]{64}$/.test(m.source.sha256)), 'cada modelo con origen y huella');
 check(DICTATION_MODELS.every((m) => Math.abs(m.megabytes - m.source.bytes / 1e6) < 1), 'el tamaño que se muestra es el real');
 check(new Set(DICTATION_MODELS.map(dictationStamp)).size === DICTATION_MODELS.length, 'cada paquete tiene su marca');

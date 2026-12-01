@@ -20,6 +20,7 @@ import { buildContext, estimateTokens } from './context';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
+import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
 import { engineName, type SearchEngine, type WebAnswer } from './search/engines';
 import { searchResults } from './search/sources';
@@ -205,6 +206,13 @@ export async function send(
   return convId_;
 }
 
+/** Lo que sabe el modelo de su entorno; la app lo pone al arrancar (el motor no depende del teléfono). */
+let surroundings: () => Surroundings = () => ({ device: 'Android', build: 'PyroHorns', voice: 'Whisper' });
+export const setSurroundings = (fn: () => Surroundings) => {
+  surroundings = fn;
+};
+const environment = () => environmentText(new Date(), surroundings());
+
 /** Voz de salida (la pone la app al arrancar; el motor no depende de la librería de voz). */
 let speaker: ((text: string) => void) | null = null;
 export const setSpeaker = (fn: ((text: string) => void) | null) => {
@@ -360,7 +368,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       }
     }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
-    const system = systemPrompt(agent.modelId);
+    const system = systemPrompt(agent.modelId, environment());
     const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
     const history = [
       { role: 'system' as const, content: system },

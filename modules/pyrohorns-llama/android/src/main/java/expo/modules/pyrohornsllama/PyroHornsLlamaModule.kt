@@ -1168,13 +1168,6 @@ class PyroHornsLlamaModule : Module() {
       events.toString()
     }
 
-    // P53-C: texto visible de una búsqueda de Google abierta en un navegador oculto.
-    AsyncFunction("pageText") { url: String, timeoutMs: Int, promise: Promise ->
-      PyroHornsPageReader.read(appCtx(), url, timeoutMs.toLong()) { json, error ->
-        if (json != null) promise.resolve(json) else promise.reject("ERR_PAGE", error?.message ?: "No se pudo abrir la página.", error)
-      }
-    }
-
     // Texto de un archivo, o vacío si no está (el guion de la Autoprueba).
     AsyncFunction("readTextFile") { path: String ->
       val file = File(path)
@@ -1292,6 +1285,11 @@ class PyroHornsLlamaModule : Module() {
 
     // Estado del equipo (P13): batería, temperatura de la batería, estado térmico de Android y ahorro de energía.
     // Todo sin permisos: la batería llega por el broadcast fijo ACTION_BATTERY_CHANGED.
+    // Fabricante, modelo y versión de Android: el modelo del teléfono sabe con qué equipo trabaja (sin datos del usuario).
+    Function("deviceModel") {
+      "${Build.MANUFACTURER} ${Build.MODEL} · Android ${Build.VERSION.RELEASE}"
+    }
+
     Function("deviceStatus") {
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
       val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))

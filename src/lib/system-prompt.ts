@@ -12,7 +12,7 @@ const OPTIONS =
 const ABILITIES = ' La app puede llamar a contactos, agendar, poner alarmas y anotar cuando se pide como una orden; no digas que no tiene acceso. Tú no las haces al responder: si la app no muestra su confirmación, no digas que ya está hecho.';
 
 /** Instrucción que recibe el modelo antes de la conversación. */
-export function systemPrompt(modelId: string): string {
+export function systemPrompt(modelId: string, environment?: string): string {
   const model = modelById(modelId);
   const where = model.cloud
     ? 'Funcionas en un servicio en la nube. '
@@ -20,5 +20,6 @@ export function systemPrompt(modelId: string): string {
   const length = model.cloud
     ? 'Responde en el idioma del usuario. En programación y planificación sé completo y concreto; en lo demás, breve.'
     : 'Responde en su idioma, de forma breve y directa; extiéndete solo si lo pide o la tarea lo requiere.';
-  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${ABILITIES}${model.cloud ? OPTIONS : ''}`;
+  const env = environment ? ` ${environment}` : '';
+  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${ABILITIES}${model.cloud ? OPTIONS : ''}${env}`;
 }

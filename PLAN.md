@@ -805,6 +805,21 @@ Pulido del chat real (F1.5, 2026-11-24):
   - Orbe grande invisible en el modo de voz: el registro decía que se dibujaba bien. Causa sin confirmar. Cambios: superficie
     nueva en cada paso, el orbe pequeño no se monta mientras está tapado y el Diagnóstico anota cuántas imágenes llegan.
   - Los resultados de internet ya no se reenvían en turnos siguientes.
+- **P55. Búsqueda, dictado y entorno del modelo** (pedido el 2026-12-01) — implementado, pendiente de móvil.
+  - Búsqueda: fuera Gemini y la ventana oculta de Google (C). Quedan Automática (Exa → DuckDuckGo → Wikipedia), Exa,
+    DuckDuckGo y «Preguntar en Google» (A, abre el navegador).
+  - Dictado: quedan **Canary** y el **Whisper de 190 MB** (y el base de 60 MB que trae la voz). Fuera Parakeet y Moonshine.
+    Interpretación del usuario: «el NVIDIA que pesa parecido» = Canary (154 MB). El dictado por defecto sigue siendo lo que
+    elija el usuario.
+  - Entorno: el modelo recibe fecha y hora locales, el teléfono (fabricante, modelo, Android), la versión de la app y la
+    voz en uso, y sabe qué no sabe (ubicación, nombre). El modelo del teléfono se entera del equipo por el sistema, no por
+    texto escrito en el código (el repositorio es público).
+  - **Decisiones pendientes del usuario (no implementadas, sensibles):**
+    - **Ubicación.** (a) Ninguna; (b) ciudad aproximada, leída solo al preguntar «¿qué hay cerca?», sin guardarla;
+      (c) ubicación precisa, con permiso, al preguntar. Requiere un permiso nuevo de Android.
+    - **Aprendizaje por usuario** (que mejore con su uso). (a) Perfil local editable y borrable (nombre, preferencias,
+      contactos frecuentes), cifrado como las conversaciones (S7); (b) solo preferencias resumidas, sin texto de
+      conversaciones (S9); (c) ninguno: el modelo no recuerda nada entre conversaciones.
 - **P49. Ajustes de voz como los de and-code** (planificación futura, pedida el 2026-11-30; sin código). Referencia: tres
   capturas en `APK IA/mockups/referencias/and-code-ajustes-voz-*.jpg`. Ideas que traen: proveedor de voz y motor de Android
   en desplegables; velocidad y tono con deslizadores y su valor; «Reproducción de prueba»; «Conversación continua» (volver a

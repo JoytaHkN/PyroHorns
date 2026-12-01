@@ -272,6 +272,6 @@ export async function listEvents(_startMs: number, _endMs: number): Promise<stri
   return '[]';
 }
 
-export async function pageText(_url: string, _timeoutMs: number): Promise<string> {
-  throw new Error('Solo en el teléfono.');
+export function deviceModel(): string {
+  return 'navegador';
 }

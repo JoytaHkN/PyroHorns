@@ -320,9 +320,9 @@ export async function listEvents(startMs: number, endMs: number): Promise<string
   return Native.listEvents(startMs, endMs);
 }
 
-/** P53-C: JSON {url, text} de una búsqueda de Google abierta sin mostrarse. */
-export async function pageText(url: string, timeoutMs: number): Promise<string> {
-  return Native.pageText(url, timeoutMs);
+/** Fabricante, modelo y versión de Android (texto corto). */
+export function deviceModel(): string {
+  return Native.deviceModel();
 }
 
 export async function contactIndex(): Promise<string> {
