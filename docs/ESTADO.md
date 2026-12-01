@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P54)
+**Última actualización:** 2026-11-30 · Claude Sonnet 5.5 en and-code (P55)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -21,29 +21,30 @@
   app no frena por temperatura, solo la anota). Sin probar (78).
 - **P53:** Ajustes → «Búsqueda en internet»: «Automática» (por defecto: Gemini si hay clave → Exa → DuckDuckGo →
   Wikipedia), Exa, DuckDuckGo, Gemini, Google oculto (experimental) y abrir Google, con comparador. Sin probar (79).
-- **P54:** arreglos tras la 178 (agenda con otras frases, contactos, motivo de Gemini, orbe grande invisible: causa sin
-  confirmar). Sin probar.
+- **P54:** agenda con otras frases, contactos, motivo de Gemini, orbe grande (visible en tus capturas).
+- **P55:** Gemini y la ventana oculta de Google quitados; dictado: Canary y Whisper 190 MB; el modelo conoce fecha, hora,
+  teléfono y app. **Decidir:** ubicación y aprendizaje por usuario (opciones en `PLAN.md` P55). Sin probar (79, 80).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p54-prueba.apk` (compilación 180 · `263216c`), comprobado y firmado, sin probar.
   Historia de compilaciones: `docs/historial/compilaciones.md`.
-- Autoprueba 178 (19:07): 22 bien, 4 fallan: 3, 23, 77 (contactos) y 44. Exa respondió en ≈ 0,5–1 s; Gemini rechazó la
-  clave. Sensores: con «grave» (batería 44 °C, chip 60 °C) el tope de la CPU no bajó respecto de estar frío.
+- Autoprueba 180 (21:21, Canary): 22 bien, 6 fallan: 2 (Canary oye «um»; ya filtrado), 3, 23 y 77 (contactos: solo
+  Whisper los acierta), 24 («dentista», Canary y base fallan) y 44 («llama a …», ningún modelo). El orbe grande se ve.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar el APK nuevo; usar el modo de voz varios turnos (¿se ve el orbe?), preguntar por la agenda y llamar a
-   un contacto; revisar la clave de Gemini; Autoprueba, «Guardar» en Diagnóstico y «lee la autoprueba».
-2. Decidir qué vías de búsqueda quedan y el dictado por defecto (whisper acierta los contactos). Falta: «cuántos modelos».
+1. **Usuario:** instalar la compilación nueva; probar la fecha y el teléfono (80), dictar con Whisper 190 MB y con Canary;
+   decidir ubicación y aprendizaje por usuario (P55); pasar la Autoprueba y «lee la autoprueba».
+2. Dictado por defecto: los contactos y «dentista» solo los aciertan los Whisper. Falta: «cuántos modelos».
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
    tokenizador real. Incluir P39-3 (instrucciones del asistente en la preparación del modelo).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P54; el usuario probó la 178 en parte).
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 1** (P55).
 
 ## Pendiente de decisión del usuario
-- P53: qué vías se quedan tras probarlas (la de Google oculto va contra sus condiciones).
+- P55: ubicación (a/b/c) y aprendizaje por usuario (a/b/c).
 - Dictado por defecto: ¿Parakeet, o whisper para los contactos? (P48, medidas en `docs/mediciones.md`).
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.

@@ -782,7 +782,7 @@ Pulido del chat real (F1.5, 2026-11-24):
     página con un navegador oculto: no recomendada (va contra las condiciones y se rompe cuando Google cambia la página).
 - **P53, decidido el 2026-11-30: A, B y C, para compararlas** — implementado, pendiente de móvil (casilla 79). Ajustes →
   «Búsqueda en internet»: elige con qué busca el globo (DuckDuckGo + modelo, como antes y por defecto; Gemini; Google
-  dentro de la app; abrir Google en el navegador) y «Probar las tres» con la misma pregunta.
+  dentro de la app; abrir Google en el navegador) y «Probar las tres» con la misma pregunta (texto histórico; ver P55).
   - A: solo se envía la pregunta en la dirección.
   - B: `generateContent` con `google_search`; clave de «Agente en la nube → Google» (S5). Gratis solo en modelos 2.5
     (`gemini-2.5-flash-lite` por defecto, editable; `gemini-2.5-flash` se retira el 2026-12-01).

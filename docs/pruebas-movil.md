@@ -185,6 +185,9 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 75. [ ] El orbe nuevo (cintas de fuego con volumen, canto de color y halo) se ve entero en el cuadro de texto, sin corte
     abajo a la derecha, y el del modo de voz no desaparece al volver de otra app ni al cambiar de pantalla.
 
+## Entorno del modelo (P55)
+80. [ ] Pregunta «¿qué día y hora es?» y «¿qué teléfono tengo?»: responde con la fecha y el equipo reales, sin inventar.
+
 ## Globo en el orbe y contactos (P51)
 76. [ ] Con el globo encendido en el modo de voz (o en el orbe de fuera), una pregunta busca en internet y responde claro, sin
     repetirse; «llama a …» y «agenda …» siguen haciéndose.
