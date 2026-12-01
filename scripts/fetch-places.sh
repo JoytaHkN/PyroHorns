@@ -7,7 +7,7 @@ OUT=modules/pyrohorns-llama/android/src/main/assets/places
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 curl -fsSL --retry 3 -o "$TMP/cities5000.zip" https://download.geonames.org/export/dump/cities5000.zip
-echo "14ff6de7293f62baf0290e14dc33a840226ba24b2502a4e54a0e91cb7b33113c  $TMP/cities5000.zip" | sha256sum -c -
+echo "114d1d6ae7a6d13ede721b26c561644692ad56dd3341585fab3d380f1e741777  $TMP/cities5000.zip" | sha256sum -c -
 mkdir -p "$OUT"
 python3 -I - "$TMP/cities5000.zip" "$OUT/cities.tsv" <<'PY'
 import sys, zipfile
