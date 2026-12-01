@@ -26,7 +26,7 @@
   teléfono y la app. **P56:** alarmas directas con su hora; ciudad más cercana (GeoNames, sin internet); perfil en formulario
   con foto; elección de contacto por número; voz por defecto sharvard mujer. Sin probar (79, 80, y las nuevas: 81–83).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p55-prueba.apk` (compilación 185 · `ac24814`), comprobado y firmado, sin probar (79, 80).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56-prueba.apk` (compilación 187 · `72a28ee`), comprobado y firmado, sin probar (79–83).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 185 (22:42, Canary): 22 bien, 4 fallan: 3, 23 y 77 (contactos con Canary; Whisper base sí) y 24 («dentista»,
   Canary y base). Los nombres de contacto siguen siendo lo peor del dictado.
