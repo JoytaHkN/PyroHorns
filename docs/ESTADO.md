@@ -29,8 +29,8 @@
   control por accesibilidad pulsa ✓ (ver P56; hay que encenderlo). Sin probar (81). «¿Dónde estoy?» fallaba (función asíncrona leída como síncrona) y el
   modelo repetía instrucciones internas; corregido: ahora contesta la app. Sin probar (82).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p61-prueba.apk` (compilación 205 · `53676ca`), misma firma, sin probar (89, 90).
-  Respaldo sin P61: `…-p60-prueba.apk` (compilación 201).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p63-prueba.apk` (compilación 209 · `4f7be50`), misma firma, sin probar (89–93).
+  Respaldo sin P62 ni P63: `…-p61-prueba.apk` (compilación 205).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 191 (23:59, Canary): 21 bien, 5 fallan, las mismas: 3, 23, 24, 44 y 77 (todas de dictado con voz sintética).
 - **Probado en la 191:** alarma por voz confirmada sola, dentro de la app y desde el orbe de fuera; elegir contacto por número;
@@ -61,6 +61,8 @@
   «bien»): causa sin saber, no tocado.
 - **Criterios de cierre de v0.2 aprobados** (2026-12-01). **P63:** orbe de fuera más pequeño y arriba (fallaba con
   ventanas flotantes; causa sin confirmar). Sin probar (93).
+- **P64 (propuesta, sin código):** orbe de fuera como franja a lo ancho arriba, con efecto de habla (pedido el 2026-12-01).
+  Vista previa en `APK IA/mockups/orbe/barra.html` (A cintas, B fuego líquido, C barras). Falta que el usuario elija.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)

@@ -71,3 +71,4 @@
 - **Compilación 198** (`b64f724`, `…v0.2-p58-prueba.apk`): P58. Descargada el 2026-12-01; misma firma; sin probar.
 - **Compilación 201** (`45ffa78`, `…v0.2-p60-prueba.apk`): P60. Misma firma; sin probar.
 - **Compilación 205** (`53676ca`, `…v0.2-p61-prueba.apk`): P61. Misma firma; sin probar.
+- **Compilación 209** (`4f7be50`, `…v0.2-p63-prueba.apk`): P62 y P63. Misma firma; sin probar.
