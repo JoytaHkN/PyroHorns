@@ -830,8 +830,11 @@ Pulido del chat real (F1.5, 2026-11-24):
 - **P56. Alarmas, ciudad, perfil y elección de contacto** (pedido el 2026-12-01) — implementado, pendiente de móvil.
   - Alarmas y temporizadores: se piden con EXTRA_SKIP_UI. **Comprobado el 2026-12-01: el Reloj de Huawei (14.0.1.285) lo
     ignora en las alarmas** (solo lo lee en el temporizador): abre el editor y no guarda hasta tocar ✓. Su servicio que sí
-    crea sin pantalla exige un permiso de firma. Cómo crearlas sin tocar: pendiente de decisión (pulsar ✓ por
-    accesibilidad, alarma propia de PyroHorns o dejarlo así). Dictado: Canary para todo (decidido). Lo que dice el asistente: la hora con
+    crea sin pantalla exige un permiso de firma. **Elegida la opción A (2026-12-01):** el control por accesibilidad de la
+    Autoprueba (P45) pulsa el ✓ (`android:id/icon2`) solo en el editor de alarmas de `com.huawei.deskclock` y solo justo
+    después de pedir la alarma; comprueba que el editor se cierra y, si no, lo dice. Apagado, se confirma a mano.
+    Descartadas: alarma propia de PyroHorns y dejarlo con confirmación. Sin probar; tampoco con la pantalla bloqueada ni
+    desde el orbe de fuera. Las alarmas que propone el modelo siguen esperando un toque (P26-C2). Dictado: Canary para todo (decidido). Lo que dice el asistente: la hora con
     «de la mañana/tarde/noche» y el día («hoy», «mañana» o la fecha). La app no puede comprobar que quedó guardada.
   - Ciudad (opción B, ampliada): al preguntar «¿dónde estoy?», la app dice la localidad más cercana, a cuántos km y la
     siguiente más cercana con su rumbo. Datos: GeoNames cities5000 (CC BY 4.0), preparados al compilar

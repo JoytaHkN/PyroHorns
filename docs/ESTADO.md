@@ -25,7 +25,8 @@
 - **P55:** Canary y Whisper 190 MB; fuera Wikipedia, Gemini y la ventana oculta de Google; el modelo conoce la fecha, el
   teléfono y la app. **P56:** alarmas directas con su hora; ciudad más cercana (GeoNames, sin internet); perfil en formulario
   con foto; elección de contacto por número; voz por defecto sharvard mujer. Sin probar (79, 80, y las nuevas: 81–83).
-- **Prueba en la 187:** la alarma **no** se crea sola: el Reloj de Huawei ignora `SKIP_UI` y pide ✓ (ver P56). «¿Dónde estoy?» fallaba (función asíncrona leída como síncrona) y el
+- **Prueba en la 187:** la alarma **no** se crea sola: el Reloj de Huawei ignora `SKIP_UI` y pide ✓. Elegida la opción A: el
+  control por accesibilidad pulsa ✓ (ver P56; hay que encenderlo). Sin probar (81). «¿Dónde estoy?» fallaba (función asíncrona leída como síncrona) y el
   modelo repetía instrucciones internas; corregido: ahora contesta la app. Sin probar (82).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
 - **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p56-prueba.apk` (compilación 187 · `72a28ee`), comprobado y firmado, sin probar (79–83).
@@ -38,7 +39,7 @@
 1. **Usuario:** instalar la compilación nueva; probar «pon una alarma a las siete y media» (debe crearla sin tocar nada),
    «¿dónde estoy?», el formulario de perfil con una foto, y elegir entre dos contactos por número; pasar la Autoprueba y
    «lee la autoprueba».
-2. Decidir cómo crear alarmas sin tocar (P56). Dictado: Canary para todo (decidido el 2026-12-01).
+2. Encender el control automático y probar la alarma (81). Dictado: Canary para todo (decidido el 2026-12-01).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, núcleo del motor:** regla de memoria al cargar (con «Cargar de todos modos»), salida restringida, plantillas Jinja,
@@ -48,7 +49,7 @@
 **Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Va 2** (P55 y P56).
 
 ## Pendiente de decisión del usuario
-- Alarmas sin tocar: accesibilidad que pulse ✓, alarma propia de PyroHorns o dejarlo así (P56).
+- Alarmas que propone el modelo (frases que la app no reconoce): hoy esperan un toque; ¿se crean solas también?
 - P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · criterios de aceptación de v0.2 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 

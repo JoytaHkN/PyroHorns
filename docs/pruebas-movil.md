@@ -189,7 +189,7 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 80. [ ] Pregunta «¿qué día y hora es?», «¿qué teléfono tengo?». Añade un dato en Ajustes → «Lo que el asistente sabe de ti» y pregunta «¿qué sabes de mí?».
 
 ## Alarmas, ciudad y perfil (P56)
-81. [ ] «Pon una alarma a las siete y media»: abre el Reloj con la hora, la dice con «de la mañana» y el día, y pide tocar ✓.
+81. [ ] Con el control automático encendido, «pon una alarma a las siete y media»: pulsa ✓ sola, dice «Puse la alarma…» y queda en el Reloj para una sola vez. Con el control apagado, pide tocar ✓.
 82. [ ] «¿Dónde estoy?» pide permiso de ubicación; responde con la localidad más cercana, a cuántos km, y la siguiente.
 83. [ ] Ajustes → «Lo que el asistente sabe de ti»: pon nombre y ciudad, elige una foto y pregunta «¿qué sabes de mí?».
     Al llamar a alguien con un nombre repetido, las opciones salen numeradas y no dice los nombres en voz alta.

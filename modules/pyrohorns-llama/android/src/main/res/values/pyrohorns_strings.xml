@@ -1,3 +1,3 @@
 <resources>
-  <string name="pyrohorns_accessibility">Solo para la Autoprueba de PyroHorns: toma capturas, toca botones de PyroHorns y vuelve atrás desde las apps que abre. Fuera de la Autoprueba no hace nada.</string>
+  <string name="pyrohorns_accessibility">Para dos cosas: confirmar en el Reloj (botón ✓) las alarmas que pides a PyroHorns, y la Autoprueba (capturas, toques en PyroHorns y volver atrás desde las apps que abre). Fuera de eso no hace nada.</string>
 </resources>

@@ -3,6 +3,7 @@ import { uid, useChat } from '@/store/chat';
 import type { AgendaItem } from '@/types/chat';
 import { dayText, durationText, when, type Action } from './actions';
 import { agendaAnswer, type AgendaRange, type CalendarEvent } from './agenda';
+import { diag } from '@/lib/diag-log';
 import { pickContact } from './contacts';
 import { dayLabel } from './slots';
 
@@ -19,6 +20,9 @@ export interface SavedEvent {
   visible: boolean;
 }
 
+/** «guardada»: se pulsó ✓. «apagado»: sin control por accesibilidad. El resto, dónde falló. */
+export type AlarmOutcome = 'guardada' | 'apagado' | 'sin_editor' | 'sin_boton' | 'no_cerro';
+
 export interface Device {
   /** Contactos que coinciden con el nombre (pide el permiso si falta). */
   contacts(name: string): Promise<PhoneContact[]>;
@@ -31,7 +35,8 @@ export interface Device {
   deleteEvent(id: string): Promise<void>;
   /** Eventos de los calendarios visibles (pide el permiso si falta). */
   events(from: number, to: number): Promise<CalendarEvent[]>;
-  setAlarm(hour: number, minute: number, label: string): Promise<void>;
+  /** Si quedó guardada, o por qué hay que confirmarla a mano. */
+  setAlarm(hour: number, minute: number, label: string): Promise<AlarmOutcome>;
   setTimer(seconds: number, label: string): Promise<void>;
   /** Abre la app Calendario en ese día (solo lectura). */
   openCalendar(start: number): Promise<void>;
@@ -71,17 +76,21 @@ export interface Outcome {
 }
 
 /**
- * El Reloj de Huawei ignora «sin pantalla» en las alarmas (comprobado en el móvil y en su APK 14.0.1.285): abre el editor y no
- * guarda hasta tocar ✓. No se afirma que quedó puesta.
- * Lo que se dice: la hora con «de la mañana/tarde/noche» y el día en que sonará. Sin nombres. */
-export function alarmSpoken(hour: number, minute: number, now: Date): string {
+ * Lo que se dice al pedir una alarma: la hora con «de la mañana/tarde/noche» y el día en que sonará. El Reloj de Huawei no
+ * guarda hasta tocar ✓: solo se dice «Puse» si se pulsó.
+ */
+export function alarmSpoken(hour: number, minute: number, now: Date, outcome: AlarmOutcome): string {
   const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, minute);
   if (at.getTime() <= now.getTime()) at.setDate(at.getDate() + 1);
   const diff = Math.round((at.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
   const day = diff === 0 ? 'hoy' : diff === 1 ? 'mañana' : dayLabel(at);
   const part = hour >= 20 || hour < 5 ? 'de la noche' : hour < 12 ? 'de la mañana' : 'de la tarde';
   const h12 = hour % 12 === 0 ? 12 : hour % 12;
-  return `Abrí el Reloj con la alarma para ${day}, a las ${h12}:${String(minute).padStart(2, '0')} ${part}. Si te pide confirmarla, toca ✓ para que quede puesta.`;
+  const at12 = `${day}, a las ${h12}:${String(minute).padStart(2, '0')} ${part}`;
+  if (outcome === 'guardada') return `Puse la alarma para ${at12}.`;
+  if (outcome === 'apagado')
+    return `Abrí el Reloj con la alarma para ${at12}. Toca ✓ para que quede puesta. Para que la confirme yo, activa PyroHorns en Accesibilidad.`;
+  return `Abrí el Reloj con la alarma para ${at12}, pero no pude confirmarla. Toca ✓ para que quede puesta.`;
 }
 
 const choose = (name: string, candidates: PhoneContact[]): Outcome => ({
@@ -148,8 +157,9 @@ export async function runAction(a: Action): Promise<Outcome> {
       return { result: `${c.name}: ${c.emails.join(', ')}` };
     }
     case 'alarm': {
-      await phone().setAlarm(a.hour, a.minute, a.label);
-      return { result: alarmSpoken(a.hour, a.minute, new Date()) };
+      const outcome = await phone().setAlarm(a.hour, a.minute, a.label);
+      diag('accion', 'alarma_confirmar', { estado: outcome });
+      return { result: alarmSpoken(a.hour, a.minute, new Date(), outcome) };
     }
     case 'timer':
       await phone().setTimer(a.seconds, a.label);

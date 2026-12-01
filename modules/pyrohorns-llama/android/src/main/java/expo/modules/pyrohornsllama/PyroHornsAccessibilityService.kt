@@ -23,7 +23,9 @@ import kotlinx.coroutines.delay
 /**
  * Control automático de la Autoprueba (P45, elegido por el usuario). No escucha ni guarda nada por su cuenta: solo actúa
  * cuando la Autoprueba lo pide. Por defecto, solo en PyroHorns y en las apps que ella abre (Reloj, Calendario, Teléfono,
- * Ajustes e inicio); «en cualquier app» es una elección aparte. Los toques son únicamente en PyroHorns: nunca pulsa llamar.
+ * Ajustes e inicio); «en cualquier app» es una elección aparte. Nunca pulsa llamar.
+ * Toques: en PyroHorns y, desde el 2026-12-01 (elegido por el usuario), el ✓ del editor de alarmas del Reloj de Huawei,
+ * solo justo después de pedir una alarma.
  */
 class PyroHornsAccessibilityService : AccessibilityService() {
   override fun onServiceConnected() {
@@ -105,6 +107,29 @@ class PyroHornsAccessibilityService : AccessibilityService() {
     }
   }
 
+  /**
+   * Abre el editor de alarmas con `open` y pulsa su ✓. Solo actúa si delante está la pantalla de edición de la alarma del
+   * Reloj de Huawei (por su selector de hora). Devuelve «guardada», «sin_editor», «sin_boton» o «no_cerro».
+   */
+  suspend fun confirmAlarm(open: () -> Unit): String {
+    val fromApp = foreground() == packageName
+    open()
+    if (!waitFor(5000) { alarmEditor() != null }) return "sin_editor"
+    delay(500) // la pantalla aún se está animando
+    var node: AccessibilityNodeInfo? = alarmEditor()?.findAccessibilityNodeInfosByViewId(SAVE_ID)?.firstOrNull()
+    while (node != null && !node.isClickable) node = node.parent
+    if (node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) return "sin_boton"
+    if (!waitFor(3000) { alarmEditor() == null }) return "no_cerro"
+    if (fromApp) returnToApp() // si se pidió dentro de PyroHorns, se vuelve a donde estaba
+    return "guardada"
+  }
+
+  private fun alarmEditor(): AccessibilityNodeInfo? {
+    val root = rootInActiveWindow ?: return null
+    if (root.packageName?.toString() != CLOCK) return null
+    return root.takeIf { it.findAccessibilityNodeInfosByViewId("$CLOCK:id/alarm_timePicker").isNotEmpty() }
+  }
+
   /** Toca el elemento de PyroHorns con ese texto o descripción. */
   fun click(label: String): Boolean {
     val root = rootInActiveWindow ?: return false
@@ -124,6 +149,10 @@ class PyroHornsAccessibilityService : AccessibilityService() {
   }
 
   companion object {
+    private const val CLOCK = "com.huawei.deskclock"
+    /** El ✓ de la barra del editor; «icon1» es cancelar. */
+    private const val SAVE_ID = "android:id/icon2"
+
     @Volatile var instance: PyroHornsAccessibilityService? = null
       private set
 

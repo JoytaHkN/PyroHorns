@@ -370,8 +370,11 @@ export async function deleteEvent(id: string): Promise<void> {
   await Native.deleteEvent(id);
 }
 
-export async function setAlarm(hour: number, minute: number, label: string): Promise<void> {
-  await Native.setAlarm(hour, minute, label);
+export type { AlarmOutcome } from './PyroHornsLlama';
+import type { AlarmOutcome } from './PyroHornsLlama';
+
+export async function setAlarm(hour: number, minute: number, label: string): Promise<AlarmOutcome> {
+  return Native.setAlarm(hour, minute, label);
 }
 
 export async function setTimer(seconds: number, label: string): Promise<void> {

@@ -1289,14 +1289,21 @@ class PyroHornsLlamaModule : Module() {
     }
 
     // Crea la alarma directamente (2026-12-01: sin tocar nada). El Reloj no muestra pantalla; la app ya anunció la hora.
-    AsyncFunction("setAlarm") { hour: Int, minute: Int, label: String ->
-      openClock(
-        Intent(AlarmClock.ACTION_SET_ALARM)
-          .putExtra(AlarmClock.EXTRA_HOUR, hour)
-          .putExtra(AlarmClock.EXTRA_MINUTES, minute)
-          .putExtra(AlarmClock.EXTRA_MESSAGE, label)
-          .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
-      )
+    // El Reloj de Huawei ignora SKIP_UI y abre su editor: con el control por accesibilidad encendido se pulsa su ✓.
+    // Devuelve «guardada», «apagado» (sin control), «sin_editor», «sin_boton» o «no_cerro».
+    AsyncFunction("setAlarm") Coroutine { hour: Int, minute: Int, label: String ->
+      val intent = Intent(AlarmClock.ACTION_SET_ALARM)
+        .putExtra(AlarmClock.EXTRA_HOUR, hour)
+        .putExtra(AlarmClock.EXTRA_MINUTES, minute)
+        .putExtra(AlarmClock.EXTRA_MESSAGE, label)
+        .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+      val service = PyroHornsAccessibilityService.instance
+      if (service == null) {
+        openClock(intent)
+        "apagado"
+      } else {
+        service.confirmAlarm { openClock(intent) }
+      }
     }
 
     // Abre la lista de alarmas sin crear ninguna (Autoprueba).

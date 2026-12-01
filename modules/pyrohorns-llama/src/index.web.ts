@@ -154,8 +154,8 @@ export async function addEvent(_title: string, _startMs: number, _endMs: number)
 
 export async function deleteEvent(_id: string): Promise<void> {}
 
-export async function setAlarm(_hour: number, _minute: number, _label: string): Promise<void> {
-  onlyAndroid();
+export async function setAlarm(_hour: number, _minute: number, _label: string): Promise<'guardada' | 'apagado' | 'sin_editor' | 'sin_boton' | 'no_cerro'> {
+  return onlyAndroid();
 }
 
 export async function setTimer(_seconds: number, _label: string): Promise<void> {

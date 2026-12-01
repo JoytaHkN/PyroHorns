@@ -103,7 +103,7 @@ function Row({ item, run }: { item: Item; run: SelfTestRun }) {
   );
 }
 
-/** Control automático (P45): lo enciende el usuario en Accesibilidad; por defecto solo actúa en lo que abre la prueba. */
+/** Control automático (P45): lo enciende el usuario en Accesibilidad. También confirma las alarmas pedidas (P56). */
 function AutoControl() {
   const everywhere = useSettings((s) => s.a11yEverywhere);
   const setEverywhere = useSettings((s) => s.setA11yEverywhere);
@@ -120,8 +120,8 @@ function AutoControl() {
         title="Control automático"
         subtitle={
           enabled
-            ? 'Encendido: recorre pantallas, toma capturas y vuelve sola. Las capturas pueden mostrar nombres o notificaciones.'
-            : 'Apagado. Toca y enciende «PyroHorns · Autoprueba» en Accesibilidad (en «Servicios instalados» o «descargados»).'
+            ? 'Encendido: confirma las alarmas que pides y, en la Autoprueba, recorre pantallas y toma capturas (pueden mostrar nombres o notificaciones).'
+            : 'Apagado. Toca y enciende «PyroHorns · alarmas y Autoprueba» en Accesibilidad (en «Servicios instalados» o «descargados»).'
         }
         onPress={() => openAccessibilitySettings()}
         end={enabled ? <PlasmaTag>Listo</PlasmaTag> : undefined}

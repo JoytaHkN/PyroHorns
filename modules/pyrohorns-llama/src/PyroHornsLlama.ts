@@ -21,6 +21,9 @@ export interface VoiceLevelEvent {
   ended: boolean;
 }
 
+/** Resultado de pedir una alarma: «guardada» (se pulsó ✓), «apagado» (sin control) o dónde falló. */
+export type AlarmOutcome = 'guardada' | 'apagado' | 'sin_editor' | 'sin_boton' | 'no_cerro';
+
 declare class PyroHornsLlamaModule extends NativeModule<{
   onEvent: (event: LlamaNativeEvent) => void;
   onVoiceLevel: (event: VoiceLevelEvent) => void;
@@ -100,7 +103,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   requestCalendarPermission(): Promise<{ granted: boolean }>;
   addEvent(title: string, startMs: number, endMs: number): Promise<string>;
   deleteEvent(id: string): Promise<boolean>;
-  setAlarm(hour: number, minute: number, label: string): Promise<void>;
+  setAlarm(hour: number, minute: number, label: string): Promise<AlarmOutcome>;
   setTimer(seconds: number, label: string): Promise<void>;
   cancel(handle: number): Promise<void>;
   unloadModel(handle: number): Promise<void>;
