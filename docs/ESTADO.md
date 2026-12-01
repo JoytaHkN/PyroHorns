@@ -29,7 +29,8 @@
   control por accesibilidad pulsa ✓ (ver P56; hay que encenderlo). Sin probar (81). «¿Dónde estoy?» fallaba (función asíncrona leída como síncrona) y el
   modelo repetía instrucciones internas; corregido: ahora contesta la app. Sin probar (82).
 - **Visores** (fuera del repo, `APK IA/mockups/`): orbe (y `comparar.html`, P50), voces y dictado. Cómo abrirlos: `AGENTS.md`.
-- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p57-prueba.apk` (compilación 195 · `11b787b`), comprobado y firmado, sin probar (83).
+- **APK vigente:** `APK IA/apk/PyroHorns-0.1.0-v0.2-p60-prueba.apk` (compilación 201 · `45ffa78`), comprobado y firmado, sin
+  probar (83–88). Respaldo sin P60: `…-p58-prueba.apk` (compilación 198).
   Historia de compilaciones: `docs/historial/compilaciones.md`.
 - Autoprueba 191 (23:59, Canary): 21 bien, 5 fallan, las mismas: 3, 23, 24, 44 y 77 (todas de dictado con voz sintética).
 - **Probado en la 191:** alarma por voz confirmada sola, dentro de la app y desde el orbe de fuera; elegir contacto por número;

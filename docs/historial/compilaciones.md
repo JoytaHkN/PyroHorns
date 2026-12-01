@@ -68,3 +68,5 @@
 - **Compilación 195** (`11b787b`, `APK IA/apk/PyroHorns-0.1.0-v0.2-p57-prueba.apk`): formulario de perfil con listas y formatos automáticos. Comprobado y firmado; sin probar. La anterior falló porque GeoNames cambió su archivo: desde `90f1ecb` se usa una copia fija publicada en `datos-geonames-2026-12-01`.
 - Repo https://github.com/JoytaHkN/PyroHorns · PWA https://joytahkn.github.io/PyroHorns/ · pre-release `v0.1.0-alpha.1`.
 
+- **Compilación 198** (`b64f724`, `…v0.2-p58-prueba.apk`): P58. Descargada el 2026-12-01; misma firma; sin probar.
+- **Compilación 201** (`45ffa78`, `…v0.2-p60-prueba.apk`): P60. Misma firma; sin probar.

@@ -162,3 +162,4 @@
 - **2026-11-30** · P52 (`4c2d203`), APK `v0.2-p52`; P53: vías de búsqueda A, B y C con comparador.
 - **2026-11-30** · Exa y «Automática» (`75278fa`); APK `v0.2-p53` (compilación 178) comprobado y firmado.
 - **2026-11-30** · P54 (`263216c`); APK `v0.2-p54` (compilación 180) comprobado y firmado.
+- **2026-12-01** · P59 decidido (sin código) y P60 (`d0893e6`, `45ffa78`); APK `v0.2-p58` y `v0.2-p60` descargados.
