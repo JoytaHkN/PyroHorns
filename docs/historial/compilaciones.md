@@ -79,3 +79,4 @@
 - **Compilación 222** (`e622d26`, `…v0.2-p68-prueba.apk`, **vigente**): P68 (nombre dictado contra lo escrito; marcas a mano conservadas). Misma firma; sin probar.
 - **Compilación 225** (`b87c8bb`, `…v0.2-p69-prueba.apk`, **vigente**): P69 (pendientes prioritarios). Misma firma; sin probar.
 - **Compilación 227** (`80ed89c`, `…v0.2-p70-prueba.apk`, **vigente**): P70 (latido en el diagnóstico). Misma firma; sin probar.
+- **Compilación 229** (`72ee748`, `…v0.2-p71-prueba.apk`, **vigente**): P71 (todo lo sin marcar, en pendientes prioritarios). Misma firma; sin probar.
