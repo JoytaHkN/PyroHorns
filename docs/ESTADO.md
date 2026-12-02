@@ -48,8 +48,8 @@
    Incluir P39-3. Fuera de v0.2 (decisión A = a, 2026-12-01).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Superado** por pedido del usuario (P61–P68
-sin marcar a mano): no añadir más hasta que pruebe.
+**Límite de pruebas (M3-c, decidido el 2026-12-02):** **1 semana** con cambios del APK sin probar (ya no se cuentan bloques).
+Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para probarlo; pasado el plazo, no añadir más cambios al APK.
 
 ## Pendiente de decisión del usuario
 - Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).

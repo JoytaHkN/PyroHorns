@@ -174,7 +174,7 @@ Orden propuesto:
 4. **v0.3 Notas y archivos** (P28-F1 + P30-1, P29-F1, P28-F5). El usuario ya pidió al chat un plan «como Notion y AppFlowy»: confirma la prioridad.
 5. Después: resto de M6 (formato forzado, plantillas, tokenizador, compactado), P44 (visión) y F-Droid (la biblioteca de voz y `agy` no son libres).
 
-Propuestas de mejora del propio plan (sin aprobar): (a) cambiar M3-c a «máximo 3 bloques **o** 1 semana sin probar», porque el límite se rebasó por falta de marcas, no por prisa; (b) partir §7 (≈ 670 líneas de propuestas) en `docs/propuestas.md` y dejar aquí solo decisiones y orden; (c) una casilla por cada decisión de seguridad (S1–S19) verificable en la Autoprueba.
+Propuestas de mejora del propio plan (sin aprobar): (a) **aprobada el 2026-12-02:** M3-c pasa a «**1 semana** sin probar» (ya no 3 bloques), porque el límite se rebasó por falta de marcas, no por prisa; (b) partir §7 (≈ 670 líneas de propuestas) en `docs/propuestas.md` y dejar aquí solo decisiones y orden; (c) una casilla por cada decisión de seguridad (S1–S19) verificable en la Autoprueba.
 
 **Antes de la v1:** dejar genérico el Diagnóstico (P36).
 

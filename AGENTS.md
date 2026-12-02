@@ -13,7 +13,7 @@ necesario está en este repo**, no en la memoria de ningún agente.
 
 ## Reglas del usuario
 - **Hitos (P31).** Se trabaja en el hito en curso (`PLAN.md` §5); las ideas nuevas van a la lista de pendientes salvo que
-  el usuario decida otra cosa. Máximo 3 bloques que cambien el APK sin probar en el móvil (`docs/pruebas-movil.md`).
+  el usuario decida otra cosa. Límite de pruebas: **1 semana** con cambios del APK sin probar en el móvil (`docs/pruebas-movil.md`; decidido el 2026-12-02, sustituye al máximo de 3 bloques).
 - **ESTADO.md, máximo 120 líneas.** La historia va a `docs/historial/` y las medidas a `docs/mediciones.md`; léelos solo si hace falta.
 - **Planes antes que código.** Si cambia el alcance o hay una decisión abierta, propón y espera su
   visto bueno. No des por definitivo nada que haya dejado pendiente.
