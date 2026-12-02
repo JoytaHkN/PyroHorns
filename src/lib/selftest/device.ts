@@ -27,6 +27,8 @@ import { dictationModel, dictationName, LARGE_VOICE_MODEL, VOICE_MODEL, voiceMod
 import { dictationInstalled, dictationModelDir } from '@/lib/voice/dictation-models';
 import { DICTATION_MODELS } from '@/data/dictation';
 import { editDistance, refineTranscript } from '@/lib/voice/refine';
+import { Directory, File, Paths } from 'expo-file-system';
+import { listFolder, readText, transfer } from '@/lib/files/fs';
 import { noteQuery } from '@/lib/assistant/notes-query';
 import { notesAnswer, searchNotes } from '@/lib/notes';
 import { replyFrom } from '@/lib/voice/sentences';
@@ -405,6 +407,36 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       const ok = reply?.status === 'stopped' && reply.content.length >= 40;
       return result(ok, `en el chat: estado «${reply?.status ?? '-'}» · se conservan ${reply?.content.length ?? 0} letras`);
     }),
+  // P29-F1: en una carpeta de pruebas de la caché (con rutas normales; con el selector del sistema se usa la misma API), lista, lee,
+  // copia sin pisar («(2)»), mueve (el original desaparece) y borra. Elegir una carpeta del sistema es a mano (casilla 99).
+  files: async () => {
+    const base = new Directory(Paths.cache, `autoprueba-archivos-${Date.now()}`);
+    try {
+      base.create();
+      const from = new Directory(base, 'origen');
+      const to = new Directory(base, 'destino');
+      from.create();
+      to.create();
+      const source = new File(from, 'prueba.txt');
+      source.create();
+      source.write('hola archivos');
+      const listed = listFolder(from.uri).map((e) => e.name).join() === 'prueba.txt';
+      const first = await transfer('copy', source.uri, to.uri);
+      const second = await transfer('copy', source.uri, to.uri);
+      const read = (await readText(new File(to, first).uri)) === 'hola archivos';
+      const third = await transfer('move', source.uri, to.uri);
+      const gone = !new File(from, 'prueba.txt').exists;
+      const names = [first, second, third].join();
+      const ok = listed && read && gone && names === 'prueba.txt,prueba (2).txt,prueba (3).txt';
+      return result(ok, `lista ${listed ? 'bien' : 'MAL'} · lee ${read ? 'bien' : 'MAL'} · copia sin pisar ${names === 'prueba.txt,prueba (2).txt,prueba (3).txt' ? 'bien' : 'MAL'} · mover ${gone ? 'bien' : 'MAL'}`);
+    } finally {
+      try {
+        base.delete();
+      } catch {
+        // ya no estaba
+      }
+    }
+  },
   // F28-1 + P30-1: crea una nota con título, la encuentra por el buscador y por «busca en mis notas», la edita y la borra.
   notes: async () => {
     const chat = useChat.getState();

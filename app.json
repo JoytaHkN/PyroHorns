@@ -15,6 +15,10 @@
         "backgroundColor": "#0E0E10"
       },
       "edgeToEdgeEnabled": true,
+      "intentFilters": [
+        { "action": "SEND", "category": ["DEFAULT"], "data": [{ "mimeType": "text/plain" }] },
+        { "action": "android.intent.action.CREATE_NOTE", "category": ["DEFAULT"], "data": [{ "mimeType": "*/*" }] }
+      ],
       "versionCode": 1,
       "allowBackup": true,
       "permissions": ["android.permission.MANAGE_EXTERNAL_STORAGE"]

@@ -425,6 +425,32 @@ export function openAssistantSettings(): void {
   Native.openAssistantSettings();
 }
 
+/** Texto compartido desde otra app o «crear nota» del sistema (JSON), una sola vez; vacío si no hay (P28-F5). */
+export function takeIncoming(): string {
+  try {
+    return Native.takeIncoming();
+  } catch {
+    return '';
+  }
+}
+
+export function openDefaultAppsSettings(): void {
+  Native.openDefaultAppsSettings();
+}
+
+/** «held» la tiene PyroHorns, «available» se puede pedir (Android 14 o superior), «unavailable» este Android no la tiene. */
+export function notesRoleState(): 'held' | 'available' | 'unavailable' {
+  try {
+    return Native.notesRoleState() as 'held' | 'available' | 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export function requestNotesRole(): void {
+  Native.requestNotesRole();
+}
+
 /** Abre el Reloj en la lista de alarmas, sin crear ninguna. */
 export async function showAlarms(): Promise<void> {
   await Native.showAlarms();

@@ -35,6 +35,13 @@ interface SettingsState {
   /** Control automático de la Autoprueba en cualquier app (P45); por defecto solo en las que abre. */
   a11yEverywhere: boolean;
   setA11yEverywhere: (v: boolean) => void;
+  /** Carpetas que el usuario eligió en el selector del sistema (P29-F1): la app solo ve estas. */
+  /** Apps predeterminadas (P28-F5): quién recibe lo que se comparte y crea notas. «sistema» = la del teléfono. */
+  notesApp: 'pyrohorns' | 'sistema';
+  setNotesApp: (app: 'pyrohorns' | 'sistema') => void;
+  fileRoots: { uri: string; name: string }[];
+  addFileRoot: (root: { uri: string; name: string }) => void;
+  removeFileRoot: (uri: string) => void;
   setVoiceLarge: (v: boolean) => void;
   /** Asistente: hace las acciones solo, espera un toque, o está apagado. */
   assistant: 'auto' | 'tap' | 'off';
@@ -69,6 +76,11 @@ export const useSettings = create<SettingsState>()(
       diagTexts: false,
       a11yEverywhere: false,
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
+      notesApp: 'sistema',
+      setNotesApp: (notesApp) => set({ notesApp }),
+      fileRoots: [],
+      addFileRoot: (root) => set((s) => ({ fileRoots: s.fileRoots.some((r) => r.uri === root.uri) ? s.fileRoots : [...s.fileRoots, root] })),
+      removeFileRoot: (uri) => set((s) => ({ fileRoots: s.fileRoots.filter((r) => r.uri !== uri) })),
       voiceLarge: false,
       dictation: 'canary',
       searchEngine: 'auto',

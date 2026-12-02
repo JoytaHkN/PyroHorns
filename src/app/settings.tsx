@@ -189,6 +189,8 @@ export default function Settings() {
         <Group>
           <Item first icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
           <Item icon="chip" title="Modelos" subtitle="Activar, desactivar y configurar" onPress={() => router.push('/models')} />
+          <Item icon="chat" title="Apps predeterminadas" subtitle="Notas, agenda y tareas: la del teléfono o PyroHorns" onPress={() => router.push('/defaults')} />
+          <Item icon="folder" title="Archivos" subtitle="Carpetas que eliges, leer, copiar y mover (sin «todo el almacenamiento»)" onPress={() => router.push('/files')} />
           <Item icon="globe" title="Búsqueda en internet" subtitle="DuckDuckGo, Gemini o Google, y comparar" onPress={() => router.push('/search')} />
           <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
           <Item icon="check" title="Autoprueba" subtitle="Revisa la app y recorre el guion sin hacer nada de verdad" onPress={() => router.push('/autoprueba')} />

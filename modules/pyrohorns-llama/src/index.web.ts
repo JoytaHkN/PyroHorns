@@ -182,6 +182,18 @@ export function isAssistant(): boolean {
 
 export function openAssistantSettings(): void {}
 
+export function takeIncoming(): string {
+  return '';
+}
+
+export function openDefaultAppsSettings(): void {}
+
+export function notesRoleState(): 'held' | 'available' | 'unavailable' {
+  return 'unavailable';
+}
+
+export function requestNotesRole(): void {}
+
 export async function showAlarms(): Promise<void> {
   throw new Error('Solo en Android.');
 }

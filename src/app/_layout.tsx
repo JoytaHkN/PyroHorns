@@ -11,6 +11,7 @@ import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
+import { checkIncoming } from '@/lib/incoming';
 import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -60,6 +61,14 @@ export default function RootLayout() {
   }, []);
 
   useEffect(registerPhone, []);
+
+  // P28-F5: lo que otras apps envían (Compartir → PyroHorns, «crear nota») abre una nota nueva, sin guardarla sola (S11).
+  useEffect(() => {
+    if (Platform.OS !== 'android' || boot !== 'ready') return;
+    checkIncoming();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && checkIncoming());
+    return () => sub.remove();
+  }, [boot]);
 
   // P48: fluidez de cada pantalla al dejarla (los tirones al entrar en Ajustes no se veían en la media de toda la app).
   const pathname = usePathname();

@@ -165,8 +165,9 @@ El trabajo se planifica por hitos; las fases F2–F6 quedan como mapa de alcance
 lentitud con el teléfono sin memoria; 1 dictado con pausa; 2 música; 3/23/44/77 nombre de contacto de 6 palabras) y M2 (pruebas por
 modo) sin hacer. Esa deuda va a «Lista de pendientes» y se retoma cuando estorbe, no antes de Antigravity.
 
-**Orden decidido por el usuario el 2026-12-02: «Antigravity para el final, sigue con lo siguiente del plan».** Ahora: **v0.3 «Notas y
-archivos»** (P28-F1 + P30-1 → P29-F1 → P28-F5); Antigravity (AG-0…) queda al final, con lo de abajo ya verificado.
+**Orden decidido por el usuario el 2026-12-02: «Antigravity para el final, sigue con lo siguiente del plan».** **v0.3 «Notas y archivos»
+cerrada en código** (P73 + P74). Lo siguiente según el plan: lista de pendientes (F28-2 agenda propia, F28-3 enlaces, F29-2 nubes,
+P44 visión, resto de M6, M2) y, **al final, Antigravity** (AG-0…, con lo de abajo ya verificado).
 
 **P59 Antigravity, AG-0 (prueba de viabilidad en el móvil; ahora al final).** Verificado el 2026-12-02:
 - **Licencias:** `agy` **sin licencia** (no se empaqueta: se descarga en el teléfono, de la versión publicada, con su SHA-256);
@@ -988,6 +989,14 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P64. Orbe de fuera en franja superior** — pedido el 2026-12-01: no redondo, a todo el ancho de arriba, con efecto de
   habla. **Vista previa hecha, sin código**: A cintas fuego · B fuego líquido · C llamas (antes barras, descartadas) (`APK IA/mockups/orbe/barra.html`).
+- **P74 — 2026-12-02 (v0.3 completa en código):** **P29-F1** archivos con el selector de carpetas del sistema (SAF, sin «todo el
+  almacenamiento»): Ajustes → Archivos, carpetas añadidas, leer textos, ver imágenes, copiar y mover con confirmación sin pisar
+  nada («nombre (2)»), mover borra el original solo si la copia quedó completa; los registros no llevan nombres (S9). **P28-F5**:
+  «Compartir → PyroHorns» y «crear nota» del sistema abren una nota nueva que **no se guarda sola** (S11); Ajustes → Apps
+  predeterminadas (notas: del teléfono o PyroHorns, con aviso de lo que se reemplaza; el rol «Notas» solo existe en Android 14 o
+  superior: en este Android 12 se explica y se abre la pantalla del teléfono; agenda: Calendario del teléfono hasta F28-2; tareas:
+  PyroHorns). Autoprueba: comprobación automática de archivos; a mano 99 y 100. **v0.3 cerrada en código el 2026-12-02**, a falta de
+  probar 98–100 en el móvil. Siguen en la lista de pendientes: F28-2 agenda propia, F28-3 enlaces, F29-2 nubes, Antigravity al final.
 - **P73 — 2026-12-02 (v0.3, F28-1 + P30-1 hechos):** notas propias: migración v8 (`items.title`, `items.updated_at`), `src/lib/notes.ts`
   (título, búsqueda sin tildes, fragmento), pantalla `note.tsx` (título, Markdown, vista previa, guardar al salir, borrar con
   confirmación), lista con buscador en `agenda.tsx`, y «busca en mis notas…» / «¿qué apunté sobre…?» contestadas por la app sin

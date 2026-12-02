@@ -71,6 +71,7 @@ class PyroHornsLlamaModule : Module() {
     // Amplio en las versiones de prueba (2026-11-30); se reduce antes de la v1 (P36).
     private const val APP_LOG_MAX = 3_000_000
     // Voz (P26-B): el umbral sale del ruido de la sala medido en los primeros 0,5 s, entre estos límites.
+    private const val NOTES_ROLE = "android.app.role.NOTES"
     private const val CALIBRATION_FRAMES = 5 // tramos de 100 ms
     private const val THRESHOLD_MIN = 0.006
     private const val THRESHOLD_MAX = 0.03
@@ -375,6 +376,24 @@ class PyroHornsLlamaModule : Module() {
   }
 
   // Estado térmico de Android (0 normal … 6 apagado); -1 si no se conoce.
+  // P28-F5: lo que llegó por «Compartir» o «crear nota», hasta que la app lo recoge.
+  private var incoming: String? = null
+
+  private fun captureIncoming(intent: Intent?) {
+    intent ?: return
+    val kind = when (intent.action) {
+      Intent.ACTION_SEND -> "share"
+      "android.intent.action.CREATE_NOTE" -> "create"
+      else -> return
+    }
+    val text = (intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.getStringExtra(Intent.EXTRA_SUBJECT) ?: "").take(20_000)
+    if (kind == "share" && text.isEmpty()) return
+    incoming = JSONObject().put("kind", kind).put("text", text).toString()
+    // Para que al volver a la app no se recoja otra vez.
+    intent.action = Intent.ACTION_MAIN
+    intent.removeExtra(Intent.EXTRA_TEXT)
+  }
+
   // P70: una línea cada 30 s con las condiciones del teléfono. Android a veces cierra la app sin dejar motivo (señal 9 con 3 GB
   // libres, el 2026-12-01 y 02): así, al arrancar de nuevo, se ve cómo estaba lo último antes del cierre. Sin textos (S9).
   private var heartbeat: java.util.Timer? = null
@@ -910,6 +929,38 @@ class PyroHornsLlamaModule : Module() {
     Function("isAssistant") {
       Build.VERSION.SDK_INT >= 29 &&
         (appCtx().getSystemService(Context.ROLE_SERVICE) as RoleManager).isRoleHeld(RoleManager.ROLE_ASSISTANT)
+    }
+
+    // P28-F5: texto que llega de otras apps («Compartir → PyroHorns») o la acción «crear nota» del sistema. Va al editor de notas y
+    // el usuario decide si lo guarda (S11). JSON {"kind":"share"|"create","text":"…"} o vacío; se entrega una sola vez.
+    Function("takeIncoming") {
+      if (incoming == null) captureIncoming(appContext.currentActivity?.intent)
+      val value = incoming ?: ""
+      incoming = null
+      value
+    }
+    OnNewIntent { intent -> captureIncoming(intent) }
+
+    // Apps predeterminadas del teléfono (P28-F5). El rol «Notas» existe desde Android 14.
+    Function("openDefaultAppsSettings") {
+      appCtx().startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    Function("notesRoleState") {
+      if (Build.VERSION.SDK_INT < 34) return@Function "unavailable"
+      val roles = appCtx().getSystemService(Context.ROLE_SERVICE) as RoleManager
+      when {
+        !roles.isRoleAvailable(NOTES_ROLE) -> "unavailable"
+        roles.isRoleHeld(NOTES_ROLE) -> "held"
+        else -> "available"
+      }
+    }
+    Function("requestNotesRole") {
+      if (Build.VERSION.SDK_INT >= 34) {
+        val roles = appCtx().getSystemService(Context.ROLE_SERVICE) as RoleManager
+        if (roles.isRoleAvailable(NOTES_ROLE)) {
+          appCtx().startActivity(roles.createRequestRoleIntent(NOTES_ROLE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+      }
     }
 
     // Donde el teléfono deja elegir el asistente (gesto o botón).

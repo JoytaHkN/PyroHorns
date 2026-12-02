@@ -1,0 +1,188 @@
+import { Button } from 'heroui-native';
+import { useState } from 'react';
+import { Alert, Image, ScrollView, View } from 'react-native';
+import { Group, Item, SectionLabel } from '@/components/list';
+import { BackHeader, Screen } from '@/components/screen';
+import { T } from '@/components/text';
+import { diag } from '@/lib/diag-log';
+import { copyMessage, fileKind, formatSize, type FileEntry } from '@/lib/files/model';
+import { existsIn, listFolder, pickFolder, readText, transfer } from '@/lib/files/fs';
+import { errorSummary } from '@/lib/log';
+import { useSettings } from '@/store/settings';
+
+interface Place {
+  uri: string;
+  name: string;
+}
+
+/**
+ * Archivos (P29-F1): el usuario elige carpetas con el selector del sistema; aquí se ven, se leen y se copian o mueven con
+ * confirmación. Sin «todo el almacenamiento». Los registros no llevan nombres de archivos ni contenido (S9).
+ */
+export default function Files() {
+  const roots = useSettings((s) => s.fileRoots);
+  const addRoot = useSettings((s) => s.addFileRoot);
+  const removeRoot = useSettings((s) => s.removeFileRoot);
+  const [stack, setStack] = useState<Place[]>([]);
+  const [entries, setEntries] = useState<FileEntry[]>([]);
+  const [open, setOpen] = useState<FileEntry | null>(null);
+  const [text, setText] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+
+  const fail = (e: unknown, what: string) => {
+    diag('archivos', 'fallo', { que: what });
+    setMessage(`No se pudo ${what}: ${errorSummary(e).split(':').pop()?.trim() ?? 'error'}`);
+  };
+
+  const enter = (place: Place, next: Place[]) => {
+    try {
+      setEntries(listFolder(place.uri));
+      setStack(next);
+      setOpen(null);
+      setText(null);
+      setMessage('');
+    } catch (e) {
+      fail(e, 'abrir la carpeta');
+    }
+  };
+
+  const addFolder = async () => {
+    try {
+      const folder = await pickFolder();
+      addRoot(folder);
+      enter(folder, [folder]);
+    } catch (e) {
+      // Cancelar el selector no es un fallo.
+      if (!/cancel/i.test(errorSummary(e))) fail(e, 'elegir la carpeta');
+    }
+  };
+
+  const show = async (entry: FileEntry) => {
+    setOpen(entry);
+    setText(null);
+    setMessage('');
+    if (fileKind(entry.name, entry.mime) === 'text') {
+      try {
+        setText(await readText(entry.uri));
+      } catch (e) {
+        fail(e, 'leer el archivo');
+      }
+    }
+  };
+
+  const move = async (kind: 'copy' | 'move') => {
+    if (!open) return;
+    try {
+      const destination = await pickFolder();
+      const exists = existsIn(destination.uri, open.name);
+      Alert.alert(kind === 'copy' ? '¿Copiar?' : '¿Mover?', copyMessage(kind, open.name, destination.name, exists), [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: kind === 'copy' ? 'Copiar' : 'Mover',
+          onPress: () => {
+            void transfer(kind, open.uri, destination.uri)
+              .then((name) => {
+                diag('archivos', kind === 'copy' ? 'copiado' : 'movido', { ok: true });
+                setMessage(`${kind === 'copy' ? 'Copiado' : 'Movido'} como «${name}».`);
+                const here = stack[stack.length - 1];
+                if (kind === 'move' && here) {
+                  setEntries(listFolder(here.uri));
+                  setOpen(null);
+                }
+              })
+              .catch((e: unknown) => fail(e, kind === 'copy' ? 'copiar' : 'mover'));
+          },
+        },
+      ]);
+    } catch (e) {
+      if (!/cancel/i.test(errorSummary(e))) fail(e, 'elegir la carpeta de destino');
+    }
+  };
+
+  const here = stack[stack.length - 1];
+  const up = () => {
+    if (open) return setOpen(null);
+    const next = stack.slice(0, -1);
+    const parent = next[next.length - 1];
+    if (parent) enter(parent, next);
+    else {
+      setStack([]);
+      setEntries([]);
+    }
+  };
+
+  return (
+    <Screen>
+      <BackHeader title="Archivos" />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
+        {!here ? (
+          <>
+            <T size={13} tone="muted">
+              Elige las carpetas que quieres ver. Android te muestra su propio selector: PyroHorns solo accede a lo que elijas, sin pedir
+              «todo el almacenamiento». Aquí puedes leer textos, ver imágenes y copiar o mover archivos (siempre con tu confirmación).
+            </T>
+            <Button onPress={() => void addFolder()}>
+              <Button.Label>Elegir una carpeta</Button.Label>
+            </Button>
+            {roots.length ? (
+              <>
+                <SectionLabel>Carpetas añadidas</SectionLabel>
+                <Group>
+                  {roots.map((r, i) => (
+                    <Item key={r.uri} first={i === 0} icon="folder" title={r.name} subtitle="Toca para abrir; mantén pulsado para quitarla de la lista" onPress={() => enter(r, [r])} onLongPress={() => removeRoot(r.uri)} />
+                  ))}
+                </Group>
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              <Button size="sm" variant="secondary" onPress={up}>
+                <Button.Label>← Atrás</Button.Label>
+              </Button>
+              <T size={13} weight="semibold" style={{ flex: 1 }} numberOfLines={1}>
+                {stack.map((p) => p.name).join(' / ')}
+              </T>
+            </View>
+            {open ? (
+              <View style={{ gap: 10 }}>
+                <T weight="bold">{open.name}</T>
+                <T size={12} tone="muted">
+                  {[formatSize(open.size), open.mime].filter(Boolean).join(' · ')}
+                </T>
+                {fileKind(open.name, open.mime) === 'image' ? <Image source={{ uri: open.uri }} style={{ width: '100%', height: 320 }} resizeMode="contain" /> : null}
+                {text !== null ? <T size={12} selectable>{text || '(vacío)'}</T> : null}
+                {fileKind(open.name, open.mime) === 'other' ? <T size={13} tone="muted">No se puede mostrar aquí; sí copiar o mover.</T> : null}
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Button size="sm" onPress={() => void move('copy')}>
+                    <Button.Label>Copiar a…</Button.Label>
+                  </Button>
+                  <Button size="sm" variant="secondary" onPress={() => void move('move')}>
+                    <Button.Label>Mover a…</Button.Label>
+                  </Button>
+                </View>
+              </View>
+            ) : entries.length === 0 ? (
+              <T size={13} tone="muted">Carpeta vacía.</T>
+            ) : (
+              <Group>
+                {entries.map((entry, i) => (
+                  <Item
+                    key={entry.uri}
+                    first={i === 0}
+                    icon={entry.isDir ? 'folder' : 'chat'}
+                    title={entry.name}
+                    subtitle={entry.isDir ? 'Carpeta' : formatSize(entry.size)}
+                    onPress={() => (entry.isDir ? enter(entry, [...stack, entry]) : void show(entry))}
+                  />
+                ))}
+              </Group>
+            )}
+          </>
+        )}
+        {message ? <T size={13}>{message}</T> : null}
+      </ScrollView>
+    </Screen>
+  );
+}

@@ -270,3 +270,13 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 98. [ ] Notas y tareas → «Nueva nota»: escribe título y texto y sal (se guarda sola); aparece en la lista; búscala con el buscador;
     ábrela, edítala, mira la «Vista previa» y bórrala. En el chat: «busca en mis notas …» y «¿qué apunté sobre …?» las encuentran.
     (La Autoprueba ya comprueba sola crear, buscar, editar y borrar; a mano queda ver que las pantallas se ven bien.)
+
+## Archivos con carpetas del sistema (P29-F1)
+99. [ ] Ajustes → Archivos → «Elegir una carpeta» (selector de Android, sin «todo el almacenamiento»): entra, abre un texto o una
+    imagen, y copia un archivo a otra carpeta aceptando el aviso: aparece allí; si ya había uno igual, queda «… (2)». Mover hace
+    desaparecer el original. (La Autoprueba comprueba sola listar, leer, copiar sin pisar y mover con rutas normales.)
+
+## Compartir a PyroHorns y apps predeterminadas (P28-F5)
+100. [ ] En otra app comparte un texto y elige PyroHorns: se abre una nota nueva con ese texto; si sales sin «Guardar nota» no se
+    guarda. Ajustes → Apps predeterminadas: al elegir PyroHorns para las notas sale el aviso de lo que se reemplaza (en Android 12
+    explica que no se puede fijar como predeterminada y abre la pantalla del teléfono).
