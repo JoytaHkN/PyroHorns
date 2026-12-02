@@ -173,7 +173,7 @@ export const ITEMS: Item[] = [
   { id: 95, title: 'Franja en el modo de voz', manual: 'El modo de voz de la app muestra la franja arriba, también en el tema claro, con la hora y la batería legibles. Se mueve al hablar; tocar la franja o el centro corta o interrumpe; la ✕ sale.', go: '/chat' },
   { id: 96, title: 'Regla de memoria', manual: 'Con LFM3 cargado y otras apps abiertas, elige «Nemotron 3.5 Bolt» y envía un mensaje: sale un aviso con lo que necesita y lo que hay libre. «Cancelar» deja LFM3 cargado; «Cargar de todos modos» lo carga (Android puede cerrar la app). Con LFM3, Qwen3 o Dory no sale aviso.', go: '/chat' },
   { id: 97, priority: 223, title: 'Pendientes prioritarios', manual: 'Arriba del todo de la Autoprueba sale «Pendientes prioritarios» con todo lo que falta marcar a mano (lo nuevo primero). Al marcar una con «Pasa» o «Falla» desaparece de ahí y queda en su grupo.', go: '/autoprueba' },
-  { id: 98, priority: 233, title: 'Notas propias', auto: { check: 'notes' }, manual: 'En Notas y tareas: «Nueva nota», escribe título y texto y sal (se guarda sola); búscala con el buscador, ábrela, edítala, mira la «Vista previa» y bórrala. En el chat prueba «busca en mis notas …».', go: '/agenda' },
+  { id: 98, priority: 232, title: 'Notas propias', auto: { check: 'notes' }, manual: 'En Notas y tareas: «Nueva nota», escribe título y texto y sal (se guarda sola); búscala con el buscador, ábrela, edítala, mira la «Vista previa» y bórrala. En el chat prueba «busca en mis notas …».', go: '/agenda' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;
