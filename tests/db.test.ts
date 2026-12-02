@@ -92,6 +92,7 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
       `desde la versión ${from}: copia previa, datos y búsqueda conservados`,
     );
     if (from >= 4) check(data.items?.[0]?.text === 'comprar pan', `desde la versión ${from}: las notas se conservan`);
+    if (from >= 4) check(data.items?.[0]?.title === undefined && data.items?.[0]?.updatedAt === undefined, `desde la versión ${from}: sin título ni fecha de cambio todavía`);
   }
   const fresh = nodeDb();
   const none: number[] = [];

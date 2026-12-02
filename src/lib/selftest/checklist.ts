@@ -4,6 +4,7 @@
  * casilla vigente que no está aquí.
  */
 export type CheckKey =
+  | 'notes'
   | 'version'
   | 'installed'
   | 'permissions'
@@ -67,7 +68,7 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
+  { title: 'Asistente y planilla', ids: [9, 98, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
@@ -172,6 +173,7 @@ export const ITEMS: Item[] = [
   { id: 95, title: 'Franja en el modo de voz', manual: 'El modo de voz de la app muestra la franja arriba, también en el tema claro, con la hora y la batería legibles. Se mueve al hablar; tocar la franja o el centro corta o interrumpe; la ✕ sale.', go: '/chat' },
   { id: 96, title: 'Regla de memoria', manual: 'Con LFM3 cargado y otras apps abiertas, elige «Nemotron 3.5 Bolt» y envía un mensaje: sale un aviso con lo que necesita y lo que hay libre. «Cancelar» deja LFM3 cargado; «Cargar de todos modos» lo carga (Android puede cerrar la app). Con LFM3, Qwen3 o Dory no sale aviso.', go: '/chat' },
   { id: 97, priority: 223, title: 'Pendientes prioritarios', manual: 'Arriba del todo de la Autoprueba sale «Pendientes prioritarios» con todo lo que falta marcar a mano (lo nuevo primero). Al marcar una con «Pasa» o «Falla» desaparece de ahí y queda en su grupo.', go: '/autoprueba' },
+  { id: 98, priority: 233, title: 'Notas propias', auto: { check: 'notes' }, manual: 'En Notas y tareas: «Nueva nota», escribe título y texto y sal (se guarda sola); búscala con el buscador, ábrela, edítala, mira la «Vista previa» y bórrala. En el chat prueba «busca en mis notas …».', go: '/agenda' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

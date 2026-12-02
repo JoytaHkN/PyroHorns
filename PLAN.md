@@ -165,7 +165,10 @@ El trabajo se planifica por hitos; las fases F2–F6 quedan como mapa de alcance
 lentitud con el teléfono sin memoria; 1 dictado con pausa; 2 música; 3/23/44/77 nombre de contacto de 6 palabras) y M2 (pruebas por
 modo) sin hacer. Esa deuda va a «Lista de pendientes» y se retoma cuando estorbe, no antes de Antigravity.
 
-**Siguiente etapa: P59 Antigravity, AG-0 (prueba de viabilidad en el móvil).** Verificado el 2026-12-02:
+**Orden decidido por el usuario el 2026-12-02: «Antigravity para el final, sigue con lo siguiente del plan».** Ahora: **v0.3 «Notas y
+archivos»** (P28-F1 + P30-1 → P29-F1 → P28-F5); Antigravity (AG-0…) queda al final, con lo de abajo ya verificado.
+
+**P59 Antigravity, AG-0 (prueba de viabilidad en el móvil; ahora al final).** Verificado el 2026-12-02:
 - **Licencias:** `agy` **sin licencia** (no se empaqueta: se descarga en el teléfono, de la versión publicada, con su SHA-256);
   `proot` **GPL-2.0** (programa aparte, se ejecuta; hay que ofrecer su código y avisarlo en `THIRD_PARTY_NOTICES.md`);
   `libtalloc` LGPL-3.0; Debian bookworm-slim (varias licencias libres). Compatible con GPL-3.0-only al ser programas separados.
@@ -985,6 +988,12 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P64. Orbe de fuera en franja superior** — pedido el 2026-12-01: no redondo, a todo el ancho de arriba, con efecto de
   habla. **Vista previa hecha, sin código**: A cintas fuego · B fuego líquido · C llamas (antes barras, descartadas) (`APK IA/mockups/orbe/barra.html`).
+- **P73 — 2026-12-02 (v0.3, F28-1 + P30-1 hechos):** notas propias: migración v8 (`items.title`, `items.updated_at`), `src/lib/notes.ts`
+  (título, búsqueda sin tildes, fragmento), pantalla `note.tsx` (título, Markdown, vista previa, guardar al salir, borrar con
+  confirmación), lista con buscador en `agenda.tsx`, y «busca en mis notas…» / «¿qué apunté sobre…?» contestadas por la app sin
+  modelo (solo lectura, S19; nada al diagnóstico, S9). **Cambio respecto al diseño:** la búsqueda es en memoria sobre las notas
+  cargadas, no una tabla FTS5 aparte (son pocas; sirve también en la web; evita tocar la base). Comprobación automática en la
+  Autoprueba (crear, buscar, editar, borrar); a mano solo ver las pantallas (casilla 98). Sigue: F28-2 agenda propia, F28-3 enlaces.
 - **P70 — 2026-12-02 (cierres «señal 9» con la app visible):** varios al día (22:08, 22:49, 23:40, 00:36…), con 2–4 GB de proceso,
   3 GB libres y térmico 0: no son memoria ni calor. Sospecha: gestor de energía de Huawei. Hecho: `latido` cada 30 s en el
   diagnóstico. Propuesta (sin decidir): Ajustes → «Segundo plano» con atajos a «Inicio de aplicaciones» y a la optimización de

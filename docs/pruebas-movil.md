@@ -265,3 +265,8 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 ## Pendientes prioritarios (P69)
 97. [ ] Autoprueba: arriba del todo sale «★ Pendientes prioritarios» con lo que falta marcar a mano. Al marcar una con «Pasa» o
     «Falla» desaparece de ahí y queda en su grupo. Lo que se pide de nuevo vuelve a salir arriba.
+
+## Notas propias (F28-1, P30-1)
+98. [ ] Notas y tareas → «Nueva nota»: escribe título y texto y sal (se guarda sola); aparece en la lista; búscala con el buscador;
+    ábrela, edítala, mira la «Vista previa» y bórrala. En el chat: «busca en mis notas …» y «¿qué apunté sobre …?» las encuentran.
+    (La Autoprueba ya comprueba sola crear, buscar, editar y borrar; a mano queda ver que las pantallas se ven bien.)

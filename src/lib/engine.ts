@@ -25,6 +25,8 @@ import { systemPrompt } from './system-prompt';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
+import { noteQuery } from './assistant/notes-query';
+import { notesAnswer } from './notes';
 import { engineName, type SearchEngine, type WebAnswer } from './search/engines';
 import { searchResults } from './search/sources';
 import { SearchError, datedQuery, webContext, withoutRepeats } from './web-search';
@@ -168,6 +170,13 @@ export async function send(
     } catch (e) {
       return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude abrir esa pantalla.', opts.voice, true);
     }
+  }
+
+  // «Busca en mis notas…»: lo contesta la app con las notas guardadas, sin el modelo (P30-1). Solo lee.
+  const noteAsk = mode !== 'off' && !web && !opts.cloud ? noteQuery(text) : null;
+  if (noteAsk !== null) {
+    diag('chat', 'envio', { ruta: 'notas', voz: !!opts.voice });
+    return answerNow(convId_, agent.modelId, notesAnswer(noteAsk, useChat.getState().items), opts.voice, true); // S9: las notas no van al diagnóstico
   }
 
   // «¿Qué tengo mañana?»: lo lee la app del calendario, sin el modelo (P52).

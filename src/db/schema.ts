@@ -75,6 +75,11 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE perfil ADD COLUMN campo TEXT;
   `,
+  // v8: notas propias (F28-1): título y fecha de la última edición
+  `
+  ALTER TABLE items ADD COLUMN title TEXT;
+  ALTER TABLE items ADD COLUMN updated_at INTEGER;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

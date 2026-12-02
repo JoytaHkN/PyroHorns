@@ -27,6 +27,8 @@ import { dictationModel, dictationName, LARGE_VOICE_MODEL, VOICE_MODEL, voiceMod
 import { dictationInstalled, dictationModelDir } from '@/lib/voice/dictation-models';
 import { DICTATION_MODELS } from '@/data/dictation';
 import { editDistance, refineTranscript } from '@/lib/voice/refine';
+import { noteQuery } from '@/lib/assistant/notes-query';
+import { notesAnswer, searchNotes } from '@/lib/notes';
 import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from '@/lib/voice/app-voices';
@@ -41,7 +43,7 @@ import { parseBlocks, parseInline } from '@/components/markdown-parse';
 import { createCloudProvider } from '@/providers/cloud';
 import { isLoadedLlama, LlamaProvider } from '@/providers/llama';
 import type { ProviderMessage } from '@/providers/types';
-import { useChat } from '@/store/chat';
+import { uid, useChat } from '@/store/chat';
 import { activeModelId, useSettings } from '@/store/settings';
 import {
   a11yCapture,
@@ -403,6 +405,29 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       const ok = reply?.status === 'stopped' && reply.content.length >= 40;
       return result(ok, `en el chat: estado «${reply?.status ?? '-'}» · se conservan ${reply?.content.length ?? 0} letras`);
     }),
+  // F28-1 + P30-1: crea una nota con título, la encuentra por el buscador y por «busca en mis notas», la edita y la borra.
+  notes: async () => {
+    const chat = useChat.getState();
+    const marker = `autoprueba${Date.now()}`;
+    const id = uid();
+    const lines: string[] = [];
+    try {
+      chat.saveItem({ id, kind: 'note', title: 'Nota de la autoprueba', text: `texto con ${marker} para buscar`, createdAt: Date.now(), updatedAt: Date.now() });
+      const stored = () => useChat.getState().items;
+      const byBox = searchNotes(stored(), marker).length === 1;
+      const ask = noteQuery(`busca en mis notas ${marker}`);
+      const answered = ask !== null && notesAnswer(ask, stored()).includes('Nota de la autoprueba');
+      chat.saveItem({ ...stored().find((i) => i.id === id)!, text: `texto cambiado ${marker}x`, updatedAt: Date.now() });
+      const edited = stored().find((i) => i.id === id)?.text.includes('cambiado') === true && searchNotes(stored(), `${marker}x`).length === 1;
+      lines.push(`buscador ${byBox ? 'bien' : 'NO encuentra'} · «busca en mis notas» ${answered ? 'bien' : 'NO responde'} · edición ${edited ? 'bien' : 'NO se guarda'}`);
+      chat.removeItem(id);
+      const gone = !stored().some((i) => i.id === id);
+      lines.push(`borrada ${gone ? 'bien' : 'NO'}`);
+      return result(byBox && answered && edited && gone, ...lines);
+    } finally {
+      if (useChat.getState().items.some((i) => i.id === id)) useChat.getState().removeItem(id);
+    }
+  },
   note: () =>
     scratch(async (id) => {
       if (useSettings.getState().assistant === 'off') return result(null, 'el asistente está apagado');

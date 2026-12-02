@@ -34,9 +34,13 @@ export interface AgendaItem {
   id: string;
   kind: 'note' | 'task';
   text: string;
+  /** Título de la nota (F28-1); sin él se usa la primera línea. */
+  title?: string;
   due?: number;
   done?: boolean;
   createdAt: number;
+  /** Última vez que se editó (F28-1). */
+  updatedAt?: number;
 }
 
 /** Página que se usó en una búsqueda. */

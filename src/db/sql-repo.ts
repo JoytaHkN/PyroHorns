@@ -103,7 +103,7 @@ export class SqlChatRepo implements ChatRepo {
     const projects = await this.db.all<{ id: string; name: string; created_at: number }>(
       'SELECT * FROM projects ORDER BY created_at',
     );
-    const items = await this.db.all<{ id: string; kind: string; text: string; due: number | null; done: number; created_at: number }>(
+    const items = await this.db.all<{ id: string; kind: string; text: string; title: string | null; updated_at: number | null; due: number | null; done: number; created_at: number }>(
       'SELECT * FROM items ORDER BY created_at',
     );
     const profile = await this.db.all<{ id: string; texto: string; created_at: number; campo: string | null }>('SELECT * FROM perfil ORDER BY created_at');
@@ -115,6 +115,8 @@ export class SqlChatRepo implements ChatRepo {
         id: i.id,
         kind: i.kind === 'task' ? 'task' : 'note',
         text: i.text,
+        ...(i.title ? { title: i.title } : {}),
+        ...(i.updated_at != null ? { updatedAt: i.updated_at } : {}),
         ...(i.due != null ? { due: i.due } : {}),
         ...(i.done ? { done: true } : {}),
         createdAt: i.created_at,
@@ -206,9 +208,10 @@ export class SqlChatRepo implements ChatRepo {
 
   async saveItem(i: AgendaItem): Promise<void> {
     await this.db.run(
-      `INSERT INTO items (id, kind, text, due, done, created_at) VALUES (?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET text = excluded.text, due = excluded.due, done = excluded.done`,
-      [i.id, i.kind, i.text, i.due ?? null, i.done ? 1 : 0, i.createdAt],
+      `INSERT INTO items (id, kind, text, title, updated_at, due, done, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET text = excluded.text, title = excluded.title, updated_at = excluded.updated_at,
+         due = excluded.due, done = excluded.done`,
+      [i.id, i.kind, i.text, i.title ?? null, i.updatedAt ?? null, i.due ?? null, i.done ? 1 : 0, i.createdAt],
     );
   }
 
