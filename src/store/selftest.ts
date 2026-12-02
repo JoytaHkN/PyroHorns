@@ -1,6 +1,7 @@
 /** Última Autoprueba y las marcas a mano (P39): se guardan para poder salir a probar y volver. Sin nombres (S9). */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { APP_BUILD } from '@/lib/app-build';
 import type { Manual, SelfTestRun } from '@/lib/selftest/report';
 import { persistStorage } from './storage';
 
@@ -26,12 +27,14 @@ export const useSelfTest = create<SelfTestState>()(
       setCurrent: (current) => set({ current }),
       start: (run, path) => set({ run, path }),
       // Las marcas puestas mientras corre no se pisan.
-      update: (run) => set((s) => ({ run: { ...run, manual: s.run?.manual ?? run.manual } })),
+      update: (run) => set((s) => ({ run: { ...run, manual: s.run?.manual ?? run.manual, manualApp: s.run?.manualApp ?? run.manualApp } })),
       mark: (id, value) =>
         set((s) => {
           if (!s.run) return s;
           const { [id]: previous, ...manual } = s.run.manual;
-          return { run: { ...s.run, manual: previous === value ? manual : { ...manual, [id]: value } } };
+          const { [id]: _was, ...apps } = s.run.manualApp ?? {};
+          const removing = previous === value;
+          return { run: { ...s.run, manual: removing ? manual : { ...manual, [id]: value }, manualApp: removing ? apps : { ...apps, [id]: APP_BUILD } } };
         }),
     }),
     { name: 'pyrohorns-selftest', storage: persistStorage, version: 1, partialize: ({ run, path }) => ({ run, path }) },

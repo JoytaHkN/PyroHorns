@@ -19,8 +19,17 @@ export interface SelfTestRun {
   voice: string;
   auto: Record<number, ItemResult>;
   manual: Record<number, Manual>;
+  /** En qué compilación se puso cada marca (se conservan entre compilaciones: antes se borraban al instalar una nueva). */
+  manualApp?: Record<number, string>;
   /** Frases de `APK IA/pruebas/guion.txt`, si existe. */
   custom: ItemResult[];
+}
+
+/** « (compilación N)» si la marca se puso en otra compilación: puede haber cambiado desde entonces. */
+function staleNote(run: Pick<SelfTestRun, 'app' | 'manualApp'>, id: number): string {
+  const was = run.manualApp?.[id];
+  if (!was || was === run.app) return '';
+  return ` (marcada en ${was.match(/compilación \d+/)?.[0] ?? 'otra compilación'})`;
 }
 
 export const mark = (ok: boolean | null) => (ok === null ? '–' : ok ? '✓' : '✗');
@@ -53,7 +62,7 @@ function itemLines(item: Item, run: SelfTestRun): string[] {
   return [
     `${itemMark(item, run)} ${item.id}. ${item.title}`,
     ...(auto ? auto.lines.map((line, i) => `    ${i === 0 ? `app ${mark(auto.ok)} ` : '      '}${line}`) : item.auto ? ['    app: no llegó a ejecutarse'] : []),
-    ...(item.manual ? [`    a mano: ${manual ? (manual === 'ok' ? '✓' : '✗') : 'sin probar'}`] : []),
+    ...(item.manual ? [`    a mano: ${manual ? (manual === 'ok' ? '✓' : '✗') : 'sin probar'}${manual ? staleNote(run, item.id) : ''}`] : []),
   ];
 }
 

@@ -163,7 +163,7 @@ El trabajo se planifica por hitos; las fases F2–F6 quedan como mapa de alcance
 **Plan de acción revisado (2026-12-01, propuesta; el orden de v0.2 y de Antigravity ya estaba decidido).**
 Lo que lo cambia, con datos del día:
 - **La memoria manda.** El teléfono tiene 11,6 GB pero con and-code y sus agentes abiertos quedan 2,2–4,6 GB libres; Nemotron Bolt (5,1–6,2 GB) llegó a 6,1 GB de proceso y Android cerró la app tres veces (a ≈ 5,7 GB). Los modelos de siempre (Nano 4B, Dory) llegan a ≈ 5 GB y no cambiaron con P60. → regla de memoria (P66) y **LFM3 por defecto**; Bolt y Qwen3-VL solo a mano.
-- **Las marcas a mano son el cuello de botella del cierre:** cada Autoprueba deja ≈ 60 casillas «sin probar». Propuesta: **casillas esenciales** (≈ 15: 54, 12, 9, 4, 10, 22, 60, 89, 90, 91, 94, 95, 36, 65, 88) para cerrar v0.2; el resto pasa a regresión.
+- **Las marcas a mano son el cuello de botella del cierre:** cada Autoprueba deja ≈ 60 casillas «sin probar» (causa hallada el 2026-12-02: la Autoprueba **borraba las marcas en cada compilación nueva**; corregido en P68). Propuesta: **casillas esenciales** (≈ 15: 54, 12, 9, 4, 10, 22, 60, 89, 90, 91, 94, 95, 36, 65, 88) para cerrar v0.2; el resto pasa a regresión.
 - **La voz ya se puede probar con la voz del usuario** (`APK IA/pruebas/audio`, 20 frases × silencio/ruido): ampliar la Autoprueba a las frases 06–19 y medir el fin de habla.
 - **Los modelos locales fallan en tareas largas** (script 2/10, plan 4/10; `docs/evaluaciones.md`): M2 debe medirlo por modo y revisar D1 con datos.
 

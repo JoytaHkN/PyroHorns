@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P67)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P68)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -30,12 +30,17 @@
   también con ruido. 3/23/77 (nombre solo) y 44 con ruido no llevan al contacto aunque el contacto ya está guardado: P67 añade al
   informe el parecido (sin nombres) para ver si es oído o búsqueda. Fotogramas lentos: solo durante la Autoprueba. La franja sigue
   sin aparecer en los registros (no se abrió el orbe).
+- **Autoprueba 220:** mismos 4 fallos (3, 23, 44, 77) y **0 marcas a mano**. Causa de los fallos: la prueba comparaba lo oído con el
+  primer contacto que coincidía con lo escrito (6 palabras) y no con lo escrito (2–3): el dictado acertó. Y causa de las ≈ 70
+  casillas «sin probar»: **la Autoprueba borraba las marcas a mano en cada compilación nueva** (6 hoy).
+- **P68:** juzga el nombre dictado contra lo que el usuario escribió; las marcas a mano se conservan entre compilaciones y el
+  informe dice en cuál se pusieron. Sin probar.
 - **P66:** regla de memoria al cargar (M6, opción a), prueba de la casilla 2 con filtro de voz, depuración (compilador estricto,
   `outlineStyle` solo en web). Sin probar (96). Plan de acción revisado en `PLAN.md` §5.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar P67; probar 89–96 (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
+1. **Usuario:** instalar P68; probar 89–96 (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
@@ -43,7 +48,7 @@
    Incluir P39-3. Fuera de v0.2 (decisión A = a, 2026-12-01).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Superado** por pedido del usuario (P61–P67
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Superado** por pedido del usuario (P61–P68
 sin marcar a mano): no añadir más hasta que pruebe.
 
 ## Pendiente de decisión del usuario

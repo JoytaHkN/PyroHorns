@@ -273,6 +273,8 @@ async function heavy(modelId: string, question: string): Promise<ItemResult> {
  */
 /** Contacto que el usuario nombró al grabar (P62); su nombre no va al informe. */
 let recordedContact: string | null = null;
+/** Lo que el usuario escribió en «Grabar frases» (puede ser más corto que el nombre del contacto). */
+let typedContact: string | null = null;
 
 async function transcribe(phrase: string, judge: (heard: string) => { ok: boolean; note: string }): Promise<ItemResult> {
   if (!voiceModelInstalled()) return result(null, 'modelo de voz sin instalar');
@@ -334,13 +336,27 @@ const said = (phrase: string, minimum: number) =>
     return { ok: hits >= total * minimum, note: `${hits}/${total} palabras · «${heard}»` };
   });
 
-/** Cuánto se parece lo oído al nombre del contacto, sin repetir ninguno de los dos (S9): palabras y porcentaje de letras. */
-function likeness(heard: string, name: string): string {
-  const a = fold(heard).replace(/[^a-z0-9 ]/g, '').trim();
-  const b = fold(name).replace(/[^a-z0-9 ]/g, '').trim();
-  const pct = Math.round(100 * (1 - editDistance(a, b) / Math.max(a.length, b.length, 1)));
-  return `oyó ${a ? a.split(/\s+/).length : 0} palabras, el contacto tiene ${b ? b.split(/\s+/).length : 0}; parecido ${pct} %`;
+const letters = (s: string) => fold(s).replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+
+/** Parecido de letras (0–1) entre lo oído y lo que el usuario escribió o el nombre del contacto. */
+const similarity = (a: string, b: string) => {
+  const x = letters(a);
+  const y = letters(b);
+  return 1 - editDistance(x, y) / Math.max(x.length, y.length, 1);
+};
+
+/** Qué se oyó respecto del nombre, sin repetir ninguno de los dos (S9): palabras y porcentaje de letras. */
+function likeness(heard: string, name: string, typed: string | null): string {
+  const words = (s: string) => (letters(s) ? letters(s).split(' ').length : 0);
+  const base = `oyó ${words(heard)} palabras; el contacto tiene ${words(name)}`;
+  return typed ? `${base}; parecido ${Math.round(100 * similarity(heard, typed))} % con lo que escribiste` : `${base}; parecido ${Math.round(100 * similarity(heard, name))} %`;
 }
+
+/**
+ * Con grabaciones (P62) el usuario dijo el nombre que escribió, que puede ser más corto que el contacto entero. Si lo oído se
+ * parece a eso, el dictado acertó aunque haya varios contactos con ese comienzo y la búsqueda no deje primero al elegido.
+ */
+const heardAsTyped = (heard: string) => !!typedContact && similarity(heard, typedContact) >= 0.8;
 
 /** ¿Lo oído lleva al contacto? La nota no repite lo oído: podría ser un nombre mal escrito (S9). */
 const reaches = (c: Context, heard: string) =>
@@ -641,8 +657,10 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
   voiceName: async (c) =>
     c.contact
       ? transcribe(c.contact, (heard) => {
-          const ok = reaches(c, heard);
-          return { ok, note: ok ? 'lleva al contacto' : `no lleva al contacto (${likeness(heard, c.contact ?? '')})` };
+          const found = reaches(c, heard);
+          const ok = found || heardAsTyped(heard);
+          const note = found ? 'lleva al contacto' : ok ? `nombre bien oído, pero la búsqueda no deja ahí al contacto (${likeness(heard, c.contact ?? '', typedContact)})` : `no lleva al contacto (${likeness(heard, c.contact ?? '', typedContact)})`;
+          return { ok, note };
         })
       : result(null, 'no hay un contacto con teléfono para probar'),
   voiceCall: async (c) =>
@@ -650,10 +668,11 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       ? transcribe(`Llama a ${c.contact}`, (heard) => {
           const route = parseRoute(heard, new Date());
           const call = route?.kind === 'action' && route.action.type === 'call' ? route.action : null;
-          const ok = !!call && reaches(c, call.name);
+          const found = !!call && reaches(c, call.name);
+          const ok = found || (!!call && heardAsTyped(call.name));
           // Sin repetir lo oído (puede ser un nombre, S9): solo qué parte falló.
-          const why = call ? `entiende la llamada, pero el nombre no lleva al contacto (${likeness(call.name, c.contact ?? '')})` : `no entiende la orden (${heard.split(/\s+/).length} palabras; ${/^\W*llama/i.test(heard) ? 'empieza por «llama»' : 'no empieza por «llama»'})`;
-          return { ok, note: ok ? 'llamada al contacto' : why };
+          const why = call ? `entiende la llamada, pero el nombre no lleva al contacto (${likeness(call.name, c.contact ?? '', typedContact)})` : `no entiende la orden (${heard.split(/\s+/).length} palabras; ${/^\W*llama/i.test(heard) ? 'empieza por «llama»' : 'no empieza por «llama»'})`;
+          return { ok, note: found ? 'llamada al contacto' : ok ? `llamada con el nombre bien oído, pero la búsqueda no deja ahí al contacto (${likeness(call!.name, c.contact ?? '', typedContact)})` : why };
         })
       : result(null, 'no hay un contacto con teléfono para probar'),
   voiceDentist: () =>
@@ -733,6 +752,7 @@ export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun,
   const usable = (x: ContactEntry) => !!x.phone && x.name.length >= 4;
   const typed = hasAllFilesAccess() ? (await readTextFile(CONTACT_FILE).catch(() => '')).trim() : '';
   recordedContact = (typed && searchContactIndex(typed, index)[0]?.name) || null;
+  typedContact = recordedContact ? typed : null;
   const contact = recordedContact ?? (index.find((x) => x.starred && usable(x)) ?? index.find(usable))?.name ?? null;
   const context: Context = { model, index, contact };
   const deps: SimDeps = {

@@ -40,8 +40,9 @@ async function execute(onError: (e: unknown) => void) {
     at: now.getTime(),
     voice: dictationName(),
     auto: {},
-    // Las marcas a mano valen mientras sea el mismo APK.
-    manual: store.run?.app === APP_BUILD ? store.run.manual : {},
+    // Las marcas a mano se conservan entre compilaciones: el informe dice en cuál se pusieron (antes se borraban al instalar).
+    manual: store.run?.manual ?? {},
+    manualApp: store.run?.manualApp ?? {},
     custom: [],
   };
   store.start(run, `${SHARED_MODELS_DIR}/diagnosticos/autoprueba-${stamp(now).replace(' ', '_').replace(/:/g, '')}.txt`);

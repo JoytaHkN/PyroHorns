@@ -82,5 +82,7 @@ import { check, done } from './helpers';
   check(summary(state).startsWith('2 bien · 1 fallan') && summary(state).endsWith('1 fallan en tu guion'), 'resumen');
   const report = formatSelfTest(state);
   check(report.includes('✓ 19. Versión instalada') && report.includes('a mano: sin probar') && report.includes('== Tu guion') && report.includes('62. Datos') && report.includes('solo se abrió con 000'), 'informe por casillas');
+  const carried = formatSelfTest({ ...state, app: 'PyroHorns 0.1.0 (compilación 220 · abc · 2026-12-02)', manual: { 11: 'ok' }, manualApp: { 11: 'PyroHorns 0.1.0 (compilación 212 · def · 2026-12-01)' } });
+  check(carried.includes('a mano: ✓ (marcada en compilación 212)') && !formatSelfTest({ ...state, manual: { 11: 'ok' }, manualApp: { 11: state.app } }).includes('marcada en'), 'una marca de otra compilación lo dice');
   done();
 })();
