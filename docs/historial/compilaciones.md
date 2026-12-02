@@ -75,3 +75,4 @@
 - **Compilación 212** (`7413856`, rama `p64-orbe-franja`, `…v0.2-p64-prueba.apk`): P64. Misma firma; comprobado que lleva la franja; sin probar ni fusionar.
 - **Compilación 216** (`4c1a516`, `…v0.2-p65-prueba.apk`, **vigente**): P62–P65. Misma firma; sin probar.
 - **Compilación 218** (`5c71a16`, `…v0.2-p66-prueba.apk`, **vigente**): P66 (regla de memoria, depuración). Misma firma; sin probar.
+- **Compilación 220** (`2c5c998`, `…v0.2-p67-prueba.apk`, **vigente**): P67 (parecido en las pruebas de contacto). Misma firma; sin probar.
