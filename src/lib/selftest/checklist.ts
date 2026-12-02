@@ -4,6 +4,7 @@
  * casilla vigente que no está aquí.
  */
 export type CheckKey =
+  | 'agendaOwn'
   | 'files'
   | 'notes'
   | 'version'
@@ -49,7 +50,7 @@ export interface Auto {
   steps?: string;
 }
 
-export type Screen = '/chat' | '/models' | '/cloud' | '/agenda' | '/settings' | '/diagnostico' | '/search' | '/grabar' | '/autoprueba';
+export type Screen = '/events' | '/chat' | '/models' | '/cloud' | '/agenda' | '/settings' | '/diagnostico' | '/search' | '/grabar' | '/autoprueba';
 
 export interface Item {
   id: number;
@@ -69,7 +70,7 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
+  { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 101, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
@@ -177,6 +178,7 @@ export const ITEMS: Item[] = [
   { id: 98, priority: 232, title: 'Notas propias', auto: { check: 'notes' }, manual: 'En Notas y tareas: «Nueva nota», escribe título y texto y sal (se guarda sola); búscala con el buscador, ábrela, edítala, mira la «Vista previa» y bórrala. En el chat prueba «busca en mis notas …».', go: '/agenda' },
   { id: 99, priority: 235, title: 'Archivos con carpetas del sistema', auto: { check: 'files' }, manual: 'Ajustes → Archivos → «Elegir una carpeta»: elige una carpeta en el selector de Android. Entra, abre un texto o una imagen, y copia un archivo a otra carpeta (acepta el aviso): debe aparecer allí; si ya había uno igual, queda «… (2)».', go: '/settings' },
   { id: 100, priority: 235, title: 'Compartir a PyroHorns y apps predeterminadas', manual: 'En otra app (por ejemplo el navegador) comparte un texto y elige PyroHorns: se abre una nota nueva con ese texto y, si no tocas «Guardar nota», no se guarda. Después, Ajustes → Apps predeterminadas: elige PyroHorns para las notas y mira el aviso de lo que se reemplaza.', go: '/settings' },
+  { id: 101, priority: 237, title: 'Agenda propia y enlaces entre notas', auto: { check: 'agendaOwn' }, manual: 'Ajustes → Agenda: «Nuevo evento» (título, día dd/mm/aaaa y hora hh:mm), guárdalo, ábrelo, edítalo y bórralo. Ajustes → Apps predeterminadas → Agenda: elige PyroHorns y en el chat di «agenda dentista mañana a las 10»: aparece en la agenda de PyroHorns y no en el Calendario del teléfono (vuelve a «Calendario del teléfono» al terminar). En una nota escribe [[Título de otra nota]]: abajo salen el botón para abrirla o crearla y, en la otra, «Mencionada en».', go: '/events' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

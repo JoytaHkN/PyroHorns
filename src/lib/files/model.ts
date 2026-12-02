@@ -54,6 +54,13 @@ export function uniqueName(name: string, taken: string[]): string {
   }
 }
 
+/**
+ * ¿Quedó completa la copia? Se compara con los bytes que de verdad se leyeron, no con el tamaño que dice el origen (en las
+ * carpetas del sistema puede venir vacío). Si el destino no informa su tamaño, no se puede saber y se da por buena.
+ */
+export const copyIsComplete = (readBytes: number, writtenSize: number | null | undefined): boolean =>
+  writtenSize === null || writtenSize === undefined || writtenSize === readBytes;
+
 /** El aviso de confirmación (S19): nada se copia ni se mueve sin que el usuario lo acepte. */
 export function copyMessage(kind: 'copy' | 'move', name: string, destination: string, exists: boolean): string {
   const verb = kind === 'copy' ? 'Copiar' : 'Mover';

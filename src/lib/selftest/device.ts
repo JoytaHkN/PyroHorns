@@ -30,6 +30,9 @@ import { editDistance, refineTranscript } from '@/lib/voice/refine';
 import { Directory, File, Paths } from 'expo-file-system';
 import { listFolder, readText, transfer } from '@/lib/files/fs';
 import { noteQuery } from '@/lib/assistant/notes-query';
+import { agendaAnswer } from '@/lib/assistant/agenda';
+import { groupByDay, toCalendarEvents } from '@/lib/events';
+import { backlinks, linksOf } from '@/lib/note-links';
 import { notesAnswer, searchNotes } from '@/lib/notes';
 import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
@@ -407,6 +410,28 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       const ok = reply?.status === 'stopped' && reply.content.length >= 40;
       return result(ok, `en el chat: estado «${reply?.status ?? '-'}» · se conservan ${reply?.content.length ?? 0} letras`);
     }),
+  // F28-2: crea un evento en la agenda propia, lo lee como lo haría el asistente («¿qué tengo mañana?») y lo borra.
+  agendaOwn: async () => {
+    const chat = useChat.getState();
+    const marker = `autoprueba${Date.now()}`;
+    const id = uid();
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    tomorrow.setHours(10, 0, 0, 0);
+    const dayStart = new Date(tomorrow.getFullYear(), tomorrow.getMonth(), tomorrow.getDate()).getTime();
+    try {
+      chat.saveEvent({ id, title: `Evento ${marker}`, start: tomorrow.getTime(), end: tomorrow.getTime() + 3_600_000, createdAt: Date.now() });
+      const events = useChat.getState().events;
+      const answer = agendaAnswer({ from: dayStart, to: dayStart + 86_400_000, label: 'Mañana' }, toCalendarEvents(events));
+      const read = answer.includes(marker);
+      const listed = groupByDay(events, new Date()).some((g) => g.events.some((e) => e.id === id));
+      chat.removeEvent(id);
+      const gone = !useChat.getState().events.some((e) => e.id === id);
+      return result(read && listed && gone, `el asistente lo lee ${read ? 'bien' : 'MAL'} · sale en la agenda ${listed ? 'bien' : 'MAL'} · borrado ${gone ? 'bien' : 'MAL'}`);
+    } finally {
+      if (useChat.getState().events.some((e) => e.id === id)) useChat.getState().removeEvent(id);
+    }
+  },
   // P29-F1: en una carpeta de pruebas de la caché (con rutas normales; con el selector del sistema se usa la misma API), lista, lee,
   // copia sin pisar («(2)»), mueve (el original desaparece) y borra. Elegir una carpeta del sistema es a mano (casilla 99).
   files: async () => {
@@ -455,7 +480,23 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       chat.removeItem(id);
       const gone = !stored().some((i) => i.id === id);
       lines.push(`borrada ${gone ? 'bien' : 'NO'}`);
-      return result(byBox && answered && edited && gone, ...lines);
+      // F28-3: una segunda nota que enlaza a la primera con [[título]] aparece como retroenlace.
+      const first = uid();
+      const second = uid();
+      chat.saveItem({ id: first, kind: 'note', title: `Destino ${marker}`, text: 'a donde se enlaza', createdAt: Date.now() });
+      chat.saveItem({ id: second, kind: 'note', text: `Origen con [[Destino ${marker}]] y [[No existe ${marker}]]`, createdAt: Date.now() });
+      let linked = false;
+      try {
+        const all = useChat.getState().items;
+        const target = all.find((i) => i.id === first)!;
+        const origin = all.find((i) => i.id === second)!;
+        linked = backlinks(all, target).some((i) => i.id === second) && linksOf(all, origin).resolved.some((i) => i.id === first) && linksOf(all, origin).missing.length === 1;
+      } finally {
+        chat.removeItem(first);
+        chat.removeItem(second);
+      }
+      lines.push(`enlaces y retroenlaces ${linked ? 'bien' : 'MAL'}`);
+      return result(byBox && answered && edited && gone && linked, ...lines);
     } finally {
       if (useChat.getState().items.some((i) => i.id === id)) useChat.getState().removeItem(id);
     }

@@ -1,5 +1,5 @@
 import type { ModeId } from '@/data/agents';
-import type { AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
 import type { SqlDb } from './sql';
 
@@ -106,9 +106,19 @@ export class SqlChatRepo implements ChatRepo {
     const items = await this.db.all<{ id: string; kind: string; text: string; title: string | null; updated_at: number | null; due: number | null; done: number; created_at: number }>(
       'SELECT * FROM items ORDER BY created_at',
     );
+    const events = await this.db.all<{ id: string; title: string; start_at: number; end_at: number; all_day: number; notes: string | null; created_at: number }>('SELECT * FROM events ORDER BY start_at');
     const profile = await this.db.all<{ id: string; texto: string; created_at: number; campo: string | null }>('SELECT * FROM perfil ORDER BY created_at');
     return {
       profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at, ...(p.campo ? { field: p.campo } : {}) })),
+      events: events.map((e) => ({
+        id: e.id,
+        title: e.title,
+        start: e.start_at,
+        end: e.end_at,
+        ...(e.all_day ? { allDay: true } : {}),
+        ...(e.notes ? { notes: e.notes } : {}),
+        createdAt: e.created_at,
+      })),
       conversations,
       projects: projects.map((p) => ({ id: p.id, name: p.name, createdAt: p.created_at })),
       items: items.map((i) => ({
@@ -213,6 +223,19 @@ export class SqlChatRepo implements ChatRepo {
          due = excluded.due, done = excluded.done`,
       [i.id, i.kind, i.text, i.title ?? null, i.updatedAt ?? null, i.due ?? null, i.done ? 1 : 0, i.createdAt],
     );
+  }
+
+  async saveEvent(e: AgendaEvent): Promise<void> {
+    await this.db.run(
+      `INSERT INTO events (id, title, start_at, end_at, all_day, notes, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET title = excluded.title, start_at = excluded.start_at, end_at = excluded.end_at,
+         all_day = excluded.all_day, notes = excluded.notes`,
+      [e.id, e.title, e.start, e.end, e.allDay ? 1 : 0, e.notes ?? null, e.createdAt],
+    );
+  }
+
+  async deleteEvent(id: string): Promise<void> {
+    await this.db.run('DELETE FROM events WHERE id = ?', [id]);
   }
 
   async saveProfile(e: ProfileEntry): Promise<void> {

@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { Button, Switch, useToast } from 'heroui-native';
+import { Button, Input, Switch, useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, Share, View } from 'react-native';
 import { Card, Collapsible, Group, Item as ListItem, PlasmaTag } from '@/components/list';
@@ -48,6 +48,7 @@ async function execute(onError: (e: unknown) => void, full: boolean) {
     // Las marcas a mano se conservan entre compilaciones: el informe dice en cuál se pusieron (antes se borraban al instalar).
     manual: store.run?.manual ?? {},
     manualApp: store.run?.manualApp ?? {},
+    notes: store.run?.notes ?? {},
     custom: [],
   };
   store.start(run, `${SHARED_MODELS_DIR}/diagnosticos/autoprueba-${stamp(now).replace(' ', '_').replace(/:/g, '')}.txt`);
@@ -103,6 +104,16 @@ function Row({ item, run }: { item: Item; run: SelfTestRun }) {
               </Button>
             ) : null}
           </View>
+          {chosen === 'fail' ? (
+            <Input
+              value={run.notes?.[item.id] ?? ''}
+              onChangeText={(text) => useSelfTest.getState().setNote(item.id, text)}
+              onBlur={save}
+              placeholder="¿Qué pasó? (opcional, ayuda a corregirlo)"
+              accessibilityLabel={`Qué pasó en la casilla ${item.id}`}
+              multiline
+            />
+          ) : null}
         </>
       ) : null}
     </View>

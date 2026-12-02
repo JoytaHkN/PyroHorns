@@ -280,3 +280,9 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 100. [ ] En otra app comparte un texto y elige PyroHorns: se abre una nota nueva con ese texto; si sales sin «Guardar nota» no se
     guarda. Ajustes → Apps predeterminadas: al elegir PyroHorns para las notas sale el aviso de lo que se reemplaza (en Android 12
     explica que no se puede fijar como predeterminada y abre la pantalla del teléfono).
+
+## Agenda propia y enlaces entre notas (F28-2, F28-3)
+101. [ ] Ajustes → Agenda: «Nuevo evento», guárdalo, edítalo y bórralo. Apps predeterminadas → Agenda → PyroHorns: «agenda dentista
+    mañana a las 10» lo crea en la agenda de PyroHorns (no en el Calendario del teléfono); «¿qué tengo mañana?» lo lee de ahí; vuelve
+    a «Calendario del teléfono» al terminar. En una nota escribe [[Título de otra nota]]: sale el botón para abrirla o crearla y, en la
+    otra, «Mencionada en». (La Autoprueba comprueba sola la agenda y los enlaces; a mano, ver las pantallas.)

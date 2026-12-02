@@ -1,5 +1,5 @@
 // P29-F1: explorador de archivos. Nombres inventados.
-import { copyMessage, fileKind, formatSize, sortEntries, uniqueName, type FileEntry } from '@/lib/files/model';
+import { copyIsComplete, copyMessage, fileKind, formatSize, sortEntries, uniqueName, type FileEntry } from '@/lib/files/model';
 import { check, done } from './helpers';
 
 const e = (name: string, isDir = false, size = 0): FileEntry => ({ name, isDir, uri: `file:///x/${name}`, size });
@@ -13,4 +13,5 @@ check(uniqueName('Foto.JPG', ['foto.jpg']) === 'Foto (2).JPG' && uniqueName('lee
 check(copyMessage('copy', 'informe.pdf', 'Documentos', false).includes('Copiar') && copyMessage('move', 'informe.pdf', 'Documentos', false).includes('Mover'), 'aviso de copiar o mover');
 check(copyMessage('copy', 'informe.pdf', 'Documentos', true).includes('(2)') || copyMessage('copy', 'informe.pdf', 'Documentos', true).includes('ya existe'), 'avisa si ya existe uno igual');
 check(copyMessage('move', 'a', 'B', false).includes('original') , 'mover avisa de que el original desaparece');
+check(copyIsComplete(13, 13) && !copyIsComplete(13, 0) && !copyIsComplete(13, 5) && copyIsComplete(13, null) && copyIsComplete(13, undefined), 'copia completa: tamaño igual a lo leído; sin dato, se acepta');
 done();

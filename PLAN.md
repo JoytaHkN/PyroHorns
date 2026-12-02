@@ -989,6 +989,11 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P64. Orbe de fuera en franja superior** — pedido el 2026-12-01: no redondo, a todo el ancho de arriba, con efecto de
   habla. **Vista previa hecha, sin código**: A cintas fuego · B fuego líquido · C llamas (antes barras, descartadas) (`APK IA/mockups/orbe/barra.html`).
+- **P75 — 2026-12-02 (pendientes de P28):** **F28-2 agenda propia**: migración v9 (`events`), pantalla `events.tsx` (eventos por día,
+  alta, edición y borrado), y `withOwnAgenda` en `src/lib/events.ts`: con «PyroHorns» elegido en Apps predeterminadas el asistente
+  crea, lee, deshace y abre eventos en la agenda propia y no en el calendario del teléfono (por defecto sigue «sistema»).
+  **No hecho:** sincronizar con el calendario del sistema (la otra mitad de F28-2). **F28-3 enlaces**: `[[Título]]`, botones para
+  abrir o crear la nota enlazada y «Mencionada en». Arreglo del 99 y «¿Qué pasó?» en las casillas ✗.
 - **P74 — 2026-12-02 (v0.3 completa en código):** **P29-F1** archivos con el selector de carpetas del sistema (SAF, sin «todo el
   almacenamiento»): Ajustes → Archivos, carpetas añadidas, leer textos, ver imágenes, copiar y mover con confirmación sin pisar
   nada («nombre (2)»), mover borra el original solo si la copia quedó completa; los registros no llevan nombres (S9). **P28-F5**:

@@ -43,6 +43,17 @@ export interface AgendaItem {
   updatedAt?: number;
 }
 
+/** Evento de la agenda propia (F28-2); se guarda en la base cifrada. */
+export interface AgendaEvent {
+  id: string;
+  title: string;
+  start: number;
+  end: number;
+  allDay?: boolean;
+  notes?: string;
+  createdAt: number;
+}
+
 /** Página que se usó en una búsqueda. */
 export interface WebSource {
   title: string;
@@ -123,5 +134,6 @@ export interface ChatData {
   conversations: Conversation[];
   projects: Project[];
   items?: AgendaItem[];
+  events?: AgendaEvent[];
   profile?: ProfileEntry[];
 }

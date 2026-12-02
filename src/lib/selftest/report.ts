@@ -21,6 +21,8 @@ export interface SelfTestRun {
   manual: Record<number, Manual>;
   /** En qué compilación se puso cada marca (se conservan entre compilaciones: antes se borraban al instalar una nueva). */
   manualApp?: Record<number, string>;
+  /** Lo que el usuario cuenta de una casilla que marcó ✗ («¿Qué pasó?»); va en el informe para que el agente lo lea. */
+  notes?: Record<number, string>;
   /** Frases de `APK IA/pruebas/guion.txt`, si existe. */
   custom: ItemResult[];
 }
@@ -80,6 +82,7 @@ function itemLines(item: Item, run: SelfTestRun): string[] {
     `${itemMark(item, run)} ${item.id}. ${item.title}`,
     ...(auto ? auto.lines.map((line, i) => `    ${i === 0 ? `app ${mark(auto.ok)} ` : '      '}${line}`) : item.auto ? ['    app: no llegó a ejecutarse'] : []),
     ...(item.manual ? [`    a mano: ${manual ? (manual === 'ok' ? '✓' : '✗') : 'sin probar'}${manual ? staleNote(run, item.id) : ''}`] : []),
+    ...(manual === 'fail' && run.notes?.[item.id]?.trim() ? [`    qué pasó: ${run.notes[item.id]!.replace(/\s+/g, ' ').trim()}`] : []),
   ];
 }
 

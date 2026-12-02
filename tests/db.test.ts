@@ -91,6 +91,12 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
       copies.join() === String(from) && data.conversations[0]?.messages[0]?.content === 'la cita del viernes' && (await repo.search('cita')).includes('c'),
       `desde la versión ${from}: copia previa, datos y búsqueda conservados`,
     );
+    await repo.saveEvent({ id: 'e', title: 'Dentista', start: 1000, end: 2000, createdAt: 5 });
+    await repo.saveEvent({ id: 'e', title: 'Dentista (cambiado)', start: 1000, end: 3000, allDay: true, notes: 'llevar radiografías', createdAt: 5 });
+    const withEvent = await repo.loadAll();
+    check(withEvent.events?.length === 1 && withEvent.events[0]!.title === 'Dentista (cambiado)' && withEvent.events[0]!.end === 3000 && withEvent.events[0]!.allDay === true && withEvent.events[0]!.notes === 'llevar radiografías', `desde la versión ${from}: la agenda propia guarda, cambia y carga`);
+    await repo.deleteEvent('e');
+    check(((await repo.loadAll()).events ?? []).length === 0, `desde la versión ${from}: la agenda propia borra`);
     if (from >= 4) check(data.items?.[0]?.text === 'comprar pan', `desde la versión ${from}: las notas se conservan`);
     if (from >= 4) check(data.items?.[0]?.title === undefined && data.items?.[0]?.updatedAt === undefined, `desde la versión ${from}: sin título ni fecha de cambio todavía`);
   }

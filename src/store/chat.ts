@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
 import { fold } from '@/db/repo';
 import { log } from '@/lib/log';
-import type { AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry } from '@/types/chat';
 
 export type { AgentSnapshot, Conversation, Message, Project } from '@/types/chat';
 
@@ -79,6 +79,9 @@ interface ChatState {
   activeId: string | null;
   /** Notas y tareas del asistente. */
   items: AgendaItem[];
+  events: AgendaEvent[];
+  saveEvent: (event: AgendaEvent) => void;
+  removeEvent: (id: string) => void;
   saveItem: (item: AgendaItem) => void;
   removeItem: (id: string) => void;
   /** Lo que el usuario sabe de sí mismo y quiere que el asistente tenga en cuenta (P55-A). */
@@ -109,6 +112,19 @@ export const useChat = create<ChatState>()((set, get) => ({
   projects: [],
   activeId: null,
   items: [],
+  events: [],
+
+  saveEvent: (event) => {
+    set((s) => ({
+      events: (s.events.some((e) => e.id === event.id) ? s.events.map((e) => (e.id === event.id ? event : e)) : [...s.events, event]).sort((a, b) => a.start - b.start),
+    }));
+    enqueue((r) => r.saveEvent(event));
+  },
+
+  removeEvent: (id) => {
+    set((s) => ({ events: s.events.filter((e) => e.id !== id) }));
+    enqueue((r) => r.deleteEvent(id));
+  },
 
   saveItem: (item) => {
     set((s) => ({
@@ -150,6 +166,7 @@ export const useChat = create<ChatState>()((set, get) => ({
   hydrate: (data) =>
     set({
       items: data.items ?? [],
+      events: [...(data.events ?? [])].sort((a, b) => a.start - b.start),
       profile: data.profile ?? [],
       conversations: [...data.conversations].sort((a, b) => b.updatedAt - a.updatedAt),
       projects: data.projects,

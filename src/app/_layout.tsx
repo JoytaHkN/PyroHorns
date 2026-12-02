@@ -7,11 +7,12 @@ import {
   Outfit_700Bold,
   useFonts,
 } from '@expo-google-fonts/outfit';
-import { Stack, usePathname } from 'expo-router';
+import { Stack, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { checkIncoming } from '@/lib/incoming';
+import { setOwnAgendaOpener } from '@/lib/events';
 import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -61,6 +62,10 @@ export default function RootLayout() {
   }, []);
 
   useEffect(registerPhone, []);
+  useEffect(() => {
+    setOwnAgendaOpener(() => router.push('/events'));
+    return () => setOwnAgendaOpener(null);
+  }, []);
 
   // P28-F5: lo que otras apps envían (Compartir → PyroHorns, «crear nota») abre una nota nueva, sin guardarla sola (S11).
   useEffect(() => {

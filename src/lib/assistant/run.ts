@@ -4,6 +4,7 @@ import type { AgendaItem } from '@/types/chat';
 import { dayText, durationText, when, type Action } from './actions';
 import { agendaAnswer, type AgendaRange, type CalendarEvent } from './agenda';
 import { diag } from '@/lib/diag-log';
+import { withOwnAgenda } from '@/lib/events';
 import { pickContact } from './contacts';
 import { dayLabel } from './slots';
 
@@ -51,7 +52,8 @@ export const setDevice = (d: Device | null) => {
 
 const phone = (): Device => {
   if (!device) throw new Error('Esta acción solo funciona en la app de Android.');
-  return device;
+  // F28-2: con la agenda propia elegida, los eventos van a PyroHorns y no al calendario del teléfono.
+  return withOwnAgenda(device);
 };
 
 /** La respuesta a «¿qué tengo mañana?», con lo que haya en el calendario del teléfono. */

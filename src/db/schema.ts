@@ -80,6 +80,19 @@ const MIGRATIONS: string[] = [
   ALTER TABLE items ADD COLUMN title TEXT;
   ALTER TABLE items ADD COLUMN updated_at INTEGER;
   `,
+  // v9: agenda propia (F28-2)
+  `
+  CREATE TABLE events (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    start_at INTEGER NOT NULL,
+    end_at INTEGER NOT NULL,
+    all_day INTEGER NOT NULL DEFAULT 0,
+    notes TEXT,
+    created_at INTEGER NOT NULL
+  );
+  CREATE INDEX events_by_start ON events(start_at);
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

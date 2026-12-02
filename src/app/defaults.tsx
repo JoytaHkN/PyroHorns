@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { Button } from 'heroui-native';
 import { useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
@@ -12,6 +13,8 @@ import { notesRoleState, openDefaultAppsSettings, requestNotesRole } from '@pyro
 export default function Defaults() {
   const notesApp = useSettings((s) => s.notesApp);
   const setNotesApp = useSettings((s) => s.setNotesApp);
+  const agendaApp = useSettings((s) => s.agendaApp);
+  const setAgendaApp = useSettings((s) => s.setAgendaApp);
   const [role, setRole] = useState(() => notesRoleState());
 
   const choose = (app: 'pyrohorns' | 'sistema') => {
@@ -58,8 +61,14 @@ export default function Defaults() {
 
         <SectionLabel>Agenda</SectionLabel>
         <Group>
-          <Item first icon="tasks" title="Calendario del teléfono" subtitle="Aquí se crean y se leen tus eventos. La agenda propia de PyroHorns llegará más adelante." end={<PlasmaTag>En uso</PlasmaTag>} />
+          <Item first icon="tasks" title="Calendario del teléfono" subtitle="El asistente crea y lee tus eventos en el calendario de Android" onPress={() => setAgendaApp('sistema')} end={agendaApp === 'sistema' ? <PlasmaTag>Elegida</PlasmaTag> : undefined} />
+          <Item icon="spark" title="PyroHorns" subtitle="Agenda propia, cifrada en el teléfono. El asistente guarda y lee ahí (los eventos del calendario no se tocan)" onPress={() => setAgendaApp('pyrohorns')} end={agendaApp === 'pyrohorns' ? <PlasmaTag>Elegida</PlasmaTag> : undefined} />
         </Group>
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Button size="sm" variant="secondary" onPress={() => router.push('/events')}>
+            <Button.Label>Abrir la agenda de PyroHorns</Button.Label>
+          </Button>
+        </View>
 
         <SectionLabel>Tareas</SectionLabel>
         <Group>

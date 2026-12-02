@@ -16,6 +16,8 @@ interface SelfTestState {
   update: (run: SelfTestRun) => void;
   /** Tocar otra vez la misma marca la quita. */
   mark: (id: number, value: Manual) => void;
+  /** Lo que el usuario cuenta de una casilla que falla. */
+  setNote: (id: number, text: string) => void;
 }
 
 export const useSelfTest = create<SelfTestState>()(
@@ -27,7 +29,8 @@ export const useSelfTest = create<SelfTestState>()(
       setCurrent: (current) => set({ current }),
       start: (run, path) => set({ run, path }),
       // Las marcas puestas mientras corre no se pisan.
-      update: (run) => set((s) => ({ run: { ...run, manual: s.run?.manual ?? run.manual, manualApp: s.run?.manualApp ?? run.manualApp } })),
+      update: (run) => set((s) => ({ run: { ...run, manual: s.run?.manual ?? run.manual, manualApp: s.run?.manualApp ?? run.manualApp, notes: s.run?.notes ?? run.notes } })),
+      setNote: (id, text) => set((s) => (s.run ? { run: { ...s.run, notes: { ...(s.run.notes ?? {}), [id]: text } } } : s)),
       mark: (id, value) =>
         set((s) => {
           if (!s.run) return s;

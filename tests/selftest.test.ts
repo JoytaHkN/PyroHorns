@@ -84,6 +84,8 @@ import { check, done } from './helpers';
   check(report.includes('✓ 19. Versión instalada') && report.includes('a mano: sin probar') && report.includes('== Tu guion') && report.includes('62. Datos') && report.includes('solo se abrió con 000'), 'informe por casillas');
   const carried = formatSelfTest({ ...state, app: 'PyroHorns 0.1.0 (compilación 220 · abc · 2026-12-02)', manual: { 11: 'ok' }, manualApp: { 11: 'PyroHorns 0.1.0 (compilación 212 · def · 2026-12-01)' } });
   check(carried.includes('a mano: ✓ (marcada en compilación 212)') && !formatSelfTest({ ...state, manual: { 11: 'ok' }, manualApp: { 11: state.app } }).includes('marcada en'), 'una marca de otra compilación lo dice');
+  const withNote = formatSelfTest({ ...state, manual: { 11: 'fail' }, notes: { 11: 'no sale el menú\n al escribir @' } });
+  check(withNote.includes('qué pasó: no sale el menú al escribir @') && !formatSelfTest({ ...state, manual: { 11: 'ok' }, notes: { 11: 'x' } }).includes('qué pasó'), 'lo que cuenta el usuario va en el informe solo si la casilla falla');
   // Pendientes prioritarios (P69): arriba hasta que el usuario los marca; si se piden de nuevo, vuelven.
   const want = { id: 900, title: 'x', manual: 'haz esto', priority: 230 };
   const at = (n: number) => `PyroHorns 0.1.0 (compilación ${n} · abc · 2026-12-02)`;

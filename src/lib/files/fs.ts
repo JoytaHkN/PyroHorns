@@ -4,7 +4,7 @@
  * si la copia quedó del mismo tamaño. Sirve igual con rutas normales (`file://`), que es como lo comprueba la Autoprueba.
  */
 import { Directory, File } from 'expo-file-system';
-import { sortEntries, uniqueName, type FileEntry } from './model';
+import { copyIsComplete, sortEntries, uniqueName, type FileEntry } from './model';
 
 /** Más que esto no se lee entero en memoria. */
 export const MAX_COPY_BYTES = 100 * 1024 * 1024;
@@ -49,13 +49,15 @@ export const existsIn = (destinationUri: string, name: string): boolean =>
 export async function transfer(kind: 'copy' | 'move', sourceUri: string, destinationUri: string): Promise<string> {
   const source = new File(sourceUri);
   const destination = new Directory(destinationUri);
-  const size = source.size ?? 0;
-  if (size > MAX_COPY_BYTES) throw new Error('Es demasiado grande para copiarlo desde aquí.');
+  if ((source.size ?? 0) > MAX_COPY_BYTES) throw new Error('Es demasiado grande para copiarlo desde aquí.');
+  const bytes = await source.bytes();
   const name = uniqueName(source.name, destination.list().map((item) => item.name));
   const target = destination.createFile(name, source.type ?? null);
   try {
-    target.write(await source.bytes());
-    if ((target.size ?? -1) !== size) throw new Error('La copia no quedó completa.');
+    target.write(bytes);
+    // Se vuelve a abrir el destino: el objeto de recién creado puede traer un tamaño viejo.
+    const written = new File(target.uri).size;
+    if (!copyIsComplete(bytes.length, written)) throw new Error(`La copia no quedó completa (leídos ${bytes.length} B, destino ${written ?? '?'} B).`);
   } catch (e) {
     // Una copia a medias no se deja.
     try {
