@@ -81,3 +81,4 @@
 - **Compilación 227** (`80ed89c`, `…v0.2-p70-prueba.apk`, **vigente**): P70 (latido en el diagnóstico). Misma firma; sin probar.
 - **Compilación 229** (`72ee748`, `…v0.2-p71-prueba.apk`, **vigente**): P71 (todo lo sin marcar, en pendientes prioritarios). Misma firma; sin probar.
 - **Compilación 231** (`7ecd85d`, `…v0.2-p72-prueba.apk`, **vigente**): P72 (Autoprueba rápida). Misma firma; sin probar.
+- **Compilación 234** (`da4e19f`, `…v0.3-p73-prueba.apk`, **vigente**): P73 (notas propias, v0.3). Misma firma; sin probar.
