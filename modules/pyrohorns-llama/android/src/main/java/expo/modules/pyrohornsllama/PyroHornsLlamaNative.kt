@@ -31,6 +31,11 @@ class PyroHornsLlamaNative {
 
   external fun bench(handle: Long, nPrompt: Int, nGen: Int, threads: Int): String
 
+  /** Visión (P77): una pregunta sobre una imagen con el complemento mmproj. Lanza RuntimeException con un mensaje corto. */
+  external fun describeImage(handle: Long, mmproj: String, image: String, prompt: String, threads: Int, maxTokens: Int): String
+
+  external fun unloadVision(handle: Long)
+
   external fun cancel(handle: Long)
 
   external fun unloadModel(handle: Long)

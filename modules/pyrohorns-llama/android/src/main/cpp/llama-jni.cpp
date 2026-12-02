@@ -20,6 +20,8 @@
 
 #include "gguf.h"
 #include "llama.h"
+#include "mtmd.h"
+#include "mtmd-helper.h"
 
 namespace {
 
@@ -32,6 +34,9 @@ struct ModelState {
   llama_model * model = nullptr;
   llama_context * ctx = nullptr;
   llama_sampler * sampler = nullptr;
+  // P77 (visión): complemento mmproj cargado junto al modelo (null si no se usa) y la ruta con la que se cargó.
+  mtmd_context * vision = nullptr;
+  std::string visionPath;
   std::atomic<bool> cancelled{false};
   // Tokens que hay ahora mismo en la caché KV: el siguiente mensaje solo procesa lo que añade (memoria de la conversación).
   std::vector<llama_token> cached;
@@ -45,6 +50,7 @@ struct ModelState {
 
   // Libera el modelo, el contexto y el sampler: antes no se liberaba nada y cada mensaje dejaba el modelo en RAM.
   ~ModelState() {
+    if (vision != nullptr) mtmd_free(vision);
     if (sampler != nullptr) llama_sampler_free(sampler);
     if (ctx != nullptr) llama_free(ctx);
     if (model != nullptr) llama_model_free(model);
@@ -923,4 +929,148 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_unloadModel(JNIEnv *, jobj
   }
   crumb("unload: liberado");
   crumb("idle");
+}
+
+// --- Visión (P77): describir una imagen con el complemento mmproj (mtmd, MIT) ---------------------------------------
+// Una sola pregunta sobre una imagen, sin streaming (V1). Devuelve la respuesta; si algo falla lanza una excepción con un
+// mensaje corto (sin rutas ni texto del usuario, S9). La memoria del chat se vacía: después el chat la procesa de nuevo.
+namespace {
+void throwJava(JNIEnv * env, const std::string & msg) {
+  jclass cls = env->FindClass("java/lang/RuntimeException");
+  if (cls != nullptr) env->ThrowNew(cls, msg.c_str());
+}
+}  // namespace
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_describeImage(
+    JNIEnv * env, jobject, jlong handle, jstring jMmproj, jstring jImage, jstring jPrompt, jint threads, jint maxTokens) {
+  const std::shared_ptr<ModelState> state = getModel(handle);
+  if (state == nullptr) {
+    throwJava(env, "Modelo no cargado");
+    return nullptr;
+  }
+  const char * c1 = env->GetStringUTFChars(jMmproj, nullptr);
+  const std::string mmproj(c1);
+  env->ReleaseStringUTFChars(jMmproj, c1);
+  const char * c2 = env->GetStringUTFChars(jImage, nullptr);
+  const std::string image(c2);
+  env->ReleaseStringUTFChars(jImage, c2);
+  const char * c3 = env->GetStringUTFChars(jPrompt, nullptr);
+  const std::string question(c3);
+  env->ReleaseStringUTFChars(jPrompt, c3);
+
+  std::string error;
+  std::string out;
+  mtmd_bitmap * bitmap = nullptr;
+  mtmd_input_chunks * chunks = nullptr;
+  try {
+    if (state->vision == nullptr || state->visionPath != mmproj) {
+      if (state->vision != nullptr) {
+        mtmd_free(state->vision);
+        state->vision = nullptr;
+      }
+      crumb("vision: cargar complemento");
+      mtmd_context_params params = mtmd_context_params_default();
+      params.use_gpu = false;
+      params.n_threads = threads;
+      params.print_timings = false;
+      state->vision = mtmd_init_from_file(mmproj.c_str(), state->model, params);
+      if (state->vision == nullptr) {
+        error = "No se pudo cargar el complemento de visión (¿es el que corresponde a este modelo?)";
+      } else {
+        state->visionPath = mmproj;
+        crumb("vision: complemento ok (rss " + std::to_string(rssMb()) + " MB)");
+      }
+    }
+    if (error.empty() && !mtmd_support_vision(state->vision)) error = "Este complemento no admite imágenes";
+
+    if (error.empty()) {
+      mtmd_helper_bitmap_wrapper wrapped = mtmd_helper_bitmap_init_from_file(state->vision, image.c_str(), false, mtmd_helper_init_opt_default());
+      bitmap = wrapped.bitmap;
+      if (bitmap == nullptr) error = "No se pudo leer la imagen (formatos: JPG, PNG, BMP, GIF)";
+    }
+    if (error.empty()) {
+      state->cancelled.store(false);
+      llama_set_n_threads(state->ctx, threads, threads);
+      // La memoria del chat no sirve con una imagen en medio: se vacía.
+      llama_memory_clear(llama_get_memory(state->ctx), true);
+      state->cached.clear();
+      state->cachedText.clear();
+      state->sysCheckpoint = Checkpoint{};
+      state->turnCheckpoints.clear();
+
+      const std::string content = std::string(mtmd_default_marker()) + "\n" + question;
+      const std::string prompt = formatPrompt(state->model, {ChatTurn{"user", content}});
+      mtmd_input_text text{prompt.c_str(), prompt.size(), true, true};
+      chunks = mtmd_input_chunks_init();
+      const mtmd_bitmap * bitmaps[1] = {bitmap};
+      const int32_t rc = mtmd_tokenize(state->vision, chunks, &text, bitmaps, 1);
+      if (rc != 0) {
+        error = "No se pudo preparar la imagen (código " + std::to_string(rc) + ")";
+      } else {
+        const int32_t nCtx = static_cast<int32_t>(llama_n_ctx(state->ctx));
+        const llama_pos nPos = mtmd_helper_get_n_pos(chunks);
+        if (nPos + maxTokens >= nCtx) {
+          error = "La imagen no cabe en el contexto del modelo; sube el contexto o usa una imagen más pequeña";
+        } else {
+          crumb("vision: " + std::to_string(mtmd_helper_get_n_tokens(chunks)) + " tokens de entrada, evaluando");
+          const auto t0 = std::chrono::steady_clock::now();
+          llama_pos pos = 0;
+          const int32_t ev = mtmd_helper_eval_chunks(state->vision, state->ctx, chunks, 0, 0,
+                                                     static_cast<int32_t>(llama_n_batch(state->ctx)), true, &pos);
+          if (ev != 0) {
+            error = "Falló la lectura de la imagen (código " + std::to_string(ev) + ")";
+          } else {
+            crumb("vision: imagen evaluada en " + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count()) + " ms");
+            const llama_vocab * vocab = llama_model_get_vocab(state->model);
+            std::unique_ptr<llama_batch_ext, void (*)(llama_batch_ext *)> batch(llama_batch_ext_init(state->ctx), llama_batch_ext_free);
+            llama_sampler_reset(state->sampler);
+            char piece[256];
+            for (int i = 0; i < maxTokens && !state->cancelled.load(); ++i) {
+              const llama_token next = llama_sampler_sample(state->sampler, state->ctx, -1);
+              if (llama_vocab_is_eog(vocab, next)) break;
+              const int n = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, true);
+              if (n > 0) out.append(piece, static_cast<size_t>(n));
+              batchSetTokens(batch.get(), &next, 1, pos++);
+              if (llama_process(state->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) {
+                error = "Falló la generación";
+                break;
+              }
+            }
+            crumb("vision: fin (" + std::to_string(out.size()) + " bytes, " +
+                  std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count()) + " ms, rss " + std::to_string(rssMb()) + " MB)");
+          }
+        }
+      }
+    }
+  } catch (const std::exception & e) {
+    crumb(std::string("vision: excepción C++: ") + e.what());
+    error = std::string("Excepción en el motor: ") + e.what();
+  } catch (...) {
+    crumb("vision: excepción C++ desconocida");
+    error = "Excepción desconocida en el motor";
+  }
+  if (chunks != nullptr) mtmd_input_chunks_free(chunks);
+  if (bitmap != nullptr) mtmd_bitmap_free(bitmap);
+  // Pase lo que pase, la memoria queda vacía para el chat.
+  llama_memory_clear(llama_get_memory(state->ctx), true);
+  state->cached.clear();
+  state->cachedText.clear();
+  crumb("idle");
+  if (!error.empty()) {
+    throwJava(env, error);
+    return nullptr;
+  }
+  out.resize(completeUtf8Prefix(out));
+  return env->NewStringUTF(out.c_str());
+}
+
+extern "C" JNIEXPORT void JNICALL
+Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_unloadVision(JNIEnv *, jobject, jlong handle) {
+  const std::shared_ptr<ModelState> state = getModel(handle);
+  if (state == nullptr || state->vision == nullptr) return;
+  mtmd_free(state->vision);
+  state->vision = nullptr;
+  state->visionPath.clear();
+  crumb("vision: complemento liberado");
 }

@@ -266,6 +266,26 @@ export async function complete(
   );
 }
 
+/**
+ * Visión (P77): una pregunta sobre una imagen con el complemento mmproj. Carga el complemento la primera vez (o si cambia la
+ * ruta) y vacía la memoria del chat. Rechaza con un mensaje corto si algo falla. Rutas de archivo del teléfono, no URI.
+ */
+export async function describeImage(
+  handle: number,
+  mmprojPath: string,
+  imagePath: string,
+  prompt: string,
+  threads: number,
+  maxTokens: number
+): Promise<string> {
+  return Native.describeImage(handle, mmprojPath, imagePath, prompt, threads, maxTokens);
+}
+
+/** Libera el complemento de visión (el modelo de texto sigue cargado). */
+export async function unloadVision(handle: number): Promise<void> {
+  return Native.unloadVision(handle);
+}
+
 /** Voz (P25): micrófono y dictado con whisper.cpp. */
 export async function requestMicrophonePermission(): Promise<boolean> {
   return (await Native.requestMicrophonePermission()).granted;

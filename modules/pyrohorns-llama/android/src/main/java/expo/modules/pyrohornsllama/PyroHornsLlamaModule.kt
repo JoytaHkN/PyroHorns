@@ -1658,6 +1658,14 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { native.cancel(handle) }
     }
 
+    AsyncFunction("describeImage") Coroutine { handle: Long, mmproj: String, image: String, prompt: String, threads: Int, maxTokens: Int ->
+      withContext(Dispatchers.IO) { native.describeImage(handle, mmproj, image, prompt, threads, maxTokens) }
+    }
+
+    AsyncFunction("unloadVision") Coroutine { handle: Long ->
+      withContext(Dispatchers.IO) { native.unloadVision(handle) }
+    }
+
     AsyncFunction("unloadModel") Coroutine { handle: Long ->
       withContext(Dispatchers.IO) { native.unloadModel(handle) }
     }

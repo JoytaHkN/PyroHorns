@@ -86,6 +86,12 @@ export async function complete(): Promise<string> {
   return '';
 }
 
+export async function describeImage(): Promise<string> {
+  throw new Error('La visión solo está disponible en Android');
+}
+
+export async function unloadVision(): Promise<void> {}
+
 const onlyAndroid = (): never => {
   throw new Error('Solo disponible en Android');
 };

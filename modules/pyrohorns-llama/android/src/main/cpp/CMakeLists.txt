@@ -11,6 +11,10 @@ if(NOT EXISTS "${LLAMA_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Falta llama.cpp en ${LLAMA_DIR}. Ejecuta sh scripts/vendor-llama.sh")
 endif()
 
+# P77 (visión): libmtmd (MIT) de llama.cpp, sin vídeo (necesita ffmpeg y subprocesos) ni las herramientas de línea de órdenes.
+set(LLAMA_BUILD_MTMD ON CACHE BOOL "" FORCE)
+set(MTMD_VIDEO OFF CACHE BOOL "" FORCE)
+
 add_subdirectory("${LLAMA_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/llama.cpp")
 
 add_library(pyrohorns_llama SHARED llama-jni.cpp)
@@ -18,9 +22,10 @@ add_library(pyrohorns_llama SHARED llama-jni.cpp)
 target_include_directories(pyrohorns_llama PRIVATE
   "${LLAMA_DIR}/include"
   "${LLAMA_DIR}/ggml/include"
+  "${LLAMA_DIR}/tools/mtmd"
 )
 
-target_link_libraries(pyrohorns_llama llama ggml android log)
+target_link_libraries(pyrohorns_llama llama ggml mtmd android log)
 
 # --- Voz (P25): whisper.cpp (MIT) ---------------------------------------------------------------------------------------
 # Se compila en un proyecto CMake aparte (ExternalProject) con su propio ggml, en bibliotecas estáticas y con los símbolos
