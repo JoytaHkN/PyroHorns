@@ -14,7 +14,7 @@ import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { GROUPS, itemById, type Item } from '@/lib/selftest/checklist';
 import { runSelfTest } from '@/lib/selftest/device';
-import { formatSelfTest, itemMark, mark, summary, type Manual, type SelfTestRun } from '@/lib/selftest/report';
+import { formatSelfTest, isPriorityPending, itemMark, mark, priorityItems, summary, type Manual, type SelfTestRun } from '@/lib/selftest/report';
 import { dictationName } from '@/lib/voice/model';
 import { useEngine } from '@/store/engine';
 import { useSelfTest } from '@/store/selftest';
@@ -201,8 +201,24 @@ export default function SelfTest() {
                 <Button.Label>Compartir</Button.Label>
               </Button>
             </View>
+            {priorityItems(run).length ? (
+              <Group>
+                <View style={{ padding: 12, gap: 4 }}>
+                  <T weight="bold" size={15}>
+                    ★ Pendientes prioritarios · {priorityItems(run).length}
+                  </T>
+                  <T size={12} tone="muted">
+                    Lo que te pido probar a mano. Al marcarlo pasa a su grupo.
+                  </T>
+                  {priorityItems(run).map((item) => (
+                    <Row key={item.id} item={item} run={run} />
+                  ))}
+                </View>
+              </Group>
+            ) : null}
             {GROUPS.map((group) => {
-              const items = group.ids.map(itemById);
+              const items = group.ids.map(itemById).filter((item) => !isPriorityPending(item, run));
+              if (!items.length) return null;
               const marks = items.map((item) => itemMark(item, run));
               const count = (m: string) => marks.filter((x) => x === m).length;
               return (

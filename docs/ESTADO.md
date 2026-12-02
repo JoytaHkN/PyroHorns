@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P68)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P69)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -33,6 +33,12 @@
 - **Autoprueba 220:** mismos 4 fallos (3, 23, 44, 77) y **0 marcas a mano**. Causa de los fallos: la prueba comparaba lo oído con el
   primer contacto que coincidía con lo escrito (6 palabras) y no con lo escrito (2–3): el dictado acertó. Y causa de las ≈ 70
   casillas «sin probar»: **la Autoprueba borraba las marcas a mano en cada compilación nueva** (6 hoy).
+- **Autoprueba 222:** 54 bien, 4 fallan, **33 marcas a mano (todas ✓)**, entre ellas 89–96 (franja fuera y dentro de la app, regla de
+  memoria, ventanas flotantes). Capturas del usuario: la franja se ve bien en el modo de voz (tema claro) y sobre otras apps.
+  Siguen 3, 23, 44, 77: lo oído se parece solo un 54–57 % a lo escrito (2 palabras de un contacto de 6): **el dictado de ese nombre
+  falla de verdad** (Canary y whisper base). Propuesta: búsqueda de contactos por sonido (fonética española), sin decidir.
+- **P69:** «★ Pendientes prioritarios» arriba del todo en la Autoprueba (pedido del usuario): lo que pido probar a mano sale ahí
+  hasta que lo marca y luego pasa a su grupo; si cambio algo ya marcado, vuelve. Ahora: 36, 65, 88 y 97. Sin probar (97).
 - **P68:** juzga el nombre dictado contra lo que el usuario escribió; las marcas a mano se conservan entre compilaciones y el
   informe dice en cuál se pusieron. Sin probar.
 - **P66:** regla de memoria al cargar (M6, opción a), prueba de la casilla 2 con filtro de voz, depuración (compilador estricto,
@@ -40,7 +46,7 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar P68; probar 89–96 (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
+1. **Usuario:** instalar P69; marcar los «Pendientes prioritarios» de la Autoprueba (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**

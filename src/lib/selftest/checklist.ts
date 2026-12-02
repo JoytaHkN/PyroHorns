@@ -47,7 +47,7 @@ export interface Auto {
   steps?: string;
 }
 
-export type Screen = '/chat' | '/models' | '/cloud' | '/agenda' | '/settings' | '/diagnostico' | '/search' | '/grabar';
+export type Screen = '/chat' | '/models' | '/cloud' | '/agenda' | '/settings' | '/diagnostico' | '/search' | '/grabar' | '/autoprueba';
 
 export interface Item {
   id: number;
@@ -56,6 +56,12 @@ export interface Item {
   /** Qué hacer y qué debe pasar, cuando hace falta una persona. */
   manual?: string;
   go?: Screen;
+  /**
+   * Pendiente prioritario (pedido del usuario, 2026-12-02): sale arriba del todo en la Autoprueba hasta que la marque a mano
+   * en una compilación ≥ este número (1 = cualquiera). Toda casilla manual nueva o cambiada lleva el número de la compilación
+   * en que se pide; al marcarla pasa a su grupo.
+   */
+  priority?: number;
 }
 
 export const GROUPS: { title: string; ids: number[] }[] = [
@@ -67,7 +73,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
   { title: 'Modo de voz', ids: [64, 75, 35, 36, 37, 55, 52, 47, 39, 40, 41, 76] },
   { title: 'Fuera de la app', ids: [66, 67, 71] },
-  { title: 'Esperas y diagnóstico', ids: [65, 50, 27, 51, 53, 85, 88] },
+  { title: 'Esperas y diagnóstico', ids: [65, 50, 27, 51, 53, 85, 88, 97] },
 ];
 
 export const ITEMS: Item[] = [
@@ -105,7 +111,7 @@ export const ITEMS: Item[] = [
   { id: 32, title: '«Notas» en el menú', manual: 'Menú lateral → «Notas», debajo de Termux.', go: '/chat' },
   { id: 34, title: 'Botón del micrófono', manual: 'Un toque empieza y otro termina; tocar «Escuchando…» también.', go: '/chat' },
   { id: 35, title: 'Botón de ondas', manual: 'Cuadro vacío: botón de ondas abre el modo voz; con texto, envía.', go: '/chat' },
-  { id: 36, title: 'Modo voz completo', auto: { check: 'voiceLoop' }, manual: 'Habla: el orbe se mueve contigo, transcribe, piensa y lee.', go: '/chat' },
+  { id: 36, priority: 1, title: 'Modo voz completo', auto: { check: 'voiceLoop' }, manual: 'Habla: el orbe se mueve contigo, transcribe, piensa y lee.', go: '/chat' },
   { id: 37, title: 'Vuelve a escuchar', auto: { check: 'voiceLoop' }, manual: 'Al terminar de leer escucha solo y la pantalla no se apaga.', go: '/chat' },
   { id: 39, title: 'Contactos por voz', auto: { steps: 'voz: llama a <parte> => elegir' }, manual: 'En modo voz: «llama a <parte>», di «el primero»; al volver, sigue escuchando.', go: '/chat' },
   { id: 40, title: 'Internet por voz', auto: { steps: 'voz: busca en internet qué es Linux => internet' }, manual: 'En modo voz, la misma frase: busca y lee.', go: '/chat' },
@@ -133,7 +139,7 @@ export const ITEMS: Item[] = [
   { id: 62, title: 'Datos tras actualizar', auto: { check: 'data' }, manual: 'Tus conversaciones y notas siguen ahí.', go: '/agenda' },
   { id: 63, title: 'Modelo de voz grande', auto: { check: 'voiceLarge' } },
   { id: 64, title: 'Orbe', auto: { check: 'orb' }, manual: 'Con el cuadro vacío se ve el orbe de cristal; en el modo de voz se mueve con tu voz, al pensar gira parejo y al responder ondea sin brincos.', go: '/chat' },
-  { id: 65, title: 'Seguir al bloquear o cambiar de app', auto: { check: 'workService' }, manual: 'Pide una respuesta larga, bloquea el teléfono un minuto y vuelve: está completa. Mientras tanto hay un aviso de PyroHorns.', go: '/chat' },
+  { id: 65, priority: 1, title: 'Seguir al bloquear o cambiar de app', auto: { check: 'workService' }, manual: 'Pide una respuesta larga, bloquea el teléfono un minuto y vuelve: está completa. Mientras tanto hay un aviso de PyroHorns.', go: '/chat' },
   { id: 66, title: 'Orbe desde fuera', manual: 'Añade el botón «PyroHorns» a los ajustes rápidos y tócalo con otra app abierta: el orbe baja sobre lo que veías y te escucha; ✕ o tocar fuera lo cierra. Prueba también el icono pulsado → «Hablar».', go: '/settings' },
   { id: 67, title: 'Asistente del teléfono', auto: { check: 'assistant' }, manual: 'Ajustes → «Asistente del teléfono»: ¿se puede elegir PyroHorns? Si lo eliges, prueba el gesto o botón del asistente. Pasa si funciona.', go: '/settings' },
   { id: 68, title: 'Vidrio satinado y fluidez', auto: { check: 'frames' }, manual: 'Chat, menú y modo de voz se ven de vidrio con tonos fuego; deslizar el chat y abrir el menú va fluido. Conviene usarlos un rato antes de la Autoprueba.', go: '/chat' },
@@ -156,7 +162,7 @@ export const ITEMS: Item[] = [
   { id: 85, title: 'Rapidez al conversar', manual: 'Haz tres preguntas seguidas al modelo: la segunda y la tercera empiezan a contestar mucho antes que la primera. Una lista se empieza a leer mientras se escribe. En silencio o con ruido no envía frases inventadas.', go: '/chat' },
   { id: 86, title: 'Dictado sin perder palabras', manual: 'Dicta una frase que acabe en una palabra corta tras una pausa («pon una alarma a las… dos») y otra empezando a hablar nada más abrir el micrófono: no se pierde ninguna palabra. Con voz baja sigue entendiendo.', go: '/chat' },
   { id: 87, title: 'La voz empieza antes', manual: 'En el modo de voz, la primera respuesta empieza a sonar antes; las frases cortas no se cortan al final ni quedan huecos largos.', go: '/chat' },
-  { id: 88, title: 'Memoria con LFM3', manual: 'Con LFM3 haz tres preguntas seguidas y luego otra conversación; envía el informe (líneas «checkpoint» y «ya en memoria»).', go: '/chat' },
+  { id: 88, priority: 1, title: 'Memoria con LFM3', manual: 'Con LFM3 haz tres preguntas seguidas y luego otra conversación; envía el informe (líneas «checkpoint» y «ya en memoria»).', go: '/chat' },
   { id: 89, title: 'Datos de contacto', manual: 'En una conversación nueva, con correo y teléfono en el perfil: «¿cuál es mi correo?» y «dime mi número» los contesta la app al momento. «¿Qué sabes de mí?» no dice correo, teléfono ni dirección. «¿Puedes llamar por teléfono?» contesta que sí, sin preguntar a quién.', go: '/chat' },
   { id: 90, title: 'Frases cortas sin repaso', manual: 'Dicta «el niño llega mañana»: responde sin la pausa del repaso. «Llama a <contacto>» y un nombre dicho solo siguen encontrando a la persona.', go: '/chat' },
   { id: 91, title: 'Grabar frases', manual: 'Autoprueba → «Grabar frases»: escribe el contacto y graba las frases en silencio y con el motor encendido. Al volver a ejecutar, las casillas de voz dicen «tu voz en silencio» y «tu voz con ruido».', go: '/grabar' },
@@ -165,6 +171,7 @@ export const ITEMS: Item[] = [
   { id: 94, title: 'Franja de voz fuera de la app', manual: 'Orbe de fuera: franja de cintas a todo el ancho, pegada arriba; se mueve con tu voz, al pensar pasa un destello y al responder ondea. La hora y la batería se leen. Tocar la franja corta o interrumpe. Con otra app en ventana flotante se ve entera.', go: '/chat' },
   { id: 95, title: 'Franja en el modo de voz', manual: 'El modo de voz de la app muestra la franja arriba, también en el tema claro, con la hora y la batería legibles. Se mueve al hablar; tocar la franja o el centro corta o interrumpe; la ✕ sale.', go: '/chat' },
   { id: 96, title: 'Regla de memoria', manual: 'Con LFM3 cargado y otras apps abiertas, elige «Nemotron 3.5 Bolt» y envía un mensaje: sale un aviso con lo que necesita y lo que hay libre. «Cancelar» deja LFM3 cargado; «Cargar de todos modos» lo carga (Android puede cerrar la app). Con LFM3, Qwen3 o Dory no sale aviso.', go: '/chat' },
+  { id: 97, priority: 223, title: 'Pendientes prioritarios', manual: 'Arriba del todo de la Autoprueba sale «Pendientes prioritarios» con lo que falta marcar a mano. Al marcar una con «Pasa» o «Falla» desaparece de ahí y queda en su grupo.', go: '/autoprueba' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

@@ -33,7 +33,9 @@ export const useSelfTest = create<SelfTestState>()(
           if (!s.run) return s;
           const { [id]: previous, ...manual } = s.run.manual;
           const { [id]: _was, ...apps } = s.run.manualApp ?? {};
-          const removing = previous === value;
+          // Tocar otra vez la misma marca la quita, salvo si es de otra compilación: entonces se renueva (casilla pedida de nuevo).
+          const stale = (s.run.manualApp?.[id] ?? '') !== APP_BUILD;
+          const removing = previous === value && !stale;
           return { run: { ...s.run, manual: removing ? manual : { ...manual, [id]: value }, manualApp: removing ? apps : { ...apps, [id]: APP_BUILD } } };
         }),
     }),

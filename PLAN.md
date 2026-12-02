@@ -961,6 +961,9 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P64. Orbe de fuera en franja superior** — pedido el 2026-12-01: no redondo, a todo el ancho de arriba, con efecto de
   habla. **Vista previa hecha, sin código**: A cintas fuego · B fuego líquido · C llamas (antes barras, descartadas) (`APK IA/mockups/orbe/barra.html`).
+- **P69 — 2026-12-02:** «Pendientes prioritarios» en la Autoprueba (campo `priority` de cada casilla manual, ver `AGENTS.md`).
+  **Propuesta sin decidir:** búsqueda de contactos por sonido (fonética del español) para nombres que el dictado escribe distinto:
+  hoy compara letras y un contacto de 6 palabras dicho con 2 no se encuentra (casillas 3, 23, 44, 77).
 - **P66 — 2026-12-01 (regla de memoria y depuración):** aplicada la opción a de M6 (aviso con cifras y «Cargar de todos modos» cada
   vez; la Autoprueba no pregunta); la prueba de la casilla 2 aplica el filtro «hay voz» a las grabaciones; comprobaciones
   estrictas del compilador activadas (`noUnusedLocals`, `noUnusedParameters`); limpiados 9 avisos. `npm audit`: 4 avisos solo de

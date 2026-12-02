@@ -32,6 +32,18 @@ function staleNote(run: Pick<SelfTestRun, 'app' | 'manualApp'>, id: number): str
   return ` (marcada en ${was.match(/compilación \d+/)?.[0] ?? 'otra compilación'})`;
 }
 
+/** En qué compilación se puso la marca a mano (0 si no se sabe: marcas antiguas). */
+const markedIn = (run: Pick<SelfTestRun, 'manualApp'>, id: number) => Number(run.manualApp?.[id]?.match(/compilación (\d+)/)?.[1] ?? 0);
+
+/** ¿Va en «Pendientes prioritarios»? Sin marca, o con una marca anterior a la compilación desde la que se pide de nuevo. */
+export function isPriorityPending(item: Item, run: Pick<SelfTestRun, 'manual' | 'manualApp'>): boolean {
+  if (!item.priority || !item.manual) return false;
+  return !run.manual[item.id] || markedIn(run, item.id) < item.priority;
+}
+
+/** Las casillas a mano que el usuario debe marcar primero, en el orden de la lista. */
+export const priorityItems = (run: Pick<SelfTestRun, 'manual' | 'manualApp'>): Item[] => ITEMS.filter((item) => isPriorityPending(item, run));
+
 export const mark = (ok: boolean | null) => (ok === null ? '–' : ok ? '✓' : '✗');
 
 /** ✓ pasa · ✗ falla · · falta marcarla a mano · – sin comprobar. */
@@ -67,13 +79,18 @@ function itemLines(item: Item, run: SelfTestRun): string[] {
 }
 
 export function formatSelfTest(run: SelfTestRun): string {
+  const pending = priorityItems(run);
   return [
     `PyroHorns · autoprueba · ${stamp(new Date(run.at))}`,
     run.app,
     `Dictado con: ${run.voice}`,
     summary(run),
     'No llamó a nadie (el marcador solo se abrió con 000). Lo de prueba (chat, nota y un evento del calendario) se borró. ✓ pasa · ✗ falla · · falta a mano · – sin comprobar',
-    ...GROUPS.flatMap((g) => ['', `== ${g.title} ==`, ...g.ids.flatMap((id) => itemLines(itemById(id), run))]),
+    ...(pending.length ? ['', '== ★ Pendientes prioritarios (márcalos a mano) ==', ...pending.flatMap((item) => itemLines(item, run))] : []),
+    ...GROUPS.flatMap((g) => {
+      const ids = g.ids.filter((id) => !pending.some((item) => item.id === id));
+      return ids.length ? ['', `== ${g.title} ==`, ...ids.flatMap((id) => itemLines(itemById(id), run))] : [];
+    }),
     ...(run.custom.length
       ? ['', '== Tu guion (APK IA/pruebas/guion.txt) ==', ...run.custom.flatMap((c) => c.lines.map((line, i) => (i === 0 ? `${mark(c.ok)} ${line}` : `    ${line}`)))]
       : []),

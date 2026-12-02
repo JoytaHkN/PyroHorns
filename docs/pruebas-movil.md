@@ -259,3 +259,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 96. [ ] Con LFM3 cargado y otras apps abiertas, elige «Nemotron 3.5 Bolt» y envía un mensaje: sale un aviso con lo que necesita y lo
     que hay libre. «Cancelar» deja LFM3 cargado y no pierdes nada; «Cargar de todos modos» lo carga (Android puede cerrar la app).
     Con LFM3, Qwen3 o Dory no sale aviso.
+
+## Pendientes prioritarios (P69)
+97. [ ] Autoprueba: arriba del todo sale «★ Pendientes prioritarios» con lo que falta marcar a mano. Al marcar una con «Pasa» o
+    «Falla» desaparece de ahí y queda en su grupo. Lo que se pide de nuevo vuelve a salir arriba.
