@@ -3,10 +3,10 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P71)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P72)
 
 ## Dónde estamos
-- F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
+- F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **Etapa en curso: P59 Antigravity AG-0.**
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
   satinado sobrio en toda la app (claro y oscuro), Autoprueba con control por accesibilidad y capturas (P45).
@@ -41,6 +41,11 @@
   app (señal 9, «visible», 3 GB libres, térmico 0) a mitad de una respuesta en el modo de voz (la franja ya se dibuja: 1276×298). No es
   memoria ni calor; varios cierres del día tienen la misma forma. Causa sin confirmar: sospecha del gestor de energía de Huawei.
   **P70:** registro cada 30 s (`latido`: memoria, térmico, batería, pantalla, servicio) para verlo la próxima vez.
+- **Autoprueba 229 (el usuario marcó todo):** 84 bien, 9 fallan; 64 marcas ✓ y 8 ✗ (1, 2, 3, 23, 44, 77, 65, 68, 85 con las auto).
+  **Lentitud y fallos de pantalla: el teléfono está sin memoria** (swap 4 de 6 GB, 0,5 GB libres; con la app abierta 3,4–3,9 GB, y
+  la Autoprueba completa llega a 5 GB con Nemotron y Dory). La app en sí va bien: tok/s 15 (como siempre) y fotogramas con p90 de
+  8–10 ms. Los cierres «señal 9» ocurren con la app visible y 3 GB libres (sigue sin causa; el `latido` ya lo registra).
+- **P72:** Autoprueba **rápida** por defecto (sin Nemotron ni Dory, que pasan desde hace 12 compilaciones) y completa a petición.
 - **P69/P71:** «★ Pendientes prioritarios» arriba del todo en la Autoprueba (pedido del usuario): **toda casilla a mano sin marcar** sale
   ahí (lo nuevo o pedido de nuevo primero) y al marcarla pasa a su grupo; si cambio algo ya marcado, vuelve (`priority`).
 - **P68:** juzga el nombre dictado contra lo que el usuario escribió; las marcas a mano se conservan entre compilaciones y el
@@ -50,8 +55,8 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar P71; marcar los «Pendientes prioritarios» de la Autoprueba (65 con los ajustes de batería de Huawei) (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
-2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
+1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
+2. **P59-AG-0** (Antigravity: prueba en el móvil), plan en `PLAN.md` §5: pasos 0–6; falta el visto bueno para empezar a programar el paso 0.
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, resto del núcleo** (la regla de memoria ya está, P66): salida restringida, plantillas Jinja, tokenizador real y compactado.

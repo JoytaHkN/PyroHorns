@@ -160,6 +160,30 @@ El trabajo se planifica por hitos; las fases F2–F6 quedan como mapa de alcance
 3. Ningún cierre por memoria al cargar un modelo desde el chat: si no cabe, avisa.
 4. Un juego de 10–20 pruebas en español por modo con resultados anotados.
 
+**v0.2 CERRADA el 2026-12-02 por decisión del usuario** («estamos atrapados verificando»). Estado de los criterios: 2 ✓ (casilla 62),
+3 ✓ (regla de memoria, casillas 88 y 96), 1 y 4 **pasan a deuda**: 64 casillas a mano ✓ y 8 ✗ (65 cierres «señal 9»; 68 y 85
+lentitud con el teléfono sin memoria; 1 dictado con pausa; 2 música; 3/23/44/77 nombre de contacto de 6 palabras) y M2 (pruebas por
+modo) sin hacer. Esa deuda va a «Lista de pendientes» y se retoma cuando estorbe, no antes de Antigravity.
+
+**Siguiente etapa: P59 Antigravity, AG-0 (prueba de viabilidad en el móvil).** Verificado el 2026-12-02:
+- **Licencias:** `agy` **sin licencia** (no se empaqueta: se descarga en el teléfono, de la versión publicada, con su SHA-256);
+  `proot` **GPL-2.0** (programa aparte, se ejecuta; hay que ofrecer su código y avisarlo en `THIRD_PARTY_NOTICES.md`);
+  `libtalloc` LGPL-3.0; Debian bookworm-slim (varias licencias libres). Compatible con GPL-3.0-only al ser programas separados.
+- **Piezas y tamaños:** `agy` 1.5.21 (arm64, ≈ 90 MB descarga, ≈ 225 MB en disco); Debian slim (≈ 30 MB descarga, ≈ 80 MB) + `bsdutils`
+  para el `script` del terminal; `proot` 5.1.107.97 + `libtalloc` + `libandroid-shmem` de Termux fijados por huella (como and-code).
+  Total ≈ 450 MB en disco: pedir ≥ 800 MB libres al instalar.
+- **Pasos (cada uno se comprueba en el móvil):** 0 script de la CI que baja y fija `proot` en `jniLibs` · 1 descargar y extraer Debian ·
+  2 descargar `agy` y comprobar la huella · 3 `agy --version` dentro de `proot` · 4 inicio de sesión (terminal con PTY, dirección de Google
+  en el navegador, código pegado) · 5 `agy -p --output-format stream-json` con una pregunta · 6 medir disco, RAM y tiempo.
+- **Hecho cuando:** `agy models` lista modelos y una pregunta vuelve con texto en el móvil, con las medidas anotadas.
+- **Riesgo principal:** la RAM. El teléfono ya anda con 4 GB de swap; `agy` compite con el modelo local. Al usarlo se descarga el modelo
+  local y se mide el pico. Si no cabe, AG se queda como opción para cuando haya memoria (decisión del usuario, no mía).
+- **Elegido:** solo conversar y planificar (2c) · en todas las versiones (3a).
+
+**Menos pruebas a mano (propuesta, sin decidir):** cada función nueva llega con su comprobación automática y como mucho una casilla
+manual; pasar a la Autoprueba **rápida** por defecto (hecho en P72); convertir en automáticas las casillas de pantalla (11, 29, 32, 45,
+46) con el control por accesibilidad, que ya recorre y fotografía pantallas.
+
 **Plan de acción revisado (2026-12-01, propuesta; el orden de v0.2 y de Antigravity ya estaba decidido).**
 Lo que lo cambia, con datos del día:
 - **La memoria manda.** El teléfono tiene 11,6 GB pero con and-code y sus agentes abiertos quedan 2,2–4,6 GB libres; Nemotron Bolt (5,1–6,2 GB) llegó a 6,1 GB de proceso y Android cerró la app tres veces (a ≈ 5,7 GB). Los modelos de siempre (Nano 4B, Dory) llegan a ≈ 5 GB y no cambiaron con P60. → regla de memoria (P66) y **LFM3 por defecto**; Bolt y Qwen3-VL solo a mano.

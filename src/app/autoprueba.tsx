@@ -12,8 +12,8 @@ import { keepWorking } from '@/lib/background';
 import { stamp } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
-import { GROUPS, itemById, type Item } from '@/lib/selftest/checklist';
-import { runSelfTest } from '@/lib/selftest/device';
+import { GROUPS, ITEMS, itemById, type Item } from '@/lib/selftest/checklist';
+import { isHeavyItem, runSelfTest } from '@/lib/selftest/device';
 import { formatSelfTest, isPriorityPending, itemMark, mark, priorityItems, summary, type Manual, type SelfTestRun } from '@/lib/selftest/report';
 import { dictationName } from '@/lib/voice/model';
 import { useEngine } from '@/store/engine';
@@ -31,7 +31,7 @@ function save() {
 }
 
 /** Fuera del componente: sigue aunque se salga de la pantalla para probar algo. */
-async function execute(onError: (e: unknown) => void) {
+async function execute(onError: (e: unknown) => void, full: boolean) {
   const store = useSelfTest.getState();
   if (store.current !== null) return;
   const now = new Date();
@@ -39,7 +39,12 @@ async function execute(onError: (e: unknown) => void) {
     app: APP_BUILD,
     at: now.getTime(),
     voice: dictationName(),
-    auto: {},
+    // La rápida no carga los modelos grandes: de esas casillas se conserva lo de la última prueba completa.
+    auto: full
+      ? {}
+      : Object.fromEntries(
+          ITEMS.filter((i) => isHeavyItem(i) && store.run?.auto[i.id]).map((i) => [i.id, { ...store.run!.auto[i.id]!, lines: [...store.run!.auto[i.id]!.lines, '(de la última prueba completa)'] }]),
+        ),
     // Las marcas a mano se conservan entre compilaciones: el informe dice en cuál se pusieron (antes se borraban al instalar).
     manual: store.run?.manual ?? {},
     manualApp: store.run?.manualApp ?? {},
@@ -55,7 +60,7 @@ async function execute(onError: (e: unknown) => void) {
       useSelfTest.getState().update(next);
       useSelfTest.getState().setCurrent(current);
       save();
-    });
+    }, full);
   } catch (e) {
     onError(e);
   } finally {
@@ -148,8 +153,8 @@ export default function SelfTest() {
   const [open, setOpen] = useState<string | null>(null);
   const running = current !== null;
 
-  const start = () =>
-    void execute((e) => toast.show({ variant: 'danger', label: 'La autoprueba se detuvo', description: errorSummary(e) }));
+  const start = (full: boolean) =>
+    void execute((e) => toast.show({ variant: 'danger', label: 'La autoprueba se detuvo', description: errorSummary(e) }), full);
 
   return (
     <Screen>
@@ -158,7 +163,7 @@ export default function SelfTest() {
         <T size={13} tone="muted">
           Recorre toda la lista de pruebas: lo que puede lo comprueba sola y el resto lo marcas tú con «Pasa» o «Falla». Usa
           conversaciones, una nota y un evento de prueba que borra. Al final abre Reloj, Calendario y el marcador con 000 (no
-          llama); sin el control automático, vuelve con «atrás». Tarda varios minutos y deja la pantalla encendida.
+          llama); sin el control automático, vuelve con «atrás». La rápida (≈ 3 minutos) no carga los modelos grandes; la completa sí, y con ellos el teléfono puede ir lento un rato. Deja la pantalla encendida.
         </T>
         {native ? <AutoControl /> : null}
         {native ? (
@@ -167,11 +172,18 @@ export default function SelfTest() {
           </Group>
         ) : null}
         {native ? (
-          <Card center onPress={running ? undefined : start}>
-            <T weight="semibold" tone="ink">
-              {running ? 'Probando…' : run ? 'Volver a ejecutar' : 'Ejecutar'}
-            </T>
-          </Card>
+          <>
+            <Card center onPress={running ? undefined : () => start(false)}>
+              <T weight="semibold" tone="ink">
+                {running ? 'Probando…' : 'Ejecutar rápida (sin modelos grandes)'}
+              </T>
+            </Card>
+            {!running ? (
+              <Card center onPress={() => start(true)}>
+                <T size={13}>Ejecutar completa (carga Nemotron y Dory; pesada)</T>
+              </Card>
+            ) : null}
+          </>
         ) : (
           <T tone="muted">Solo en la app de Android.</T>
         )}

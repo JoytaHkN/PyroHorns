@@ -743,7 +743,10 @@ async function runItem(item: Item, c: Context, deps: SimDeps, done: Map<CheckKey
 }
 
 /** Rellena `run.auto` y `run.custom`; `onUpdate` recibe una copia tras cada paso. */
-export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun, current: string) => void): Promise<void> {
+/** ¿Carga un modelo grande (Nemotron Nano, Dory)? Solo la prueba completa los carga: cada uno suma 4–5 GB a la memoria. */
+export const isHeavyItem = (item: Item) => !!item.auto?.check && HEAVY.has(item.auto.check);
+
+export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun, current: string) => void, full = false): Promise<void> {
   const model = testModel();
   shots = `${SHARED_MODELS_DIR}/diagnosticos/capturas-${stamp(new Date(run.at)).replace(' ', '_').replace(/:/g, '')}`;
   const index = await contactIndex()
@@ -766,7 +769,7 @@ export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun,
   };
   diag('autoprueba', 'inicio', { modelo: model });
 
-  const items = GROUPS.flatMap((g) => g.ids.map(itemById)).filter((item) => item.auto);
+  const items = GROUPS.flatMap((g) => g.ids.map(itemById)).filter((item) => item.auto && (full || !isHeavyItem(item)));
   const isIn = (set: ReadonlySet<CheckKey>, item: Item) => !!item.auto?.check && set.has(item.auto.check);
   const first = items.filter((i) => !isIn(HEAVY, i) && !isIn(OUTSIDE, i));
   const ordered = [...first, ...items.filter((i) => isIn(HEAVY, i)), ...items.filter((i) => isIn(OUTSIDE, i))];
