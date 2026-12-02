@@ -19,7 +19,10 @@ import { contextTokens, modelById } from '@/data/models';
 import { conversationTokens, formatTokens } from '@/lib/context';
 import { cloudAvailable } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
-import { send, stop, instructionFor } from '@/lib/engine';
+import { send, sendImage, stop, instructionFor } from '@/lib/engine';
+import { locateMmproj } from '@/lib/native';
+import { discardImage, pickImage, type PickedImage } from '@/lib/vision-pick';
+import { unreadableImageMessage } from '@/lib/vision';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
@@ -127,6 +130,20 @@ export default function ChatScreen() {
     void send(text, conv?.id, { web, cloud, ...(spoken ? { voice: true, ...spoken } : {}) });
   };
 
+  // Visión (P77): elegir una imagen y preguntar sobre ella con un modelo que vea (Qwen3-VL, MiniCPM-V).
+  const onPickImage = async (): Promise<PickedImage | null> => {
+    try {
+      return await pickImage();
+    } catch (e) {
+      const msg = e instanceof Error && e.message.startsWith('UNREADABLE:') ? unreadableImageMessage(e.message.slice(11)) : errorSummary(e).split(':').pop()?.trim() ?? 'error';
+      toast.show({ variant: 'danger', label: 'No se pudo usar la imagen', description: msg });
+      return null;
+    }
+  };
+  const onSendImage = (image: PickedImage, text: string) => {
+    void sendImage(image.path, text, (id) => locateMmproj(modelById(id)), conv?.id).finally(() => discardImage(image.path));
+  };
+
   return (
     <Screen>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
@@ -227,7 +244,7 @@ export default function ChatScreen() {
           </Pressable>
         ) : null}
 
-        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
+        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
 
       <Drawer open={drawer} onClose={() => setDrawer(false)} onNew={() => select(null)} onAskDelete={setToDelete} />

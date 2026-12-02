@@ -39,7 +39,7 @@
 ## Siguiente paso (orden)
 1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
 2. Probar 99 (arreglado) y 101 (arriba en «Pendientes prioritarios»). Después, lo pendiente: F29-2 nubes (necesita que registres cuentas de desarrollador) · P44 visión · M2 · fonética de contactos. **Al final:** P59 Antigravity (plan en `PLAN.md` §5).
-3. **P44/P77 (decidido 2026-12-02: alcance c, ambos modelos, 3 orígenes):** V0 hecha (`mmproj` en `datasets/mmproj`) → V1 escrita, falta CI (`describeImage` nativo) → `mtmd` nativo → V2 adjuntar imagen → V3 OCR → V4 generar imágenes (plan aparte). Ver `PLAN.md` §P77. Antes: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
+3. **P44/P77 (decidido 2026-12-02: alcance c, ambos modelos, 3 orígenes):** V0 hecha (`mmproj` en `datasets/mmproj`) → V1 compilada en CI → V2a escrita (botón de imagen en el chat, casilla 103, sin probar); falta V2b (desde Archivos y Compartir) → `mtmd` nativo → V2 adjuntar imagen → V3 OCR → V4 generar imágenes (plan aparte). Ver `PLAN.md` §P77. Antes: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, resto del núcleo** (la regla de memoria ya está, P66): salida restringida, plantillas Jinja, tokenizador real y compactado.
    Incluir P39-3. Fuera de v0.2 (decisión A = a, 2026-12-01).

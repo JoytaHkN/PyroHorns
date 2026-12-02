@@ -4,7 +4,8 @@ import { diag, diagText } from './diag-log';
 import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
-import { LlamaProvider, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
+import { LlamaProvider, describeWithLlama, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
+import { imageMessage, imageQuestion, isVisionModel, mmprojFileName, missingMmprojMessage, needsVisionModel, visionErrorMessage } from './vision';
 import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -308,6 +309,59 @@ function answerNow(convId: string, modelId: string, text: string, voice?: boolea
   useChat.getState().addMessage(convId, { id: uid(), role: 'assistant', content: text, createdAt: Date.now(), status: 'done', modelId });
   if (voice) say(text);
   return convId;
+}
+
+/**
+ * Visión (P77): una pregunta sobre una imagen. Va al modelo local activo si ve imágenes (tiene complemento mmproj); si no, o si
+ * falta el complemento, la respuesta lo explica. La imagen no se guarda en la base: el mensaje lleva «📷» y la pregunta (S9).
+ * `locate` encuentra el complemento en el teléfono (se inyecta para no depender del módulo nativo aquí).
+ */
+export async function sendImage(
+  imagePath: string,
+  typed: string,
+  locate: (modelId: string) => string | null,
+  convId?: string | null,
+): Promise<string> {
+  const chat = useChat.getState();
+  const agent = currentAgent();
+  let id = convId ?? null;
+  if (!id || !chat.conversations.some((c) => c.id === id)) id = chat.newConversation(agent);
+  const cid = id;
+  const conv = useChat.getState().conversations.find((c) => c.id === cid)!;
+  if (conv.messages.length === 0) chat.rename(cid, titleFrom(typed.trim() || 'Imagen'));
+  chat.setAgent(cid, agent);
+  chat.addMessage(cid, { id: uid(), role: 'user', content: imageMessage(typed), createdAt: Date.now() });
+
+  const model = modelById(agent.modelId);
+  if (model.cloud || !isVisionModel(model)) return answerNow(cid, agent.modelId, needsVisionModel(model.name));
+  const mmproj = locate(model.id);
+  if (!mmproj) return answerNow(cid, agent.modelId, missingMmprojMessage(model.name, mmprojFileName(model) ?? 'mmproj.gguf'));
+
+  const aiId = uid();
+  const started = Date.now();
+  useChat.getState().addMessage(cid, { id: aiId, role: 'assistant', content: '', createdAt: started, status: 'thinking', modelId: model.id });
+  const controller = new AbortController();
+  controllers.set(cid, controller);
+  try {
+    const text = await describeWithLlama(
+      { modelId: model.id, contextTokens: contextTokens(model, agent.deep), signal: controller.signal },
+      mmproj,
+      imagePath,
+      imageQuestion(typed),
+    );
+    diagText('respuesta', text);
+    useChat.getState().patchMessage(cid, aiId, { content: text.trim() || 'No pude sacar nada de esa imagen.', status: 'done', usage: { promptTokens: 0, completionTokens: 0, ttftMs: 0, tokPerSec: 0, totalMs: Date.now() - started } });
+  } catch (e) {
+    const stopped = e instanceof Error && e.name === 'AbortError';
+    useChat.getState().patchMessage(cid, aiId, {
+      content: stopped ? '' : e instanceof MemoryDeclined ? 'No se cargó el modelo (memoria insuficiente).' : visionErrorMessage(e),
+      status: stopped ? 'stopped' : 'error',
+    });
+    log.error('engine.vision', e, { model: model.id });
+  } finally {
+    controllers.delete(cid);
+  }
+  return cid;
 }
 
 /** Lo que se lee de una respuesta: su texto y, si hay una acción esperando un toque, la pregunta de confirmación. */

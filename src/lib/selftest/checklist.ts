@@ -70,7 +70,7 @@ export interface Item {
 export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Instalación y datos', ids: [19, 20, 62, 59, 61] },
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
-  { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 101, 102, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
+  { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 101, 102, 103, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
   { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
@@ -180,6 +180,7 @@ export const ITEMS: Item[] = [
   { id: 100, priority: 235, title: 'Compartir a PyroHorns y apps predeterminadas', manual: 'En otra app (por ejemplo el navegador) comparte un texto y elige PyroHorns: se abre una nota nueva con ese texto y, si no tocas «Guardar nota», no se guarda. Después, Ajustes → Apps predeterminadas: elige PyroHorns para las notas y mira el aviso de lo que se reemplaza.', go: '/settings' },
   { id: 101, priority: 237, title: 'Agenda propia y enlaces entre notas', auto: { check: 'agendaOwn' }, manual: 'Ajustes → Agenda: «Nuevo evento» (título, día dd/mm/aaaa y hora hh:mm), guárdalo, ábrelo, edítalo y bórralo. Ajustes → Apps predeterminadas → Agenda: elige PyroHorns y en el chat di «agenda dentista mañana a las 10»: aparece en la agenda de PyroHorns y no en el Calendario del teléfono (vuelve a «Calendario del teléfono» al terminar). En una nota escribe [[Título de otra nota]]: abajo salen el botón para abrirla o crearla y, en la otra, «Mencionada en».', go: '/events' },
   { id: 102, priority: 239, title: 'Gestor de archivos + y estilo premium', manual: 'Ajustes → Archivos: se abre la app «Gestor de archivos +» (si no está instalada, el explorador de PyroHorns). En Apps predeterminadas → Archivos puedes cambiar a «Explorador de PyroHorns». Mira Notas, Agenda, una nota, Eventos y el explorador: deben verse con vidrio satinado y botones de fuego, no simples.', go: '/settings' },
+  { id: 103, priority: 241, title: 'Ver una imagen (Qwen3-VL o MiniCPM-V)', manual: 'Pon en APK IA (o en la carpeta de la app) el complemento de visión del modelo: mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf o mmproj-model-f16.gguf. Elige Qwen3-VL 4B o MiniCPM-V 1B en el selector de modelo, toca el botón de imagen junto al globo, elige una foto JPG o PNG y envíala sin texto: debe describirla en español. Prueba también una con texto («transcribe el texto») y, con un modelo sin visión, que avise. Anota cuánto tarda y si la app se cierra.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

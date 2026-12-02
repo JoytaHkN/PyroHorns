@@ -30,6 +30,14 @@ export interface NativeLlamaModule {
     messages: ProviderMessage[],
     options: { threads: number; noThink: boolean; maxTokens: number },
   ): Promise<string>;
+  /** Visión (P77): una pregunta sobre una imagen (ruta del teléfono) con el complemento mmproj. Rechaza con un mensaje corto. */
+  describeImage?(
+    modelId: string,
+    mmprojPath: string,
+    imagePath: string,
+    prompt: string,
+    options: { threads: number; maxTokens: number },
+  ): Promise<string>;
   /** Cancela la generación en curso. */
   cancel(modelId: string): Promise<void>;
   /** Descarga el modelo de la RAM. */
@@ -148,6 +156,45 @@ export async function preloadLlamaModel(target: PreloadTarget): Promise<void> {
     }
   } catch {
     // Se reintenta al enviar.
+  } finally {
+    release();
+  }
+}
+
+/**
+ * Visión (P77): carga el modelo si hace falta (con la regla de memoria) y le hace una pregunta sobre una imagen. Espera su
+ * turno como cualquier generación. El motor vacía la memoria del chat: el siguiente mensaje la procesa de nuevo.
+ */
+export async function describeWithLlama(
+  opts: LoadTarget & { signal?: AbortSignal },
+  mmprojPath: string,
+  imagePath: string,
+  prompt: string,
+  maxTokens = 512,
+): Promise<string> {
+  const native = nativeModule;
+  if (!native?.describeImage) throw new Error('Este teléfono no tiene el motor de visión');
+  wanted = null;
+  const release = await acquire();
+  try {
+    const modelId = await ensureLoaded(native, opts);
+    if (opts.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+    const abort = () => void native.cancel(modelId).catch(() => {});
+    opts.signal?.addEventListener('abort', abort, { once: true });
+    const started = Date.now();
+    diag('vision', 'inicio', { modelo: opts.modelId });
+    try {
+      const text = await native.describeImage(modelId, mmprojPath, imagePath, prompt, { threads: DEFAULT_THREADS, maxTokens });
+      diag('vision', 'fin', { ms: Date.now() - started, caracteres: text.length });
+      return text;
+    } catch (e) {
+      diag('vision', 'fallo', { ms: Date.now() - started });
+      // Tras un error el contexto nativo puede quedar en mal estado: la próxima vez se carga de nuevo.
+      await dropLoaded(native);
+      throw e;
+    } finally {
+      opts.signal?.removeEventListener('abort', abort);
+    }
   } finally {
     release();
   }

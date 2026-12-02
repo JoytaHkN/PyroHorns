@@ -21,7 +21,7 @@ export function appAnswer(kind: AppQuestion, models: string[], now = new Date())
     const day = now.toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     return `Son las ${now.getHours()}:${String(now.getMinutes()).padStart(2, '0')} del ${day}.`;
   }
-  if (kind === 'images') return 'Todavía no: PyroHorns no crea ni ve imágenes. El complemento de visión descargado aún no se usa.';
+  if (kind === 'images') return 'No crea imágenes todavía, pero sí puede verlas: elige Qwen3-VL o MiniCPM-V con su complemento de visión y adjunta una foto con el botón de imagen del chat.';
   if (!models.length) return 'No encuentro ningún modelo en el teléfono. Descárgalos o impórtalos en Modelos.';
   return `Tienes ${models.length} ${models.length === 1 ? 'modelo' : 'modelos'} en el teléfono:\n${models.map((m) => `- ${m}`).join('\n')}`;
 }

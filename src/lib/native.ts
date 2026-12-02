@@ -1,4 +1,5 @@
-import { modelById } from '@/data/models';
+import { modelById, type LocalModel } from '@/data/models';
+import { mmprojCandidates } from '@/lib/vision';
 import { activateNativeLlama, setNativeLlamaModule } from '@/lib/engine';
 import { findModelPath, missingModelMessage, modelSearchFolders } from '@/lib/model-files';
 import { appModelsPath } from '@/lib/model-import';
@@ -9,6 +10,7 @@ import type { Usage } from '@/types/chat';
 import {
   cancel as nativeCancel,
   complete as nativeComplete,
+  describeImage as nativeDescribeImage,
   fileSize,
   generate as nativeGenerate,
   hasAllFilesAccess,
@@ -24,6 +26,16 @@ const handles = new Map<string, number>();
 export function locateModel(file: string): string | null {
   const folders = modelSearchFolders(useSettings.getState().modelAccess, appModelsPath());
   return findModelPath(file, folders, (path) => fileSize(path) > 0);
+}
+
+/** Ruta real del complemento de visión de un modelo, o null si no está (mismas carpetas que los GGUF). */
+export function locateMmproj(model: LocalModel): string | null {
+  const folders = modelSearchFolders(useSettings.getState().modelAccess, appModelsPath());
+  for (const file of mmprojCandidates(model)) {
+    const found = findModelPath(file, folders, (path) => fileSize(path) > 0);
+    if (found) return found;
+  }
+  return null;
 }
 
 async function resolveModelPath(modelId: string): Promise<string> {
@@ -78,6 +90,12 @@ export const nativeLlamaModule: NativeLlamaModule = {
     const handle = handles.get(modelId);
     if (handle === undefined) return '';
     return nativeComplete(handle, messages, options.threads, options.noThink, options.maxTokens);
+  },
+
+  async describeImage(modelId, mmprojPath, imagePath, prompt, options) {
+    const handle = handles.get(modelId);
+    if (handle === undefined) throw new Error('Modelo no cargado');
+    return nativeDescribeImage(handle, mmprojPath, imagePath, prompt, options.threads, options.maxTokens);
   },
 
   async cancel(modelId) {

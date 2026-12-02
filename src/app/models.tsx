@@ -152,7 +152,7 @@ export default function Models() {
     { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat') },
     {
       title: 'Visión',
-      note: 'Pueden ver imágenes con su complemento (mmproj), pero la app aún no admite imágenes: por ahora conversan solo con texto.',
+      note: 'Ven imágenes con su complemento (mmproj): descárgalo y ponlo junto al modelo. En el chat, el botón de imagen junto al globo adjunta una foto (JPG, PNG, BMP o GIF).',
       models: listed.filter((m) => m.kind === 'vision'),
     },
     {

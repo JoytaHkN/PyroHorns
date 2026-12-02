@@ -287,3 +287,4 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
     a «Calendario del teléfono» al terminar. En una nota escribe [[Título de otra nota]]: sale el botón para abrirla o crearla y, en la
     otra, «Mencionada en». (La Autoprueba comprueba sola la agenda y los enlaces; a mano, ver las pantallas.)
 102. [ ] Ajustes → Archivos abre «Gestor de archivos +» (o el explorador de PyroHorns si no está); Apps predeterminadas → Archivos permite cambiar. Notas, Agenda, nota, Eventos y explorador con vidrio satinado y botones de fuego (P76).
+103. [ ] Ver una imagen (P77 V2): con Qwen3-VL 4B o MiniCPM-V 1B y su `mmproj` en `APK IA/` (o la carpeta de la app), el botón de imagen del chat adjunta una foto JPG/PNG y la describe en español; con texto en la foto, lo transcribe; con un modelo sin visión avisa. Anota el tiempo y si se cierra la app.

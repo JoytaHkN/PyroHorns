@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, TextInput, View } from 'react-native';
+import { Image, Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
+import type { PickedImage } from '@/lib/vision-pick';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
@@ -28,9 +29,13 @@ interface Props {
   onVoiceMode: (web: boolean) => void;
   /** El orbe no se ve (otra pantalla o el modo de voz encima): no se dibuja. */
   orbPaused?: boolean;
+  /** Visión (P77): abre el selector de imágenes (la pantalla avisa si algo falla); null si se cancela. */
+  onPickImage?: () => Promise<PickedImage | null>;
+  /** Visión: envía la imagen con la pregunta escrita (puede ir vacía). */
+  onSendImage?: (image: PickedImage, text: string) => void;
 }
 
-export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused }: Props) {
+export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage }: Props) {
   const pal = usePalette();
   const look = useGlass();
   const [text, setText] = useState('');
@@ -40,8 +45,9 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const model = modelById(activeModelId(settings));
   const mode = modeById(settings.mode);
   const deep = settings.deep;
-  const canSend = text.trim().length > 0 && !busy;
-  const voiceEntry = !busy && !text.trim();
+  const [image, setImage] = useState<PickedImage | null>(null);
+  const canSend = (text.trim().length > 0 || !!image) && !busy;
+  const voiceEntry = !busy && !text.trim() && !image;
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
   const dictated = useEngine((s) => s.dictated);
   const transcribing = useEngine((s) => s.transcribing);
@@ -59,6 +65,13 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
 
   const submit = () => {
     if (!canSend) return;
+    if (image && onSendImage) {
+      onSendImage(image, text.trim());
+      setImage(null);
+      setText('');
+      setSpoken(null);
+      return;
+    }
     onSend(text.trim(), web, cloud, spoken);
     setText('');
     setSpoken(null);
@@ -108,6 +121,18 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
         } as object}
         accessibilityLabel="Mensaje"
       />
+      {image ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Image source={{ uri: `file://${image.path}` }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityLabel="Imagen adjunta" />
+          <T size={12} tone="muted" numberOfLines={2} style={{ flex: 1 }}>
+            {image.name}
+            {'\n'}Escribe qué quieres saber o envíala sin texto para que la describa.
+          </T>
+          <Pressable onPress={() => setImage(null)} accessibilityRole="button" accessibilityLabel="Quitar la imagen" style={{ padding: 8 }}>
+            <Icon name="close" size={18} color={pal.muted} />
+          </Pressable>
+        </View>
+      ) : null}
       {suggestions.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {suggestions.map((c) => (
@@ -185,6 +210,24 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             ) : (
               <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}>
                 <Icon name="globe" size={18} color={pal.muted} />
+              </View>
+            )}
+          </Pressable>
+        ) : null}
+        {onPickImage && Platform.OS !== 'web' ? (
+          <Pressable
+            onPress={() => void onPickImage().then((picked) => picked && setImage(picked))}
+            accessibilityRole="button"
+            accessibilityLabel="Adjuntar una imagen"
+            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+          >
+            {image ? (
+              <PlasmaGradient style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
+                <Icon name="image" size={18} color="#1A0B05" />
+              </PlasmaGradient>
+            ) : (
+              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}>
+                <Icon name="image" size={18} color={pal.muted} />
               </View>
             )}
           </Pressable>
