@@ -1055,3 +1055,7 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
 2. Modelo por defecto: **(a)** Qwen3-VL 4B (mejor, ≈2,5 GB + `mmproj`; pesado para el teléfono) ; **(b)** MiniCPM-V 1B (≈0,7 GB, rápido, español flojo en la versión sin restricciones); **(c)** ofrecer ambos y elegir en Modelos ← recomendado.
 3. Origen de la imagen: **(a)** solo selector de Android; **(b)** además desde Archivos y «Compartir → PyroHorns» ← recomendado.
 4. Casillas manuales nuevas (103+) con `priority`, como siempre; el límite de 1 semana sin probar sigue vigente.
+
+**Decidido por el usuario el 2026-12-02 (P77):** 1 = **c** (hasta generar imágenes, V4, que tendrá su propio plan antes de programar); 2 = **c** (ofrecer Qwen3-VL 4B y MiniCPM-V 1B y elegir en Modelos); 3 = **b** (selector de Android, Archivos y «Compartir → PyroHorns»).
+**V0 HECHA (2026-12-02, huellas SHA-256 verificadas contra Hugging Face):** `mmproj` en `APK IA/datasets/mmproj/` (Qwen3-VL 4B Q8_0, 454 MB, SHA-256 `30ba2c7d…bd06d`; MiniCPM-V 4.7 1B f16, 1110 MB, SHA-256 `fb9cc047…a900`; ambos Apache-2.0 según su ficha). Siguiente: V1 (vendimizar `tools/mtmd`, CI, API nativa).
+
