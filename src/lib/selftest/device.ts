@@ -26,7 +26,7 @@ import { systemPrompt } from '@/lib/system-prompt';
 import { dictationModel, dictationName, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, voiceModelPath } from '@/lib/voice/model';
 import { dictationInstalled, dictationModelDir } from '@/lib/voice/dictation-models';
 import { DICTATION_MODELS } from '@/data/dictation';
-import { refineTranscript } from '@/lib/voice/refine';
+import { editDistance, refineTranscript } from '@/lib/voice/refine';
 import { replyFrom } from '@/lib/voice/sentences';
 import { createVoiceSession, type VoiceDeps, type VoicePhase } from '@/lib/voice/session';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from '@/lib/voice/app-voices';
@@ -334,6 +334,14 @@ const said = (phrase: string, minimum: number) =>
     return { ok: hits >= total * minimum, note: `${hits}/${total} palabras · «${heard}»` };
   });
 
+/** Cuánto se parece lo oído al nombre del contacto, sin repetir ninguno de los dos (S9): palabras y porcentaje de letras. */
+function likeness(heard: string, name: string): string {
+  const a = fold(heard).replace(/[^a-z0-9 ]/g, '').trim();
+  const b = fold(name).replace(/[^a-z0-9 ]/g, '').trim();
+  const pct = Math.round(100 * (1 - editDistance(a, b) / Math.max(a.length, b.length, 1)));
+  return `oyó ${a ? a.split(/\s+/).length : 0} palabras, el contacto tiene ${b ? b.split(/\s+/).length : 0}; parecido ${pct} %`;
+}
+
 /** ¿Lo oído lleva al contacto? La nota no repite lo oído: podría ser un nombre mal escrito (S9). */
 const reaches = (c: Context, heard: string) =>
   searchContactIndex(heard.replace(/[^\p{L}\p{N} ]/gu, ' ').trim(), c.index).some((x) => x.name === c.contact);
@@ -634,7 +642,7 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
     c.contact
       ? transcribe(c.contact, (heard) => {
           const ok = reaches(c, heard);
-          return { ok, note: ok ? 'lleva al contacto' : 'no lleva al contacto' };
+          return { ok, note: ok ? 'lleva al contacto' : `no lleva al contacto (${likeness(heard, c.contact ?? '')})` };
         })
       : result(null, 'no hay un contacto con teléfono para probar'),
   voiceCall: async (c) =>
@@ -644,7 +652,7 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
           const call = route?.kind === 'action' && route.action.type === 'call' ? route.action : null;
           const ok = !!call && reaches(c, call.name);
           // Sin repetir lo oído (puede ser un nombre, S9): solo qué parte falló.
-          const why = call ? `entiende la llamada, pero el nombre no lleva al contacto (${call.name.split(/\s+/).length} palabras)` : `no entiende la orden (${heard.split(/\s+/).length} palabras; ${/^\W*llama/i.test(heard) ? 'empieza por «llama»' : 'no empieza por «llama»'})`;
+          const why = call ? `entiende la llamada, pero el nombre no lleva al contacto (${likeness(call.name, c.contact ?? '')})` : `no entiende la orden (${heard.split(/\s+/).length} palabras; ${/^\W*llama/i.test(heard) ? 'empieza por «llama»' : 'no empieza por «llama»'})`;
           return { ok, note: ok ? 'llamada al contacto' : why };
         })
       : result(null, 'no hay un contacto con teléfono para probar'),

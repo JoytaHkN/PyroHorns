@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P66)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P67)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -25,12 +25,17 @@
 - **Cierres por memoria (08:48, 12:05, 12:41, 15:03):** Nemotron Bolt (RSS hasta 6,1 GB) + and-code abierto (2,2–4,6 GB libres).
   Los modelos de siempre (Nano 4B, Dory: ≈ 5 GB) no cambiaron con P60. Chat de planificación de 11:57–12:41 sin respuesta guardada
   y plan a 2,7 tok/s con el teléfono a 40 °C. Evaluaciones: `docs/evaluaciones.md` (script 2/10, plan 4/10).
+- **Autoprueba 218 (LFM3):** 21 bien, 4 fallan (3, 23, 77, 44). La **regla de memoria funcionó** (20:52: avisó dos veces de Bolt con
+  3 GB libres) y **no hay cierres nuevos** desde las 17:45. La 2 ya pasa. Con la voz del usuario Canary acierta 24, 43, 49, 73 y 74
+  también con ruido. 3/23/77 (nombre solo) y 44 con ruido no llevan al contacto aunque el contacto ya está guardado: P67 añade al
+  informe el parecido (sin nombres) para ver si es oído o búsqueda. Fotogramas lentos: solo durante la Autoprueba. La franja sigue
+  sin aparecer en los registros (no se abrió el orbe).
 - **P66:** regla de memoria al cargar (M6, opción a), prueba de la casilla 2 con filtro de voz, depuración (compilador estricto,
   `outlineStyle` solo en web). Sin probar (96). Plan de acción revisado en `PLAN.md` §5.
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar P66; probar 89–96 (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
+1. **Usuario:** instalar P67; probar 89–96 (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
@@ -38,7 +43,7 @@
    Incluir P39-3. Fuera de v0.2 (decisión A = a, 2026-12-01).
 5. M2 (10–20 pruebas en español por modo) y v0.3 (P28-F1 + P30-1, P29-F1, P28-F5).
 
-**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Superado** por pedido del usuario (P61–P66
+**Límite de pruebas (M3-c):** máximo 3 bloques que cambien el APK sin probar. **Superado** por pedido del usuario (P61–P67
 sin marcar a mano): no añadir más hasta que pruebe.
 
 ## Pendiente de decisión del usuario
