@@ -19,7 +19,11 @@ export interface PickedImage {
 export async function pickImage(): Promise<PickedImage | null> {
   const picked = await File.pickFileAsync({ mimeTypes: 'image/*' });
   if (picked.canceled || !picked.result) return null;
-  const source = picked.result;
+  return cacheImage(picked.result);
+}
+
+/** Copia una imagen (de cualquier carpeta) a la caché con ruta normal. Lanza con un mensaje claro si no sirve. */
+export async function cacheImage(source: File): Promise<PickedImage> {
   if (isUnreadableImage(source.name)) throw new Error(`UNREADABLE:${source.name}`);
   if ((source.size ?? 0) > MAX_IMAGE_BYTES) throw new Error('La imagen pesa demasiado (máximo 30 MB).');
   const ext = /\.[A-Za-z0-9]{2,4}$/.exec(source.name)?.[0] ?? '.jpg';

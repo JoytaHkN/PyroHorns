@@ -381,6 +381,22 @@ class PyroHornsLlamaModule : Module() {
 
   private fun captureIncoming(intent: Intent?) {
     intent ?: return
+    // P77: una imagen compartida se copia a la caché (el motor abre archivos, no direcciones content://) y se entrega su ruta.
+    if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
+      @Suppress("DEPRECATION")
+      val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+      if (uri != null) {
+        runCatching {
+          val ext = when (intent.type) { "image/png" -> "png"; "image/gif" -> "gif"; "image/bmp" -> "bmp"; else -> "jpg" }
+          val target = java.io.File(appCtx().cacheDir, "vision-share-${System.currentTimeMillis()}.$ext")
+          appCtx().contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
+          if (target.length() > 0) incoming = JSONObject().put("kind", "image").put("text", target.absolutePath).toString()
+        }
+        intent.action = Intent.ACTION_MAIN
+        intent.removeExtra(Intent.EXTRA_STREAM)
+      }
+      return
+    }
     val kind = when (intent.action) {
       Intent.ACTION_SEND -> "share"
       "android.intent.action.CREATE_NOTE" -> "create"

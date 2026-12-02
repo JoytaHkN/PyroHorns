@@ -4,6 +4,7 @@ import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
 import type { PickedImage } from '@/lib/vision-pick';
+import { useIncoming } from '@/store/incoming';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
@@ -32,7 +33,7 @@ interface Props {
   /** Visión (P77): abre el selector de imágenes (la pantalla avisa si algo falla); null si se cancela. */
   onPickImage?: () => Promise<PickedImage | null>;
   /** Visión: envía la imagen con la pregunta escrita (puede ir vacía). */
-  onSendImage?: (image: PickedImage, text: string) => void;
+  onSendImage?: (image: PickedImage, text: string, ocr: boolean) => void;
 }
 
 export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage }: Props) {
@@ -46,6 +47,15 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const mode = modeById(settings.mode);
   const deep = settings.deep;
   const [image, setImage] = useState<PickedImage | null>(null);
+  const [ocr, setOcr] = useState(false);
+  // Una imagen compartida desde otra app («Compartir → PyroHorns») entra como adjunto; no se envía sola.
+  const shared = useIncoming((s) => s.image);
+  useEffect(() => {
+    if (!shared) return;
+    setImage(shared);
+    setOcr(false);
+    useIncoming.getState().setImage(null);
+  }, [shared]);
   const canSend = (text.trim().length > 0 || !!image) && !busy;
   const voiceEntry = !busy && !text.trim() && !image;
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
@@ -66,8 +76,9 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const submit = () => {
     if (!canSend) return;
     if (image && onSendImage) {
-      onSendImage(image, text.trim());
+      onSendImage(image, text.trim(), ocr);
       setImage(null);
+      setOcr(false);
       setText('');
       setSpoken(null);
       return;
@@ -126,9 +137,20 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           <Image source={{ uri: `file://${image.path}` }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityLabel="Imagen adjunta" />
           <T size={12} tone="muted" numberOfLines={2} style={{ flex: 1 }}>
             {image.name}
-            {'\n'}Escribe qué quieres saber o envíala sin texto para que la describa.
+            {'\n'}{ocr ? 'Se transcribirá el texto de la imagen.' : 'Escribe qué quieres saber o envíala sin texto para que la describa.'}
           </T>
-          <Pressable onPress={() => setImage(null)} accessibilityRole="button" accessibilityLabel="Quitar la imagen" style={{ padding: 8 }}>
+          <Pressable
+            onPress={() => setOcr((v) => !v)}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: ocr }}
+            accessibilityLabel="Transcribir el texto de la imagen"
+            style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: ocr ? pal.text : look.chip }}
+          >
+            <T size={12} weight="semibold" style={ocr ? { color: pal.bg } : undefined}>
+              Texto
+            </T>
+          </Pressable>
+          <Pressable onPress={() => { setImage(null); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar la imagen" style={{ padding: 8 }}>
             <Icon name="close" size={18} color={pal.muted} />
           </Pressable>
         </View>

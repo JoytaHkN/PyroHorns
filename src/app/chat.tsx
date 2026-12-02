@@ -140,8 +140,8 @@ export default function ChatScreen() {
       return null;
     }
   };
-  const onSendImage = (image: PickedImage, text: string) => {
-    void sendImage(image.path, text, (id) => locateMmproj(modelById(id)), conv?.id).finally(() => discardImage(image.path));
+  const onSendImage = (image: PickedImage, text: string, ocr: boolean) => {
+    void sendImage(image.path, text, (id) => locateMmproj(modelById(id)), conv?.id, ocr).finally(() => discardImage(image.path));
   };
 
   return (

@@ -1,6 +1,8 @@
 // Visión (P77): formatos, nombres del complemento y mensajes.
 import { LOCAL_MODELS, modelById } from '@/data/models';
 import { DEFAULT_IMAGE_QUESTION, imageMessage, imageQuestion, isReadableImage, isUnreadableImage, isVisionModel, mmprojCandidates, mmprojFileName, visionErrorMessage } from '@/lib/vision';
+import { parseIncoming } from '@/lib/incoming-parse';
+import { OCR_QUESTION } from '@/lib/vision';
 import { check, done } from './helpers';
 
 check(isReadableImage('foto.JPG') && isReadableImage('a.png') && isReadableImage('b.gif') && !isReadableImage('c.webp') && !isReadableImage('d.txt'), 'formatos que lee el motor');
@@ -18,4 +20,7 @@ check(mmprojCandidates(qwen).length === 1, 'Qwen3-VL: un solo nombre');
 check(imageQuestion('  ') === DEFAULT_IMAGE_QUESTION && imageQuestion(' ¿Qué marca es? ') === '¿Qué marca es?', 'pregunta por defecto o la del usuario');
 check(imageMessage('') === '📷 Imagen adjunta' && imageMessage('¿Qué es?') === '📷 ¿Qué es?', 'texto del mensaje con imagen');
 check(visionErrorMessage(new Error('java.lang.RuntimeException: No se pudo leer la imagen')) === 'No pude ver la imagen: No se pudo leer la imagen', 'error del motor, corto');
+check(imageQuestion('hola', true) === OCR_QUESTION && imageMessage('hola', true) === '📷 Transcribir el texto', 'transcribir ignora el texto escrito');
+check(parseIncoming('{"kind":"image","text":"/data/cache/vision-share-1.jpg"}')?.kind === 'image', 'imagen compartida: ruta normal');
+check(parseIncoming('{"kind":"image","text":"content://x/1"}') === null, 'imagen compartida: solo rutas de archivo');
 done();

@@ -9,6 +9,13 @@ import { takeIncoming } from '@pyrohorns/llama';
 export function checkIncoming(): void {
   const incoming = parseIncoming(takeIncoming());
   if (!incoming) return;
+  if (incoming.kind === 'image') {
+    // Una imagen compartida va al chat como adjunto (P77); no se envía sola.
+    diag('entrante', 'imagen', {});
+    useIncoming.getState().setImage({ path: incoming.text, name: incoming.text.split('/').pop() ?? 'imagen' });
+    router.push('/chat');
+    return;
+  }
   diag('entrante', incoming.kind, { caracteres: incoming.text.length });
   useIncoming.getState().set(incoming.text);
   router.push({ pathname: '/note', params: { incoming: incoming.kind } });

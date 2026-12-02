@@ -1,3 +1,5 @@
+import { File } from 'expo-file-system';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Image, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
@@ -5,7 +7,12 @@ import { Group, Item } from '@/components/list';
 import { Chip, EmptyState, Pill, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { modelById } from '@/data/models';
 import { diag } from '@/lib/diag-log';
+import { sendImage } from '@/lib/engine';
+import { locateMmproj } from '@/lib/native';
+import { cacheImage, discardImage } from '@/lib/vision-pick';
+import { unreadableImageMessage } from '@/lib/vision';
 import { copyMessage, fileKind, formatSize, type FileEntry } from '@/lib/files/model';
 import { existsIn, listFolder, pickFolder, readText, transfer } from '@/lib/files/fs';
 import { errorSummary } from '@/lib/log';
@@ -68,6 +75,18 @@ export default function Files() {
       } catch (e) {
         fail(e, 'leer el archivo');
       }
+    }
+  };
+
+  // Visión (P77): preguntar por una imagen de la carpeta; la respuesta sale en el chat.
+  const askImage = async (ocr: boolean) => {
+    if (!open) return;
+    try {
+      const image = await cacheImage(new File(open.uri));
+      router.push('/chat');
+      void sendImage(image.path, '', (id) => locateMmproj(modelById(id)), null, ocr).finally(() => discardImage(image.path));
+    } catch (e) {
+      setMessage(e instanceof Error && e.message.startsWith('UNREADABLE:') ? unreadableImageMessage(e.message.slice(11)) : `No se pudo usar la imagen: ${errorSummary(e).split(':').pop()?.trim() ?? 'error'}`);
     }
   };
 
@@ -157,6 +176,12 @@ export default function Files() {
                   {text !== null ? <T size={12} selectable style={{ fontFamily: 'monospace' }}>{text || '(vacío)'}</T> : null}
                   {fileKind(open.name, open.mime) === 'other' ? <T size={13} tone="muted">No se puede mostrar aquí; sí copiar o mover.</T> : null}
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    {fileKind(open.name, open.mime) === 'image' ? (
+                      <>
+                        <Pill small primary label="Describir" icon="image" onPress={() => void askImage(false)} />
+                        <Pill small label="Transcribir texto" icon="image" onPress={() => void askImage(true)} />
+                      </>
+                    ) : null}
                     <Pill small primary label="Copiar a…" icon="copy" onPress={() => void move('copy')} />
                     <Pill small label="Mover a…" icon="share" onPress={() => void move('move')} />
                   </View>

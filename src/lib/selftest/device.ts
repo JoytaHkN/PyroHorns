@@ -18,10 +18,12 @@ import { diag, diagText, recentEvents } from '@/lib/diag-log';
 import { collectFullReport } from '@/lib/diag-collect';
 import { parseFull, stamp } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
-import { SHARED_MODELS_DIR } from '@/lib/model-files';
+import { SHARED_MODELS_DIR, plainPath } from '@/lib/model-files';
+import { OCR_QUESTION } from '@/lib/vision';
+import { VISION_TEST_PNG_BASE64, VISION_TEST_WORDS } from './vision-image';
 import { CONDITIONS, sampleFile, sampleId } from './samples';
 import { CONTACT_FILE, SAMPLES_DIR } from './samples-dir';
-import { locateModel } from '@/lib/native';
+import { locateMmproj, locateModel } from '@/lib/native';
 import { systemPrompt } from '@/lib/system-prompt';
 import { dictationModel, dictationName, LARGE_VOICE_MODEL, VOICE_MODEL, voiceModelInstalled, voiceModelPath } from '@/lib/voice/model';
 import { dictationInstalled, dictationModelDir } from '@/lib/voice/dictation-models';
@@ -46,7 +48,7 @@ import { whisperPrompt } from '@/lib/voice/vocabulary';
 import { searchDuckDuckGo, webContext } from '@/lib/web-search';
 import { parseBlocks, parseInline } from '@/components/markdown-parse';
 import { createCloudProvider } from '@/providers/cloud';
-import { isLoadedLlama, LlamaProvider } from '@/providers/llama';
+import { describeWithLlama, isLoadedLlama, LlamaProvider } from '@/providers/llama';
 import type { ProviderMessage } from '@/providers/types';
 import { uid, useChat } from '@/store/chat';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -86,7 +88,7 @@ import { passes, simulateStep, type SimDeps } from './simulate';
 
 export const SCRIPT_PATH = `${SHARED_MODELS_DIR}/pruebas/guion.txt`;
 /** Cargan modelos grandes: van al final, por si Android cierra la app (lo ya probado queda guardado). */
-const HEAVY: ReadonlySet<CheckKey> = new Set<CheckKey>(['dory', 'nemotron']);
+const HEAVY: ReadonlySet<CheckKey> = new Set<CheckKey>(['dory', 'nemotron', 'vision']);
 /** Sacan de la app: van los últimos y esperan a que se vuelva con «atrás». */
 const OUTSIDE: ReadonlySet<CheckKey> = new Set<CheckKey>(['captures', 'clock', 'openCalendar', 'dialer']);
 
@@ -411,6 +413,28 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       return result(ok, `en el chat: estado «${reply?.status ?? '-'}» · se conservan ${reply?.content.length ?? 0} letras`);
     }),
   // F28-2: crea un evento en la agenda propia, lo lee como lo haría el asistente («¿qué tengo mañana?») y lo borra.
+  // P77: ve la imagen incluida («PYRO 2026») con MiniCPM-V o Qwen3-VL si están en el teléfono con su complemento, y la transcribe.
+  vision: async () => {
+    const model = ['minicpm-v-1b', 'qwen3-vl-4b-q4'].map((id) => modelById(id)).find((m) => hasModel(m.id) && locateMmproj(m));
+    if (!model) return result(null, 'no hay un modelo de visión con su complemento (mmproj) en el teléfono: no se prueba');
+    const mmproj = locateMmproj(model)!;
+    const file = new File(Paths.cache, `autoprueba-vision-${Date.now()}.png`);
+    try {
+      file.create({ overwrite: true });
+      file.write(Uint8Array.from(atob(VISION_TEST_PNG_BASE64), (ch) => ch.charCodeAt(0)));
+      const started = Date.now();
+      const text = await describeWithLlama({ modelId: model.id, contextTokens: contextTokens(model, false) }, mmproj, plainPath(file.uri), OCR_QUESTION, 64);
+      const seen = fold(text);
+      const missing = VISION_TEST_WORDS.filter((w) => !seen.includes(w));
+      return result(missing.length === 0, `${model.name}: ${missing.length === 0 ? 'leyó el texto de la imagen' : `NO leyó ${missing.join(', ')}`} · ${((Date.now() - started) / 1000).toFixed(1)} s`, `«${preview(text)}»`);
+    } finally {
+      try {
+        file.delete();
+      } catch {
+        // ya no estaba
+      }
+    }
+  },
   agendaOwn: async () => {
     const chat = useChat.getState();
     const marker = `autoprueba${Date.now()}`;

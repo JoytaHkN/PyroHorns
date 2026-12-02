@@ -16,7 +16,7 @@
       },
       "edgeToEdgeEnabled": true,
       "intentFilters": [
-        { "action": "SEND", "category": ["DEFAULT"], "data": [{ "mimeType": "text/plain" }] },
+        { "action": "SEND", "category": ["DEFAULT"], "data": [{ "mimeType": "text/plain" }, { "mimeType": "image/*" }] },
         { "action": "android.intent.action.CREATE_NOTE", "category": ["DEFAULT"], "data": [{ "mimeType": "*/*" }] }
       ],
       "versionCode": 1,

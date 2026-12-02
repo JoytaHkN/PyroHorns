@@ -321,6 +321,7 @@ export async function sendImage(
   typed: string,
   locate: (modelId: string) => string | null,
   convId?: string | null,
+  ocr = false,
 ): Promise<string> {
   const chat = useChat.getState();
   const agent = currentAgent();
@@ -328,9 +329,9 @@ export async function sendImage(
   if (!id || !chat.conversations.some((c) => c.id === id)) id = chat.newConversation(agent);
   const cid = id;
   const conv = useChat.getState().conversations.find((c) => c.id === cid)!;
-  if (conv.messages.length === 0) chat.rename(cid, titleFrom(typed.trim() || 'Imagen'));
+  if (conv.messages.length === 0) chat.rename(cid, titleFrom(ocr ? 'Texto de una imagen' : typed.trim() || 'Imagen'));
   chat.setAgent(cid, agent);
-  chat.addMessage(cid, { id: uid(), role: 'user', content: imageMessage(typed), createdAt: Date.now() });
+  chat.addMessage(cid, { id: uid(), role: 'user', content: imageMessage(typed, ocr), createdAt: Date.now() });
 
   const model = modelById(agent.modelId);
   if (model.cloud || !isVisionModel(model)) return answerNow(cid, agent.modelId, needsVisionModel(model.name));
@@ -347,7 +348,8 @@ export async function sendImage(
       { modelId: model.id, contextTokens: contextTokens(model, agent.deep), signal: controller.signal },
       mmproj,
       imagePath,
-      imageQuestion(typed),
+      imageQuestion(typed, ocr),
+      ocr ? 1024 : 512,
     );
     diagText('respuesta', text);
     useChat.getState().patchMessage(cid, aiId, { content: text.trim() || 'No pude sacar nada de esa imagen.', status: 'done', usage: { promptTokens: 0, completionTokens: 0, ttftMs: 0, tokPerSec: 0, totalMs: Date.now() - started } });

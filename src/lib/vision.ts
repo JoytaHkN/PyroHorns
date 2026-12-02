@@ -36,11 +36,15 @@ export function mmprojCandidates(m: LocalModel): string[] {
 
 export const DEFAULT_IMAGE_QUESTION = 'Describe esta imagen en español, con detalle. Si tiene texto, transcríbelo.';
 
+/** Transcribir el texto de una imagen (V3): el modelo de visión lo lee; sin comentarios para poder guardarlo como nota. */
+export const OCR_QUESTION =
+  'Transcribe exactamente todo el texto que aparece en esta imagen, en su idioma original y respetando los saltos de línea. Responde solo con el texto, sin comentarios. Si no hay texto, responde: «No hay texto en la imagen».';
+
 /** Pregunta que se envía: la del usuario o la de por defecto. */
-export const imageQuestion = (typed: string): string => typed.trim() || DEFAULT_IMAGE_QUESTION;
+export const imageQuestion = (typed: string, ocr = false): string => (ocr ? OCR_QUESTION : typed.trim() || DEFAULT_IMAGE_QUESTION);
 
 /** Lo que se ve en el mensaje del usuario (la imagen no se guarda en la base). */
-export const imageMessage = (typed: string): string => `📷 ${typed.trim() || 'Imagen adjunta'}`;
+export const imageMessage = (typed: string, ocr = false): string => `📷 ${ocr ? 'Transcribir el texto' : typed.trim() || 'Imagen adjunta'}`;
 
 export function needsVisionModel(modelName: string): string {
   return `${modelName} no ve imágenes. Elige un modelo con visión (Qwen3-VL o MiniCPM-V) en el selector de modelo.`;
