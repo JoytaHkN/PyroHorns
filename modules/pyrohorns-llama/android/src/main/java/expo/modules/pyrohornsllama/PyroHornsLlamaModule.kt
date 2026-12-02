@@ -375,6 +375,32 @@ class PyroHornsLlamaModule : Module() {
   }
 
   // Estado térmico de Android (0 normal … 6 apagado); -1 si no se conoce.
+  // P70: una línea cada 30 s con las condiciones del teléfono. Android a veces cierra la app sin dejar motivo (señal 9 con 3 GB
+  // libres, el 2026-12-01 y 02): así, al arrancar de nuevo, se ve cómo estaba lo último antes del cierre. Sin textos (S9).
+  private var heartbeat: java.util.Timer? = null
+
+  private fun startHeartbeat(context: Context) {
+    if (heartbeat != null) return
+    heartbeat = java.util.Timer("pyrohorns-latido", true).also { timer ->
+      timer.scheduleAtFixedRate(object : java.util.TimerTask() {
+        override fun run() {
+          runCatching { appendDiag(heartbeatLine(context)) }
+        }
+      }, 30_000L, 30_000L)
+    }
+  }
+
+  private fun heartbeatLine(context: Context): String {
+    val memory = memorySnapshot(context)
+    val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+    val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+    val level = battery?.let { it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) * 100 / maxOf(scale, 1) } ?: -1
+    val plugged = (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    val screen = (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
+    return "latido rss=${memory.optLong("rssMb")} libre=${memory.optLong("availMb")} termico=${thermalStatus(context)} " +
+      "bateria=$level cargando=$plugged pantalla=${if (screen) "on" else "off"} servicio=${PyroHornsWorkService.running}"
+  }
+
   private fun thermalStatus(context: Context): Int =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) -1
     else (context.getSystemService(Context.POWER_SERVICE) as PowerManager).currentThermalStatus
@@ -989,6 +1015,7 @@ class PyroHornsLlamaModule : Module() {
       rotateSessionLog(dir, context)
       OrbStatus.sink = { appendDiag(it) }
       PyroHornsVoices.sink = { appendDiag(it) }
+      startHeartbeat(context)
       // Los avisos de memoria de Android preceden a los cierres por memoria.
       context.applicationContext.registerComponentCallbacks(object : ComponentCallbacks2 {
         override fun onTrimMemory(level: Int) {

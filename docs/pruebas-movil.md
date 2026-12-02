@@ -145,6 +145,8 @@ Antes de la 23, marca como favorito en Contactos a quien vayas a nombrar.
 65. [✗] Pide una respuesta larga y bloquea el teléfono (o cambia de app) → al volver está completa; mientras trabaja hay un
     - 2026-11-29 (autoprueba 131): a mano falla; el aviso podía tardar 10 s (arreglado); falta saber si la respuesta quedó incompleta.
     aviso «PyroHorns» en la barra.
+    - 2026-12-02 (autoprueba 225): a mano falla; Android cerró la app (señal 9) a mitad de una respuesta con 3 GB libres. Repetir tras
+      permitir PyroHorns en «Inicio de aplicaciones» (Huawei) y quitar la optimización de batería. P70 registra el estado cada 30 s.
 
 ## Fuera de la app (P40)
 66. [✓] Con el botón «PyroHorns» de los ajustes rápidos (o icono pulsado → «Hablar») y otra app abierta, el orbe baja sobre

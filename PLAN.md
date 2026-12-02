@@ -961,6 +961,10 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   propone grabar él los audios de prueba (lista en `APK IA/pruebas/frases-para-grabar.md`, fuera del repo).
 - **P64. Orbe de fuera en franja superior** — pedido el 2026-12-01: no redondo, a todo el ancho de arriba, con efecto de
   habla. **Vista previa hecha, sin código**: A cintas fuego · B fuego líquido · C llamas (antes barras, descartadas) (`APK IA/mockups/orbe/barra.html`).
+- **P70 — 2026-12-02 (cierres «señal 9» con la app visible):** varios al día (22:08, 22:49, 23:40, 00:36…), con 2–4 GB de proceso,
+  3 GB libres y térmico 0: no son memoria ni calor. Sospecha: gestor de energía de Huawei. Hecho: `latido` cada 30 s en el
+  diagnóstico. Propuesta (sin decidir): Ajustes → «Segundo plano» con atajos a «Inicio de aplicaciones» y a la optimización de
+  batería, y avisar la primera vez. Casilla 65 pedida de nuevo con los pasos del teléfono.
 - **P69 — 2026-12-02:** «Pendientes prioritarios» en la Autoprueba (campo `priority` de cada casilla manual, ver `AGENTS.md`).
   **Propuesta sin decidir:** búsqueda de contactos por sonido (fonética del español) para nombres que el dictado escribe distinto:
   hoy compara letras y un contacto de 6 palabras dicho con 2 no se encuentra (casillas 3, 23, 44, 77).

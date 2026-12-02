@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P69)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P70)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -37,6 +37,10 @@
   memoria, ventanas flotantes). Capturas del usuario: la franja se ve bien en el modo de voz (tema claro) y sobre otras apps.
   Siguen 3, 23, 44, 77: lo oído se parece solo un 54–57 % a lo escrito (2 palabras de un contacto de 6): **el dictado de ese nombre
   falla de verdad** (Canary y whisper base). Propuesta: búsqueda de contactos por sonido (fonética española), sin decidir.
+- **Autoprueba 225:** 57 bien, 5 fallan (3, 23, 44, 77 y **65**), 36 marcas a mano ✓ (36, 88, 97 incluidas). **65 falla:** Android mató la
+  app (señal 9, «visible», 3 GB libres, térmico 0) a mitad de una respuesta en el modo de voz (la franja ya se dibuja: 1276×298). No es
+  memoria ni calor; varios cierres del día tienen la misma forma. Causa sin confirmar: sospecha del gestor de energía de Huawei.
+  **P70:** registro cada 30 s (`latido`: memoria, térmico, batería, pantalla, servicio) para verlo la próxima vez.
 - **P69:** «★ Pendientes prioritarios» arriba del todo en la Autoprueba (pedido del usuario): lo que pido probar a mano sale ahí
   hasta que lo marca y luego pasa a su grupo; si cambio algo ya marcado, vuelve. Ahora: 36, 65, 88 y 97. Sin probar (97).
 - **P68:** juzga el nombre dictado contra lo que el usuario escribió; las marcas a mano se conservan entre compilaciones y el
