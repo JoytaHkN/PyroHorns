@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P70)
+**Última actualización:** 2026-12-01 · Claude Sonnet 5.5 en and-code (P71)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **Hito en curso: v0.2 «Asistente local fiable»** (`PLAN.md` §5). Después, v0.3.
@@ -41,8 +41,8 @@
   app (señal 9, «visible», 3 GB libres, térmico 0) a mitad de una respuesta en el modo de voz (la franja ya se dibuja: 1276×298). No es
   memoria ni calor; varios cierres del día tienen la misma forma. Causa sin confirmar: sospecha del gestor de energía de Huawei.
   **P70:** registro cada 30 s (`latido`: memoria, térmico, batería, pantalla, servicio) para verlo la próxima vez.
-- **P69:** «★ Pendientes prioritarios» arriba del todo en la Autoprueba (pedido del usuario): lo que pido probar a mano sale ahí
-  hasta que lo marca y luego pasa a su grupo; si cambio algo ya marcado, vuelve. Ahora: 36, 65, 88 y 97. Sin probar (97).
+- **P69/P71:** «★ Pendientes prioritarios» arriba del todo en la Autoprueba (pedido del usuario): **toda casilla a mano sin marcar** sale
+  ahí (lo nuevo o pedido de nuevo primero) y al marcarla pasa a su grupo; si cambio algo ya marcado, vuelve (`priority`).
 - **P68:** juzga el nombre dictado contra lo que el usuario escribió; las marcas a mano se conservan entre compilaciones y el
   informe dice en cuál se pusieron. Sin probar.
 - **P66:** regla de memoria al cargar (M6, opción a), prueba de la casilla 2 con filtro de voz, depuración (compilador estricto,
@@ -50,7 +50,7 @@
 - La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
-1. **Usuario:** instalar P69; marcar los «Pendientes prioritarios» de la Autoprueba (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
+1. **Usuario:** instalar P71; marcar los «Pendientes prioritarios» de la Autoprueba (65 con los ajustes de batería de Huawei) (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
 2. Cerrar v0.2; después, **P59-AG-0** (Antigravity: prueba en el móvil).
 3. P44: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**

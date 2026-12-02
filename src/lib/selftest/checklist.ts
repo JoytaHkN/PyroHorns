@@ -57,9 +57,9 @@ export interface Item {
   manual?: string;
   go?: Screen;
   /**
-   * Pendiente prioritario (pedido del usuario, 2026-12-02): sale arriba del todo en la Autoprueba hasta que la marque a mano
-   * en una compilación ≥ este número (1 = cualquiera). Toda casilla manual nueva o cambiada lleva el número de la compilación
-   * en que se pide; al marcarla pasa a su grupo.
+   * Pedirla de nuevo (pedido del usuario, 2026-12-02): toda casilla manual sin marcar ya sale arriba del todo en la Autoprueba,
+   * en «Pendientes prioritarios»; con `priority: n` sale primero y, aunque ya esté marcada, vuelve a salir hasta que se marque
+   * en una compilación ≥ n. Toda casilla manual nueva o cambiada lleva el número de la compilación en que se pide.
    */
   priority?: number;
 }
@@ -171,7 +171,7 @@ export const ITEMS: Item[] = [
   { id: 94, title: 'Franja de voz fuera de la app', manual: 'Orbe de fuera: franja de cintas a todo el ancho, pegada arriba; se mueve con tu voz, al pensar pasa un destello y al responder ondea. La hora y la batería se leen. Tocar la franja corta o interrumpe. Con otra app en ventana flotante se ve entera.', go: '/chat' },
   { id: 95, title: 'Franja en el modo de voz', manual: 'El modo de voz de la app muestra la franja arriba, también en el tema claro, con la hora y la batería legibles. Se mueve al hablar; tocar la franja o el centro corta o interrumpe; la ✕ sale.', go: '/chat' },
   { id: 96, title: 'Regla de memoria', manual: 'Con LFM3 cargado y otras apps abiertas, elige «Nemotron 3.5 Bolt» y envía un mensaje: sale un aviso con lo que necesita y lo que hay libre. «Cancelar» deja LFM3 cargado; «Cargar de todos modos» lo carga (Android puede cerrar la app). Con LFM3, Qwen3 o Dory no sale aviso.', go: '/chat' },
-  { id: 97, priority: 223, title: 'Pendientes prioritarios', manual: 'Arriba del todo de la Autoprueba sale «Pendientes prioritarios» con lo que falta marcar a mano. Al marcar una con «Pasa» o «Falla» desaparece de ahí y queda en su grupo.', go: '/autoprueba' },
+  { id: 97, priority: 223, title: 'Pendientes prioritarios', manual: 'Arriba del todo de la Autoprueba sale «Pendientes prioritarios» con todo lo que falta marcar a mano (lo nuevo primero). Al marcar una con «Pasa» o «Falla» desaparece de ahí y queda en su grupo.', go: '/autoprueba' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

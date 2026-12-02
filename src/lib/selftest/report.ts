@@ -35,14 +35,19 @@ function staleNote(run: Pick<SelfTestRun, 'app' | 'manualApp'>, id: number): str
 /** En qué compilación se puso la marca a mano (0 si no se sabe: marcas antiguas). */
 const markedIn = (run: Pick<SelfTestRun, 'manualApp'>, id: number) => Number(run.manualApp?.[id]?.match(/compilación (\d+)/)?.[1] ?? 0);
 
-/** ¿Va en «Pendientes prioritarios»? Sin marca, o con una marca anterior a la compilación desde la que se pide de nuevo. */
+/**
+ * ¿Va en «Pendientes prioritarios»? Toda casilla a mano sin marcar (pedido del usuario, 2026-12-02: «las que no te haya marcado
+ * con el tiempo, también»), o con una marca anterior a la compilación desde la que se pide de nuevo.
+ */
 export function isPriorityPending(item: Item, run: Pick<SelfTestRun, 'manual' | 'manualApp'>): boolean {
-  if (!item.priority || !item.manual) return false;
-  return !run.manual[item.id] || markedIn(run, item.id) < item.priority;
+  if (!item.manual) return false;
+  if (!run.manual[item.id]) return true;
+  return !!item.priority && markedIn(run, item.id) < item.priority;
 }
 
-/** Las casillas a mano que el usuario debe marcar primero, en el orden de la lista. */
-export const priorityItems = (run: Pick<SelfTestRun, 'manual' | 'manualApp'>): Item[] => ITEMS.filter((item) => isPriorityPending(item, run));
+/** Lo que falta marcar: primero lo pedido o cambiado más recientemente, después el resto en el orden de la lista. */
+export const priorityItems = (run: Pick<SelfTestRun, 'manual' | 'manualApp'>): Item[] =>
+  ITEMS.filter((item) => isPriorityPending(item, run)).sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
 
 export const mark = (ok: boolean | null) => (ok === null ? '–' : ok ? '✓' : '✗');
 

@@ -208,7 +208,7 @@ export default function SelfTest() {
                     ★ Pendientes prioritarios · {priorityItems(run).length}
                   </T>
                   <T size={12} tone="muted">
-                    Lo que te pido probar a mano. Al marcarlo pasa a su grupo.
+                    Todo lo que falta marcar a mano, lo nuevo primero. Al marcarlo pasa a su grupo.
                   </T>
                   {priorityItems(run).map((item) => (
                     <Row key={item.id} item={item} run={run} />
