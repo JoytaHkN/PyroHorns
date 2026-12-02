@@ -1035,3 +1035,23 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
   y el repaso de contactos solo en frases de hasta 3 palabras.
 - **P60. Bloque nativo que quedó a medias** — terminado el 2026-12-01 (opción elegida): puntos de control para modelos
   híbridos, precalentado de dictado y voz, recorte del silencio (corregido: perdía palabras cortas) y final de frases leídas.
+
+### P77 — P44 visión: ver imágenes y OCR (PROPUESTA, 2026-12-02; sin programar hasta el visto bueno del usuario)
+**Hallazgos verificados**
+- El `llama.cpp` vendido (`andriydruk/llama.cpp-android`, commit `dc33e61`, licencia MIT) **no copia `tools/mtmd`**, que es la parte multimodal. En ese mismo commit `tools/mtmd` existe (mtmd.cpp, mtmd-helper.cpp…), también MIT: hay que añadirla a `scripts/vendor-llama.sh` y a `CMakeLists.txt` y escribir el puente JNI (`loadVision`, `describeImage`).
+- La app ya ofrece los complementos `mmproj` como **enlace de descarga** (`src/data/models.ts`: Qwen3-VL 4B, MiniCPM-V 1B, Gemma 4 E4B) y en la carpeta `APK IA/` hay GGUF de visión (Qwen3-VL 4B Q4/Q6, MiniCPM-V 1B, Sakura-MiniCPM-V 1B, Cosmos3-Nano). **No hay ningún `mmproj` descargado en `APK IA/`**: hace falta bajar y comprobar la huella SHA-256 de cada uno.
+- Memoria: el teléfono está al límite (swap 4/6 GB). Modelo de visión + `mmproj` + imagen suman mucho; la regla de memoria (M6) debe incluir el `mmproj`.
+- Dato conocido: MiniCPM-V «sin restricciones» responde con errores de español (ESTADO, «Abierto»).
+
+**Fases propuestas (cada una cerrable por separado)**
+- **V0 – Preparación (sin tocar la app):** bajar `mmproj` de Qwen3-VL 4B y MiniCPM-V 1B a `APK IA/datasets/`, huella SHA-256, licencia de cada uno (`THIRD_PARTY_NOTICES.md`), tamaño.
+- **V1 – Núcleo nativo:** vendimizar `tools/mtmd`, compilar en CI, API `PyroHornsLlama.loadVision(modelo, mmproj)` y `describeImage(ruta, pregunta)`; prueba automática con una imagen incluida.
+- **V2 – Uso en el chat:** botón «Adjuntar imagen» (selector de Android o desde Archivos → «Preguntar sobre esta imagen»); vista previa premium (vidrio satinado) en el mensaje; descarga del `mmproj` desde la app junto al modelo.
+- **V3 – OCR:** leer el texto de la imagen con el mismo modelo de visión («transcribe el texto»); el texto se puede guardar como nota. Tesseract queda como alternativa si el modelo falla en español.
+- **V4 (después, función grande):** generar imágenes con `stable-diffusion.cpp` (MIT). Va aparte y con su propio plan.
+
+**Decisiones para el usuario (de la más simple a la más completa)**
+1. Alcance: **(a)** solo V0+V1+V2 (ver imágenes); **(b)** V0–V3 (ver y OCR) ← recomendado; **(c)** hasta V4.
+2. Modelo por defecto: **(a)** Qwen3-VL 4B (mejor, ≈2,5 GB + `mmproj`; pesado para el teléfono) ; **(b)** MiniCPM-V 1B (≈0,7 GB, rápido, español flojo en la versión sin restricciones); **(c)** ofrecer ambos y elegir en Modelos ← recomendado.
+3. Origen de la imagen: **(a)** solo selector de Android; **(b)** además desde Archivos y «Compartir → PyroHorns» ← recomendado.
+4. Casillas manuales nuevas (103+) con `priority`, como siempre; el límite de 1 semana sin probar sigue vigente.
