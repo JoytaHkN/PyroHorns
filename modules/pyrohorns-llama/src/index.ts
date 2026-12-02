@@ -425,6 +425,23 @@ export function openAssistantSettings(): void {
   Native.openAssistantSettings();
 }
 
+/** Una app del teléfono por su nombre visible (JSON {package, label}), o vacío si no está o no se puede ver. */
+export function findLauncherApp(labels: string[]): string {
+  try {
+    return Native.findLauncherApp(labels);
+  } catch {
+    return '';
+  }
+}
+
+export function launchApp(packageName: string): boolean {
+  try {
+    return Native.launchApp(packageName);
+  } catch {
+    return false;
+  }
+}
+
 /** Texto compartido desde otra app o «crear nota» del sistema (JSON), una sola vez; vacío si no hay (P28-F5). */
 export function takeIncoming(): string {
   try {

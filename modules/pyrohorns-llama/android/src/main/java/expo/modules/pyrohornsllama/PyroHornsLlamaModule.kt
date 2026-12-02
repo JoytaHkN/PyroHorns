@@ -941,6 +941,22 @@ class PyroHornsLlamaModule : Module() {
     }
     OnNewIntent { intent -> captureIncoming(intent) }
 
+    // Otra app del teléfono por su nombre (Gestor de archivos +): {"package","label"} o vacío. Solo apps con icono de inicio.
+    Function("findLauncherApp") { labels: List<String> ->
+      val pm = appCtx().packageManager
+      val wanted = labels.map { it.trim().lowercase() }
+      val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+      val hit = pm.queryIntentActivities(main, 0).firstOrNull { wanted.contains(it.loadLabel(pm).toString().trim().lowercase()) }
+      if (hit == null) "" else JSONObject().put("package", hit.activityInfo.packageName).put("label", hit.loadLabel(pm).toString()).toString()
+    }
+    Function("launchApp") { packageName: String ->
+      val intent = appCtx().packageManager.getLaunchIntentForPackage(packageName)
+      if (intent == null) false else {
+        appCtx().startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        true
+      }
+    }
+
     // Apps predeterminadas del teléfono (P28-F5). El rol «Notas» existe desde Android 14.
     Function("openDefaultAppsSettings") {
       appCtx().startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

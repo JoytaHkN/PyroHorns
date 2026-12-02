@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Input } from 'heroui-native';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
+import { Glass } from '@/components/glass';
+import { Group, Item } from '@/components/list';
 import { Markdown } from '@/components/markdown';
+import { Chip, GlassInput, Pill, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { backlinks, linksOf } from '@/lib/note-links';
@@ -85,81 +87,67 @@ export default function NoteScreen() {
   return (
     <Screen>
       <BackHeader title={existing ? 'Nota' : 'Nueva nota'} />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Input value={title} onChangeText={setTitle} placeholder="Título (opcional)" accessibilityLabel="Título de la nota" />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
+        <GlassInput big value={title} onChangeText={setTitle} placeholder="Título" accessibilityLabel="Título de la nota" />
         {preview ? (
-          <View style={{ minHeight: 200 }}>{body.trim() ? <Markdown text={body} /> : <T tone="muted">Nada que ver todavía.</T>}</View>
+          <Glass style={{ borderRadius: 22 }}>
+            <View style={{ minHeight: 220, padding: 16 }}>{body.trim() ? <Markdown text={body} /> : <T tone="muted">Nada que ver todavía.</T>}</View>
+          </Glass>
         ) : (
-          <Input
+          <GlassInput
             value={body}
             onChangeText={setBody}
-            placeholder="Escribe aquí. Admite Markdown: # títulos, **negrita**, listas."
+            placeholder="Escribe aquí. Admite Markdown: # títulos, **negrita**, listas, [[enlaces a otras notas]]."
             accessibilityLabel="Texto de la nota"
             multiline
-            textAlignVertical="top"
-            style={{ minHeight: 220 }}
+            minHeight={240}
           />
         )}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button size="sm" variant="secondary" onPress={() => setPreview((v) => !v)}>
-            <Button.Label>{preview ? 'Editar' : 'Vista previa'}</Button.Label>
-          </Button>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          <Pill small label={preview ? 'Editar' : 'Vista previa'} icon={preview ? 'chat' : 'search'} onPress={() => setPreview((v) => !v)} />
           {fromOutside && !existing ? (
-            <Button
-              size="sm"
+            <Pill
+              small
+              primary
+              label="Guardar nota"
+              icon="check"
               onPress={() => {
                 state.current.confirmed = true;
                 commit();
                 router.back();
               }}
-            >
-              <Button.Label>Guardar nota</Button.Label>
-            </Button>
+            />
           ) : null}
-          {existing ? (
-            <Button size="sm" variant="danger" onPress={askDelete}>
-              <Button.Label>Borrar</Button.Label>
-            </Button>
-          ) : null}
+          {existing ? <Pill small danger label="Borrar" icon="trash" onPress={askDelete} /> : null}
         </View>
+
         {links.resolved.length || links.missing.length ? (
-          <View style={{ gap: 6 }}>
-            <T size={13} weight="semibold">
-              Enlaces
-            </T>
+          <View style={{ gap: 8 }}>
+            <SectionRow title="Enlaces" />
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {links.resolved.map((target) => (
-                <Button key={target.id} size="sm" variant="secondary" onPress={() => openNote(target.id)}>
-                  <Button.Label>{noteTitle(target) || 'Sin título'}</Button.Label>
-                </Button>
+                <Chip key={target.id} icon="branch" label={noteTitle(target) || 'Sin título'} onPress={() => openNote(target.id)} />
               ))}
               {links.missing.map((missing) => (
-                <Button key={missing} size="sm" variant="ghost" onPress={() => createLinked(missing)}>
-                  <Button.Label>{`Crear «${missing}»`}</Button.Label>
-                </Button>
+                <Chip key={missing} icon="plus" soft label={`Crear «${missing}»`} onPress={() => createLinked(missing)} />
               ))}
             </View>
           </View>
         ) : null}
         {mentions.length ? (
-          <View style={{ gap: 6 }}>
-            <T size={13} weight="semibold">
-              Mencionada en
-            </T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {mentions.map((from) => (
-                <Button key={from.id} size="sm" variant="secondary" onPress={() => openNote(from.id)}>
-                  <Button.Label>{noteTitle(from) || 'Sin título'}</Button.Label>
-                </Button>
+          <View style={{ gap: 8 }}>
+            <SectionRow title="Mencionada en" />
+            <Group>
+              {mentions.map((from, i) => (
+                <Item key={from.id} first={i === 0} icon="branch" title={noteTitle(from) || 'Sin título'} onPress={() => openNote(from.id)} />
               ))}
-            </View>
+            </Group>
           </View>
         ) : null}
-        <T size={12} tone="muted">
-          Para enlazar otra nota escribe su título entre dobles corchetes, por ejemplo [[Viaje al sur]]; aquí abajo aparece un botón para abrirla o crearla.
-        </T>
-        <T size={12} tone="muted">
-          {fromOutside && !existing ? 'Llegó de otra app: revísalo y toca «Guardar nota». Si sales sin guardar, se descarta. ' : 'Se guarda sola al salir. '}Todo queda cifrado en el teléfono. Puedes buscarla desde el chat: «busca en mis notas …».
+
+        <T size={12} tone="muted" style={{ textAlign: 'center' }}>
+          {fromOutside && !existing ? 'Llegó de otra app: revísalo y toca «Guardar nota». Si sales sin guardar, se descarta. ' : 'Se guarda sola al salir. '}
+          Todo queda cifrado en el teléfono. Enlaza otra nota con [[su título]].
         </T>
       </ScrollView>
     </Screen>

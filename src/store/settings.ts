@@ -37,6 +37,9 @@ interface SettingsState {
   setA11yEverywhere: (v: boolean) => void;
   /** Carpetas que el usuario eligió en el selector del sistema (P29-F1): la app solo ve estas. */
   /** Apps predeterminadas (P28-F5): quién recibe lo que se comparte y crea notas. «sistema» = la del teléfono. */
+  /** Quién abre los archivos (decisión 2026-12-02): «gestor» = Gestor de archivos + del teléfono; «pyrohorns» = el explorador de la app. */
+  filesApp: 'gestor' | 'pyrohorns';
+  setFilesApp: (app: 'gestor' | 'pyrohorns') => void;
   /** Agenda propia (F28-2): el asistente crea y lee eventos en PyroHorns o en el calendario del teléfono. */
   agendaApp: 'pyrohorns' | 'sistema';
   setAgendaApp: (app: 'pyrohorns' | 'sistema') => void;
@@ -79,6 +82,8 @@ export const useSettings = create<SettingsState>()(
       diagTexts: false,
       a11yEverywhere: false,
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
+      filesApp: 'gestor',
+      setFilesApp: (filesApp) => set({ filesApp }),
       agendaApp: 'sistema',
       setAgendaApp: (agendaApp) => set({ agendaApp }),
       notesApp: 'sistema',

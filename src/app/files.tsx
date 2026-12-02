@@ -1,7 +1,8 @@
-import { Button } from 'heroui-native';
 import { useState } from 'react';
 import { Alert, Image, ScrollView, View } from 'react-native';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Glass } from '@/components/glass';
+import { Group, Item } from '@/components/list';
+import { Chip, EmptyState, Pill, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { diag } from '@/lib/diag-log';
@@ -114,22 +115,22 @@ export default function Files() {
   return (
     <Screen>
       <BackHeader title="Archivos" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }}>
         {!here ? (
           <>
-            <T size={13} tone="muted">
-              Elige las carpetas que quieres ver. Android te muestra su propio selector: PyroHorns solo accede a lo que elijas, sin pedir
-              «todo el almacenamiento». Aquí puedes leer textos, ver imágenes y copiar o mover archivos (siempre con tu confirmación).
-            </T>
-            <Button onPress={() => void addFolder()}>
-              <Button.Label>Elegir una carpeta</Button.Label>
-            </Button>
+            <EmptyState
+              icon="folder"
+              title="Explorador de PyroHorns"
+              text="Elige las carpetas que quieres ver con el selector de Android: PyroHorns solo accede a lo que elijas, sin pedir «todo el almacenamiento». Puedes leer textos, ver imágenes y copiar o mover archivos, siempre con tu confirmación."
+            >
+              <Pill primary label="Elegir una carpeta" icon="plus" onPress={() => void addFolder()} />
+            </EmptyState>
             {roots.length ? (
               <>
-                <SectionLabel>Carpetas añadidas</SectionLabel>
+                <SectionRow title="Carpetas añadidas" />
                 <Group>
                   {roots.map((r, i) => (
-                    <Item key={r.uri} first={i === 0} icon="folder" title={r.name} subtitle="Toca para abrir; mantén pulsado para quitarla de la lista" onPress={() => enter(r, [r])} onLongPress={() => removeRoot(r.uri)} />
+                    <Item key={r.uri} first={i === 0} icon="folder" title={r.name} subtitle="Toca para abrir · mantén pulsado para quitarla de la lista" onPress={() => enter(r, [r])} onLongPress={() => removeRoot(r.uri)} />
                   ))}
                 </Group>
               </>
@@ -137,34 +138,32 @@ export default function Files() {
           </>
         ) : (
           <>
-            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              <Button size="sm" variant="secondary" onPress={up}>
-                <Button.Label>← Atrás</Button.Label>
-              </Button>
-              <T size={13} weight="semibold" style={{ flex: 1 }} numberOfLines={1}>
-                {stack.map((p) => p.name).join(' / ')}
-              </T>
+            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+              <Pill small label="Atrás" icon="back" onPress={up} />
+              <View style={{ flex: 1 }}>
+                <Chip icon="folder" soft label={stack.map((p) => p.name).join(' / ')} />
+              </View>
             </View>
             {open ? (
-              <View style={{ gap: 10 }}>
-                <T weight="bold">{open.name}</T>
-                <T size={12} tone="muted">
-                  {[formatSize(open.size), open.mime].filter(Boolean).join(' · ')}
-                </T>
-                {fileKind(open.name, open.mime) === 'image' ? <Image source={{ uri: open.uri }} style={{ width: '100%', height: 320 }} resizeMode="contain" /> : null}
-                {text !== null ? <T size={12} selectable>{text || '(vacío)'}</T> : null}
-                {fileKind(open.name, open.mime) === 'other' ? <T size={13} tone="muted">No se puede mostrar aquí; sí copiar o mover.</T> : null}
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Button size="sm" onPress={() => void move('copy')}>
-                    <Button.Label>Copiar a…</Button.Label>
-                  </Button>
-                  <Button size="sm" variant="secondary" onPress={() => void move('move')}>
-                    <Button.Label>Mover a…</Button.Label>
-                  </Button>
+              <Glass style={{ borderRadius: 24 }}>
+                <View style={{ padding: 16, gap: 12 }}>
+                  <T weight="bold" size={18}>
+                    {open.name}
+                  </T>
+                  <T size={12} tone="muted">
+                    {[formatSize(open.size), open.mime].filter(Boolean).join(' · ')}
+                  </T>
+                  {fileKind(open.name, open.mime) === 'image' ? <Image source={{ uri: open.uri }} style={{ width: '100%', height: 320, borderRadius: 14 }} resizeMode="contain" /> : null}
+                  {text !== null ? <T size={12} selectable style={{ fontFamily: 'monospace' }}>{text || '(vacío)'}</T> : null}
+                  {fileKind(open.name, open.mime) === 'other' ? <T size={13} tone="muted">No se puede mostrar aquí; sí copiar o mover.</T> : null}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+                    <Pill small primary label="Copiar a…" icon="copy" onPress={() => void move('copy')} />
+                    <Pill small label="Mover a…" icon="share" onPress={() => void move('move')} />
+                  </View>
                 </View>
-              </View>
+              </Glass>
             ) : entries.length === 0 ? (
-              <T size={13} tone="muted">Carpeta vacía.</T>
+              <EmptyState icon="folder" title="Carpeta vacía" text="No hay nada aquí." />
             ) : (
               <Group>
                 {entries.map((entry, i) => (
@@ -181,7 +180,13 @@ export default function Files() {
             )}
           </>
         )}
-        {message ? <T size={13}>{message}</T> : null}
+        {message ? (
+          <Glass style={{ borderRadius: 18 }}>
+            <View style={{ padding: 12 }}>
+              <T size={13}>{message}</T>
+            </View>
+          </Glass>
+        ) : null}
       </ScrollView>
     </Screen>
   );

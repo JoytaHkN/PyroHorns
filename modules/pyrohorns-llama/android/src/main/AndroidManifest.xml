@@ -19,6 +19,8 @@
     <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="content" /></intent>
     <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.HOME" /></intent>
     <intent><action android:name="android.settings.SETTINGS" /></intent>
+    <!-- Gestor de archivos +: se busca entre las apps con icono de inicio, por su nombre. -->
+    <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
   </queries>
   <application>
     <service

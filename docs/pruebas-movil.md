@@ -286,3 +286,4 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
     mañana a las 10» lo crea en la agenda de PyroHorns (no en el Calendario del teléfono); «¿qué tengo mañana?» lo lee de ahí; vuelve
     a «Calendario del teléfono» al terminar. En una nota escribe [[Título de otra nota]]: sale el botón para abrirla o crearla y, en la
     otra, «Mencionada en». (La Autoprueba comprueba sola la agenda y los enlaces; a mano, ver las pantallas.)
+102. [ ] Ajustes → Archivos abre «Gestor de archivos +» (o el explorador de PyroHorns si no está); Apps predeterminadas → Archivos permite cambiar. Notas, Agenda, nota, Eventos y explorador con vidrio satinado y botones de fuego (P76).

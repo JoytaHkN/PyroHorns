@@ -6,6 +6,7 @@ import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { replaceWarning, roleStatus } from '@/lib/defaults-text';
+import { findFileManager } from '@/lib/files-app';
 import { useSettings } from '@/store/settings';
 import { notesRoleState, openDefaultAppsSettings, requestNotesRole } from '@pyrohorns/llama';
 
@@ -13,6 +14,9 @@ import { notesRoleState, openDefaultAppsSettings, requestNotesRole } from '@pyro
 export default function Defaults() {
   const notesApp = useSettings((s) => s.notesApp);
   const setNotesApp = useSettings((s) => s.setNotesApp);
+  const filesApp = useSettings((s) => s.filesApp);
+  const setFilesApp = useSettings((s) => s.setFilesApp);
+  const [fileManager] = useState(() => findFileManager());
   const agendaApp = useSettings((s) => s.agendaApp);
   const setAgendaApp = useSettings((s) => s.setAgendaApp);
   const [role, setRole] = useState(() => notesRoleState());
@@ -44,6 +48,24 @@ export default function Defaults() {
         <T size={13} tone="muted">
           Elige quién se ocupa de cada cosa. Antes de cambiar algo te aviso qué se reemplaza; nada se borra.
         </T>
+
+        <SectionLabel>Archivos</SectionLabel>
+        <Group>
+          <Item
+            first
+            icon="folder"
+            title="Gestor de archivos +"
+            subtitle={fileManager ? 'Instalado. Se abre al tocar Ajustes → Archivos' : 'No está instalado en este teléfono: se usa el explorador de PyroHorns'}
+            onPress={() => setFilesApp('gestor')}
+            end={filesApp === 'gestor' ? <PlasmaTag>Elegido</PlasmaTag> : undefined}
+          />
+          <Item icon="spark" title="Explorador de PyroHorns" subtitle="Carpetas que eliges con el selector de Android; leer, copiar y mover" onPress={() => setFilesApp('pyrohorns')} end={filesApp === 'pyrohorns' ? <PlasmaTag>Elegido</PlasmaTag> : undefined} />
+        </Group>
+        <View style={{ flexDirection: 'row' }}>
+          <Button size="sm" variant="secondary" onPress={() => router.push('/files')}>
+            <Button.Label>Abrir el explorador de PyroHorns</Button.Label>
+          </Button>
+        </View>
 
         <SectionLabel>Notas</SectionLabel>
         <Group>

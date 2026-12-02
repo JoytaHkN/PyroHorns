@@ -82,6 +82,8 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   isAssistant(): boolean;
   openAssistantSettings(): void;
   takeIncoming(): string;
+  findLauncherApp(labels: string[]): string;
+  launchApp(packageName: string): boolean;
   openDefaultAppsSettings(): void;
   notesRoleState(): string;
   requestNotesRole(): void;
