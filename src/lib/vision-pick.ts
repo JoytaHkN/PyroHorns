@@ -29,7 +29,7 @@ export async function cacheImage(source: File): Promise<PickedImage> {
   const ext = /\.[A-Za-z0-9]{2,4}$/.exec(source.name)?.[0] ?? '.jpg';
   const copy = new File(Paths.cache, `vision-${Date.now()}${ext}`);
   copy.create({ overwrite: true });
-  copy.write(await source.bytes());
+  await copy.write(await source.bytes());
   return { path: plainPath(copy.uri), name: source.name };
 }
 

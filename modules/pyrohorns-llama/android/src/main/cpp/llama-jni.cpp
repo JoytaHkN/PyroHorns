@@ -974,6 +974,15 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_describeImage(
       params.use_gpu = false;
       params.n_threads = threads;
       params.print_timings = false;
+      // Menos piezas por imagen en los modelos de resolución variable (Qwen3-VL daba 1587): más rápido y menos memoria.
+      params.image_max_tokens = 512;
+      // «Detener» corta también la codificación de la imagen, que es lo que más tarda: al pedir cada nodo, si se canceló
+      // se pide verlo (ask) y al verlo se devuelve false, que hace que ggml deje de calcular.
+      params.cb_eval = [](struct ggml_tensor *, bool ask, void * user) -> bool {
+        const bool stop = static_cast<ModelState *>(user)->cancelled.load();
+        return ask ? stop : !stop;
+      };
+      params.cb_eval_user_data = state.get();
       state->vision = mtmd_init_from_file(mmproj.c_str(), state->model, params);
       if (state->vision == nullptr) {
         error = "No se pudo cargar el complemento de visión (¿es el que corresponde a este modelo?)";
@@ -1018,7 +1027,9 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_describeImage(
           llama_pos pos = 0;
           const int32_t ev = mtmd_helper_eval_chunks(state->vision, state->ctx, chunks, 0, 0,
                                                      static_cast<int32_t>(llama_n_batch(state->ctx)), true, &pos);
-          if (ev != 0) {
+          if (state->cancelled.load()) {
+            error = "Cancelado";
+          } else if (ev != 0) {
             error = "Falló la lectura de la imagen (código " + std::to_string(ev) + ")";
           } else {
             crumb("vision: imagen evaluada en " + std::to_string(std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - t0).count()) + " ms");

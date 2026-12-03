@@ -379,6 +379,35 @@ class PyroHornsLlamaModule : Module() {
   // P28-F5: lo que llegó por «Compartir» o «crear nota», hasta que la app lo recoge.
   private var incoming: String? = null
 
+  /** Copia reducida (lado mayor ≤ 896 px), enderezada y en JPEG de una imagen, o null si Android no la puede leer. */
+  private fun visionCopy(path: String): java.io.File? {
+    val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    android.graphics.BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    val maxSide = 896
+    var sample = 1
+    while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+    val decoded = android.graphics.BitmapFactory.decodeFile(path, android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    val scale = minOf(1f, maxSide.toFloat() / maxOf(decoded.width, decoded.height))
+    val matrix = android.graphics.Matrix()
+    if (scale < 1f) matrix.postScale(scale, scale)
+    val rotation = runCatching {
+      when (android.media.ExifInterface(path).getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION, 1)) {
+        android.media.ExifInterface.ORIENTATION_ROTATE_90 -> 90f
+        android.media.ExifInterface.ORIENTATION_ROTATE_180 -> 180f
+        android.media.ExifInterface.ORIENTATION_ROTATE_270 -> 270f
+        else -> 0f
+      }
+    }.getOrDefault(0f)
+    if (rotation != 0f) matrix.postRotate(rotation)
+    val ready = if (matrix.isIdentity) decoded else android.graphics.Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+    val out = java.io.File(appCtx().cacheDir, "vision-small-${System.currentTimeMillis()}.jpg")
+    out.outputStream().use { ready.compress(android.graphics.Bitmap.CompressFormat.JPEG, 92, it) }
+    if (ready !== decoded) ready.recycle()
+    decoded.recycle()
+    return out
+  }
+
   private fun captureIncoming(intent: Intent?) {
     intent ?: return
     // P77: una imagen compartida se copia a la caché (el motor abre archivos, no direcciones content://) y se entrega su ruta.
@@ -1675,7 +1704,16 @@ class PyroHornsLlamaModule : Module() {
     }
 
     AsyncFunction("describeImage") Coroutine { handle: Long, mmproj: String, image: String, prompt: String, threads: Int, maxTokens: Int ->
-      withContext(Dispatchers.IO) { native.describeImage(handle, mmproj, image, prompt, threads, maxTokens) }
+      withContext(Dispatchers.IO) {
+        // P77: la foto del móvil (4000 px) tardaba 3-4 minutos en el codificador de imagen. Se reduce a 896 px de lado, se
+        // endereza según su EXIF y se guarda en JPEG: así también se leen WebP y HEIC, que el motor no abre.
+        val small = runCatching { visionCopy(image) }.getOrNull()
+        try {
+          native.describeImage(handle, mmproj, small?.absolutePath ?: image, prompt, threads, maxTokens)
+        } finally {
+          small?.delete()
+        }
+      }
     }
 
     AsyncFunction("unloadVision") Coroutine { handle: Long ->

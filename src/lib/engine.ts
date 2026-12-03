@@ -5,7 +5,7 @@ import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
 import { LlamaProvider, describeWithLlama, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
-import { imageMessage, imageQuestion, isVisionModel, mmprojFileName, missingMmprojMessage, needsVisionModel, visionErrorMessage } from './vision';
+import { emptyVisionAnswer, imageMessage, imageQuestion, isVisionModel, mmprojFileName, missingMmprojMessage, needsVisionModel, visionErrorMessage } from './vision';
 import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -351,10 +351,14 @@ export async function sendImage(
       imageQuestion(typed, ocr),
       ocr ? 1024 : 512,
     );
+    if (controller.signal.aborted) {
+      useChat.getState().patchMessage(cid, aiId, { content: '', status: 'stopped' });
+      return cid;
+    }
     diagText('respuesta', text);
-    useChat.getState().patchMessage(cid, aiId, { content: text.trim() || 'No pude sacar nada de esa imagen.', status: 'done', usage: { promptTokens: 0, completionTokens: 0, ttftMs: 0, tokPerSec: 0, totalMs: Date.now() - started } });
+    useChat.getState().patchMessage(cid, aiId, { content: text.trim() || emptyVisionAnswer(model.name), status: 'done', usage: { promptTokens: 0, completionTokens: 0, ttftMs: 0, tokPerSec: 0, totalMs: Date.now() - started } });
   } catch (e) {
-    const stopped = e instanceof Error && e.name === 'AbortError';
+    const stopped = controller.signal.aborted || (e instanceof Error && e.name === 'AbortError');
     useChat.getState().patchMessage(cid, aiId, {
       content: stopped ? '' : e instanceof MemoryDeclined ? 'No se cargó el modelo (memoria insuficiente).' : visionErrorMessage(e),
       status: stopped ? 'stopped' : 'error',
@@ -709,5 +713,10 @@ export async function revertAction(convId: string, aiId: string, callId: string)
 }
 
 export function stop(convId: string) {
-  controllers.get(convId)?.abort();
+  const controller = controllers.get(convId);
+  controller?.abort();
+  // «Detener» responde en el acto: la respuesta que esperaba queda como detenida aunque el motor tarde en soltar (visión).
+  const messages = useChat.getState().conversations.find((c) => c.id === convId)?.messages ?? [];
+  const last = messages[messages.length - 1];
+  if (controller && last?.role === 'assistant' && last.status === 'thinking') useChat.getState().patchMessage(convId, last.id, { status: 'stopped' });
 }

@@ -5,8 +5,8 @@ import { parseIncoming } from '@/lib/incoming-parse';
 import { OCR_QUESTION } from '@/lib/vision';
 import { check, done } from './helpers';
 
-check(isReadableImage('foto.JPG') && isReadableImage('a.png') && isReadableImage('b.gif') && !isReadableImage('c.webp') && !isReadableImage('d.txt'), 'formatos que lee el motor');
-check(isUnreadableImage('IMG_1.HEIC') && isUnreadableImage('x.webp') && !isUnreadableImage('x.jpg'), 'formatos que no lee');
+check(isReadableImage('foto.JPG') && isReadableImage('a.png') && isReadableImage('c.webp') && isReadableImage('IMG_1.HEIC') && !isReadableImage('d.txt'), 'formatos que se pueden ver');
+check(isUnreadableImage('logo.svg') && !isUnreadableImage('x.webp') && !isUnreadableImage('x.jpg'), 'solo SVG no');
 
 const qwen = modelById('qwen3-vl-4b-q4');
 const mini = modelById('minicpm-v-1b');

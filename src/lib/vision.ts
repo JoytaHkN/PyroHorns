@@ -4,9 +4,12 @@
  */
 import type { LocalModel } from '@/data/models';
 
-/** Archivos de imagen que lee el motor. WebP y HEIC (muchas fotos del móvil) no los lee. */
-const READABLE = /\.(jpe?g|png|bmp|gif|tga)$/i;
-const UNREADABLE = /\.(webp|heic|heif|avif|svg)$/i;
+/**
+ * Archivos de imagen que lee el motor directamente. Antes de verla, Android la reduce y la pasa a JPEG (compilación 245), así que
+ * WebP y HEIC también sirven; solo las vectoriales (SVG) no.
+ */
+const READABLE = /\.(jpe?g|png|bmp|gif|tga|webp|heic|heif)$/i;
+const UNREADABLE = /\.(svg)$/i;
 
 export const isReadableImage = (name: string): boolean => READABLE.test(name.trim());
 export const isUnreadableImage = (name: string): boolean => UNREADABLE.test(name.trim());
@@ -55,8 +58,12 @@ export function missingMmprojMessage(modelName: string, file: string): string {
 }
 
 export function unreadableImageMessage(name: string): string {
-  return `PyroHorns no lee ese formato (${name.split('.').pop()?.toLowerCase() ?? '?'}). Usa JPG, PNG, BMP o GIF.`;
+  return `PyroHorns no lee ese formato (${name.split('.').pop()?.toLowerCase() ?? '?'}). Usa una foto (JPG, PNG, WebP, HEIC…).`;
 }
+
+/** El modelo no devolvió nada (le pasó a MiniCPM-V en la compilación 244). */
+export const emptyVisionAnswer = (modelName: string): string =>
+  `${modelName} no devolvió texto sobre esta imagen. Prueba con Qwen3-VL 4B, que sí respondió en las pruebas.`;
 
 /** Mensaje claro para un error del motor al leer la imagen o cargar el complemento. */
 export function visionErrorMessage(e: unknown): string {

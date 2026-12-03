@@ -43,7 +43,7 @@ async function execute(onError: (e: unknown) => void, full: boolean) {
     auto: full
       ? {}
       : Object.fromEntries(
-          ITEMS.filter((i) => isHeavyItem(i) && store.run?.auto[i.id]).map((i) => [i.id, { ...store.run!.auto[i.id]!, lines: [...store.run!.auto[i.id]!.lines, '(de la última prueba completa)'] }]),
+          ITEMS.filter((i) => isHeavyItem(i) && store.run?.auto[i.id]).map((i) => [i.id, { ...store.run!.auto[i.id]!, lines: [...store.run!.auto[i.id]!.lines.filter((l) => l !== '(de la última prueba completa)'), '(de la última prueba completa)'] }]),
         ),
     // Las marcas a mano se conservan entre compilaciones: el informe dice en cuál se pusieron (antes se borraban al instalar).
     manual: store.run?.manual ?? {},

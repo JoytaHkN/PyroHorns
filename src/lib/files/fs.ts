@@ -54,7 +54,7 @@ export async function transfer(kind: 'copy' | 'move', sourceUri: string, destina
   const name = uniqueName(source.name, destination.list().map((item) => item.name));
   const target = destination.createFile(name, source.type ?? null);
   try {
-    target.write(bytes);
+    await target.write(bytes);
     // Se vuelve a abrir el destino: el objeto de recién creado puede traer un tamaño viejo.
     const written = new File(target.uri).size;
     if (!copyIsComplete(bytes.length, written)) throw new Error(`La copia no quedó completa (leídos ${bytes.length} B, destino ${written ?? '?'} B).`);

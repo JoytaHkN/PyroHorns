@@ -89,6 +89,8 @@ import { passes, simulateStep, type SimDeps } from './simulate';
 export const SCRIPT_PATH = `${SHARED_MODELS_DIR}/pruebas/guion.txt`;
 /** Cargan modelos grandes: van al final, por si Android cierra la app (lo ya probado queda guardado). */
 const HEAVY: ReadonlySet<CheckKey> = new Set<CheckKey>(['dory', 'nemotron', 'vision']);
+/** Solo en la completa: pasan desde hace muchas compilaciones (P72). La visión (P77) es nueva: va también en la rápida, al final. */
+const FULL_ONLY: ReadonlySet<CheckKey> = new Set<CheckKey>(['dory', 'nemotron']);
 /** Sacan de la app: van los últimos y esperan a que se vuelva con «atrás». */
 const OUTSIDE: ReadonlySet<CheckKey> = new Set<CheckKey>(['captures', 'clock', 'openCalendar', 'dialer']);
 
@@ -413,15 +415,15 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       return result(ok, `en el chat: estado «${reply?.status ?? '-'}» · se conservan ${reply?.content.length ?? 0} letras`);
     }),
   // F28-2: crea un evento en la agenda propia, lo lee como lo haría el asistente («¿qué tengo mañana?») y lo borra.
-  // P77: ve la imagen incluida («PYRO 2026») con MiniCPM-V o Qwen3-VL si están en el teléfono con su complemento, y la transcribe.
+  // P77: ve la imagen incluida («PYRO 2026») con Qwen3-VL (MiniCPM-V no devolvió texto en la 244) o MiniCPM-V si están en el teléfono con su complemento, y la transcribe.
   vision: async () => {
-    const model = ['minicpm-v-1b', 'qwen3-vl-4b-q4'].map((id) => modelById(id)).find((m) => hasModel(m.id) && locateMmproj(m));
+    const model = ['qwen3-vl-4b-q4', 'minicpm-v-1b'].map((id) => modelById(id)).find((m) => hasModel(m.id) && locateMmproj(m));
     if (!model) return result(null, 'no hay un modelo de visión con su complemento (mmproj) en el teléfono: no se prueba');
     const mmproj = locateMmproj(model)!;
     const file = new File(Paths.cache, `autoprueba-vision-${Date.now()}.png`);
     try {
       file.create({ overwrite: true });
-      file.write(Uint8Array.from(atob(VISION_TEST_PNG_BASE64), (ch) => ch.charCodeAt(0)));
+      await file.write(Uint8Array.from(atob(VISION_TEST_PNG_BASE64), (ch) => ch.charCodeAt(0)));
       const started = Date.now();
       const text = await describeWithLlama({ modelId: model.id, contextTokens: contextTokens(model, false) }, mmproj, plainPath(file.uri), OCR_QUESTION, 64);
       const seen = fold(text);
@@ -468,7 +470,7 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       to.create();
       const source = new File(from, 'prueba.txt');
       source.create();
-      source.write('hola archivos');
+      await source.write('hola archivos');
       const listed = listFolder(from.uri).map((e) => e.name).join() === 'prueba.txt';
       const first = await transfer('copy', source.uri, to.uri);
       const second = await transfer('copy', source.uri, to.uri);
@@ -866,7 +868,7 @@ async function runItem(item: Item, c: Context, deps: SimDeps, done: Map<CheckKey
 
 /** Rellena `run.auto` y `run.custom`; `onUpdate` recibe una copia tras cada paso. */
 /** ¿Carga un modelo grande (Nemotron Nano, Dory)? Solo la prueba completa los carga: cada uno suma 4–5 GB a la memoria. */
-export const isHeavyItem = (item: Item) => !!item.auto?.check && HEAVY.has(item.auto.check);
+export const isHeavyItem = (item: Item) => !!item.auto?.check && FULL_ONLY.has(item.auto.check);
 
 export async function runSelfTest(run: SelfTestRun, onUpdate: (run: SelfTestRun, current: string) => void, full = false): Promise<void> {
   const model = testModel();

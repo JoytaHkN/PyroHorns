@@ -51,11 +51,12 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   // Una imagen compartida desde otra app («Compartir → PyroHorns») entra como adjunto; no se envía sola.
   const shared = useIncoming((s) => s.image);
   useEffect(() => {
-    if (!shared) return;
+    // Solo el chat que se ve la recoge: si no, la tomaba un chat de debajo y la pantalla nueva quedaba vacía (compilación 244).
+    if (!shared || orbPaused) return;
     setImage(shared);
     setOcr(false);
     useIncoming.getState().setImage(null);
-  }, [shared]);
+  }, [shared, orbPaused]);
   const canSend = (text.trim().length > 0 || !!image) && !busy;
   const voiceEntry = !busy && !text.trim() && !image;
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.

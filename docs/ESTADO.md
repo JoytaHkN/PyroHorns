@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-02 · Claude Sonnet 5.5 en and-code (P76)
+**Última actualización:** 2026-12-03 · Claude Sonnet 5.5 en and-code (P78)
 
 ## Dónde estamos
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
@@ -20,6 +20,12 @@
 - **Autoprueba 236 (v0.3):** 86 bien, 10 fallan; 66 marcas ✓ y 9 ✗. **98 ✓ y 100 ✓.** **99 ✗** (archivos): «La copia no quedó
   completa» al copiar: la verificación comparaba con el tamaño que informa el origen; P75 compara con los bytes leídos y el error
   trae las cifras. Cierres: 03:04 (señal 9) y los de antes.
+- **Autoprueba 244 (P78):** 87 bien, 12 fallan. **99 ✗ de nuevo:** causa real hallada: en Expo 58 `File.write()` es asíncrona y no se
+  esperaba (el destino medía 0 B); arreglado en Archivos, la Autoprueba y la copia de imágenes. **103:** la prueba automática no corría en la
+  rápida (ahora sí, al final). A mano: «Detener» no respondía (la codificación de la imagen no se podía cortar y tardaba 3-4 min) y la
+  imagen compartida desaparecía (la recogía el chat de debajo). MiniCPM-V devolvió 0 letras (`find_slot: non-consecutive token position`,
+  posible fallo del motor con sus cortes de imagen); Qwen3-VL sí respondió (205 s). P78: Android reduce la foto a 896 px (y lee WebP/HEIC),
+  `image_max_tokens` 512, «Detener» corta la codificación y marca al instante, y el adjunto compartido lo toma el chat visible. **102 ✗ sin detalle.**
 - **P75 (v0.3):** **F28-2 agenda propia** (Ajustes → Agenda; el asistente la usa si se elige en Apps predeterminadas), **F28-3 enlaces** `[[Título]]`
   y «Mencionada en», arreglo del 99 y campo «¿Qué pasó?» al marcar ✗. Autoprueba automática de agenda y enlaces; a mano la 101. Sin probar.
 - **P74 (v0.3, P29-F1 + P28-F5):** Ajustes → **Archivos** (carpetas del selector del sistema; leer, copiar y mover con confirmación) y

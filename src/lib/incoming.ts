@@ -13,7 +13,7 @@ export function checkIncoming(): void {
     // Una imagen compartida va al chat como adjunto (P77); no se envía sola.
     diag('entrante', 'imagen', {});
     useIncoming.getState().setImage({ path: incoming.text, name: incoming.text.split('/').pop() ?? 'imagen' });
-    router.push('/chat');
+    router.navigate('/chat');
     return;
   }
   diag('entrante', incoming.kind, { caracteres: incoming.text.length });
