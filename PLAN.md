@@ -1063,3 +1063,41 @@ La lista vigente está en `docs/ESTADO.md`, «Pendiente de decisión del usuario
 **V2b hecha (sin probar):** Archivos → abrir una imagen → «Describir» / «Transcribir texto» (resultado en el chat); «Compartir → PyroHorns» con una imagen (el módulo nativo la copia a la caché y queda adjunta en el chat, sin enviarse sola). **V3 hecha (sin probar):** botón «Texto» en el adjunto y «Transcribir texto» en Archivos usan el mismo modelo de visión con una orden de transcripción literal (`OCR_QUESTION`); Tesseract queda como alternativa solo si el modelo falla en español. **Autoprueba automática** `vision` (casilla 103): lee una imagen incluida («PYRO 2026») con MiniCPM-V o Qwen3-VL si están con su `mmproj`; al final de la Autoprueba (cargan modelo). **Pendiente:** descargar el `mmproj` desde la app (hoy se abre el enlace), liberar `libmtmd` tras cada uso si la memoria aprieta, guardar la transcripción como nota con un toque. V4 (generar imágenes) con su propio plan.
 **P78 (2026-12-03, arreglos tras la Autoprueba 244):** `await` en `File.write()` (causa de 99 y de copias de imágenes incompletas); visión: Android reduce la imagen a 896 px, la endereza (EXIF) y la pasa a JPEG (WebP/HEIC sirven), `image_max_tokens = 512`, «Detener» corta la codificación (`cb_eval`) y marca la respuesta al instante; imagen compartida: la recoge solo el chat visible (`router.navigate`); prueba `vision` también en la Autoprueba rápida y con Qwen3-VL primero. **Abierto:** MiniCPM-V devuelve 0 letras con este motor (`find_slot: non-consecutive token position 21 after 6`): investigar `mtmd` con sus cortes o dejar solo Qwen3-VL.
 
+
+### P83 — Intro de arranque (DECIDIDA el 2026-12-03; se programa después del plazo de pruebas del 2026-12-08)
+Inspirada en un vídeo de «capas de seguridad» de un login falso, pero **sin login, usuario ni clave**. Visor: `APK IA/mockups/intro/`.
+- Tras la pantalla de arranque nativa (sin cambios), el logo del orbe con brillo, «PyroHorns» y una tarjeta de vidrio (B claro / D oscuro)
+  con barra de fuego, líneas de terminal y «Paso X de N»; al final «✅ Listo» y fundido al inicio.
+- Las líneas son **pasos reales** de `useBoot` (base cifrada, modelos, voz, notas/agenda) y **se precarga el GGUF del modo por defecto**
+  (pedido del usuario) para que el chat responda al entrar. Si la regla de memoria (P66) no lo permite o tarda más de ~8 s, la intro
+  termina y la carga sigue en segundo plano. Mínimo visible ~1,5 s.
+- Decisiones: **A = b** (solo la primera vez y tras cada actualización); **B = b** (con algún guiño de humor: «Enviando tus datos a la
+  nube… es broma»); **C = sí** (un toque la salta; la precarga sigue); **D = sí** (casilla a mano nueva con `priority`).
+
+### P84 — S8: la copia de seguridad de Android no funcionaría (HALLAZGO, 2026-12-03; arreglo pendiente de visto bueno)
+- `allowBackup: true` y `expo-secure-store` con `configureAndroidBackup` (excluye solo la clave del almacén seguro).
+- Los modelos (`Paths.document/models`, GGUF de 1–5 GB) y los de voz (`Paths.document/voice`) están en `filesDir`, que entra en la copia
+  automática. **La copia automática de Android tiene un límite de 25 MB por app: si se supera, no se hace ninguna copia** (se pierde también
+  la base cifrada y el sobre de la clave de S8). Las copias de seguridad de base de datos `SQLite/*.copia-v*` y `*.ilegible-*` también suman.
+- **Opciones** (de la más simple a la más completa): **(a)** excluir `models/`, `voice/` y las copias `SQLite/*.copia-*`/`*.ilegible-*`
+  con reglas `fullBackupContent` + `dataExtractionRules` (plugin de configuración) ← recomendado; **(b)** además mover los modelos a
+  `noBackupFilesDir`; **(c)** desactivar la copia automática y ofrecer solo exportar/importar a mano. Cambia el APK: después del 2026-12-08.
+
+### P85 — P44 V4: generar imágenes (PROPUESTA, 2026-12-03; sin programar)
+- Motor: `leejet/stable-diffusion.cpp` (**MIT**, verificado con `gh api`), ggml como llama.cpp; se vendimiza igual que `mtmd` y va en otra
+  biblioteca nativa que se carga solo al generar (y se libera al terminar, regla de memoria).
+- Modelos candidatos (licencia por verificar antes de empaquetar enlaces; ninguno se incluye en el APK): **SD 1.5 / derivados** (CreativeML
+  OpenRAIL-M, ~1–2 GB en q4/q8, 512 px); **SD-Turbo / SDXL-Turbo** (1–4 pasos, pero licencia de Stability **no comercial** → decisión del
+  titular); **modelos pequeños destilados** (p. ej. variantes «tiny»/LCM) para el teléfono. Tiempo por imagen en este teléfono: **a medir**
+  (estimación sin comprobar: decenas de segundos a varios minutos en CPU).
+- Fases: **G0** modelos fuera del repo con SHA-256 y licencia → **G1** núcleo nativo y CI → **G2** «Genera una imagen de…» en el chat (con
+  «Detener» y progreso por pasos) y guardado en Archivos → **G3** imagen a imagen / retoque (opcional).
+- Decisiones: modelo por defecto (a) SD 1.5 q4 / (b) uno Turbo si aceptas la licencia no comercial / (c) ofrecer varios; tamaño (512 o 768 px).
+
+### P86 — F-Droid (PLAN, 2026-12-03)
+- Bloqueos: `libsherpa-onnx-jni.so` precompilada (Apache-2.0, pero F-Droid exige compilar desde el código) y ONNX Runtime que arrastra;
+  `agy`/Antigravity (no libre) y cualquier SDK de nube propietario (F29-2) deben quedar fuera de la variante F-Droid.
+- Pasos: **1)** script `scripts/build-sherpa.sh` que compile sherpa-onnx v1.13.8 (+ onnxruntime) con el NDK desde su etiqueta, en CI
+  (x86-64; no en el móvil); **2)** sabor `fdroid` sin lo no libre (variables de entorno en `app.config`); **3)** compilación
+  reproducible (S16) y comparar huellas con la de CI; **4)** receta `metadata/com.….yml` para `fdroiddata` y la clave nueva de la v1.
+- Antes: decidir el identificador definitivo y la clave de v1 (en el PC).

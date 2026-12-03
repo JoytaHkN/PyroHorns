@@ -3,9 +3,14 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-03 · Claude Sonnet 5.5 en and-code (P78)
+**Última actualización:** 2026-12-03 · Claude Sonnet 5.5 en and-code (P83–P86)
 
 ## Dónde estamos
+- **⚠ 2026-12-07 (día antes del plazo del 08): dedicarse SOLO a comprobar las pruebas pendientes del APK** (pedido del usuario): leer
+  la última Autoprueba, arreglar lo que falle y pedirle lo que falte, para que el 08 esté todo bien. Nada nuevo ese día.
+- **P83–P86 (2026-12-03, sin tocar el APK):** batería M2 escrita (`docs/m2-pruebas.md`, 100 casos); **intro P83 decidida** (visor
+  `mockups/intro/`, se programa tras el 08); **P84: la copia de Android no funcionaría** (modelos en `filesDir` > 25 MB; opciones en
+  `PLAN.md`); planes de V4 generar imágenes (P85) y F-Droid (P86). Detalle en `PLAN.md` §P83–P86.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
@@ -56,13 +61,10 @@
   ahí (lo nuevo o pedido de nuevo primero) y al marcarla pasa a su grupo; si cambio algo ya marcado, vuelve (`priority`).
 - **P68:** juzga el nombre dictado contra lo que el usuario escribió; las marcas a mano se conservan entre compilaciones y el
   informe dice en cuál se pusieron. Sin probar.
-- **P66:** regla de memoria al cargar (M6, opción a), prueba de la casilla 2 con filtro de voz, depuración (compilador estricto,
-  `outlineStyle` solo en web). Sin probar (96). Plan de acción revisado en `PLAN.md` §5.
-- La lentitud de las compilaciones 137–144 era **calor** (37–46 °C), no el diseño.
 
 ## Siguiente paso (orden)
 1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
-2. Probar 99 (arreglado) y 101 (arriba en «Pendientes prioritarios»). Después, lo pendiente: F29-2 nubes (necesita que registres cuentas de desarrollador) · P44 visión · M2 · fonética de contactos. **Al final:** P59 Antigravity (plan en `PLAN.md` §5).
+2. Tras el 08: programar P83 (intro) y P84 (copia, si eliges opción); pasar M2 en el móvil. Probar 99 (arreglado) y 101 (arriba en «Pendientes prioritarios»). Después, lo pendiente: F29-2 nubes (necesita que registres cuentas de desarrollador) · P44 visión · M2 · fonética de contactos. **Al final:** P59 Antigravity (plan en `PLAN.md` §5).
 3. **P44/P77 (decidido 2026-12-02: alcance c, ambos modelos, 3 orígenes):** V0 hecha (`mmproj` en `datasets/mmproj`) → V1 compilada en CI → V2 y V3 escritas (imagen en el chat, desde Archivos y Compartir, y «Texto» para transcribir; casilla 103 y prueba automática `vision`; sin probar) → `mtmd` nativo → V2 adjuntar imagen → V3 OCR → V4 generar imágenes (plan aparte). Ver `PLAN.md` §P77. Antes: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, resto del núcleo** (la regla de memoria ya está, P66): salida restringida, plantillas Jinja, tokenizador real y compactado.
@@ -74,7 +76,7 @@ Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para pr
 
 ## Pendiente de decisión del usuario
 - Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).
-- P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · F27-2 · P17 ·
+- P84 (a/b/c) · P85 (modelo y tamaño) · P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 
 ## Avisos para el agente
