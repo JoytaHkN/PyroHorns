@@ -15,6 +15,9 @@
 - **Autoprueba 260 (P87, 2026-12-03 15:59):** 93 bien, 7 fallan. **104 ✓ (Sora)**, 99, 100, 101, 103, 65, 68 y 85 ✓. Fallan: dictado
   2 (sin aviso; con música fuerte oye cosas), 3, 23, 44 y 77 (contacto de 6 palabras: oye 2–3), **26** (enumera los resultados) y
   **102** (marca de la 244: «no igual que el visor y faltan los iconos»; P80/P81 lo cambiaron, falta volver a mirarlo).
+- **P88 (2026-12-03):** contactos: si nadie casa con todo lo dicho, vale casar con la mitad de las palabras (y una de verdad); la app
+  sigue preguntando con un toque si no es exacto (3, 23, 44, 77 pedidas de nuevo). **26:** responder sobre el tema, no sobre las fuentes.
+  **2 sin tocar:** su ✗ es de la 229 y no hay grabación con música de esta versión; repetirla para tener datos. Sin probar.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio

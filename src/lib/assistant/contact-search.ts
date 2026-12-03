@@ -65,17 +65,26 @@ export function hasStrongContact(query: string, index: ContactEntry[]): boolean 
   });
 }
 
-/** Los contactos que mejor casan con todo lo dicho; a igual parecido, favoritos y nombres cortos primero. */
+/** Lo que cuesta una palabra dicha que no casa con ninguna del nombre (P88: el dictado oye mal parte de un nombre largo). */
+const MISSING = 10;
+
+/**
+ * Los contactos que mejor casan con lo dicho; a igual parecido, favoritos y nombres cortos primero. Si alguno casa con todo lo
+ * dicho, solo salen esos. Si no (P88), valen los que casan con la mitad de las palabras o más y al menos con una de verdad
+ * (igual, comienzo o mismo sonido): el dictado suele oír bien 2 o 3 palabras de un nombre de 6 y confundir el resto.
+ */
 export function searchContactIndex(query: string, index: ContactEntry[], limit = 8): ContactEntry[] {
   const said = words(query);
   if (!said.length) return [];
-  return index
-    .map((entry) => {
-      const own = words(entry.name);
-      const score = said.reduce((total, w) => total + Math.min(Infinity, ...own.map((o) => wordScore(w, o))), 0);
-      return { entry, score };
-    })
-    .filter((r) => Number.isFinite(r.score))
+  const scored = index.map((entry) => {
+    const own = words(entry.name);
+    const each = said.map((w) => Math.min(Infinity, ...own.map((o) => wordScore(w, o))));
+    const hits = each.filter(Number.isFinite);
+    const score = each.reduce((t, x) => t + (Number.isFinite(x) ? x : MISSING), 0);
+    return { entry, score, all: hits.length === said.length, partial: hits.length >= Math.ceil(said.length / 2) && hits.some((x) => x <= 2) };
+  });
+  const full = scored.filter((r) => r.all);
+  return (full.length ? full : scored.filter((r) => r.partial))
     .sort((a, b) => a.score - b.score || Number(b.entry.starred) - Number(a.entry.starred) || a.entry.name.length - b.entry.name.length || a.entry.name.localeCompare(b.entry.name, 'es'))
     .slice(0, limit)
     .map((r) => r.entry);

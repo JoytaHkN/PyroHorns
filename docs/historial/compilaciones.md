@@ -89,4 +89,4 @@
 - **Compilación ≥250** (`fa64e0e`, `…v0.3-p80-prueba.apk`, SHA-256 `514c510d…`): P80 (vidrio B claro / D oscuro; complemento de visión liberado tras cada imagen). Misma firma; sin probar.
 - **Compilación ≥253** (`5aa66ff`, `…v0.3-p81-prueba.apk`, SHA-256 `e5083b80…`): P81 (iconos de color, sin duplicados en Ajustes, cristal claro más translúcido). Misma firma; sin probar.
 - **Compilación ≥254** (`daf249e`, `…v0.3-p82-prueba.apk`, SHA-256 `2892f13d…`): P82 (modelos de imágenes aparte; guion de dictado). Misma firma; sin probar.
-- **Compilación ≥255** (`2c72a44`, `…v0.3-p87-prueba.apk`, SHA-256 `615d30f4…`, **vigente**): P87 (fuente Sora; casilla 104). Misma firma; sin probar.
+- **Compilación 260** (`2c72a44`, `…v0.3-p87-prueba.apk`, SHA-256 `615d30f4…`, **vigente**): P87 (fuente Sora; casilla 104). Misma firma; sin probar.
