@@ -6,6 +6,7 @@ import { MODES, modeById, modelForMode } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
 import { formatTokens } from '@/lib/context';
+import { isImageModel } from '@/lib/vision';
 import { activeModelId, useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Icon } from './icons';
@@ -146,7 +147,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
             <SectionLabel>Avanzado · modelo</SectionLabel>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Pill icon="spark" label={`Automático (${auto.name})`} on={s.modelOverride === null} onPress={() => s.setModelOverride(null)} />
-              {LOCAL_MODELS.filter(canChat).map((m) => (
+              {LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m)).map((m) => (
                 <Pill
                   key={m.id}
                   icon="chip"
@@ -154,6 +155,17 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                   on={s.modelOverride === m.id}
                   onPress={() => s.setModelOverride(m.id)}
                 />
+              ))}
+            </View>
+
+            <SectionLabel>Para imágenes</SectionLabel>
+            <T size={11} tone="muted">
+              Miran las fotos que adjuntas; el chat sigue con el modelo de arriba.
+            </T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Pill icon="spark" label="Automático" on={s.visionModelId === null} onPress={() => s.setVisionModelId(null)} />
+              {LOCAL_MODELS.filter((m) => isImageModel(m) && m.mmproj).map((m) => (
+                <Pill key={m.id} icon="image" label={m.name} on={s.visionModelId === m.id} onPress={() => s.setVisionModelId(m.id)} />
               ))}
             </View>
 

@@ -1,5 +1,5 @@
 import { useToast } from 'heroui-native';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { Card, Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
@@ -12,6 +12,8 @@ import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { importGguf } from '@/lib/model-import';
 import { locateModel } from '@/lib/native';
+import { isImageModel } from '@/lib/vision';
+import { Pill } from '@/components/premium';
 import { downloadModel, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
 import { hasAllFilesAccess, requestAllFilesAccess } from '@pyrohorns/llama';
@@ -148,12 +150,21 @@ export default function Models() {
     );
   };
 
-  const SECTIONS: { title: string; note?: string; models: LocalModel[] }[] = [
-    { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat') },
+  const imageModels = listed.filter((m) => isImageModel(m) && m.kind !== 'aux');
+  const SECTIONS: { title: string; note?: string; models: LocalModel[]; extra?: ReactNode }[] = [
+    { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m)) },
     {
-      title: 'Visión',
-      note: 'Ven imágenes con su complemento (mmproj): descárgalo y ponlo junto al modelo. En el chat, el botón de imagen junto al globo adjunta una foto (JPG, PNG, BMP o GIF).',
-      models: listed.filter((m) => m.kind === 'vision'),
+      title: 'Imágenes',
+      note: 'Miran las fotos que adjuntas (botón de imagen del chat, Archivos o «Compartir»); el chat sigue con su modelo. Cada uno necesita su complemento de visión (mmproj) junto al modelo. Los modelos de este tipo se ponen aquí solos.',
+      models: imageModels,
+      extra: (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pill small label="Automático" primary={settings.visionModelId === null} onPress={() => settings.setVisionModelId(null)} />
+          {imageModels.filter((m) => m.mmproj).map((m) => (
+            <Pill key={m.id} small icon="image" label={m.name} primary={settings.visionModelId === m.id} onPress={() => settings.setVisionModelId(m.id)} />
+          ))}
+        </View>
+      ),
     },
     {
       title: 'Complementos (no se usan solos)',
@@ -178,9 +189,15 @@ export default function Models() {
           m.role,
           ...(modes.length ? [`Modos: ${modes.join(', ')}`] : []),
         ].join('\n')}
-        {...(usable ? { onPress: () => settings.setModelOverride(m.id === active ? null : m.id) } : {})}
+        {...(usable && !isImageModel(m)
+          ? { onPress: () => settings.setModelOverride(m.id === active ? null : m.id) }
+          : isImageModel(m)
+            ? { onPress: () => settings.setVisionModelId(settings.visionModelId === m.id ? null : m.id) }
+            : {})}
         end={
-          m.id === active ? (
+          isImageModel(m) && settings.visionModelId === m.id ? (
+            <PlasmaTag>Para imágenes</PlasmaTag>
+          ) : m.id === active ? (
             <PlasmaTag>Activo</PlasmaTag>
           ) : (
             <T size={13} tone="muted">
@@ -228,6 +245,7 @@ export default function Models() {
                 {section.note}
               </T>
             ) : null}
+            {section.extra}
             <Group>{section.models.map(row)}</Group>
           </View>
         ))}

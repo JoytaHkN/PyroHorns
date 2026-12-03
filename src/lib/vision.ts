@@ -17,6 +17,33 @@ export const isUnreadableImage = (name: string): boolean => UNREADABLE.test(name
 /** El modelo ve imágenes si tiene un complemento de visión. */
 export const isVisionModel = (m: LocalModel): boolean => !!m.mmproj;
 
+/**
+ * Modelo de imágenes (pedido del usuario, 2026-12-03): va en su propio apartado y no se ofrece para conversar. Se reconoce solo:
+ * por su tipo o por el nombre (VL, Vision, MiniCPM-V, LLaVA…), así que los que se añadan caen ahí sin tocar nada.
+ */
+export function isImageModel(m: Pick<LocalModel, 'id' | 'name' | 'file' | 'kind' | 'cloud'>): boolean {
+  if (m.cloud) return false;
+  if (m.kind === 'vision') return true;
+  return /(^|[^a-z])(vl|vlm)([^a-z]|$)|vision|minicpm-v|llava|moondream|smolvlm/i.test(`${m.id} ${m.name} ${m.file}`);
+}
+
+/**
+ * Qué modelo mira una imagen: el del chat si es de imágenes y está listo; si no, el elegido para imágenes; si no, el primero de
+ * imágenes que esté listo (con su archivo y su complemento). null si no hay ninguno.
+ */
+export function pickImageModel(
+  activeId: string,
+  preferredId: string | null,
+  models: LocalModel[],
+  ready: (id: string) => boolean,
+): string | null {
+  const imageModels = models.filter((m) => isImageModel(m) && isVisionModel(m));
+  const usable = (id: string | null): id is string => !!id && imageModels.some((m) => m.id === id) && ready(id);
+  if (usable(activeId)) return activeId;
+  if (usable(preferredId)) return preferredId;
+  return imageModels.find((m) => ready(m.id))?.id ?? null;
+}
+
 /** Nombre del archivo del complemento según su enlace de descarga. */
 export function mmprojFileName(m: LocalModel): string | null {
   const url = m.mmproj?.url;
@@ -50,7 +77,7 @@ export const imageQuestion = (typed: string, ocr = false): string => (ocr ? OCR_
 export const imageMessage = (typed: string, ocr = false): string => `📷 ${ocr ? 'Transcribir el texto' : typed.trim() || 'Imagen adjunta'}`;
 
 export function needsVisionModel(modelName: string): string {
-  return `${modelName} no ve imágenes. Elige un modelo con visión (Qwen3-VL o MiniCPM-V) en el selector de modelo.`;
+  return `${modelName} no ve imágenes y no hay ningún modelo de imágenes listo (Qwen3-VL o MiniCPM-V con su complemento). Mira Modelos → «Imágenes».`;
 }
 
 export function missingMmprojMessage(modelName: string, file: string): string {

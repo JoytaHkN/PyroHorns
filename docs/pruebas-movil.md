@@ -288,3 +288,13 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
     otra, «Mencionada en». (La Autoprueba comprueba sola la agenda y los enlaces; a mano, ver las pantallas.)
 102. [ ] Ajustes → Archivos abre «Gestor de archivos +» (o el explorador de PyroHorns si no está); Apps predeterminadas → Archivos permite cambiar. Notas, Agenda, nota, Eventos y explorador con vidrio satinado y botones de fuego (P76).
 103. [ ] Ver una imagen (P77 V2): con Qwen3-VL 4B o MiniCPM-V 1B y su `mmproj` en `APK IA/` (o la carpeta de la app), el botón de imagen del chat adjunta una foto JPG/PNG y la describe en español; con texto en la foto, lo transcribe; con el botón «Texto» transcribe una foto con letras; «Describir» y «Transcribir texto» al abrir una imagen en Ajustes → Archivos; «Compartir» una foto de la galería a PyroHorns la deja adjunta en el chat; con un modelo sin visión avisa. La Autoprueba la lee sola si hay modelo y `mmproj`. Anota el tiempo y si se cierra la app.
+
+### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
+- Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.
+- **Sin música** salvo en la 2. Distancia normal del teléfono (30 cm).
+- **1:** «Mañana tengo que ir al banco» … (pausa de 2 s) … «y después a la farmacia»; luego callar. Debe salir entera y cortar sola.
+- **2:** música a volumen normal y no hablar 10 s: «No te escuché», nada escrito. Si escribe algo, anota qué.
+- **3 / 23:** solo el nombre (sin «llama a»): debe salir igual que en tus contactos. Si no, anota qué escribió.
+- **44:** «Llama a» + nombre completo: tarjeta para llamar a esa persona o 2-3 candidatos con ella.
+- **77:** como la 44 con Canary o Parakeet elegido en Ajustes → Voz → Dictado.
+

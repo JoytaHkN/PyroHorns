@@ -1,11 +1,11 @@
-import { CLOUD_DEFAULT_ID, contextTokens, modelById } from '@/data/models';
+import { CLOUD_DEFAULT_ID, LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
 import { matchChoice } from './assistant/contacts';
 import { diag, diagText } from './diag-log';
 import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
 import { LlamaProvider, describeWithLlama, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
-import { emptyVisionAnswer, imageMessage, imageQuestion, isVisionModel, mmprojFileName, missingMmprojMessage, needsVisionModel, visionErrorMessage } from './vision';
+import { emptyVisionAnswer, imageMessage, imageQuestion, needsVisionModel, pickImageModel, visionErrorMessage } from './vision';
 import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -333,10 +333,11 @@ export async function sendImage(
   chat.setAgent(cid, agent);
   chat.addMessage(cid, { id: uid(), role: 'user', content: imageMessage(typed, ocr), createdAt: Date.now() });
 
-  const model = modelById(agent.modelId);
-  if (model.cloud || !isVisionModel(model)) return answerNow(cid, agent.modelId, needsVisionModel(model.name));
-  const mmproj = locate(model.id);
-  if (!mmproj) return answerNow(cid, agent.modelId, missingMmprojMessage(model.name, mmprojFileName(model) ?? 'mmproj.gguf'));
+  // El modelo de imágenes va aparte (2026-12-03): el chat sigue con el suyo y la foto la mira Qwen3-VL u otro de imágenes.
+  const chosen = pickImageModel(agent.modelId, useSettings.getState().visionModelId, LOCAL_MODELS, (mid) => locate(mid) !== null);
+  if (!chosen) return answerNow(cid, agent.modelId, needsVisionModel(modelById(agent.modelId).name));
+  const model = modelById(chosen);
+  const mmproj = locate(model.id)!;
 
   const aiId = uid();
   const started = Date.now();

@@ -20,10 +20,13 @@
 - **Autoprueba 236 (v0.3):** 86 bien, 10 fallan; 66 marcas ✓ y 9 ✗. **98 ✓ y 100 ✓.** **99 ✗** (archivos): «La copia no quedó
   completa» al copiar: la verificación comparaba con el tamaño que informa el origen; P75 compara con los bytes leídos y el error
   trae las cifras. Cierres: 03:04 (señal 9) y los de antes.
+- **P82 (2026-12-03):** **modelos de imágenes aparte** (decidido por el usuario): apartado «Imágenes» en Modelos y «Para imágenes» en el
+  selector; se clasifican solos (tipo o nombre VL/Vision/MiniCPM-V/LLaVA); no conversan (si quedó uno fijado, el chat usa el del modo) y
+  la foto la mira el elegido (o el primero listo). Guion único para las casillas de dictado 1, 2, 3, 23, 44 y 77 (`pruebas-movil.md`).
 - **Autoprueba 252 + capturas (P80):** el cristal ya se nota, pero «no igual que el visor» y faltan los iconos de color del visor.
   **P81:** iconos de color (emoji del teléfono) en las baldosas, Notas 📝 y Agenda 📅 propios, sin duplicar en «Servicios» lo que ya está en
   los accesos rápidos, cristal claro más translúcido. En el modo de voz, Qwen3-VL mezcla chino («El元首») y oye mal: propuesta de un
-  «modelo para imágenes» aparte del de conversar, **sin decidir**.
+  «modelo para imágenes» aparte del de conversar → **hecho en P82**.
 - **P80 (2026-12-03):** vidrio B (claro) y D (oscuro) en toda la app (fondo con luces de color y tarjetas translúcidas); el complemento
   de visión se libera tras cada imagen. 65, 68 y 102 pedidas de nuevo. Sin probar.
 - **Autoprueba 249 (P79):** 91 bien, 8 fallan. **102 y 68:** «no noto el cristal satinado, lo sigo viendo blanco» → visor con propuestas

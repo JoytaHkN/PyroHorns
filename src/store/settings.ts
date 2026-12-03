@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { modelForMode, type ModeId } from '@/data/agents';
+import { LOCAL_MODELS } from '@/data/models';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
+import { isImageModel } from '@/lib/vision';
 import type { SearchEngine } from '@/lib/search/engines';
 import { persistStorage } from './storage';
 
@@ -38,6 +40,9 @@ interface SettingsState {
   /** Carpetas que el usuario eligió en el selector del sistema (P29-F1): la app solo ve estas. */
   /** Apps predeterminadas (P28-F5): quién recibe lo que se comparte y crea notas. «sistema» = la del teléfono. */
   /** Quién abre los archivos (decisión 2026-12-02): «gestor» = Gestor de archivos + del teléfono; «pyrohorns» = el explorador de la app. */
+  /** Modelo para imágenes (2026-12-03): null = automático (el primero listo). El chat sigue con su modelo. */
+  visionModelId: string | null;
+  setVisionModelId: (id: string | null) => void;
   filesApp: 'gestor' | 'pyrohorns';
   setFilesApp: (app: 'gestor' | 'pyrohorns') => void;
   /** Agenda propia (F28-2): el asistente crea y lee eventos en PyroHorns o en el calendario del teléfono. */
@@ -82,6 +87,8 @@ export const useSettings = create<SettingsState>()(
       diagTexts: false,
       a11yEverywhere: false,
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
+      visionModelId: null,
+      setVisionModelId: (visionModelId) => set({ visionModelId }),
       filesApp: 'gestor',
       setFilesApp: (filesApp) => set({ filesApp }),
       agendaApp: 'sistema',
@@ -119,5 +126,8 @@ export const useSettings = create<SettingsState>()(
 );
 
 export function activeModelId(s: Pick<SettingsState, 'mode' | 'modelOverride'>): string {
+  // Los modelos de imágenes no conversan (2026-12-03: Qwen3-VL mezclaba chino): si quedó uno fijado, el chat usa el del modo.
+  const fixed = s.modelOverride ? LOCAL_MODELS.find((m) => m.id === s.modelOverride) : undefined;
+  if (fixed && isImageModel(fixed)) return modelForMode(s.mode).id;
   return s.modelOverride ?? modelForMode(s.mode).id;
 }

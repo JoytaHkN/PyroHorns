@@ -7,10 +7,9 @@ import { Group, Item } from '@/components/list';
 import { Chip, EmptyState, Pill, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { modelById } from '@/data/models';
 import { diag } from '@/lib/diag-log';
 import { sendImage } from '@/lib/engine';
-import { locateMmproj } from '@/lib/native';
+import { visionReady } from '@/lib/native';
 import { cacheImage, discardImage } from '@/lib/vision-pick';
 import { unreadableImageMessage } from '@/lib/vision';
 import { copyMessage, fileKind, formatSize, type FileEntry } from '@/lib/files/model';
@@ -84,7 +83,7 @@ export default function Files() {
     try {
       const image = await cacheImage(new File(open.uri));
       router.push('/chat');
-      void sendImage(image.path, '', (id) => locateMmproj(modelById(id)), null, ocr).finally(() => discardImage(image.path));
+      void sendImage(image.path, '', visionReady, null, ocr).finally(() => discardImage(image.path));
     } catch (e) {
       setMessage(e instanceof Error && e.message.startsWith('UNREADABLE:') ? unreadableImageMessage(e.message.slice(11)) : `No se pudo usar la imagen: ${errorSummary(e).split(':').pop()?.trim() ?? 'error'}`);
     }

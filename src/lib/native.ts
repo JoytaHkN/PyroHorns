@@ -38,6 +38,12 @@ export function locateMmproj(model: LocalModel): string | null {
   return null;
 }
 
+/** Complemento de un modelo de imágenes que está listo (con su GGUF y su mmproj), o null. */
+export function visionReady(modelId: string): string | null {
+  const model = modelById(modelId);
+  return locateModel(model.file) ? locateMmproj(model) : null;
+}
+
 async function resolveModelPath(modelId: string): Promise<string> {
   if (modelId.startsWith('/')) return modelId;
   const file = modelById(modelId).file;
