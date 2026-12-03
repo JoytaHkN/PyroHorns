@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { Text, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { plasma } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -42,11 +42,49 @@ export const ICON_PATHS = {
   check: 'M5 12.5l4.5 4.5L19 7',
   close: 'M6 6l12 12M18 6L6 18',
   chevron: 'M9.5 6l6 6-6 6',
+  note: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5',
+  calendar: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
   image: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l5-5 4 4 3-3 4 4M9 8.5h.01',
   lock: 'M8 11V8a4 4 0 0 1 8 0v3M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 15v2',
 } as const;
 
 export type IconName = keyof typeof ICON_PATHS;
+
+/**
+ * Iconos de color de las baldosas (pedido del usuario, 2026-12-03, como en el visor `mockups/vidrio/`): los emoji del teléfono,
+ * de colores y con relieve, como los Ajustes de Apple. Los que no están aquí siguen con el trazo de fuego.
+ */
+const TILE_EMOJI: Partial<Record<IconName, string>> = {
+  note: '📝',
+  calendar: '📅',
+  tasks: '✅',
+  folder: '📁',
+  chip: '🧠',
+  cloud: '☁️',
+  chat: '💬',
+  globe: '🌐',
+  sliders: '🎛️',
+  check: '🧪',
+  sun: '☀️',
+  moon: '🌙',
+  palette: '🎨',
+  mic: '🎙️',
+  wave: '🔊',
+  lock: '🔒',
+  gear: '⚙️',
+  search: '🔍',
+  spark: '✨',
+  image: '🖼️',
+  copy: '📋',
+  share: '📤',
+  trash: '🗑️',
+  refresh: '🔄',
+  down: '⬇️',
+  term: '💻',
+  remote: '📡',
+  box: '📦',
+  branch: '🔗',
+};
 
 interface IconProps {
   name: IconName;
@@ -107,7 +145,13 @@ export function IconTile({ name, size = 36 }: { name: IconName; size?: number })
     >
       {/* Brillo de la mitad de arriba: la pieza parece de cristal pulido. */}
       <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: pal.tileHi, opacity: 0.55 }} />
-      <Icon name={name} size={size * 0.56} plasma />
+      {TILE_EMOJI[name] ? (
+        <Text style={{ fontSize: size * 0.5, lineHeight: size * 0.66, textAlign: 'center' }} allowFontScaling={false}>
+          {TILE_EMOJI[name]}
+        </Text>
+      ) : (
+        <Icon name={name} size={size * 0.56} plasma />
+      )}
     </View>
   );
 }

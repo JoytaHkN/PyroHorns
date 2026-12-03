@@ -83,7 +83,7 @@ export default function Defaults() {
 
         <SectionLabel>Agenda</SectionLabel>
         <Group>
-          <Item first icon="tasks" title="Calendario del teléfono" subtitle="El asistente crea y lee tus eventos en el calendario de Android" onPress={() => setAgendaApp('sistema')} end={agendaApp === 'sistema' ? <PlasmaTag>Elegida</PlasmaTag> : undefined} />
+          <Item first icon="calendar" title="Calendario del teléfono" subtitle="El asistente crea y lee tus eventos en el calendario de Android" onPress={() => setAgendaApp('sistema')} end={agendaApp === 'sistema' ? <PlasmaTag>Elegida</PlasmaTag> : undefined} />
           <Item icon="spark" title="PyroHorns" subtitle="Agenda propia, cifrada en el teléfono. El asistente guarda y lee ahí (los eventos del calendario no se tocan)" onPress={() => setAgendaApp('pyrohorns')} end={agendaApp === 'pyrohorns' ? <PlasmaTag>Elegida</PlasmaTag> : undefined} />
         </Group>
         <View style={{ flexDirection: 'row', gap: 8 }}>

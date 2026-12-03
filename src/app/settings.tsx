@@ -167,8 +167,8 @@ export default function Settings() {
           </View>
         </Glass>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
-          <QuickTile icon="tasks" label="Notas" onPress={() => router.push('/agenda')} />
-          <QuickTile icon="branch" label="Agenda" onPress={() => router.push('/events')} />
+          <QuickTile icon="note" label="Notas" onPress={() => router.push('/agenda')} />
+          <QuickTile icon="calendar" label="Agenda" onPress={() => router.push('/events')} />
           <QuickTile icon="folder" label="Archivos" onPress={() => openFiles()} />
           <QuickTile icon="chip" label="Modelos" onPress={() => router.push('/models')} />
         </View>
@@ -210,10 +210,7 @@ export default function Settings() {
         <SectionLabel>Servicios</SectionLabel>
         <Group>
           <Item first icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
-          <Item icon="chip" title="Modelos" subtitle="Activar, desactivar y configurar" onPress={() => router.push('/models')} />
-          <Item icon="tasks" title="Agenda" subtitle="Eventos propios, cifrados en el teléfono" onPress={() => router.push('/events')} />
           <Item icon="chat" title="Apps predeterminadas" subtitle="Notas, agenda y tareas: la del teléfono o PyroHorns" onPress={() => router.push('/defaults')} />
-          <Item icon="folder" title="Archivos" subtitle="Gestor de archivos + (o el explorador de PyroHorns, a tu elección)" onPress={() => openFiles()} />
           <Item icon="globe" title="Búsqueda en internet" subtitle="DuckDuckGo, Gemini o Google, y comparar" onPress={() => router.push('/search')} />
           <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
           <Item icon="check" title="Autoprueba" subtitle="Revisa la app y recorre el guion sin hacer nada de verdad" onPress={() => router.push('/autoprueba')} />
@@ -276,7 +273,6 @@ export default function Settings() {
               end={assistant === a.id ? <PlasmaTag>Elegido</PlasmaTag> : undefined}
             />
           ))}
-          <Item icon="tasks" title="Notas y tareas" subtitle="Lo que ha anotado el asistente" onPress={() => router.push('/agenda')} />
         </Group>
 
         <SectionLabel>Respuestas</SectionLabel>

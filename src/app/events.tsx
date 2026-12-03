@@ -118,14 +118,14 @@ export default function Events() {
           <>
             <Pill primary label="Nuevo evento" icon="plus" onPress={() => { setProblem(''); setForm(blank()); }} />
             {groups.length === 0 ? (
-              <EmptyState icon="tasks" title="Sin eventos próximos" text="Crea uno o pídelo en el chat: «agenda dentista mañana a las 10»." />
+              <EmptyState icon="calendar" title="Sin eventos próximos" text="Crea uno o pídelo en el chat: «agenda dentista mañana a las 10»." />
             ) : (
               groups.map((g) => (
                 <View key={g.day} style={{ gap: 8 }}>
                   <SectionRow title={formatDay(g.day, now)} />
                   <Group>
                     {g.events.map((e, i) => (
-                      <Item key={e.id} first={i === 0} icon="tasks" title={e.title} subtitle={`${formatEventTime(e)}${e.notes ? ` · ${e.notes}` : ''}`} onPress={() => edit(e)} />
+                      <Item key={e.id} first={i === 0} icon="calendar" title={e.title} subtitle={`${formatEventTime(e)}${e.notes ? ` · ${e.notes}` : ''}`} onPress={() => edit(e)} />
                     ))}
                   </Group>
                 </View>

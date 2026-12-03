@@ -33,7 +33,7 @@ export default function Agenda() {
               Ninguna nota coincide.
             </T>
           ) : (
-            <EmptyState icon="chat" title="Aún no hay notas" text="Escribe la primera, comparte un texto desde otra app o pídelo en el chat: «toma nota de…».">
+            <EmptyState icon="note" title="Aún no hay notas" text="Escribe la primera, comparte un texto desde otra app o pídelo en el chat: «toma nota de…».">
               <Pill label="Nueva nota" icon="plus" primary small onPress={() => router.push('/note')} />
             </EmptyState>
           )
@@ -43,7 +43,7 @@ export default function Agenda() {
               <Item
                 key={n.id}
                 first={i === 0}
-                icon="chat"
+                icon="note"
                 title={noteTitle(n) || 'Sin título'}
                 subtitle={`${when(n.updatedAt ?? n.createdAt)}${noteSnippet(n, search) ? ` · ${noteSnippet(n, search)}` : ''}`}
                 onPress={() => router.push({ pathname: '/note', params: { id: n.id } })}
