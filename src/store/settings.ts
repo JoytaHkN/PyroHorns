@@ -71,6 +71,9 @@ interface SettingsState {
   /** Ya se pidió el permiso de contactos al abrir la app. */
   contactsAsked: boolean;
   setContactsAsked: () => void;
+  /** Compilación en la que se vio la intro (P83): sale la primera vez y tras cada actualización. */
+  introBuild: string | null;
+  setIntroBuild: (b: string) => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -110,6 +113,8 @@ export const useSettings = create<SettingsState>()(
       setVoiceLarge: (voiceLarge) => set({ voiceLarge }),
       contactsAsked: false,
       setContactsAsked: () => set({ contactsAsked: true }),
+      introBuild: null,
+      setIntroBuild: (introBuild) => set({ introBuild }),
       setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),

@@ -10,14 +10,16 @@ import {
 import { Stack, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
 import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
+import { Intro } from '@/components/intro';
 import { RestoreScreen } from '@/components/restore-screen';
+import { APP_BUILD } from '@/lib/app-build';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
 import { requestContactsPermission, screenFrames, setLightBars } from '@pyrohorns/llama';
@@ -89,6 +91,19 @@ export default function RootLayout() {
   }, [pathname]);
 
   const ready = fontsLoaded && boot !== 'loading';
+  // P83: intro la primera vez y tras cada actualización (la compilación cambia). En el visor web no sale.
+  // Se decide con los ajustes ya leídos del almacenamiento (si no, saldría siempre).
+  const [intro, setIntro] = useState(false);
+  useEffect(() => {
+    if (!ready || Platform.OS === 'web') return;
+    const check = () => setIntro(useSettings.getState().introBuild !== APP_BUILD);
+    if (useSettings.persist.hasHydrated()) check();
+    else return useSettings.persist.onFinishHydration(check);
+  }, [ready]);
+  const endIntro = useCallback(() => {
+    setIntro(false);
+    useSettings.getState().setIntroBuild(APP_BUILD);
+  }, []);
   // Contactos desde la primera vez, para reconocer nombres al llamar (P37-6). Si se niega, se vuelve a pedir al llamar.
   useEffect(() => {
     if (!ready || Platform.OS !== 'android' || useSettings.getState().contactsAsked) return;
@@ -116,6 +131,7 @@ export default function RootLayout() {
         ) : (
           <RestoreScreen />
         )}
+        {intro && boot === 'ready' ? <Intro onDone={endIntro} /> : null}
       </HeroUINativeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

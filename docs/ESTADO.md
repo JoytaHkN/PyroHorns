@@ -18,6 +18,10 @@
 - **P88 (2026-12-03):** contactos: si nadie casa con todo lo dicho, vale casar con la mitad de las palabras (y una de verdad); la app
   sigue preguntando con un toque si no es exacto (3, 23, 44, 77 pedidas de nuevo). **26:** responder sobre el tema, no sobre las fuentes.
   **2 sin tocar:** su ✗ es de la 229 y no hay grabación con música de esta versión; repetirla para tener datos. Sin probar.
+- **Autoprueba 264 (P88):** 75 bien, 18 fallan. **26 ✓ y 102 ✓**; 3 automática ✓. A mano ✗ con poco detalle: 1, 40, 49, 83–86, 93–95.
+- **P89 (2026-12-03, pedido del usuario):** **intro P83** (sale tras cada actualización, espera el modelo ≤ 8 s, un toque la salta),
+  **iconos de color A** en el menú y la barra del chat (`ColorTile`), alarmas/eventos/temporizadores del modelo **solos con «Deshacer»**
+  (la alarma abre el Reloj), «abre el evento» abre su día, `</think>` suelto oculto, «Describir»/«Transcribir» en el adjunto. 105, 106 nuevas; 5, 24, 103 de nuevo. Sin probar.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
@@ -29,9 +33,6 @@
   lentitud por falta de memoria del teléfono): `docs/historial/bitacora-p61-p72.md`. Siguen abiertos: dictado del nombre de un
   contacto de 6 palabras (3, 23, 44, 77), cierres «señal 9» con la app visible (65; el `latido` de cada 30 s los registra),
   rendimiento con el teléfono sin memoria (68, 85) y 1 y 2 (sin detalle: ahora la Autoprueba pregunta «¿Qué pasó?» al marcar ✗).
-- **Autoprueba 236 (v0.3):** 86 bien, 10 fallan; 66 marcas ✓ y 9 ✗. **98 ✓ y 100 ✓.** **99 ✗** (archivos): «La copia no quedó
-  completa» al copiar: la verificación comparaba con el tamaño que informa el origen; P75 compara con los bytes leídos y el error
-  trae las cifras. Cierres: 03:04 (señal 9) y los de antes.
 - **P82 (2026-12-03):** **modelos de imágenes aparte** (decidido por el usuario): apartado «Imágenes» en Modelos y «Para imágenes» en el
   selector; se clasifican solos (tipo o nombre VL/Vision/MiniCPM-V/LLaVA); no conversan (si quedó uno fijado, el chat usa el del modo) y
   la foto la mira el elegido (o el primero listo). Guion único para las casillas de dictado 1, 2, 3, 23, 44 y 77 (`pruebas-movil.md`).
@@ -63,15 +64,11 @@
   archivos; a mano 99 y 100. Sin probar.
 - **P73 (v0.3, F28-1 + P30-1):** notas propias (editor con título y Markdown, buscador, «busca en mis notas…» en el chat). Prueba
   automática incluida; a mano solo la 98 (ver las pantallas). Sin probar.
-- **P72:** Autoprueba **rápida** por defecto (sin Nemotron ni Dory, que pasan desde hace 12 compilaciones) y completa a petición.
-- **P69/P71:** «★ Pendientes prioritarios» arriba del todo en la Autoprueba (pedido del usuario): **toda casilla a mano sin marcar** sale
-  ahí (lo nuevo o pedido de nuevo primero) y al marcarla pasa a su grupo; si cambio algo ya marcado, vuelve (`priority`).
-- **P68:** juzga el nombre dictado contra lo que el usuario escribió; las marcas a mano se conservan entre compilaciones y el
-  informe dice en cuál se pusieron. Sin probar.
+- P68–P72 (Autoprueba rápida, pendientes prioritarios, marcas entre compilaciones): `docs/historial/bitacora-p61-p72.md`.
 
 ## Siguiente paso (orden)
 1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
-2. Tras el 08: programar P83 (intro) y P84 (copia, si eliges opción); pasar M2 en el móvil. Probar 99 (arreglado) y 101 (arriba en «Pendientes prioritarios»). Después, lo pendiente: F29-2 nubes (necesita que registres cuentas de desarrollador) · P44 visión · M2 · fonética de contactos. **Al final:** P59 Antigravity (plan en `PLAN.md` §5).
+2. Tras el 08: P84 (solo modelos fuera de la copia); pasar M2 en el móvil. Probar 99 (arreglado) y 101 (arriba en «Pendientes prioritarios»). Después, lo pendiente: F29-2 nubes (necesita que registres cuentas de desarrollador) · P44 visión · M2 · fonética de contactos. **Al final:** P59 Antigravity (plan en `PLAN.md` §5).
 3. **P44/P77 (decidido 2026-12-02: alcance c, ambos modelos, 3 orígenes):** V0 hecha (`mmproj` en `datasets/mmproj`) → V1 compilada en CI → V2 y V3 escritas (imagen en el chat, desde Archivos y Compartir, y «Texto» para transcribir; casilla 103 y prueba automática `vision`; sin probar) → `mtmd` nativo → V2 adjuntar imagen → V3 OCR → V4 generar imágenes (plan aparte). Ver `PLAN.md` §P77. Antes: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, resto del núcleo** (la regla de memoria ya está, P66): salida restringida, plantillas Jinja, tokenizador real y compactado.

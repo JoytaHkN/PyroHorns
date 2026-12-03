@@ -11,12 +11,14 @@ const SHOW = String.raw`\b(?:abre|abrir|abreme|muestra|muestrame|mostrar|mostrar
 const MADE = String.raw`(?:agendaste|guardaste|creaste|anotaste)`;
 const LAST = new RegExp(String.raw`\b(?:donde|cuando) quedo (?:agendad|guardad)|\b(?:fecha|evento|cita|hora|reunion) que (?:recien |acabas de )?${MADE}`);
 const LAST_IN_CALENDAR = new RegExp(String.raw`\b${MADE}\b|\brecien\b|\bquedo (?:agendad|guardad)`);
+/** P89: «abre el evento (en el calendario)», «muéstrame esa cita»: sin fecha, es el último evento guardado (antes abría hoy). */
+const THAT_EVENT = new RegExp(String.raw`${SHOW}\s+(?:el|ese|este|esa|esta|la|mi)\s+(?:evento|cita|reunion)\b`);
 
 export function viewRequest(text: string, now = new Date()): ViewRequest | null {
   const t = fold(text);
   if (new RegExp(`${SHOW}.*\\b(?:alarmas?|reloj)\\b`).test(t) || /\bque alarmas tengo\b/.test(t)) return { view: 'alarms' };
   const calendar = new RegExp(`${SHOW}.*\\bcalendario\\b`).test(t);
-  if (LAST.test(t) || (calendar && LAST_IN_CALENDAR.test(t))) return { view: 'calendar', last: true };
+  if (LAST.test(t) || THAT_EVENT.test(t) || (calendar && LAST_IN_CALENDAR.test(t))) return { view: 'calendar', last: true };
   if (!calendar) return null;
   const date = dateFromText(text, now);
   return { view: 'calendar', last: false, ...(date ? { start: date.getTime() } : {}) };

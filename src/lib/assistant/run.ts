@@ -168,11 +168,11 @@ export async function runAction(a: Action): Promise<Outcome> {
     case 'alarm': {
       const outcome = await phone().setAlarm(a.hour, a.minute, a.label);
       diag('accion', 'alarma_confirmar', { estado: outcome });
-      return { result: alarmSpoken(a.hour, a.minute, new Date(), outcome) };
+      return { result: alarmSpoken(a.hour, a.minute, new Date(), outcome), ref: 'reloj' };
     }
     case 'timer':
       await phone().setTimer(a.seconds, a.label);
-      return { result: `Puse un temporizador de ${durationText(a.seconds)}.` };
+      return { result: `Puse un temporizador de ${durationText(a.seconds)}.`, ref: 'reloj' };
     case 'openCalendar':
       await phone().openCalendar(a.start);
       return { result: `Calendario abierto en ${dayText(a.start)}.` };
@@ -186,7 +186,10 @@ export async function undoAction(a: Action, ref: string): Promise<void> {
     const item = chat.items.find((i) => i.id === ref);
     if (item) chat.saveItem({ ...item, done: false });
   } else if (a.type === 'event') await phone().deleteEvent(ref);
+  // P89: Android no deja que otra app borre una alarma; se abre la lista del Reloj para quitarla con un toque.
+  else if (a.type === 'alarm' || a.type === 'timer') await phone().showAlarms();
 }
 
-/** Qué se puede deshacer desde la app (las alarmas y temporizadores se quitan en el Reloj). */
-export const canUndo = (a: Action) => a.type === 'note' || a.type === 'task' || a.type === 'complete' || a.type === 'event';
+/** Qué se puede deshacer: lo de la app y los eventos; las alarmas y temporizadores abren el Reloj para quitarlos (P89). */
+export const canUndo = (a: Action) =>
+  a.type === 'note' || a.type === 'task' || a.type === 'complete' || a.type === 'event' || a.type === 'alarm' || a.type === 'timer';

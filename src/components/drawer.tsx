@@ -7,13 +7,13 @@ import { searchConversations, useChat } from '@/store/chat';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Aurora, useGlass } from './glass';
-import { Icon, type IconName } from './icons';
+import { ColorTile, Icon, type ColorTileName, type IconName } from './icons';
 import { Mascot } from './mascot';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
-function NavRow({ icon, label, on, onPress, onLongPress, plasma = true }: {
-  icon: IconName; label: string; on?: boolean; onPress: () => void; onLongPress?: () => void; plasma?: boolean;
+function NavRow({ icon, tile, label, on, onPress, onLongPress, plasma = true }: {
+  icon?: IconName; tile?: ColorTileName; label: string; on?: boolean; onPress: () => void; onLongPress?: () => void; plasma?: boolean;
 }) {
   const pal = usePalette();
   return (
@@ -30,7 +30,7 @@ function NavRow({ icon, label, on, onPress, onLongPress, plasma = true }: {
         backgroundColor: on || pressed ? pal.surface2 : 'transparent',
       })}
     >
-      <Icon name={icon} size={20} plasma={plasma} color={pal.muted} />
+      {tile ? <ColorTile name={tile} size={32} /> : icon ? <Icon name={icon} size={20} plasma={plasma} color={pal.muted} /> : null}
       <T weight={on ? 'semibold' : 'regular'} numberOfLines={1} style={{ flex: 1 }}>
         {label}
       </T>
@@ -159,13 +159,13 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
               style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 10, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
             />
           </View>
-          <NavRow icon="plus" label="Nueva conversación" on={!activeId} onPress={() => { onNew(); onClose(); }} />
-          <NavRow icon="folder" label="Proyectos" onPress={() => go('/projects')} />
-          <NavRow icon="chip" label="Modelos GGUF" onPress={() => go('/models')} />
-          <NavRow icon="term" label="Terminal Alpine" onPress={() => go('/terminal/alpine')} />
-          <NavRow icon="box" label="Termux" onPress={() => go('/terminal/termux')} />
-          <NavRow icon="tasks" label="Notas" onPress={() => go('/agenda')} />
-          <NavRow icon="gear" label="Ajustes" onPress={() => go('/settings')} />
+          <NavRow tile="new" label="Nueva conversación" on={!activeId} onPress={() => { onNew(); onClose(); }} />
+          <NavRow tile="projects" label="Proyectos" onPress={() => go('/projects')} />
+          <NavRow tile="models" label="Modelos GGUF" onPress={() => go('/models')} />
+          <NavRow tile="alpine" label="Terminal Alpine" onPress={() => go('/terminal/alpine')} />
+          <NavRow tile="termux" label="Termux" onPress={() => go('/terminal/termux')} />
+          <NavRow tile="notes" label="Notas" onPress={() => go('/agenda')} />
+          <NavRow tile="settings" label="Ajustes" onPress={() => go('/settings')} />
           <T weight="semibold" size={12} tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1, marginTop: 14, marginBottom: 4, paddingHorizontal: 12 }}>
             Recientes
           </T>

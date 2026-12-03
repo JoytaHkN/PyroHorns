@@ -73,8 +73,11 @@ const controllers = new Map<string, AbortController>();
 /** Respuesta si el modelo no escribió texto (y no hay acciones): se dice, en vez de dejar la burbuja en blanco (P26-E). */
 const EMPTY_REPLY = 'No obtuve respuesta. Prueba otra vez o dímelo de otra forma.';
 
-/** Lo que propone el modelo y crea o avisa algo: en Automático espera un toque (P26-C2). Lo demás sigue la regla de siempre. */
-const NEEDS_TAP_FROM_MODEL: ReadonlySet<Action['type']> = new Set<Action['type']>(['event', 'alarm', 'timer']);
+/**
+ * Lo que propone el modelo y en Automático espera un toque. Desde P89 (decidido por el usuario el 2026-12-03) ya nada:
+ * eventos, alarmas y temporizadores se hacen solos y dejan «Deshacer».
+ */
+const NEEDS_TAP_FROM_MODEL: ReadonlySet<Action['type']> = new Set<Action['type']>();
 
 export const isGenerating = (convId: string) => controllers.has(convId);
 
@@ -653,7 +656,7 @@ async function proposeActions(convId: string, aiId: string, mayRun: boolean): Pr
   for (let i = 0; i < calls.length; i++) {
     const call = calls[i]!;
     if (call.status !== 'pending') continue;
-    // Ver la lista no cambia nada: se muestra siempre. Evento, alarma y temporizador esperan un toque en Automático (P26-C2).
+    // Ver la lista no cambia nada: se muestra siempre. En Automático todo lo válido se hace solo (P89).
     const auto = (mode === 'auto' && mayRun && !NEEDS_TAP_FROM_MODEL.has(actions[i]!.type)) || call.name === 'list';
     if (auto) await confirmAction(convId, aiId, call.id);
   }
@@ -707,7 +710,8 @@ export async function revertAction(convId: string, aiId: string, callId: string)
   if (!canUndo(action)) return;
   try {
     await undoAction(action, call.ref);
-    updateCall(convId, aiId, callId, { status: 'undone', result: 'Deshecho' });
+    const clock = action.type === 'alarm' || action.type === 'timer';
+    updateCall(convId, aiId, callId, { status: 'undone', result: clock ? 'Abrí el Reloj: quítala ahí con un toque.' : 'Deshecho' });
   } catch (e) {
     updateCall(convId, aiId, callId, { result: e instanceof Error ? e.message : String(e) });
   }

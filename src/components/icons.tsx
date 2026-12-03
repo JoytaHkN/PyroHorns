@@ -1,3 +1,4 @@
+import { LinearGradient as Gradient } from 'expo-linear-gradient';
 import { useId } from 'react';
 import { Text, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
@@ -153,5 +154,50 @@ export function IconTile({ name, size = 36 }: { name: IconName; size?: number })
         <Icon name={name} size={size * 0.56} plasma />
       )}
     </View>
+  );
+}
+
+/** Colores de las baldosas del menú y de la barra del chat (P89, estilo A del visor `mockups/iconos/`, elegido por el usuario). */
+export const COLOR_TILES = {
+  new: ['➕', '#ff8a3d', '#e8452a'],
+  projects: ['📁', '#ffc94d', '#f59a1b'],
+  models: ['🧠', '#c18bff', '#7b4dff'],
+  alpine: ['🖥️', '#5c6b80', '#2c3546'],
+  termux: ['⌨️', '#3ddc84', '#169c58'],
+  notes: ['📝', '#ffe27a', '#f2b705'],
+  settings: ['⚙️', '#9aa6b8', '#5d6878'],
+  chat: ['💬', '#ff8a3d', '#e8452a'],
+  deep: ['✨', '#c18bff', '#7b4dff'],
+  web: ['🌐', '#5ab8ff', '#2b6fe0'],
+  image: ['🖼️', '#3ddc84', '#169c58'],
+  mic: ['🎙️', '#ff6b8b', '#d6285a'],
+} as const satisfies Record<string, readonly [string, string, string]>;
+export type ColorTileName = keyof typeof COLOR_TILES;
+
+/** Baldosa de color con emoji y brillo arriba; `on` la rodea de fuego (interruptor encendido). */
+export function ColorTile({ name, size = 34, on = false }: { name: ColorTileName; size?: number; on?: boolean }) {
+  const [emoji, from, to] = COLOR_TILES[name];
+  return (
+    <Gradient
+      colors={[from, to]}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={{
+        width: size,
+        height: size,
+        borderRadius: size * 0.3,
+        alignItems: 'center',
+        justifyContent: 'center',
+        overflow: 'hidden',
+        borderWidth: on ? 2 : 0,
+        borderColor: '#FFB01F',
+        boxShadow: on ? '0 0 10px rgba(255,106,26,0.8)' : '0 2px 6px rgba(0,0,0,0.25)',
+      }}
+    >
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: '#ffffff', opacity: 0.18 }} />
+      <Text style={{ fontSize: size * 0.52, lineHeight: size * 0.7, textAlign: 'center' }} allowFontScaling={false}>
+        {emoji}
+      </Text>
+    </Gradient>
   );
 }

@@ -104,13 +104,11 @@ const block = (body: string) => '```accion\n' + body + '\n```';
     '\n' +
     block('tipo: temporizador\nminutos: 5');
   const a = await send('tengo que hacer tareas hoy: comprar pan y agendar el dentista');
-  check(calls(a).map((c) => c.status).join() === 'done,pending,pending' && events.length === 0, 'automático: la tarea se hace; evento y temporizador del modelo esperan un toque');
+  check(calls(a).map((c) => c.status).join() === 'done,done,error' && events.join() === 'Dentista', 'P89 automático: tarea, evento y temporizador del modelo se hacen solos (el reloj falso falla)');
   check(useChat.getState().items.some((i) => i.text === 'comprar pan'), 'la tarea queda guardada');
   await flushWrites();
   const stored = await new SqlChatRepo(db, fts).loadAll();
   check(stored.items?.length === 1 && stored.conversations[0]!.messages[0]!.assist !== undefined, 'tarea e instrucciones persisten');
-  await confirmAction(a, msgId(a), calls(a)[1]!.id);
-  check(events.join() === 'Dentista' && calls(a)[1]!.status === 'done', 'con un toque, el evento se guarda');
   check(calls(a)[1]!.result === 'Evento guardado en «Trabajo»', 'el evento dice en qué calendario quedó');
   await revertAction(a, msgId(a), calls(a)[1]!.id);
   check(events.length === 0 && calls(a)[1]!.status === 'undone', 'deshacer borra el evento');
@@ -141,6 +139,9 @@ const block = (body: string) => '```accion\n' + body + '\n```';
   check(calls(old)[0]?.status === 'error' && calls(old)[0]?.result?.includes('ya pasó') === true, 'un evento del modelo en una fecha pasada no se crea');
   await send('abre el calendario del 17 de septiembre');
   check(opened.length === 1 && new Date(opened[0]!).getMonth() === 8 && new Date(opened[0]!).getDate() === 17, 'abre el calendario del 17 de septiembre: ese día, solo lectura');
+
+  await send('Abre el evento en el calendario.');
+  check(opened.length === 2 && new Date(opened[1]!).getDate() === new Date(Date.now() + 86_400_000).getDate(), 'P89: abre el día del último evento (el dentista de mañana)');
 
   // Dictado: lo que oyó la voz queda bajo el mensaje, y se guarda.
   const h = await send('anota comprar leche', null, { heard: 'anota comprar lechhe' });

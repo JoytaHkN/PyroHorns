@@ -28,6 +28,14 @@ export class ThinkSplitter {
     this.buf += chunk;
     const out: ThinkPart[] = [];
     for (;;) {
+      // P89: LFM3 a veces cierra un razonamiento que nunca abrió («¿Listo?</think>- Alarma…»): la etiqueta suelta no se muestra.
+      const stray = this.inThink ? -1 : this.buf.indexOf(CLOSE);
+      if (stray >= 0 && (this.buf.indexOf(OPEN) < 0 || stray < this.buf.indexOf(OPEN))) {
+        this.emit(out, `${this.buf.slice(0, stray).replace(/\s+$/, '')}\n\n`);
+        this.buf = this.buf.slice(stray + CLOSE.length);
+        this.trimNext = true;
+        continue;
+      }
       const tag = this.inThink ? CLOSE : OPEN;
       const at = this.buf.indexOf(tag);
       if (at >= 0) {
@@ -37,7 +45,7 @@ export class ThinkSplitter {
         this.trimNext = true;
         continue;
       }
-      const keep = partialTagLength(this.buf, tag);
+      const keep = Math.max(partialTagLength(this.buf, tag), this.inThink ? 0 : partialTagLength(this.buf, CLOSE));
       this.emit(out, this.buf.slice(0, this.buf.length - keep));
       this.buf = this.buf.slice(this.buf.length - keep);
       return out;

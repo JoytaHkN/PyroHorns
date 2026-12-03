@@ -46,4 +46,7 @@ check(
   'razonamiento sin cerrar (se cortó la generación): se conserva como razonamiento',
 );
 
+const stray = run(['¿Listo?</th', 'ink>- Alarma a las 22.']).map((p) => p.text).join('');
+check(!stray.includes('think') && stray.includes('¿Listo?') && stray.includes('- Alarma a las 22.'), 'P89: un cierre suelto no se muestra');
+
 done();

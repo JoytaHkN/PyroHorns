@@ -10,7 +10,7 @@ import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Glass, useGlass } from './glass';
-import { Icon } from './icons';
+import { ColorTile, Icon } from './icons';
 import { Orb } from './orb';
 import { PlasmaGradient } from './plasma';
 import { SiriOrb } from './siri-orb';
@@ -140,17 +140,21 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             {image.name}
             {'\n'}{ocr ? 'Se transcribirá el texto de la imagen.' : 'Escribe qué quieres saber o envíala sin texto para que la describa.'}
           </T>
-          <Pressable
-            onPress={() => setOcr((v) => !v)}
-            accessibilityRole="switch"
-            accessibilityState={{ checked: ocr }}
-            accessibilityLabel="Transcribir el texto de la imagen"
-            style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: ocr ? pal.text : look.chip }}
-          >
-            <T size={12} weight="semibold" style={ocr ? { color: pal.bg } : undefined}>
-              Texto
-            </T>
-          </Pressable>
+          {/* P89: las dos opciones a la vista, como en Archivos («Describir» / «Transcribir texto»). */}
+          {([['Describir', false], ['Transcribir', true]] as const).map(([label, value]) => (
+            <Pressable
+              key={label}
+              onPress={() => setOcr(value)}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: ocr === value }}
+              accessibilityLabel={value ? 'Transcribir el texto de la imagen' : 'Describir la imagen'}
+              style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: ocr === value ? pal.text : look.chip }}
+            >
+              <T size={12} weight="semibold" style={ocr === value ? { color: pal.bg } : undefined}>
+                {label}
+              </T>
+            </Pressable>
+          ))}
           <Pressable onPress={() => { setImage(null); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar la imagen" style={{ padding: 8 }}>
             <Icon name="close" size={18} color={pal.muted} />
           </Pressable>
@@ -189,7 +193,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Icon name={mode.icon} size={16} plasma />
+          <ColorTile name="chat" size={22} />
           <T size={13} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>
             {mode.label} · {model.name}
           </T>
@@ -203,14 +207,14 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
         >
           {deep ? (
             <PlasmaGradient style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7 }}>
-              <Icon name="spark" size={14} color="#1A0B05" />
+              <ColorTile name="deep" size={22} on />
               <T size={13} weight="semibold" tone="onPlasma">
                 Profundo
               </T>
             </PlasmaGradient>
           ) : (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: look.chip }}>
-              <Icon name="spark" size={14} color={pal.muted} />
+              <ColorTile name="deep" size={22} />
               <T size={13} weight="medium" tone="muted">
                 Profundo
               </T>
@@ -226,15 +230,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             accessibilityLabel="Buscar en internet con DuckDuckGo"
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
-            {web ? (
-              <PlasmaGradient style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="globe" size={18} color="#1A0B05" />
-              </PlasmaGradient>
-            ) : (
-              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}>
-                <Icon name="globe" size={18} color={pal.muted} />
-              </View>
-            )}
+            <ColorTile name="web" size={34} on={!!web} />
           </Pressable>
         ) : null}
         {onPickImage && Platform.OS !== 'web' ? (
@@ -244,15 +240,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             accessibilityLabel="Adjuntar una imagen"
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
-            {image ? (
-              <PlasmaGradient style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name="image" size={18} color="#1A0B05" />
-              </PlasmaGradient>
-            ) : (
-              <View style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}>
-                <Icon name="image" size={18} color={pal.muted} />
-              </View>
-            )}
+            <ColorTile name="image" size={34} on={!!image} />
           </Pressable>
         ) : null}
         <View style={{ flex: 1 }} />
@@ -263,7 +251,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           onPress={onMic}
           style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? look.chip : 'transparent' }}
         >
-          {listening ? <Icon name="stop" size={20} plasma /> : <Icon name="mic" size={20} color={pal.muted} />}
+          {listening ? <Icon name="stop" size={20} plasma /> : <ColorTile name="mic" size={34} />}
         </Pressable>
         <Pressable
           onPress={
