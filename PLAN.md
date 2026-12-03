@@ -1101,3 +1101,13 @@ Inspirada en un vídeo de «capas de seguridad» de un login falso, pero **sin l
   (x86-64; no en el móvil); **2)** sabor `fdroid` sin lo no libre (variables de entorno en `app.config`); **3)** compilación
   reproducible (S16) y comparar huellas con la de CI; **4)** receta `metadata/com.….yml` para `fdroiddata` y la clave nueva de la v1.
 - Antes: decidir el identificador definitivo y la clave de v1 (en el PC).
+
+### Decisiones del usuario del 2026-12-03 (aprobó todo lo recomendado, con cambios)
+- **M2:** batería ampliada con 40 casos en **español de Chile** (modismos y jerga) en `docs/m2-pruebas.md`.
+- **P84 = solo los modelos** fuera de la copia (`models/`; las voces y la base sí entran, los modelos se vuelven a descargar). Tras el 08.
+- **P83:** letras con más estilo (título con degradado de fuego animado y entrada letra a letra) y **fuente nueva para toda la app**:
+  el visor compara Sora, Unbounded, Space Grotesk, Syne y Outfit (la actual); el usuario elige. Recomendada: **Sora** (OFL; verificar la
+  licencia al integrar, vía `@expo-google-fonts`). Terminal en JetBrains Mono.
+- **Alarmas y eventos del modelo:** se ponen solos y sale un aviso con «Deshacer». **P35:** buscar en internet solo si se pide
+  expresamente. **PR #6 (uniwind):** aceptarlo tras el 08, con prueba. **gradle/actions:** se queda en v5. **P85:** SD 1.5 q4 a 512 px.
+- Todo lo que cambia el APK se programa **después del 2026-12-08** (plazo de pruebas).

@@ -10,7 +10,8 @@
   la última Autoprueba, arreglar lo que falle y pedirle lo que falte, para que el 08 esté todo bien. Nada nuevo ese día.
 - **P83–P86 (2026-12-03, sin tocar el APK):** batería M2 escrita (`docs/m2-pruebas.md`, 100 casos); **intro P83 decidida** (visor
   `mockups/intro/`, se programa tras el 08); **P84: la copia de Android no funcionaría** (modelos en `filesDir` > 25 MB; opciones en
-  `PLAN.md`); planes de V4 generar imágenes (P85) y F-Droid (P86). Detalle en `PLAN.md` §P83–P86.
+  `PLAN.md`); planes de V4 generar imágenes (P85) y F-Droid (P86). **Aprobado todo** (decisiones en `PLAN.md`, final): M2 + 40 casos chilenos, P84 = solo
+  modelos, fuente nueva por elegir en el visor (recomendada Sora). Lo del APK, tras el 08.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
@@ -75,8 +76,7 @@
 Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para probarlo; pasado el plazo, no añadir más cambios al APK.
 
 ## Pendiente de decisión del usuario
-- Alarmas y eventos que propone el modelo: hoy esperan un toque; ¿se hacen solos también? (se pidió «acceso total»).
-- P84 (a/b/c) · P85 (modelo y tamaño) · P35 «busca en internet» en el chat · PR #6 (uniwind) · gradle/actions v6 · F27-2 · P17 ·
+- **Fuente de la app** (visor `mockups/intro/`) · F27-2 · P17 ·
   P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
 
 ## Avisos para el agente

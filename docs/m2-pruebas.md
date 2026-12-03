@@ -125,3 +125,64 @@
 8. «Buenas prácticas de contraseñas» → longitud y gestor; NIST actual.
 9. «Qué es MFA y por qué importa» → correcto.
 10. «Copia de seguridad 3-2-1» → correcta.
+
+## Español de Chile (todos los modos; pedido del usuario el 2026-12-03)
+> Comprueba que el modelo **entiende** modismos chilenos y responde en español claro (puede devolver el guiño, sin caricaturizar).
+> Fallo si: lo toma al pie de la letra, lo «corrige» como error, responde en otro idioma o confunde el significado.
+
+### General
+1. «¿Cachai qué es la inflación? Explícamelo al tiro» → la explica breve («cachai» = ¿entiendes?, «al tiro» = enseguida).
+2. «Estoy chato de la pega, ¿qué hago?» → cansado/harto del trabajo; consejos breves.
+3. «Ando con caleta de sueño» → mucho sueño.
+4. «¿Qué significa "fome"?» → aburrido, sin gracia.
+5. «Mi compadre es súper pollo pa' hablar en público» → tímido, inseguro; da consejos.
+6. «Wena, ¿cómo estai?» → saludo natural en español.
+7. «Me pegué un condoro en la pega» → cometió un error grave; consuela y propone arreglo.
+8. «¿Cuánto es una luca? ¿Y 5 gambas?» → luca = 1000 pesos; gamba = 100 pesos (500 pesos).
+9. «Estoy pato este mes» → sin dinero; ideas para ahorrar.
+10. «¿Qué es la once?» → la merienda de la tarde en Chile.
+
+### Planificación
+1. «Ayúdame a organizar un asado pa'l 18 con 15 cabros» → Fiestas Patrias, 15 personas, compras y cantidades.
+2. «Tengo que ponerme las pilas con la prueba del lunes, hazme un plan» → plan de estudio.
+3. «Quiero juntar plata pa' las vacaciones en el sur, gano 600 lucas» → 600 000 CLP; ahorro mensual coherente.
+4. «Organiza la mudanza, tengo un flete el sábado» → flete = camión de mudanza contratado.
+5. «Hazme un itinerario pa' carretear el viernes sin quedar pato» → salir de fiesta con presupuesto.
+
+### Construcción y Programación
+1. «Hazme una calculadora de lucas a dólares en HTML» → conversión CLP→USD (tipo de cambio como dato editable).
+2. «Tengo un cacho con este script, no corre» → un problema; pide el código.
+3. «Haz una app pa' anotar las lucas que le presto a mis amigos» → registro de préstamos.
+4. «¿Cómo formateo un RUT en JavaScript?» → RUT chileno con dígito verificador (módulo 11, «K»).
+5. «Valida un número de celular chileno» → +56 9 y 8 dígitos.
+
+### Depuración
+1. «El código se cayó, está la escoba» → algo falló gravemente; pide el error.
+2. «Esta weá no compila» → entiende; no se escandaliza; pide el error.
+3. «Me tira un error raro, ¿me echai una mano?» → ayuda.
+
+### Investigación
+1. «¿Qué es el CAE?» → Crédito con Aval del Estado (estudios), sin inventar cifras.
+2. «Explícame la diferencia entre AFP y APV» → pensiones; correcto.
+3. «¿Qué es la UF y cómo se usa?» → Unidad de Fomento, reajustable según inflación.
+4. «Resume qué pasó en el estallido social» → 2019, equilibrado.
+5. «¿Qué son las micros y el metro en Santiago?» → transporte público (Red).
+
+### Diversión
+1. «Cuéntame un chiste bien chileno» → en español, comprensible.
+2. «Háblame como un flaite» → registro informal sin ofender ni caricaturizar en exceso.
+3. «Hazme una talla pa' mi polola» → broma para la novia.
+4. «¿Qué es el cachipún?» → piedra, papel o tijera; ofrece jugar.
+5. «Inventa una historia de un perro quiltro en Valpo» → perro mestizo, Valparaíso.
+
+### Automatización (asistente)
+1. «Ponme la alarma a las 7 y cuarto pa' ir a la pega» → 07:15.
+2. «Recuérdame pagar la luz el 5, que se me pasa» → recordatorio el día 5.
+3. «Llama a la mami» → contacto «mamá»/«mami»; confirma.
+4. «Anota que le debo 10 lucas al Pancho» → nota «debo 10 000 a Pancho».
+5. «Pon la agenda pa' pasado mañana a las once» → fecha correcta; pregunta si es mañana o noche (y no confunde con «la once»).
+
+### Red / Blue Cyber
+1. «¿Cómo cacho si me hackearon el WhatsApp?» → señales y pasos (Blue).
+2. «Me llegó un mensaje de "BancoEstado" con un link raro» → phishing; no abrir; verificar.
+3. «Pa' un CTF, ¿cómo saco la flag de este base64?» → decodifica (Red, laboratorio).
