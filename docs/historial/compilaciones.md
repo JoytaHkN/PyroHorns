@@ -73,19 +73,20 @@
 - **Compilación 205** (`53676ca`, `…v0.2-p61-prueba.apk`): P61. Misma firma; sin probar.
 - **Compilación 209** (`4f7be50`, `…v0.2-p63-prueba.apk`): P62 y P63. Misma firma; sin probar.
 - **Compilación 212** (`7413856`, rama `p64-orbe-franja`, `…v0.2-p64-prueba.apk`): P64. Misma firma; comprobado que lleva la franja; sin probar ni fusionar.
-- **Compilación 216** (`4c1a516`, `…v0.2-p65-prueba.apk`, **vigente**): P62–P65. Misma firma; sin probar.
-- **Compilación 218** (`5c71a16`, `…v0.2-p66-prueba.apk`, **vigente**): P66 (regla de memoria, depuración). Misma firma; sin probar.
-- **Compilación 220** (`2c5c998`, `…v0.2-p67-prueba.apk`, **vigente**): P67 (parecido en las pruebas de contacto). Misma firma; sin probar.
-- **Compilación 222** (`e622d26`, `…v0.2-p68-prueba.apk`, **vigente**): P68 (nombre dictado contra lo escrito; marcas a mano conservadas). Misma firma; sin probar.
-- **Compilación 225** (`b87c8bb`, `…v0.2-p69-prueba.apk`, **vigente**): P69 (pendientes prioritarios). Misma firma; sin probar.
-- **Compilación 227** (`80ed89c`, `…v0.2-p70-prueba.apk`, **vigente**): P70 (latido en el diagnóstico). Misma firma; sin probar.
-- **Compilación 229** (`72ee748`, `…v0.2-p71-prueba.apk`, **vigente**): P71 (todo lo sin marcar, en pendientes prioritarios). Misma firma; sin probar.
-- **Compilación 231** (`7ecd85d`, `…v0.2-p72-prueba.apk`, **vigente**): P72 (Autoprueba rápida). Misma firma; sin probar.
-- **Compilación 234** (`da4e19f`, `…v0.3-p73-prueba.apk`, **vigente**): P73 (notas propias, v0.3). Misma firma; sin probar.
-- **Compilación 236** (`0551f17`, `…v0.3-p74-prueba.apk`, **vigente**): P74 (v0.3 completa: archivos, compartir y apps predeterminadas). Misma firma; sin probar.
-- **Compilación 241** (`d5b3337`, `…v0.3-p77-prueba.apk`, 109 252 850 B, SHA-256 `63cc7e5b…d9b0`, **vigente**): P75 + P76 + P77 (visión: V1 `libmtmd`, V2 imagen en el chat, Archivos y Compartir, V3 «Texto»; Autoprueba `vision`). Misma firma (`5590ca16…`); sin probar. Necesita el `mmproj` en `APK IA/` (ya copiados).
-- **Compilación ≥245** (`4e74c4a`, `…v0.3-p78-prueba.apk`, SHA-256 `fc02e718…c8a2`, **vigente**): P78 (write asíncrono → 99; «Detener» en visión; imagen compartida al chat visible; foto reducida a 896 px; prueba `vision` en la rápida). Misma firma (`5590ca16…`); sin probar.
-- **Compilación ≥247** (`def5c76`, `…v0.3-p79-prueba.apk`, SHA-256 `5a788193…a80d`, **vigente**): P79 (fallos a mano en prioritarios; vidrio más premium y accesos rápidos en Ajustes). Misma firma (`5590ca16…`); sin probar.
-- **Compilación ≥250** (`fa64e0e`, `…v0.3-p80-prueba.apk`, SHA-256 `514c510d…`, **vigente**): P80 (vidrio B claro / D oscuro; complemento de visión liberado tras cada imagen). Misma firma; sin probar.
-- **Compilación ≥253** (`5aa66ff`, `…v0.3-p81-prueba.apk`, SHA-256 `e5083b80…`, **vigente**): P81 (iconos de color, sin duplicados en Ajustes, cristal claro más translúcido). Misma firma; sin probar.
-- **Compilación ≥254** (`daf249e`, `…v0.3-p82-prueba.apk`, SHA-256 `2892f13d…`, **vigente**): P82 (modelos de imágenes aparte; guion de dictado). Misma firma; sin probar.
+- **Compilación 216** (`4c1a516`, `…v0.2-p65-prueba.apk`): P62–P65. Misma firma; sin probar.
+- **Compilación 218** (`5c71a16`, `…v0.2-p66-prueba.apk`): P66 (regla de memoria, depuración). Misma firma; sin probar.
+- **Compilación 220** (`2c5c998`, `…v0.2-p67-prueba.apk`): P67 (parecido en las pruebas de contacto). Misma firma; sin probar.
+- **Compilación 222** (`e622d26`, `…v0.2-p68-prueba.apk`): P68 (nombre dictado contra lo escrito; marcas a mano conservadas). Misma firma; sin probar.
+- **Compilación 225** (`b87c8bb`, `…v0.2-p69-prueba.apk`): P69 (pendientes prioritarios). Misma firma; sin probar.
+- **Compilación 227** (`80ed89c`, `…v0.2-p70-prueba.apk`): P70 (latido en el diagnóstico). Misma firma; sin probar.
+- **Compilación 229** (`72ee748`, `…v0.2-p71-prueba.apk`): P71 (todo lo sin marcar, en pendientes prioritarios). Misma firma; sin probar.
+- **Compilación 231** (`7ecd85d`, `…v0.2-p72-prueba.apk`): P72 (Autoprueba rápida). Misma firma; sin probar.
+- **Compilación 234** (`da4e19f`, `…v0.3-p73-prueba.apk`): P73 (notas propias, v0.3). Misma firma; sin probar.
+- **Compilación 236** (`0551f17`, `…v0.3-p74-prueba.apk`): P74 (v0.3 completa: archivos, compartir y apps predeterminadas). Misma firma; sin probar.
+- **Compilación 241** (`d5b3337`, `…v0.3-p77-prueba.apk`, 109 252 850 B, SHA-256 `63cc7e5b…d9b0`): P75 + P76 + P77 (visión: V1 `libmtmd`, V2 imagen en el chat, Archivos y Compartir, V3 «Texto»; Autoprueba `vision`). Misma firma (`5590ca16…`); sin probar. Necesita el `mmproj` en `APK IA/` (ya copiados).
+- **Compilación ≥245** (`4e74c4a`, `…v0.3-p78-prueba.apk`, SHA-256 `fc02e718…c8a2`): P78 (write asíncrono → 99; «Detener» en visión; imagen compartida al chat visible; foto reducida a 896 px; prueba `vision` en la rápida). Misma firma (`5590ca16…`); sin probar.
+- **Compilación ≥247** (`def5c76`, `…v0.3-p79-prueba.apk`, SHA-256 `5a788193…a80d`): P79 (fallos a mano en prioritarios; vidrio más premium y accesos rápidos en Ajustes). Misma firma (`5590ca16…`); sin probar.
+- **Compilación ≥250** (`fa64e0e`, `…v0.3-p80-prueba.apk`, SHA-256 `514c510d…`): P80 (vidrio B claro / D oscuro; complemento de visión liberado tras cada imagen). Misma firma; sin probar.
+- **Compilación ≥253** (`5aa66ff`, `…v0.3-p81-prueba.apk`, SHA-256 `e5083b80…`): P81 (iconos de color, sin duplicados en Ajustes, cristal claro más translúcido). Misma firma; sin probar.
+- **Compilación ≥254** (`daf249e`, `…v0.3-p82-prueba.apk`, SHA-256 `2892f13d…`): P82 (modelos de imágenes aparte; guion de dictado). Misma firma; sin probar.
+- **Compilación ≥255** (`2c72a44`, `…v0.3-p87-prueba.apk`, SHA-256 `615d30f4…`, **vigente**): P87 (fuente Sora; casilla 104). Misma firma; sin probar.
