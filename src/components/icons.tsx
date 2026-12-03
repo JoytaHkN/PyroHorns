@@ -41,6 +41,7 @@ export const ICON_PATHS = {
   moon: 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z',
   check: 'M5 12.5l4.5 4.5L19 7',
   close: 'M6 6l12 12M18 6L6 18',
+  chevron: 'M9.5 6l6 6-6 6',
   image: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l5-5 4 4 3-3 4 4M9 8.5h.01',
   lock: 'M8 11V8a4 4 0 0 1 8 0v3M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 15v2',
 } as const;
@@ -93,15 +94,19 @@ export function IconTile({ name, size = 36 }: { name: IconName; size?: number })
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.3,
+        borderRadius: size * 0.32,
         backgroundColor: pal.raise,
         alignItems: 'center',
         justifyContent: 'center',
-        borderTopWidth: 1,
+        borderWidth: 1,
+        borderColor: pal.line,
         borderTopColor: pal.tileHi,
+        overflow: 'hidden',
         boxShadow: pal.page === '#0E0E10' ? '0 3px 8px rgba(0,0,0,0.45)' : '0 3px 8px rgba(40,40,60,0.14)',
       }}
     >
+      {/* Brillo de la mitad de arriba: la pieza parece de cristal pulido. */}
+      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: pal.tileHi, opacity: 0.55 }} />
       <Icon name={name} size={size * 0.56} plasma />
     </View>
   );

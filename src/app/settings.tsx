@@ -5,6 +5,9 @@ import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { openFiles } from '@/lib/files-app';
 import { PlasmaGradient } from '@/components/plasma';
+import { Glass } from '@/components/glass';
+import { Mascot } from '@/components/mascot';
+import { QuickTile } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { DictationSettings } from '@/components/dictation-settings';
@@ -149,8 +152,26 @@ export default function Settings() {
 
   return (
     <Screen>
-      <BackHeader title="Ajustes" />
+      <BackHeader title="Ajustes" subtitle="Todo en tu teléfono, cifrado y sin nube" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
+        {/* Presentación y accesos rápidos (pedido del usuario: estilo premium, cristal satinado como Apple). */}
+        <Glass raised fire style={{ borderRadius: 28, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Mascot size={58} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T weight="bold" size={20}>
+              PyroHorns
+            </T>
+            <T size={12} tone="muted" numberOfLines={2}>
+              {APP_BUILD}
+            </T>
+          </View>
+        </Glass>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 4 }}>
+          <QuickTile icon="tasks" label="Notas" onPress={() => router.push('/agenda')} />
+          <QuickTile icon="branch" label="Agenda" onPress={() => router.push('/events')} />
+          <QuickTile icon="folder" label="Archivos" onPress={() => openFiles()} />
+          <QuickTile icon="chip" label="Modelos" onPress={() => router.push('/models')} />
+        </View>
         <SectionLabel>Apariencia</SectionLabel>
         <Group>
           <Item

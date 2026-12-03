@@ -20,6 +20,9 @@
 - **Autoprueba 236 (v0.3):** 86 bien, 10 fallan; 66 marcas ✓ y 9 ✗. **98 ✓ y 100 ✓.** **99 ✗** (archivos): «La copia no quedó
   completa» al copiar: la verificación comparaba con el tamaño que informa el origen; P75 compara con los bytes leídos y el error
   trae las cifras. Cierres: 03:04 (señal 9) y los de antes.
+- **P79 (2026-12-03):** toda casilla marcada ✗ sale en «Pendientes prioritarios» hasta marcarla ✓ (pedido del usuario). Vidrio más
+  premium en toda la app (reflejo satinado, sombra, separadores y flecha como en Ajustes de Apple, trazo de fuego bajo el título) y
+  Ajustes con tarjeta de PyroHorns y accesos rápidos. 102 pedida de nuevo. Sin probar.
 - **Autoprueba 246 (P78, 2026-12-03):** 89 bien, 10 fallan. **99 ✓** (automática y a mano) y **103 ✓**: Qwen3-VL leyó «PYRO 2026» en
   **9,7 s** (antes 205 s) y a mano también. **102 ✗** sigue con la marca de la 244, sin detalle. El resto de ✗ son marcas antiguas (229):
   68, 1, 2, 65, 85 y los contactos dictados (3, 23, 44, 77).

@@ -44,6 +44,8 @@ const markedIn = (run: Pick<SelfTestRun, 'manualApp'>, id: number) => Number(run
 export function isPriorityPending(item: Item, run: Pick<SelfTestRun, 'manual' | 'manualApp'>): boolean {
   if (!item.manual) return false;
   if (!run.manual[item.id]) return true;
+  // Pedido del usuario (2026-12-03): lo que marcó como fallo sigue arriba hasta que lo vuelva a marcar bien.
+  if (run.manual[item.id] === 'fail') return true;
   return !!item.priority && markedIn(run, item.id) < item.priority;
 }
 

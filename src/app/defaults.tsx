@@ -43,7 +43,7 @@ export default function Defaults() {
 
   return (
     <Screen>
-      <BackHeader title="Apps predeterminadas" />
+      <BackHeader title="Apps predeterminadas" subtitle="Qué app usa PyroHorns para cada cosa" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <T size={13} tone="muted">
           Elige quién se ocupa de cada cosa. Antes de cambiar algo te aviso qué se reemplaza; nada se borra.

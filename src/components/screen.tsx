@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette, useScheme } from '@/theme/use-palette';
 import { Aurora, Sheen, useGlass } from './glass';
+import { PlasmaGradient } from './plasma';
 import { Icon } from './icons';
 import { T } from './text';
 
@@ -71,7 +72,7 @@ export function RoundButton({
 }
 
 /** Barra "volver" + título grande. */
-export function BackHeader({ title, right }: { title: string; right?: ReactNode }) {
+export function BackHeader({ title, right, subtitle }: { title: string; right?: ReactNode; subtitle?: string }) {
   return (
     <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 10 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -82,9 +83,18 @@ export function BackHeader({ title, right }: { title: string; right?: ReactNode 
         />
         {right}
       </View>
-      <T weight="bold" size={30} style={{ lineHeight: 38 }}>
-        {title}
-      </T>
+      <View style={{ gap: 4 }}>
+        <T weight="bold" size={32} style={{ lineHeight: 40, letterSpacing: -0.5 }}>
+          {title}
+        </T>
+        {subtitle ? (
+          <T size={14} tone="muted">
+            {subtitle}
+          </T>
+        ) : null}
+        {/* Trazo de fuego bajo el título: el acento de marca, como en el orbe. */}
+        <PlasmaGradient style={{ width: 44, height: 4, borderRadius: 2, marginTop: 2 }} />
+      </View>
     </View>
   );
 }

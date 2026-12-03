@@ -90,7 +90,7 @@ export default function NoteScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
         <GlassInput big value={title} onChangeText={setTitle} placeholder="Título" accessibilityLabel="Título de la nota" />
         {preview ? (
-          <Glass style={{ borderRadius: 22 }}>
+          <Glass raised style={{ borderRadius: 24 }}>
             <View style={{ minHeight: 220, padding: 16 }}>{body.trim() ? <Markdown text={body} /> : <T tone="muted">Nada que ver todavía.</T>}</View>
           </Glass>
         ) : (

@@ -94,6 +94,7 @@ import { check, done } from './helpers';
   check(isPriorityPending(want, { manual: { 900: 'ok' }, manualApp: { 900: at(222) } }), 'marca de antes de lo pedido: vuelve');
   check(isPriorityPending(want, { manual: { 900: 'ok' } }), 'marca antigua sin compilación: vuelve');
   check(isPriorityPending({ ...want, priority: undefined }, { manual: {} }), 'toda casilla a mano sin marcar va arriba, tenga o no prioridad');
+  check(isPriorityPending({ ...want, priority: undefined }, { manual: { 900: 'fail' }, manualApp: { 900: at(230) } }), 'una marcada como fallo sigue arriba hasta marcarla bien');
   check(!isPriorityPending({ ...want, priority: undefined }, { manual: { 900: 'ok' } }) && !isPriorityPending({ id: 901, title: 'y', priority: 5 }, { manual: {} }), 'marcada sin prioridad, o sin parte manual: no');
   const before = priorityItems({ manual: {} });
   check(before.some((i) => i.id === 36) && before.some((i) => i.id === 97), 'las casillas esenciales sin marcar salen arriba');

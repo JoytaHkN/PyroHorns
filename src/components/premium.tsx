@@ -80,7 +80,7 @@ export function GlassInput({
           {label}
         </T>
       ) : null}
-      <Glass style={{ borderRadius: big ? 22 : 18 }}>
+      <Glass raised style={{ borderRadius: big ? 24 : 18 }}>
         <TextInput
           {...rest}
           placeholderTextColor={pal.muted}
@@ -107,7 +107,7 @@ export function GlassInput({
 export function SearchBar({ value, onChangeText, placeholder }: { value: string; onChangeText: (t: string) => void; placeholder: string }) {
   const pal = usePalette();
   return (
-    <Glass style={{ borderRadius: 999, flex: 1 }}>
+    <Glass raised style={{ borderRadius: 999, flex: 1 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 }}>
         <Icon name="search" size={18} color={pal.muted} />
         <TextInput
@@ -156,7 +156,7 @@ export function Chip({ label, icon, onPress, soft }: { label: string; icon?: Ico
 /** Estado vacío con icono y una llamada a la acción. */
 export function EmptyState({ icon, title, text, children }: { icon: IconName; title: string; text: string; children?: ReactNode }) {
   return (
-    <Glass style={{ borderRadius: 24 }}>
+    <Glass raised style={{ borderRadius: 26 }}>
       <View style={{ alignItems: 'center', gap: 10, padding: 24 }}>
         <IconTile name={icon} size={52} />
         <T weight="bold" size={17}>
@@ -182,3 +182,18 @@ export function SectionRow({ title, right }: { title: string; right?: ReactNode 
     </View>
   );
 }
+
+/** Acceso rápido cuadrado (como el Centro de control de Apple): pieza de cristal con icono y nombre. */
+export function QuickTile({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
+      <Glass raised style={{ borderRadius: 22, paddingVertical: 14, alignItems: 'center', gap: 8 }}>
+        <IconTile name={icon} size={40} />
+        <T size={12} weight="semibold" numberOfLines={1}>
+          {label}
+        </T>
+      </Glass>
+    </Pressable>
+  );
+}
+

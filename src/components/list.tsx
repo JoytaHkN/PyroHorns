@@ -2,20 +2,24 @@ import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
-import { IconTile, type IconName } from './icons';
+import { Icon, IconTile, type IconName } from './icons';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
 export function SectionLabel({ children }: { children: string }) {
   return (
-    <T weight="semibold" size={12} tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1, marginTop: 8 }}>
+    <T weight="semibold" size={12} tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1.4, marginTop: 14, marginLeft: 6 }}>
       {children}
     </T>
   );
 }
 
 export function Group({ children }: { children: ReactNode }) {
-  return <Glass style={{ borderRadius: 22 }}>{children}</Glass>;
+  return (
+    <Glass raised style={{ borderRadius: 26 }}>
+      {children}
+    </Glass>
+  );
 }
 
 interface ItemProps {
@@ -39,24 +43,27 @@ export function Item({ icon, title, subtitle, end, children, onPress, onLongPres
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 12,
-        padding: 14,
-        borderTopWidth: first ? 0 : 1,
-        borderTopColor: pal.line,
+        gap: 14,
+        paddingHorizontal: 16,
+        paddingVertical: 14,
         backgroundColor: pressed ? pal.surface2 : 'transparent',
       })}
     >
+      {/* Separador que empieza tras el icono, como en los Ajustes de Apple. */}
+      {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 66, right: 0, height: 1, backgroundColor: pal.line }} />}
       <IconTile name={icon} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <T weight="semibold">{title}</T>
+      <View style={{ flex: 1, gap: 3 }}>
+        <T weight="semibold" size={16}>
+          {title}
+        </T>
         {subtitle ? (
-          <T size={13} tone="muted">
+          <T size={13} tone="muted" style={{ lineHeight: 18 }}>
             {subtitle}
           </T>
         ) : null}
         {children}
       </View>
-      {end}
+      {end ?? (onPress ? <Icon name="chevron" size={18} color={pal.muted} /> : null)}
     </Pressable>
   );
 }
@@ -135,7 +142,7 @@ export function ProgressBar({ value }: { value: number }) {
 export function Card({ children, onPress, center }: { children: ReactNode; onPress?: () => void; center?: boolean }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-      <Glass style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 12, padding: 14, borderRadius: 20 }}>
+      <Glass raised style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 12, padding: 16, borderRadius: 24 }}>
         {children}
       </Glass>
     </Pressable>

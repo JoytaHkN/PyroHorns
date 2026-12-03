@@ -82,12 +82,12 @@ export default function Events() {
 
   return (
     <Screen>
-      <BackHeader title="Agenda" />
+      <BackHeader title="Agenda" subtitle="Tus eventos, sin salir del teléfono" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
         {form ? (
           <View style={{ gap: 14 }}>
             <GlassInput big value={form.title} onChangeText={(title) => patch({ title })} placeholder="Título del evento" accessibilityLabel="Título del evento" />
-            <Glass style={{ borderRadius: 22 }}>
+            <Glass raised style={{ borderRadius: 24 }}>
               <View style={{ padding: 16, gap: 14 }}>
                 <GlassInput label="Día" value={form.day} onChangeText={(day) => patch({ day })} placeholder="dd/mm/aaaa" accessibilityLabel="Día" keyboardType="numbers-and-punctuation" />
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -131,7 +131,7 @@ export default function Events() {
                 </View>
               ))
             )}
-            <Glass style={{ borderRadius: 20 }}>
+            <Glass raised style={{ borderRadius: 22 }}>
               <View style={{ padding: 14, gap: 8 }}>
                 <T size={13} tone="muted">
                   {agendaApp === 'pyrohorns'

@@ -17,6 +17,9 @@ const GLASS = {
     border: 'rgba(255,255,255,0.13)',
     shine: 'rgba(255,255,255,0.26)',
     chip: 'rgba(255,255,255,0.09)',
+    // Reflejo satinado en diagonal (como el cristal esmerilado de Apple) y sombra que despega la tarjeta del fondo.
+    satin: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)'],
+    shadow: '0 10px 28px rgba(0,0,0,0.38)',
     glow: 0.11,
     lights: ['#ffffff', '#9aa0b4'],
   },
@@ -26,6 +29,8 @@ const GLASS = {
     border: 'rgba(40,40,60,0.12)',
     shine: 'rgba(255,255,255,0.95)',
     chip: 'rgba(255,255,255,0.72)',
+    satin: ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0)'],
+    shadow: '0 10px 26px rgba(40,40,70,0.12)',
     glow: 0.9,
     lights: ['#ffffff', '#cfd1dc'],
   },
@@ -67,22 +72,37 @@ export function Aurora() {
 /** Los degradados y el canto brillante de una superficie de vidrio; se pone como primer hijo. */
 export function Sheen({ radius }: { radius?: number }) {
   const glass = useGlass();
-  return <LinearGradient pointerEvents="none" colors={glass.sheen} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />;
+  return (
+    <>
+      <LinearGradient pointerEvents="none" colors={glass.sheen} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
+      <LinearGradient pointerEvents="none" colors={glass.satin} locations={[0, 0.45, 1]} start={{ x: 0, y: 0 }} end={{ x: 0.9, y: 0.75 }} style={[StyleSheet.absoluteFill, { borderRadius: radius }]} />
+    </>
+  );
 }
 
 /**
  * Superficie de vidrio. `fire` la tiñe con la paleta (tus mensajes). `unclipped` no recorta el contenido y redondea solo el
  * brillo: dentro de una tarjeta recortada, Android del Huawei no mostraba el orbe del cuadro de texto.
  */
-export function Glass({ children, style, fire, unclipped }: { children: ReactNode; style?: StyleProp<ViewStyle>; fire?: boolean; unclipped?: boolean }) {
+export function Glass({ children, style, fire, unclipped, raised }: { children: ReactNode; style?: StyleProp<ViewStyle>; fire?: boolean; unclipped?: boolean; raised?: boolean }) {
   const glass = useGlass();
-  return (
-    <View style={[{ borderRadius: 20, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden' }, style]}>
-      <Sheen radius={unclipped ? StyleSheet.flatten(style)?.borderRadius as number : undefined} />
+  const flat = StyleSheet.flatten(style) ?? {};
+  const { flex, flexGrow, flexShrink, alignSelf, width, margin, marginTop, marginBottom, marginHorizontal, marginVertical } = flat;
+  // Con relieve, el tamaño y el sitio (flex, ancho, márgenes) pasan a la envoltura de la sombra y la tarjeta la llena.
+  const fill: ViewStyle | null = raised
+    ? { flex: flex === undefined ? undefined : 1, flexGrow: undefined, flexShrink: undefined, alignSelf: undefined, width: width === undefined ? undefined : '100%', margin: 0, marginTop: 0, marginBottom: 0, marginHorizontal: 0, marginVertical: 0 }
+    : null;
+  const card = (
+    <View style={[{ borderRadius: 20, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden' }, style, fill]}>
+      <Sheen radius={unclipped ? (flat.borderRadius as number) : undefined} />
       {fire ? (
         <LinearGradient pointerEvents="none" colors={plasma.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.18 }]} />
       ) : null}
       {children}
     </View>
   );
+  if (!raised) return card;
+  // Sombra por fuera: dentro de una vista que recorta no se vería. Solo en tarjetas sueltas (listas, ajustes), no en el chat.
+  const radius = (flat.borderRadius as number | undefined) ?? 20;
+  return <View style={{ borderRadius: radius, boxShadow: glass.shadow, flex, flexGrow, flexShrink, alignSelf, width, margin, marginTop, marginBottom, marginHorizontal, marginVertical }}>{card}</View>;
 }

@@ -133,7 +133,7 @@ export default function Files() {
 
   return (
     <Screen>
-      <BackHeader title="Archivos" />
+      <BackHeader title="Archivos" subtitle="Solo las carpetas que tú eliges" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }}>
         {!here ? (
           <>
@@ -164,7 +164,7 @@ export default function Files() {
               </View>
             </View>
             {open ? (
-              <Glass style={{ borderRadius: 24 }}>
+              <Glass raised style={{ borderRadius: 26 }}>
                 <View style={{ padding: 16, gap: 12 }}>
                   <T weight="bold" size={18}>
                     {open.name}

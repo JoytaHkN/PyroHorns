@@ -19,7 +19,7 @@ export default function Agenda() {
   const notes = searchNotes(items, search);
   return (
     <Screen>
-      <BackHeader title="Notas y tareas" />
+      <BackHeader title="Notas y tareas" subtitle="Tus notas, cifradas en el teléfono" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
           <SearchBar value={search} onChangeText={setSearch} placeholder="Buscar en mis notas" />
