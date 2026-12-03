@@ -84,3 +84,4 @@
 - **Compilación 234** (`da4e19f`, `…v0.3-p73-prueba.apk`, **vigente**): P73 (notas propias, v0.3). Misma firma; sin probar.
 - **Compilación 236** (`0551f17`, `…v0.3-p74-prueba.apk`, **vigente**): P74 (v0.3 completa: archivos, compartir y apps predeterminadas). Misma firma; sin probar.
 - **Compilación 241** (`d5b3337`, `…v0.3-p77-prueba.apk`, 109 252 850 B, SHA-256 `63cc7e5b…d9b0`, **vigente**): P75 + P76 + P77 (visión: V1 `libmtmd`, V2 imagen en el chat, Archivos y Compartir, V3 «Texto»; Autoprueba `vision`). Misma firma (`5590ca16…`); sin probar. Necesita el `mmproj` en `APK IA/` (ya copiados).
+- **Compilación ≥245** (`4e74c4a`, `…v0.3-p78-prueba.apk`, SHA-256 `fc02e718…c8a2`, **vigente**): P78 (write asíncrono → 99; «Detener» en visión; imagen compartida al chat visible; foto reducida a 896 px; prueba `vision` en la rápida). Misma firma (`5590ca16…`); sin probar.
