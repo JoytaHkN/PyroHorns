@@ -20,6 +20,9 @@
 - **Autoprueba 236 (v0.3):** 86 bien, 10 fallan; 66 marcas ✓ y 9 ✗. **98 ✓ y 100 ✓.** **99 ✗** (archivos): «La copia no quedó
   completa» al copiar: la verificación comparaba con el tamaño que informa el origen; P75 compara con los bytes leídos y el error
   trae las cifras. Cierres: 03:04 (señal 9) y los de antes.
+- **Autoprueba 249 (P79):** 91 bien, 8 fallan. **102 y 68:** «no noto el cristal satinado, lo sigo viendo blanco» → visor con propuestas
+  A–D en `mockups/vidrio/` (el fondo sobrio del 2026-11-29 no deja ver el cristal), **esperando elección**. **65:** no se corta la
+  generación, pero «queda pegado en esa pantalla» (falta saber cuál). **2 y 3:** con música fuerte se confunde; 2 no muestra el aviso.
 - **P79 (2026-12-03):** toda casilla marcada ✗ sale en «Pendientes prioritarios» hasta marcarla ✓ (pedido del usuario). Vidrio más
   premium en toda la app (reflejo satinado, sombra, separadores y flecha como en Ajustes de Apple, trazo de fuego bajo el título) y
   Ajustes con tarjeta de PyroHorns y accesos rápidos. 102 pedida de nuevo. Sin probar.
