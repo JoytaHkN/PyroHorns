@@ -20,9 +20,11 @@
 - **Autoprueba 236 (v0.3):** 86 bien, 10 fallan; 66 marcas ✓ y 9 ✗. **98 ✓ y 100 ✓.** **99 ✗** (archivos): «La copia no quedó
   completa» al copiar: la verificación comparaba con el tamaño que informa el origen; P75 compara con los bytes leídos y el error
   trae las cifras. Cierres: 03:04 (señal 9) y los de antes.
+- **P80 (2026-12-03):** vidrio B (claro) y D (oscuro) en toda la app (fondo con luces de color y tarjetas translúcidas); el complemento
+  de visión se libera tras cada imagen. 65, 68 y 102 pedidas de nuevo. Sin probar.
 - **Autoprueba 249 (P79):** 91 bien, 8 fallan. **102 y 68:** «no noto el cristal satinado, lo sigo viendo blanco» → visor con propuestas
-  A–D en `mockups/vidrio/` (el fondo sobrio del 2026-11-29 no deja ver el cristal), **esperando elección**. **65:** no se corta la
-  generación, pero «queda pegado en esa pantalla» (falta saber cuál). **2 y 3:** con música fuerte se confunde; 2 no muestra el aviso.
+  A–D en `mockups/vidrio/`; **elegido B (claro) y D (oscuro)**, aplicado en P80. **65:** no se corta la
+  generación, pero no respondía un rato y luego todo de golpe: era el chat con Qwen3-VL 4B (proceso 4,5 GB, teléfono sin memoria) con el complemento de visión aún cargado; P80 lo libera tras cada imagen. **2 y 3:** con música fuerte se confunde; 2 no muestra el aviso.
 - **P79 (2026-12-03):** toda casilla marcada ✗ sale en «Pendientes prioritarios» hasta marcarla ✓ (pedido del usuario). Vidrio más
   premium en toda la app (reflejo satinado, sombra, separadores y flecha como en Ajustes de Apple, trazo de fuego bajo el título) y
   Ajustes con tarjeta de PyroHorns y accesos rápidos. 102 pedida de nuevo. Sin probar.

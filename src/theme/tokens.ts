@@ -17,8 +17,8 @@ export type Scheme = 'dark' | 'light';
 
 export const palette = {
   dark: {
-    page: '#0E0E10',
-    bg: '#0E0E10',
+    page: '#0E0E12',
+    bg: '#0E0E12',
     // Translúcidos: las superficies dejan ver el fondo (vidrio, P42).
     surface: 'rgba(255,255,255,0.075)',
     surface2: 'rgba(255,255,255,0.11)',
@@ -34,8 +34,8 @@ export const palette = {
     glow: 'rgba(255,90,60,0.30)',
   },
   light: {
-    page: '#E2E2E6',
-    bg: '#EEEEF1',
+    page: '#E9E4E7',
+    bg: '#F4F0F2',
     surface: 'rgba(255,255,255,0.72)',
     surface2: 'rgba(120,120,135,0.14)',
     raise: 'rgba(255,255,255,0.92)',

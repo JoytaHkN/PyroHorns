@@ -1065,6 +1065,13 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_describeImage(
   if (bitmap != nullptr) mtmd_bitmap_free(bitmap);
   // Pase lo que pase, la memoria queda vacía para el chat.
   llama_memory_clear(llama_get_memory(state->ctx), true);
+  // El complemento ocupa 0,5-1 GB: se libera tras cada imagen (cargarlo de nuevo tarda ≈ 1,5 s). Con él cargado, el chat siguiente
+  // iba con el teléfono sin memoria y la app dejaba de responder un rato (casilla 65, compilación 249).
+  if (state->vision != nullptr) {
+    mtmd_free(state->vision);
+    state->vision = nullptr;
+    state->visionPath.clear();
+  }
   state->cached.clear();
   state->cachedText.clear();
   crumb("idle");

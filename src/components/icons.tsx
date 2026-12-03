@@ -102,7 +102,7 @@ export function IconTile({ name, size = 36 }: { name: IconName; size?: number })
         borderColor: pal.line,
         borderTopColor: pal.tileHi,
         overflow: 'hidden',
-        boxShadow: pal.page === '#0E0E10' ? '0 3px 8px rgba(0,0,0,0.45)' : '0 3px 8px rgba(40,40,60,0.14)',
+        boxShadow: pal.page === '#0E0E12' ? '0 3px 8px rgba(0,0,0,0.45)' : '0 3px 8px rgba(40,40,60,0.14)',
       }}
     >
       {/* Brillo de la mitad de arriba: la pieza parece de cristal pulido. */}

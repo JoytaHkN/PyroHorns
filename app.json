@@ -40,7 +40,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/brand/orb-icon.png",
-          "backgroundColor": "#EEEEF1",
+          "backgroundColor": "#F4F0F2",
           "dark": {
             "image": "./assets/brand/orb-icon.png",
             "backgroundColor": "#0E0E10"

@@ -10,29 +10,42 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { plasma } from '@/theme/tokens';
 import { useScheme } from '@/theme/use-palette';
 
+/**
+ * Elegido por el usuario el 2026-12-03 (visor `mockups/vidrio/`): **B «satinado cálido»** en claro y **D «grafito satinado»** en
+ * oscuro. El cristal se nota porque detrás hay luces de color suaves; las tarjetas son translúcidas con reflejo y canto brillante.
+ */
 const GLASS = {
   dark: {
-    base: '#0e0e10',
-    sheen: ['rgba(255,255,255,0.13)', 'rgba(255,255,255,0.07)', 'rgba(255,255,255,0.04)'],
-    border: 'rgba(255,255,255,0.13)',
-    shine: 'rgba(255,255,255,0.26)',
+    base: '#0e0e12',
+    sheen: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.05)'],
+    border: 'rgba(255,255,255,0.14)',
+    shine: 'rgba(255,255,255,0.30)',
     chip: 'rgba(255,255,255,0.09)',
-    // Reflejo satinado en diagonal (como el cristal esmerilado de Apple) y sombra que despega la tarjeta del fondo.
-    satin: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)'],
-    shadow: '0 10px 28px rgba(0,0,0,0.38)',
-    glow: 0.11,
-    lights: ['#ffffff', '#9aa0b4'],
+    satin: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)'],
+    shadow: '0 14px 34px rgba(0,0,0,0.45)',
+    // Brasas de fuego, violeta y ámbar; la cuarta luz no se usa en oscuro.
+    lights: [
+      ['#ff5a28', 0.35],
+      ['#786eff', 0.28],
+      ['#ffb428', 0.22],
+      ['#000000', 0],
+    ],
   },
   light: {
-    base: '#eeeef1',
-    sheen: ['rgba(255,255,255,0.90)', 'rgba(255,255,255,0.66)', 'rgba(255,255,255,0.52)'],
-    border: 'rgba(40,40,60,0.12)',
-    shine: 'rgba(255,255,255,0.95)',
-    chip: 'rgba(255,255,255,0.72)',
-    satin: ['rgba(255,255,255,0.85)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0)'],
-    shadow: '0 10px 26px rgba(40,40,70,0.12)',
-    glow: 0.9,
-    lights: ['#ffffff', '#cfd1dc'],
+    base: '#f4f0f2',
+    sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.45)', 'rgba(255,255,255,0.32)'],
+    border: 'rgba(255,255,255,0.75)',
+    shine: 'rgba(255,255,255,0.98)',
+    chip: 'rgba(255,255,255,0.60)',
+    satin: ['rgba(255,255,255,0.55)', 'rgba(255,255,255,0.10)', 'rgba(255,255,255,0)'],
+    shadow: '0 12px 30px rgba(120,60,40,0.13)',
+    // Melocotón, lavanda, miel y cielo.
+    lights: [
+      ['#ffd9c7', 1],
+      ['#e6dcff', 1],
+      ['#ffe9b8', 1],
+      ['#d6ecff', 1],
+    ],
   },
 } as const;
 
@@ -40,12 +53,12 @@ export function useGlass() {
   return GLASS[useScheme()];
 }
 
-/** Manchas de luz del fondo: centro (x, y), radios y color. */
+/** Manchas de luz del fondo: centro (x, y), radios y cuál de las cuatro luces. */
 const LIGHTS = [
-  ['0%', '12%', '75%', '34%', 0],
-  ['100%', '38%', '70%', '30%', 1],
-  ['10%', '80%', '70%', '30%', 1],
-  ['85%', '100%', '65%', '26%', 0],
+  ['0%', '8%', '60%', '40%', 0],
+  ['100%', '35%', '55%', '35%', 1],
+  ['10%', '80%', '60%', '35%', 2],
+  ['95%', '100%', '60%', '30%', 3],
 ] as const;
 
 export function Aurora() {
@@ -56,8 +69,8 @@ export function Aurora() {
         <Defs>
           {LIGHTS.map(([cx, cy, rx, ry, tone], i) => (
             <RadialGradient key={i} id={`aurora${i}`} cx={cx} cy={cy} rx={rx} ry={ry} fx={cx} fy={cy} gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor={glass.lights[tone]} stopOpacity={glass.glow} />
-              <Stop offset="1" stopColor={glass.lights[tone]} stopOpacity={0} />
+              <Stop offset="0" stopColor={glass.lights[tone][0]} stopOpacity={glass.lights[tone][1]} />
+              <Stop offset="1" stopColor={glass.lights[tone][0]} stopOpacity={0} />
             </RadialGradient>
           ))}
         </Defs>
