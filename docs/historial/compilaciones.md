@@ -88,3 +88,4 @@
 - **Compilación ≥247** (`def5c76`, `…v0.3-p79-prueba.apk`, SHA-256 `5a788193…a80d`, **vigente**): P79 (fallos a mano en prioritarios; vidrio más premium y accesos rápidos en Ajustes). Misma firma (`5590ca16…`); sin probar.
 - **Compilación ≥250** (`fa64e0e`, `…v0.3-p80-prueba.apk`, SHA-256 `514c510d…`, **vigente**): P80 (vidrio B claro / D oscuro; complemento de visión liberado tras cada imagen). Misma firma; sin probar.
 - **Compilación ≥253** (`5aa66ff`, `…v0.3-p81-prueba.apk`, SHA-256 `e5083b80…`, **vigente**): P81 (iconos de color, sin duplicados en Ajustes, cristal claro más translúcido). Misma firma; sin probar.
+- **Compilación ≥254** (`daf249e`, `…v0.3-p82-prueba.apk`, SHA-256 `2892f13d…`, **vigente**): P82 (modelos de imágenes aparte; guion de dictado). Misma firma; sin probar.
