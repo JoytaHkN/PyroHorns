@@ -20,6 +20,9 @@
 - **Autoprueba 236 (v0.3):** 86 bien, 10 fallan; 66 marcas ✓ y 9 ✗. **98 ✓ y 100 ✓.** **99 ✗** (archivos): «La copia no quedó
   completa» al copiar: la verificación comparaba con el tamaño que informa el origen; P75 compara con los bytes leídos y el error
   trae las cifras. Cierres: 03:04 (señal 9) y los de antes.
+- **Autoprueba 246 (P78, 2026-12-03):** 89 bien, 10 fallan. **99 ✓** (automática y a mano) y **103 ✓**: Qwen3-VL leyó «PYRO 2026» en
+  **9,7 s** (antes 205 s) y a mano también. **102 ✗** sigue con la marca de la 244, sin detalle. El resto de ✗ son marcas antiguas (229):
+  68, 1, 2, 65, 85 y los contactos dictados (3, 23, 44, 77).
 - **Autoprueba 244 (P78):** 87 bien, 12 fallan. **99 ✗ de nuevo:** causa real hallada: en Expo 58 `File.write()` es asíncrona y no se
   esperaba (el destino medía 0 B); arreglado en Archivos, la Autoprueba y la copia de imágenes. **103:** la prueba automática no corría en la
   rápida (ahora sí, al final). A mano: «Detener» no respondía (la codificación de la imagen no se podía cortar y tardaba 3-4 min) y la
