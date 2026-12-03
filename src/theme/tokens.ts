@@ -63,9 +63,9 @@ export const themePresets = [
 ] as const;
 
 export const fonts = {
-  ui: 'Outfit_400Regular',
-  uiMedium: 'Outfit_500Medium',
-  uiSemi: 'Outfit_600SemiBold',
-  uiBold: 'Outfit_700Bold',
+  ui: 'Sora_400Regular',
+  uiMedium: 'Sora_500Medium',
+  uiSemi: 'Sora_600SemiBold',
+  uiBold: 'Sora_700Bold',
   mono: 'JetBrainsMono_400Regular',
 } as const;

@@ -73,7 +73,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
   { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 101, 102, 103, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
-  { title: 'Pantallas', ids: [68, 29, 32, 45, 46] },
+  { title: 'Pantallas', ids: [68, 104, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
   { title: 'Modo de voz', ids: [64, 75, 35, 36, 37, 55, 52, 47, 39, 40, 41, 76] },
   { title: 'Fuera de la app', ids: [66, 67, 71] },
@@ -182,6 +182,7 @@ export const ITEMS: Item[] = [
   { id: 101, priority: 237, title: 'Agenda propia y enlaces entre notas', auto: { check: 'agendaOwn' }, manual: 'Ajustes → Agenda: «Nuevo evento» (título, día dd/mm/aaaa y hora hh:mm), guárdalo, ábrelo, edítalo y bórralo. Ajustes → Apps predeterminadas → Agenda: elige PyroHorns y en el chat di «agenda dentista mañana a las 10»: aparece en la agenda de PyroHorns y no en el Calendario del teléfono (vuelve a «Calendario del teléfono» al terminar). En una nota escribe [[Título de otra nota]]: abajo salen el botón para abrirla o crearla y, en la otra, «Mencionada en».', go: '/events' },
   { id: 102, priority: 250, title: 'Gestor de archivos + y estilo premium', manual: 'Ajustes → Archivos: se abre la app «Gestor de archivos +» (si no está instalada, el explorador de PyroHorns). En Apps predeterminadas → Archivos puedes cambiar a «Explorador de PyroHorns». Mira Ajustes (tarjeta de PyroHorns y accesos rápidos arriba), Notas, Agenda, una nota, Eventos y Archivos: fondo con luces suaves (claro: melocotón, lavanda, miel y cielo; oscuro: brasas y violeta) y tarjetas de cristal translúcido con reflejo y sombra, separadores como en los Ajustes de Apple, flecha en lo que se toca y trazo de fuego bajo el título. Si algo se ve simple o mal, di cuál en «¿Qué pasó?».', go: '/settings' },
   { id: 103, priority: 245, title: 'Ver una imagen (Qwen3-VL o MiniCPM-V)', auto: { check: 'vision' }, manual: 'Pon en APK IA (o en la carpeta de la app) el complemento de visión del modelo: mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf o mmproj-model-f16.gguf. Elige Qwen3-VL 4B o MiniCPM-V 1B en el selector de modelo, toca el botón de imagen junto al globo, elige una foto JPG o PNG y envíala sin texto: debe describirla en español. Prueba el botón «Texto» (transcribe una foto con letras), «Describir» y «Transcribir texto» al abrir una imagen en Ajustes → Archivos, y «Compartir» una foto de la galería a PyroHorns (debe quedar adjunta en el chat). Con un modelo sin visión, que avise. Anota cuánto tarda y si la app se cierra.', go: '/chat' },
+  { id: 104, priority: 255, title: 'Fuente nueva (Sora)', manual: 'Recorre el chat, Ajustes, Notas y la Autoprueba: todo el texto usa la fuente nueva Sora (letras más geométricas que antes), en claro y en oscuro, sin textos cortados ni que se salgan de los botones. Si algo se ve mal, di dónde en «¿Qué pasó?».', go: '/settings' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

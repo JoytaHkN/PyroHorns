@@ -17,7 +17,7 @@ interface TProps extends TextProps {
   tone?: 'text' | 'muted' | 'ink' | 'onPlasma';
 }
 
-/** Texto con la tipografía Outfit / JetBrains Mono y colores de la paleta. */
+/** Texto con la tipografía Sora / JetBrains Mono y colores de la paleta. */
 export function T({ weight = 'regular', size = 15, tone = 'text', style, ...rest }: TProps) {
   const pal = usePalette();
   const color = tone === 'onPlasma' ? '#1A0B05' : pal[tone];

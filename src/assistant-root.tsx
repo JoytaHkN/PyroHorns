@@ -4,7 +4,7 @@
  */
 import '../global.css';
 import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono';
-import { Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, useFonts } from '@expo-google-fonts/outfit';
+import { Sora_400Regular, Sora_500Medium, Sora_600SemiBold, Sora_700Bold, useFonts } from '@expo-google-fonts/sora';
 import { LinearGradient } from 'expo-linear-gradient';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef, useState } from 'react';
@@ -141,7 +141,7 @@ function Content() {
 }
 
 export function AssistantRoot() {
-  const [fontsLoaded] = useFonts({ Outfit_400Regular, Outfit_500Medium, Outfit_600SemiBold, Outfit_700Bold, JetBrainsMono_400Regular });
+  const [fontsLoaded] = useFonts({ Sora_400Regular, Sora_500Medium, Sora_600SemiBold, Sora_700Bold, JetBrainsMono_400Regular });
   const scheme = useSettings((s) => s.scheme);
 
   useEffect(() => {

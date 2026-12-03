@@ -27,7 +27,7 @@ De Agora (GPL-3.0) no se copia nada.
 | SQLCipher Community Edition (vía expo-sqlite) | BSD (Zetetic LLC) |
 | SQLite (vía SQLCipher) | Dominio público |
 | OpenSSL 3.3 (vía expo-sqlite, para SQLCipher) | Apache-2.0 |
-| Fuentes Outfit y JetBrains Mono (@expo-google-fonts) | SIL Open Font License 1.1 |
+| Fuentes Sora y JetBrains Mono (@expo-google-fonts) | SIL Open Font License 1.1 |
 
 ## Herramientas de desarrollo (no van dentro de la app)
 

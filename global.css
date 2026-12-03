@@ -19,10 +19,10 @@
 @layer theme {
   :root {
     @variant dark {
-      --font-normal: 'Outfit_400Regular';
-      --font-medium: 'Outfit_500Medium';
-      --font-semibold: 'Outfit_600SemiBold';
-      --font-bold: 'Outfit_700Bold';
+      --font-normal: 'Sora_400Regular';
+      --font-medium: 'Sora_500Medium';
+      --font-semibold: 'Sora_600SemiBold';
+      --font-bold: 'Sora_700Bold';
       --radius: 0.875rem;
 
       --page: #121212;
@@ -64,10 +64,10 @@
     }
 
     @variant light {
-      --font-normal: 'Outfit_400Regular';
-      --font-medium: 'Outfit_500Medium';
-      --font-semibold: 'Outfit_600SemiBold';
-      --font-bold: 'Outfit_700Bold';
+      --font-normal: 'Sora_400Regular';
+      --font-medium: 'Sora_500Medium';
+      --font-semibold: 'Sora_600SemiBold';
+      --font-bold: 'Sora_700Bold';
       --radius: 0.875rem;
 
       --page: #e3e0dc;
