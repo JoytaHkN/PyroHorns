@@ -18,6 +18,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "chat.h"
 #include "gguf.h"
 #include "llama.h"
 #include "mtmd.h"
@@ -37,6 +38,8 @@ struct ModelState {
   // P77 (visión): complemento mmproj cargado junto al modelo (null si no se usa) y la ruta con la que se cargó.
   mtmd_context * vision = nullptr;
   std::string visionPath;
+  // M6-1: la plantilla Jinja oficial del GGUF, interpretada por common/chat de llama.cpp (null si no se pudo leer).
+  common_chat_templates_ptr tmpls;
   std::atomic<bool> cancelled{false};
   // Tokens que hay ahora mismo en la caché KV: el siguiente mensaje solo procesa lo que añade (memoria de la conversación).
   std::vector<llama_token> cached;
@@ -263,7 +266,27 @@ float modelSetting(const llama_model * model, const char * key, float fallback) 
   return end != buf ? value : fallback;
 }
 
-llama_sampler * makeSampler(const llama_model * model) {
+// M6-2: los bloques de acción del asistente (los lee `extractActions` en src/lib/assistant/actions.ts). La gramática es «perezosa»:
+// el texto es libre hasta que el modelo empieza un bloque ```accion; desde ahí solo valen tipos que existen, con fecha
+// AAAA-MM-DD HH:MM, hora HH:MM y minutos con número. Tras el bloque puede seguir otro o terminar.
+const char * ACTION_GRAMMAR = R"GBNF(
+root      ::= block ("\n"? block)* "\n"?
+block     ::= "```accion\n" body "```"
+body      ::= nota | tarea | completar | listar | evento | alarma | temporizador
+nota      ::= "tipo: nota\ntexto: " line "\n"
+tarea     ::= "tipo: tarea\ntexto: " line "\n" ("fecha: " datetime "\n")?
+completar ::= "tipo: completar\ntexto: " line "\n"
+listar    ::= "tipo: listar\nque: " ("tareas" | "notas") "\n"
+evento    ::= "tipo: evento\ntitulo: " line "\ninicio: " datetime "\nduracion: " num "\n"
+alarma    ::= "tipo: alarma\nhora: " hhmm "\n" ("etiqueta: " line "\n")?
+temporizador ::= "tipo: temporizador\nminutos: " num "\n" ("etiqueta: " line "\n")?
+line      ::= [^\n`] [^\n`]*
+datetime  ::= [0-9] [0-9] [0-9] [0-9] "-" [0-1] [0-9] "-" [0-3] [0-9] " " hhmm
+hhmm      ::= [0-2] [0-9] ":" [0-5] [0-9]
+num       ::= [1-9] [0-9]? [0-9]? [0-9]?
+)GBNF";
+
+llama_sampler * makeSampler(const llama_model * model, bool actions = false) {
   const float temp = modelSetting(model, "general.sampling.temp", 0.8f);
   const int32_t topK = static_cast<int32_t>(modelSetting(model, "general.sampling.top_k", 40.0f));
   const float topP = modelSetting(model, "general.sampling.top_p", 0.9f);
@@ -271,6 +294,14 @@ llama_sampler * makeSampler(const llama_model * model) {
   auto params = llama_sampler_chain_default_params();
   params.no_perf = false;
   llama_sampler * chain = llama_sampler_chain_init(params);
+  if (actions) {
+    // Va primero: descarta lo que no cabe en el bloque antes de elegir entre lo demás.
+    const char * triggers[] = {"```accion"};
+    llama_sampler * grammar =
+        llama_sampler_init_grammar_lazy_patterns(llama_model_get_vocab(model), ACTION_GRAMMAR, "root", triggers, 1, nullptr, 0);
+    if (grammar != nullptr) llama_sampler_chain_add(chain, grammar);
+    else crumb("gen: la gramática de acciones no se pudo crear; sigue sin ella");
+  }
   if (penalty != 1.0f) {
     const int32_t nVocab = llama_vocab_n_tokens(llama_model_get_vocab(model));
     llama_sampler_chain_add(chain, llama_sampler_init_penalties(nVocab, 64, penalty, 0.0f, 0.0f));
@@ -279,7 +310,7 @@ llama_sampler * makeSampler(const llama_model * model) {
   llama_sampler_chain_add(chain, llama_sampler_init_top_p(topP, 1));
   llama_sampler_chain_add(chain, llama_sampler_init_temp(temp));
   llama_sampler_chain_add(chain, llama_sampler_init_dist(LLAMA_DEFAULT_SEED));
-  crumb("load: muestreo temp " + std::to_string(temp) + ", top-k " + std::to_string(topK) + ", top-p " + std::to_string(topP) +
+ if (!actions) crumb("load: muestreo temp " + std::to_string(temp) + ", top-k " + std::to_string(topK) + ", top-p " + std::to_string(topP) +
         ", penalización " + std::to_string(penalty));
   return chain;
 }
@@ -307,7 +338,7 @@ std::string plainPrompt(const std::vector<ChatTurn> & turns) {
 }
 
 // addAssistant: termina con el comienzo de la respuesta (false para procesar solo la instrucción por adelantado).
-std::string formatPrompt(const llama_model * model, const std::vector<ChatTurn> & turns, bool addAssistant = true) {
+std::string formatPromptLegacy(const llama_model * model, const std::vector<ChatTurn> & turns, bool addAssistant = true) {
   const char * tmpl = llama_model_chat_template(model, nullptr);
   if (tmpl == nullptr) {
     crumb("plantilla: el modelo no trae plantilla, se usa el texto tal cual");
@@ -340,6 +371,40 @@ std::string formatPrompt(const llama_model * model, const std::vector<ChatTurn> 
     if (n < 0 || n > static_cast<int32_t>(buf.size())) return plainPrompt(turns);
   }
   return std::string(buf.data(), static_cast<size_t>(n));
+}
+
+// M6-1: con la plantilla Jinja del modelo (Qwen3, Nemotron, Gemma 4, LFM…), y el razonamiento encendido o apagado como lo define
+// cada plantilla (`enable_thinking`). `jinja` dice si se usó; si no (sin plantilla o con un error al interpretarla), se usa la
+// conversión de antes y quien llama sigue con su parche de «razonamiento vacío».
+std::string formatPrompt(const ModelState & state, const std::vector<ChatTurn> & turns, bool addAssistant = true, bool thinking = true,
+                         bool * jinja = nullptr) {
+  if (jinja != nullptr) *jinja = false;
+  if (state.tmpls) {
+    try {
+      common_chat_templates_inputs inputs;
+      for (const auto & t : turns) {
+        common_chat_msg m;
+        m.role = t.role;
+        m.content = t.content;
+        inputs.messages.push_back(std::move(m));
+      }
+      inputs.add_generation_prompt = addAssistant;
+      inputs.use_jinja = true;
+      inputs.enable_thinking = thinking;
+      // El tokenizador añade el BOS (tokenize con addSpecial): la plantilla lo quita del texto para que no salga dos veces.
+      const llama_vocab * vocab = llama_model_get_vocab(state.model);
+      inputs.add_bos = llama_vocab_get_add_bos(vocab);
+      inputs.add_eos = llama_vocab_get_add_eos(vocab);
+      const common_chat_params params = common_chat_templates_apply(state.tmpls.get(), inputs);
+      if (jinja != nullptr) *jinja = true;
+      return params.prompt.str();
+    } catch (const std::exception & e) {
+      crumb(std::string("plantilla jinja: ") + e.what() + "; se usa la de antes");
+    } catch (...) {
+      crumb("plantilla jinja: error desconocido; se usa la de antes");
+    }
+  }
+  return formatPromptLegacy(state.model, turns, addAssistant);
 }
 
 std::string toString(JNIEnv * env, jobjectArray array, jsize i) {
@@ -545,6 +610,14 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_loadModel(
     crumb("load: contexto ok");
 
     state->sampler = makeSampler(state->model);
+    try {
+      state->tmpls = common_chat_templates_init(state->model, "");
+      crumb("load: plantilla jinja ok");
+    } catch (const std::exception & e) {
+      crumb(std::string("load: plantilla jinja no disponible: ") + e.what());
+    } catch (...) {
+      crumb("load: plantilla jinja no disponible");
+    }
 
     const jlong handle = g_nextHandle.fetch_add(1);
     {
@@ -581,11 +654,18 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
     std::vector<ChatTurn> turns;
     for (jsize i = 0; i < count; ++i) {
       ChatTurn turn{toString(env, jRoles, i), toString(env, jContents, i)};
-      // Profundo apagado: las respuestas anteriores se generaron tras un bloque de razonamiento vacío; se repone para que
-      // coincidan con lo que ya está en la caché.
-      if (noThink == JNI_TRUE && turn.role == "assistant") turn.content = "<think>\n\n</think>\n\n" + turn.content;
+      // Sin plantilla Jinja y con Profundo apagado: las respuestas anteriores se generaron tras un bloque de razonamiento vacío;
+      // se repone para que coincidan con lo que ya está en la caché. Con Jinja lo decide la plantilla de cada modelo (M6-1).
+      if (!state->tmpls && noThink == JNI_TRUE && turn.role == "assistant") turn.content = "<think>\n\n</think>\n\n" + turn.content;
       turns.push_back(std::move(turn));
     }
+
+    // M6-2: si el mensaje lleva las instrucciones del asistente, los bloques ```accion siguen la gramática (siempre válidos).
+    const bool assist = !turns.empty() && turns.back().role == "user" && turns.back().content.find("[Asistente]") != std::string::npos;
+    std::unique_ptr<llama_sampler, decltype(&llama_sampler_free)> actionSampler(
+        assist ? makeSampler(state->model, true) : nullptr, llama_sampler_free);
+    llama_sampler * sampler = actionSampler ? actionSampler.get() : state->sampler;
+    if (assist) crumb("gen: acciones con gramática");
 
     const llama_vocab * vocab = llama_model_get_vocab(state->model);
     const int32_t nCtx = static_cast<int32_t>(llama_n_ctx(state->ctx));
@@ -594,9 +674,10 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
     std::string prompt;
     std::vector<llama_token> tokens;
     while (true) {
-      prompt = formatPrompt(state->model, turns);
-      // Profundo apagado: se cierra un bloque de razonamiento vacío, igual que la plantilla de Qwen3 con enable_thinking=false.
-      if (noThink == JNI_TRUE) prompt += "<think>\n\n</think>\n\n";
+      bool jinja = false;
+      prompt = formatPrompt(*state, turns, true, noThink != JNI_TRUE, &jinja);
+      // Sin Jinja y con Profundo apagado: se cierra un bloque de razonamiento vacío, como Qwen3 con enable_thinking=false.
+      if (!jinja && noThink == JNI_TRUE) prompt += "<think>\n\n</think>\n\n";
       tokens = tokenize(vocab, prompt);
       if (tokens.empty()) {
         crumb("gen: tokenizar falló");
@@ -639,7 +720,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
     std::unique_ptr<llama_batch_ext, void (*)(llama_batch_ext *)> batch(llama_batch_ext_init(state->ctx), llama_batch_ext_free);
     // Si empezamos de cero (primera vez o instrucción distinta), se guarda el punto de control tras evaluar solo la instrucción.
     if (reused == 0 && !turns.empty() && turns[0].role == "system") {
-      const std::string sysPromptText = formatPrompt(state->model, {turns[0]}, false);
+      const std::string sysPromptText = formatPrompt(*state, {turns[0]}, false, noThink != JNI_TRUE);
       const std::vector<llama_token> sysTokens = tokenize(vocab, sysPromptText);
       if (sysTokens.size() >= 8 && sysTokens.size() < tokens.size() &&
           std::equal(sysTokens.begin(), sysTokens.end(), tokens.begin())) {
@@ -679,7 +760,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
     std::string pending;  // bytes de un carácter UTF-8 aún incompleto
 
     while (generated < maxTokens && !state->cancelled.load()) {
-      const llama_token next = llama_sampler_sample(state->sampler, state->ctx, -1);
+      const llama_token next = llama_sampler_sample(sampler, state->ctx, -1);
       if (llama_vocab_is_eog(vocab, next)) break;
 
       const int n = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, true);
@@ -739,7 +820,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_warm(
     std::vector<ChatTurn> turns;
     const jsize count = env->GetArrayLength(jRoles);
     for (jsize i = 0; i < count; ++i) turns.push_back({toString(env, jRoles, i), toString(env, jContents, i)});
-    const std::string prompt = formatPrompt(state->model, turns, false);
+    const std::string prompt = formatPrompt(*state, turns, false);
     const std::vector<llama_token> tokens = tokenize(llama_model_get_vocab(state->model), prompt);
     if (tokens.empty() || tokens.size() >= llama_n_ctx(state->ctx)) return;
     llama_set_n_threads(state->ctx, threads, threads);
@@ -780,8 +861,9 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_complete(
     std::vector<ChatTurn> turns;
     const jsize count = env->GetArrayLength(jRoles);
     for (jsize i = 0; i < count; ++i) turns.push_back({toString(env, jRoles, i), toString(env, jContents, i)});
-    std::string prompt = formatPrompt(state->model, turns);
-    if (noThink == JNI_TRUE) prompt += "<think>\n\n</think>\n\n";
+    bool jinja = false;
+    std::string prompt = formatPrompt(*state, turns, true, noThink != JNI_TRUE, &jinja);
+    if (!jinja && noThink == JNI_TRUE) prompt += "<think>\n\n</think>\n\n";
     const llama_vocab * vocab = llama_model_get_vocab(state->model);
     const std::vector<llama_token> tokens = tokenize(vocab, prompt);
     if (tokens.empty() || tokens.size() + static_cast<size_t>(maxTokens) >= llama_n_ctx(state->ctx)) return env->NewStringUTF("");
@@ -1009,7 +1091,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_describeImage(
       state->turnCheckpoints.clear();
 
       const std::string content = std::string(mtmd_default_marker()) + "\n" + question;
-      const std::string prompt = formatPrompt(state->model, {ChatTurn{"user", content}});
+      const std::string prompt = formatPrompt(*state, {ChatTurn{"user", content}});
       mtmd_input_text text{prompt.c_str(), prompt.size(), true, true};
       chunks = mtmd_input_chunks_init();
       const mtmd_bitmap * bitmaps[1] = {bitmap};

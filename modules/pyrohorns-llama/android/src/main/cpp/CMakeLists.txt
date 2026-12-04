@@ -14,6 +14,13 @@ endif()
 # P77 (visión): libmtmd (MIT) de llama.cpp, sin vídeo (necesita ffmpeg y subprocesos) ni las herramientas de línea de órdenes.
 set(LLAMA_BUILD_MTMD ON CACHE BOOL "" FORCE)
 set(MTMD_VIDEO OFF CACHE BOOL "" FORCE)
+# M6-1/M6-2: common de llama.cpp (plantillas Jinja con common/chat y gramáticas), sin HTTPS ni subprocesos: no descarga nada.
+set(LLAMA_BUILD_COMMON ON CACHE BOOL "" FORCE)
+set(LLAMA_OPENSSL OFF CACHE BOOL "" FORCE)
+set(LLAMA_SUBPROCESS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(LLAMA_BUILD_TOOLS OFF CACHE BOOL "" FORCE)
 
 add_subdirectory("${LLAMA_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/llama.cpp")
 
@@ -23,9 +30,10 @@ target_include_directories(pyrohorns_llama PRIVATE
   "${LLAMA_DIR}/include"
   "${LLAMA_DIR}/ggml/include"
   "${LLAMA_DIR}/tools/mtmd"
+  "${LLAMA_DIR}/common"
 )
 
-target_link_libraries(pyrohorns_llama llama ggml mtmd android log)
+target_link_libraries(pyrohorns_llama llama-common llama ggml mtmd android log)
 
 # --- Voz (P25): whisper.cpp (MIT) ---------------------------------------------------------------------------------------
 # Se compila en un proyecto CMake aparte (ExternalProject) con su propio ggml, en bibliotecas estáticas y con los símbolos

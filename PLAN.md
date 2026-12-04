@@ -1128,3 +1128,8 @@ Inspirada en un vídeo de «capas de seguridad» de un login falso, pero **sin l
 ### P92 — iconos legibles en oscuro y logos o iniciales (2026-12-04, pedido del usuario)
 - Baldosa 3D más clara en oscuro con halo detrás del icono; logos sobre placa blanca; Ajustes → Apariencia → «Iconos de los modelos».
 - El CMake de whisper configura sus dos variantes una tras otra (chocaban al escribir en su carpeta: fallo al azar en CI).
+
+### M6 — decidido el 2026-12-04: **(b) y después todo de golpe**
+- Primero **M6-1** (plantillas Jinja reales de cada GGUF con `common/chat` de llama.cpp, Profundo con `enable_thinking`) y **M6-2**
+  (gramática GBNF para los bloques de acción). Después, juntas, **M6-3** (tokenizador real), **M6-4** (compactado) y **M6-5** (P39-3).
+- Medida: batería M2 antes y después; la Autoprueba comprueba sin `</think>`, en español y acción válida.

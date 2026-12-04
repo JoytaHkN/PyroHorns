@@ -32,6 +32,8 @@
   inicio, sin «Continuar»). Casillas 105, 106 de nuevo y 108 nueva. Sin probar. Detalle en `PLAN.md` §P91.
 - **P84 + P92 (2026-12-04):** la copia de Android solo guardaba las preferencias (ni base ni sobre S8): ahora todo salvo modelos (y
   voces en la nube). Iconos legibles en oscuro; logos o iniciales en Ajustes → Apariencia (109). CMake de whisper sin carrera. Sin probar.
+- **M6-1 + M6-2 (2026-12-04, opción b):** plantilla Jinja oficial de cada GGUF (`common/chat`; Profundo con `enable_thinking`, sin el
+  parche `<think>`) y gramática perezosa para los bloques ```accion. C++: lo compila la CI. Casilla 110. Después, M6-3 a M6-5 juntas.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio

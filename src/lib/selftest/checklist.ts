@@ -73,7 +73,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
   { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 101, 102, 103, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
-  { title: 'Pantallas', ids: [68, 104, 105, 106, 107, 108, 109, 29, 32, 45, 46] },
+  { title: 'Pantallas', ids: [68, 104, 105, 106, 107, 108, 109, 110, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
   { title: 'Modo de voz', ids: [64, 75, 35, 36, 37, 55, 52, 47, 39, 40, 41, 76] },
   { title: 'Fuera de la app', ids: [66, 67, 71] },
@@ -188,6 +188,7 @@ export const ITEMS: Item[] = [
   { id: 107, priority: 266, title: 'Calor y memoria', manual: 'Con el teléfono caliente (tras un rato conversando), la app sigue fluida: puedes ir a Ajustes y volver sin bloqueos, aunque el modelo responda más lento. Deja el chat 5 minutos sin usar: el siguiente mensaje tarda unos segundos más (vuelve a cargar el modelo) y la app no se cierra sola.', go: '/settings' },
   { id: 108, priority: 269, title: 'Ideas del día', manual: 'Chat nuevo: bajo «¿En qué trabajamos hoy?» salen 3 noticias de hoy de programación, informática o IA (📰), primero con el titular en inglés y, cuando el modelo está cargado, en español con una pregunta. Al tocar una, pregunta por la noticia y cómo replicarla. «🔄 Actualizar ideas» las vuelve a pedir. Sin internet, salen las 3 de siempre.', go: '/chat' },
   { id: 109, priority: 270, title: 'Iconos legibles y logos o iniciales', manual: 'Tema oscuro: los iconos oscuros (🖥️ Terminal, ⌨️ Termux, el logo de Liquid AI) se ven bien, con un halo claro detrás; los logos van sobre placa blanca. Ajustes → Apariencia → «Iconos de los modelos»: encendido = logos oficiales; apagado = iniciales en el color de la marca (en Agente, Modelos y Prueba de rendimiento).', go: '/settings' },
+  { id: 110, priority: 271, title: 'Plantillas reales y acciones válidas (M6)', manual: 'Con Qwen3 1.7B y con Nemotron: pregunta algo con Profundo apagado (responde en español, sin razonamiento a la vista ni «</think>») y con Profundo encendido (razona y luego responde). Con LFM3 pide «despiértame a las 22» y «agenda una reunión el viernes a las 10»: la alarma y el evento salen bien formados y se hacen solos. Anota si algún modelo responde raro o se corta.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;
