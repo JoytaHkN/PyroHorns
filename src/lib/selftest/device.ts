@@ -561,8 +561,13 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       } finally {
         activateNativeLlama();
       }
-      const call = lastReply(id)?.toolCalls?.find((x) => x.name === 'event');
-      return result(call?.status === 'pending', `evento propuesto: ${call ? (call.status === 'pending' ? 'espera tu toque' : call.status) : 'no se reconoció'}`);
+      // P89: en Automático el evento del modelo se crea solo; la prueba lo deshace al momento para no dejarlo en tu calendario.
+      const reply = lastReply(id);
+      const call = reply?.toolCalls?.find((x) => x.name === 'event');
+      const made = call?.status === 'done';
+      if (made && reply) await revertAction(id, reply.id, call.id);
+      const undone = lastReply(id)?.toolCalls?.find((x) => x.name === 'event')?.status === 'undone';
+      return result(made && undone, `evento propuesto: ${call ? (made ? (undone ? 'se creó solo y se deshizo' : 'se creó solo, pero NO se deshizo: bórralo a mano') : call.status) : 'no se reconoció'}`);
     }),
   webChat: () =>
     scratch(async (id) => {

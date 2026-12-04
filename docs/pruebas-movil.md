@@ -23,7 +23,7 @@ Copia antes lo que quieras conservar. Los GGUF de `APK IA/` no se tocan. Quien t
     - 2026-11-28: guardado en «Phone» y visible en Calendario, pero el título llevaba coma final (P32-4, arreglado: casilla 24).
 5. [✓] «pon una alarma a las 7» → abre el Reloj con la hora para confirmar.
 6. [ ] «abre el calendario del 17 de septiembre» → abre el Calendario en esa fecha y no crea nada.
-7. [ ] En Automático, un evento propuesto por el modelo → espera tu toque.
+7. [ ] En Automático, un evento propuesto por el modelo se crea solo y deja «Deshacer» (P89; la Autoprueba lo deshace al momento).
 8. [ ] «Responder en voz alta» → lee en español.
 
 ## Asistente y planilla (P20, P24)
