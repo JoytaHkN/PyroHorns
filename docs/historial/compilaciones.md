@@ -92,4 +92,5 @@
 - **Compilación 260** (`2c72a44`, `…v0.3-p87-prueba.apk`, SHA-256 `615d30f4…`): P87 (fuente Sora; casilla 104). Misma firma; sin probar.
 - **Compilación ≥261** (`9e78ab7`, `…v0.3-p88-prueba.apk`, SHA-256 `4a9e6a1c…`): P88 (contactos con parte del nombre; 26 responde sobre el tema). Misma firma; sin probar.
 - **Compilación ≥265** (`06e755e`, `…v0.3-p89-prueba.apk`, SHA-256 `f38d85b1…`): P89 (intro, iconos de color, acciones del modelo solas con Deshacer, abrir el evento, </think>, Describir/Transcribir). Misma firma; sin probar.
-- **Compilación ≥267** (`81885ed`, `…v0.3-p90-prueba.apk`, SHA-256 `2cdb5f70…`, **vigente**): P89 + P90 (menos núcleos con calor; descarga el modelo tras 5 min sin usar). Misma firma; sin probar.
+- **Compilación ≥267** (`81885ed`, `…v0.3-p90-prueba.apk`, SHA-256 `2cdb5f70…`): P89 + P90 (menos núcleos con calor; descarga el modelo tras 5 min sin usar). Misma firma; sin probar.
+- **Compilación ≥271** (`3f622d1`, `…v0.3-p92-prueba.apk`, SHA-256 `dc703f1a…`, **vigente**): P91 + P84 + P92 (iconos 3D, Agente desplegable, logos o iniciales, ideas del día, un solo arranque, copia de Android con base y sobre). Misma firma; sin probar.
