@@ -291,6 +291,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 104. [ ] Fuente nueva Sora (2026-12-03): chat, Ajustes, Notas y Autoprueba con la fuente nueva, en claro y oscuro, sin textos cortados ni desbordados.
 105. [ ] Intro de arranque (P89): sale tras instalar, pasos reales, un toque la salta y no vuelve a salir hasta la próxima versión.
 106. [ ] Iconos de color (P89, estilo A): menú lateral y barra del chat con baldosas de color; internet y Profundo encendidos con borde de fuego.
+107. [ ] Calor y memoria (P90): con el teléfono caliente la app sigue fluida (menos núcleos); tras 5 min sin usar se descarga el modelo y el siguiente mensaje lo recarga.
 
 ### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
 - Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.

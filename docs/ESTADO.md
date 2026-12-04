@@ -22,6 +22,8 @@
 - **P89 (2026-12-03, pedido del usuario):** **intro P83** (sale tras cada actualización, espera el modelo ≤ 8 s, un toque la salta),
   **iconos de color A** en el menú y la barra del chat (`ColorTile`), alarmas/eventos/temporizadores del modelo **solos con «Deshacer»**
   (la alarma abre el Reloj), «abre el evento» abre su día, `</think>` suelto oculto, «Describir»/«Transcribir» en el adjunto. 105, 106 nuevas; 5, 24, 103 de nuevo. Sin probar.
+- **P90 (2026-12-04, opción b):** los «congelados» (49, 85, 93–95) eran **calor crítico** (térmico 3–4 toda la tarde) con Nemotron 4B
+  (3,5–4,4 GB): todas las pantallas a ~10 imágenes/s y 3 cierres «señal 9». Con térmico ≥ 3 el modelo usa 3 núcleos; se descarga tras 5 min sin usar. Casilla 107. Sin probar.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio

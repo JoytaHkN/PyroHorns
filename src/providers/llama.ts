@@ -49,6 +49,41 @@ export interface NativeLlamaModule {
 /** Hilos de generación: 6 de 8 núcleos, como LM Playground (n.º de núcleos − 2); en las medidas 8 daba más prefill y la generación no cambiaba. */
 const DEFAULT_THREADS = 6;
 
+/**
+ * P90 (opción b, elegida por el usuario el 2026-12-04): con el teléfono muy caliente se usan menos núcleos, para que la
+ * pantalla no vaya a tirones. La pone la app (lee el estado térmico); sin ella, siempre DEFAULT_THREADS.
+ */
+let threadPolicy: (() => number) | null = null;
+export const setThreadPolicy = (fn: (() => number) | null) => {
+  threadPolicy = fn;
+};
+const threads = () => {
+  try {
+    return threadPolicy?.() ?? DEFAULT_THREADS;
+  } catch {
+    return DEFAULT_THREADS;
+  }
+};
+
+/** P90: el modelo se descarga tras este tiempo sin usarlo (libera unos 2–4 GB); el siguiente mensaje lo vuelve a cargar. */
+export const IDLE_UNLOAD_MS = 5 * 60_000;
+let idleTimer: ReturnType<typeof setTimeout> | null = null;
+function clearIdle() {
+  if (idleTimer) clearTimeout(idleTimer);
+  idleTimer = null;
+}
+function scheduleIdle() {
+  clearIdle();
+  if (!loaded) return;
+  idleTimer = setTimeout(() => {
+    idleTimer = null;
+    diag('modelo', 'reposo', { minutos: IDLE_UNLOAD_MS / 60_000 });
+    void unloadLlamaModel();
+  }, IDLE_UNLOAD_MS);
+  // En las pruebas (Node) el temporizador no debe mantener vivo el proceso.
+  (idleTimer as { unref?: () => void }).unref?.();
+}
+
 let nativeModule: NativeLlamaModule | null = null;
 
 /**
@@ -89,7 +124,11 @@ function acquire(): Promise<() => void> {
   });
   const prev = tail;
   tail = prev.then(() => gate);
-  return prev.then(() => release);
+  clearIdle();
+  return prev.then(() => () => {
+    release();
+    scheduleIdle();
+  });
 }
 
 /** Carga el modelo si no está ya cargado con el mismo contexto; si cambia el modelo o el contexto, descarga el anterior. */
@@ -102,7 +141,7 @@ async function ensureLoaded(native: NativeLlamaModule, opts: LoadTarget, ask = t
   const started = Date.now();
   diag('modelo', 'cargar', { modelo: opts.modelId, contexto: opts.contextTokens });
   try {
-    const id = await native.loadModel(opts.modelId, opts.contextTokens, DEFAULT_THREADS);
+    const id = await native.loadModel(opts.modelId, opts.contextTokens, threads());
     loaded = { key, id };
     diag('modelo', 'cargado', { modelo: opts.modelId, ms: Date.now() - started });
     return id;
@@ -149,7 +188,7 @@ export async function preloadLlamaModel(target: PreloadTarget): Promise<void> {
     if (fresh && target.system && native.warm && wanted === target) {
       useEngine.getState().setLoading(true);
       try {
-        await native.warm(id, [{ role: 'system', content: target.system }], DEFAULT_THREADS);
+        await native.warm(id, [{ role: 'system', content: target.system }], threads());
       } finally {
         useEngine.getState().setLoading(false);
       }
@@ -184,7 +223,7 @@ export async function describeWithLlama(
     const started = Date.now();
     diag('vision', 'inicio', { modelo: opts.modelId });
     try {
-      const text = await native.describeImage(modelId, mmprojPath, imagePath, prompt, { threads: DEFAULT_THREADS, maxTokens });
+      const text = await native.describeImage(modelId, mmprojPath, imagePath, prompt, { threads: threads(), maxTokens });
       diag('vision', 'fin', { ms: Date.now() - started, caracteres: text.length });
       return text;
     } catch (e) {
@@ -241,7 +280,7 @@ export const LlamaProvider: ChatProvider = {
       opts.signal?.addEventListener('abort', abort, { once: true });
       try {
         const noThink = LOCAL_MODELS.find((m) => m.id === opts.modelId)?.thinking ?? false;
-        return await native.complete(modelId, messages, { threads: DEFAULT_THREADS, noThink, maxTokens: opts.maxTokens ?? 32 });
+        return await native.complete(modelId, messages, { threads: threads(), noThink, maxTokens: opts.maxTokens ?? 32 });
       } finally {
         opts.signal?.removeEventListener('abort', abort);
       }
@@ -312,7 +351,7 @@ async function* streamFromNative(
   // La generación corre a la vez que se reparten sus fragmentos (P37-1). Antes se esperaba a que terminara y la respuesta
   // aparecía de golpe.
   const run = native
-    .generate(modelId, messages, { threads: DEFAULT_THREADS, noThink, onEvent: enqueue }, signal)
+    .generate(modelId, messages, { threads: threads(), noThink, onEvent: enqueue }, signal)
     .catch((e: unknown) => enqueue({ type: 'error', message: String(e) }))
     .finally(() => {
       done = true;

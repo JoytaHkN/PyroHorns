@@ -11,10 +11,10 @@ import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { applyMemoryRule } from '@/lib/memory-rule';
-import { parseMemoryInfo } from '@/lib/bench';
+import { parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
 import { modelById } from '@/data/models';
 import { useSelfTest } from '@/store/selftest';
-import { setMemoryGate } from '@/providers/llama';
+import { setMemoryGate, setThreadPolicy } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
 import { placeFor, whereAmI } from '@/lib/place';
 import { hasPrivate, sharedProfile } from '@/lib/profile-private';
@@ -24,7 +24,7 @@ import { ensureBundledVoice } from '@/lib/voice/app-voices';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { appendDiag, appendDiagText, deviceModel, readMemoryInfo, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, deviceModel, readDeviceStatus, readMemoryInfo, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -32,6 +32,9 @@ let diagnosticsReady = false;
 let phoneReady = false;
 
 /** Diagnóstico de las versiones de prueba (P36): eventos técnicos y errores de JavaScript, sin contenido (S9). */
+/** Estado térmico de Android desde el que se baja a 3 núcleos (3 = grave, 4 = crítico). */
+const HOT_FOR_THREADS = 3;
+
 export function setupDiagnostics(): void {
   if (diagnosticsReady) return;
   diagnosticsReady = true;
@@ -61,6 +64,14 @@ export function registerPhone(): void {
   registerDevice();
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);
+  // P90 (b): con calor grave o crítico (3–4) el modelo usa la mitad de los núcleos; la pantalla sigue fluida.
+  let hotLogged = false;
+  setThreadPolicy(() => {
+    const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
+    if (hot !== hotLogged) diag('modelo', 'nucleos', { calor: hot, hilos: hot ? 3 : 6 });
+    hotLogged = hot;
+    return hot ? 3 : 6;
+  });
   setMemoryGate(async ({ modelId, ctx, releasedGiB, ask }) => {
     // La Autoprueba carga modelos grandes a propósito y sin nadie delante: no se pregunta ni se frena.
     if (useSelfTest.getState().current !== null) return;
