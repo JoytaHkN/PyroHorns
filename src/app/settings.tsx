@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { ModelTile } from '@/components/model-tile';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
@@ -118,6 +119,8 @@ export default function Settings() {
   const pal = usePalette();
   const { toast } = useToast();
   const scheme = useSettings((s) => s.scheme);
+  const modelIcons = useSettings((s) => s.modelIcons);
+  const setModelIcons = useSettings((s) => s.setModelIcons);
   const toggleScheme = useSettings((s) => s.toggleScheme);
   const removeAll = useChat((s) => s.removeAll);
   const assistant = useSettings((s) => s.assistant);
@@ -181,6 +184,14 @@ export default function Settings() {
             subtitle="Grafito con acentos Plasma"
             onPress={toggleScheme}
             end={<Switch isSelected={scheme === 'dark'} onSelectedChange={toggleScheme} />}
+          />
+          <Item
+            icon="chip"
+            tile={<ModelTile id="qwen" />}
+            title="Iconos de los modelos"
+            subtitle={modelIcons === 'logos' ? 'Logos oficiales de cada marca' : 'Iniciales propias en el color de la marca'}
+            onPress={() => setModelIcons(modelIcons === 'logos' ? 'initials' : 'logos')}
+            end={<Switch isSelected={modelIcons === 'logos'} onSelectedChange={(v) => setModelIcons(v ? 'logos' : 'initials')} />}
           />
           <Item icon="palette" title="Color del tema" subtitle="Plasma, vista previa en vivo" end={<PlasmaTag>Nuevo</PlasmaTag>}>
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>

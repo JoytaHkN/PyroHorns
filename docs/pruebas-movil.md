@@ -293,6 +293,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 106. [ ] Iconos 3D iguales en toda la app (P91): misma baldosa 3D en menú, chat, Agente (desplegables), Ajustes, Modelos y rendimiento; logos de los modelos.
 107. [ ] Calor y memoria (P90): con el teléfono caliente la app sigue fluida (menos núcleos); tras 5 min sin usar se descarga el modelo y el siguiente mensaje lo recarga.
 108. [ ] Ideas del día (P91): 3 noticias de hoy de programación/IA en el chat nuevo, en español cuando el modelo está listo; «Actualizar ideas»; sin internet, las de siempre.
+109. [ ] Iconos legibles en oscuro (P92) y Ajustes → Apariencia → «Iconos de los modelos»: logos oficiales o iniciales.
 
 ### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
 - Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.

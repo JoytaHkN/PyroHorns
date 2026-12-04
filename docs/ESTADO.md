@@ -30,6 +30,8 @@
 - **P91 (2026-12-04, decidido por el usuario, sin esperar al 08):** iconos **3D** únicos (`Tile3D`) en toda la app, Agente con
   desplegables, **logos de los modelos**, **ideas del día** (Hacker News, en español con el modelo), **un solo arranque** (la intro es el
   inicio, sin «Continuar»). Casillas 105, 106 de nuevo y 108 nueva. Sin probar. Detalle en `PLAN.md` §P91.
+- **P84 + P92 (2026-12-04):** la copia de Android solo guardaba las preferencias (ni base ni sobre S8): ahora todo salvo modelos (y
+  voces en la nube). Iconos legibles en oscuro; logos o iniciales en Ajustes → Apariencia (109). CMake de whisper sin carrera. Sin probar.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
@@ -69,7 +71,7 @@
 
 ## Siguiente paso (orden)
 1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
-2. Tras el 08: P84 (solo modelos fuera de la copia); pasar M2 en el móvil. Probar 99 (arreglado) y 101 (arriba en «Pendientes prioritarios»). Después, lo pendiente: F29-2 nubes (necesita que registres cuentas de desarrollador) · P44 visión · M2 · fonética de contactos. **Al final:** P59 Antigravity (plan en `PLAN.md` §5).
+2. M6 (plan antes de programar); pasar M2 en el móvil. Probar 99 (arreglado) y 101 (arriba en «Pendientes prioritarios»). Después, lo pendiente: F29-2 nubes (necesita que registres cuentas de desarrollador) · P44 visión · M2 · fonética de contactos. **Al final:** P59 Antigravity (plan en `PLAN.md` §5).
 3. **P44/P77 (decidido 2026-12-02: alcance c, ambos modelos, 3 orígenes):** V0 hecha (`mmproj` en `datasets/mmproj`) → V1 compilada en CI → V2 y V3 escritas (imagen en el chat, desde Archivos y Compartir, y «Texto» para transcribir; casilla 103 y prueba automática `vision`; sin probar) → `mtmd` nativo → V2 adjuntar imagen → V3 OCR → V4 generar imágenes (plan aparte). Ver `PLAN.md` §P77. Antes: ver imágenes y OCR (llama.cpp multimodal con Qwen3-VL o MiniCPM-V + `mmproj`); después, generar imágenes
    (`stable-diffusion.cpp`, función grande). **Antes de programar: proponer el plan.**
 4. **M6, resto del núcleo** (la regla de memoria ya está, P66): salida restringida, plantillas Jinja, tokenizador real y compactado.
@@ -91,7 +93,6 @@ Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para pr
 
 ## Abierto (sin decisión)
 - F-Droid no admite la biblioteca de voz precompilada: antes de publicar allí hay que compilarla desde el código.
-- Sin comprobar: los modelos de dictado y los GGUF de la carpeta de la app podrían exceder la copia de seguridad de Android (S8).
 - 26 falla a veces: el modelo enumera los resultados. 40 mezcla a veces chino o inglés.
 - Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
 - Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de

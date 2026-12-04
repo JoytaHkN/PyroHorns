@@ -40,7 +40,14 @@ include(ExternalProject)
 # P48: dos versiones. La genérica (armv8-a) funciona en cualquier móvil arm64; la rápida usa dotprod y fp16, que tienen
 # casi todos los móviles desde 2018 (con llama.cpp dieron ≈ 2,5× en este teléfono). La app carga la rápida solo si la CPU
 # anuncia esas instrucciones (PyroHornsWhisperNative); si no, la genérica. Ambas exportan las mismas funciones JNI.
-function(pyrohorns_whisper NAME ARCH)
+# Las dos comparten SOURCE_DIR y el CMake de whisper.cpp escribe en él al configurar (bindings/javascript/package.json):
+# configuradas a la vez chocaban y la compilación fallaba al azar ("configure_file: No such file or directory", 2026-12-04).
+# La segunda espera a la primera (DEPENDS_ON).
+function(pyrohorns_whisper NAME ARCH DEPENDS_ON)
+  set(WAIT_FOR "")
+  if(DEPENDS_ON)
+    set(WAIT_FOR DEPENDS ${DEPENDS_ON})
+  endif()
   set(BIN "${CMAKE_CURRENT_BINARY_DIR}/whisper-build-${NAME}")
   set(LIBS
     "${BIN}/lib/libwhisper.a"
@@ -72,6 +79,7 @@ function(pyrohorns_whisper NAME ARCH)
       -DGGML_CPU_ALL_VARIANTS=OFF
       -DGGML_CPU_ARM_ARCH=${ARCH}
     BUILD_BYPRODUCTS ${LIBS}
+    ${WAIT_FOR}
   )
   add_library(${NAME} SHARED whisper-jni.cpp)
   add_dependencies(${NAME} whisper_ext_${NAME})
@@ -85,5 +93,5 @@ function(pyrohorns_whisper NAME ARCH)
   )
 endfunction()
 
-pyrohorns_whisper(pyrohorns_whisper armv8-a)
-pyrohorns_whisper(pyrohorns_whisper_fast armv8.2-a+dotprod+fp16)
+pyrohorns_whisper(pyrohorns_whisper armv8-a "")
+pyrohorns_whisper(pyrohorns_whisper_fast armv8.2-a+dotprod+fp16 whisper_ext_pyrohorns_whisper)

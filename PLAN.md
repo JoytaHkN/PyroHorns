@@ -1118,3 +1118,13 @@ Inspirada en un vídeo de «capas de seguridad» de un login falso, pero **sin l
 - Logos de los modelos: **a + b** → logos oficiales (avatares de Hugging Face; marcas de sus dueños, aviso en THIRD_PARTY_NOTICES) y, sin logo, inicial en el color de la marca.
 - «¿En qué trabajamos hoy?»: **a + c** → portada de Hacker News una vez al día al abrir y con «Actualizar ideas»; el modelo local las pasa a español si ya está cargado.
 - Arranque: la intro sustituye a la pantalla de «Continuar» (una sola entrada); la de Android muestra el mismo orbe al mismo tamaño.
+
+### P84 — corrección del hallazgo y arreglo (2026-12-04)
+- **El hallazgo del 2026-12-03 era incompleto:** las reglas de `expo-secure-store` usan `<include domain="sharedpref">`, así que Android
+  copiaba **solo las preferencias**: los modelos no superaban el límite, pero **tampoco entraban la base cifrada ni su sobre (S8)**.
+- **Arreglo (plugin `plugins/with-backup-rules.js`):** se copia todo salvo la clave del almacén seguro y `files/models/` (decisión del
+  usuario: solo los modelos fuera). En la copia en la nube quedan fuera también los modelos de voz (`files/voice/`, cientos de MB: con
+  ellos se pasaría de 25 MB y no habría copia); en el paso directo a otro teléfono sí van. Comprobado el XML que genera; falta el móvil.
+### P92 — iconos legibles en oscuro y logos o iniciales (2026-12-04, pedido del usuario)
+- Baldosa 3D más clara en oscuro con halo detrás del icono; logos sobre placa blanca; Ajustes → Apariencia → «Iconos de los modelos».
+- El CMake de whisper configura sus dos variantes una tras otra (chocaban al escribir en su carpeta: fallo al azar en CI).

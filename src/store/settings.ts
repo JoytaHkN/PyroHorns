@@ -74,6 +74,9 @@ interface SettingsState {
   /** Compilación en la que se vio la intro (P83): sale la primera vez y tras cada actualización. */
   introBuild: string | null;
   setIntroBuild: (b: string) => void;
+  /** Iconos de los modelos (P92): logos oficiales o iniciales propias en el color de la marca. */
+  modelIcons: 'logos' | 'initials';
+  setModelIcons: (v: 'logos' | 'initials') => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -115,6 +118,8 @@ export const useSettings = create<SettingsState>()(
       setContactsAsked: () => set({ contactsAsked: true }),
       introBuild: null,
       setIntroBuild: (introBuild) => set({ introBuild }),
+      modelIcons: 'logos',
+      setModelIcons: (modelIcons) => set({ modelIcons }),
       setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),

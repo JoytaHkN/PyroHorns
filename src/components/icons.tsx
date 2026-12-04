@@ -136,7 +136,7 @@ export function Tile3D({ emoji, icon, size = 36, on = false, children }: { emoji
   const dark = pal.page === '#0E0E12';
   return (
     <Gradient
-      colors={dark ? ['#4a4a55', '#24242b', '#18181d'] : ['#ffffff', '#f1edf3', '#e2dde6']}
+      colors={dark ? ['#686876', '#3f3f4a', '#2c2c35'] : ['#ffffff', '#f1edf3', '#e2dde6']}
       start={{ x: 0.2, y: 0 }}
       end={{ x: 0.8, y: 1 }}
       style={{
@@ -155,6 +155,10 @@ export function Tile3D({ emoji, icon, size = 36, on = false, children }: { emoji
             : '0 6px 12px rgba(40,40,60,0.2), inset 0 -3px 6px rgba(0,0,0,0.08)',
       }}
     >
+      {/* P92: halo claro detrás del icono en el tema oscuro: los emoji y logos oscuros (🖥️, ⌨️) no se pierden en el fondo. */}
+      {dark ? (
+        <View pointerEvents="none" style={{ position: 'absolute', width: size * 0.74, height: size * 0.74, borderRadius: size, backgroundColor: '#ffffff', opacity: 0.2 }} />
+      ) : null}
       {/* Reflejo ovalado arriba: cristal pulido. */}
       <View
         pointerEvents="none"

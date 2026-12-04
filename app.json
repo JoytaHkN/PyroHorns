@@ -35,6 +35,7 @@
     "plugins": [
       "expo-router",
       "./plugins/with-legacy-packaging",
+      "./plugins/with-backup-rules",
       "expo-font",
       [
         "expo-splash-screen",
