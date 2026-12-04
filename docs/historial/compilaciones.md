@@ -90,4 +90,5 @@
 - **Compilación ≥253** (`5aa66ff`, `…v0.3-p81-prueba.apk`, SHA-256 `e5083b80…`): P81 (iconos de color, sin duplicados en Ajustes, cristal claro más translúcido). Misma firma; sin probar.
 - **Compilación ≥254** (`daf249e`, `…v0.3-p82-prueba.apk`, SHA-256 `2892f13d…`): P82 (modelos de imágenes aparte; guion de dictado). Misma firma; sin probar.
 - **Compilación 260** (`2c72a44`, `…v0.3-p87-prueba.apk`, SHA-256 `615d30f4…`): P87 (fuente Sora; casilla 104). Misma firma; sin probar.
-- **Compilación ≥261** (`9e78ab7`, `…v0.3-p88-prueba.apk`, SHA-256 `4a9e6a1c…`, **vigente**): P88 (contactos con parte del nombre; 26 responde sobre el tema). Misma firma; sin probar.
+- **Compilación ≥261** (`9e78ab7`, `…v0.3-p88-prueba.apk`, SHA-256 `4a9e6a1c…`): P88 (contactos con parte del nombre; 26 responde sobre el tema). Misma firma; sin probar.
+- **Compilación ≥265** (`06e755e`, `…v0.3-p89-prueba.apk`, SHA-256 `f38d85b1…`, **vigente**): P89 (intro, iconos de color, acciones del modelo solas con Deshacer, abrir el evento, </think>, Describir/Transcribir). Misma firma; sin probar.
