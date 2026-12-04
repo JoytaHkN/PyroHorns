@@ -1,47 +1,25 @@
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
-import { Mascot } from '@/components/mascot';
-import { Orb } from '@/components/orb';
-import { PlasmaGradient } from '@/components/plasma';
+import { useCallback, useEffect, useState } from 'react';
+import { Intro } from '@/components/intro';
 import { Screen } from '@/components/screen';
-import { T } from '@/components/text';
-import { useChat } from '@/store/chat';
-import { useEngine } from '@/store/engine';
+import { APP_BUILD } from '@/lib/app-build';
+import { useSettings } from '@/store/settings';
 
-/** Pantalla hero: Ibex, nombre y entrada al chat. */
+/**
+ * Inicio (P91): la intro es la pantalla de entrada (antes había una de «Continuar» y después la intro: dos arranques).
+ * Completa la primera vez y tras cada actualización; si no, rápida. Al terminar pasa sola al chat.
+ */
 export default function Hero() {
-  const native = useEngine((s) => s.native);
-  const count = useChat((s) => s.conversations.length);
-  return (
-    <Screen>
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 18 }}>
-        <Mascot size={220} style={{ borderRadius: 52 }} />
-        <T weight="bold" size={40} style={{ lineHeight: 48 }}>
-          PyroHorns
-        </T>
-        <T size={17} tone="muted" style={{ textAlign: 'center' }}>
-          Inteligente. Viva. Tuya.{'\n'}IA local en tu dispositivo.
-        </T>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Orb size={10} active />
-          <T size={13} tone="muted">
-            {native ? 'Motor local activo · IA en tu dispositivo' : 'Modo demostración · respuestas simuladas'}
-          </T>
-        </View>
-        <Pressable
-          onPress={() => router.replace('/chat')}
-          accessibilityRole="button"
-          style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, marginTop: 8 })}
-        >
-          <PlasmaGradient
-            style={{ borderRadius: 999, paddingHorizontal: 36, paddingVertical: 14, boxShadow: '0 0 22px rgba(255,90,60,0.38)' }}
-          >
-            <T weight="bold" size={17} tone="onPlasma">
-              {count > 0 ? 'Continuar' : 'Empezar'}
-            </T>
-          </PlasmaGradient>
-        </Pressable>
-      </View>
-    </Screen>
-  );
+  // Se decide con los ajustes ya leídos del almacenamiento (si no, siempre parecería la primera vez).
+  const [full, setFull] = useState<boolean | null>(null);
+  useEffect(() => {
+    const check = () => setFull(useSettings.getState().introBuild !== APP_BUILD);
+    if (useSettings.persist.hasHydrated()) check();
+    else return useSettings.persist.onFinishHydration(check);
+  }, []);
+  const done = useCallback(() => {
+    useSettings.getState().setIntroBuild(APP_BUILD);
+    router.replace('/chat');
+  }, []);
+  return <Screen>{full === null ? null : <Intro full={full} onDone={done} />}</Screen>;
 }

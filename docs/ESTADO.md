@@ -26,7 +26,10 @@
   (3,5–4,4 GB): todas las pantallas a ~10 imágenes/s y 3 cierres «señal 9». Con térmico ≥ 3 el modelo usa 3 núcleos; se descarga tras 5 min sin usar. Casilla 107.
 - **Autoprueba 268 (P90, 2026-12-04):** 75 bien, 17 fallan; las ✗ a mano son todas de la 264 (no se re-marcaron); 105–107 sin probar.
   P90 funciona (reposo a los 5 min, 3 núcleos con calor; sin cierres). **7 ✗:** la prueba aún esperaba un toque y dejó un evento
-  «Reunión de prueba» real a una semana: P91 la deshace al momento. Siguiente (P91): iconos estilo Ajustes (visor `mockups/iconos/v2.html`).
+  «Reunión de prueba» real a una semana: P91 la deshace al momento.
+- **P91 (2026-12-04, decidido por el usuario, sin esperar al 08):** iconos **3D** únicos (`Tile3D`) en toda la app, Agente con
+  desplegables, **logos de los modelos**, **ideas del día** (Hacker News, en español con el modelo), **un solo arranque** (la intro es el
+  inicio, sin «Continuar»). Casillas 105, 106 de nuevo y 108 nueva. Sin probar. Detalle en `PLAN.md` §P91.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
@@ -62,13 +65,7 @@
   imagen compartida desaparecía (la recogía el chat de debajo). MiniCPM-V devolvió 0 letras (`find_slot: non-consecutive token position`,
   posible fallo del motor con sus cortes de imagen); Qwen3-VL sí respondió (205 s). P78: Android reduce la foto a 896 px (y lee WebP/HEIC),
   `image_max_tokens` 512, «Detener» corta la codificación y marca al instante, y el adjunto compartido lo toma el chat visible. **102 ✗ sin detalle.**
-- **P75 (v0.3):** **F28-2 agenda propia** (Ajustes → Agenda; el asistente la usa si se elige en Apps predeterminadas), **F28-3 enlaces** `[[Título]]`
-  y «Mencionada en», arreglo del 99 y campo «¿Qué pasó?» al marcar ✗. Autoprueba automática de agenda y enlaces; a mano la 101. Sin probar.
-- **P74 (v0.3, P29-F1 + P28-F5):** Ajustes → **Archivos** (carpetas del selector del sistema; leer, copiar y mover con confirmación) y
-  Ajustes → **Apps predeterminadas**; «Compartir → PyroHorns» abre una nota nueva sin guardarla sola. Comprobación automática de
-  archivos; a mano 99 y 100. Sin probar.
-- **P73 (v0.3, F28-1 + P30-1):** notas propias (editor con título y Markdown, buscador, «busca en mis notas…» en el chat). Prueba
-  automática incluida; a mano solo la 98 (ver las pantallas). Sin probar.
+- P73–P75 (v0.3: notas propias, Archivos, Apps predeterminadas, agenda propia y enlaces): `docs/historial/bitacora-p61-p72.md`.
 
 ## Siguiente paso (orden)
 1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.

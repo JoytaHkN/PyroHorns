@@ -1111,3 +1111,10 @@ Inspirada en un vídeo de «capas de seguridad» de un login falso, pero **sin l
 - **Alarmas y eventos del modelo:** se ponen solos y sale un aviso con «Deshacer». **P35:** buscar en internet solo si se pide
   expresamente. **PR #6 (uniwind):** aceptarlo tras el 08, con prueba. **gradle/actions:** se queda en v5. **P85:** SD 1.5 q4 a 512 px.
 - Todo lo que cambia el APK se programa **después del 2026-12-08** (plazo de pruebas).
+
+### P91 — Iconos 3D, Agente desplegable, logos, ideas del día y un solo arranque (DECIDIDO el 2026-12-04, sin esperar al plazo del 08)
+- Iconos: **variante 2 (3D)** del visor `mockups/iconos/v2.html` → `Tile3D` única para toda la app (Ajustes, menú, chat, Agente, Modelos).
+- Agente: Modo, Profundo, Avanzado · modelo, Para imágenes y Nube como desplegables con filas grandes.
+- Logos de los modelos: **a + b** → logos oficiales (avatares de Hugging Face; marcas de sus dueños, aviso en THIRD_PARTY_NOTICES) y, sin logo, inicial en el color de la marca.
+- «¿En qué trabajamos hoy?»: **a + c** → portada de Hacker News una vez al día al abrir y con «Actualizar ideas»; el modelo local las pasa a español si ya está cargado.
+- Arranque: la intro sustituye a la pantalla de «Continuar» (una sola entrada); la de Android muestra el mismo orbe al mismo tamaño.

@@ -32,3 +32,14 @@
   **Lentitud y fallos de pantalla: el teléfono está sin memoria** (swap 4 de 6 GB, 0,5 GB libres; con la app abierta 3,4–3,9 GB, y
   la Autoprueba completa llega a 5 GB con Nemotron y Dory). La app en sí va bien: tok/s 15 (como siempre) y fotogramas con p90 de
   8–10 ms. Los cierres «señal 9» ocurren con la app visible y 3 GB libres (sigue sin causa; el `latido` ya lo registra).
+
+
+## P73–P75 (movido de ESTADO.md el 2026-12-04)
+- **P75 (v0.3):** **F28-2 agenda propia** (Ajustes → Agenda; el asistente la usa si se elige en Apps predeterminadas), **F28-3 enlaces** `[[Título]]`
+  y «Mencionada en», arreglo del 99 y campo «¿Qué pasó?» al marcar ✗. Autoprueba automática de agenda y enlaces; a mano la 101. Sin probar.
+- **P74 (v0.3, P29-F1 + P28-F5):** Ajustes → **Archivos** (carpetas del selector del sistema; leer, copiar y mover con confirmación) y
+  Ajustes → **Apps predeterminadas**; «Compartir → PyroHorns» abre una nota nueva sin guardarla sola. Comprobación automática de
+  archivos; a mano 99 y 100. Sin probar.
+- **P73 (v0.3, F28-1 + P30-1):** notas propias (editor con título y Markdown, buscador, «busca en mis notas…» en el chat). Prueba
+  automática incluida; a mano solo la 98 (ver las pantallas). Sin probar.
+

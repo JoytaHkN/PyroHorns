@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { ModelTile } from '@/components/model-tile';
 import { useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -141,6 +142,7 @@ export default function Benchmark() {
                 key={m.id}
                 first={i === 0}
                 icon="chip"
+                tile={<ModelTile id={`${m.id} ${m.name} ${m.file}`} />}
                 title={m.name}
                 subtitle={has ? `Contexto ${m.defaultCtx / 1024}K` : 'Falta el archivo: impórtalo en Modelos'}
                 onPress={running || !has ? undefined : () => set({ models: toggle(config.models, m.id) })}

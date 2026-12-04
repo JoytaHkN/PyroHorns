@@ -1,4 +1,5 @@
 import { useToast } from 'heroui-native';
+import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/icons';
@@ -181,6 +182,7 @@ export default function Models() {
         key={m.id}
         first={i === 0}
         icon="chip"
+        tile={<ModelTile id={`${m.id} ${m.name} ${m.file}`} />}
         title={m.name}
         subtitle={[
           usable

@@ -86,6 +86,17 @@ export function currentAgent(): AgentSnapshot {
   return { mode: s.mode, deep: s.deep, modelId: activeModelId(s) };
 }
 
+/**
+ * Respuesta corta del modelo local del modo, sin conversación (P91: las ideas del día en español). Null si el modelo es de la
+ * nube o el motor no sabe completar; los errores los decide quien llama.
+ */
+export async function shortAnswer(prompt: string, maxTokens = 80): Promise<string | null> {
+  const agent = currentAgent();
+  const model = modelById(agent.modelId);
+  if (model.cloud || !provider.complete) return null;
+  return provider.complete([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), maxTokens });
+}
+
 function titleFrom(text: string) {
   const t = text.trim().replace(/\s+/g, ' ');
   return t.length > 42 ? `${t.slice(0, 40)}…` : t || 'Nueva conversación';

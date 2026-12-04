@@ -1,12 +1,12 @@
 import { useFocusEffect } from 'expo-router';
 import { Button, Dialog, useToast } from 'heroui-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AgentPicker } from '@/components/agent-picker';
 import { Composer } from '@/components/composer';
 import { Drawer } from '@/components/drawer';
-import { Icon } from '@/components/icons';
+import { Icon, Tile3D } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
 import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
@@ -29,6 +29,7 @@ import { refineTranscript } from '@/lib/voice/refine';
 import { cleanTranscript } from '@/lib/voice/text';
 import { preloadLlamaModel } from '@/providers/llama';
 import { useActiveConversation, useChat } from '@/store/chat';
+import { useIdeas } from '@/store/ideas';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
@@ -58,6 +59,17 @@ export default function ChatScreen() {
   const busy = !!last && last.role === 'assistant' && (last.status === 'thinking' || last.status === 'streaming');
   const used = conversationTokens(messages);
   const ctx = contextTokens(model, settings.deep);
+
+  // P91: ideas del día (una vez al día al abrir; «Actualizar ideas» las vuelve a pedir). En español cuando el modelo está listo.
+  const ideas = useIdeas((st) => st.ideas);
+  const ideasBusy = useIdeas((st) => st.busy);
+  const refreshIdeas = useIdeas((st) => st.refresh);
+  useEffect(() => {
+    if (Platform.OS !== 'web') void refreshIdeas();
+  }, [refreshIdeas]);
+  useEffect(() => {
+    if (!loading && messages.length === 0) void useIdeas.getState().translate();
+  }, [loading, messages.length]);
 
   // Carga anticipada: al abrir el chat y al cambiar de modelo o de contexto.
   useEffect(() => {
@@ -186,16 +198,27 @@ export default function ChatScreen() {
               </View>
             ) : null}
             <View style={{ gap: 8, alignSelf: 'stretch' }}>
-              {SUGGESTIONS.map((s) => (
-                <Pressable key={s} onPress={() => onSend(s)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                  <Glass style={{ borderRadius: 16, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                    <Icon name="spark" size={18} plasma />
+              {/* P91: lo nuevo del día en programación, informática e IA; sin conexión, las de siempre. */}
+              {(ideas?.ideas.length ? ideas.ideas.map((i) => ({ key: i.url, text: i.text, prompt: i.prompt, emoji: '📰' })) : SUGGESTIONS.map((t) => ({ key: t, text: t, prompt: t, emoji: '✨' }))).map((s) => (
+                <Pressable key={s.key} onPress={() => onSend(s.prompt)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                  <Glass style={{ borderRadius: 16, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                    <Tile3D emoji={s.emoji} size={34} />
                     <T size={14} style={{ flex: 1 }}>
-                      {s}
+                      {s.text}
                     </T>
                   </Glass>
                 </Pressable>
               ))}
+              <Pressable
+                onPress={() => void refreshIdeas(true)}
+                disabled={ideasBusy}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, opacity: pressed || ideasBusy ? 0.6 : 1 })}
+              >
+                <T size={13} tone="muted">
+                  {ideasBusy ? 'Buscando lo nuevo de hoy…' : '🔄 Actualizar ideas'}
+                </T>
+              </Pressable>
             </View>
           </ScrollView>
         ) : (

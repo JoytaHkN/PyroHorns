@@ -1,19 +1,22 @@
 /**
  * Intro de arranque (P83, decidida por el usuario el 2026-12-03; visor `mockups/intro/`): logo, título de fuego letra a letra y
- * una tarjeta de cristal con los pasos reales del arranque. Sale la primera vez y tras cada actualización; un toque la salta.
- * Mientras se ve, el chat de debajo ya carga el modelo del modo; se espera como mucho MODEL_WAIT_MS y, si tarda más,
- * la carga sigue por detrás. No hay usuario ni clave.
+ * una tarjeta de cristal con los pasos reales del arranque. Desde P91 es la pantalla de inicio (sustituye a la de «Continuar»,
+ * pedido del usuario: un solo arranque y sin botón). Completa (con la broma) la primera vez y tras cada actualización; si no,
+ * rápida. Ella misma empieza a cargar el modelo del modo y lo espera como mucho MODEL_WAIT_MS; si tarda más, la carga sigue
+ * por detrás. Un toque la salta. No hay usuario ni clave.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { contextTokens, modelById } from '@/data/models';
-import { isLoadedLlama } from '@/providers/llama';
+import { instructionFor } from '@/lib/engine';
+import { isLoadedLlama, preloadLlamaModel } from '@/providers/llama';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Aurora, Glass } from './glass';
+import { Mascot } from './mascot';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
@@ -27,7 +30,7 @@ type Line = { label: string; ok?: string };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-export function Intro({ onDone }: { onDone: () => void }) {
+export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
   const pal = usePalette();
   const [lines, setLines] = useState<Line[]>([]);
   const [finished, setFinished] = useState(false);
@@ -47,40 +50,44 @@ export function Intro({ onDone }: { onDone: () => void }) {
     void (async () => {
       const settings = useSettings.getState();
       const model = modelById(activeModelId(settings));
+      const step = full ? STEP_MS : 120;
+      const ctx = contextTokens(model, settings.deep);
+      if (!model.cloud && useEngine.getState().native) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
       add({ label: 'Abriendo la base cifrada…' });
-      await wait(STEP_MS);
+      await wait(step);
       tick('SQLCipher, sin contraseña que recordar');
       add({ label: 'Comprobando modelos…' });
-      await wait(STEP_MS);
+      await wait(step);
       tick(model.cloud ? `${model.name} (nube)` : model.name);
       if (!model.cloud && useEngine.getState().native) {
         add({ label: `Despertando a ${model.name}…` });
-        const ctx = contextTokens(model, settings.deep);
         const until = Date.now() + MODEL_WAIT_MS;
         while (alive && !skipped.current && Date.now() < until && !isLoadedLlama(model.id, ctx)) await wait(250);
         tick(isLoadedLlama(model.id, ctx) ? 'listo para conversar' : 'sigue cargando por detrás');
       }
       add({ label: 'Preparando voz y dictado…' });
-      await wait(STEP_MS);
+      await wait(step);
       tick('sin nube');
       add({ label: 'Cargando notas y agenda…' });
-      await wait(STEP_MS);
+      await wait(step);
       tick('todo en local');
-      add({ label: 'Enviando tus datos a la nube…' });
-      await wait(STEP_MS + 200);
-      tick('es broma: no salen del teléfono 🔥');
-      await wait(STEP_MS);
+      if (full) {
+        add({ label: 'Enviando tus datos a la nube…' });
+        await wait(step + 200);
+        tick('es broma: no salen del teléfono 🔥');
+        await wait(step);
+      }
       if (!alive) return;
       setFinished(true);
-      await wait(1100);
+      await wait(full ? 1100 : 500);
       if (alive && !skipped.current) onDone();
     })();
     return () => {
       alive = false;
     };
-  }, [onDone]);
+  }, [onDone, full]);
 
-  const total = 6;
+  const total = full ? 6 : 5;
   const done = lines.filter((l) => l.ok).length;
   const skip = () => {
     skipped.current = true;
@@ -88,11 +95,12 @@ export function Intro({ onDone }: { onDone: () => void }) {
   };
 
   return (
-    <Animated.View exiting={FadeOut.duration(450)} style={{ position: 'absolute', inset: 0, zIndex: 100, backgroundColor: pal.bg } as object}>
+    <Animated.View exiting={FadeOut.duration(450)} style={{ flex: 1, backgroundColor: pal.bg }}>
       <Aurora />
       <Pressable onPress={skip} accessibilityRole="button" accessibilityLabel="Saltar la intro" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
-        <Animated.View style={[{ boxShadow: '0 0 36px rgba(255,106,26,0.55)', borderRadius: 70 }, glow]}>
-          <Image source={require('../../assets/brand/orb-icon.png')} style={{ width: 120, height: 120 }} accessibilityIgnoresInvertColors />
+        {/* El mismo orbe que la pantalla de arranque de Android: parece que la intro sale de ella. */}
+        <Animated.View style={glow}>
+          <Mascot size={170} />
         </Animated.View>
         <View style={{ flexDirection: 'row', marginTop: 14 }}>
           {[...TITLE].map((ch, i) => (
@@ -106,7 +114,7 @@ export function Intro({ onDone }: { onDone: () => void }) {
           ))}
         </View>
         <T size={11} tone="muted" style={{ letterSpacing: 4, textTransform: 'uppercase', marginTop: 4, marginBottom: 22 }}>
-          Tu IA, en tu teléfono
+          Inteligente · Viva · Tuya
         </T>
         <Glass style={{ width: '100%', maxWidth: 380, padding: 18, borderRadius: 22 }}>
           <View style={{ height: 8, borderRadius: 4, backgroundColor: pal.line, overflow: 'hidden', marginBottom: 14 }}>

@@ -1,5 +1,5 @@
 import { LinearGradient as Gradient } from 'expo-linear-gradient';
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Text, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { plasma } from '@/theme/tokens';
@@ -125,36 +125,60 @@ export function Icon({ name, size = 22, color, plasma: usePlasma, strokeWidth = 
   );
 }
 
-/** Baldosa en relieve con icono Plasma (sistema de íconos del mockup). */
-export function IconTile({ name, size = 36 }: { name: IconName; size?: number }) {
+/**
+ * Baldosa 3D (P91, variante 2 del visor `mockups/iconos/v2.html`, elegida por el usuario): la de Ajustes con más relieve
+ * (luz arriba a la izquierda, sombra interior abajo, reflejo ovalado) y el icono más grande, saliendo hacia fuera con sombra.
+ * Es la única baldosa de la app: Ajustes, menú, chat, Agente y Modelos usan esta, sin fondos de color distintos.
+ * `on`: anillo de fuego (interruptor encendido). `children`: contenido propio (p. ej., el logo de un modelo).
+ */
+export function Tile3D({ emoji, icon, size = 36, on = false, children }: { emoji?: string; icon?: IconName; size?: number; on?: boolean; children?: ReactNode }) {
   const pal = usePalette();
+  const dark = pal.page === '#0E0E12';
   return (
-    <View
+    <Gradient
+      colors={dark ? ['#4a4a55', '#24242b', '#18181d'] : ['#ffffff', '#f1edf3', '#e2dde6']}
+      start={{ x: 0.2, y: 0 }}
+      end={{ x: 0.8, y: 1 }}
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.32,
-        backgroundColor: pal.raise,
+        borderRadius: size * 0.3,
         alignItems: 'center',
         justifyContent: 'center',
-        borderWidth: 1,
-        borderColor: pal.line,
-        borderTopColor: pal.tileHi,
         overflow: 'hidden',
-        boxShadow: pal.page === '#0E0E12' ? '0 3px 8px rgba(0,0,0,0.45)' : '0 3px 8px rgba(40,40,60,0.14)',
+        borderWidth: on ? 2 : 1,
+        borderColor: on ? '#FFB01F' : dark ? 'rgba(255,255,255,0.16)' : '#ffffff',
+        boxShadow: on
+          ? '0 0 12px rgba(255,106,26,0.85)'
+          : dark
+            ? '0 6px 12px rgba(0,0,0,0.6), inset 0 -3px 6px rgba(0,0,0,0.5)'
+            : '0 6px 12px rgba(40,40,60,0.2), inset 0 -3px 6px rgba(0,0,0,0.08)',
       }}
     >
-      {/* Brillo de la mitad de arriba: la pieza parece de cristal pulido. */}
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: pal.tileHi, opacity: 0.55 }} />
-      {TILE_EMOJI[name] ? (
-        <Text style={{ fontSize: size * 0.5, lineHeight: size * 0.66, textAlign: 'center' }} allowFontScaling={false}>
-          {TILE_EMOJI[name]}
-        </Text>
-      ) : (
-        <Icon name={name} size={size * 0.56} plasma />
-      )}
-    </View>
+      {/* Reflejo ovalado arriba: cristal pulido. */}
+      <View
+        pointerEvents="none"
+        style={{ position: 'absolute', left: '12%', right: '12%', top: '5%', height: '36%', borderRadius: size, backgroundColor: '#ffffff', opacity: dark ? 0.16 : 0.7 }}
+      />
+      {children ??
+        (emoji ? (
+          <Text
+            style={{ fontSize: size * 0.58, lineHeight: size * 0.78, textAlign: 'center', textShadowColor: 'rgba(0,0,0,0.55)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 3 }}
+            allowFontScaling={false}
+          >
+            {emoji}
+          </Text>
+        ) : icon ? (
+          <Icon name={icon} size={size * 0.6} plasma />
+        ) : null)}
+    </Gradient>
   );
+}
+
+/** Baldosa de un icono del sistema: su emoji de color si lo tiene; si no, el trazo de fuego. Siempre la baldosa 3D. */
+export function IconTile({ name, size = 36, on }: { name: IconName; size?: number; on?: boolean }) {
+  const emoji = TILE_EMOJI[name];
+  return emoji ? <Tile3D emoji={emoji} size={size} on={on} /> : <Tile3D icon={name} size={size} on={on} />;
 }
 
 /** Colores de las baldosas del menú y de la barra del chat (P89, estilo A del visor `mockups/iconos/`, elegido por el usuario). */
@@ -174,30 +198,7 @@ export const COLOR_TILES = {
 } as const satisfies Record<string, readonly [string, string, string]>;
 export type ColorTileName = keyof typeof COLOR_TILES;
 
-/** Baldosa de color con emoji y brillo arriba; `on` la rodea de fuego (interruptor encendido). */
+/** Baldosa del menú y de la barra del chat: desde P91 es la misma baldosa 3D que Ajustes (sin fondo de color propio). */
 export function ColorTile({ name, size = 34, on = false }: { name: ColorTileName; size?: number; on?: boolean }) {
-  const [emoji, from, to] = COLOR_TILES[name];
-  return (
-    <Gradient
-      colors={[from, to]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.3,
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'hidden',
-        borderWidth: on ? 2 : 0,
-        borderColor: '#FFB01F',
-        boxShadow: on ? '0 0 10px rgba(255,106,26,0.8)' : '0 2px 6px rgba(0,0,0,0.25)',
-      }}
-    >
-      <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', backgroundColor: '#ffffff', opacity: 0.18 }} />
-      <Text style={{ fontSize: size * 0.52, lineHeight: size * 0.7, textAlign: 'center' }} allowFontScaling={false}>
-        {emoji}
-      </Text>
-    </Gradient>
-  );
+  return <Tile3D emoji={COLOR_TILES[name][0]} size={size} on={on} />;
 }

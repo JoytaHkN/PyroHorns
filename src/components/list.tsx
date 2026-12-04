@@ -24,6 +24,8 @@ export function Group({ children }: { children: ReactNode }) {
 
 interface ItemProps {
   icon: IconName;
+  /** Baldosa propia en lugar del icono (P91: el logo del modelo). */
+  tile?: ReactNode;
   title: string;
   subtitle?: string;
   end?: ReactNode;
@@ -33,7 +35,7 @@ interface ItemProps {
   first?: boolean;
 }
 
-export function Item({ icon, title, subtitle, end, children, onPress, onLongPress, first }: ItemProps) {
+export function Item({ icon, tile, title, subtitle, end, children, onPress, onLongPress, first }: ItemProps) {
   const pal = usePalette();
   return (
     <Pressable
@@ -51,7 +53,7 @@ export function Item({ icon, title, subtitle, end, children, onPress, onLongPres
     >
       {/* Separador que empieza tras el icono, como en los Ajustes de Apple. */}
       {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 66, right: 0, height: 1, backgroundColor: pal.line }} />}
-      <IconTile name={icon} />
+      {tile ?? <IconTile name={icon} />}
       <View style={{ flex: 1, gap: 3 }}>
         <T weight="semibold" size={16}>
           {title}
@@ -75,9 +77,12 @@ export function Collapsible({
   open,
   onToggle,
   children,
+  tile,
 }: {
   title: string;
   detail?: string;
+  /** Baldosa a la izquierda (P91: filas grandes como en Ajustes). */
+  tile?: ReactNode;
   open: boolean;
   onToggle: () => void;
   children: ReactNode;
@@ -92,14 +97,15 @@ export function Collapsible({
         style={({ pressed }) => ({
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
+          gap: tile ? 12 : 8,
           paddingHorizontal: 12,
-          paddingVertical: 10,
+          paddingVertical: tile ? 12 : 10,
           backgroundColor: pressed ? pal.surface2 : 'transparent',
         })}
       >
+        {tile}
         <View style={{ flex: 1, gap: 2 }}>
-          <T size={14} weight="semibold">
+          <T size={tile ? 15 : 14} weight="semibold">
             {title}
           </T>
           {detail ? (

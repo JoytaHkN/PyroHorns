@@ -1,5 +1,5 @@
 import { Button, Dialog, Switch } from 'heroui-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { MODES, modeById, modelForMode } from '@/data/agents';
@@ -9,34 +9,46 @@ import { formatTokens } from '@/lib/context';
 import { isImageModel } from '@/lib/vision';
 import { activeModelId, useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
-import { Icon } from './icons';
+import { Tile3D } from './icons';
+import { ModelTile } from './model-tile';
 import { Collapsible, SectionLabel } from './list';
-import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
-function Pill({ on, label, onPress, icon }: { on: boolean; label: string; onPress: () => void; icon?: Parameters<typeof Icon>[0]['name'] }) {
+/** Emoji de cada modo (P91: mismas baldosas 3D que Ajustes). */
+export const MODE_EMOJI: Record<string, string> = {
+  general: '💬', plan: '🗂️', build: '🧱', code: '💻', debug: '🔍', research: '📚', fun: '🎲', automation: '⚙️', red: '🛡️', blue: '🔐',
+};
+
+/** Una opción dentro de un desplegable: baldosa, nombre y detalle; la elegida, con fondo de fuego suave. */
+function OptionRow({ on, label, hint, onPress, tile }: { on: boolean; label: string; hint?: string; onPress: () => void; tile: ReactNode }) {
   const pal = usePalette();
-  const inner = (
-    <View
-      style={{
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on }}
+      style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 12,
+        gap: 12,
+        paddingHorizontal: 10,
         paddingVertical: 8,
-        borderRadius: 999,
-        backgroundColor: on ? 'transparent' : pal.surface2,
-      }}
+        borderRadius: 14,
+        backgroundColor: on ? 'rgba(255,106,26,0.18)' : pressed ? pal.surface2 : 'transparent',
+      })}
     >
-      {icon ? <Icon name={icon} size={15} plasma={!on} color={on ? '#1A0B05' : undefined} /> : null}
-      <T size={13} weight="semibold" tone={on ? 'onPlasma' : 'text'}>
-        {label}
-      </T>
-    </View>
-  );
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }}>
-      {on ? <PlasmaGradient style={{ borderRadius: 999 }}>{inner}</PlasmaGradient> : inner}
+      {tile}
+      <View style={{ flex: 1, gap: 1 }}>
+        <T size={14} weight={on ? 'semibold' : 'medium'} numberOfLines={1}>
+          {label}
+        </T>
+        {hint ? (
+          <T size={11} tone="muted" numberOfLines={2}>
+            {hint}
+          </T>
+        ) : null}
+      </View>
+      {on ? <T size={15}>✓</T> : null}
     </Pressable>
   );
 }
@@ -70,11 +82,9 @@ function CloudGroup({
       <T size={11} tone="muted">
         {note}
       </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-        {models.map((m) => (
-          <Pill key={m.id} icon="cloud" label={m.name} on={active === m.id} onPress={() => onPick(active === m.id ? null : m.id)} />
-        ))}
-      </View>
+      {models.map((m) => (
+        <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} on={active === m.id} onPress={() => onPick(active === m.id ? null : m.id)} />
+      ))}
     </Collapsible>
   );
 }
@@ -96,6 +106,10 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     const g = companies.find((x) => x.models.some((m) => m.id === s.modelOverride));
     return g ? [g.c.keyless ? 'sin-clave' : 'con-clave', g.c.id] : [];
   });
+  // P91: Modo, Profundo, modelo e imágenes también se pliegan (para ahorrar espacio); Modo empieza abierto.
+  const [openMain, setOpenMain] = useState<string[]>(['modo']);
+  const flip = (key: string) => setOpenMain((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
+  const vision = LOCAL_MODELS.find((m) => m.id === s.visionModelId);
   const toggle = (key: string) => setExpanded((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
   const sections = [
     { key: 'sin-clave', title: 'Nube · sin clave', hint: '', groups: withoutKey },
@@ -116,58 +130,79 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
             nestedScrollEnabled
             showsVerticalScrollIndicator
           >
-            <SectionLabel>Modo</SectionLabel>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              {MODES.map((m) => (
-                <Pill key={m.id} icon={m.icon} label={m.label} on={s.mode === m.id} onPress={() => s.setMode(m.id)} />
-              ))}
-            </View>
-            <T size={12} tone="muted">
-              {modeById(s.mode).hint} · usa {auto.name}
-            </T>
-
-            <SectionLabel>Profundo</SectionLabel>
-            <Pressable
-              onPress={s.toggleDeep}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
-              accessibilityRole="switch"
-              accessibilityState={{ checked: s.deep }}
+            <Collapsible
+              tile={<Tile3D emoji={MODE_EMOJI[s.mode] ?? '💬'} size={40} />}
+              title="Modo"
+              detail={`${modeById(s.mode).label} · usa ${auto.name}`}
+              open={openMain.includes('modo')}
+              onToggle={() => flip('modo')}
             >
-              <View style={{ flex: 1, gap: 2 }}>
-                <T weight="semibold">Razonamiento y más contexto</T>
-                <T size={12} tone="muted">
+              {MODES.map((m) => (
+                <OptionRow
+                  key={m.id}
+                  tile={<Tile3D emoji={MODE_EMOJI[m.id] ?? '💬'} size={30} />}
+                  label={m.label}
+                  hint={m.hint}
+                  on={s.mode === m.id}
+                  onPress={() => s.setMode(m.id)}
+                />
+              ))}
+            </Collapsible>
+
+            <Collapsible
+              tile={<Tile3D emoji="✨" size={40} on={s.deep} />}
+              title="Profundo"
+              detail={`Razonamiento y más contexto · ${s.deep ? 'encendido' : 'apagado'}`}
+              open={openMain.includes('profundo')}
+              onToggle={() => flip('profundo')}
+            >
+              <Pressable
+                onPress={s.toggleDeep}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 }}
+                accessibilityRole="switch"
+                accessibilityState={{ checked: s.deep }}
+              >
+                <T size={12} tone="muted" style={{ flex: 1 }}>
                   {current.thinking
                     ? `${current.name} razona antes de responder · contexto ${formatTokens(contextTokens(current, true))}`
                     : `${current.name} no razona; solo amplía el contexto a ${formatTokens(contextTokens(current, true))}`}
                 </T>
-              </View>
-              <Switch isSelected={s.deep} onSelectedChange={s.setDeep} />
-            </Pressable>
+                <Switch isSelected={s.deep} onSelectedChange={s.setDeep} />
+              </Pressable>
+            </Collapsible>
 
-            <SectionLabel>Avanzado · modelo</SectionLabel>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              <Pill icon="spark" label={`Automático (${auto.name})`} on={s.modelOverride === null} onPress={() => s.setModelOverride(null)} />
+            <Collapsible
+              tile={<ModelTile id={current.id} size={40} />}
+              title="Avanzado · modelo"
+              detail={s.modelOverride === null ? `Automático (${auto.name})` : current.name}
+              open={openMain.includes('modelo')}
+              onToggle={() => flip('modelo')}
+            >
+              <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint={`El del modo: ${auto.name}`} on={s.modelOverride === null} onPress={() => s.setModelOverride(null)} />
               {LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m)).map((m) => (
-                <Pill
+                <OptionRow
                   key={m.id}
-                  icon="chip"
-                  label={m.optional ? `${m.name} · opcional` : m.name}
+                  tile={<ModelTile id={m.id} size={30} />}
+                  label={m.name}
+                  hint={m.optional ? 'opcional' : undefined}
                   on={s.modelOverride === m.id}
                   onPress={() => s.setModelOverride(m.id)}
                 />
               ))}
-            </View>
+            </Collapsible>
 
-            <SectionLabel>Para imágenes</SectionLabel>
-            <T size={11} tone="muted">
-              Miran las fotos que adjuntas; el chat sigue con el modelo de arriba.
-            </T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              <Pill icon="spark" label="Automático" on={s.visionModelId === null} onPress={() => s.setVisionModelId(null)} />
+            <Collapsible
+              tile={<Tile3D emoji="🖼️" size={40} />}
+              title="Para imágenes"
+              detail={vision ? vision.name : 'Automático · miran las fotos que adjuntas'}
+              open={openMain.includes('imagenes')}
+              onToggle={() => flip('imagenes')}
+            >
+              <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint="El primero que esté listo" on={s.visionModelId === null} onPress={() => s.setVisionModelId(null)} />
               {LOCAL_MODELS.filter((m) => isImageModel(m) && m.mmproj).map((m) => (
-                <Pill key={m.id} icon="image" label={m.name} on={s.visionModelId === m.id} onPress={() => s.setVisionModelId(m.id)} />
+                <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} on={s.visionModelId === m.id} onPress={() => s.setVisionModelId(m.id)} />
               ))}
-            </View>
+            </Collapsible>
 
             <SectionLabel>Nube</SectionLabel>
             {sections.map((section) => {
@@ -175,6 +210,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
               return (
                 <Collapsible
                   key={section.key}
+                  tile={<Tile3D emoji={section.key === 'sin-clave' ? '☁️' : '🔑'} size={40} />}
                   title={section.title}
                   detail={
                     chosen

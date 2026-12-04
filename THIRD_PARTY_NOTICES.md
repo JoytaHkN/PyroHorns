@@ -93,3 +93,14 @@ repositorios listados en `src/data/downloads.ts`, cada uno con su licencia.
 
 Las intenciones que no existen en Home Assistant (`Pyro…`) son propias de PyroHorns.
 
+
+## Logos de los modelos (P91)
+
+Los logos de `assets/brand/models/` (Liquid AI, Qwen, NVIDIA, Microsoft y OpenBMB) son los avatares públicos de cada organización en
+Hugging Face y son **marcas de sus dueños**. PyroHorns solo los usa para indicar de quién es cada modelo; no implica relación ni
+respaldo. Decisión del titular del proyecto (2026-12-04). Los modelos sin logo llevan la inicial de la marca en su color.
+
+## Ideas del día (P91)
+
+La pantalla inicial del chat lee la portada pública de Hacker News mediante la API de Algolia (`hn.algolia.com`) una vez al día o al
+tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía nada del usuario.
