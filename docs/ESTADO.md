@@ -34,7 +34,7 @@
 - P47–P61 (voces, dictado, orbe, búsqueda, perfil, memoria del modelo, datos de contacto): `docs/historial/bitacora-p47-p61.md`.
   Visores fuera del repo en `APK IA/mockups/` (cómo abrirlos: `AGENTS.md`).
 - **APK vigente:** ver la última línea de `docs/historial/compilaciones.md`.
-- P61–P72 (datos de contacto, franja del orbe, regla de memoria, Autoprueba rápida, pendientes prioritarios, cierres «señal 9»,
+- P61–P72 (Autoprueba rápida, pendientes prioritarios, datos de contacto, franja del orbe, regla de memoria, Autoprueba rápida, pendientes prioritarios, cierres «señal 9»,
   lentitud por falta de memoria del teléfono): `docs/historial/bitacora-p61-p72.md`. Siguen abiertos: dictado del nombre de un
   contacto de 6 palabras (3, 23, 44, 77), cierres «señal 9» con la app visible (65; el `latido` de cada 30 s los registra),
   rendimiento con el teléfono sin memoria (68, 85) y 1 y 2 (sin detalle: ahora la Autoprueba pregunta «¿Qué pasó?» al marcar ✗).
@@ -69,7 +69,6 @@
   archivos; a mano 99 y 100. Sin probar.
 - **P73 (v0.3, F28-1 + P30-1):** notas propias (editor con título y Markdown, buscador, «busca en mis notas…» en el chat). Prueba
   automática incluida; a mano solo la 98 (ver las pantallas). Sin probar.
-- P68–P72 (Autoprueba rápida, pendientes prioritarios, marcas entre compilaciones): `docs/historial/bitacora-p61-p72.md`.
 
 ## Siguiente paso (orden)
 1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
