@@ -272,7 +272,7 @@ float modelSetting(const llama_model * model, const char * key, float fallback) 
 const char * ACTION_GRAMMAR = R"GBNF(
 root      ::= block ("\n"? block)* "\n"?
 block     ::= "```accion\n" body "```"
-body      ::= nota | tarea | completar | listar | evento | alarma | temporizador
+body      ::= nota | tarea | completar | listar | evento | alarma | temporizador | llamar
 nota      ::= "tipo: nota\ntexto: " line "\n"
 tarea     ::= "tipo: tarea\ntexto: " line "\n" ("fecha: " datetime "\n")?
 completar ::= "tipo: completar\ntexto: " line "\n"
@@ -280,6 +280,7 @@ listar    ::= "tipo: listar\nque: " ("tareas" | "notas") "\n"
 evento    ::= "tipo: evento\ntitulo: " line "\ninicio: " datetime "\nduracion: " num "\n"
 alarma    ::= "tipo: alarma\nhora: " hhmm "\n" ("etiqueta: " line "\n")?
 temporizador ::= "tipo: temporizador\nminutos: " num "\n" ("etiqueta: " line "\n")?
+llamar    ::= "tipo: llamar\nnombre: " line "\n"
 line      ::= [^\n`] [^\n`]*
 datetime  ::= [0-9] [0-9] [0-9] [0-9] "-" [0-1] [0-9] "-" [0-3] [0-9] " " hhmm
 hhmm      ::= [0-2] [0-9] ":" [0-5] [0-9]

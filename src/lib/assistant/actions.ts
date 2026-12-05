@@ -3,6 +3,9 @@
  * El modelo solo recibe las instrucciones cuando el mensaje pide algo de esto, y solo entonces se ejecutan sus bloques.
  */
 
+import { normalizeOrder } from './normalize';
+import { stripHonorifics } from './slots';
+
 export type Action =
   | { type: 'note'; text: string }
   | { type: 'task'; text: string; due?: number }
@@ -19,7 +22,11 @@ export type Action =
 const INTENT =
   /(an[oó]ta|ap[uú]nta|recu[eé]rda|recordatorio|ag[eé]nda|calendario|\bevento\b|reuni[oó]n|\bcita\b|\b\w?larma|despi[eé]rta|temporizador|av[ií]same|\btareas?\b|\bpendientes?\b|\bnotas?\b)/i;
 
-export const wantsAction = (text: string) => INTENT.test(text);
+/** ¿Pide hacer algo? P98: también llamar («llama a…», y lo mal oído, que `normalizeOrder` corrige antes). */
+export const wantsAction = (text: string) => {
+  const t = normalizeOrder(text);
+  return INTENT.test(t) || /^[\s¿¡]*(?:llama|llamar|marca|marcale)\s+(?:a|al|por)\b/i.test(t);
+};
 
 const DAYS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const pad = (n: number) => String(n).padStart(2, '0');
@@ -39,7 +46,8 @@ export function assistContext(now: Date): string {
     'Si el mensaje pide hacer algo, contesta con una frase corta y un bloque por cada acción, así:',
     '```accion\ntipo: evento\ntitulo: Dentista\ninicio: AAAA-MM-DD HH:MM\nduracion: 60\n```',
     'Tipos: nota (texto) · tarea (texto; fecha opcional AAAA-MM-DD HH:MM) · completar (texto de la tarea) · listar (que: tareas o notas) · ' +
-      'evento (titulo, inicio, duracion en minutos) · alarma (hora: HH:MM, etiqueta) · temporizador (minutos, etiqueta).',
+      'evento (titulo, inicio, duracion en minutos) · alarma (hora: HH:MM, etiqueta) · temporizador (minutos, etiqueta) · ' +
+      'llamar (nombre: como lo dijo el usuario).',
     'Si falta un dato necesario, pregúntalo y no pongas bloque.',
     'No sabes qué tareas, notas, eventos ni alarmas ya tiene el usuario: si pregunta por ellos, dile que todavía no puedes consultarlos y no inventes.',
     'Nunca digas que llamaste, buscaste, agendaste o pusiste algo si no escribiste el bloque de acción: sin bloque, la app no hizo nada.',
@@ -127,16 +135,21 @@ function toAction(f: Record<string, string>): Action | null {
       const seconds = Math.round(parseFloat((f.minutos ?? '').replace(',', '.')) * 60);
       return seconds > 0 && seconds <= 86400 ? { type: 'timer', seconds, label } : null;
     }
+    // P98: el modelo también puede pedir una llamada («Jama, Pao» → llamar a Pao); se busca en toda la agenda y se pregunta si hay duda.
+    case 'llamar': {
+      const name = stripHonorifics((f.nombre ?? f.texto ?? f.contacto ?? '').trim()).slice(0, 80);
+      return name ? { type: 'call', name, channel: fold(f.canal ?? '').startsWith('whats') ? 'whatsapp' : 'phone' } : null;
+    }
     default:
       return null;
   }
 }
 
-const TYPE_WORDS = ['nota', 'tarea', 'completar', 'listar', 'evento', 'alarma', 'temporizador'];
+const TYPE_WORDS = ['nota', 'tarea', 'completar', 'listar', 'evento', 'alarma', 'temporizador', 'llamar'];
 /** Bloque con cualquier etiqueta: ```accion, ```nota… (los modelos pequeños no siempre usan «accion»). */
 const FENCE = /```([\w-]*)[ \t]*\n([\s\S]*?)(```|$)/g;
 /** Acción sin ``` : una palabra de tipo en su línea seguida de líneas «clave: valor» (Nemotron Nano lo hace así). */
-const BARE = /(^|\n)[ \t]*(nota|tarea|completar|listar|evento|alarma|temporizador)[ \t]*\n((?:[ \t]*[-*]?[ \t]*[\p{L}_]+[ \t]*:[^\n]*(?:\n|$))+)/giu;
+const BARE = /(^|\n)[ \t]*(nota|tarea|completar|listar|evento|alarma|temporizador|llamar)[ \t]*\n((?:[ \t]*[-*]?[ \t]*[\p{L}_]+[ \t]*:[^\n]*(?:\n|$))+)/giu;
 const MAX_ACTIONS = 5;
 
 /**

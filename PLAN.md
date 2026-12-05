@@ -1212,3 +1212,14 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 9. **Menos pruebas a mano:** sí, casillas de pantalla 11, 29, 32, 45, 46 automáticas.
 10. **Ingreso por voz de Android:** en F5. 11. **P22 (SSH, VNC, KDE Connect):** en F5, con la VPN.
 12. **P1–P8:** cerradas (hechas o superadas por el vidrio B/D, los iconos 3D y el orbe). **P9, P10, P11 (F6) y P12 (F5)** siguen.
+
+### P97–P98 (2026-12-05, «termina todos los puntos»)
+- **P97:** fonética de contactos («gn/ny» = «ñ»; lo demás ya lo hacía: «Ramire», «Dasa», «Himena»); leer la página del primer resultado
+  solo si la pregunta lo pide (`src/lib/search/page.ts`); casillas 11, 29, 32, 45 y 46 automáticas (accesibilidad: leer la pantalla,
+  escribir y tocar, solo dentro de PyroHorns; el servicio pide ahora «gestos»).
+- **P17, evaluada:** la pieza 1 (carga en bloques) **ya existía** (`readAhead`; medido 2705 MiB en 1,1 s ≈ 2,5 GB/s). La pieza 3 (procesar
+  mientras se escribe) **no se hace**: LFM3 es híbrido y no puede retroceder tokens en su memoria, así que preprocesar un mensaje a medias
+  obliga a rehacerlo todo al enviar (más lento y más calor); en Qwen/Nemotron ahorraría ≈ 1 s por mensaje. La pieza 2 (memoria en disco,
+  cifrada) queda para después del LoRA.
+- **P98:** el bloque de acción admite `llamar` (nombre): así un modelo (y el LoRA de P95-b) puede arreglar llamadas mal oídas. Pedir una
+  llamada activa ya las instrucciones del asistente.
