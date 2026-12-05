@@ -94,4 +94,5 @@
 - **Compilación ≥265** (`06e755e`, `…v0.3-p89-prueba.apk`, SHA-256 `f38d85b1…`): P89 (intro, iconos de color, acciones del modelo solas con Deshacer, abrir el evento, </think>, Describir/Transcribir). Misma firma; sin probar.
 - **Compilación ≥267** (`81885ed`, `…v0.3-p90-prueba.apk`, SHA-256 `2cdb5f70…`): P89 + P90 (menos núcleos con calor; descarga el modelo tras 5 min sin usar). Misma firma; sin probar.
 - **Compilación ≥271** (`3f622d1`, `…v0.3-p92-prueba.apk`, SHA-256 `dc703f1a…`): P91 + P84 + P92 (iconos 3D, Agente desplegable, logos o iniciales, ideas del día, un solo arranque, copia de Android con base y sobre). Misma firma; sin probar.
-- **Compilación ≥272** (`7d5cc8c`, `…v0.3-m6-prueba.apk`, SHA-256 `781225cd…`, **vigente**): P92 + M6-1 (plantilla Jinja de cada modelo) + M6-2 (gramática de acciones). Misma firma; sin probar.
+- **Compilación ≥272** (`7d5cc8c`, `…v0.3-m6-prueba.apk`, SHA-256 `781225cd…`): P92 + M6-1 (plantilla Jinja de cada modelo) + M6-2 (gramática de acciones). Misma firma; sin probar.
+- **Compilación ≥276** (`289555c`, `…v0.3-p93-prueba.apk`, SHA-256 `f5a810cc…`, **vigente**): M6-1/M6-2 + P93 (acciones en JSON, gramática con cualquier bloque, razonamiento de Gemma 4). Misma firma; sin probar.
