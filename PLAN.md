@@ -1160,3 +1160,7 @@ trae servidor: el usuario importa un `.conf` de WireGuard (de su propio servidor
 2. Dónde se guarda el `.conf` (lleva la clave privada): **(a)** en la base cifrada (SQLCipher, entra en la copia S8); **(b)** solo en el
    almacén seguro de Android (no sale del teléfono ni en la copia).
 3. F-Droid: la biblioteca trae código nativo precompilado (como la de voz): compilarla desde el código antes de publicar allí (P86).
+**P94, decidido por el usuario el 2026-12-05:** 1 = **b y c** (si se cae el túnel: aviso en la notificación y, si el usuario lo
+enciende, bloqueo del tráfico hasta que vuelva); 2 = **b** (el `.conf` con la clave privada solo en el almacén seguro de Android: no
+entra en la copia ni sale del teléfono). Alcance: solo PyroHorns, todo el teléfono o todo menos las apps elegidas. Pendiente: programar
+N0–N3 (lo indica el usuario).

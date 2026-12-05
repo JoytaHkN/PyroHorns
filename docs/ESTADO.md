@@ -32,7 +32,8 @@
 - **M6-1 + M6-2 (2026-12-04, opción b):** plantilla Jinja oficial de cada GGUF (`common/chat`; Profundo con `enable_thinking`, sin el
   parche `<think>`) y gramática perezosa para ```accion. **Autoprueba 274:** «plantilla jinja ok» en el móvil; 105–109 ✓; 110 sin probar.
 - **P93 (2026-12-05):** alarma «configurada» sin ponerse (```json): gramática con cualquier ``` y listas JSON; razonamiento de Gemma 4
-  separado. **P94 VPN propia: plan en `PLAN.md`, sin programar** (decisiones 1–3).
+  separado. **P94 VPN propia: decidida** (aviso + bloqueo opcional si cae; `.conf` solo en el almacén
+  seguro); sin programar (N0–N3 en `PLAN.md`).
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
