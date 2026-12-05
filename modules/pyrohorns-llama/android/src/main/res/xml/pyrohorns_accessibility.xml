@@ -4,5 +4,6 @@
   android:accessibilityFlags="flagReportViewIds"
   android:canRetrieveWindowContent="true"
   android:canTakeScreenshot="true"
+  android:canPerformGestures="true"
   android:description="@string/pyrohorns_accessibility"
   android:notificationTimeout="200" />

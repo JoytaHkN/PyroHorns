@@ -550,6 +550,29 @@ export function a11yClick(label: string): Promise<boolean> {
   return Native.a11yClick(label);
 }
 
+/** P97: lo que se ve en PyroHorns, con su posición en píxeles. */
+export interface A11yNode {
+  t: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  e: boolean;
+}
+export function a11yNodes(): A11yNode[] {
+  try {
+    return JSON.parse(Native.a11yNodes()) as A11yNode[];
+  } catch {
+    return [];
+  }
+}
+export function a11ySetText(label: string, text: string): Promise<boolean> {
+  return Native.a11ySetText(label, text);
+}
+export function a11yTap(x: number, y: number, count = 1): Promise<boolean> {
+  return Native.a11yTap(x, y, count);
+}
+
 /** Iconos de las barras del sistema oscuros (tema claro) o claros. */
 export function setLightBars(light: boolean): void {
   Native.setLightBars(light);

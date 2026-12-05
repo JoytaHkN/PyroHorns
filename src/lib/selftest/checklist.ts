@@ -43,7 +43,12 @@ export type CheckKey =
   | 'voiceLong'
   | 'toggleTexts'
   | 'fullReport'
-  | 'selfTest';
+  | 'selfTest'
+  | 'atMenu'
+  | 'keyboardBar'
+  | 'notesInMenu'
+  | 'compactChat'
+  | 'noDoubleTap';
 
 export interface Auto {
   check?: CheckKey;
@@ -73,7 +78,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
   { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 101, 102, 103, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
-  { title: 'Pantallas', ids: [68, 104, 105, 106, 107, 108, 109, 110, 111, 29, 32, 45, 46] },
+  { title: 'Pantallas', ids: [68, 104, 105, 106, 107, 108, 109, 110, 111, 112, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
   { title: 'Modo de voz', ids: [64, 75, 35, 36, 37, 55, 52, 47, 39, 40, 41, 76] },
   { title: 'Fuera de la app', ids: [66, 67, 71] },
@@ -91,7 +96,7 @@ export const ITEMS: Item[] = [
   { id: 8, title: 'Responder en voz alta', auto: { check: 'tts' }, manual: 'Dicta una pregunta y envíala: la lee en español.', go: '/chat' },
   { id: 9, title: 'Anotar', auto: { check: 'note', steps: 'anota comprar pan => nota' } },
   { id: 10, title: 'Llamar abre el marcador', auto: { check: 'dialer', steps: 'llama a <contacto> => llamada' } },
-  { id: 11, title: 'Menú «@»', manual: 'Escribe «@»: sale el menú de comandos.', go: '/chat' },
+  { id: 11, auto: { check: 'atMenu' }, title: 'Menú «@»' },
   { id: 12, title: 'Segundo mensaje sin recargar', auto: { check: 'reuse' } },
   { id: 13, title: 'Títulos y cursiva', auto: { check: 'markdown' }, manual: 'Pide un título y una palabra en cursiva: se ven con formato.', go: '/chat' },
   { id: 14, title: 'Internet y turno siguiente', auto: { check: 'webChat' } },
@@ -109,10 +114,10 @@ export const ITEMS: Item[] = [
   { id: 26, title: 'Internet con sus palabras', auto: { check: 'ownWords' } },
   { id: 27, title: 'Cierre a mitad de respuesta', manual: 'Cierra la app desde recientes mientras responde; al volver, el Diagnóstico no lo llama fallo del motor.', go: '/chat' },
   { id: 28, title: 'Nube sin texto sobre tu cuenta', manual: 'Agente en la nube: ningún texto habla de una cuenta concreta.', go: '/cloud' },
-  { id: 29, title: 'Teclado en chat nuevo', manual: 'Chat nuevo con teclado: la mascota no tapa la barra.', go: '/chat' },
+  { id: 29, auto: { check: 'keyboardBar' }, title: 'Teclado en chat nuevo' },
   { id: 30, title: 'Nube plegada en el selector', manual: 'Selector de agente: secciones y empresas plegadas.', go: '/chat' },
   { id: 31, title: 'Claves de nube plegadas', manual: 'Agente en la nube: cada proveedor es una línea que se abre.', go: '/cloud' },
-  { id: 32, title: '«Notas» en el menú', manual: 'Menú lateral → «Notas», debajo de Termux.', go: '/chat' },
+  { id: 32, auto: { check: 'notesInMenu' }, title: '«Notas» en el menú' },
   { id: 34, title: 'Botón del micrófono', manual: 'Un toque empieza y otro termina; tocar «Escuchando…» también.', go: '/chat' },
   { id: 35, title: 'Botón de ondas', manual: 'Cuadro vacío: botón de ondas abre el modo voz; con texto, envía.', go: '/chat' },
   { id: 36, priority: 1, title: 'Modo voz completo', auto: { check: 'voiceLoop' }, manual: 'Habla: el orbe se mueve contigo, transcribe, piensa y lee.', go: '/chat' },
@@ -123,8 +128,8 @@ export const ITEMS: Item[] = [
   { id: 42, title: 'Dictado al cuadro', manual: 'El micrófono deja el texto en el cuadro sin enviarlo.', go: '/chat' },
   { id: 43, title: 'Palabras normales', auto: { check: 'voiceWords' }, manual: 'Dicta «el niño realiza la tarea para el colegio»: tal cual.', go: '/chat' },
   { id: 44, priority: 261, title: 'Dictar «llama a …»', auto: { check: 'voiceCall' }, manual: 'Sin música. Toca el micrófono y di «Llama a» y el nombre completo del contacto de «Grabar frases»; envía. ✓ si aparece la tarjeta para llamar a esa persona (o 2-3 candidatos donde está ella). No llama sola: espera tu toque.', go: '/chat' },
-  { id: 45, title: 'Chat compacto', manual: 'Copiar junto a tu mensaje; iconos y datos en una fila.', go: '/chat' },
-  { id: 46, title: 'Sin doble toque', manual: 'Doble toque en el chat: no hace nada.', go: '/chat' },
+  { id: 45, auto: { check: 'compactChat' }, title: 'Chat compacto' },
+  { id: 46, auto: { check: 'noDoubleTap' }, title: 'Sin doble toque' },
   { id: 47, title: 'Círculo y ✕', manual: 'En modo voz, el círculo termina o interrumpe; la ✕ sale.', go: '/chat' },
   { id: 48, title: '«Pasando tu voz a texto»', manual: 'Al dictar aparece enseguida y luego tu frase.', go: '/chat' },
   { id: 49, title: 'Frases largas', auto: { check: 'voiceLong' }, manual: 'Dicta dos frases largas: no peor que antes.', go: '/chat' },
@@ -190,6 +195,7 @@ export const ITEMS: Item[] = [
   { id: 109, priority: 270, title: 'Iconos legibles y logos o iniciales', manual: 'Tema oscuro: los iconos oscuros (🖥️ Terminal, ⌨️ Termux, el logo de Liquid AI) se ven bien, con un halo claro detrás; los logos van sobre placa blanca. Ajustes → Apariencia → «Iconos de los modelos»: encendido = logos oficiales; apagado = iniciales en el color de la marca (en Agente, Modelos y Prueba de rendimiento).', go: '/settings' },
   { id: 110, priority: 271, title: 'Plantillas reales y acciones válidas (M6)', manual: 'Con Qwen3 1.7B y con Nemotron: pregunta algo con Profundo apagado (responde en español, sin razonamiento a la vista ni «</think>») y con Profundo encendido (razona y luego responde). Con LFM3 pide «despiértame a las 22» y «agenda una reunión el viernes a las 10»: la alarma y el evento salen bien formados y se hacen solos. Anota si algún modelo responde raro o se corta.', go: '/chat' },
   { id: 111, priority: 277, title: 'Aprende de lo que dices (P96)', manual: 'Di una orden que no entienda (p. ej. «Jama, Pao») y enseguida dila bien («llama a Pao»). Más tarde repite la primera: debe preguntar «¿Querías decir «llama a Pao»?»; di «sí» y la hace; la próxima vez la hace sola. Ajustes → Aprendizaje: informe semanal, sugerencias con «Aplicar», la frase aprendida con «Olvidar» y «Exportar el diario» (va a APK IA/datasets/frases-usuario/). También: Ajustes → «Seguir en segundo plano» y «Sin ahorro de batería» abren esas pantallas del teléfono (P70).', go: '/aprendizaje' },
+  { id: 112, priority: 278, title: 'Leer la página solo si se pide (P97)', manual: 'Con el globo de internet encendido, pregunta algo normal («qué es la UF»): responde con el resumen del buscador. Luego pide «explícame en detalle la noticia de …» o «léeme la página»: tarda un poco más y responde con lo que dice la página. Activa el control automático y pasa la Autoprueba: las casillas 11, 29, 32, 45 y 46 se comprueban solas.', go: '/chat' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

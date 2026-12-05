@@ -1,6 +1,12 @@
 package expo.modules.pyrohornsllama
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
+import android.graphics.Rect
+import android.os.Bundle
+import org.json.JSONArray
+import org.json.JSONObject
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -137,6 +143,53 @@ class PyroHornsAccessibilityService : AccessibilityService() {
     var node: AccessibilityNodeInfo? = find(root, label)
     while (node != null && !node.isClickable) node = node.parent
     return node?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+  }
+
+  /** P97: lo que se ve en PyroHorns (texto o descripción, posición y si se puede escribir), para las casillas de pantalla. */
+  fun nodes(): String {
+    val root = rootInActiveWindow ?: return "[]"
+    if (root.packageName?.toString() != packageName) return "[]"
+    val out = JSONArray()
+    fun walk(n: AccessibilityNodeInfo, depth: Int) {
+      if (depth > 60 || out.length() > 600) return
+      val label = (n.contentDescription ?: n.text)?.toString()
+      if (!label.isNullOrBlank() && n.isVisibleToUser) {
+        val r = Rect()
+        n.getBoundsInScreen(r)
+        out.put(JSONObject().put("t", label.take(120)).put("x", r.left).put("y", r.top).put("w", r.width()).put("h", r.height())
+          .put("e", n.isEditable))
+      }
+      for (i in 0 until n.childCount) n.getChild(i)?.let { walk(it, depth + 1) }
+    }
+    walk(root, 0)
+    return out.toString()
+  }
+
+  /** P97: escribe en el campo de PyroHorns con esa descripción (p. ej. «Mensaje»). */
+  fun setText(label: String, text: String): Boolean {
+    val root = rootInActiveWindow ?: return false
+    if (root.packageName?.toString() != packageName) return false
+    val node = find(root, label) ?: return false
+    val args = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+    return node.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)
+  }
+
+  /** P97: toques en un punto de PyroHorns (count = 2 es un doble toque). Fuera de la app no hace nada. */
+  suspend fun tap(x: Float, y: Float, count: Int): Boolean {
+    val root = rootInActiveWindow ?: return false
+    if (root.packageName?.toString() != packageName) return false
+    val builder = GestureDescription.Builder()
+    for (i in 0 until count.coerceIn(1, 3)) {
+      val path = Path().apply { moveTo(x, y) }
+      builder.addStroke(GestureDescription.StrokeDescription(path, i * 120L, 40L))
+    }
+    return suspendCoroutine { cont ->
+      val ok = dispatchGesture(builder.build(), object : GestureResultCallback() {
+        override fun onCompleted(gestureDescription: GestureDescription?) = cont.resume(true)
+        override fun onCancelled(gestureDescription: GestureDescription?) = cont.resume(false)
+      }, null)
+      if (!ok) cont.resume(false)
+    }
   }
 
   private fun find(node: AccessibilityNodeInfo, label: String): AccessibilityNodeInfo? {

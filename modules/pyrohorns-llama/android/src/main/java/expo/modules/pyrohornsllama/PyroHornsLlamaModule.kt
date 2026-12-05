@@ -1126,6 +1126,11 @@ class PyroHornsLlamaModule : Module() {
       service.capture(path, delayMs.toLong(), everywhere, comeBack)
     }
     AsyncFunction("a11yClick") { label: String -> PyroHornsAccessibilityService.instance?.click(label) == true }
+    Function("a11yNodes") { PyroHornsAccessibilityService.instance?.nodes() ?: "[]" }
+    AsyncFunction("a11ySetText") { label: String, text: String -> PyroHornsAccessibilityService.instance?.setText(label, text) == true }
+    AsyncFunction("a11yTap") Coroutine { x: Double, y: Double, count: Int ->
+      PyroHornsAccessibilityService.instance?.tap(x.toFloat(), y.toFloat(), count) == true
+    }
 
     // Descarga de modelos (P44).
     AsyncFunction("downloadFile") Coroutine { url: String, dest: String ->

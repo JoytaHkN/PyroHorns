@@ -296,6 +296,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 109. [ ] Iconos legibles en oscuro (P92) y Ajustes → Apariencia → «Iconos de los modelos»: logos oficiales o iniciales.
 110. [ ] M6-1/M6-2: plantilla oficial de cada modelo (Profundo apagado sin razonamiento a la vista; encendido razona) y bloques de acción siempre válidos.
 111. [ ] P96/P70: aprende formas de decir (pregunta la primera vez), Ajustes → Aprendizaje (informe, sugerencias, olvidar, exportar) y atajos de segundo plano.
+112. [ ] P97: leer la página del primer resultado solo si se pide («en detalle», «léeme la página»); 11, 29, 32, 45 y 46 ya son automáticas (con el control activado).
 
 ### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
 - Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.

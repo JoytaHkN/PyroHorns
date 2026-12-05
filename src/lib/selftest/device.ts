@@ -56,6 +56,9 @@ import {
   a11yCapture,
   a11yClick,
   a11yEnabled,
+  a11yNodes,
+  a11ySetText,
+  a11yTap,
   addEvent,
   calendarSummary,
   deleteEvent,
@@ -81,7 +84,8 @@ import {
   voiceMeasure,
 } from '@pyrohorns/llama';
 import { GROUPS, itemById, type CheckKey, type Item } from './checklist';
-import { combine, fold, listsResults, wordHits } from './measure';
+import { combine, commandMenuShown, copyNextToMessage, fold, listsResults, mascotClearOfBar, notesBelowTermux, wordHits } from './measure';
+import { useEngine } from '@/store/engine';
 import type { ItemResult, SelfTestRun } from './report';
 import { needsContact, parseScript, redact, type Step } from './script';
 import { passes, simulateStep, type SimDeps } from './simulate';
@@ -194,6 +198,82 @@ async function tour(): Promise<ItemResult> {
   }
   return result(ok, ...lines, `en ${shots.replace(`${SHARED_MODELS_DIR}/`, '')}`);
 }
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * P97: casillas de pantalla automáticas (11, 29, 32, 45, 46) con el control por accesibilidad: abre un chat nuevo, toca o
+ * escribe y lee lo que se ve. Sin el control, quedan para marcar a mano.
+ */
+async function onScreen(run: () => Promise<ItemResult>): Promise<ItemResult> {
+  if (!a11yEnabled()) return result(null, 'control automático apagado: márcala a mano o actívalo en la pantalla de la Autoprueba');
+  const chat = useChat.getState();
+  const open = chat.activeId;
+  router.push('/chat');
+  chat.select(null);
+  await pause(1200);
+  try {
+    return await run();
+  } finally {
+    await a11ySetText('Mensaje', '').catch(() => false);
+    useChat.getState().select(open);
+    router.back();
+  }
+}
+
+const SCREEN_CHECKS = {
+  atMenu: () =>
+    onScreen(async () => {
+      await a11ySetText('Mensaje', '@');
+      await pause(700);
+      const ok = commandMenuShown(a11yNodes());
+      return result(ok, ok ? 'al escribir «@» sale el menú de comandos' : 'al escribir «@» no salió el menú');
+    }),
+  keyboardBar: () =>
+    onScreen(async () => {
+      await a11yClick('Mensaje');
+      await pause(1500);
+      const ok = mascotClearOfBar(a11yNodes());
+      return result(ok, ok === null ? 'no se encontró la barra del mensaje' : ok ? 'con el teclado, la mascota no tapa la barra' : 'la mascota tapa la barra');
+    }),
+  notesInMenu: () =>
+    onScreen(async () => {
+      if (!(await a11yClick('Abrir menú'))) return result(false, 'no se pudo abrir el menú');
+      await pause(900);
+      const ok = notesBelowTermux(a11yNodes());
+      await a11yClick('Cerrar menú');
+      return result(ok, ok === null ? 'no se vieron «Notas» y «Termux»' : ok ? '«Notas» está debajo de «Termux»' : '«Notas» no está debajo de «Termux»');
+    }),
+  compactChat: async () => {
+    if (!a11yEnabled()) return result(null, 'control automático apagado: márcala a mano');
+    const chat = useChat.getState();
+    const open = chat.activeId;
+    const id = chat.newConversation(currentAgent());
+    chat.rename(id, 'Autoprueba');
+    chat.addMessage(id, { id: uid(), role: 'user', content: 'Prueba de la Autoprueba', createdAt: Date.now() });
+    chat.select(id);
+    router.push('/chat');
+    await pause(1500);
+    try {
+      const ok = copyNextToMessage(a11yNodes(), 'Prueba de la Autoprueba');
+      return result(ok, ok === null ? 'no se vio el mensaje o su «Copiar»' : ok ? '«Copiar» junto al mensaje' : '«Copiar» lejos del mensaje');
+    } finally {
+      useChat.getState().select(open);
+      useChat.getState().remove(id);
+      router.back();
+    }
+  },
+  noDoubleTap: () =>
+    onScreen(async () => {
+      const mascot = a11yNodes().find((n) => n.t === 'PyroHorns');
+      if (!mascot) return result(null, 'no se vio la mascota para tocar al lado');
+      await a11yTap(mascot.x + mascot.w / 2, mascot.y + mascot.h + 30, 2);
+      await pause(900);
+      const engine = useEngine.getState();
+      const ok = !engine.listening;
+      return result(ok, ok ? 'el doble toque no hizo nada' : 'el doble toque empezó a escuchar');
+    }),
+};
 
 /**
  * Conversación de prueba: no cambia la que está abierta y se borra al terminar. Con un modelo de la nube elegido no se usa,
@@ -715,6 +795,7 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
   openCalendar: () => opened('Calendario en el 17 de septiembre', () => openCalendarAt(new Date(new Date().getFullYear(), 8, 17, 12).getTime()), 'calendario'),
   dialer: () => opened(`marcador con ${TEST_NUMBER}, sin llamar`, () => dialNumber(TEST_NUMBER), 'marcador'),
   captures: () => tour(),
+  ...SCREEN_CHECKS,
   ownWords: async (c) => {
     const question = 'cuáles son los comandos más usados de Linux';
     const results = await searchDuckDuckGo(question);

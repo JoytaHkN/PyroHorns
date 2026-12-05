@@ -37,3 +37,37 @@ export function combine(values: (boolean | null)[]): boolean | null {
   if (values.includes(false)) return false;
   return values.length && values.every((v) => v === true) ? true : null;
 }
+
+/** P97: casillas de pantalla automáticas (lo que lee el servicio de accesibilidad). */
+export interface SeenNode {
+  t: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+const byText = (nodes: SeenNode[], t: string) => nodes.find((n) => n.t === t);
+const overlaps = (a: SeenNode, b: SeenNode) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** 11: al escribir «@» se ven los comandos. */
+export const commandMenuShown = (nodes: SeenNode[]) => nodes.some((n) => n.t.startsWith('Comando '));
+/** 29: con el teclado abierto, la mascota no tapa la barra del mensaje (o no está a la vista). */
+export function mascotClearOfBar(nodes: SeenNode[]): boolean | null {
+  const bar = byText(nodes, 'Mensaje');
+  if (!bar) return null;
+  const mascot = byText(nodes, 'PyroHorns');
+  return !mascot || !overlaps(mascot, bar);
+}
+/** 32: en el menú lateral, «Notas» está debajo de «Termux». */
+export function notesBelowTermux(nodes: SeenNode[]): boolean | null {
+  const notes = byText(nodes, 'Notas');
+  const termux = byText(nodes, 'Termux');
+  return notes && termux ? notes.y > termux.y : null;
+}
+/** 45: el botón «Copiar mensaje» está pegado al mensaje (en su fila o justo debajo). */
+export function copyNextToMessage(nodes: SeenNode[], text: string): boolean | null {
+  const msg = nodes.find((n) => n.t.includes(text));
+  const copy = nodes.filter((n) => n.t === 'Copiar mensaje');
+  if (!msg || !copy.length) return null;
+  return copy.some((c) => c.y >= msg.y - 40 && c.y <= msg.y + msg.h + 120);
+}

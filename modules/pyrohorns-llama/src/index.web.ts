@@ -323,3 +323,21 @@ export async function coarsePlace(): Promise<string> {
 export async function nearestPlaces(_lat: number, _lon: number, _count: number): Promise<string> {
   return '[]';
 }
+
+export interface A11yNode {
+  t: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  e: boolean;
+}
+export function a11yNodes(): A11yNode[] {
+  return [];
+}
+export async function a11ySetText(_label: string, _text: string): Promise<boolean> {
+  return false;
+}
+export async function a11yTap(_x: number, _y: number, _count = 1): Promise<boolean> {
+  return false;
+}
