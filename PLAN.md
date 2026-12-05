@@ -1198,3 +1198,17 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 2. Memoria de ejemplos (A2): **(a)** se aplica sola; **(b)** la primera vez pregunta «¿querías decir…?».
 3. Ajuste automático (A5): **(a)** sí; **(b)** solo propone y el usuario acepta; **(c)** no.
 4. Exportar para reentrenar (A3): **(a)** automático a `APK IA/datasets/`; **(b)** con un botón; **(c)** nunca.
+
+### Decisiones del 2026-12-05 (el usuario aprobó todas las recomendaciones de una vez)
+1. **P95-b (LoRA):** base **LFM3 1.7B**; entrenamiento en **Kaggle** (el usuario inicia sesión). F27-2 queda absorbida: MASSIVE pasa a datos de entrenamiento.
+2. **P96:** diario **solo de órdenes** (b); memoria de ejemplos que **pregunta la primera vez** (b); ajuste automático que **propone y el
+   usuario acepta** (b); exportar para reentrenar **con un botón** (b).
+3. **M6-3…5:** esperar a la casilla 110 (mismo motor).
+4. **Orden:** M6-3/5 → LoRA → VPN (P94) → generar imágenes (P85). Mientras M6 espera: P70, P96, preparación del LoRA.
+5. **P17:** piezas **1 (carga en bloques) + 3 (procesar mientras se escribe)** primero; la pieza 2 (memoria de la conversación en disco), **cifrada**.
+6. **P70:** sí, Ajustes → «Segundo plano» con atajos y aviso la primera vez.
+7. **Fonética de contactos:** sí, ampliarla.
+8. **Abrir páginas de resultados:** solo si la pregunta lo pide (b).
+9. **Menos pruebas a mano:** sí, casillas de pantalla 11, 29, 32, 45, 46 automáticas.
+10. **Ingreso por voz de Android:** en F5. 11. **P22 (SSH, VNC, KDE Connect):** en F5, con la VPN.
+12. **P1–P8:** cerradas (hechas o superadas por el vidrio B/D, los iconos 3D y el orbe). **P9, P10, P11 (F6) y P12 (F5)** siguen.

@@ -84,8 +84,8 @@
 Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para probarlo; pasado el plazo, no añadir más cambios al APK.
 
 ## Pendiente de decisión del usuario
-- F27-2 · P17 ·
-  P1–P12 (detalle en `PLAN.md`). «Ingreso por voz» de Android (dictar en otras apps): función nueva sin decidir.
+- Nada abierto: el 2026-12-05 aprobó todas las recomendaciones (`PLAN.md`, «Decisiones del 2026-12-05»). Tareas suyas: export de
+  ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA, casilla 110.
 
 ## Avisos para el agente
 - El 2026-11-29 hubo **dos sesiones a la vez** sobre este repo: revisar `git status`, `git log` y procesos antes de editar.
