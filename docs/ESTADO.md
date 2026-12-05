@@ -12,7 +12,6 @@
   `mockups/intro/`, se programa tras el 08); **P84: la copia de Android no funcionaría** (modelos en `filesDir` > 25 MB; opciones en
   `PLAN.md`); planes de V4 generar imágenes (P85) y F-Droid (P86). **Aprobado todo** (decisiones en `PLAN.md`, final): M2 + 40 casos chilenos, P84 = solo
   modelos. **P87: fuente Sora en toda la app** (aplicada a petición del usuario; casilla 104, sin probar). El resto del APK, tras el 08.
-- **Autoprueba 264 (P88):** 75 bien, 18 fallan. **26 ✓ y 102 ✓**; 3 automática ✓. A mano ✗ con poco detalle: 1, 40, 49, 83–86, 93–95.
 - **P89 (2026-12-03, pedido del usuario):** **intro P83** (sale tras cada actualización, espera el modelo ≤ 8 s, un toque la salta),
   **iconos de color A** en el menú y la barra del chat (`ColorTile`), alarmas/eventos/temporizadores del modelo **solos con «Deshacer»**
   (la alarma abre el Reloj), «abre el evento» abre su día, `</think>` suelto oculto, «Describir»/«Transcribir» en el adjunto. 105, 106 nuevas; 5, 24, 103 de nuevo. Sin probar.
@@ -41,7 +40,7 @@
 - P47–P61 (voces, dictado, orbe, búsqueda, perfil, memoria del modelo, datos de contacto): `docs/historial/bitacora-p47-p61.md`.
   Visores fuera del repo en `APK IA/mockups/` (cómo abrirlos: `AGENTS.md`).
 - **APK vigente:** ver la última línea de `docs/historial/compilaciones.md`.
-- P61–P72 (Autoprueba rápida, pendientes prioritarios, datos de contacto, franja del orbe, regla de memoria, Autoprueba rápida, pendientes prioritarios, cierres «señal 9»,
+- P61–P75 (v0.3, Autoprueba rápida, pendientes prioritarios, datos de contacto, franja del orbe, regla de memoria, Autoprueba rápida, pendientes prioritarios, cierres «señal 9»,
   lentitud por falta de memoria del teléfono): `docs/historial/bitacora-p61-p72.md`. Siguen abiertos: dictado del nombre de un
   contacto de 6 palabras (3, 23, 44, 77), cierres «señal 9» con la app visible (65; el `latido` de cada 30 s los registra),
   rendimiento con el teléfono sin memoria (68, 85) y 1 y 2 (sin detalle: ahora la Autoprueba pregunta «¿Qué pasó?» al marcar ✗).
@@ -69,7 +68,6 @@
   imagen compartida desaparecía (la recogía el chat de debajo). MiniCPM-V devolvió 0 letras (`find_slot: non-consecutive token position`,
   posible fallo del motor con sus cortes de imagen); Qwen3-VL sí respondió (205 s). P78: Android reduce la foto a 896 px (y lee WebP/HEIC),
   `image_max_tokens` 512, «Detener» corta la codificación y marca al instante, y el adjunto compartido lo toma el chat visible. **102 ✗ sin detalle.**
-- P73–P75 (v0.3: notas propias, Archivos, Apps predeterminadas, agenda propia y enlaces): `docs/historial/bitacora-p61-p72.md`.
 
 ## Siguiente paso (orden)
 1. **Usuario:** cerrar apps pesadas al probar (la memoria del teléfono está al límite); marcar los «Pendientes prioritarios» (las esenciales, ver `PLAN.md` §5); escribir el contacto en «Grabar frases» y grabar una frase con ruido fuerte.
@@ -84,6 +82,8 @@
 Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para probarlo; pasado el plazo, no añadir más cambios al APK.
 
 ## Pendiente de decisión del usuario
+- **P96 + P70 hechos (2026-12-05, sin probar):** diario de órdenes, memoria de formas de decir (tabla cifrada v10, pregunta la 1.ª vez),
+  Ajustes → Aprendizaje (informe semanal, sugerencias, exportar) y atajos de segundo plano. Casilla 111.
 - Nada abierto: el 2026-12-05 aprobó todas las recomendaciones (`PLAN.md`, «Decisiones del 2026-12-05»). Tareas suyas: export de
   ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA, casilla 110.
 

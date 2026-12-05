@@ -112,3 +112,57 @@ export function orderLog(conversations: Conversation[]): OrderEntry[] {
   }
   return out.sort((a, b) => a.at - b.at);
 }
+
+/** A4: cifras de una semana. */
+export interface WeekStats {
+  orders: number;
+  /** % de órdenes que salieron bien a la primera. */
+  okPct: number;
+  undone: number;
+  failed: number;
+  /** Media de tiempo hasta la primera palabra (s) y de tokens por segundo, de las respuestas del modelo. */
+  ttftS: number | null;
+  tokPerSec: number | null;
+  thumbsDown: number;
+}
+
+const WEEK = 7 * 86_400_000;
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+export function weekStats(conversations: Conversation[], from: number, to: number): WeekStats {
+  const log = orderLog(conversations).filter((e) => e.at >= from && e.at < to);
+  const replies = conversations.flatMap((c) => c.messages).filter((m) => m.role === 'assistant' && m.createdAt >= from && m.createdAt < to);
+  const usages = replies.map((m) => m.usage).filter((u): u is NonNullable<Message['usage']> => !!u);
+  const ok = log.filter((e) => e.outcome === 'ok').length;
+  const round1 = (x: number | null) => (x === null ? null : Math.round(x * 10) / 10);
+  return {
+    orders: log.length,
+    okPct: log.length ? Math.round((100 * ok) / log.length) : 0,
+    undone: log.filter((e) => e.outcome === 'deshecha').length,
+    failed: log.filter((e) => e.outcome === 'fallo').length,
+    ttftS: round1(mean(usages.map((u) => u.ttftMs / 1000))),
+    tokPerSec: round1(mean(usages.map((u) => u.tokPerSec).filter((x) => x > 0))),
+    thumbsDown: replies.filter((m) => m.feedback === 'down').length,
+  };
+}
+
+/** A4: esta semana y la anterior. */
+export function weeklyReport(conversations: Conversation[], now: number): { now: WeekStats; before: WeekStats } {
+  return { now: weekStats(conversations, now - WEEK, now + 1), before: weekStats(conversations, now - 2 * WEEK, now - WEEK) };
+}
+
+/** A5: ajustes que la app propone (el usuario acepta; decisión 3-b del 2026-12-05). */
+export type Suggestion = { id: 'deepOff' | 'autoModel' | 'review' | 'export'; text: string };
+
+export function suggestions(r: { now: WeekStats; before: WeekStats }, opts: { deep: boolean; manualModel: boolean; unconfirmed: number }): Suggestion[] {
+  const out: Suggestion[] = [];
+  const n = r.now;
+  if (n.tokPerSec !== null && n.tokPerSec < 6 && opts.manualModel)
+    out.push({ id: 'autoModel', text: `Va a ${n.tokPerSec} tok/s: volver al modelo de cada modo (más ligero) respondería más rápido.` });
+  if (n.ttftS !== null && n.ttftS > 10 && opts.deep)
+    out.push({ id: 'deepOff', text: `Tarda ${n.ttftS} s en empezar a responder: apagar Profundo lo acorta.` });
+  if (opts.unconfirmed > 0) out.push({ id: 'review', text: `Hay ${opts.unconfirmed} forma(s) de decir aprendidas sin confirmar: revísalas abajo.` });
+  if (n.orders >= 10 && n.okPct < 80)
+    out.push({ id: 'export', text: `Solo ${n.okPct} % de las órdenes salieron a la primera: exporta el diario para reentrenar el modelo (P95-b).` });
+  return out;
+}
