@@ -297,6 +297,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 110. [ ] M6-1/M6-2: plantilla oficial de cada modelo (Profundo apagado sin razonamiento a la vista; encendido razona) y bloques de acción siempre válidos.
 111. [ ] P96/P70: aprende formas de decir (pregunta la primera vez), Ajustes → Aprendizaje (informe, sugerencias, olvidar, exportar) y atajos de segundo plano.
 112. [ ] P97: leer la página del primer resultado solo si se pide («en detalle», «léeme la página»); 11, 29, 32, 45 y 46 ya son automáticas (con el control activado).
+113. [ ] P94: VPN propia (WireGuard): importar .conf, alcance (solo PyroHorns / todo / todo menos), sigue con la app cerrada, mosaico de ajustes rápidos.
 
 ### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
 - Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.

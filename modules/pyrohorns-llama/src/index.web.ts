@@ -341,3 +341,48 @@ export async function a11ySetText(_label: string, _text: string): Promise<boolea
 export async function a11yTap(_x: number, _y: number, _count = 1): Promise<boolean> {
   return false;
 }
+
+/** P94: VPN propia (WireGuard). */
+export type VpnScope = 'app' | 'all' | 'except';
+export interface VpnStatus {
+  state: 'up' | 'down' | 'connecting' | 'error';
+  rx?: number;
+  tx?: number;
+  handshakeAgoS?: number;
+  scope?: VpnScope;
+  error?: string;
+}
+/** Guarda el .conf cifrado; devuelve el error si no es válido, o '' si quedó guardado. */
+export function vpnSaveConf(_text: string): string {
+  return 'Solo en Android.';
+}
+export function vpnHasConf(): boolean {
+  return false;
+}
+export function vpnClear(): void {
+}
+export function vpnSetScope(scope: VpnScope, apps: string[]): void {
+  void scope;
+  void apps;
+}
+export function vpnGetScope(): { scope: VpnScope; apps: string[] } {
+  return { scope: 'app', apps: [] };
+}
+export function vpnPrepared(): boolean {
+  return false;
+}
+export function vpnRequestPermission(): boolean {
+  return false;
+}
+export function vpnStart(): void {
+}
+export function vpnStop(): void {
+}
+export function vpnStatus(): VpnStatus {
+  return { state: 'down' };
+}
+export function vpnOpenSystemSettings(): void {
+}
+export function launchableApps(): { pkg: string; label: string }[] {
+  return [];
+}

@@ -87,6 +87,18 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   openDefaultAppsSettings(): void;
   openBackgroundSettings(which: string): string;
   a11yNodes(): string;
+  vpnSaveConf(text: string): string;
+  vpnHasConf(): boolean;
+  vpnClear(): void;
+  vpnSetScope(scope: string, apps: string[]): void;
+  vpnGetScope(): string;
+  vpnPrepared(): boolean;
+  vpnRequestPermission(): boolean;
+  vpnStart(): void;
+  vpnStop(): void;
+  vpnStatus(): string;
+  vpnOpenSystemSettings(): void;
+  launchableApps(): string;
   a11ySetText(label: string, text: string): Promise<boolean>;
   a11yTap(x: number, y: number, count: number): Promise<boolean>;
   notesRoleState(): string;

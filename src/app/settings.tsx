@@ -225,6 +225,7 @@ export default function Settings() {
           <Item icon="chat" title="Apps predeterminadas" subtitle="Notas, agenda y tareas: la del teléfono o PyroHorns" onPress={() => router.push('/defaults')} />
           <Item icon="globe" title="Búsqueda en internet" subtitle="DuckDuckGo, Gemini o Google, y comparar" onPress={() => router.push('/search')} />
           <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
+          <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o todo menos algunas apps" onPress={() => router.push('/vpn')} />
           <Item icon="spark" title="Aprendizaje" subtitle="Informe semanal, sugerencias y lo que la app ha aprendido de ti" onPress={() => router.push('/aprendizaje')} />
           <Item icon="check" title="Autoprueba" subtitle="Revisa la app y recorre el guion sin hacer nada de verdad" onPress={() => router.push('/autoprueba')} />
           <Item icon="chip" title="Prueba de rendimiento" subtitle="Carga, primer token, tok/s y RAM (F1.5)" onPress={() => router.push('/benchmark')} />

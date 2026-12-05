@@ -1116,6 +1116,47 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
+    // P94: VPN propia (WireGuard). El túnel lo lleva PyroHornsVpnController en el proceso «:vpn».
+    Function("vpnSaveConf") { text: String ->
+      val error = PyroHornsVpnStore.validate(text)
+      if (error == null) PyroHornsVpnStore.saveConf(appCtx(), text)
+      error ?: ""
+    }
+    Function("vpnHasConf") { PyroHornsVpnStore.hasConf(appCtx()) }
+    Function("vpnClear") {
+      PyroHornsVpnController.stop(appCtx())
+      PyroHornsVpnStore.clear(appCtx())
+    }
+    Function("vpnSetScope") { scope: String, apps: List<String> -> PyroHornsVpnStore.saveScope(appCtx(), scope, apps) }
+    Function("vpnGetScope") {
+      val (scope, apps) = PyroHornsVpnStore.loadScope(appCtx())
+      org.json.JSONObject().put("scope", scope).put("apps", org.json.JSONArray(apps)).toString()
+    }
+    Function("vpnPrepared") { android.net.VpnService.prepare(appCtx()) == null }
+    // Muestra el permiso de VPN de Android; al volver, la app mira `vpnPrepared`.
+    Function("vpnRequestPermission") {
+      val intent = android.net.VpnService.prepare(appCtx()) ?: return@Function true
+      val activity = appContext.currentActivity ?: return@Function false
+      activity.startActivityForResult(intent, 4294)
+      false
+    }
+    Function("vpnStart") { PyroHornsVpnController.start(appCtx()) }
+    Function("vpnStop") { PyroHornsVpnController.stop(appCtx()) }
+    Function("vpnStatus") { PyroHornsVpnController.status(appCtx()) }
+    // «Bloquear conexiones sin VPN» y «VPN siempre activa» son ajustes de Android (decisión 1-c): se abren para activarlos.
+    Function("vpnOpenSystemSettings") {
+      appCtx().startActivity(Intent(Settings.ACTION_VPN_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    // Apps con icono de inicio, para elegir cuáles no pasan por la VPN.
+    Function("launchableApps") {
+      val pm = appCtx().packageManager
+      val main = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+      val out = org.json.JSONArray()
+      pm.queryIntentActivities(main, 0).map { it.activityInfo.packageName to it.loadLabel(pm).toString() }.distinctBy { it.first }
+        .sortedBy { it.second.lowercase() }.forEach { (pkg, label) -> out.put(org.json.JSONObject().put("pkg", pkg).put("label", label)) }
+      out.toString()
+    }
+
     // Control automático de la Autoprueba (P45).
     Function("a11yEnabled") { PyroHornsAccessibilityService.instance != null }
     Function("openAccessibilitySettings") {

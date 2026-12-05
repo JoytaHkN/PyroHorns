@@ -17,9 +17,6 @@
   (la alarma abre el Reloj), «abre el evento» abre su día, `</think>` suelto oculto, «Describir»/«Transcribir» en el adjunto. 105, 106 nuevas; 5, 24, 103 de nuevo. Sin probar.
 - **P90 (2026-12-04, opción b):** los «congelados» (49, 85, 93–95) eran **calor crítico** (térmico 3–4 toda la tarde) con Nemotron 4B
   (3,5–4,4 GB): todas las pantallas a ~10 imágenes/s y 3 cierres «señal 9». Con térmico ≥ 3 el modelo usa 3 núcleos; se descarga tras 5 min sin usar. Casilla 107.
-- **Autoprueba 268 (P90, 2026-12-04):** 75 bien, 17 fallan; las ✗ a mano son todas de la 264 (no se re-marcaron); 105–107 sin probar.
-  P90 funciona (reposo a los 5 min, 3 núcleos con calor; sin cierres). **7 ✗:** la prueba aún esperaba un toque y dejó un evento
-  «Reunión de prueba» real a una semana: P91 la deshace al momento.
 - **P91 (2026-12-04, decidido por el usuario, sin esperar al 08):** iconos **3D** únicos (`Tile3D`) en toda la app, Agente con
   desplegables, **logos de los modelos**, **ideas del día** (Hacker News, en español con el modelo), **un solo arranque** (la intro es el
   inicio, sin «Continuar»). Casillas 105, 106 de nuevo y 108 nueva. Sin probar. Detalle en `PLAN.md` §P91.
@@ -84,6 +81,8 @@ Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para pr
 ## Pendiente de decisión del usuario
 - **P96 + P70 hechos (2026-12-05, sin probar):** diario de órdenes, memoria de formas de decir (tabla cifrada v10, pregunta la 1.ª vez),
   Ajustes → Aprendizaje (informe semanal, sugerencias, exportar) y atajos de segundo plano. Casilla 111.
+- **P97–P98 y P94 (2026-12-05, sin probar):** fonética «gn», leer la página si se pide, casillas 11/29/32/45/46 automáticas, acción
+  `llamar` del modelo, **VPN propia** (WireGuard, proceso «:vpn», mosaico; casilla 113) y datos/scripts del LoRA (`docs/lora-kaggle.md`).
 - Nada abierto: el 2026-12-05 aprobó todas las recomendaciones (`PLAN.md`, «Decisiones del 2026-12-05»). Tareas suyas: export de
   ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA, casilla 110.
 

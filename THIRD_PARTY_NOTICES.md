@@ -104,3 +104,10 @@ respaldo. Decisión del titular del proyecto (2026-12-04). Los modelos sin logo 
 
 La pantalla inicial del chat lee la portada pública de Hacker News mediante la API de Algolia (`hn.algolia.com`) una vez al día o al
 tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía nada del usuario.
+
+## VPN (P94)
+
+| Componente | Licencia | Uso |
+|---|---|---|
+| WireGuard para Android, biblioteca `com.wireguard.android:tunnel` 1.0.20260102 (`WireGuard/wireguard-android`) | Apache-2.0 | Túnel WireGuard de la VPN propia (Ajustes → VPN) |
+| `wireguard-go` (incluido en la biblioteca anterior, código nativo precompilado) | MIT | Motor del túnel. Para F-Droid habrá que compilarlo desde el código (P86) |

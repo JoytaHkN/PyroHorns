@@ -577,3 +577,63 @@ export function a11yTap(x: number, y: number, count = 1): Promise<boolean> {
 export function setLightBars(light: boolean): void {
   Native.setLightBars(light);
 }
+
+/** P94: VPN propia (WireGuard). */
+export type VpnScope = 'app' | 'all' | 'except';
+export interface VpnStatus {
+  state: 'up' | 'down' | 'connecting' | 'error';
+  rx?: number;
+  tx?: number;
+  handshakeAgoS?: number;
+  scope?: VpnScope;
+  error?: string;
+}
+/** Guarda el .conf cifrado; devuelve el error si no es válido, o '' si quedó guardado. */
+export function vpnSaveConf(text: string): string {
+  return Native.vpnSaveConf(text);
+}
+export function vpnHasConf(): boolean {
+  return Native.vpnHasConf();
+}
+export function vpnClear(): void {
+  Native.vpnClear();
+}
+export function vpnSetScope(scope: VpnScope, apps: string[]): void {
+  Native.vpnSetScope(scope, apps);
+}
+export function vpnGetScope(): { scope: VpnScope; apps: string[] } {
+  try {
+    return JSON.parse(Native.vpnGetScope()) as { scope: VpnScope; apps: string[] };
+  } catch {
+    return { scope: 'app', apps: [] };
+  }
+}
+export function vpnPrepared(): boolean {
+  return Native.vpnPrepared();
+}
+export function vpnRequestPermission(): boolean {
+  return Native.vpnRequestPermission();
+}
+export function vpnStart(): void {
+  Native.vpnStart();
+}
+export function vpnStop(): void {
+  Native.vpnStop();
+}
+export function vpnStatus(): VpnStatus {
+  try {
+    return JSON.parse(Native.vpnStatus()) as VpnStatus;
+  } catch {
+    return { state: 'down' };
+  }
+}
+export function vpnOpenSystemSettings(): void {
+  Native.vpnOpenSystemSettings();
+}
+export function launchableApps(): { pkg: string; label: string }[] {
+  try {
+    return JSON.parse(Native.launchableApps()) as { pkg: string; label: string }[];
+  } catch {
+    return [];
+  }
+}
