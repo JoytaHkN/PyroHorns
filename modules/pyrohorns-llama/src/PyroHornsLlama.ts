@@ -85,6 +85,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   findLauncherApp(labels: string[]): string;
   launchApp(packageName: string): boolean;
   openDefaultAppsSettings(): void;
+  openBackgroundSettings(which: string): string;
   notesRoleState(): string;
   requestNotesRole(): void;
   generate(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean): Promise<void>;

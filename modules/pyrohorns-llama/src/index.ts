@@ -475,6 +475,11 @@ export function openDefaultAppsSettings(): void {
   Native.openDefaultAppsSettings();
 }
 
+/** P70: «startup» (Inicio de aplicaciones de Huawei) o «battery» (optimización de batería). Devuelve qué pantalla abrió. */
+export function openBackgroundSettings(which: 'startup' | 'battery'): string {
+  return Native.openBackgroundSettings(which);
+}
+
 /** «held» la tiene PyroHorns, «available» se puede pedir (Android 14 o superior), «unavailable» este Android no la tiene. */
 export function notesRoleState(): 'held' | 'available' | 'unavailable' {
   try {

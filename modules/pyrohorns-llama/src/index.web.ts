@@ -202,6 +202,10 @@ export function takeIncoming(): string {
 
 export function openDefaultAppsSettings(): void {}
 
+export function openBackgroundSettings(_which: 'startup' | 'battery'): string {
+  return 'ninguna';
+}
+
 export function notesRoleState(): 'held' | 'available' | 'unavailable' {
   return 'unavailable';
 }

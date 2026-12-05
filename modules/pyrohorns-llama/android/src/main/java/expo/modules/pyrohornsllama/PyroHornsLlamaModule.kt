@@ -1024,6 +1024,29 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
+    // P70: pantallas del teléfono que deciden si la app sigue viva en segundo plano. «startup»: Inicio de aplicaciones de Huawei
+    // (o los detalles de la app en otros teléfonos); «battery»: optimización de batería. Devuelve lo que abrió.
+    Function("openBackgroundSettings") { which: String ->
+      val ctx = appCtx()
+      val tries = if (which == "startup") listOf(
+        Intent().setClassName("com.huawei.systemmanager", "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity"),
+        Intent().setClassName("com.huawei.systemmanager", "com.huawei.systemmanager.optimize.process.ProtectActivity"),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)),
+      ) else listOf(
+        Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
+        Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName)),
+      )
+      for ((i, intent) in tries.withIndex()) {
+        try {
+          ctx.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+          return@Function if (i == tries.lastIndex) "detalles" else which
+        } catch (e: Exception) {
+          // siguiente alternativa
+        }
+      }
+      "ninguna"
+    }
+
     // Donde el teléfono deja elegir el asistente (gesto o botón).
     Function("openAssistantSettings") {
       val open = { action: String -> appCtx().startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

@@ -13,14 +13,14 @@ import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
-import { AppState, Platform } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
 import { RestoreScreen } from '@/components/restore-screen';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
-import { requestContactsPermission, screenFrames, setLightBars } from '@pyrohorns/llama';
+import { openBackgroundSettings, requestContactsPermission, screenFrames, setLightBars } from '@pyrohorns/llama';
 import { diag } from '@/lib/diag-log';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
@@ -97,6 +97,23 @@ export default function RootLayout() {
   }, [ready]);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  // P70: la primera vez, los dos ajustes del teléfono que evitan que cierre la app en segundo plano (Huawei la cerraba visible).
+  useEffect(() => {
+    if (!ready || Platform.OS !== 'android' || useSettings.getState().backgroundAsked) return;
+    const t = setTimeout(() => {
+      useSettings.getState().setBackgroundAsked();
+      Alert.alert(
+        'Que PyroHorns siga funcionando',
+        'El teléfono puede cerrar la app para ahorrar batería. Permite que siga en segundo plano (también está en Ajustes → Servicios).',
+        [
+          { text: 'Ahora no', style: 'cancel' },
+          { text: 'Sin ahorro de batería', onPress: () => openBackgroundSettings('battery') },
+          { text: 'Inicio de aplicaciones', onPress: () => openBackgroundSettings('startup') },
+        ],
+      );
+    }, 8000);
+    return () => clearTimeout(t);
   }, [ready]);
 
   if (!ready) return null;

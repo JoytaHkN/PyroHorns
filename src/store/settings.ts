@@ -77,6 +77,9 @@ interface SettingsState {
   /** Iconos de los modelos (P92): logos oficiales o iniciales propias en el color de la marca. */
   modelIcons: 'logos' | 'initials';
   setModelIcons: (v: 'logos' | 'initials') => void;
+  /** P70: ya se avisó de los ajustes de segundo plano de Huawei. */
+  backgroundAsked: boolean;
+  setBackgroundAsked: () => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -120,6 +123,8 @@ export const useSettings = create<SettingsState>()(
       setIntroBuild: (introBuild) => set({ introBuild }),
       modelIcons: 'logos',
       setModelIcons: (modelIcons) => set({ modelIcons }),
+      backgroundAsked: false,
+      setBackgroundAsked: () => set({ backgroundAsked: true }),
       setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),
