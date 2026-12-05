@@ -1233,6 +1233,6 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 
 ### PWA descartada (decisión del usuario, 2026-12-05)
 - Se quita `pages.yml` (ya no se publica el visor web en GitHub Pages); todo el foco en el APK. El código conserva los equivalentes
-  web (`index.web.ts`) solo para las pruebas y la comprobación de tipos. El sitio ya publicado sigue en línea hasta que se pida borrarlo.
+  web (`index.web.ts`) solo para las pruebas y la comprobación de tipos. El sitio publicado se borró el 2026-12-05 (GitHub Pages desactivado; la dirección da 404).
 - **P9/P10 (2026-12-05):** el chat vacío avisa si falta el modelo del modo y deja descargarlo ahí; botón Enviar con 48 dp de zona táctil;
   etiquetas para el lector de pantalla en ideas, menú lateral, filas de ajustes y chips.
