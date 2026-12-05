@@ -1174,3 +1174,27 @@ N0–N3 (lo indica el usuario).
   formas de decir no se acaba. ChatGPT no tiene reglas: generaliza porque entiende el significado. El evaluador mide solo la planilla; lo
   que no entiende pasa al modelo del teléfono, que hoy (LFM3 1.7B) falla en las mismas frases.
 - **Siguiente, propuesta: opción (b)** — adaptador LoRA para LFM3 (detalle en ESTADO/respuesta del 2026-12-05), pendiente de visto bueno.
+
+### P96 — Que la app aprenda sola de lo que el usuario dice y se evalúe (PROPUESTA, 2026-12-05; sin programar)
+**Pedido:** que se alimente de las frases de cada día, se mejore sola y evalúe sus mejoras (procesamiento, entendimiento, uso).
+**Límite real:** reentrenar el modelo dentro del teléfono no es viable (RAM al límite y calor crítico medidos). Sí lo es aprender por
+ejemplos en el teléfono y reentrenar fuera, de vez en cuando.
+- **A1 Diario de órdenes (en el teléfono, cifrado):** cada orden con lo que hizo la app y señales de acierto o error sin preguntar:
+  «Deshacer», repetir la orden con otras palabras en < 30 s, decir «no», «eso no», cancelar, ✗ en la Autoprueba.
+- **A2 Memoria de ejemplos (aprende sola, sin entrenar):** cuando una frase falla y la siguiente forma de decirla funciona, guarda el
+  par. La próxima vez que diga algo parecido, la app usa la acción aprendida (comparación por palabras y sonido, como los contactos).
+  Con «Deshacer» o «olvida esto», el ejemplo se borra.
+- **A3 Reentrenar fuera (P95-b):** exportar el diario anonimizado a `APK IA/datasets/` (opcional) para el LoRA; nueva versión del modelo
+  cada cierto tiempo, medida con `scripts/eval-ordenes.ts` antes de publicarla.
+- **A4 Autoevaluación:** informe semanal en Diagnóstico con tendencia por compilación: órdenes entendidas a la primera, tasa de «Deshacer»
+  y de repetir, tiempo hasta la primera palabra, tok/s, calor, cierres de Android, aciertos del dictado. Compara con la semana anterior.
+- **A5 Ajuste automático acotado:** con esos datos, la app prueba y se queda con lo que mejor va dentro de límites seguros (núcleos,
+  contexto, modelo de dictado, silencio para cortar la voz). Cada cambio queda anotado y se puede deshacer.
+**Fuentes externas de frases del propio usuario (descarga manual, él mismo):** export de ChatGPT (Ajustes → Controles de datos →
+Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y audio, si estaban activadas), y Huawei (cuenta Huawei → Privacidad
+→ solicitar copia de datos; no está claro que incluya lo dicho a Celia). Lo dicho a PyroHorns no pasa por Google ni Huawei (whisper local).
+**Decisiones para el usuario (de la más libre a la más protegida):**
+1. Diario: **(a)** guardar todas las frases; **(b)** solo las órdenes; **(c)** solo las órdenes y borrarlas a los 30 días.
+2. Memoria de ejemplos (A2): **(a)** se aplica sola; **(b)** la primera vez pregunta «¿querías decir…?».
+3. Ajuste automático (A5): **(a)** sí; **(b)** solo propone y el usuario acepta; **(c)** no.
+4. Exportar para reentrenar (A3): **(a)** automático a `APK IA/datasets/`; **(b)** con un botón; **(c)** nunca.

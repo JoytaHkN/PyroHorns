@@ -32,7 +32,8 @@
   separado. **P94 VPN propia: decidida** (aviso + bloqueo opcional si cae; `.conf` solo en el almacén
   seguro); sin programar (N0–N3 en `PLAN.md`).
 - **P95 (opción a, 2026-12-05):** normalizador de órdenes + evaluador `scripts/eval-ordenes.ts`. Reales 25→8 errores (−68 %),
-  validación 9→8 (−11 %): **no llega al 70 %**; propuesta la opción (b), LoRA para LFM3 (`PLAN.md` §P95).
+  validación 9→8 (−11 %): **no llega al 70 %**; propuesta la opción (b), LoRA para LFM3 (`PLAN.md` §P95). **P96** (aprender sola y
+  autoevaluarse): propuesta con decisiones 1–4 en `PLAN.md`.
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio
