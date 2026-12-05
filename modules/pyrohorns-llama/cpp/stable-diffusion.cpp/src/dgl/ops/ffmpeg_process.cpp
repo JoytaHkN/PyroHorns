@@ -23,6 +23,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include <cerrno>
+// PyroHorns (P85, scripts/vendor-sd.sh): en Android < API 28 spawn.h no declara posix_spawn*. El vídeo con FFmpeg no se usa en la app:
+// versiones vacías que devuelven ENOSYS para que compile con la API mínima.
+#if defined(__ANDROID__) && __ANDROID_API__ < 28
+static int posix_spawn_file_actions_init(posix_spawn_file_actions_t*) { return ENOSYS; }
+static int posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t*, int, int) { return ENOSYS; }
+static int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t*) { return ENOSYS; }
+static int posix_spawn(pid_t*, const char*, const posix_spawn_file_actions_t*, const void*, char* const*, char* const*) { return ENOSYS; }
+#endif
 #ifdef __APPLE__
 #include <crt_externs.h>
 #else

@@ -1230,3 +1230,9 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 - SD 1.5 Q4_0 (1,57 GB, SHA-256 verificado) en Modelos → «Generar imágenes». En el chat: «dibuja…», «genera una imagen de…», «@imagen».
   El modelo del chat se libera antes; 512 px, 20 pasos, euler_a; progreso en el mensaje; «Detener» corta; 3 núcleos con calor.
   La descripción se pasa al inglés con el modelo del chat solo si ya estaba cargado.
+
+### PWA descartada (decisión del usuario, 2026-12-05)
+- Se quita `pages.yml` (ya no se publica el visor web en GitHub Pages); todo el foco en el APK. El código conserva los equivalentes
+  web (`index.web.ts`) solo para las pruebas y la comprobación de tipos. El sitio ya publicado sigue en línea hasta que se pida borrarlo.
+- **P9/P10 (2026-12-05):** el chat vacío avisa si falta el modelo del modo y deja descargarlo ahí; botón Enviar con 48 dp de zona táctil;
+  etiquetas para el lector de pantalla en ideas, menú lateral, filas de ajustes y chips.

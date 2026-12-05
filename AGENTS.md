@@ -46,8 +46,8 @@ necesario está en este repo**, no en la memoria de ningún agente.
 - En el shell principal no hagas `cd` fuera de `/sdcard/IA/Proyectos/APK IA`; usa rutas absolutas o
   subshells `( cd … )`.
 - GitHub: `gh` tiene sesión iniciada como JoytaHkN en este Linux (Alpine, compartido por Claude Code,
-  Codex y OpenCode). Repo público: https://github.com/JoytaHkN/PyroHorns · PWA:
-  https://joytahkn.github.io/PyroHorns/
+  Codex y OpenCode). Repo público: https://github.com/JoytaHkN/PyroHorns. La PWA (visor web) se
+  descartó el 2026-12-05: todo el foco en el APK.
 - Clave de firma de prelanzamiento: `APK IA/firma-prelanzamiento/` (fuera del repo; ya está en los
   secretos de GitHub). Para la v1 se creará una clave nueva en el PC.
 - Modelos GGUF y mockup: en la raíz de `APK IA`, fuera del repo.

@@ -266,6 +266,8 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           }
           accessibilityRole="button"
           accessibilityLabel={busy ? 'Detener' : voiceEntry ? 'Modo de voz' : 'Enviar'}
+          // P10: el botón se ve de 40 dp, pero se toca en 48 dp (mínimo recomendado por Android).
+          hitSlop={voiceEntry ? undefined : 4}
           // Con el orbe, el botón mide lo mismo que él (58) y los márgenes negativos devuelven la fila a 40: antes el orbe vivía
           // en una caja de 40 y Android recortaba su borde derecho e inferior (P50).
           style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, ...(voiceEntry ? { margin: -9 } : null) })}

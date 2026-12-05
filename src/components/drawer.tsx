@@ -20,6 +20,9 @@ function NavRow({ icon, tile, label, on, onPress, onLongPress, plasma = true }: 
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ selected: !!on }}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',

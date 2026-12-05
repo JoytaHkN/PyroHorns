@@ -42,6 +42,21 @@ std::string load_umt5_tokenizer_json() { return {}; }
 std::string load_gemma_merges() { return {}; }
 std::string load_gemma_vocab_json() { return {}; }
 CPP
+# Android < API 28 no declara posix_spawn* (solo lo usa el vídeo con FFmpeg, que no se usa): versiones vacías (ENOSYS).
+python3 - "$DEST/src/dgl/ops/ffmpeg_process.cpp" <<'PY'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+stub = """#include <cerrno>
+// PyroHorns (P85): en Android < API 28 spawn.h no declara posix_spawn*. El vídeo con FFmpeg no se usa: versiones vacías (ENOSYS).
+#if defined(__ANDROID__) && __ANDROID_API__ < 28
+static int posix_spawn_file_actions_init(posix_spawn_file_actions_t*) { return ENOSYS; }
+static int posix_spawn_file_actions_adddup2(posix_spawn_file_actions_t*, int, int) { return ENOSYS; }
+static int posix_spawn_file_actions_destroy(posix_spawn_file_actions_t*) { return ENOSYS; }
+static int posix_spawn(pid_t*, const char*, const posix_spawn_file_actions_t*, const void*, char* const*, char* const*) { return ENOSYS; }
+#endif"""
+open(p, "w").write(s.replace("#include <cerrno>", stub, 1))
+PY
 echo "$SD_COMMIT stable-diffusion.cpp" > "$DEST/VERSION"
 echo "$GGML_COMMIT ggml" >> "$DEST/VERSION"
 rm -rf "$TMP"

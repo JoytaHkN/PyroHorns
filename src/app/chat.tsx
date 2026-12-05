@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Button, Dialog, useToast } from 'heroui-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
@@ -30,6 +30,9 @@ import { cleanTranscript } from '@/lib/voice/text';
 import { preloadLlamaModel } from '@/providers/llama';
 import { useActiveConversation, useChat } from '@/store/chat';
 import { useIdeas } from '@/store/ideas';
+import { downloadModel, useDownloads } from '@/store/downloads';
+import { DOWNLOADS } from '@/data/downloads';
+import { locateModel } from '@/lib/native';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
@@ -59,6 +62,15 @@ export default function ChatScreen() {
   const busy = !!last && last.role === 'assistant' && (last.status === 'thinking' || last.status === 'streaming');
   const used = conversationTokens(messages);
   const ctx = contextTokens(model, settings.deep);
+
+  // P9: ¿está el archivo del modelo del modo? (se mira al abrir y al cambiar de modelo).
+  const [found, setFound] = useState(true);
+  useEffect(() => {
+    if (Platform.OS === 'web' || model.cloud) return setFound(true);
+    setFound(!!locateModel(model.file));
+  }, [model.id, model.file, model.cloud]);
+  const missing = native && !model.cloud && !found;
+  const downloading = useDownloads((st) => (st.active?.id === model.id ? st.active : null));
 
   // P91: ideas del día (una vez al día al abrir; «Actualizar ideas» las vuelve a pedir). En español cuando el modelo está listo.
   const ideas = useIdeas((st) => st.ideas);
@@ -197,10 +209,31 @@ export default function ChatScreen() {
                 </T>
               </View>
             ) : null}
+            {/* P9: primer uso sin el modelo del modo: se avisa antes de escribir y se puede bajar aquí mismo. */}
+            {missing ? (
+              <Glass style={{ alignSelf: 'stretch', borderRadius: 16, padding: 14, gap: 8 }}>
+                <T weight="semibold">Falta el modelo «{model.name}»</T>
+                <T size={13} tone="muted">
+                  {downloading
+                    ? `Descargando… ${Math.round((100 * downloading.done) / Math.max(1, downloading.total))} %`
+                    : `Sin él el chat no puede responder (${(model.bytes / 1e9).toFixed(1)} GB, se descarga una vez y se comprueba su huella).`}
+                </T>
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  {DOWNLOADS[model.id] && !downloading ? (
+                    <Pressable onPress={() => void downloadModel(model.id).then(() => setFound(!!locateModel(model.file)))} accessibilityRole="button" style={{ padding: 8 }}>
+                      <T weight="semibold">⬇ Descargar</T>
+                    </Pressable>
+                  ) : null}
+                  <Pressable onPress={() => router.push('/models')} accessibilityRole="button" style={{ padding: 8 }}>
+                    <T tone="muted">Ver modelos</T>
+                  </Pressable>
+                </View>
+              </Glass>
+            ) : null}
             <View style={{ gap: 8, alignSelf: 'stretch' }}>
               {/* P91: lo nuevo del día en programación, informática e IA; sin conexión, las de siempre. */}
               {(ideas?.ideas.length ? ideas.ideas.map((i) => ({ key: i.url, text: i.text, prompt: i.prompt, emoji: '📰' })) : SUGGESTIONS.map((t) => ({ key: t, text: t, prompt: t, emoji: '✨' }))).map((s) => (
-                <Pressable key={s.key} onPress={() => onSend(s.prompt)} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                <Pressable key={s.key} onPress={() => onSend(s.prompt)} accessibilityRole="button" accessibilityLabel={s.text} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
                   <Glass style={{ borderRadius: 16, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                     <Tile3D emoji={s.emoji} size={34} />
                     <T size={14} style={{ flex: 1 }}>

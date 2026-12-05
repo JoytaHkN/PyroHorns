@@ -42,6 +42,8 @@ export function Item({ icon, tile, title, subtitle, end, children, onPress, onLo
       onPress={onPress}
       onLongPress={onLongPress}
       disabled={!onPress && !onLongPress}
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -147,7 +149,7 @@ export function ProgressBar({ value }: { value: number }) {
 /** Tarjeta grande pulsable (proyectos, importar). */
 export function Card({ children, onPress, center }: { children: ReactNode; onPress?: () => void; center?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       <Glass raised style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 12, padding: 16, borderRadius: 24 }}>
         {children}
       </Glass>
