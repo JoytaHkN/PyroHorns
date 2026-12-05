@@ -1118,9 +1118,15 @@ class PyroHornsLlamaModule : Module() {
 
     // P85: generar imágenes con stable-diffusion.cpp (biblioteca aparte; se carga y se libera en cada imagen).
     Function("imageGenAvailable") { PyroHornsImageNative.available }
-    AsyncFunction("imageGenerate") Coroutine { model: String, prompt: String, negative: String, width: Int, height: Int, steps: Int, seed: Double, cfg: Double, threads: Int, out: String ->
+    // Expo admite pocos parámetros en las funciones de corrutina: las opciones van juntas en un mapa.
+    AsyncFunction("imageGenerate") Coroutine { model: String, prompt: String, o: Map<String, Any?> ->
+      fun num(k: String, d: Double) = (o[k] as? Number)?.toDouble() ?: d
       withContext(Dispatchers.IO) {
-        PyroHornsImageNative.render(model, prompt, negative, width, height, steps, seed.toLong(), cfg.toFloat(), threads, out) ?: ""
+        PyroHornsImageNative.render(
+          model, prompt, (o["negative"] as? String) ?: "", num("width", 512.0).toInt(), num("height", 512.0).toInt(),
+          num("steps", 20.0).toInt(), num("seed", 42.0).toLong(), num("cfg", 7.0).toFloat(), num("threads", 4.0).toInt(),
+          (o["out"] as? String) ?: error("Falta la ruta de salida")
+        ) ?: ""
       }
     }
     Function("imageProgress") { if (PyroHornsImageNative.available) PyroHornsImageNative.progress().toList() else listOf(0, 0) }
