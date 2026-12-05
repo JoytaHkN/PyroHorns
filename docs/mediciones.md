@@ -116,3 +116,11 @@ clara frente a la compilación 164 (small 4,7–6,4 s frente a 4,6–9,3 s, con 
 
 Voces (frase de 2,3–2,6 s, incluida la carga): davefx 1,19 s · sharvard 1,12 s · daniela 3,79 s. Daniela medida en este
 móvil (ONNX Runtime 1.24, 4,0 s de audio): 1 hilo 4,64 s · 2 hilos 4,45 s · 4 hilos 2,73 s · 6 hilos 2,55 s · 8 hilos 2,43 s.
+
+## P95 — Órdenes entendidas sin el modelo (opción a, 2026-12-05)
+Evaluador: `scripts/eval-ordenes.ts` (mismo orden que el motor). Criterio fijado antes de medir: éxito si los errores bajan más de un 70 %.
+| Conjunto | Antes | Después | Reducción |
+|---|---|---|---|
+| `tests/data/ordenes-reales.tsv` (69 frases reales del usuario; con ellas se escribieron las reglas) | 25 errores (64 %) | 8 errores (88 %) | 68 % |
+| `tests/data/ordenes-validacion.tsv` (20 órdenes de M2, no usadas para las reglas) | 9 errores (55 %) | 8 errores (60 %) | 11 % |
+**Veredicto: no cumple.** Las reglas copian formas de decir concretas y no generalizan a frases nuevas (ver `PLAN.md` §P95).

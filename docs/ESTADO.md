@@ -12,9 +12,6 @@
   `mockups/intro/`, se programa tras el 08); **P84: la copia de Android no funcionaría** (modelos en `filesDir` > 25 MB; opciones en
   `PLAN.md`); planes de V4 generar imágenes (P85) y F-Droid (P86). **Aprobado todo** (decisiones en `PLAN.md`, final): M2 + 40 casos chilenos, P84 = solo
   modelos. **P87: fuente Sora en toda la app** (aplicada a petición del usuario; casilla 104, sin probar). El resto del APK, tras el 08.
-- **P88 (2026-12-03):** contactos: si nadie casa con todo lo dicho, vale casar con la mitad de las palabras (y una de verdad); la app
-  sigue preguntando con un toque si no es exacto (3, 23, 44, 77 pedidas de nuevo). **26:** responder sobre el tema, no sobre las fuentes.
-  **2 sin tocar:** su ✗ es de la 229 y no hay grabación con música de esta versión; repetirla para tener datos. Sin probar.
 - **Autoprueba 264 (P88):** 75 bien, 18 fallan. **26 ✓ y 102 ✓**; 3 automática ✓. A mano ✗ con poco detalle: 1, 40, 49, 83–86, 93–95.
 - **P89 (2026-12-03, pedido del usuario):** **intro P83** (sale tras cada actualización, espera el modelo ≤ 8 s, un toque la salta),
   **iconos de color A** en el menú y la barra del chat (`ColorTile`), alarmas/eventos/temporizadores del modelo **solos con «Deshacer»**
@@ -34,6 +31,8 @@
 - **P93 (2026-12-05):** alarma «configurada» sin ponerse (```json): gramática con cualquier ``` y listas JSON; razonamiento de Gemma 4
   separado. **P94 VPN propia: decidida** (aviso + bloqueo opcional si cae; `.conf` solo en el almacén
   seguro); sin programar (N0–N3 en `PLAN.md`).
+- **P95 (opción a, 2026-12-05):** normalizador de órdenes + evaluador `scripts/eval-ordenes.ts`. Reales 25→8 errores (−68 %),
+  validación 9→8 (−11 %): **no llega al 70 %**; propuesta la opción (b), LoRA para LFM3 (`PLAN.md` §P95).
 - F1, F1.1 y F1.5 cerradas. **v0.2 cerrada el 2026-12-02** por decisión del usuario, con deuda (`PLAN.md` §5). **v0.3 «Notas y archivos» cerrada en código el 2026-12-02** (falta probar 98–100 en el móvil). Antigravity queda al final (decisión del usuario).
 - Hecho y en el APK: chat local (GGUF), descargas de modelos con versión sin restricciones (P44), asistente y planilla,
   voz sin nube, orbe de cristal color fuego dentro y fuera de la app (asistente del Huawei), segundo plano (P41), vidrio

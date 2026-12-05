@@ -1,0 +1,72 @@
+# Órdenes reales del usuario (informes de Diagnóstico, 2026-11-28 a 2026-12-05), con los nombres de contactos cambiados por otros
+# ficticios. Etiquetas: evento:título|día(+n)|HH:MM · evento? (evento o pregunta por la hora) · llamar:nombre · alarma:HH:MM ·
+# nota:texto · ver:calendario · ver:ultimo · ver:alarmas · agenda · web · borrar · contacto:nombre · ninguna (no es una orden).
+Agen de una hora al dentista mañana a las 10 de la mañana.	evento:dentista|+1|10:00
+Agenda dentista mañana a las diez	evento:dentista|+1|10:00
+Agenda dentista para ma ana a las doce cero cero	evento:dentista|+1|12:00
+Agenda hora para mañana a las doce treinta PM	evento:hora|+1|12:30
+Agenda para mañana a las doce treinta PM hora con el dentista	evento:dentista|+1|12:30
+Agéndame una hora al dentista en el calendario para mañana a las tres pm.	evento:dentista|+1|15:00
+Me puedes agendar una hora al dentista mañana a las doce PM	evento:dentista|+1|12:00
+Me puedes agendar una hora altentista mañana a las doce de la mañana.	evento:*|+1|12:00
+necesito que organices una reunión con el equipo el viernes	evento?
+No gracias. Mañana me puedes agendar la visita a la obtención de mi licencia de conducir clase F en la municipalidad de Puerto Montt.	evento?
+Busca en Internet que es Linux	web
+Busca que es Linux	web
+Clama por teléfono a Lu.	llamar:Lu
+Llama por teléfono a Lu.	llamar:Lu
+Llama por teléfono a mamá, la tengo guardada como lu.	llamar:lu
+Jama, Pao,	llamar:Pao
+Jamak, Pao,	llamar:Pao
+Jamma, Pao,	llamar:Pao
+Llama a Pao,	llamar:Pao
+Podría chamar a Pao	llamar:Pao
+LLAMA A CIELITO	llamar:Cielito
+LLAMA Mario Rojas Soto	llamar:Mario Rojas Soto
+Lama uh flaca.	llamar:flaca
+Llama uh flaca.	llamar:flaca
+Llama a Valeria	llamar:Valeria
+Llama a Muñoz	llamar:Muñoz
+Llama a Muñoz.	llamar:Muñoz
+Llamar a Muñoz	llamar:Muñoz
+Llama a Muñós.	llamar:Muñós
+Llama al número de El Sgto Sota.	llamar:Sgto Sota
+Llama al sargento	llamar:sargento
+Llama al sargento Muñoz.	llamar:sargento Muñoz
+Llama al sargento primero Sota	llamar:sargento primero Sota
+Marca al número del sargento Sotta.	llamar:sargento Sotta
+Que llama al sargento Muñós.	llamar:sargento Muñós
+Mi llama al cabo primero.	llamar:cabo primero
+Sí llama al cabo primero Rojas.	llamar:cabo primero Rojas
+Te digo que llames al cabo primero.	llamar:cabo primero
+Déjame una alarma que me despierte mañana a las nueve de la mañana	alarma:09:00
+Pon una alarma a las siete de la mañana para mañana	alarma:07:00
+Pon una alarma a las siete y media	alarma:07:30
+okay me puedes dejar una alarma para hoy día a las diez pm que se llame llamar cariño	alarma:22:00
+anota nota de la autoprueba	nota:nota de la autoprueba
+Me puedes dejar una nota mañana y ir al dentista	nota:*
+Me podrías abrir el calendario de mi celular	ver:calendario
+Me podrías abrir el calendario.	ver:calendario
+Sí, abre el calendario y a veces que dejé una anotación con ese nombre durante este mes.	ver:calendario
+Muéstrame el calendario, ¿dónde quedó agendado?	ver:ultimo
+Muéstrame el evento guardado en mi calendario.	ver:ultimo
+La fecha que recién guardaste	ver:ultimo
+Si muéstrame dónde está configurada la alarma.	ver:alarmas
+Dime cuáles fueron mis últimos eventos o citas que agendé en el calendario.	agenda
+Si me podrías decir cuáles son los todos los eventos que tengo en el calendario.	agenda
+¿Me podrías decir que tengo para mañana?	agenda
+¿Me podrías indicar cuáles fueron mis últimos eventos que agendé?	agenda
+¿Qué tengo mañana?	agenda
+Deshace la nota	borrar
+Oye, elimina la nota	borrar
+hola, ¿me ubicarías el contacto de Valeria?	contacto:Valeria
+Como surgió la primera guerra mundial?	ninguna
+Escribe un script para ordenar fotos por fecha	ninguna
+Puedes llamar por teléfono	ninguna
+El niño realiza la tarea para el colegio.	ninguna
+Dime la historia de Chile.	ninguna
+Cuéntame un chiste largo con varias frases.	ninguna
+¿Qué es Linux?	ninguna
+¿Qué puedes hacer?	ninguna
+Planifica una app de recetas en 5 pasos	ninguna
+¿Cuál fue el resultado del partido de la Universidad de Chile de ayer?	ninguna

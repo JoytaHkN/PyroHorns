@@ -3,6 +3,7 @@
  * sin depender del modelo. Lo que no encaja vuelve al modelo. El prefijo «@comando» (menú del cuadro de texto) indica
  * la intención por adelantado.
  */
+import { normalizeOrder, webAsk } from './normalize';
 import { CATALOG, type Route } from './catalog';
 import { RAW, RULES } from './rules';
 import { matchTemplate } from './template';
@@ -26,7 +27,11 @@ export const COMMANDS: { id: string; hint: string }[] = [
 /** «@llamar Ana» → «llama a Ana». `web` indica que hay que buscar en internet. */
 export function rewriteCommand(input: string): { text: string; web: boolean } {
   const m = input.trim().match(/^@(\w+)\s*([\s\S]*)$/);
-  if (!m) return { text: input, web: false };
+  if (!m) {
+    // P95: «busca en internet qué es…» funciona como el globo.
+    const ask = webAsk(normalizeOrder(input));
+    return ask ? { text: ask, web: true } : { text: input, web: false };
+  }
   const rest = m[2]!.trim();
   switch (m[1]!.toLowerCase()) {
     case 'llamar':
@@ -80,15 +85,16 @@ export function simplifyCall(text: string): string {
   // El nombre termina en una pausa o en «y…» («… se llama Ana y es mi contacto»).
   const name = named?.[1]?.split(/\s+y\s+|[,.;?!]/i)[0]?.trim();
   if (name) return `llama a ${name}`;
-  return polite.replace(/^([\s¿¡]*(?:llama|marca))\s+al\s+(?:tel[eé]fono|n[uú]mero|contacto)\s+de\s+/i, '$1 a ');
+  return polite.replace(/^([\s¿¡]*(?:llama|marca))\s+al\s+(?:tel[eé]fono|n[uú]mero|contacto)\s+(?:de|del|de la|de el)\s+(?:(?:el|la)\s+)?/i, '$1 a ');
 }
 
 /** «¿Me puedes agendar…?», «puedes abrir…»: el rodeo no cambia lo que se pide. */
 const POLITE =
-  /^[\s¿¡]*(?:(?:oye|hola|por favor)[,\s]+)*(?:(?:me\s+)?(?:puedes|podr[ií]as|podr[ií]a|puede)|quiero que|necesito que)\s+(?:me\s+)?(?!llamar(?:\s+por\s+tel[eé]fono)?[\s?!.]*$)(?=(?:agend|abr|pon|mostr|muestr|anot|llam|despert|despiert|recordar|recu[eé]rd))/i;
+  /^[\s¿¡]*(?:(?:oye|hola|por favor)[,\s]+)*(?:(?:me\s+)?(?:puedes|podr[ií]as|podr[ií]a|puede)|quiero que|necesito que)\s+(?:me\s+)?(?!llamar(?:\s+por\s+tel[eé]fono)?[\s?!.]*$)(?=(?:agend|abr|pon|mostr|muestr|anot|llam|despert|despiert|recordar|recu[eé]rd|dej))/i;
 
 /** Intención de una frase, o null si no es algo que la app haga (entonces decide el modelo). */
 export function parseRoute(input: string, now: Date): Route | null {
+  input = normalizeOrder(input);
   // «Agen de»: así llegó a oír la voz «agenda».
   const heard = input.replace(/^[\s¿¡]*ag[eé]n\s+de\b/i, 'agenda').replace(POLITE, '');
   const clean = simplifyCall(heard.replace(FILLER, ' ').replace(/\s+/g, ' ').trim());

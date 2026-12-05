@@ -34,10 +34,12 @@ const ASKS = [
   new RegExp(`^(?:oye )?(?:cuales (?:son|fueron|han sido) )?(?:mis|los|las) (?:ultimos?|ultimas?|proximos?|proximas?) ${THINGS}`),
   // «revisa mi agenda», «léeme la agenda de mañana», «cómo está mi agenda»
   /^(?:oye )?(?:revisa|dime|lee|leeme|muestrame|como esta|como viene)\b.*\b(?:mi|la) (?:agenda|calendario)\b/,
+  // P95: «cuáles son (los) todos los eventos que tengo (en el calendario)»
+  new RegExp(`^(?:oye )?(?:cuales (?:son|fueron) )?(?:(?:los|las|todos|todas|mis) )+${THINGS} (?:que )?(?:tengo|hay|agende|tuve)`),
 ];
 
 /** «¿Me podrías decir…», «dime…», «quiero saber…»: el rodeo no cambia lo que se pide. */
-const POLITE = /^(?:(?:oye|hey|hola|por favor|y) )*(?:(?:me )?(?:puedes|podrias|podria) (?:decir(?:me)?|dar(?:me)?|leer(?:me)?|mostrar(?:me)?) |puedes decirme |podrias decirme |(?:quiero|quisiera|necesito) saber |dime |me dices |cuentame |sabes )?/;
+const POLITE = /^(?:(?:oye|hey|hola|por favor|y|si) )*(?:(?:me )?(?:puedes|podrias|podria) (?:decir(?:me)?|dar(?:me)?|leer(?:me)?|mostrar(?:me)?|indicar(?:me)?) |puedes decirme |podrias decirme |(?:quiero|quisiera|necesito) saber |dime |me dices |cuentame |sabes )?/;
 
 const at = (d: Date, days = 0) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + days);
 const dayText = (d: Date) => `${DAYS[d.getDay()]} ${d.getDate()} de ${MONTHS[d.getMonth()]}`;

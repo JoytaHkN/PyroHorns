@@ -1164,3 +1164,13 @@ trae servidor: el usuario importa un `.conf` de WireGuard (de su propio servidor
 enciende, bloqueo del tráfico hasta que vuelva); 2 = **b** (el `.conf` con la clave privada solo en el almacén seguro de Android: no
 entra en la copia ni sale del teléfono). Alcance: solo PyroHorns, todo el teléfono o todo menos las apps elegidas. Pendiente: programar
 N0–N3 (lo indica el usuario).
+
+### P95 — Entender las órdenes como ChatGPT: opción (a) hecha y medida (2026-12-05)
+- Hecho: `normalizeOrder` (relleno inicial, «Jama/Clama/Lama/chamar» → «llama», «ma ana», horas con palabras), «busca en internet…»
+  como el globo, «déjame una alarma», agenda con «indicar» y «todos los eventos», «al número del…». Sin regresiones (50 archivos OK).
+- **Medida** (`docs/mediciones.md`): frases reales 25 → 8 errores (−68 %); validación 9 → 8 (−11 %). **No llega al 70 %.**
+- **Por qué no funcionó:** una planilla de reglas solo reconoce las formas de decir que alguien escribió. Cada frase real arreglada
+  enseña una forma más, pero las nuevas («Ponme una alarma», «Recuérdame…», «Abre la agenda», «pa' pasado mañana») caen fuera: la cola de
+  formas de decir no se acaba. ChatGPT no tiene reglas: generaliza porque entiende el significado. El evaluador mide solo la planilla; lo
+  que no entiende pasa al modelo del teléfono, que hoy (LFM3 1.7B) falla en las mismas frases.
+- **Siguiente, propuesta: opción (b)** — adaptador LoRA para LFM3 (detalle en ESTADO/respuesta del 2026-12-05), pendiente de visto bueno.

@@ -1,0 +1,22 @@
+# Validación (P95): órdenes de la batería M2 (docs/m2-pruebas.md, escritas el 2026-12-03, antes de las reglas de P95).
+# No se usaron para escribir las reglas. Mismas etiquetas que ordenes-reales.tsv.
+Ponme una alarma a las 7:30	alarma:07:30
+Recuérdame comprar pan mañana a las 18:00	evento:*|+1|18:00
+Crea una nota con la lista de la compra: leche, huevos	nota:*
+Abre la agenda	ver:calendario
+Pon una alarma	pregunta
+Llama a Pancho	llamar:Pancho
+Ponme la alarma a las 7 y cuarto pa' ir a la pega	alarma:07:15
+Recuérdame pagar la luz el 5, que se me pasa	evento?
+Llama a la mami	llamar:mami
+Anota que le debo 10 lucas al Pancho	nota:*
+Pon la agenda pa' pasado mañana a las once	evento?
+Pon una alarma a las 7:30	alarma:07:30
+Despiértame a las 6	alarma:06:00
+Agenda una reunión el viernes a las 10	evento:reunion|+6|10:00
+Marca a la Flaca	llamar:Flaca
+¿Qué tengo mañana?	agenda
+Muéstrame el calendario	ver:calendario
+Busca en internet el clima de Santiago	web
+¿Qué es la UF y cómo se usa?	ninguna
+Explícame la inflación como si tuviera 10 años	ninguna
