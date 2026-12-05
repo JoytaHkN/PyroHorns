@@ -1133,3 +1133,30 @@ Inspirada en un vídeo de «capas de seguridad» de un login falso, pero **sin l
 - Primero **M6-1** (plantillas Jinja reales de cada GGUF con `common/chat` de llama.cpp, Profundo con `enable_thinking`) y **M6-2**
   (gramática GBNF para los bloques de acción). Después, juntas, **M6-3** (tokenizador real), **M6-4** (compactado) y **M6-5** (P39-3).
 - Medida: batería M2 antes y después; la Autoprueba comprueba sin `</think>`, en español y acción válida.
+
+### P93 — Arreglos tras la Autoprueba 274 (2026-12-05)
+- La alarma «configurada» que no se puso: LFM3 escribió `[{"tipo": "alarma", …}]` en un bloque ```json. La gramática (M6-2) solo saltaba
+  con ```accion y `extractActions` no leía listas JSON. Ahora la gramática salta con cualquier ``` en modo asistente y se aceptan listas JSON.
+- Nemotron 3.5 Bolt con Profundo mostraba «<|channel>thought …»: el formato de razonamiento de Gemma 4 se separa como `<think>`.
+- Abierto: 60 (LFM3 dijo «no puedo llamar» aunque el sistema dice que la app sí); se mira con M6-3…M6-5.
+
+### P94 — VPN propia (PROPUESTA, 2026-12-05; sin programar hasta el visto bueno)
+**Pedido del usuario:** opción (c) — VPN solo para PyroHorns — y además poder llevarla **a todo el teléfono**, a elección, y que sea
+**totalmente independiente** (que no dependa de la app ni del modelo).
+**Verificado:** `WireGuard/wireguard-android` (biblioteca `tunnel`, Apache-2.0) y `wireguard-go` (MIT): compatibles con GPL-3.0.
+**Límites de Android (no se pueden saltar):** una sola VPN activa en el teléfono a la vez; la primera vez Android pide permiso; la app no
+trae servidor: el usuario importa un `.conf` de WireGuard (de su propio servidor o de un proveedor que lo dé, como Proton o Mullvad).
+**Diseño propuesto**
+- **Servicio aparte:** `VpnService` en su propio proceso (`:vpn`) y en primer plano. Si Android cierra la app por memoria (pasa a menudo),
+  la VPN sigue. Mosaico en Ajustes rápidos para encenderla y apagarla sin abrir PyroHorns; compatible con «VPN siempre activa» de Android.
+- **Alcance, a elección:** **(1)** solo PyroHorns (`addAllowedApplication` con la propia app); **(2)** todo el teléfono; **(3)** todo menos
+  las apps que elijas (`addDisallowedApplication`).
+- **Ajustes → VPN:** importar `.conf` (archivo o QR), varios perfiles, estado (conectada, bytes, último saludo), DNS del perfil.
+- **Fases:** **N0** biblioteca y licencia en THIRD_PARTY_NOTICES · **N1** servicio y alcance (1) · **N2** alcances (2) y (3) + mosaico ·
+  **N3** perfiles, QR y casillas de la Autoprueba.
+**Decisiones para el usuario (de la más libre a la más protegida)**
+1. Si se cae el túnel: **(a)** el tráfico sigue sin VPN; **(b)** aviso en la notificación; **(c)** bloquear el tráfico hasta que vuelva
+   («kill switch»; en todo el teléfono, con la opción de Android «Bloquear conexiones sin VPN»).
+2. Dónde se guarda el `.conf` (lleva la clave privada): **(a)** en la base cifrada (SQLCipher, entra en la copia S8); **(b)** solo en el
+   almacén seguro de Android (no sale del teléfono ni en la copia).
+3. F-Droid: la biblioteca trae código nativo precompilado (como la de voz): compilarla desde el código antes de publicar allí (P86).

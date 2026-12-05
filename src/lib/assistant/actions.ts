@@ -62,6 +62,21 @@ function parseDate(value: string | undefined, defaultHour = 9): number | null {
   return date.getMonth() === mo - 1 && date.getDate() === d && h < 24 && mi < 60 ? date.getTime() : null;
 }
 
+/** Un JSON con una lista de acciones; null si no es una lista. */
+function jsonList(body: string): Record<string, string>[] | null {
+  const trimmed = body.trim();
+  if (!trimmed.startsWith('[')) return null;
+  try {
+    const parsed = JSON.parse(trimmed) as unknown;
+    if (!Array.isArray(parsed)) return null;
+    return parsed
+      .filter((x): x is Record<string, unknown> => !!x && typeof x === 'object')
+      .map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [fold(k), String(v)])));
+  } catch {
+    return null;
+  }
+}
+
 function fields(body: string): Record<string, string> {
   const out: Record<string, string> = {};
   const trimmed = body.trim();
@@ -137,9 +152,19 @@ export function extractActions(content: string): { text: string; actions: Action
   };
   let text = content.replace(FENCE, (all, lang: string, body: string, closed: string) => {
     const l = fold(lang);
-    const isAction = l === 'accion' || l === 'action' || TYPE_WORDS.includes(l) || /^\s*tipo\s*:/im.test(body);
+    const isAction = l === 'accion' || l === 'action' || TYPE_WORDS.includes(l) || /^\s*tipo\s*:/im.test(body) || /"tipo"\s*:/.test(body);
     if (!isAction) return all; // código normal: se queda como está
     if (!closed) return ''; // aún llegando
+    // P93: varias acciones en JSON («[{"tipo": "alarma", "hora": "09:00"}]», en ```json): LFM3 lo hizo y la alarma no se puso.
+    const list = jsonList(body);
+    if (list) {
+      for (const f of list) {
+        const action = toAction(f);
+        if (action) push(action);
+        else invalid++;
+      }
+      return '';
+    }
     const f = fields(body);
     if (TYPE_WORDS.includes(l) && !f.tipo) f.tipo = l;
     const action = toAction(f);

@@ -49,4 +49,7 @@ check(
 const stray = run(['¿Listo?</th', 'ink>- Alarma a las 22.']).map((p) => p.text).join('');
 check(!stray.includes('think') && stray.includes('¿Listo?') && stray.includes('- Alarma a las 22.'), 'P89: un cierre suelto no se muestra');
 
+const gemma = run(['<|chan', 'nel>thought Plan: ser breve.<chan', 'nel|>La Primera Guerra Mundial empezó en 1914.']);
+check(same(gemma, [{ kind: 'thinking', text: 'Plan: ser breve.' }, { kind: 'text', text: 'La Primera Guerra Mundial empezó en 1914.' }]), 'P93: el razonamiento de Gemma 4 (<|channel>thought … <channel|>) se separa');
+
 done();

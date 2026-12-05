@@ -267,7 +267,7 @@ float modelSetting(const llama_model * model, const char * key, float fallback) 
 }
 
 // M6-2: los bloques de acción del asistente (los lee `extractActions` en src/lib/assistant/actions.ts). La gramática es «perezosa»:
-// el texto es libre hasta que el modelo empieza un bloque ```accion; desde ahí solo valen tipos que existen, con fecha
+// el texto es libre hasta que el modelo empieza un bloque ``` (P93: cualquiera, se vuelve ```accion); desde ahí solo valen tipos que existen, con fecha
 // AAAA-MM-DD HH:MM, hora HH:MM y minutos con número. Tras el bloque puede seguir otro o terminar.
 const char * ACTION_GRAMMAR = R"GBNF(
 root      ::= block ("\n"? block)* "\n"?
@@ -296,7 +296,8 @@ llama_sampler * makeSampler(const llama_model * model, bool actions = false) {
   llama_sampler * chain = llama_sampler_chain_init(params);
   if (actions) {
     // Va primero: descarta lo que no cabe en el bloque antes de elegir entre lo demás.
-    const char * triggers[] = {"```accion"};
+    // P93: cualquier bloque ``` (LFM3 abrió ```json con un JSON y la app no puso la alarma): la gramática lo vuelve ```accion.
+    const char * triggers[] = {"```"};
     llama_sampler * grammar =
         llama_sampler_init_grammar_lazy_patterns(llama_model_get_vocab(model), ACTION_GRAMMAR, "root", triggers, 1, nullptr, 0);
     if (grammar != nullptr) llama_sampler_chain_add(chain, grammar);
