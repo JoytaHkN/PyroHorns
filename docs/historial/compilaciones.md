@@ -96,4 +96,5 @@
 - **Compilación ≥271** (`3f622d1`, `…v0.3-p92-prueba.apk`, SHA-256 `dc703f1a…`): P91 + P84 + P92 (iconos 3D, Agente desplegable, logos o iniciales, ideas del día, un solo arranque, copia de Android con base y sobre). Misma firma; sin probar.
 - **Compilación ≥272** (`7d5cc8c`, `…v0.3-m6-prueba.apk`, SHA-256 `781225cd…`): P92 + M6-1 (plantilla Jinja de cada modelo) + M6-2 (gramática de acciones). Misma firma; sin probar.
 - **Compilación ≥276** (`289555c`, `…v0.3-p93-prueba.apk`, SHA-256 `f5a810cc…`): M6-1/M6-2 + P93 (acciones en JSON, gramática con cualquier bloque, razonamiento de Gemma 4). Misma firma; sin probar.
-- **Compilación ≥279** (`7c7a178`, `…v0.3-p96-prueba.apk`, SHA-256 `7ceeb5f6…`, **vigente**): P93 + P95 + P70 + P96 (normalizador de órdenes, segundo plano, aprendizaje). Misma firma; sin probar.
+- **Compilación ≥279** (`7c7a178`, `…v0.3-p96-prueba.apk`, SHA-256 `7ceeb5f6…`): P93 + P95 + P70 + P96 (normalizador de órdenes, segundo plano, aprendizaje). Misma firma; sin probar.
+- **Compilación ≥285** (`11d437a`, `…v0.3-p85-prueba.apk`, SHA-256 `7cfc4737…`, **vigente**): P96, P97, P98, P94 (VPN), P85 (generar imágenes), P9/P10. Misma firma; sin probar.
