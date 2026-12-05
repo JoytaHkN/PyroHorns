@@ -2,7 +2,7 @@
 import { searchContactIndex, type ContactEntry } from '@/lib/assistant/contact-search';
 import { check, done } from './helpers';
 
-const book: ContactEntry[] = ['Pala Fer', 'Pablo Ríos', 'Paloma', 'Ana Soto', 'Anaís Vega', 'Víctor', 'Héctor Paz', 'Tía Rosa Elena del Campo Verde'].map((name, i) => ({
+const book: ContactEntry[] = ['Muñoz Ávila', 'Pala Fer', 'Pablo Ríos', 'Paloma', 'Ana Soto', 'Anaís Vega', 'Víctor', 'Héctor Paz', 'Tía Rosa Elena del Campo Verde'].map((name, i) => ({
   id: String(i),
   name,
   starred: name === 'Paloma',
@@ -21,4 +21,5 @@ check(find('zzz').length === 0 && find('').length === 0 && find('qqq').length ==
 check(find('rosa campo xilofono').join() === 'Tía Rosa Elena del Campo Verde', 'nombre largo: basta con casar la mitad de lo dicho');
 check(find('rosa xilofono trompeta').length === 0, 'menos de la mitad no basta');
 check(find('ana soto').join() === 'Ana Soto', 'si alguien casa con todo, solo sale ese');
+check(find('Mugno')[0] === 'Muñoz Ávila', 'P97: «gn» suena como «ñ»');
 done();

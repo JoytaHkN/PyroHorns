@@ -18,9 +18,11 @@ export const spellOrdinals = (s: string) =>
 
 const words = (s: string) => spellOrdinals(fold(s)).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 
-/** Letras que suenan igual en español (b/v, s/z/c, ll/y, qu/k, h muda) y letras dobles. */
+/** Letras que suenan igual en español (b/v, s/z/c, ll/y, qu/k, h muda, gn/ñ) y letras dobles. */
 const sound = (w: string) =>
   w
+    // P97: «gn» y «ny» suenan como «ñ» («Mugno» → Muñoz).
+    .replace(/gn|ny/g, 'n') // la ñ ya llega como n (sin tildes)
     .replace(/h/g, '')
     .replace(/v/g, 'b')
     .replace(/ll/g, 'y')
