@@ -1,5 +1,5 @@
 import type { ModeId } from '@/data/agents';
-import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry, LearnedPhrase } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
 import type { SqlDb } from './sql';
 
@@ -108,7 +108,11 @@ export class SqlChatRepo implements ChatRepo {
     );
     const events = await this.db.all<{ id: string; title: string; start_at: number; end_at: number; all_day: number; notes: string | null; created_at: number }>('SELECT * FROM events ORDER BY start_at');
     const profile = await this.db.all<{ id: string; texto: string; created_at: number; campo: string | null }>('SELECT * FROM perfil ORDER BY created_at');
+    const learned = await this.db.all<{ id: string; heard: string; meant: string; confirmed: number; uses: number; created_at: number }>(
+      'SELECT * FROM learned ORDER BY created_at',
+    );
     return {
+      learned: learned.map((l) => ({ id: l.id, heard: l.heard, meant: l.meant, confirmed: l.confirmed === 1, uses: l.uses, createdAt: l.created_at })),
       profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at, ...(p.campo ? { field: p.campo } : {}) })),
       events: events.map((e) => ({
         id: e.id,
@@ -236,6 +240,18 @@ export class SqlChatRepo implements ChatRepo {
 
   async deleteEvent(id: string): Promise<void> {
     await this.db.run('DELETE FROM events WHERE id = ?', [id]);
+  }
+
+  async saveLearned(l: LearnedPhrase): Promise<void> {
+    await this.db.run(
+      `INSERT INTO learned (id, heard, meant, confirmed, uses, created_at) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET heard = excluded.heard, meant = excluded.meant, confirmed = excluded.confirmed, uses = excluded.uses`,
+      [l.id, l.heard, l.meant, l.confirmed ? 1 : 0, l.uses, l.createdAt],
+    );
+  }
+
+  async deleteLearned(id: string): Promise<void> {
+    await this.db.run('DELETE FROM learned WHERE id = ?', [id]);
   }
 
   async saveProfile(e: ProfileEntry): Promise<void> {

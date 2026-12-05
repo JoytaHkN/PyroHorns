@@ -1,4 +1,4 @@
-import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, Project, ProfileEntry } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase } from '@/types/chat';
 
 export type ConversationMeta = Omit<Conversation, 'messages'>;
 
@@ -20,6 +20,8 @@ export interface ChatRepo {
   saveEvent(event: AgendaEvent): Promise<void>;
   deleteEvent(id: string): Promise<void>;
   saveProfile(entry: ProfileEntry): Promise<void>;
+  saveLearned(entry: LearnedPhrase): Promise<void>;
+  deleteLearned(id: string): Promise<void>;
   deleteProfile(id: string): Promise<void>;
   /** Ids de conversaciones cuyo título o mensajes contienen el texto. */
   search(term: string): Promise<string[]>;

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
 import { fold } from '@/db/repo';
 import { log } from '@/lib/log';
-import type { AgendaEvent, AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase } from '@/types/chat';
 
 export type { AgentSnapshot, Conversation, Message, Project } from '@/types/chat';
 
@@ -80,6 +80,10 @@ interface ChatState {
   /** Notas y tareas del asistente. */
   items: AgendaItem[];
   events: AgendaEvent[];
+  /** P96 (A2): formas de decir aprendidas. */
+  learned: LearnedPhrase[];
+  saveLearned: (entry: LearnedPhrase) => void;
+  removeLearned: (id: string) => void;
   saveEvent: (event: AgendaEvent) => void;
   removeEvent: (id: string) => void;
   saveItem: (item: AgendaItem) => void;
@@ -113,6 +117,15 @@ export const useChat = create<ChatState>()((set, get) => ({
   activeId: null,
   items: [],
   events: [],
+  learned: [],
+  saveLearned: (entry) => {
+    set((s) => ({ learned: s.learned.some((l) => l.id === entry.id) ? s.learned.map((l) => (l.id === entry.id ? entry : l)) : [...s.learned, entry] }));
+    enqueue((r) => r.saveLearned(entry));
+  },
+  removeLearned: (id) => {
+    set((s) => ({ learned: s.learned.filter((l) => l.id !== id) }));
+    enqueue((r) => r.deleteLearned(id));
+  },
 
   saveEvent: (event) => {
     set((s) => ({
@@ -168,6 +181,7 @@ export const useChat = create<ChatState>()((set, get) => ({
       items: data.items ?? [],
       events: [...(data.events ?? [])].sort((a, b) => a.start - b.start),
       profile: data.profile ?? [],
+      learned: data.learned ?? [],
       conversations: [...data.conversations].sort((a, b) => b.updatedAt - a.updatedAt),
       projects: data.projects,
       activeId: null,

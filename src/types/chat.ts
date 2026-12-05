@@ -130,9 +130,23 @@ export interface ProfileEntry {
   field?: string;
 }
 
+/**
+ * P96 (A2): forma de decir aprendida. `heard` no se entendió; justo después el usuario lo dijo como `meant` y sí se entendió.
+ * Cifrado en el teléfono (SQLCipher). Hasta que el usuario lo confirma la primera vez («¿Querías decir…?»), solo se pregunta.
+ */
+export interface LearnedPhrase {
+  id: string;
+  heard: string;
+  meant: string;
+  confirmed: boolean;
+  uses: number;
+  createdAt: number;
+}
+
 export interface ChatData {
   conversations: Conversation[];
   projects: Project[];
+  learned?: LearnedPhrase[];
   items?: AgendaItem[];
   events?: AgendaEvent[];
   profile?: ProfileEntry[];

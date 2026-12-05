@@ -93,6 +93,17 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX events_by_start ON events(start_at);
   `,
+  // v10: formas de decir aprendidas (P96, A2)
+  `
+  CREATE TABLE learned (
+    id TEXT PRIMARY KEY,
+    heard TEXT NOT NULL,
+    meant TEXT NOT NULL,
+    confirmed INTEGER NOT NULL DEFAULT 0,
+    uses INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

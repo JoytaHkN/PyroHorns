@@ -1,4 +1,4 @@
-import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, Project, ProfileEntry } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, ChatData, Conversation, LearnedPhrase, Message, Project, ProfileEntry } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
 
 /** Almacén clave-valor síncrono (localStorage en el navegador; un mapa en memoria en las pruebas). */
@@ -65,6 +65,7 @@ export class LocalChatRepo implements ChatRepo {
       items: [...(this.data.items ?? [])],
       events: [...(this.data.events ?? [])],
       profile: [...(this.data.profile ?? [])],
+      learned: [...(this.data.learned ?? [])],
     };
   }
 
@@ -141,6 +142,19 @@ export class LocalChatRepo implements ChatRepo {
     const i = events.findIndex((x) => x.id === event.id);
     if (i >= 0) events[i] = { ...event };
     else events.push({ ...event });
+    this.save();
+  }
+
+  async saveLearned(l: LearnedPhrase): Promise<void> {
+    const list = (this.data.learned ??= []);
+    const i = list.findIndex((x) => x.id === l.id);
+    if (i >= 0) list[i] = { ...l };
+    else list.push({ ...l });
+    this.save();
+  }
+
+  async deleteLearned(id: string): Promise<void> {
+    this.data.learned = (this.data.learned ?? []).filter((x) => x.id !== id);
     this.save();
   }
 

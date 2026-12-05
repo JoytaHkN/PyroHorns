@@ -24,6 +24,7 @@ import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import { viewRequest, type ViewRequest } from './assistant/views';
+import { pairToLearn, recall } from './learning';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
 import { noteQuery } from './assistant/notes-query';
@@ -110,7 +111,7 @@ export async function send(
 ): Promise<string> {
   // «@llamar Ana» y similares: el menú del cuadro de texto se traduce antes de todo.
   const command = rewriteCommand(input);
-  const text = command.text;
+  let text = command.text;
   const web = !!opts.web || command.web;
   const chat = useChat.getState();
   const agent = opts.cloud ? { ...currentAgent(), modelId: CLOUD_DEFAULT_ID } : currentAgent();
@@ -148,6 +149,34 @@ export async function send(
     else dismissAction(convId_, choosing.aiId, choosing.callId);
     if (opts.voice) say(picked ? resultOf(convId_, choosing.aiId, choosing.callId) : 'Descartada.');
     return convId_;
+  }
+
+  // P96 (A2): formas de decir aprendidas. Primero, la respuesta a «¿Querías decir…?».
+  if (pendingGuess?.convId === convId_) {
+    const guess = pendingGuess;
+    pendingGuess = null;
+    const yes = decisionOf(text);
+    const learned = useChat.getState().learned.find((l) => l.id === guess.id);
+    if (yes === 'yes' && learned) {
+      useChat.getState().saveLearned({ ...learned, confirmed: true, uses: learned.uses + 1 });
+      diag('aprendizaje', 'confirmado');
+      text = learned.meant;
+    } else if (yes === 'no' && learned) {
+      useChat.getState().removeLearned(learned.id);
+      diag('aprendizaje', 'olvidado');
+      return answerNow(convId_, agent.modelId, 'Entendido: lo olvido. Dímelo de otra forma.', opts.voice);
+    }
+  } else if (mode !== 'off' && !web && !opts.cloud && !understoodWithoutModel(text)) {
+    const hit = recall(text, useChat.getState().learned);
+    if (hit?.confirmed) {
+      useChat.getState().saveLearned({ ...hit, uses: hit.uses + 1 });
+      diag('aprendizaje', 'aplicado');
+      text = hit.meant;
+    } else if (hit) {
+      pendingGuess = { convId: convId_, id: hit.id };
+      diag('aprendizaje', 'pregunta');
+      return answerNow(convId_, agent.modelId, `¿Querías decir «${hit.meant}»? Responde «sí» o «no».`, opts.voice);
+    }
   }
   // «Sí» o «no» responden a la acción pendiente de la última respuesta (modo con confirmación).
   const pending = pendingCall(convId_);
@@ -241,6 +270,7 @@ export async function send(
     } else if (opts.voice) {
       say(`${describeAction(route.action)}. ¿Lo hago? Di sí o no.`);
     }
+    learnFrom(convId_);
     return convId_;
   }
 
@@ -255,7 +285,29 @@ export async function send(
   });
   await reply(convId_, aiId, agent);
   if (opts.voice) say(spokenReply(convId_, aiId));
+  learnFrom(convId_);
   return convId_;
+}
+
+/** P96 (A2): pregunta «¿Querías decir…?» pendiente, por conversación. */
+let pendingGuess: { convId: string; id: string } | null = null;
+
+/** ¿La app lo entiende sin el modelo? (abrir pantallas, notas, agenda o planilla). */
+function understoodWithoutModel(text: string): boolean {
+  const now = new Date();
+  return !!(viewRequest(text) || noteQuery(text) || agendaQuery(text, now) || parseRoute(text, now));
+}
+
+/** P96 (A2): si la última orden salió bien y la anterior, dicha hace poco, no, guarda el par (sin confirmar). */
+function learnFrom(convId: string): void {
+  const messages = useChat.getState().conversations.find((c) => c.id === convId)?.messages ?? [];
+  const idx = messages.map((m) => m.role).lastIndexOf('user');
+  const pair = idx >= 0 ? pairToLearn(messages, idx) : null;
+  if (!pair) return;
+  const learned = useChat.getState().learned;
+  if (learned.some((l) => l.heard.toLowerCase() === pair.heard.toLowerCase())) return;
+  useChat.getState().saveLearned({ id: uid(), heard: pair.heard, meant: pair.meant, confirmed: false, uses: 0, createdAt: Date.now() });
+  diag('aprendizaje', 'nuevo'); // sin las frases (S9)
 }
 
 /** Inicio del último evento que guardó el asistente, en cualquier conversación. */
