@@ -111,3 +111,12 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 |---|---|---|
 | WireGuard para Android, biblioteca `com.wireguard.android:tunnel` 1.0.20260102 (`WireGuard/wireguard-android`) | Apache-2.0 | Túnel WireGuard de la VPN propia (Ajustes → VPN) |
 | `wireguard-go` (incluido en la biblioteca anterior, código nativo precompilado) | MIT | Motor del túnel. Para F-Droid habrá que compilarlo desde el código (P86) |
+
+## Generar imágenes (P85)
+
+| Componente | Licencia | Uso |
+|---|---|---|
+| stable-diffusion.cpp `2759cb05` (`leejet/stable-diffusion.cpp`), en `modules/pyrohorns-llama/cpp/stable-diffusion.cpp` | MIT | Motor de imágenes (biblioteca `libpyrohorns_sd.so`). Se quitaron los vocabularios que no usa SD 1.5 (`scripts/vendor-sd.sh`) |
+| ggml `5db9ef67` (`leejet/ggml`, submódulo de stable-diffusion.cpp) | MIT | Cálculo de la red, oculto dentro de `libpyrohorns_sd.so` |
+| oniguruma, utf8proc, miniz, nlohmann/json, stb, cpp-httplib (`thirdparty/` de stable-diffusion.cpp) | BSD-2-Clause, MIT, MIT, MIT, dominio público/MIT, MIT | Dependencias de stable-diffusion.cpp |
+| Stable Diffusion 1.5 en GGUF Q4_0 (`second-state/stable-diffusion-v1-5-GGUF`), descargado por el usuario desde la app | CreativeML OpenRAIL-M | El modelo de imágenes. No se distribuye con la app; su licencia prohíbe ciertos usos (contenido ilegal, dañino o que suplante a personas) |

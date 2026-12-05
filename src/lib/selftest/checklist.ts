@@ -78,7 +78,7 @@ export const GROUPS: { title: string; ids: number[] }[] = [
   { title: 'Chat básico y modelos', ids: [54, 12, 56, 13, 15, 16, 17, 21, 69] },
   { title: 'Asistente y planilla', ids: [9, 98, 99, 100, 101, 102, 103, 4, 5, 6, 7, 10, 22, 57, 58, 60, 11, 25, 78, 80, 81, 82, 83, 84, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96] },
   { title: 'Internet y nube', ids: [14, 26, 18, 28, 30, 31, 79] },
-  { title: 'Pantallas', ids: [68, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 29, 32, 45, 46] },
+  { title: 'Pantallas', ids: [68, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 29, 32, 45, 46] },
   { title: 'Dictado', ids: [70, 1, 2, 34, 42, 48, 3, 23, 24, 43, 44, 49, 8, 72, 73, 74, 77, 63] },
   { title: 'Modo de voz', ids: [64, 75, 35, 36, 37, 55, 52, 47, 39, 40, 41, 76] },
   { title: 'Fuera de la app', ids: [66, 67, 71] },
@@ -197,6 +197,7 @@ export const ITEMS: Item[] = [
   { id: 111, priority: 277, title: 'Aprende de lo que dices (P96)', manual: 'Di una orden que no entienda (p. ej. «Jama, Pao») y enseguida dila bien («llama a Pao»). Más tarde repite la primera: debe preguntar «¿Querías decir «llama a Pao»?»; di «sí» y la hace; la próxima vez la hace sola. Ajustes → Aprendizaje: informe semanal, sugerencias con «Aplicar», la frase aprendida con «Olvidar» y «Exportar el diario» (va a APK IA/datasets/frases-usuario/). También: Ajustes → «Seguir en segundo plano» y «Sin ahorro de batería» abren esas pantallas del teléfono (P70).', go: '/aprendizaje' },
   { id: 112, priority: 278, title: 'Leer la página solo si se pide (P97)', manual: 'Con el globo de internet encendido, pregunta algo normal («qué es la UF»): responde con el resumen del buscador. Luego pide «explícame en detalle la noticia de …» o «léeme la página»: tarda un poco más y responde con lo que dice la página. Activa el control automático y pasa la Autoprueba: las casillas 11, 29, 32, 45 y 46 se comprueban solas.', go: '/chat' },
   { id: 113, priority: 279, title: 'VPN propia (P94)', manual: 'Ajustes → VPN: importa un .conf de WireGuard (archivo o pegado). Elige «Solo PyroHorns» y conecta (la primera vez Android pide permiso): el estado pasa a «Conectada» con bytes y saludo del servidor. Cambia a «Todo el teléfono» y a «Todo menos…» (elige una app) y reconecta. Cierra PyroHorns desde recientes: la VPN sigue (notificación). Ajustes rápidos: añade el mosaico «VPN PyroHorns» y enciéndela/apágala desde ahí. Si no tienes servidor, basta con comprobar que un .conf mal escrito se rechaza.', go: '/settings' },
+  { id: 114, priority: 280, title: 'Generar imágenes (P85)', manual: 'Modelos → «Generar imágenes»: descarga Stable Diffusion 1.5 (1,6 GB). En el chat di o escribe «dibuja un gato astronauta» (o «@imagen …»): sale «Pintando… paso X de 20» y después la imagen en el chat. Anota cuánto tardó, la temperatura y si la app se cerró. «Detener» la corta.', go: '/models' },
 ];
 
 export const itemById = (id: number) => ITEMS.find((i) => i.id === id)!;

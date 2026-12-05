@@ -1,0 +1,38 @@
+/**
+ * P85 — «Dibuja…», «genera una imagen de…», «@imagen …»: la imagen la hace el teléfono con Stable Diffusion 1.5 (decidido el
+ * 2026-12-03: SD 1.5 Q4 a 512 px). Puro: detectar la petición y armar las opciones; el motor hace el resto.
+ */
+const VERB = String.raw`(?:genera|generar|gen[eé]rame|crea|crear|cr[eé]ame|haz|hazme|hacer|dibuja|dibujar|dib[uú]jame|pinta|pintar|p[ií]ntame)`;
+const THING = String.raw`(?:una?\s+)?(?:imagen|foto|fotograf[ií]a|dibujo|ilustraci[oó]n|retrato|paisaje|logo|ícono|icono)`;
+
+/** El texto de la imagen pedida, o null si no se pide una imagen. */
+export function imageRequest(text: string): string | null {
+  const t = text.trim();
+  const command = t.match(/^@imagen\s+(.+)$/is);
+  if (command) return command[1]!.trim();
+  const polite = String.raw`^[\s¿¡]*(?:(?:oye|por favor|porfa)[,\s]+)?(?:(?:me\s+)?(?:puedes|podr[ií]as)\s+)?`;
+  // «genera una imagen de un gato», «hazme un dibujo de…»
+  const withThing = t.match(new RegExp(`${polite}${VERB}\\s+${THING}\\s+(?:de|del|con|que\\s+muestre|sobre)\\s+(.+)$`, 'is'));
+  if (withThing) return withThing[1]!.replace(/[?¿.!]+$/u, '').trim();
+  // «dibuja un gato astronauta», «píntame un atardecer» (sin «imagen»: solo con dibujar o pintar)
+  const draw = t.match(new RegExp(`${polite}(?:dibuja|dibujar|dib[uú]jame|pinta|pintar|p[ií]ntame)\\s+(.+)$`, 'is'));
+  return draw ? draw[1]!.replace(/[?¿.!]+$/u, '').trim() : null;
+}
+
+/** Lo que se le pide al modelo además del texto (SD 1.5 entiende mejor el inglés; el motor lo traduce si puede). */
+export const NEGATIVE = 'blurry, low quality, deformed, watermark, text, extra fingers, bad anatomy';
+export const IMAGE_DEFAULTS = { width: 512, height: 512, steps: 20, cfg: 7 };
+
+/** Orden al modelo del chat para pasar la descripción a un prompt en inglés para Stable Diffusion. */
+export function englishPrompt(spanish: string): string {
+  return (
+    `Describe en inglés, en una sola línea de menos de 40 palabras y sin comillas, una imagen para Stable Diffusion: «${spanish}». ` +
+    'Solo la descripción, con estilo y detalles visuales (por ejemplo: "a cute orange cat astronaut, digital art, detailed, soft light").'
+  );
+}
+
+/** La respuesta del modelo, limpia; null si no sirve. */
+export function cleanPrompt(raw: string): string | null {
+  const line = raw.replace(/<\/?think>/g, '').split('\n').map((l) => l.trim()).filter(Boolean)[0]?.replace(/^["«“']|["»”']$/g, '');
+  return line && line.length >= 5 && line.length <= 400 ? line : null;
+}

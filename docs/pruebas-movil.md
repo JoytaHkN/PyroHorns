@@ -298,6 +298,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 111. [ ] P96/P70: aprende formas de decir (pregunta la primera vez), Ajustes → Aprendizaje (informe, sugerencias, olvidar, exportar) y atajos de segundo plano.
 112. [ ] P97: leer la página del primer resultado solo si se pide («en detalle», «léeme la página»); 11, 29, 32, 45 y 46 ya son automáticas (con el control activado).
 113. [ ] P94: VPN propia (WireGuard): importar .conf, alcance (solo PyroHorns / todo / todo menos), sigue con la app cerrada, mosaico de ajustes rápidos.
+114. [ ] P85: generar imágenes con Stable Diffusion 1.5 en el teléfono («dibuja…», «@imagen …»), con progreso y «Detener».
 
 ### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
 - Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.

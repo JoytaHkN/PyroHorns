@@ -168,8 +168,13 @@ export default function Models() {
       ),
     },
     {
+      title: 'Generar imágenes',
+      note: 'Crean una imagen a partir de una descripción («dibuja…», «genera una imagen de…»). Tardan minutos y calientan el teléfono.',
+      models: listed.filter((m) => m.kind === 'imagegen'),
+    },
+    {
       title: 'Complementos (no se usan solos)',
-      note: 'Ninguno de tus archivos genera imágenes ni video.',
+      note: 'Ayudantes de otros modelos; no conversan ni generan imágenes.',
       models: listed.filter((m) => m.kind === 'aux'),
     },
   ];

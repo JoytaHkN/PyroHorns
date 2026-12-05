@@ -637,3 +637,19 @@ export function launchableApps(): { pkg: string; label: string }[] {
     return [];
   }
 }
+
+/** P85: generar imágenes (stable-diffusion.cpp). */
+export function imageGenAvailable(): boolean {
+  return Native.imageGenAvailable();
+}
+/** Genera y guarda un PNG en `out`; devuelve '' si salió bien o el error. */
+export function imageGenerate(o: { model: string; prompt: string; negative: string; width: number; height: number; steps: number; seed: number; cfg: number; threads: number; out: string }): Promise<string> {
+  return Native.imageGenerate(o.model, o.prompt, o.negative, o.width, o.height, o.steps, o.seed, o.cfg, o.threads, o.out);
+}
+export function imageProgress(): { done: number; total: number } {
+  const [done = 0, total = 0] = Native.imageProgress();
+  return { done, total };
+}
+export function imageCancel(): void {
+  Native.imageCancel();
+}

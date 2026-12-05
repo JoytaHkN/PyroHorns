@@ -1116,6 +1116,16 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
+    // P85: generar imágenes con stable-diffusion.cpp (biblioteca aparte; se carga y se libera en cada imagen).
+    Function("imageGenAvailable") { PyroHornsImageNative.available }
+    AsyncFunction("imageGenerate") Coroutine { model: String, prompt: String, negative: String, width: Int, height: Int, steps: Int, seed: Double, cfg: Double, threads: Int, out: String ->
+      withContext(Dispatchers.IO) {
+        PyroHornsImageNative.render(model, prompt, negative, width, height, steps, seed.toLong(), cfg.toFloat(), threads, out) ?: ""
+      }
+    }
+    Function("imageProgress") { if (PyroHornsImageNative.available) PyroHornsImageNative.progress().toList() else listOf(0, 0) }
+    Function("imageCancel") { if (PyroHornsImageNative.available) PyroHornsImageNative.cancel() }
+
     // P94: VPN propia (WireGuard). El túnel lo lleva PyroHornsVpnController en el proceso «:vpn».
     Function("vpnSaveConf") { text: String ->
       val error = PyroHornsVpnStore.validate(text)

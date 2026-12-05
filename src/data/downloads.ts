@@ -11,6 +11,7 @@ export interface Download {
 }
 
 export const DOWNLOADS: Record<string, Download> = {
+  'sd15-q4': { repo: 'second-state/stable-diffusion-v1-5-GGUF', sha256: 'b8944e9fe0b69b36ae1b5bb0185b3a7b8ef14347fe0fa9af6c64c4829022261f' },
   'lfm3-1.7b': { repo: 'bartowski/LFM3-1.7B-GGUF', sha256: 'ecc02a0720a349ef4b4069eff58fa679640eaeae7d381d3aee120fc2e018d8ce' },
   'qwen3-1.7b': { repo: 'lmstudio-community/Qwen3-1.7B-GGUF', sha256: 'e0801cbda7e2f3fd00bea4d73b53b422b14b13aa130e778f6414b6b641920b7e' },
   'cybersecqwen-4b': { repo: 'mradermacher/CyberSecQwen-4B-GGUF', sha256: 'ac6c98de9919a6891f966f87de6f6b50f7822235bf9c3ab8401ca6a897d02ecc' },

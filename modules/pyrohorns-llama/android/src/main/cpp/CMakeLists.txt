@@ -103,3 +103,51 @@ endfunction()
 
 pyrohorns_whisper(pyrohorns_whisper armv8-a "")
 pyrohorns_whisper(pyrohorns_whisper_fast armv8.2-a+dotprod+fp16 whisper_ext_pyrohorns_whisper)
+
+# --- Imágenes (P85): stable-diffusion.cpp (MIT) con su propio ggml, como whisper --------------------------------------------
+# Biblioteca aparte (libpyrohorns_sd.so) con los símbolos ocultos: no choca con el ggml de llama.cpp ni con el de whisper.
+# Solo la variante con dotprod y fp16 (generar imágenes en un móvil sin ellas no es viable). Versión fija: scripts/vendor-sd.sh.
+set(SD_DIR "${PYROHORNS_LLAMA_ROOT}/cpp/stable-diffusion.cpp")
+if(NOT EXISTS "${SD_DIR}/CMakeLists.txt")
+  message(FATAL_ERROR "Falta stable-diffusion.cpp en ${SD_DIR}. Ejecuta sh scripts/vendor-sd.sh")
+endif()
+set(SD_BIN "${CMAKE_CURRENT_BINARY_DIR}/sd-build")
+set(SD_LIBS
+  "${SD_BIN}/lib/libstable-diffusion.a"
+  "${SD_BIN}/lib/libggml.a"
+  "${SD_BIN}/lib/libggml-cpu.a"
+  "${SD_BIN}/lib/libggml-base.a")
+ExternalProject_Add(sd_ext
+  SOURCE_DIR "${SD_DIR}"
+  BINARY_DIR "${SD_BIN}"
+  INSTALL_COMMAND ""
+  CMAKE_ARGS
+    -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+    -DANDROID_ABI=${ANDROID_ABI}
+    -DANDROID_PLATFORM=${ANDROID_PLATFORM}
+    -DANDROID_STL=c++_shared
+    -DCMAKE_BUILD_TYPE=Release
+    -DBUILD_SHARED_LIBS=OFF
+    -DCMAKE_POSITION_INDEPENDENT_CODE=ON
+    -DCMAKE_C_VISIBILITY_PRESET=hidden
+    -DCMAKE_CXX_VISIBILITY_PRESET=hidden
+    -DCMAKE_VISIBILITY_INLINES_HIDDEN=ON
+    -DCMAKE_ARCHIVE_OUTPUT_DIRECTORY=${SD_BIN}/lib
+    -DSD_BUILD_EXAMPLES=OFF
+    -DSD_BUILD_SHARED_LIBS=OFF
+    -DSD_OPENSSL=OFF
+    -DSD_WEBP=OFF
+    -DSD_WEBM=OFF
+    -DGGML_NATIVE=OFF
+    -DGGML_OPENMP=OFF
+    -DGGML_BACKEND_DL=OFF
+    -DGGML_CPU_ALL_VARIANTS=OFF
+    -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+  BUILD_BYPRODUCTS ${SD_LIBS}
+  # Después de whisper: no llenar de compilaciones paralelas la máquina de la CI.
+  DEPENDS whisper_ext_pyrohorns_whisper_fast
+)
+add_library(pyrohorns_sd SHARED sd-jni.cpp)
+add_dependencies(pyrohorns_sd sd_ext)
+target_include_directories(pyrohorns_sd PRIVATE "${SD_DIR}/include")
+target_link_libraries(pyrohorns_sd PRIVATE -Wl,--start-group ${SD_LIBS} -Wl,--end-group android log)

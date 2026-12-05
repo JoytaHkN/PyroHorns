@@ -4,7 +4,7 @@ import { diag, diagText } from './diag-log';
 import { parseRoute, rewriteCommand } from './assistant/intents';
 import { CloudError } from '@/providers/cloud';
 import { MockProvider } from '@/providers/mock';
-import { LlamaProvider, describeWithLlama, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
+import { LlamaProvider, describeWithLlama, isLoadedLlama, isNativeLlamaAvailable, setNativeLlamaModule } from '@/providers/llama';
 import { emptyVisionAnswer, imageMessage, imageQuestion, needsVisionModel, pickImageModel, visionErrorMessage } from './vision';
 import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
@@ -25,6 +25,7 @@ import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
+import { cleanPrompt, englishPrompt, imageRequest } from './imagegen';
 import { fetchPage, wantsPage } from './search/page';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
@@ -151,6 +152,10 @@ export async function send(
     if (opts.voice) say(picked ? resultOf(convId_, choosing.aiId, choosing.callId) : 'Descartada.');
     return convId_;
   }
+
+  // P85: «dibuja…», «genera una imagen de…»: la hace el teléfono (Stable Diffusion 1.5). No va a la nube.
+  const wantImage = !opts.cloud ? imageRequest(text) : null;
+  if (wantImage && painter) return paint(convId_, agent.modelId, wantImage, opts.voice);
 
   // P96 (A2): formas de decir aprendidas. Primero, la respuesta a «¿Querías decir…?».
   if (pendingGuess?.convId === convId_) {
@@ -288,6 +293,51 @@ export async function send(
   if (opts.voice) say(spokenReply(convId_, aiId));
   learnFrom(convId_);
   return convId_;
+}
+
+/**
+ * P85: quien pinta (lo pone la app: el motor no toca el teléfono). `run` genera y devuelve la ruta `file://` o el error; `progress`
+ * informa de los pasos; `cancel` corta.
+ */
+export interface Painter {
+  run(prompt: string, progress: (done: number, total: number) => void): Promise<{ uri: string } | { error: string }>;
+  cancel(): void;
+}
+let painter: Painter | null = null;
+export const setPainter = (p: Painter | null) => {
+  painter = p;
+};
+const painting = new Set<string>();
+
+async function paint(convId: string, modelId: string, spanish: string, voice?: boolean): Promise<string> {
+  const chat = useChat.getState();
+  const aiId = uid();
+  chat.addMessage(convId, { id: aiId, role: 'assistant', content: '🎨 Preparando la imagen…', createdAt: Date.now(), status: 'thinking', modelId });
+  diag('imagen', 'pedida');
+  // SD 1.5 entiende mejor el inglés: si el modelo del chat ya está cargado, traduce la descripción (si no, no se carga para eso).
+  let prompt = spanish;
+  const model = modelById(modelId);
+  if (!model.cloud && isLoadedLlama(model.id, contextTokens(model, false))) {
+    prompt = cleanPrompt((await shortAnswer(englishPrompt(spanish), 80).catch(() => null)) ?? '') ?? spanish;
+  }
+  painting.add(convId);
+  const started = Date.now();
+  const res = await painter!.run(prompt, (done, total) =>
+    useChat.getState().patchMessage(convId, aiId, { content: `🎨 Pintando «${spanish}»… paso ${done} de ${total}` }),
+  );
+  painting.delete(convId);
+  const seconds = Math.round((Date.now() - started) / 1000);
+  const stopped = useChat.getState().conversations.find((c) => c.id === convId)?.messages.find((m) => m.id === aiId)?.status === 'stopped';
+  if ('uri' in res) {
+    diag('imagen', 'hecha', { s: seconds });
+    useChat.getState().patchMessage(convId, aiId, { content: `![${spanish}](${res.uri})\n\n🎨 «${spanish}» · Stable Diffusion 1.5 · ${seconds} s`, status: 'done' });
+    if (voice) say('Lista la imagen.');
+  } else {
+    diag('imagen', 'fallo', { s: seconds });
+    useChat.getState().patchMessage(convId, aiId, { content: stopped ? 'Imagen detenida.' : `No pude generar la imagen: ${res.error}`, status: stopped ? 'stopped' : 'done' });
+    if (voice && !stopped) say('No pude generar la imagen.');
+  }
+  return convId;
 }
 
 /** P96 (A2): pregunta «¿Querías decir…?» pendiente, por conversación. */
@@ -789,6 +839,12 @@ export async function revertAction(convId: string, aiId: string, callId: string)
 }
 
 export function stop(convId: string) {
+  if (painting.has(convId)) {
+    painter?.cancel();
+    const msgs = useChat.getState().conversations.find((c) => c.id === convId)?.messages ?? [];
+    const lastMsg = msgs[msgs.length - 1];
+    if (lastMsg?.role === 'assistant' && lastMsg.status === 'thinking') useChat.getState().patchMessage(convId, lastMsg.id, { status: 'stopped' });
+  }
   const controller = controllers.get(convId);
   controller?.abort();
   // «Detener» responde en el acto: la respuesta que esperaba queda como detenida aunque el motor tarde en soltar (visión).

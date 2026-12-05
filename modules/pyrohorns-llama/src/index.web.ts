@@ -386,3 +386,14 @@ export function vpnOpenSystemSettings(): void {
 export function launchableApps(): { pkg: string; label: string }[] {
   return [];
 }
+
+export function imageGenAvailable(): boolean {
+  return false;
+}
+export async function imageGenerate(_o: { model: string; prompt: string; negative: string; width: number; height: number; steps: number; seed: number; cfg: number; threads: number; out: string }): Promise<string> {
+  return 'Solo en Android.';
+}
+export function imageProgress(): { done: number; total: number } {
+  return { done: 0, total: 0 };
+}
+export function imageCancel(): void {}

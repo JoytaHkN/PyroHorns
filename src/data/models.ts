@@ -20,7 +20,7 @@ export interface LocalModel {
   /** No se incluye por defecto; solo por elección manual. */
   optional?: boolean;
   /** `chat` (por defecto), `vision` (ve imágenes con su complemento) o `aux` (no se usa solo). */
-  kind?: 'chat' | 'vision' | 'aux';
+  kind?: 'chat' | 'vision' | 'aux' | 'imagegen';
   /** Complemento de visión (mmproj). La app aún no admite imágenes (F4). */
   mmproj?: { url: string; sizeMB: number; note: string };
   /** No se resume con él la búsqueda web (guardar su memoria no está comprobado). */
@@ -36,7 +36,7 @@ export type CloudProviderId = string;
 export const CLOUD_DEFAULT_ID = 'nvidia:nvidia/nemotron-3-ultra-550b-a55b';
 
 /** Sirve para conversar (no es un borrador ni un adaptador). */
-export const canChat = (m: LocalModel) => m.kind !== 'aux';
+export const canChat = (m: LocalModel) => m.kind !== 'aux' && m.kind !== 'imagegen';
 
 const QWEN_MMPROJ = {
   url: 'https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf',
@@ -237,6 +237,17 @@ const LISTED: (LocalModel | readonly ['libre', string, string, string, number])[
     kind: 'vision',
     deepCtx: 4096,
     kvKBPerToken: 144,
+  }),
+  // P85: generar imágenes (stable-diffusion.cpp). SD 1.5 en Q4_0, decidido por el usuario el 2026-12-03. Licencia CreativeML OpenRAIL-M.
+  extra({
+    id: 'sd15-q4',
+    name: 'Stable Diffusion 1.5',
+    file: 'stable-diffusion-v1-5-pruned-emaonly-Q4_0.gguf',
+    quant: 'Q4_0',
+    bytes: 1566768416,
+    role: 'Genera imágenes de 512 px en el teléfono · CreativeML OpenRAIL-M',
+    kind: 'imagegen',
+    kvKBPerToken: 0,
   }),
   extra({
     id: 'draft-qwen35-4b',

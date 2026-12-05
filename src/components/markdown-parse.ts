@@ -54,7 +54,8 @@ export type Inline =
   | { kind: 'image'; alt: string; url: string };
 
 const LINK_SCHEMES = /^(https?:\/\/|mailto:|tel:)/i;
-const IMAGE_SCHEMES = /^https?:\/\//i;
+/** Imágenes de internet (se cargan al tocarlas, S10-B) y las generadas en el teléfono (`file://`, P85). */
+const IMAGE_SCHEMES = /^(https?|file):\/\//i;
 
 export const isOpenableUrl = (url: string) => LINK_SCHEMES.test(url.trim());
 export const isLoadableImage = (url: string) => IMAGE_SCHEMES.test(url.trim());

@@ -14,8 +14,12 @@ import { applyMemoryRule } from '@/lib/memory-rule';
 import { parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
 import { modelById } from '@/data/models';
 import { useSelfTest } from '@/store/selftest';
-import { setMemoryGate, setThreadPolicy } from '@/providers/llama';
-import { setInstalledModels, setLocator, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
+import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
+import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
+import { IMAGE_DEFAULTS, NEGATIVE } from '@/lib/imagegen';
+import { keepWorking } from '@/lib/background';
+import { plainPath } from '@/lib/model-files';
+import { Directory, Paths } from 'expo-file-system';
 import { placeFor, whereAmI } from '@/lib/place';
 import { hasPrivate, sharedProfile } from '@/lib/profile-private';
 import { dictationName } from '@/lib/voice/model';
@@ -24,7 +28,7 @@ import { ensureBundledVoice } from '@/lib/voice/app-voices';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { appendDiag, appendDiagText, deviceModel, readDeviceStatus, readMemoryInfo, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -93,6 +97,33 @@ export function registerPhone(): void {
   });
   setPlaceProvider(placeFor);
   setLocator(whereAmI);
+  // P85: generar imágenes en el teléfono. Antes se libera el modelo del chat (los dos juntos no caben); 3 núcleos si hay calor.
+  setPainter({
+    async run(prompt, progress) {
+      if (!imageGenAvailable()) return { error: 'este teléfono no puede (la CPU no tiene dotprod/fp16).' };
+      const sd = LOCAL_MODELS.find((m) => m.kind === 'imagegen');
+      const model = sd ? locateModel(sd.file) : null;
+      if (!model) return { error: 'falta el modelo. Descárgalo en Modelos → «Generar imágenes».' };
+      await unloadLlamaModel();
+      const done = keepWorking('Generando una imagen…');
+      const timer = setInterval(() => {
+        const p = imageProgress();
+        if (p.total) progress(p.done, p.total);
+      }, 1000);
+      try {
+        const out = `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
+        const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
+        const error = await imageGenerate({ model, prompt, negative: NEGATIVE, ...IMAGE_DEFAULTS, seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out });
+        return error ? { error } : { uri: `file://${out}` };
+      } catch (e) {
+        return { error: errorSummary(e) };
+      } finally {
+        clearInterval(timer);
+        done();
+      }
+    },
+    cancel: () => imageCancel(),
+  });
   setSurroundings(() => {
     const { profile } = useChat.getState();
     return { device: deviceModel(), build: APP_BUILD, voice: dictationName(), profile: sharedProfile(profile), hidden: hasPrivate(profile) };

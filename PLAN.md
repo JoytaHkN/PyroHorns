@@ -1223,3 +1223,10 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
   cifrada) queda para después del LoRA.
 - **P98:** el bloque de acción admite `llamar` (nombre): así un modelo (y el LoRA de P95-b) puede arreglar llamadas mal oídas. Pedir una
   llamada activa ya las instrucciones del asistente.
+
+### P85 — Generar imágenes: hecho (2026-12-05, sin probar)
+- stable-diffusion.cpp fijado en `2759cb05` (API nueva por claves; `docs/guides/c_api.md` de ese commit) con su ggml `5db9ef67`, en
+  `libpyrohorns_sd.so` aparte (símbolos ocultos, solo variante dotprod+fp16). Fuera ~140 MB de vocabularios que SD 1.5 no usa.
+- SD 1.5 Q4_0 (1,57 GB, SHA-256 verificado) en Modelos → «Generar imágenes». En el chat: «dibuja…», «genera una imagen de…», «@imagen».
+  El modelo del chat se libera antes; 512 px, 20 pasos, euler_a; progreso en el mensaje; «Detener» corta; 3 núcleos con calor.
+  La descripción se pasa al inglés con el modelo del chat solo si ya estaba cargado.
