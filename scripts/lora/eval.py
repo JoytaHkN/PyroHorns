@@ -63,7 +63,7 @@ def main():
     ap.add_argument("--name", required=True)
     args = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, trust_remote_code=True, device_map="auto")
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32, trust_remote_code=True, device_map={"": 0})  # fp32: en fp16 LFM3 (ruta PyTorch) se desborda y escribe basura
     model.eval()
     results = {}
     for split in ("holdout", "val"):

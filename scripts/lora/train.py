@@ -62,9 +62,9 @@ def main():
     tok = AutoTokenizer.from_pretrained(BASE, trust_remote_code=True)
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
-    # La T4 no tiene bf16: el modelo base en fp32 (≈ 7 GB) y LoRA encima, estable.
-    model = AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32, trust_remote_code=True, device_map="auto")
-    model.gradient_checkpointing_enable()
+    # La T4 no tiene bf16: el modelo base y el entrenamiento en fp32 (≈ 7 GB), estable.
+    model = AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32, trust_remote_code=True, device_map={"": 0})  # una sola GPU
+    model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
     model.enable_input_require_grads()
     lora = LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM", target_modules="all-linear")
     model = get_peft_model(model, lora)
@@ -85,7 +85,7 @@ def main():
             logging_steps=10,
             eval_strategy="epoch",
             save_strategy="no",
-            fp16=True,
+            fp16=False,  # fp32 puro: la media precisión desborda LFM3 con la ruta PyTorch (ruido y «unspecified launch failure»)
             report_to=[],
         ),
         train_dataset=train,
