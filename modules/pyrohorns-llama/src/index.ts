@@ -654,3 +654,10 @@ export function imageProgress(): { done: number; total: number } {
 export function imageCancel(): void {
   Native.imageCancel();
 }
+/** Copia el PNG a la galería del teléfono (Imágenes/PyroHorns) y devuelve su content://. */
+export function saveImageToGallery(path: string): Promise<string> {
+  return Native.saveImageToGallery(path);
+}
+export function shareImage(uri: string): void {
+  Native.shareImage(uri);
+}

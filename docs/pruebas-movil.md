@@ -300,6 +300,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 113. [ ] P94: VPN propia (WireGuard): importar .conf, alcance (solo PyroHorns / todo / todo menos), sigue con la app cerrada, mosaico de ajustes rápidos.
 114. [ ] P85: generar imágenes (DreamShaper 8 LCM / SD 1.5 + LCM-LoRA, 6 pasos, traducción al inglés) y «Prueba de imágenes» en la Autoprueba (cada modelo, uno tras otro). (Compilación 304: la «Prueba de imágenes» fallaba al crear la carpeta en APK IA; arreglado.)
 115. [ ] P99: Autoprueba con pendientes arriba y «Ya marcadas antes» al final, guía de dónde tocar (anillo) y la misma frase de prueba en todas (favoritas).
+116. [ ] Imágenes: «@dibuja» en el menú «@», elegir generador («Dibujar con:» y en Modelos), tocar la imagen para ampliarla, galería (álbum PyroHorns), compartir y descarga de complementos de visión dentro de la app.
 
 ### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
 - Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.

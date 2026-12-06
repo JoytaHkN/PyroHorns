@@ -1,7 +1,7 @@
 import { useToast } from 'heroui-native';
 import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { AppState, Linking, Pressable, ScrollView, View } from 'react-native';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { Card, Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -12,10 +12,11 @@ import { LOCAL_MODELS, canChat, estimateRamGiB, sizeGB, type LocalModel } from '
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { importGguf } from '@/lib/model-import';
-import { locateModel } from '@/lib/native';
+import { availableProfiles, chosenProfile } from '@/lib/imagegen';
+import { locateMmproj, locateModel } from '@/lib/native';
 import { isImageModel } from '@/lib/vision';
 import { Pill } from '@/components/premium';
-import { downloadModel, stopDownload, useDownloads } from '@/store/downloads';
+import { downloadMmproj, downloadModel, mmprojDownloadId, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
 import { hasAllFilesAccess, requestAllFilesAccess } from '@pyrohorns/llama';
 
@@ -106,6 +107,48 @@ export default function Models() {
     );
   };
 
+  /** Complemento de visión: se descarga aquí mismo, con progreso y huella. */
+  const mmproj = (m: LocalModel) => {
+    if (!m.mmproj) return null;
+    const id = mmprojDownloadId(m);
+    const current = downloads.active?.id === id ? downloads.active : null;
+    const share = current?.total ? current.done / current.total : 0;
+    const here = !current && locateMmproj(m) !== null;
+    return (
+      <View style={{ paddingTop: 8, gap: 2 }}>
+        {current ? (
+          <>
+            <ProgressBar value={share} />
+            <Pressable onPress={stopDownload} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+              <T size={12} tone="ink" weight="semibold">
+                {current.checking ? 'Comprobando la huella…' : `Complemento: ${Math.floor(share * 100)} % de ${m.mmproj.sizeMB} MB · tocar para detener`}
+              </T>
+            </Pressable>
+          </>
+        ) : here ? (
+          <T size={12} tone="muted">
+            {downloads.unverified.includes(id) ? 'Complemento de visión: no verificado (la huella no coincide).' : 'Complemento de visión en el teléfono ✓'}
+          </T>
+        ) : (
+          <Pressable
+            onPress={() => void downloadMmproj(m).then(refresh)}
+            disabled={!!downloads.active}
+            accessibilityRole="button"
+            accessibilityLabel={`Descargar el complemento de visión de ${m.name}`}
+            style={{ paddingVertical: 6, opacity: downloads.active ? 0.4 : 1 }}
+          >
+            <T size={13} tone="ink" weight="semibold">
+              Descargar complemento de visión ({m.mmproj.sizeMB} MB)
+            </T>
+          </Pressable>
+        )}
+        <T size={11} tone="muted">
+          {m.mmproj.note}
+        </T>
+      </View>
+    );
+  };
+
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
   /** Una versión del modelo en su menú desplegable: estado, descarga y uso. */
@@ -152,6 +195,10 @@ export default function Models() {
   };
 
   const imageModels = listed.filter((m) => isImageModel(m) && m.kind !== 'aux');
+  // Para mirar fotos: los de imágenes y, si ya tiene su complemento, cualquier otro (Nemotron Bolt: sin comprobar).
+  const seers = [...imageModels.filter((m) => m.mmproj), ...listed.filter((m) => m.mmproj && !isImageModel(m) && locateMmproj(m) !== null)];
+  const drawers = availableProfiles((id) => available(LOCAL_MODELS.find((m) => m.id === id)!.file));
+  const drawer = chosenProfile(drawers, settings.imageProfileId);
   const SECTIONS: { title: string; note?: string; models: LocalModel[]; extra?: ReactNode }[] = [
     { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m)) },
     {
@@ -161,7 +208,7 @@ export default function Models() {
       extra: (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Pill small label="Automático" primary={settings.visionModelId === null} onPress={() => settings.setVisionModelId(null)} />
-          {imageModels.filter((m) => m.mmproj).map((m) => (
+          {seers.map((m) => (
             <Pill key={m.id} small icon="image" label={m.name} primary={settings.visionModelId === m.id} onPress={() => settings.setVisionModelId(m.id)} />
           ))}
         </View>
@@ -169,8 +216,15 @@ export default function Models() {
     },
     {
       title: 'Generar imágenes',
-      note: 'Crean una imagen a partir de una descripción («dibuja…», «genera una imagen de…»). Tardan minutos y calientan el teléfono.',
+      note: 'Crean una imagen a partir de una descripción («@dibuja…», «genera una imagen de…»). Tardan minutos y calientan el teléfono. Toca con cuál dibujar.',
       models: listed.filter((m) => m.kind === 'imagegen'),
+      extra: drawers.length ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {drawers.map((p) => (
+            <Pill key={p.id} small icon="image" label={p.label} primary={drawer?.id === p.id} onPress={() => settings.setImageProfileId(p.id)} />
+          ))}
+        </View>
+      ) : undefined,
     },
     {
       title: 'Complementos (no se usan solos)',
@@ -200,10 +254,14 @@ export default function Models() {
           ? { onPress: () => settings.setModelOverride(m.id === active ? null : m.id) }
           : isImageModel(m)
             ? { onPress: () => settings.setVisionModelId(settings.visionModelId === m.id ? null : m.id) }
-            : {})}
+            : drawers.some((p) => p.modelId === m.id)
+              ? { onPress: () => settings.setImageProfileId(drawers.find((p) => p.modelId === m.id)!.id) }
+              : {})}
         end={
           isImageModel(m) && settings.visionModelId === m.id ? (
             <PlasmaTag>Para imágenes</PlasmaTag>
+          ) : drawer?.modelId === m.id ? (
+            <PlasmaTag>Para dibujar</PlasmaTag>
           ) : m.id === active ? (
             <PlasmaTag>Activo</PlasmaTag>
           ) : (
@@ -213,20 +271,7 @@ export default function Models() {
           )
         }
       >
-        {m.mmproj ? (
-          <Pressable
-            onPress={() => void Linking.openURL(m.mmproj!.url).catch(() => toast.show('No se pudo abrir el enlace'))}
-            accessibilityRole="link"
-            style={{ paddingTop: 8 }}
-          >
-            <T size={12} tone="ink" weight="semibold">
-              Descargar complemento de visión ({m.mmproj.sizeMB} MB)
-            </T>
-            <T size={11} tone="muted">
-              {m.mmproj.note}
-            </T>
-          </Pressable>
-        ) : null}
+        {mmproj(m)}
         {versions(m)}
       </Item>
     );

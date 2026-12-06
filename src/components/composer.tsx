@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
+import { availableProfiles, chosenProfile } from '@/lib/imagegen';
+import { locateModel } from '@/lib/native';
 import type { PickedImage } from '@/lib/vision-pick';
 import { useIncoming } from '@/store/incoming';
 import { useEngine } from '@/store/engine';
@@ -73,6 +75,11 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const at = text.match(/(?:^|\s)@(\p{L}*)$/u);
   const suggestions = at ? COMMANDS.filter((c) => c.id.startsWith(at[1]!.toLowerCase())) : [];
   const pickCommand = (id: string) => setText(text.replace(/@\p{L}*$/u, `@${id} `));
+
+  // Con «@dibuja» a la vista se elige con qué modelo se dibuja (se recuerda; también en Modelos → «Generar imágenes»).
+  const drawing = /^\s*@(?:dibuja|dibujar|imagen)(?!\p{L})/iu.test(text);
+  const imageProfiles = useMemo(() => (drawing ? availableProfiles((id) => !!locateModel(modelById(id).file)) : []), [drawing]);
+  const imageProfileId = useSettings((s) => s.imageProfileId);
 
   const submit = () => {
     if (!canSend) return;
@@ -158,6 +165,30 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           <Pressable onPress={() => { setImage(null); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar la imagen" style={{ padding: 8 }}>
             <Icon name="close" size={18} color={pal.muted} />
           </Pressable>
+        </View>
+      ) : null}
+      {drawing && imageProfiles.length > 1 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 }}>
+          <T size={12} tone="muted">
+            Dibujar con:
+          </T>
+          {imageProfiles.map((p) => {
+            const on = chosenProfile(imageProfiles, imageProfileId)?.id === p.id;
+            return (
+              <Pressable
+                key={p.id}
+                onPress={() => useSettings.getState().setImageProfileId(p.id)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                accessibilityLabel={`Dibujar con ${p.label}`}
+                style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: on ? pal.text : look.chip }}
+              >
+                <T size={12} weight="semibold" style={on ? { color: pal.bg } : undefined}>
+                  {p.label}
+                </T>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
       {suggestions.length > 0 ? (

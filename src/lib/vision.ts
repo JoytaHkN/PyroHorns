@@ -40,7 +40,8 @@ export function pickImageModel(
   const imageModels = models.filter((m) => isImageModel(m) && isVisionModel(m));
   const usable = (id: string | null): id is string => !!id && imageModels.some((m) => m.id === id) && ready(id);
   if (usable(activeId)) return activeId;
-  if (usable(preferredId)) return preferredId;
+  // El elegido a mano puede ser cualquiera con complemento (p. ej. Nemotron Bolt, sin comprobar).
+  if (preferredId && models.some((m) => m.id === preferredId && isVisionModel(m)) && ready(preferredId)) return preferredId;
   return imageModels.find((m) => ready(m.id))?.id ?? null;
 }
 

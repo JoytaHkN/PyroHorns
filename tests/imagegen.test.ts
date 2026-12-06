@@ -6,6 +6,10 @@ check(imageRequest('genera una imagen de un gato astronauta') === 'un gato astro
 check(imageRequest('¿Me puedes dibujar un dragón chileno?') === 'un dragón chileno', 'me puedes dibujar…');
 check(imageRequest('hazme un dibujo de la cordillera nevada') === 'la cordillera nevada', 'hazme un dibujo de…');
 check(imageRequest('@imagen atardecer en Valparaíso') === 'atardecer en Valparaíso', '@imagen');
+check(imageRequest('@Dibuja un gato con botas') === 'un gato con botas' && imageRequest('@dibuja') === '', '@dibuja, también solo');
+check(imageRequest('@dibujante famoso') === null, '@dibujante no es la orden');
+check(imageRequest('Creame una imagen pequeña de un gato con botas') === 'un gato con botas', 'adjetivo de tamaño en medio (visto en el móvil)');
+check(imageRequest('hazme un dibujo animado de un perro') === 'un perro, animado', 'el estilo se conserva');
 check(imageRequest('crea una nota de compras') === null && imageRequest('qué es una imagen ISO') === null && imageRequest('haz la tarea') === null, 'otras frases no');
 check(cleanPrompt('"a cute cat, digital art"\nmás texto') === 'a cute cat, digital art' && cleanPrompt('') === null, 'limpia el prompt');
 const has = (ids: string[]) => (id: string) => ids.includes(id);

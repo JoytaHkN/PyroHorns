@@ -83,8 +83,8 @@ Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para pr
   Ajustes → Aprendizaje (informe semanal, sugerencias, exportar) y atajos de segundo plano. Casilla 111.
 - **P97–P98 y P94 (2026-12-05, sin probar):** fonética «gn», leer la página si se pide, casillas 11/29/32/45/46 automáticas, acción
   `llamar` del modelo, **VPN propia** (WireGuard, proceso «:vpn», mosaico; casilla 113; compiló a la primera) y datos/scripts del LoRA
-  (`docs/lora-kaggle.md`). **P85 generar imágenes:** stable-diffusion.cpp (fijado, 28 MB, `scripts/vendor-sd.sh`) + SD 1.5 Q4_0 (casilla 114). **2026-12-06:** la «Prueba de imágenes» no podía crear su carpeta (`Directory.create` de Expo no escribe en /sdcard): ahora el PNG se guarda por código nativo; casilla 114 de nuevo (compilación 304).
-- Nada abierto: el 2026-12-05 aprobó todas las recomendaciones (`PLAN.md`, «Decisiones del 2026-12-05»). Tareas suyas: export de
+  (`docs/lora-kaggle.md`). **P85 generar imágenes:** stable-diffusion.cpp (fijado, 28 MB, `scripts/vendor-sd.sh`) + SD 1.5 Q4_0 (casilla 114). **2026-12-06:** «Prueba de imágenes» arreglada (no podía crear su carpeta); imágenes a la galería y ampliables, «@dibuja», elegir generador y complementos descargables en la app (casillas 114 y 116, compilación 305). **Abierto:** velocidad de LCM (`PLAN.md` §P85, recomendada CFG 1).
+- Abierto solo lo de la velocidad de las imágenes; el 2026-12-05 aprobó todas las recomendaciones (`PLAN.md`, «Decisiones del 2026-12-05»). Tareas suyas: export de
   ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA, casilla 110.
 
 ## Avisos para el agente

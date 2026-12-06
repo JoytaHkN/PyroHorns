@@ -8,6 +8,8 @@ import android.Manifest
 import android.app.ActivityManager
 import android.content.ContentUris
 import android.content.ContentValues
+import android.content.ClipData
+import android.provider.MediaStore
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.provider.AlarmClock
@@ -88,6 +90,36 @@ class PyroHornsLlamaModule : Module() {
   }
 
   private fun appCtx(): Context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  /** Copia un PNG a la galería y devuelve su content://. Si ya estaba (mismo nombre), devuelve el que hay. */
+  private fun saveToGallery(context: Context, source: File): String {
+    require(source.isFile) { "La imagen ya no está en el teléfono" }
+    val resolver = context.contentResolver
+    val images = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    resolver.query(images, arrayOf(MediaStore.Images.Media._ID), "${MediaStore.Images.Media.DISPLAY_NAME}=?", arrayOf(source.name), null)?.use {
+      if (it.moveToFirst()) return ContentUris.withAppendedId(images, it.getLong(0)).toString()
+    }
+    val values = ContentValues().apply {
+      put(MediaStore.Images.Media.DISPLAY_NAME, source.name)
+      put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/PyroHorns")
+        put(MediaStore.Images.Media.IS_PENDING, 1)
+      }
+    }
+    val target = resolver.insert(images, values) ?: error("Android no dejó crear la imagen en la galería")
+    try {
+      val out = resolver.openOutputStream(target) ?: error("No se pudo escribir en la galería")
+      out.use { sink -> source.inputStream().use { it.copyTo(sink) } }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        resolver.update(target, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
+      }
+    } catch (e: Exception) {
+      resolver.delete(target, null, null)
+      throw e
+    }
+    return target.toString()
+  }
 
   // --- Fluidez (P42): cuánto tarda cada fotograma que dibuja la app, en tramos de 1 ms hasta 100. ---
   private val frameBuckets = IntArray(101)
@@ -1132,6 +1164,20 @@ class PyroHornsLlamaModule : Module() {
     }
     Function("imageProgress") { if (PyroHornsImageNative.available) PyroHornsImageNative.progress().toList() else listOf(0, 0) }
     Function("imageCancel") { if (PyroHornsImageNative.available) PyroHornsImageNative.cancel() }
+
+    // P85: lo generado vive en la carpeta privada de la app (la galería no la ve). Esto lo copia a Imágenes/PyroHorns.
+    AsyncFunction("saveImageToGallery") Coroutine { path: String ->
+      withContext(Dispatchers.IO) { saveToGallery(appCtx(), File(path)) }
+    }
+    Function("shareImage") { uri: String ->
+      val image = Uri.parse(uri)
+      val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, image)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      send.clipData = ClipData.newRawUri("imagen", image)
+      appCtx().startActivity(
+        Intent.createChooser(send, "Compartir imagen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      )
+    }
 
     // P94: VPN propia (WireGuard). El túnel lo lleva PyroHornsVpnController en el proceso «:vpn».
     Function("vpnSaveConf") { text: String ->

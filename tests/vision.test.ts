@@ -32,4 +32,5 @@ check(pickImageModel(chat.id, null, all, (id) => id === 'minicpm-v-1b') === 'min
 check(pickImageModel(chat.id, 'qwen3-vl-4b-q4', all, () => true) === 'qwen3-vl-4b-q4', 'el elegido para imágenes manda');
 check(pickImageModel('minicpm-v-1b', 'qwen3-vl-4b-q4', all, () => true) === 'minicpm-v-1b', 'si el chat ya es de imágenes, se usa ese');
 check(pickImageModel(chat.id, 'qwen3-vl-4b-q4', all, () => false) === null, 'ninguno listo: nada');
+check(pickImageModel(chat.id, 'nemotron-bolt-uncensored', all, () => true) === 'nemotron-bolt-uncensored', 'elegido a mano con complemento, aunque no sea «de imágenes»');
 done();

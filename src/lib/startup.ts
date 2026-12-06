@@ -16,7 +16,7 @@ import { modelById } from '@/data/models';
 import { useSelfTest } from '@/store/selftest';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
-import { IMAGE_DEFAULTS, NEGATIVE, availableProfiles } from '@/lib/imagegen';
+import { IMAGE_DEFAULTS, NEGATIVE, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { Directory, Paths } from 'expo-file-system';
@@ -28,7 +28,7 @@ import { ensureBundledVoice } from '@/lib/voice/app-voices';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, saveImageToGallery, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -103,7 +103,8 @@ export function registerPhone(): void {
       if (!imageGenAvailable()) return { error: 'este teléfono no puede (la CPU no tiene dotprod/fp16).' };
       const fileOf = (id: string) => locateModel(modelById(id).file);
       const ready = availableProfiles((id) => !!fileOf(id));
-      const profile = profileId ? ready.find((p) => p.id === profileId) : ready[0];
+      // La Autoprueba pide uno concreto; en el chat manda el elegido en Modelos o junto a «@dibuja».
+      const profile = profileId ? ready.find((p) => p.id === profileId) : chosenProfile(ready, useSettings.getState().imageProfileId);
       if (!profile) return { error: 'falta el modelo. Descarga «DreamShaper 8 LCM» (o SD 1.5) en Modelos → «Generar imágenes».' };
       const model = fileOf(profile.modelId)!;
       const lora = profile.loraId ? fileOf(profile.loraId) ?? '' : '';
@@ -121,7 +122,10 @@ export function registerPhone(): void {
           steps: profile.steps, cfg: profile.cfg, method: profile.method, lora,
           seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
         });
-        return error ? { error } : { uri: `file://${out}`, label: profile.label };
+        if (error) return { error };
+        // Las del chat se copian a la galería; las de la Autoprueba ya quedan en APK IA/diagnosticos.
+        const inGallery = saveTo ? false : await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
+        return { uri: `file://${out}`, label: profile.label, inGallery };
       } catch (e) {
         return { error: errorSummary(e) };
       } finally {

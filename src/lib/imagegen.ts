@@ -5,15 +5,22 @@
 const VERB = String.raw`(?:genera|generar|gen[eé]rame|crea|crear|cr[eé]ame|haz|hazme|hacer|dibuja|dibujar|dib[uú]jame|pinta|pintar|p[ií]ntame)`;
 const THING = String.raw`(?:una?\s+)?(?:imagen|foto|fotograf[ií]a|dibujo|ilustraci[oó]n|retrato|paisaje|logo|ícono|icono)`;
 
-/** El texto de la imagen pedida, o null si no se pide una imagen. */
+/** Palabras del tamaño o de adorno que no describen lo que se dibuja («una imagen pequeña de…»). */
+const SIZE_WORD = /^(?:peque[nñ][oa]|chic[oa]|chiquit[oa]|grande|median[oa]|nuev[oa]|bonit[oa]|lind[oa])$/i;
+
+/** El texto de la imagen pedida (vacío si se escribió solo «@dibuja»), o null si no se pide una imagen. */
 export function imageRequest(text: string): string | null {
   const t = text.trim();
-  const command = t.match(/^@imagen\s+(.+)$/is);
+  const command = t.match(/^@(?:dibuja|dibujar|imagen)(?![\p{L}])\s*([\s\S]*)$/iu);
   if (command) return command[1]!.trim();
   const polite = String.raw`^[\s¿¡]*(?:(?:oye|por favor|porfa)[,\s]+)?(?:(?:me\s+)?(?:puedes|podr[ií]as)\s+)?`;
-  // «genera una imagen de un gato», «hazme un dibujo de…»
-  const withThing = t.match(new RegExp(`${polite}${VERB}\\s+${THING}\\s+(?:de|del|con|que\\s+muestre|sobre)\\s+(.+)$`, 'is'));
-  if (withThing) return withThing[1]!.replace(/[?¿.!]+$/u, '').trim();
+  // «genera una imagen de un gato», «hazme un dibujo animado de…», «créame una imagen pequeña de…» (hasta 3 palabras en medio)
+  const withThing = t.match(new RegExp(`${polite}${VERB}\\s+${THING}((?:\\s+(?!(?:de|del|con|sobre)\\s)[a-záéíóúñü]+){0,3}?)\\s+(?:de|del|con|que\\s+muestre|sobre)\\s+(.+)$`, 'is'));
+  if (withThing) {
+    const subject = withThing[2]!.replace(/[?¿.!]+$/u, '').trim();
+    const style = withThing[1]!.trim().split(/\s+/).filter((w) => w && !SIZE_WORD.test(w)).join(' ');
+    return style ? `${subject}, ${style}` : subject;
+  }
   // «dibuja un gato astronauta», «píntame un atardecer» (sin «imagen»: solo con dibujar o pintar)
   const draw = t.match(new RegExp(`${polite}(?:dibuja|dibujar|dib[uú]jame|pinta|pintar|p[ií]ntame)\\s+(.+)$`, 'is'));
   return draw ? draw[1]!.replace(/[?¿.!]+$/u, '').trim() : null;
@@ -60,3 +67,7 @@ export const IMAGE_PROFILES: ImageProfile[] = [
 /** Los perfiles que se pueden usar con lo instalado, del mejor al más lento. */
 export const availableProfiles = (installed: (modelId: string) => boolean) =>
   IMAGE_PROFILES.filter((p) => installed(p.modelId) && (!p.loraId || installed(p.loraId)));
+
+/** El perfil elegido si se puede usar; si no (o en «Automático»), el mejor de lo instalado. */
+export const chosenProfile = (available: ImageProfile[], preferredId: string | null | undefined): ImageProfile | undefined =>
+  available.find((p) => p.id === preferredId) ?? available[0];

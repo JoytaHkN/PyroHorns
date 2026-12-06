@@ -43,6 +43,9 @@ interface SettingsState {
   /** Modelo para imágenes (2026-12-03): null = automático (el primero listo). El chat sigue con su modelo. */
   visionModelId: string | null;
   setVisionModelId: (id: string | null) => void;
+  /** Con qué se dibuja (perfil de `IMAGE_PROFILES`); null = el mejor instalado. */
+  imageProfileId: string | null;
+  setImageProfileId: (id: string | null) => void;
   filesApp: 'gestor' | 'pyrohorns';
   setFilesApp: (app: 'gestor' | 'pyrohorns') => void;
   /** Agenda propia (F28-2): el asistente crea y lee eventos en PyroHorns o en el calendario del teléfono. */
@@ -98,6 +101,8 @@ export const useSettings = create<SettingsState>()(
       setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
       visionModelId: null,
       setVisionModelId: (visionModelId) => set({ visionModelId }),
+      imageProfileId: null,
+      setImageProfileId: (imageProfileId) => set({ imageProfileId }),
       filesApp: 'gestor',
       setFilesApp: (filesApp) => set({ filesApp }),
       agendaApp: 'sistema',

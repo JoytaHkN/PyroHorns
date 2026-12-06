@@ -7,5 +7,5 @@ check(appQuestion('¿Me podrías indicar cuántos modelos Jeje UF se mantienen e
 check(appQuestion('Puedes crear imágenes,') === 'images', 'imágenes');
 check(appQuestion('¿Cuántos modelos de coche existen?') === null && appQuestion('crea una nota sobre imágenes') === null, 'lo demás va al modelo');
 check(appAnswer('models', ['A', 'B']).includes('2 modelos') && appAnswer('models', ['A', 'B']).includes('- B'), 'lista');
-check(appAnswer('images', []).startsWith('No crea imágenes todavía'), 'ver sí, crear aún no');
+check(appAnswer('images', []).startsWith('Sí. Para crear una, escribe «@dibuja»'), 'crear y ver imágenes');
 done();

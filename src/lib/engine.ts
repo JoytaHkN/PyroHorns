@@ -155,6 +155,7 @@ export async function send(
 
   // P85: «dibuja…», «genera una imagen de…»: la hace el teléfono (Stable Diffusion 1.5). No va a la nube.
   const wantImage = !opts.cloud ? imageRequest(text) : null;
+  if (wantImage === '') return answerNow(convId_, agent.modelId, 'Escribe después de «@dibuja» lo que quieres, por ejemplo: «@dibuja un gato con botas».', opts.voice);
   if (wantImage && painter) return paint(convId_, agent.modelId, wantImage, opts.voice);
 
   // P96 (A2): formas de decir aprendidas. Primero, la respuesta a «¿Querías decir…?».
@@ -304,7 +305,7 @@ export interface Painter {
    * `profile`: un perfil concreto (la Autoprueba de imágenes los prueba todos); sin él, el mejor instalado.
    * `saveTo`: ruta completa donde guardar el PNG (la crea el código nativo, también en /sdcard); sin ella, la carpeta de la app.
    */
-  run(prompt: string, progress: (done: number, total: number) => void, profile?: string, saveTo?: string): Promise<{ uri: string; label: string } | { error: string }>;
+  run(prompt: string, progress: (done: number, total: number) => void, profile?: string, saveTo?: string): Promise<{ uri: string; label: string; inGallery?: boolean } | { error: string }>;
   cancel(): void;
 }
 let painter: Painter | null = null;
@@ -338,7 +339,7 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
   const stopped = useChat.getState().conversations.find((c) => c.id === convId)?.messages.find((m) => m.id === aiId)?.status === 'stopped';
   if ('uri' in res) {
     diag('imagen', 'hecha', { s: seconds });
-    useChat.getState().patchMessage(convId, aiId, { content: `![${spanish}](${res.uri})\n\n🎨 «${spanish}» · ${res.label} · ${seconds} s`, status: 'done' });
+    useChat.getState().patchMessage(convId, aiId, { content: `![${spanish}](${res.uri})\n\n🎨 «${spanish}» · ${res.label} · ${seconds} s${res.inGallery ? ' · guardada en la galería (PyroHorns)' : ''}`, status: 'done' });
     if (voice) say('Lista la imagen.');
   } else {
     diag('imagen', 'fallo', { s: seconds });

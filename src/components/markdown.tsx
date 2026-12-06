@@ -6,6 +6,7 @@ import { log } from '@/lib/log';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Icon } from './icons';
+import { ImageViewer } from './image-viewer';
 import { parseBlocks, parseInline, type Inline } from './markdown-parse';
 import { T } from './text';
 
@@ -19,6 +20,7 @@ function RemoteImage({ alt, url }: { alt: string; url: string }) {
   // Las del propio teléfono (generadas, P85) no salen a internet: se muestran ya.
   const [loaded, setLoaded] = useState(() => url.startsWith('file://'));
   const [ratio, setRatio] = useState(16 / 9);
+  const [open, setOpen] = useState(false);
   if (!loaded)
     return (
       <Pressable
@@ -42,7 +44,7 @@ function RemoteImage({ alt, url }: { alt: string; url: string }) {
         </T>
       </Pressable>
     );
-  return (
+  const image = (
     <Image
       source={{ uri: url }}
       accessibilityLabel={alt || 'Imagen'}
@@ -53,6 +55,16 @@ function RemoteImage({ alt, url }: { alt: string; url: string }) {
       style={{ width: '100%', aspectRatio: ratio, borderRadius: 12, backgroundColor: pal.surface2 }}
       resizeMode="contain"
     />
+  );
+  // Las generadas en el teléfono se abren a pantalla completa para guardarlas o compartirlas.
+  if (!url.startsWith('file://')) return image;
+  return (
+    <>
+      <Pressable onPress={() => setOpen(true)} accessibilityRole="imagebutton" accessibilityLabel={`Ampliar imagen${alt ? `: ${alt}` : ''}`}>
+        {image}
+      </Pressable>
+      {open ? <ImageViewer url={url} alt={alt} onClose={() => setOpen(false)} /> : null}
+    </>
   );
 }
 

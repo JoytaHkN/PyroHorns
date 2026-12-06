@@ -397,3 +397,7 @@ export function imageProgress(): { done: number; total: number } {
   return { done: 0, total: 0 };
 }
 export function imageCancel(): void {}
+export async function saveImageToGallery(_path: string): Promise<string> {
+  throw new Error('Solo en Android.');
+}
+export function shareImage(_uri: string): void {}

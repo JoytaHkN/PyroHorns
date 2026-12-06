@@ -3,7 +3,7 @@ import { Directory } from 'expo-file-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DOWNLOADS, downloadUrl } from '@/data/downloads';
-import { modelById } from '@/data/models';
+import { modelById, type LocalModel } from '@/data/models';
 import { keepWorking } from '@/lib/background';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
@@ -39,21 +39,20 @@ function folder(): string {
   return own;
 }
 
-export async function downloadModel(id: string): Promise<void> {
-  const source = DOWNLOADS[id];
-  if (!source || useDownloads.getState().active) return;
-  const model = modelById(id);
+/** Baja un archivo a la carpeta de modelos y comprueba su huella (S12-B). `id` identifica la barra de progreso. */
+async function fetchFile(id: string, url: string, file: string, bytes: number, sha256: string): Promise<void> {
+  if (useDownloads.getState().active) return;
   const set = useDownloads.setState;
-  set({ active: { id, done: 0, total: model.bytes, checking: false }, error: null });
+  set({ active: { id, done: 0, total: bytes, checking: false }, error: null });
   const done = keepWorking('Descargando un modelo…');
   const off = addDownloadListener((e) => {
-    if (e.path === destination) set({ active: { id, done: e.done, total: e.total || model.bytes, checking: false } });
+    if (e.path === destination) set({ active: { id, done: e.done, total: e.total || bytes, checking: false } });
   });
   try {
-    destination = `${folder()}/${model.file}`;
-    if (!(await downloadFile(downloadUrl(source, model.file), destination))) return;
-    set({ active: { id, done: model.bytes, total: model.bytes, checking: true } });
-    const ok = (await fileSha256(destination)) === source.sha256;
+    destination = `${folder()}/${file}`;
+    if (!(await downloadFile(url, destination))) return;
+    set({ active: { id, done: bytes, total: bytes, checking: true } });
+    const ok = (await fileSha256(destination)) === sha256;
     set((s) => ({ unverified: [...s.unverified.filter((x) => x !== id), ...(ok ? [] : [id])] }));
   } catch (e) {
     set({ error: errorSummary(e) });
@@ -62,6 +61,22 @@ export async function downloadModel(id: string): Promise<void> {
     done();
     set({ active: null });
   }
+}
+
+export async function downloadModel(id: string): Promise<void> {
+  const source = DOWNLOADS[id];
+  if (!source) return;
+  const model = modelById(id);
+  await fetchFile(id, downloadUrl(source, model.file), model.file, model.bytes, source.sha256);
+}
+
+/** Identificador de la descarga de un complemento: varios modelos comparten el mismo archivo. */
+export const mmprojDownloadId = (m: LocalModel): string => `mmproj:${m.mmproj?.file}`;
+
+/** El complemento de visión de un modelo (antes solo se abría su página en el navegador). */
+export async function downloadMmproj(m: LocalModel): Promise<void> {
+  const p = m.mmproj;
+  if (p) await fetchFile(mmprojDownloadId(m), p.url, p.file, p.bytes, p.sha256);
 }
 
 /** Detiene la descarga; lo bajado se conserva y se continúa la próxima vez. */

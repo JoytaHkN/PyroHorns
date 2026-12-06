@@ -13,6 +13,7 @@ export { stripHonorifics } from './slots';
 
 /** Comandos del menú «@» del cuadro de texto. */
 export const COMMANDS: { id: string; hint: string }[] = [
+  { id: 'dibuja', hint: 'Crear una imagen en el teléfono' },
   { id: 'llamar', hint: 'Llamar a un contacto (marcador)' },
   { id: 'whatsapp', hint: 'Abrir WhatsApp con un contacto' },
   { id: 'agendar', hint: 'Crear un evento en el calendario' },

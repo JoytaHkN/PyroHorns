@@ -124,3 +124,7 @@ Evaluador: `scripts/eval-ordenes.ts` (mismo orden que el motor). Criterio fijado
 | `tests/data/ordenes-reales.tsv` (69 frases reales del usuario; con ellas se escribieron las reglas) | 25 errores (64 %) | 8 errores (88 %) | 68 % |
 | `tests/data/ordenes-validacion.tsv` (20 órdenes de M2, no usadas para las reglas) | 9 errores (55 %) | 8 errores (60 %) | 11 % |
 **Veredicto: no cumple.** Las reglas copian formas de decir concretas y no generalizan a frases nuevas (ver `PLAN.md` §P95).
+
+## Imágenes en el teléfono (2026-12-06, Huawei kirin9020, 512 px)
+- DreamShaper 8 LCM, 6 pasos, CFG 1,5, chat: **442 s** (térmico 2 al empezar, 4 desde el minuto 1; ≈ 1,5 min de decodificación final).
+- SD 1.5 Q4_0, 20 pasos, CFG 7 (Prueba de imágenes): **853 s** (42,6 s/paso) y **1597 s** (79,8 s/paso) según el calor.

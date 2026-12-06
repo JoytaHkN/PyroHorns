@@ -21,8 +21,8 @@ export interface LocalModel {
   optional?: boolean;
   /** `chat` (por defecto), `vision` (ve imágenes con su complemento) o `aux` (no se usa solo). */
   kind?: 'chat' | 'vision' | 'aux' | 'imagegen';
-  /** Complemento de visión (mmproj). La app aún no admite imágenes (F4). */
-  mmproj?: { url: string; sizeMB: number; note: string };
+  /** Complemento de visión (mmproj): se descarga en Modelos y se guarda como `file` junto a los modelos. */
+  mmproj?: { url: string; sizeMB: number; note: string; file: string; bytes: number; sha256: string };
   /** No se resume con él la búsqueda web (guardar su memoria no está comprobado). */
   noRewrite?: boolean;
   /** Modelo en la nube: se usa con la clave del usuario. */
@@ -42,16 +42,26 @@ const QWEN_MMPROJ = {
   url: 'https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF/resolve/main/mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf',
   sizeMB: 454,
   note: 'Es el oficial de Qwen3-VL 4B; con esta variante no está comprobado.',
+  file: 'mmproj-Qwen3VL-4B-Instruct-Q8_0.gguf',
+  bytes: 453974304,
+  sha256: '30ba2c7dd3127a4561b6cba9d13d0f711c91bdb38742e2f56d73c8cb596bd06d',
 };
 const MINICPM_MMPROJ = {
   url: 'https://huggingface.co/openbmb/MiniCPM-V-4.7-1B-gguf/resolve/main/mmproj-model-f16.gguf',
   sizeMB: 1110,
   note: 'Publicado por OpenBMB para MiniCPM-V 4.7 1B; con esta variante no está comprobado.',
+  // El original se llama «mmproj-model-f16.gguf»: se guarda diciendo de qué modelo es.
+  file: 'mmproj-MiniCPM-V-4.7-1B-f16.gguf',
+  bytes: 1110117984,
+  sha256: 'fb9cc047a3cdad5317fd8433a4aeda2d22f00f02ca4bd93b34ad84165b25a900',
 };
 const GEMMA4_MMPROJ = {
   url: 'https://huggingface.co/ggml-org/gemma-4-E4B-it-GGUF/resolve/main/mmproj-gemma-4-E4B-it-Q8_0.gguf',
   sizeMB: 560,
   note: 'Es el de Gemma 4 E4B (la base); no está comprobado que sirva con este modelo.',
+  file: 'mmproj-gemma-4-E4B-it-Q8_0.gguf',
+  bytes: 559874848,
+  sha256: '9257f21a0f5358204b4a612cff83fad2e56412f4f607f0049331ce60c0cf9d34',
 };
 
 /** Valores comunes de los modelos añadidos el 2026-11-25: opcionales y sin medir. */
