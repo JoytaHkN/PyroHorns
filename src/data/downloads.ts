@@ -13,6 +13,7 @@ export interface Download {
 export const DOWNLOADS: Record<string, Download> = {
   'dreamshaper8-lcm': { repo: 'stduhpf/dreamshaper-8LCM-im-GGUF-sdcpp', sha256: '393727e29b3ee0611a2baae1233519bcd22e1a9aa3f20cd93222c4ff0baf8cca' },
   'lcm-lora-sd15': { repo: 'latent-consistency/lcm-lora-sdv1-5', path: 'pytorch_lora_weights.safetensors', sha256: '8f90d840e075ff588a58e22c6586e2ae9a6f7922996ee6649a7f01072333afe4' },
+  'taesd-sd15': { repo: 'madebyollin/taesd', path: 'diffusion_pytorch_model.safetensors', sha256: 'db169d69145ec4ff064e49d99c95fa05d3eb04ee453de35824a6d0f325513549' },
   'sd15-q4': { repo: 'second-state/stable-diffusion-v1-5-GGUF', sha256: 'b8944e9fe0b69b36ae1b5bb0185b3a7b8ef14347fe0fa9af6c64c4829022261f' },
   'lfm3-1.7b': { repo: 'bartowski/LFM3-1.7B-GGUF', sha256: 'ecc02a0720a349ef4b4069eff58fa679640eaeae7d381d3aee120fc2e018d8ce' },
   'qwen3-1.7b': { repo: 'lmstudio-community/Qwen3-1.7B-GGUF', sha256: 'e0801cbda7e2f3fd00bea4d73b53b422b14b13aa130e778f6414b6b641920b7e' },

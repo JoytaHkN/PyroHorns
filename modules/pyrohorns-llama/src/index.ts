@@ -643,7 +643,7 @@ export function imageGenAvailable(): boolean {
   return Native.imageGenAvailable();
 }
 /** Genera y guarda un PNG en `out`; devuelve '' si salió bien o el error. */
-export function imageGenerate(o: { model: string; prompt: string; negative: string; width: number; height: number; steps: number; seed: number; cfg: number; threads: number; out: string; method?: string; lora?: string }): Promise<string> {
+export function imageGenerate(o: { model: string; prompt: string; negative: string; width: number; height: number; steps: number; seed: number; cfg: number; threads: number; out: string; method?: string; lora?: string; taesd?: string }): Promise<string> {
   const { model, prompt, ...options } = o;
   return Native.imageGenerate(model, prompt, options);
 }

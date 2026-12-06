@@ -8,11 +8,11 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MODES } from '@/data/agents';
 import { DOWNLOADS } from '@/data/downloads';
-import { LOCAL_MODELS, canChat, estimateRamGiB, sizeGB, type LocalModel } from '@/data/models';
+import { LOCAL_MODELS, canChat, estimateRamGiB, sizeGB, sizeText, type LocalModel } from '@/data/models';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { importGguf } from '@/lib/model-import';
-import { availableProfiles, chosenProfile } from '@/lib/imagegen';
+import { TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateMmproj, locateModel } from '@/lib/native';
 import { isImageModel } from '@/lib/vision';
 import { Pill } from '@/components/premium';
@@ -78,7 +78,7 @@ export default function Models() {
           <ProgressBar value={share} />
           <Pressable onPress={stopDownload} accessibilityRole="button" style={{ paddingVertical: 6 }}>
             <T size={12} tone="ink" weight="semibold">
-              {current.checking ? 'Comprobando la huella…' : `${Math.floor(share * 100)} % de ${sizeGB(m).toFixed(1)} GB · tocar para detener`}
+              {current.checking ? 'Comprobando la huella…' : `${Math.floor(share * 100)} % de ${sizeText(m)} · tocar para detener`}
             </T>
           </Pressable>
         </View>
@@ -101,7 +101,7 @@ export default function Models() {
         style={{ paddingVertical: 6, opacity: downloads.active ? 0.4 : 1 }}
       >
         <T size={13} tone="ink" weight="semibold">
-          Descargar ({sizeGB(m).toFixed(1)} GB)
+          Descargar ({sizeText(m)})
         </T>
       </Pressable>
     );
@@ -158,7 +158,7 @@ export default function Models() {
     const state = downloading ? 'descargando' : here ? (v.id === active ? 'en uso' : 'en el teléfono') : DOWNLOADS[v.id] ? 'se puede descargar' : 'no está';
     return (
       <Collapsible
-        title={`${title} · ${sizeGB(v).toFixed(1)} GB`}
+        title={`${title} · ${sizeText(v)}`}
         detail={state}
         open={downloading || openMenu === `${title}:${v.id}`}
         onToggle={() => setOpenMenu((k) => (k === `${title}:${v.id}` ? null : `${title}:${v.id}`))}
@@ -199,6 +199,7 @@ export default function Models() {
   const seers = [...imageModels.filter((m) => m.mmproj), ...listed.filter((m) => m.mmproj && !isImageModel(m) && locateMmproj(m) !== null)];
   const drawers = availableProfiles((id) => available(LOCAL_MODELS.find((m) => m.id === id)!.file));
   const drawer = chosenProfile(drawers, settings.imageProfileId);
+  const taesd = LOCAL_MODELS.find((m) => m.id === TAESD_ID)!;
   const SECTIONS: { title: string; note?: string; models: LocalModel[]; extra?: ReactNode }[] = [
     { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m)) },
     {
@@ -223,6 +224,15 @@ export default function Models() {
           {drawers.map((p) => (
             <Pill key={p.id} small icon="image" label={p.label} primary={drawer?.id === p.id} onPress={() => settings.setImageProfileId(p.id)} />
           ))}
+          {drawers.some((p) => p.fastDecode) && !available(taesd.file) ? (
+            <Pill
+              small
+              icon="down"
+              label={downloads.active?.id === TAESD_ID ? 'Descargando el final rápido…' : `Descargar «final rápido» (${sizeText(taesd)})`}
+              primary={false}
+              onPress={() => void downloadModel(TAESD_ID).then(refresh)}
+            />
+          ) : null}
         </View>
       ) : undefined,
     },
@@ -245,8 +255,8 @@ export default function Models() {
         title={m.name}
         subtitle={[
           usable
-            ? `${m.quant} · ${sizeGB(m).toFixed(1)} GB · ≈ ${estimateRamGiB(m, m.defaultCtx).toFixed(1)} GB de RAM con ${m.defaultCtx / 1024}K`
-            : `${m.quant} · ${sizeGB(m).toFixed(1)} GB`,
+            ? `${m.quant} · ${sizeText(m)} · ≈ ${estimateRamGiB(m, m.defaultCtx).toFixed(1)} GB de RAM con ${m.defaultCtx / 1024}K`
+            : `${m.quant} · ${sizeText(m)}`,
           m.role,
           ...(modes.length ? [`Modos: ${modes.join(', ')}`] : []),
         ].join('\n')}

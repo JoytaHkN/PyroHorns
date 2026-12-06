@@ -298,7 +298,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 111. [ ] P96/P70: aprende formas de decir (pregunta la primera vez), Ajustes → Aprendizaje (informe, sugerencias, olvidar, exportar) y atajos de segundo plano.
 112. [ ] P97: leer la página del primer resultado solo si se pide («en detalle», «léeme la página»); 11, 29, 32, 45 y 46 ya son automáticas (con el control activado).
 113. [ ] P94: VPN propia (WireGuard): importar .conf, alcance (solo PyroHorns / todo / todo menos), sigue con la app cerrada, mosaico de ajustes rápidos.
-114. [ ] P85: generar imágenes (DreamShaper 8 LCM / SD 1.5 + LCM-LoRA, 6 pasos, traducción al inglés) y «Prueba de imágenes» en la Autoprueba (cada modelo, uno tras otro). (Compilación 304: la «Prueba de imágenes» fallaba al crear la carpeta en APK IA; arreglado.)
+114. [ ] P85: generar imágenes (DreamShaper 8 LCM / SD 1.5 + LCM-LoRA, 6 pasos, traducción al inglés) y «Prueba de imágenes» en la Autoprueba (cada modelo, uno tras otro). (Compilación 306: DreamShaper en CFG 1 y «final rápido» (TAESD): comparar tiempo y calidad con los 442 s anteriores.)
 115. [ ] P99: Autoprueba con pendientes arriba y «Ya marcadas antes» al final, guía de dónde tocar (anillo) y la misma frase de prueba en todas (favoritas).
 116. [ ] Imágenes: «@dibuja» en el menú «@», elegir generador («Dibujar con:» y en Modelos), tocar la imagen para ampliarla, galería (álbum PyroHorns), compartir y descarga de complementos de visión dentro de la app.
 

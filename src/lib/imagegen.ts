@@ -47,6 +47,8 @@ export function cleanPrompt(raw: string): string | null {
 /**
  * P85 (a+b+c, 2026-12-06): cómo se genera con cada modelo. LCM (DreamShaper 8 LCM, o SD 1.5 con el LCM-LoRA) va en 6 pasos con el
  * muestreador «lcm» y CFG bajo; SD 1.5 sola, en 20 pasos con euler_a y CFG 7.
+ * Velocidad (opción b, 2026-12-06): en los LCM, CFG 1,0 (una sola pasada por paso; el texto negativo deja de contar) y el decodificador
+ * pequeño TAESD (`fastDecode`) si está instalado. SD 1.5 de 20 pasos se deja como referencia de calidad.
  */
 export interface ImageProfile {
   id: string;
@@ -56,11 +58,15 @@ export interface ImageProfile {
   steps: number;
   cfg: number;
   method: string;
+  /** Decodifica con TAESD si está (mucho más rápido, algo menos de detalle). */
+  fastDecode?: boolean;
 }
 
+export const TAESD_ID = 'taesd-sd15';
+
 export const IMAGE_PROFILES: ImageProfile[] = [
-  { id: 'dreamshaper-lcm', label: 'DreamShaper 8 LCM · 6 pasos', modelId: 'dreamshaper8-lcm', steps: 6, cfg: 1.5, method: 'lcm' },
-  { id: 'sd15-lcm', label: 'SD 1.5 + LCM-LoRA · 6 pasos', modelId: 'sd15-q4', loraId: 'lcm-lora-sd15', steps: 6, cfg: 1.5, method: 'lcm' },
+  { id: 'dreamshaper-lcm', label: 'DreamShaper 8 LCM · 6 pasos', modelId: 'dreamshaper8-lcm', steps: 6, cfg: 1, method: 'lcm', fastDecode: true },
+  { id: 'sd15-lcm', label: 'SD 1.5 + LCM-LoRA · 6 pasos', modelId: 'sd15-q4', loraId: 'lcm-lora-sd15', steps: 6, cfg: 1, method: 'lcm', fastDecode: true },
   { id: 'sd15', label: 'SD 1.5 · 20 pasos', modelId: 'sd15-q4', steps: 20, cfg: 7, method: 'euler_a' },
 ];
 

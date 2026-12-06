@@ -16,7 +16,7 @@ import { modelById } from '@/data/models';
 import { useSelfTest } from '@/store/selftest';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
-import { IMAGE_DEFAULTS, NEGATIVE, availableProfiles, chosenProfile } from '@/lib/imagegen';
+import { IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { Directory, Paths } from 'expo-file-system';
@@ -108,6 +108,7 @@ export function registerPhone(): void {
       if (!profile) return { error: 'falta el modelo. Descarga «DreamShaper 8 LCM» (o SD 1.5) en Modelos → «Generar imágenes».' };
       const model = fileOf(profile.modelId)!;
       const lora = profile.loraId ? fileOf(profile.loraId) ?? '' : '';
+      const taesd = profile.fastDecode ? fileOf(TAESD_ID) ?? '' : '';
       await unloadLlamaModel();
       const done = keepWorking('Generando una imagen…');
       const timer = setInterval(() => {
@@ -119,13 +120,13 @@ export function registerPhone(): void {
         const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
         const error = await imageGenerate({
           model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,
-          steps: profile.steps, cfg: profile.cfg, method: profile.method, lora,
+          steps: profile.steps, cfg: profile.cfg, method: profile.method, lora, taesd,
           seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
         });
         if (error) return { error };
         // Las del chat se copian a la galería; las de la Autoprueba ya quedan en APK IA/diagnosticos.
         const inGallery = saveTo ? false : await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
-        return { uri: `file://${out}`, label: profile.label, inGallery };
+        return { uri: `file://${out}`, label: taesd ? `${profile.label} · final rápido` : profile.label, inGallery };
       } catch (e) {
         return { error: errorSummary(e) };
       } finally {

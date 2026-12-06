@@ -14,7 +14,7 @@ import java.nio.ByteOrder
 object PyroHornsImageNative {
   val available: Boolean by lazy { runCatching { System.loadLibrary("pyrohorns_sd") }.isSuccess }
 
-  external fun load(path: String, threads: Int): Boolean
+  external fun load(path: String, threads: Int, taesd: String): Boolean
   external fun generate(prompt: String, negative: String, width: Int, height: Int, steps: Int, seed: Long, cfg: Float, method: String, lora: String): ByteArray?
   external fun progress(): IntArray
   external fun cancel()
@@ -22,11 +22,11 @@ object PyroHornsImageNative {
   external fun lastError(): String
 
   /** Genera y guarda un PNG en `out`. Devuelve null si salió bien, o el error. */
-  fun render(model: String, prompt: String, negative: String, width: Int, height: Int, steps: Int, seed: Long, cfg: Float, threads: Int, out: String, method: String = "euler_a", lora: String = ""): String? {
+  fun render(model: String, prompt: String, negative: String, width: Int, height: Int, steps: Int, seed: Long, cfg: Float, threads: Int, out: String, method: String = "euler_a", lora: String = "", taesd: String = ""): String? {
     if (!available) return "Este teléfono no puede generar imágenes (la CPU no tiene dotprod/fp16)."
     if (!File(model).exists()) return "Falta el modelo de imágenes: descárgalo en Modelos → Generar imágenes."
     try {
-      if (!load(model, threads)) return lastError().ifEmpty { "No se pudo cargar el modelo de imágenes" }
+      if (!load(model, threads, if (File(taesd).isFile) taesd else "")) return lastError().ifEmpty { "No se pudo cargar el modelo de imágenes" }
       if (lora.isNotEmpty() && !File(lora).exists()) return "Falta el LCM-LoRA: descárgalo en Modelos."
       val bytes = generate(prompt, negative, width, height, steps, seed, cfg, method, lora) ?: return lastError().ifEmpty { "La generación falló" }
       val head = ByteBuffer.wrap(bytes, 0, 12).order(ByteOrder.LITTLE_ENDIAN)

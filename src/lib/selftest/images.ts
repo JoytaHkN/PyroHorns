@@ -36,7 +36,7 @@ export async function runImageTest(onUpdate: (line: string) => void): Promise<st
     const res = await painter.run(IMAGE_TEST_PROMPT, (done, total) => onUpdate(`${i + 1}/${profiles.length} · ${p.label} · paso ${done} de ${total}`), p.id, `${folder}/${name}`);
     const seconds = Math.round((Date.now() - started) / 1000);
     const after = describeDevice(parseDeviceStatus(readDeviceStatus()));
-    if ('uri' in res) lines.push(`✓ ${p.label}: ${seconds} s (${(seconds / p.steps).toFixed(1)} s por paso) · imagen ${name}`);
+    if ('uri' in res) lines.push(`✓ ${res.label}: ${seconds} s (${(seconds / p.steps).toFixed(1)} s por paso) · imagen ${name}`);
     else lines.push(`✗ ${p.label}: falló a los ${seconds} s · ${res.error}`);
     lines.push(`   antes: ${before}`, `   después: ${after}`, '');
     await writeTextFile(report, lines.join('\n'));

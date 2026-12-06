@@ -46,7 +46,7 @@ bool ok(sd_status_t s, const char * what) {
 }  // namespace
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_expo_modules_pyrohornsllama_PyroHornsImageNative_load(JNIEnv * env, jobject, jstring jPath, jint threads) {
+Java_expo_modules_pyrohornsllama_PyroHornsImageNative_load(JNIEnv * env, jobject, jstring jPath, jint threads, jstring jTaesd) {
   std::lock_guard<std::mutex> lock(g_mutex);
   if (g_ctx != nullptr) {
     sd_ctx_free(g_ctx);
@@ -56,7 +56,10 @@ Java_expo_modules_pyrohornsllama_PyroHornsImageNative_load(JNIEnv * env, jobject
   sd_ctx_opt_t * opt = sd_ctx_opt_create();
   if (opt == nullptr) return JNI_FALSE;
   const std::string path = str(env, jPath);
+  // TAESD (MIT): decodificador pequeño que sustituye al VAE del modelo; el paso final pasa de minutos a segundos.
+  const std::string taesd = str(env, jTaesd);
   const bool set = ok(sd_opt_set_string(opt, "model_path", path.c_str()), "model_path") &&
+                   (taesd.empty() || ok(sd_opt_set_string(opt, "taesd_path", taesd.c_str()), "taesd_path")) &&
                    ok(sd_opt_set_int(opt, "n_threads", threads), "n_threads") && ok(sd_ctx_create(opt, &g_ctx), "cargar");
   sd_opt_free(opt);
   if (!set) {

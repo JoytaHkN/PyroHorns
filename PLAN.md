@@ -1249,9 +1249,9 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
   fija «No crea imágenes todavía» estaba obsoleta.
 - **Complementos de visión:** se descargan dentro de la app con progreso y huella (antes abrían el navegador). Nemotron Bolt con el de
   Gemma 4 se puede elegir para mirar fotos: **sin comprobar** que funcione.
-- **Abierto (velocidad, sin decidir):** DreamShaper LCM tardó 442 s con el teléfono en térmico 4. Opciones: (a) CFG 1,0 en los perfiles
-  LCM (una pasada por paso en vez de dos: ≈ la mitad; el texto negativo deja de contar), (b) además TAESD para decodificar más rápido
-  (otro archivo pequeño), (c) dejarlo así. Recomendada: (a).
+- **Velocidad: decidida la opción (b)** (2026-12-06): CFG 1,0 en los perfiles LCM (una pasada por paso; comprobado en el código que no
+  codifica el texto negativo) y TAESD (MIT, 9,8 MB, `taesd-sd15.safetensors`) como decodificador final si está instalado. SD 1.5 de
+  20 pasos queda igual, de referencia. Antes: 442 s. Sin medir en el móvil.
 
 ### P99 — Autoprueba guiada (decidido el 2026-12-06, «todo lo recomendado»)
 - Orden: «★ Pendientes» (prioritarias, nunca marcadas y fallidas) arriba; grupos; «Ya marcadas antes» (✓ de otra compilación) al final.
