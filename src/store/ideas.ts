@@ -31,7 +31,10 @@ export const useIdeas = create<IdeasState>()(
         set({ busy: true });
         const started = Date.now();
         try {
-          const res = await fetch(HN_FRONT);
+          // Con tiempo límite: con una red mala no se queda colgada (se usan las ideas de siempre).
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 8000);
+          const res = await fetch(HN_FRONT, { signal: ctrl.signal }).finally(() => clearTimeout(timer));
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const ideas = pickIdeas(await res.json());
           diag('ideas', 'portada', { ms: Date.now() - started, ideas: ideas.length });

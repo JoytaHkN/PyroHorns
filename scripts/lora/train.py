@@ -63,7 +63,7 @@ def main():
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     # La T4 no tiene bf16: el modelo base en fp32 (≈ 7 GB) y LoRA encima, estable.
-    model = AutoModelForCausalLM.from_pretrained(BASE, torch_dtype=torch.float32, trust_remote_code=True, device_map="auto")
+    model = AutoModelForCausalLM.from_pretrained(BASE, dtype=torch.float32, trust_remote_code=True, device_map="auto")
     model.gradient_checkpointing_enable()
     model.enable_input_require_grads()
     lora = LoraConfig(r=args.rank, lora_alpha=2 * args.rank, lora_dropout=0.05, task_type="CAUSAL_LM", target_modules="all-linear")
@@ -81,7 +81,7 @@ def main():
             gradient_accumulation_steps=8,
             learning_rate=2e-4,
             lr_scheduler_type="cosine",
-            warmup_ratio=0.05,
+            warmup_steps=6,  # ≈ 5 % de los ~120 pasos (las versiones nuevas ya no aceptan warmup_ratio)
             logging_steps=10,
             eval_strategy="epoch",
             save_strategy="no",

@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { Button, useToast } from 'heroui-native';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, AppState, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, AppState, PermissionsAndroid, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -92,6 +92,8 @@ export default function Vpn() {
   };
 
   const connect = () => {
+    // Android 13+: sin este permiso no se ve la notificación de «VPN conectada» ni el aviso si se cae.
+    if (Platform.OS === 'android' && Number(Platform.Version) >= 33) void PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => null);
     if (!vpnPrepared()) {
       // Android pide permiso la primera vez; al volver se comprueba.
       vpnRequestPermission();

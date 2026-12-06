@@ -63,7 +63,7 @@ def main():
     ap.add_argument("--name", required=True)
     args = ap.parse_args()
     tok = AutoTokenizer.from_pretrained(args.model, trust_remote_code=True)
-    model = AutoModelForCausalLM.from_pretrained(args.model, torch_dtype=torch.float16, trust_remote_code=True, device_map="auto")
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float16, trust_remote_code=True, device_map="auto")
     model.eval()
     results = {}
     for split in ("holdout", "val"):
@@ -76,7 +76,8 @@ def main():
         for r in rows:
             msgs = r["messages"][:2]
             expected = block(r["messages"][2]["content"]) if len(r["messages"]) > 2 else r.get("expected")
-            ids = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt").to(model.device)
+            enc = tok.apply_chat_template(msgs, add_generation_prompt=True, return_tensors="pt", return_dict=True)
+            ids = (enc["input_ids"] if hasattr(enc, "keys") else enc).to(model.device)
             with torch.no_grad():
                 out = model.generate(ids, max_new_tokens=96, do_sample=False)
             text = tok.decode(out[0][ids.shape[1]:], skip_special_tokens=True)

@@ -1246,3 +1246,12 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 - Guía: anillo de fuego sobre lo que hay que tocar (los «…» del texto de cada casilla, buscados por accesibilidad), con «Siguiente» y
   «Terminar»; avanza solo cuando aparece el botón del paso siguiente. También enseña lo que toca la Autoprueba automática.
 - Frase de prueba única (y favoritas): «Ir a probar» la deja escrita en el chat; en las casillas de voz se muestra para decirla.
+
+### Depuración del 2026-12-06 (a petición: «depura y optimiza ante posibles fallos»)
+- **Copia de seguridad:** `files/imagenes/` (imágenes generadas) queda fuera de la copia en la nube: con unas 60 se pasaba de los 25 MB y
+  Android no habría hecho ninguna copia (base cifrada incluida).
+- **Ideas del día:** la petición a Hacker News tiene tiempo límite de 8 s.
+- **VPN:** pide el permiso de notificaciones (Android 13+) al conectar; sin él no se ve la notificación ni el aviso si se cae.
+- **Kaggle/LoRA:** `train.py` y `eval.py` adaptados a la `transformers` actual (`warmup_steps`, `apply_chat_template` devuelve un diccionario,
+  `dtype`); LFM3 sin `kernels` descargables.
+- Medido en la última sesión: LFM3 12 tok/s de mediana (mín 0,85 con calor), 26 de 30 mensajes van al modelo y no a la planilla.

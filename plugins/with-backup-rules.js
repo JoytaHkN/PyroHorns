@@ -13,6 +13,8 @@ const { withDangerousMod } = require('expo/config-plugins');
 const SECURE = '<exclude domain="sharedpref" path="SecureStore"/>\n    <exclude domain="sharedpref" path="SecureStore.xml"/>';
 const MODELS = '<exclude domain="file" path="models/"/>';
 const VOICE = '<exclude domain="file" path="voice/"/>';
+// P85: imágenes generadas (cientos de KB cada una): con unas 60 se pasaría del límite de 25 MB y no habría ninguna copia.
+const IMAGES = '<exclude domain="file" path="imagenes/"/>';
 
 const BACKUP = `<?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 y anteriores (P84) -->
@@ -20,6 +22,7 @@ const BACKUP = `<?xml version="1.0" encoding="utf-8"?>
   ${SECURE}
   ${MODELS}
   ${VOICE}
+  ${IMAGES}
 </full-backup-content>
 `;
 
@@ -30,6 +33,7 @@ const EXTRACTION = `<?xml version="1.0" encoding="utf-8"?>
     ${SECURE}
     ${MODELS}
     ${VOICE}
+    ${IMAGES}
   </cloud-backup>
   <device-transfer>
     ${SECURE}
