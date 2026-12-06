@@ -1236,3 +1236,7 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
   web (`index.web.ts`) solo para las pruebas y la comprobación de tipos. El sitio publicado se borró el 2026-12-05 (GitHub Pages desactivado; la dirección da 404).
 - **P9/P10 (2026-12-05):** el chat vacío avisa si falta el modelo del modo y deja descargarlo ahí; botón Enviar con 48 dp de zona táctil;
   etiquetas para el lector de pantalla en ideas, menú lateral, filas de ajustes y chips.
+- **P85 (a+b+c), decidido el 2026-12-06** tras la primera imagen (23 min, «calidad pésima»: descripción en español, SD 1.5 Q4_0, 20 pasos
+  con 3 núcleos por calor): (a) traducir siempre al inglés con el modelo del chat; (b) DreamShaper 8 LCM; (c) LCM-LoRA para SD 1.5
+  (6 pasos, muestreador `lcm`, CFG 1,5). «Prueba de imágenes» en la Autoprueba: misma petición a cada perfil, uno tras otro.
+- Arreglo: la 68 (fluidez) ya no cuenta la pantalla de la Autoprueba (sus tirones no son de la app).

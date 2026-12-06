@@ -36,3 +36,27 @@ export function cleanPrompt(raw: string): string | null {
   const line = raw.replace(/<\/?think>/g, '').split('\n').map((l) => l.trim()).filter(Boolean)[0]?.replace(/^["«“']|["»”']$/g, '');
   return line && line.length >= 5 && line.length <= 400 ? line : null;
 }
+
+/**
+ * P85 (a+b+c, 2026-12-06): cómo se genera con cada modelo. LCM (DreamShaper 8 LCM, o SD 1.5 con el LCM-LoRA) va en 6 pasos con el
+ * muestreador «lcm» y CFG bajo; SD 1.5 sola, en 20 pasos con euler_a y CFG 7.
+ */
+export interface ImageProfile {
+  id: string;
+  label: string;
+  modelId: string;
+  loraId?: string;
+  steps: number;
+  cfg: number;
+  method: string;
+}
+
+export const IMAGE_PROFILES: ImageProfile[] = [
+  { id: 'dreamshaper-lcm', label: 'DreamShaper 8 LCM · 6 pasos', modelId: 'dreamshaper8-lcm', steps: 6, cfg: 1.5, method: 'lcm' },
+  { id: 'sd15-lcm', label: 'SD 1.5 + LCM-LoRA · 6 pasos', modelId: 'sd15-q4', loraId: 'lcm-lora-sd15', steps: 6, cfg: 1.5, method: 'lcm' },
+  { id: 'sd15', label: 'SD 1.5 · 20 pasos', modelId: 'sd15-q4', steps: 20, cfg: 7, method: 'euler_a' },
+];
+
+/** Los perfiles que se pueden usar con lo instalado, del mejor al más lento. */
+export const availableProfiles = (installed: (modelId: string) => boolean) =>
+  IMAGE_PROFILES.filter((p) => installed(p.modelId) && (!p.loraId || installed(p.loraId)));

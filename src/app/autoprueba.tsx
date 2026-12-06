@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { Button, Input, Switch, useToast } from 'heroui-native';
+import { runImageTest } from '@/lib/selftest/images';
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, Share, View } from 'react-native';
 import { Card, Collapsible, Group, Item as ListItem, PlasmaTag } from '@/components/list';
@@ -163,6 +164,21 @@ export default function SelfTest() {
   const current = useSelfTest((s) => s.current);
   const [open, setOpen] = useState<string | null>(null);
   const running = current !== null;
+  // P85: autoprueba de imágenes aparte (larga): un modelo tras otro con la misma petición.
+  const [imagesLine, setImagesLine] = useState<string | null>(null);
+  const runImages = () => {
+    setImagesLine('Empezando…');
+    keepScreenOn(true);
+    const done = keepWorking('Autoprueba de imágenes…');
+    void runImageTest(setImagesLine)
+      .then((path) => toast.show({ variant: 'success', label: 'Prueba de imágenes guardada', description: path }))
+      .catch((e: unknown) => toast.show({ variant: 'danger', label: 'Prueba de imágenes', description: errorSummary(e) }))
+      .finally(() => {
+        done();
+        keepScreenOn(false);
+        setImagesLine(null);
+      });
+  };
 
   const start = (full: boolean) =>
     void execute((e) => toast.show({ variant: 'danger', label: 'La autoprueba se detuvo', description: errorSummary(e) }), full);
@@ -192,6 +208,11 @@ export default function SelfTest() {
             {!running ? (
               <Card center onPress={() => start(true)}>
                 <T size={13}>Ejecutar completa (carga Nemotron y Dory; pesada)</T>
+              </Card>
+            ) : null}
+            {!running ? (
+              <Card center onPress={imagesLine ? undefined : runImages}>
+                <T size={13}>{imagesLine ?? 'Prueba de imágenes (misma petición a cada modelo, uno tras otro; larga y calienta)'}</T>
               </Card>
             ) : null}
           </>

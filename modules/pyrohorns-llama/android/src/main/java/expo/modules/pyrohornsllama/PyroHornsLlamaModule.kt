@@ -1125,7 +1125,8 @@ class PyroHornsLlamaModule : Module() {
         PyroHornsImageNative.render(
           model, prompt, (o["negative"] as? String) ?: "", num("width", 512.0).toInt(), num("height", 512.0).toInt(),
           num("steps", 20.0).toInt(), num("seed", 42.0).toLong(), num("cfg", 7.0).toFloat(), num("threads", 4.0).toInt(),
-          (o["out"] as? String) ?: error("Falta la ruta de salida")
+          (o["out"] as? String) ?: error("Falta la ruta de salida"),
+          (o["method"] as? String) ?: "euler_a", (o["lora"] as? String) ?: ""
         ) ?: ""
       }
     }

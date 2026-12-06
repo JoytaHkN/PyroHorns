@@ -120,3 +120,5 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 | ggml `5db9ef67` (`leejet/ggml`, submódulo de stable-diffusion.cpp) | MIT | Cálculo de la red, oculto dentro de `libpyrohorns_sd.so` |
 | oniguruma, utf8proc, miniz, nlohmann/json, stb, cpp-httplib (`thirdparty/` de stable-diffusion.cpp) | BSD-2-Clause, MIT, MIT, MIT, dominio público/MIT, MIT | Dependencias de stable-diffusion.cpp |
 | Stable Diffusion 1.5 en GGUF Q4_0 (`second-state/stable-diffusion-v1-5-GGUF`), descargado por el usuario desde la app | CreativeML OpenRAIL-M | El modelo de imágenes. No se distribuye con la app; su licencia prohíbe ciertos usos (contenido ilegal, dañino o que suplante a personas) |
+| DreamShaper 8 LCM en GGUF (`stduhpf/dreamshaper-8LCM-im-GGUF-sdcpp`, IQ4_NL), descargado por el usuario desde la app | CreativeML OpenRAIL-M | Modelo de imágenes por defecto (6 pasos). No se distribuye con la app |
+| LCM-LoRA para SD 1.5 (`latent-consistency/lcm-lora-sdv1-5`), descargado por el usuario | OpenRAIL++ | Acelera SD 1.5 a 6 pasos. No se distribuye con la app |

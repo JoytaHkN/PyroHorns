@@ -88,7 +88,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   openBackgroundSettings(which: string): string;
   a11yNodes(): string;
   imageGenAvailable(): boolean;
-  imageGenerate(model: string, prompt: string, options: { negative: string; width: number; height: number; steps: number; seed: number; cfg: number; threads: number; out: string }): Promise<string>;
+  imageGenerate(model: string, prompt: string, options: { negative: string; width: number; height: number; steps: number; seed: number; cfg: number; threads: number; out: string; method?: string; lora?: string }): Promise<string>;
   imageProgress(): number[];
   imageCancel(): void;
   vpnSaveConf(text: string): string;

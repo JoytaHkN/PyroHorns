@@ -249,6 +249,28 @@ const LISTED: (LocalModel | readonly ['libre', string, string, string, number])[
     kind: 'imagegen',
     kvKBPerToken: 0,
   }),
+  // P85 (a+b+c, 2026-12-06): DreamShaper 8 con LCM (afinado de SD 1.5, 6 pasos), hecho para stable-diffusion.cpp. CreativeML OpenRAIL-M.
+  extra({
+    id: 'dreamshaper8-lcm',
+    name: 'DreamShaper 8 LCM',
+    file: 'dreamshaper_8LCM-iq4_nl-imv2.gguf',
+    quant: 'IQ4_NL',
+    bytes: 1570742432,
+    role: 'Genera imágenes de 512 px en 6 pasos (más rápido y mejor que SD 1.5) · CreativeML OpenRAIL-M',
+    kind: 'imagegen',
+    kvKBPerToken: 0,
+  }),
+  // P85 (c): LCM-LoRA para SD 1.5: la acelera a 6 pasos. OpenRAIL++. Complemento: no se usa solo.
+  extra({
+    id: 'lcm-lora-sd15',
+    name: 'LCM-LoRA para SD 1.5',
+    file: 'lcm-lora-sdv1-5.safetensors',
+    quant: 'F16',
+    bytes: 134621556,
+    role: 'Acelera Stable Diffusion 1.5 (6 pasos en vez de 20) · OpenRAIL++',
+    kind: 'aux',
+    kvKBPerToken: 0,
+  }),
   extra({
     id: 'draft-qwen35-4b',
     name: 'Borrador Qwen3.5 4B',

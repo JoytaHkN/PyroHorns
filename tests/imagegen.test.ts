@@ -1,5 +1,5 @@
 // P85: detectar cuándo se pide una imagen.
-import { cleanPrompt, imageRequest } from '@/lib/imagegen';
+import { availableProfiles, cleanPrompt, imageRequest } from '@/lib/imagegen';
 import { check, done } from './helpers';
 
 check(imageRequest('genera una imagen de un gato astronauta') === 'un gato astronauta', 'genera una imagen de…');
@@ -8,4 +8,8 @@ check(imageRequest('hazme un dibujo de la cordillera nevada') === 'la cordillera
 check(imageRequest('@imagen atardecer en Valparaíso') === 'atardecer en Valparaíso', '@imagen');
 check(imageRequest('crea una nota de compras') === null && imageRequest('qué es una imagen ISO') === null && imageRequest('haz la tarea') === null, 'otras frases no');
 check(cleanPrompt('"a cute cat, digital art"\nmás texto') === 'a cute cat, digital art' && cleanPrompt('') === null, 'limpia el prompt');
+const has = (ids: string[]) => (id: string) => ids.includes(id);
+check(availableProfiles(has(['dreamshaper8-lcm', 'sd15-q4', 'lcm-lora-sd15'])).map((p) => p.id).join() === 'dreamshaper-lcm,sd15-lcm,sd15', 'con todo: los tres perfiles, el mejor primero');
+check(availableProfiles(has(['sd15-q4'])).map((p) => p.id).join() === 'sd15', 'solo SD 1.5: sin LCM-LoRA no hay perfil LCM');
+check(availableProfiles(has([])).length === 0, 'nada instalado: ninguno');
 done();

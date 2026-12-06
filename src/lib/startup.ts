@@ -16,7 +16,7 @@ import { modelById } from '@/data/models';
 import { useSelfTest } from '@/store/selftest';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
-import { IMAGE_DEFAULTS, NEGATIVE } from '@/lib/imagegen';
+import { IMAGE_DEFAULTS, NEGATIVE, availableProfiles } from '@/lib/imagegen';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { Directory, Paths } from 'expo-file-system';
@@ -99,11 +99,14 @@ export function registerPhone(): void {
   setLocator(whereAmI);
   // P85: generar imágenes en el teléfono. Antes se libera el modelo del chat (los dos juntos no caben); 3 núcleos si hay calor.
   setPainter({
-    async run(prompt, progress) {
+    async run(prompt, progress, profileId) {
       if (!imageGenAvailable()) return { error: 'este teléfono no puede (la CPU no tiene dotprod/fp16).' };
-      const sd = LOCAL_MODELS.find((m) => m.kind === 'imagegen');
-      const model = sd ? locateModel(sd.file) : null;
-      if (!model) return { error: 'falta el modelo. Descárgalo en Modelos → «Generar imágenes».' };
+      const fileOf = (id: string) => locateModel(modelById(id).file);
+      const ready = availableProfiles((id) => !!fileOf(id));
+      const profile = profileId ? ready.find((p) => p.id === profileId) : ready[0];
+      if (!profile) return { error: 'falta el modelo. Descarga «DreamShaper 8 LCM» (o SD 1.5) en Modelos → «Generar imágenes».' };
+      const model = fileOf(profile.modelId)!;
+      const lora = profile.loraId ? fileOf(profile.loraId) ?? '' : '';
       await unloadLlamaModel();
       const done = keepWorking('Generando una imagen…');
       const timer = setInterval(() => {
@@ -113,8 +116,12 @@ export function registerPhone(): void {
       try {
         const out = `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
         const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
-        const error = await imageGenerate({ model, prompt, negative: NEGATIVE, ...IMAGE_DEFAULTS, seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out });
-        return error ? { error } : { uri: `file://${out}` };
+        const error = await imageGenerate({
+          model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,
+          steps: profile.steps, cfg: profile.cfg, method: profile.method, lora,
+          seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
+        });
+        return error ? { error } : { uri: `file://${out}`, label: profile.label };
       } catch (e) {
         return { error: errorSummary(e) };
       } finally {

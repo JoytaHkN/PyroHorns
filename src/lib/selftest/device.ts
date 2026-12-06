@@ -738,12 +738,16 @@ const CHECKS: Record<CheckKey, (c: Context) => Promise<ItemResult>> = {
       const s = screens.get(f.pantalla!) ?? { frames: 0, slow: 0, worst: 0 };
       screens.set(f.pantalla!, { frames: s.frames + Number(f.imagenes), slow: s.slow + Number(f.lentas), worst: Math.max(s.worst, Number(f.peor)) });
     }
+    // La pantalla de la Autoprueba no cuenta: mientras corre carga modelos y transcribe, y sus tirones no son los de la app (Autoprueba 296).
+    const used = [...screens].filter(([path]) => path !== '/autoprueba');
+    const usedFrames = used.reduce((t, [, s]) => t + s.frames, 0);
+    const usedShare = usedFrames ? (100 * used.reduce((t, [, s]) => t + s.slow, 0)) / usedFrames : share;
     const perScreen = [...screens]
       .sort((a, b) => b[1].worst - a[1].worst)
       .map(([path, s]) => `${path}: ${s.frames} imágenes · ${s.slow} lentas · peor ${s.worst >= 100 ? '100 ms o más' : `${s.worst} ms`}`);
     return result(
-      x.frames < 100 ? null : share < 10,
-      `${x.frames} imágenes desde que se abrió la app · ${share.toFixed(1)} % lentas (más de 32 ms) · 9 de cada 10 en ${x.p90} ms o menos · peor ${x.worst} ms`,
+      x.frames < 100 ? null : usedShare < 10,
+      `${usedFrames || x.frames} imágenes en las pantallas de la app (sin la Autoprueba) · ${usedShare.toFixed(1)} % lentas (más de 32 ms) · en total 9 de cada 10 en ${x.p90} ms o menos · peor ${x.worst} ms`,
       ...(perScreen.length ? perScreen : ['sin datos por pantalla todavía: recorre la app antes de la Autoprueba']),
     );
   },

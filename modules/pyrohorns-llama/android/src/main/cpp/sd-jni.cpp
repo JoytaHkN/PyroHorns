@@ -71,7 +71,8 @@ Java_expo_modules_pyrohornsllama_PyroHornsImageNative_load(JNIEnv * env, jobject
 // Devuelve [canales, ancho, alto] (3 enteros de 4 bytes, little endian) seguidos de los píxeles intercalados; null si falla.
 extern "C" JNIEXPORT jbyteArray JNICALL
 Java_expo_modules_pyrohornsllama_PyroHornsImageNative_generate(
-    JNIEnv * env, jobject, jstring jPrompt, jstring jNegative, jint width, jint height, jint steps, jlong seed, jfloat cfg) {
+    JNIEnv * env, jobject, jstring jPrompt, jstring jNegative, jint width, jint height, jint steps, jlong seed, jfloat cfg,
+    jstring jMethod, jstring jLora) {
   std::lock_guard<std::mutex> lock(g_mutex);
   if (g_ctx == nullptr) {
     g_error = "No hay modelo de imágenes cargado";
@@ -85,12 +86,22 @@ Java_expo_modules_pyrohornsllama_PyroHornsImageNative_generate(
   if (opt == nullptr) return nullptr;
   const std::string prompt = str(env, jPrompt);
   const std::string negative = str(env, jNegative);
+  // P85 (a+b+c): «lcm» con DreamShaper 8 LCM o con el LCM-LoRA (6 pasos); «euler_a» con SD 1.5 sola (20 pasos).
+  const std::string method = str(env, jMethod);
+  const std::string lora = str(env, jLora);
+  if (!lora.empty()) {
+    sd_lora_t l{false, 1.0f, lora.c_str()};
+    if (!ok(sd_opt_set_loras(opt, "loras", &l, 1), "lora")) {
+      sd_opt_free(opt);
+      return nullptr;
+    }
+  }
   sd_result_t * result = nullptr;
   const bool set = ok(sd_opt_set_string(opt, "prompt", prompt.c_str()), "prompt") &&
                    ok(sd_opt_set_string(opt, "negative_prompt", negative.c_str()), "negative_prompt") &&
                    ok(sd_opt_set_int(opt, "width", width), "width") && ok(sd_opt_set_int(opt, "height", height), "height") &&
                    ok(sd_opt_set_int(opt, "seed", seed), "seed") && ok(sd_opt_set_int(opt, "sample.steps", steps), "steps") &&
-                   ok(sd_opt_set_string(opt, "sample.method", "euler_a"), "method") &&
+                   ok(sd_opt_set_string(opt, "sample.method", method.empty() ? "euler_a" : method.c_str()), "method") &&
                    ok(sd_opt_set_float(opt, "sample.guidance.txt_cfg", cfg), "cfg") &&
                    ok(sd_generate_image(g_ctx, opt, &result), "generar");
   sd_opt_free(opt);
