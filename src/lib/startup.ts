@@ -99,7 +99,7 @@ export function registerPhone(): void {
   setLocator(whereAmI);
   // P85: generar imágenes en el teléfono. Antes se libera el modelo del chat (los dos juntos no caben); 3 núcleos si hay calor.
   setPainter({
-    async run(prompt, progress, profileId) {
+    async run(prompt, progress, profileId, saveTo) {
       if (!imageGenAvailable()) return { error: 'este teléfono no puede (la CPU no tiene dotprod/fp16).' };
       const fileOf = (id: string) => locateModel(modelById(id).file);
       const ready = availableProfiles((id) => !!fileOf(id));
@@ -114,7 +114,7 @@ export function registerPhone(): void {
         if (p.total) progress(p.done, p.total);
       }, 1000);
       try {
-        const out = `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
+        const out = saveTo ?? `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
         const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
         const error = await imageGenerate({
           model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,

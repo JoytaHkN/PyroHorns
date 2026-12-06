@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
 
-**Última actualización:** 2026-12-03 · Claude Sonnet 5.5 en and-code (P83–P86)
+**Última actualización:** 2026-12-06 · Claude Sonnet 5.5 en and-code (P99, depuración, LoRA)
 
 ## Dónde estamos
 - **⚠ 2026-12-07 (día antes del plazo del 08): dedicarse SOLO a comprobar las pruebas pendientes del APK** (pedido del usuario): leer
@@ -83,7 +83,7 @@ Lo de P61–P68 se instaló el 2026-12-01: plazo **hasta el 2026-12-08** para pr
   Ajustes → Aprendizaje (informe semanal, sugerencias, exportar) y atajos de segundo plano. Casilla 111.
 - **P97–P98 y P94 (2026-12-05, sin probar):** fonética «gn», leer la página si se pide, casillas 11/29/32/45/46 automáticas, acción
   `llamar` del modelo, **VPN propia** (WireGuard, proceso «:vpn», mosaico; casilla 113; compiló a la primera) y datos/scripts del LoRA
-  (`docs/lora-kaggle.md`). **P85 generar imágenes:** stable-diffusion.cpp (fijado, 28 MB, `scripts/vendor-sd.sh`) + SD 1.5 Q4_0 (casilla 114).
+  (`docs/lora-kaggle.md`). **P85 generar imágenes:** stable-diffusion.cpp (fijado, 28 MB, `scripts/vendor-sd.sh`) + SD 1.5 Q4_0 (casilla 114). **2026-12-06:** la «Prueba de imágenes» no podía crear su carpeta (`Directory.create` de Expo no escribe en /sdcard): ahora el PNG se guarda por código nativo; casilla 114 de nuevo (compilación 304).
 - Nada abierto: el 2026-12-05 aprobó todas las recomendaciones (`PLAN.md`, «Decisiones del 2026-12-05»). Tareas suyas: export de
   ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA, casilla 110.
 
