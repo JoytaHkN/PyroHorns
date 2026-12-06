@@ -2,6 +2,9 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { Button, Input, Switch, useToast } from 'heroui-native';
 import { runImageTest } from '@/lib/selftest/images';
+import { guideSteps, isVoiceItem } from '@/lib/selftest/guide';
+import { useGuide } from '@/store/guide';
+import { useEngine } from '@/store/engine';
 import { useEffect, useState } from 'react';
 import { AppState, ScrollView, Share, View } from 'react-native';
 import { Card, Collapsible, Group, Item as ListItem, PlasmaTag } from '@/components/list';
@@ -17,7 +20,6 @@ import { GROUPS, ITEMS, itemById, type Item } from '@/lib/selftest/checklist';
 import { isHeavyItem, runSelfTest } from '@/lib/selftest/device';
 import { formatSelfTest, isPriorityPending, itemMark, mark, priorityItems, summary, type Manual, type SelfTestRun } from '@/lib/selftest/report';
 import { dictationName } from '@/lib/voice/model';
-import { useEngine } from '@/store/engine';
 import { useSelfTest } from '@/store/selftest';
 import { useSettings } from '@/store/settings';
 import { a11yEnabled, hasAllFilesAccess, keepScreenOn, openAccessibilitySettings, writeTextFile } from '@pyrohorns/llama';
@@ -72,6 +74,18 @@ async function execute(onError: (e: unknown) => void, full: boolean) {
   }
 }
 
+/**
+ * P99: «Ir a probar» abre la pantalla, activa la guía de dónde tocar y usa la misma frase de prueba en todas: en el chat queda escrita
+ * en el cuadro de mensaje; en las casillas de voz se muestra para decirla.
+ */
+function goTest(item: Item) {
+  const phrase = useSelfTest.getState().phrase.trim();
+  const voice = isVoiceItem(item);
+  router.push(item.go!);
+  useGuide.getState().start(item.id, guideSteps(item.manual ?? ''), voice && phrase ? phrase : null);
+  if (phrase && !voice && item.go === '/chat') setTimeout(() => useEngine.getState().setDictated({ text: phrase }), 700);
+}
+
 function Row({ item, run }: { item: Item; run: SelfTestRun }) {
   const auto = run.auto[item.id];
   const chosen = run.manual[item.id];
@@ -100,7 +114,7 @@ function Row({ item, run }: { item: Item; run: SelfTestRun }) {
               <Button.Label>Falla</Button.Label>
             </Button>
             {item.go ? (
-              <Button size="sm" variant="ghost" onPress={() => router.push(item.go!)}>
+              <Button size="sm" variant="ghost" onPress={() => goTest(item)}>
                 <Button.Label>Ir a probar</Button.Label>
               </Button>
             ) : null}
@@ -118,6 +132,40 @@ function Row({ item, run }: { item: Item; run: SelfTestRun }) {
         </>
       ) : null}
     </View>
+  );
+}
+
+/** P99: lo marcado bien a mano en una compilación anterior (sale al final). */
+const markedBefore = (item: Item, run: SelfTestRun) =>
+  !!item.manual && run.manual[item.id] === 'ok' && !isPriorityPending(item, run) && (run.manualApp?.[item.id] ?? '') !== APP_BUILD;
+
+/** P99: la frase de prueba (igual en todas las casillas) y las favoritas para elegir. */
+function PhraseBox() {
+  const phrase = useSelfTest((s) => s.phrase);
+  const favorites = useSelfTest((s) => s.favorites);
+  const { setPhrase, toggleFavorite } = useSelfTest.getState();
+  return (
+    <Group>
+      <View style={{ padding: 12, gap: 6 }}>
+        <T weight="bold" size={15}>Frase de prueba</T>
+        <T size={12} tone="muted">
+          La misma en todas las casillas: al tocar «Ir a probar» queda escrita en el chat (en las de voz, te la muestra para decirla).
+        </T>
+        <Input value={phrase} onChangeText={setPhrase} placeholder="Escribe la frase que quieres probar" accessibilityLabel="Frase de prueba" />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {phrase.trim() ? (
+            <Button size="sm" variant="secondary" onPress={() => toggleFavorite(phrase)}>
+              <Button.Label>{favorites.includes(phrase.trim()) ? '★ Quitar de favoritas' : '☆ Guardar como favorita'}</Button.Label>
+            </Button>
+          ) : null}
+          {favorites.map((f) => (
+            <Button key={f} size="sm" variant={f === phrase.trim() ? 'primary' : 'ghost'} onPress={() => setPhrase(f)}>
+              <Button.Label>{f.length > 28 ? `${f.slice(0, 27)}…` : f}</Button.Label>
+            </Button>
+          ))}
+        </View>
+      </View>
+    </Group>
   );
 }
 
@@ -245,6 +293,7 @@ export default function SelfTest() {
                 <Button.Label>Compartir</Button.Label>
               </Button>
             </View>
+            <PhraseBox />
             {priorityItems(run).length ? (
               <Group>
                 <View style={{ padding: 12, gap: 4 }}>
@@ -261,7 +310,7 @@ export default function SelfTest() {
               </Group>
             ) : null}
             {GROUPS.map((group) => {
-              const items = group.ids.map(itemById).filter((item) => !isPriorityPending(item, run));
+              const items = group.ids.map(itemById).filter((item) => !isPriorityPending(item, run) && !markedBefore(item, run));
               if (!items.length) return null;
               const marks = items.map((item) => itemMark(item, run));
               const count = (m: string) => marks.filter((x) => x === m).length;
@@ -279,6 +328,19 @@ export default function SelfTest() {
                 </Collapsible>
               );
             })}
+            {/* P99: al final, lo marcado bien en compilaciones anteriores (lo pendiente y lo nuevo, arriba). */}
+            {ITEMS.some((item) => markedBefore(item, run)) ? (
+              <Collapsible
+                title="Ya marcadas antes"
+                detail={`${ITEMS.filter((item) => markedBefore(item, run)).length} con ✓ de otra compilación`}
+                open={open === 'antes'}
+                onToggle={() => setOpen((v) => (v === 'antes' ? null : 'antes'))}
+              >
+                {ITEMS.filter((item) => markedBefore(item, run)).map((item) => (
+                  <Row key={item.id} item={item} run={run} />
+                ))}
+              </Collapsible>
+            ) : null}
             {run.custom.map((c, i) => (
               <T key={i} size={12} selectable>
                 {mark(c.ok)} {c.lines.join('\n')}

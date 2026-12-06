@@ -18,6 +18,11 @@ interface SelfTestState {
   mark: (id: number, value: Manual) => void;
   /** Lo que el usuario cuenta de una casilla que falla. */
   setNote: (id: number, text: string) => void;
+  /** P99: la frase de prueba, igual en todas las casillas (se escribe sola en el chat o se dice en las de voz), y las favoritas. */
+  phrase: string;
+  favorites: string[];
+  setPhrase: (text: string) => void;
+  toggleFavorite: (text: string) => void;
 }
 
 export const useSelfTest = create<SelfTestState>()(
@@ -30,6 +35,15 @@ export const useSelfTest = create<SelfTestState>()(
       start: (run, path) => set({ run, path }),
       // Las marcas puestas mientras corre no se pisan.
       update: (run) => set((s) => ({ run: { ...run, manual: s.run?.manual ?? run.manual, manualApp: s.run?.manualApp ?? run.manualApp, notes: s.run?.notes ?? run.notes } })),
+      phrase: '',
+      favorites: [],
+      setPhrase: (phrase) => set({ phrase }),
+      toggleFavorite: (text) =>
+        set((s) => {
+          const t = text.trim();
+          if (!t) return s;
+          return { favorites: s.favorites.includes(t) ? s.favorites.filter((f) => f !== t) : [...s.favorites, t].slice(-12) };
+        }),
       setNote: (id, text) => set((s) => (s.run ? { run: { ...s.run, notes: { ...(s.run.notes ?? {}), [id]: text } } } : s)),
       mark: (id, value) =>
         set((s) => {
@@ -42,6 +56,6 @@ export const useSelfTest = create<SelfTestState>()(
           return { run: { ...s.run, manual: removing ? manual : { ...manual, [id]: value }, manualApp: removing ? apps : { ...apps, [id]: APP_BUILD } } };
         }),
     }),
-    { name: 'pyrohorns-selftest', storage: persistStorage, version: 1, partialize: ({ run, path }) => ({ run, path }) },
+    { name: 'pyrohorns-selftest', storage: persistStorage, version: 1, partialize: ({ run, path, phrase, favorites }) => ({ run, path, phrase, favorites }) },
   ),
 );

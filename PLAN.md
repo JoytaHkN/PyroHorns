@@ -1240,3 +1240,9 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
   con 3 núcleos por calor): (a) traducir siempre al inglés con el modelo del chat; (b) DreamShaper 8 LCM; (c) LCM-LoRA para SD 1.5
   (6 pasos, muestreador `lcm`, CFG 1,5). «Prueba de imágenes» en la Autoprueba: misma petición a cada perfil, uno tras otro.
 - Arreglo: la 68 (fluidez) ya no cuenta la pantalla de la Autoprueba (sus tirones no son de la app).
+
+### P99 — Autoprueba guiada (decidido el 2026-12-06, «todo lo recomendado»)
+- Orden: «★ Pendientes» (prioritarias, nunca marcadas y fallidas) arriba; grupos; «Ya marcadas antes» (✓ de otra compilación) al final.
+- Guía: anillo de fuego sobre lo que hay que tocar (los «…» del texto de cada casilla, buscados por accesibilidad), con «Siguiente» y
+  «Terminar»; avanza solo cuando aparece el botón del paso siguiente. También enseña lo que toca la Autoprueba automática.
+- Frase de prueba única (y favoritas): «Ir a probar» la deja escrita en el chat; en las casillas de voz se muestra para decirla.

@@ -86,6 +86,7 @@ import {
 import { GROUPS, itemById, type CheckKey, type Item } from './checklist';
 import { combine, commandMenuShown, copyNextToMessage, fold, listsResults, mascotClearOfBar, notesBelowTermux, wordHits } from './measure';
 import { useEngine } from '@/store/engine';
+import { useGuide } from '@/store/guide';
 import type { ItemResult, SelfTestRun } from './report';
 import { needsContact, parseScript, redact, type Step } from './script';
 import { passes, simulateStep, type SimDeps } from './simulate';
@@ -187,11 +188,11 @@ async function tour(): Promise<ItemResult> {
     router.push(`/${screen}`);
     await shot(screen);
     if (screen === 'chat') {
-      const menu = await a11yClick('Abrir menú');
+      const menu = await tap('Abrir menú');
       ok &&= menu;
       if (menu) {
         await shot('menu', 900);
-        await a11yClick('Cerrar menú');
+        await tap('Cerrar menú');
       } else lines.push('menú: no se pudo tocar');
     }
     router.back();
@@ -200,6 +201,13 @@ async function tour(): Promise<ItemResult> {
 }
 
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** P99: lo que toca la Autoprueba se enseña un momento con el anillo de la guía antes de pulsarlo. */
+async function tap(label: string): Promise<boolean> {
+  useGuide.getState().showTap(label);
+  await pause(500);
+  return a11yClick(label);
+}
 
 /**
  * P97: casillas de pantalla automáticas (11, 29, 32, 45, 46) con el control por accesibilidad: abre un chat nuevo, toca o
@@ -231,17 +239,17 @@ const SCREEN_CHECKS = {
     }),
   keyboardBar: () =>
     onScreen(async () => {
-      await a11yClick('Mensaje');
+      await tap('Mensaje');
       await pause(1500);
       const ok = mascotClearOfBar(a11yNodes());
       return result(ok, ok === null ? 'no se encontró la barra del mensaje' : ok ? 'con el teclado, la mascota no tapa la barra' : 'la mascota tapa la barra');
     }),
   notesInMenu: () =>
     onScreen(async () => {
-      if (!(await a11yClick('Abrir menú'))) return result(false, 'no se pudo abrir el menú');
+      if (!(await tap('Abrir menú'))) return result(false, 'no se pudo abrir el menú');
       await pause(900);
       const ok = notesBelowTermux(a11yNodes());
-      await a11yClick('Cerrar menú');
+      await tap('Cerrar menú');
       return result(ok, ok === null ? 'no se vieron «Notas» y «Termux»' : ok ? '«Notas» está debajo de «Termux»' : '«Notas» no está debajo de «Termux»');
     }),
   compactChat: async () => {

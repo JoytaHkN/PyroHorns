@@ -17,6 +17,7 @@ import { Alert, AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
+import { GuideOverlay } from '@/components/guide-overlay';
 import { RestoreScreen } from '@/components/restore-screen';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
@@ -133,6 +134,8 @@ export default function RootLayout() {
         ) : (
           <RestoreScreen />
         )}
+        {/* P99: guía de dónde tocar (Autoprueba), por encima de todo. */}
+        <GuideOverlay />
       </HeroUINativeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

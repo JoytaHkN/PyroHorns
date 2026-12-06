@@ -299,6 +299,7 @@ Leyenda: ✓ pasa · ✗ falla · ~ pasa con defectos · vacío: sin probar.
 112. [ ] P97: leer la página del primer resultado solo si se pide («en detalle», «léeme la página»); 11, 29, 32, 45 y 46 ya son automáticas (con el control activado).
 113. [ ] P94: VPN propia (WireGuard): importar .conf, alcance (solo PyroHorns / todo / todo menos), sigue con la app cerrada, mosaico de ajustes rápidos.
 114. [ ] P85: generar imágenes (DreamShaper 8 LCM / SD 1.5 + LCM-LoRA, 6 pasos, traducción al inglés) y «Prueba de imágenes» en la Autoprueba (cada modelo, uno tras otro).
+115. [ ] P99: Autoprueba con pendientes arriba y «Ya marcadas antes» al final, guía de dónde tocar (anillo) y la misma frase de prueba en todas (favoritas).
 
 ### Cómo hablarle en las pruebas de dictado (guion único, 2026-12-03)
 - Siempre el **mismo contacto**: el que escribiste en «Grabar frases». Nombre completo, como está guardado, despacio.
