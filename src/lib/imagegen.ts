@@ -42,8 +42,8 @@ export function englishPrompt(spanish: string): string {
   );
 }
 
-/** Modelos que traducen si el del chat no lo consigue (pequeños y rápidos de cargar). */
-export const TRANSLATORS = ['lfm3-1.7b', 'qwen3-1.7b'];
+/** Traducen si el del chat no puede (p. ej. no cabe en memoria). Pequeños; Qwen3 primero porque está comprobado que traduce. */
+export const TRANSLATORS = ['qwen3-1.7b', 'lfm3-1.7b'];
 
 /** El generador no entiende español: con la frase sin traducir dibuja su valor por defecto (una mujer, visto en el móvil). */
 export const looksSpanish = (text: string) =>

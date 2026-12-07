@@ -2,7 +2,7 @@ import { modelForMode } from '@/data/agents';
 import { estimateRamGiB, fitsInMemory, modelById } from '@/data/models';
 import { migrate } from '@/db/schema';
 import { SqlChatRepo } from '@/db/sql-repo';
-import { currentAgent, regenerate, send, setProvider, stop } from '@/lib/engine';
+import { currentAgent, regenerate, send, setPainter, setProvider, stop } from '@/lib/engine';
 import { MockProvider } from '@/providers/mock';
 import { usageLine } from '@/lib/stats';
 import { attachRepo, flushWrites, searchConversations, useChat } from '@/store/chat';
@@ -197,6 +197,27 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   check(sent.endsWith('?q=modelos%20para%20celular'), 'al buscador sale la consulta resumida');
   setProvider(MockProvider);
   globalThis.fetch = realFetch;
+
+  // Visto en el móvil: el modelo del chat no cabía en memoria y el generador recibió la frase en español (dibujó una mujer).
+  let painted = '';
+  const asked: string[] = [];
+  setPainter({ run: async (p) => ((painted = p), { uri: 'file:///x.png', label: 'prueba' }), cancel: () => {} });
+  setProvider({
+    ...MockProvider,
+    complete: async (_m, o) => {
+      asked.push(o.modelId);
+      if (asked.length === 1) throw new Error('No cabe en memoria');
+      return 'the first world war';
+    },
+  });
+  await send('@dibuja una imagen de la 1ra guerra mundial', null);
+  check(asked.length === 2 && asked[1] === 'qwen3-1.7b' && painted.startsWith('the first world war'), 'si el modelo del chat no cabe, traduce uno pequeño');
+  painted = '';
+  setProvider({ ...MockProvider, complete: async () => '' });
+  const none = await send('@dibuja la cordillera', null);
+  check(painted === '' && conv(none).messages.at(-1)!.content.includes('no generé la imagen'), 'sin traducción no se dibuja en español');
+  setProvider(MockProvider);
+  setPainter(null);
 
   done();
 })();

@@ -16,7 +16,7 @@
 
 - **Imágenes (2026-12-07, sin probar en el móvil):** salían mujeres o bebés porque el texto llegaba mal traducido o en español (visto en
   «Texto usado»). Ahora: traducción literal; si queda en español se prueba con LFM3/Qwen3 y, si no, no se genera; el informe trae
-  `imagen_traduccion` (falta saber por qué Nemotron Bolt no traduce en la app: en PC/PRoot sí). Atención flash **quitada**: medida aquí,
+  `imagen_traduccion`. Causa confirmada en el informe: Nemotron Bolt no cabía (`no_cabe`, 3,2 GB libres) y el error se callaba. Atención flash **quitada**: medida aquí,
   misma imagen y 43 % más lenta. Nemotron Bolt ya no razona con Profundo apagado.
 
 ## Siguiente paso (orden)
