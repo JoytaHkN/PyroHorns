@@ -34,9 +34,6 @@ interface SettingsState {
   setDictation: (id: string | null) => void;
   /** Dictar con el modelo de voz grande, si está instalado (P39-1). */
   voiceLarge: boolean;
-  /** Control automático de la Autoprueba en cualquier app (P45); por defecto solo en las que abre. */
-  a11yEverywhere: boolean;
-  setA11yEverywhere: (v: boolean) => void;
   /** Carpetas que el usuario eligió en el selector del sistema (P29-F1): la app solo ve estas. */
   /** Apps predeterminadas (P28-F5): quién recibe lo que se comparte y crea notas. «sistema» = la del teléfono. */
   /** Quién abre los archivos (decisión 2026-12-02): «gestor» = Gestor de archivos + del teléfono; «pyrohorns» = el explorador de la app. */
@@ -97,9 +94,7 @@ export const useSettings = create<SettingsState>()(
       assistant: 'auto',
       voiceReply: true,
       diagTexts: false,
-      a11yEverywhere: false,
-      setA11yEverywhere: (a11yEverywhere) => set({ a11yEverywhere }),
-      visionModelId: null,
+              visionModelId: null,
       setVisionModelId: (visionModelId) => set({ visionModelId }),
       imageProfileId: null,
       setImageProfileId: (imageProfileId) => set({ imageProfileId }),

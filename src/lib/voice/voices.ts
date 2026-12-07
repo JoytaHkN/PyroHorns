@@ -119,7 +119,7 @@ export interface TtsReport {
 
 export const engineLabel = (r: TtsReport) => r.engines.find((e) => e.name === r.engine)?.label ?? (r.engine || 'desconocido');
 
-/** Líneas del informe de la Autoprueba (sin datos personales). */
+/** Líneas del informe de voces (sin datos personales). */
 export function ttsLines(r: TtsReport): string[] {
   const lines = [
     `motor: ${engineLabel(r)} (${r.engine}) · instalados: ${r.engines.map((e) => e.name).join(', ') || '—'}`,

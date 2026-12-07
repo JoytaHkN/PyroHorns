@@ -13,7 +13,6 @@ import { errorSummary } from '@/lib/log';
 import { applyMemoryRule } from '@/lib/memory-rule';
 import { parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
 import { modelById } from '@/data/models';
-import { useSelfTest } from '@/store/selftest';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
 import { IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
@@ -28,7 +27,7 @@ import { ensureBundledVoice } from '@/lib/voice/app-voices';
 import { speakText } from '@/lib/voice/speak';
 import { flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, saveImageToGallery, startWork, stopWork, watchFrames } from '@pyrohorns/llama';
+import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, saveImageToGallery, startWork, stopWork } from '@pyrohorns/llama';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -77,8 +76,6 @@ export function registerPhone(): void {
     return hot ? 3 : 6;
   });
   setMemoryGate(async ({ modelId, ctx, releasedGiB, ask }) => {
-    // La Autoprueba carga modelos grandes a propósito y sin nadie delante: no se pregunta ni se frena.
-    if (useSelfTest.getState().current !== null) return;
     const model = modelById(modelId);
     const availKb = parseMemoryInfo(readMemoryInfo())?.availKb ?? -1;
     try {
@@ -99,12 +96,12 @@ export function registerPhone(): void {
   setLocator(whereAmI);
   // P85: generar imágenes en el teléfono. Antes se libera el modelo del chat (los dos juntos no caben); 3 núcleos si hay calor.
   setPainter({
-    async run(prompt, progress, profileId, saveTo) {
+    async run(prompt, progress) {
       if (!imageGenAvailable()) return { error: 'este teléfono no puede (la CPU no tiene dotprod/fp16).' };
       const fileOf = (id: string) => locateModel(modelById(id).file);
       const ready = availableProfiles((id) => !!fileOf(id));
-      // La Autoprueba pide uno concreto; en el chat manda el elegido en Modelos o junto a «@dibuja».
-      const profile = profileId ? ready.find((p) => p.id === profileId) : chosenProfile(ready, useSettings.getState().imageProfileId);
+      // Manda el elegido en Modelos o junto a «@dibuja».
+      const profile = chosenProfile(ready, useSettings.getState().imageProfileId);
       if (!profile) return { error: 'falta el modelo. Descarga «DreamShaper 8 LCM» (o SD 1.5) en Modelos → «Generar imágenes».' };
       const model = fileOf(profile.modelId)!;
       const lora = profile.loraId ? fileOf(profile.loraId) ?? '' : '';
@@ -116,7 +113,7 @@ export function registerPhone(): void {
         if (p.total) progress(p.done, p.total);
       }, 1000);
       try {
-        const out = saveTo ?? `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
+        const out = `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
         const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
         const error = await imageGenerate({
           model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,
@@ -124,8 +121,7 @@ export function registerPhone(): void {
           seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
         });
         if (error) return { error };
-        // Las del chat se copian a la galería; las de la Autoprueba ya quedan en APK IA/diagnosticos.
-        const inGallery = saveTo ? false : await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
+        const inGallery = await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
         return { uri: `file://${out}`, label: taesd ? `${profile.label} · final rápido` : profile.label, inGallery };
       } catch (e) {
         return { error: errorSummary(e) };
@@ -146,8 +142,5 @@ export function registerPhone(): void {
   AppState.addEventListener('change', (s) => {
     diag('app', 'estado', { valor: s });
     if (s !== 'active') void flushWrites();
-    else if (Platform.OS === 'android') watchFrames();
   });
-  // Mide la fluidez de la pantalla (P42); la Autoprueba la lee.
-  if (Platform.OS === 'android') watchFrames();
 }

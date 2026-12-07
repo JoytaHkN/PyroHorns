@@ -13,11 +13,10 @@ necesario está en este repo**, no en la memoria de ningún agente.
 
 ## Reglas del usuario
 - **Hitos (P31).** Se trabaja en el hito en curso (`PLAN.md` §5); las ideas nuevas van a la lista de pendientes salvo que
-  el usuario decida otra cosa. Límite de pruebas: **1 semana** con cambios del APK sin probar en el móvil (`docs/pruebas-movil.md`; decidido el 2026-12-02, sustituye al máximo de 3 bloques).
-- **Pruebas a mano (decidido el 2026-12-02).** Toda casilla manual sin marcar sale arriba del todo en la Autoprueba, en
-  «Pendientes prioritarios»; al marcarla pasa a su grupo. Una casilla nueva o cambiada lleva además
-  `priority: <n.º de compilación>` en `src/lib/selftest/checklist.ts` (y su texto en `docs/pruebas-movil.md`): sale la primera y,
-  aunque ya estuviera marcada, vuelve a salir hasta que se marque en esa compilación o una posterior. Al pedir una prueba, dile cuál es.
+  el usuario decida otra cosa.
+- **Pruebas (decidido el 2026-12-07; anula las casillas y el límite de 1 semana).** La Autoprueba se eliminó de la app. Verificar es
+  trabajo del agente (`sh scripts/sync-build.sh`, pruebas nuevas en `tests/`, revisar el código); no se le piden listas de comprobación
+  al usuario. El usuario usa la app y avisa de los errores que encuentre. Lo que solo se puede ver en el teléfono se dice como «sin probar».
 - **ESTADO.md, máximo 120 líneas.** La historia va a `docs/historial/` y las medidas a `docs/mediciones.md`; léelos solo si hace falta.
 - **Planes antes que código.** Si cambia el alcance o hay una decisión abierta, propón y espera su
   visto bueno. No des por definitivo nada que haya dejado pendiente.
@@ -60,11 +59,8 @@ necesario está en este repo**, no en la memoria de ningún agente.
   revisarlos (el navegador de and-code no deja capturarlo): `mockups/orbe/render.py`, con `mesa-egl`, `mesa-gles`,
   `mesa-dri-gallium`, `py3-opengl` y `py3-pillow`, y `EGL_PLATFORM=surfaceless GALLIUM_DRIVER=llvmpipe`.
 
-- **Informes de la app:** «Guardar» en Diagnóstico → `APK IA/diagnosticos/informe-*.txt`; la Autoprueba →
-  `autoprueba-*.txt`. Recorre `src/lib/selftest/checklist.ts` (las casillas de `docs/pruebas-movil.md`); en
-  `APK IA/pruebas/guion.txt` se le pueden añadir frases (sintaxis en `src/lib/selftest/script.ts`).
-  Quedan fuera del repo y sin nombres de contactos (el de Diagnóstico puede traer textos si activó «Incluir textos»).
-  Léelos de ahí antes de pedir que los pegue. No los subas a GitHub.
+- **Informes de la app:** «Guardar» en Diagnóstico → `APK IA/diagnosticos/informe-*.txt`. Quedan fuera del repo (pueden traer textos
+  si activó «Incluir textos»). Léelos de ahí antes de pedir que los pegue. No los subas a GitHub.
 
 ## Stack
 Expo SDK 58 · React Native 0.88 · heroui-native 1.1 · Uniwind/Tailwind v4 · TypeScript estricto ·

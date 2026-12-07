@@ -1,9 +1,9 @@
-import { openBackgroundSettings } from '@pyrohorns/llama';
+import { a11yEnabled, openAccessibilitySettings, openBackgroundSettings } from '@pyrohorns/llama';
 import { router } from 'expo-router';
 import { ModelTile } from '@/components/model-tile';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
-import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { openFiles } from '@/lib/files-app';
 import { PlasmaGradient } from '@/components/plasma';
@@ -25,6 +25,28 @@ import { useSettings } from '@/store/settings';
 import { themePresets } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { openAssistantSettings } from '@pyrohorns/llama';
+
+/** P56: confirma en el Reloj las alarmas que pides. Lo enciende el usuario en Accesibilidad. */
+function AlarmControl() {
+  const [enabled, setEnabled] = useState(() => a11yEnabled());
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setEnabled(a11yEnabled()));
+    return () => sub.remove();
+  }, []);
+  return (
+    <Item
+      icon="check"
+      title="Alarmas sin tocar nada"
+      subtitle={
+        enabled
+          ? 'Encendido: confirma en el Reloj las alarmas que pides.'
+          : 'Apagado. Toca y enciende «PyroHorns · alarmas» en Accesibilidad (en «Servicios instalados» o «descargados»).'
+      }
+      onPress={() => openAccessibilitySettings()}
+      end={enabled ? <PlasmaTag>Listo</PlasmaTag> : undefined}
+    />
+  );
+}
 
 /** Crear, cambiar o quitar la contraseña de copia (duda 1-b). Solo se pide al restaurar. */
 function BackupPasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
@@ -227,7 +249,7 @@ export default function Settings() {
           <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
           <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o todo menos algunas apps" onPress={() => router.push('/vpn')} />
           <Item icon="spark" title="Aprendizaje" subtitle="Informe semanal, sugerencias y lo que la app ha aprendido de ti" onPress={() => router.push('/aprendizaje')} />
-          <Item icon="check" title="Autoprueba" subtitle="Revisa la app y recorre el guion sin hacer nada de verdad" onPress={() => router.push('/autoprueba')} />
+          <AlarmControl />
           <Item icon="chip" title="Prueba de rendimiento" subtitle="Carga, primer token, tok/s y RAM (F1.5)" onPress={() => router.push('/benchmark')} />
           {/* P70: los dos ajustes que deciden si Huawei cierra la app en segundo plano, abiertos directamente. */}
           <Item

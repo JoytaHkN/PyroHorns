@@ -1,7 +1,7 @@
 /**
  * Archivos del teléfono con el selector de carpetas del sistema (SAF, P29-F1, decisión 2a): la app solo ve las carpetas que el
  * usuario elige y no pide «todo el almacenamiento». Copiar y mover se hacen leyendo y escribiendo, y mover borra el original solo
- * si la copia quedó del mismo tamaño. Sirve igual con rutas normales (`file://`), que es como lo comprueba la Autoprueba.
+ * si la copia quedó del mismo tamaño. Sirve igual con rutas normales (`file://`).
  */
 import { Directory, File } from 'expo-file-system';
 import { copyIsComplete, sortEntries, uniqueName, type FileEntry } from './model';

@@ -57,7 +57,7 @@
     <service
       android:name="expo.modules.pyrohornsllama.PyroHornsAccessibilityService"
       android:exported="true"
-      android:label="PyroHorns · alarmas y Autoprueba"
+      android:label="PyroHorns · alarmas"
       android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
       <intent-filter>
         <action android:name="android.accessibilityservice.AccessibilityService" />

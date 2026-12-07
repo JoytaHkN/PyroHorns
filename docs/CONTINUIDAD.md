@@ -25,7 +25,7 @@
    - «Siguiente paso»: marca ✅ lo cerrado; deja el nuevo como pendiente, con lo que falta hacer.
    - Máximo 120 líneas: la historia va a `docs/historial/` y las medidas a `docs/mediciones.md`.
    - Una línea por bloque, con el SHA del commit, al final de `docs/historial/registro.md`.
-   - Si el bloque cambia el APK, añade sus casillas a `docs/pruebas-movil.md` (máximo 3 bloques sin probar).
+   - Si el bloque cambia el APK, di qué quedó sin probar en el teléfono (sin listas de casillas para el usuario).
 3. Si cambias decisiones (D1–D9, S1–S19), fases o riesgos: edita `PLAN.md` **y** su copia idéntica en
    `/sdcard/IA/Proyectos/APK IA/PLAN.md` (`cp PyroHorns/PLAN.md ../PLAN.md`).
 4. Si cambias reglas de entorno o procedimiento: edita `AGENTS.md` (`CLAUDE.md` y `GEMINI.md` lo importan).

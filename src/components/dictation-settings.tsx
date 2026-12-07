@@ -105,7 +105,7 @@ export function DictationSettings() {
       {busy ? <T size={12}>{busy}</T> : null}
       {error ? <T size={12}>{error}</T> : null}
       <T size={11} tone="muted">
-        La Autoprueba pasa la misma frase por cada modelo instalado y anota cuánto tarda y si acierta. Una sola descarga a la vez.
+        Una sola descarga a la vez.
       </T>
     </Collapsible>
   );

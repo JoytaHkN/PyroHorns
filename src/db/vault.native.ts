@@ -181,7 +181,7 @@ export async function clearBackupPassword(): Promise<void> {
   await deleteDatabaseAsync(ENVELOPE_DB).catch(() => {});
 }
 
-/** Para la Autoprueba: versión, integridad y copias previas a una actualización (M7). */
+/** Versión, integridad y copias previas a una actualización (M7). */
 export async function checkDatabase(): Promise<{ version: number; integrity: string; copies: string[] }> {
   if (!mainDb) throw new Error('La base no está abierta');
   const version = (await mainDb.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;

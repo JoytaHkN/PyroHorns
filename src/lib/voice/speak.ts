@@ -67,9 +67,6 @@ async function appSpeak(text: string, choice: { id: string; speaker: number }, o
   }
 }
 
-/** Para la Autoprueba: voces propias que fallaron en esta sesión. */
-export const brokenAppVoices = () => [...broken];
-
 /** Carga la voz propia mientras se escucha, para que la primera frase no espere. Si falla, la lectura ya lo trata. */
 export async function warmSpeech(): Promise<void> {
   const choice = chosenAppVoice();

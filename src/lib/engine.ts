@@ -311,18 +311,13 @@ export async function send(
  * informa de los pasos; `cancel` corta.
  */
 export interface Painter {
-  /**
-   * `profile`: un perfil concreto (la Autoprueba de imágenes los prueba todos); sin él, el mejor instalado.
-   * `saveTo`: ruta completa donde guardar el PNG (la crea el código nativo, también en /sdcard); sin ella, la carpeta de la app.
-   */
-  run(prompt: string, progress: (done: number, total: number) => void, profile?: string, saveTo?: string): Promise<{ uri: string; label: string; inGallery?: boolean } | { error: string }>;
+  run(prompt: string, progress: (done: number, total: number) => void): Promise<{ uri: string; label: string; inGallery?: boolean } | { error: string }>;
   cancel(): void;
 }
 let painter: Painter | null = null;
 export const setPainter = (p: Painter | null) => {
   painter = p;
 };
-export const getPainter = () => painter;
 const painting = new Set<string>();
 
 async function paint(convId: string, modelId: string, spanish: string, voice?: boolean): Promise<string> {

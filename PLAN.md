@@ -1271,3 +1271,8 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 - **Kaggle/LoRA:** `train.py` y `eval.py` adaptados a la `transformers` actual (`warmup_steps`, `apply_chat_template` devuelve un diccionario,
   `dtype`); LFM3 sin `kernels` descargables.
 - Medido en la última sesión: LFM3 12 tok/s de mediana (mín 0,85 con calor), 26 de 30 mensajes van al modelo y no a la planilla.
+
+### Autoprueba eliminada (decidido por el usuario, 2026-12-07)
+- Se quita de la app la Autoprueba y todo lo que solo servía para ella. Verifica el agente; el usuario prueba usando la app y avisa de
+  errores. Anula P38/P39/P99, la regla de casillas del 2026-12-02 y el límite de 1 semana (M3-c). Se conserva el control de accesibilidad
+  para confirmar alarmas (P56), ahora en Ajustes.
