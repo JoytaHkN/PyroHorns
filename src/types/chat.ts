@@ -64,6 +64,8 @@ export interface WebSource {
 export interface WebInfo {
   /** Solo usuario: resultados que se anteponen a la pregunta. Ausente si la búsqueda aún no se hizo o falló. */
   context?: string;
+  /** Solo usuario: «léeme la página»: la fuente de la respuesta anterior que se abre, sin buscar. */
+  page?: WebSource;
   /** Solo IA: lo que se envió al buscador, y a cuál (sin él, DuckDuckGo). */
   query?: string;
   via?: string;

@@ -7,7 +7,7 @@
 
 ## Dónde estamos
 - **⚠ 2026-12-07 (día antes del plazo del 08): dedicarse SOLO a comprobar las pruebas pendientes del APK** (pedido del usuario): leer
-  la última Autoprueba, arreglar lo que falle y pedirle lo que falte, para que el 08 esté todo bien. Nada nuevo ese día.
+  la última Autoprueba, arreglar lo que falle y pedirle lo que falte, para que el 08 esté todo bien. Nada nuevo ese día. **07:** 114–116 ✓; 112 y 60 arreglados (compilación 308, sin probar). Quedan 110, 111, 2, 81, 90–92 y repetir las ✗ de la 264.
 - **P83–P86 (2026-12-03, sin tocar el APK):** batería M2 escrita (`docs/m2-pruebas.md`, 100 casos); **intro P83 decidida** (visor
   `mockups/intro/`, se programa tras el 08); **P84: la copia de Android no funcionaría** (modelos en `filesDir` > 25 MB; opciones en
   `PLAN.md`); planes de V4 generar imágenes (P85) y F-Droid (P86). **Aprobado todo** (decisiones en `PLAN.md`, final): M2 + 40 casos chilenos, P84 = solo

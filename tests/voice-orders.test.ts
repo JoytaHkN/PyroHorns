@@ -22,7 +22,7 @@ const dentist = event('Agéndame una hora al dentista en el calendario para mañ
 check(dentist?.h === 15 && dentist.title === 'hora al dentista', `título y hora del evento (${JSON.stringify(dentist)})`);
 check(event('Me puedes agendar una hora al dentista mañana a las doce PM')?.h === 12, '«me puedes agendar»');
 // Casilla 60 (regresión de P58): preguntar si puede llamar no es pedir una llamada.
-check(['¿Puedes llamar por teléfono?', 'puedes llamar por teléfono', '¿Puedes llamar?'].every((f) => parseRoute(f, now) === null), '«¿puedes llamar por teléfono?» lo contesta el modelo');
+check(['¿Puedes llamar por teléfono?', 'puedes llamar por teléfono', '¿Puedes llamar?'].every((f) => parseRoute(f, now) === null), '«¿puedes llamar por teléfono?» no es una orden para la planilla (la contesta la app)');
 check(parseRoute('¿puedes llamar por WhatsApp a Ana?', now) !== null && parseRoute('llama por teléfono', now)?.kind === 'question', 'las órdenes siguen igual');
 const called = (f: string) => { const r = parseRoute(f, now); return r?.kind === 'action' && r.action.type === 'call' ? r.action.name : null; };
 check(called('Llama por teléfono a mamá, la tengo guardada como ma.')?.toLowerCase() === 'ma', 'vale el nombre con el que está guardado (visto en el móvil)');

@@ -1253,6 +1253,10 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
   codifica el texto negativo) y TAESD (MIT, 9,8 MB, `taesd-sd15.safetensors`) como decodificador final si está instalado. SD 1.5 de
   20 pasos queda igual, de referencia. Antes: 442 s. Sin medir en el móvil.
 
+### Pendiente de proponer (visto el 2026-12-06 en el móvil; no se programa antes del 08)
+- Alias de contactos: el usuario intentó decir que «mamá» es un contacto guardado con otro nombre; la app no lo aprende y el modelo
+  respondió que no tiene acceso a los contactos.
+
 ### P99 — Autoprueba guiada (decidido el 2026-12-06, «todo lo recomendado»)
 - Orden: «★ Pendientes» (prioritarias, nunca marcadas y fallidas) arriba; grupos; «Ya marcadas antes» (✓ de otra compilación) al final.
 - Guía: anillo de fuego sobre lo que hay que tocar (los «…» del texto de cada casilla, buscados por accesibilidad), con «Siguiente» y

@@ -167,6 +167,19 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   await send('sin internet', wid);
   check(searches === 1, 'sin el botón no se busca');
 
+  // 112: «léeme la página» tras una respuesta con fuentes abre ESA página, sin buscar la frase y sin tener que volver a tocar el globo.
+  const opened: string[] = [];
+  globalThis.fetch = (async (url: unknown) => {
+    opened.push(String(url));
+    return new Response(`<p>${'La página cuenta el dato con detalle. '.repeat(10)}</p>`, { status: 200, headers: { 'content-type': 'text/html' } });
+  }) as typeof fetch;
+  await send('Léeme la página', wid);
+  const asked = conv(wid).messages.at(-2)!;
+  check(opened.join() === 'https://fuente.example/a', '112: abre la fuente de la respuesta anterior, no busca «léeme la página»');
+  check(!!asked.web?.context?.includes('La página cuenta el dato') && conv(wid).messages.at(-1)!.web?.sources?.[0]?.url === 'https://fuente.example/a', '112: el modelo recibe el texto y la respuesta muestra la fuente');
+  const lone = await send('léeme la página', null);
+  check(opened.length === 1 && conv(lone).messages.at(-1)!.content.includes('globo'), '112: sin una búsqueda antes, explica cómo hacerlo');
+
   // Bloqueo: se informa y no se responde como si hubiera buscado.
   globalThis.fetch = (async () => new Response('<div class="anomaly"></div>', { status: 202 })) as typeof fetch;
   const bid = await send('otra', null, { web: true });

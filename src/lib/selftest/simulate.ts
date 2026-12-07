@@ -2,6 +2,7 @@
  * Ejecuta una frase del guion **sin hacer nada**: dice qué haría la planilla (sin llamar, crear ni abrir) o qué responde el
  * modelo, y cuánto tarda (P38).
  */
+import { appAnswer, appQuestion } from '@/lib/app-answers';
 import { assistContext, extractActions, problemOf, wantsAction, when } from '@/lib/assistant/actions';
 import { pickContact } from '@/lib/assistant/contacts';
 import { parseRoute, rewriteCommand } from '@/lib/assistant/intents';
@@ -75,6 +76,11 @@ async function route(step: Step, phrase: string, modelId: string, deps: SimDeps)
     const results = await deps.search(text);
     const context = webContext(results, deps.now());
     return answer(deps, modelId, `${context}\n\nPregunta: ${text}`, 'internet', `${results.length} resultados`);
+  }
+  // Como en la app: preguntar si puede llamar lo contesta ella, no el modelo.
+  if (appQuestion(text) === 'calls') {
+    const reply = appAnswer('calls', []);
+    return { kind: 'respuesta', detail: `contesta la app: «${reply}»`, output: reply };
   }
   const found = parseRoute(text, deps.now());
   if (found?.kind === 'question') return { kind: 'pregunta', detail: found.text };

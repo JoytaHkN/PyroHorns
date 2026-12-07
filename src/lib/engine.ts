@@ -26,7 +26,7 @@ import { systemPrompt } from './system-prompt';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
 import { cleanPrompt, englishPrompt, imageRequest } from './imagegen';
-import { fetchPage, wantsPage } from './search/page';
+import { fetchPage, pageContext, pageFollowUp, wantsPage } from './search/page';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
 import { noteQuery } from './assistant/notes-query';
@@ -114,7 +114,6 @@ export async function send(
   // «@llamar Ana» y similares: el menú del cuadro de texto se traduce antes de todo.
   const command = rewriteCommand(input);
   let text = command.text;
-  const web = !!opts.web || command.web;
   const chat = useChat.getState();
   const agent = opts.cloud ? { ...currentAgent(), modelId: CLOUD_DEFAULT_ID } : currentAgent();
   let id = convId ?? null;
@@ -123,6 +122,13 @@ export async function send(
   const conv = useChat.getState().conversations.find((c) => c.id === convId_)!;
   if (conv.messages.length === 0) chat.rename(convId_, titleFrom(text));
   chat.setAgent(convId_, agent);
+
+  // «Léeme la página»: abre la fuente de la última respuesta con internet. No se busca esa frase ni hace falta volver a tocar el
+  // globo (se apaga solo tras cada mensaje). Es una petición explícita, como «busca en internet…».
+  const follow = opts.cloud ? null : pageFollowUp(text);
+  const sources = [...conv.messages].reverse().find((m) => m.role === 'assistant' && m.web?.sources?.length)?.web?.sources;
+  const page = follow === null ? undefined : sources?.filter((s) => !s.url.includes('/search?'))[follow];
+  const web = !!opts.web || command.web || !!page;
 
   // Una aclaración («¿qué texto?») sigue a una petición del asistente: la respuesta corta también lleva las instrucciones.
   const lastReply = [...conv.messages].reverse().find((m) => m.role === 'assistant');
@@ -135,7 +141,7 @@ export async function send(
     role: 'user',
     content: text,
     createdAt: Date.now(),
-    ...(web ? { web: {} } : {}),
+    ...(web ? { web: page ? { page } : {} } : {}),
     ...(assist ? { assist } : {}),
     // Dictado: lo que oyó la voz, cuando la corrección cambió la frase (se muestra bajo el mensaje).
     ...(opts.heard ? { heard: opts.heard } : {}),
@@ -157,6 +163,10 @@ export async function send(
   const wantImage = !opts.cloud ? imageRequest(text) : null;
   if (wantImage === '') return answerNow(convId_, agent.modelId, 'Escribe después de «@dibuja» lo que quieres, por ejemplo: «@dibuja un gato con botas».', opts.voice);
   if (wantImage && painter) return paint(convId_, agent.modelId, wantImage, opts.voice);
+
+  if (follow !== null && !page) {
+    return answerNow(convId_, agent.modelId, 'Primero pregunta algo con el globo de internet encendido; después «léeme la página» abre la primera fuente de esa respuesta.', opts.voice);
+  }
 
   // P96 (A2): formas de decir aprendidas. Primero, la respuesta a «¿Querías decir…?».
   if (pendingGuess?.convId === convId_) {
@@ -614,7 +624,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     // P53: con Gemini o Google la respuesta llega hecha; no pasa por el modelo.
     const messagesNow = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
     const asking = messagesNow[messagesNow.findIndex((m) => m.id === aiId) - 1];
-    if (webAnswerer && asking?.role === 'user' && asking.web) {
+    if (webAnswerer && asking?.role === 'user' && asking.web && !asking.web.page) {
       useEngine.getState().setSearching(true);
       try {
         const answer = await webAnswerer(asking.content, ctrl.signal);
@@ -724,6 +734,16 @@ async function searchIfAsked(convId: string, aiId: string, opts: StreamOptions &
   useEngine.getState().setSearching(true);
   const started = Date.now();
   try {
+    const source = question.web.page;
+    if (source) {
+      const read = await fetchPage(source.url, opts.signal);
+      if (opts.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+      diag('internet', 'pagina', { leida: !!read, caracteres: read?.length ?? 0 });
+      if (!read) throw new SearchError('No pude leer esa página (no responde o no es una página de texto). Prueba con «abre la segunda fuente».');
+      useChat.getState().patchMessage(convId, question.id, { web: { page: source, context: pageContext(source.title, read) } });
+      useChat.getState().patchMessage(convId, aiId, { web: { sources: [source] } });
+      return;
+    }
     const rewritten = await searchQuery(messages.slice(0, messages.indexOf(question)), question.content, opts);
     const query = datedQuery(rewritten, question.content, new Date());
     const { via, results } = await searchResults(useSettings.getState().searchEngine, query, opts.signal);

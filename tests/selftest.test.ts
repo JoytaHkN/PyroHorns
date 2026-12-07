@@ -20,7 +20,7 @@ import { check, done } from './helpers';
   const steps = ITEMS.flatMap((i) => parseScript(i.auto?.steps ?? ''));
   check(steps.length >= 15 && steps.every((s) => s.expect), 'cada frase tiene lo esperado');
   const first = parseScript(itemById(60).auto!.steps!)[0];
-  check(first?.forbid === 'no tengo acceso' && first.expect === 'modelo' && first.phrase === '¿Puedes llamar por teléfono?', 'lo prohibido se lee');
+  check(first?.forbid === 'no tengo acceso' && first.expect === 'respuesta' && first.phrase === '¿Puedes llamar por teléfono?', 'lo prohibido se lee');
   check(parseScript('globo: x => internet\n# nada\nvoz: y').map((s) => `${s.web},${s.voice}`).join() === 'true,false,false,true', 'marcas de globo y voz');
   check(partOf('Pala Fer') === 'Pal' && partOf('Ana') === 'An', '«parte» no llega a la palabra entera');
   check(fillContact('llama a <parte> o <contacto>', 'Pala Fer') === 'llama a Pal o Pala Fer', 'rellena las marcas');
