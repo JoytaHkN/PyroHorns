@@ -1276,3 +1276,7 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 - Se quita de la app la Autoprueba y todo lo que solo servía para ella. Verifica el agente; el usuario prueba usando la app y avisa de
   errores. Anula P38/P39/P99, la regla de casillas del 2026-12-02 y el límite de 1 semana (M3-c). Se conserva el control de accesibilidad
   para confirmar alarmas (P56), ahora en Ajustes.
+
+### Stable Diffusion 1.5 quitado (decidido por el usuario, 2026-12-07)
+- Fuera de la app el modelo SD 1.5, su LCM-LoRA y las dos opciones de dibujo (20 pasos: 853–1597 s en el móvil). Queda DreamShaper 8 LCM
+  (6 pasos) como único generador. Anula esa parte de P85.

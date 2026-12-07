@@ -102,9 +102,8 @@ export function registerPhone(): void {
       const ready = availableProfiles((id) => !!fileOf(id));
       // Manda el elegido en Modelos o junto a «@dibuja».
       const profile = chosenProfile(ready, useSettings.getState().imageProfileId);
-      if (!profile) return { error: 'falta el modelo. Descarga «DreamShaper 8 LCM» (o SD 1.5) en Modelos → «Generar imágenes».' };
+      if (!profile) return { error: 'falta el modelo. Descarga «DreamShaper 8 LCM» en Modelos → «Generar imágenes».' };
       const model = fileOf(profile.modelId)!;
-      const lora = profile.loraId ? fileOf(profile.loraId) ?? '' : '';
       const taesd = profile.fastDecode ? fileOf(TAESD_ID) ?? '' : '';
       await unloadLlamaModel();
       const done = keepWorking('Generando una imagen…');
@@ -124,7 +123,7 @@ export function registerPhone(): void {
         const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
         const error = await imageGenerate({
           model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,
-          steps: profile.steps, cfg: profile.cfg, method: profile.method, lora, taesd,
+          steps: profile.steps, cfg: profile.cfg, method: profile.method, taesd,
           seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
         });
         if (error) return { error };

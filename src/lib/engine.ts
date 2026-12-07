@@ -325,7 +325,7 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
   const aiId = uid();
   chat.addMessage(convId, { id: aiId, role: 'assistant', content: '🎨 Preparando la imagen…', createdAt: Date.now(), status: 'thinking', modelId });
   diag('imagen', 'pedida');
-  // P85 (a): SD 1.5 y DreamShaper solo entienden inglés. Traduce el modelo del chat; si no lo logra, uno pequeño.
+  // P85 (a): DreamShaper solo entiende inglés. Traduce el modelo del chat; si no lo logra, uno pequeño.
   useChat.getState().patchMessage(convId, aiId, { content: '🎨 Traduciendo la descripción…' });
   diagText('imagen_pedida', spanish);
   let translated: string | null = null;

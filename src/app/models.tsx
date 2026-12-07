@@ -217,7 +217,7 @@ export default function Models() {
     },
     {
       title: 'Generar imágenes',
-      note: 'Crean una imagen a partir de una descripción («@dibuja…», «genera una imagen de…»). Tardan minutos y calientan el teléfono. Toca con cuál dibujar.',
+      note: 'Crean una imagen a partir de una descripción («@dibuja…», «genera una imagen de…»). Tardan minutos y calientan el teléfono.',
       models: listed.filter((m) => m.kind === 'imagegen'),
       extra: drawers.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

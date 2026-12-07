@@ -18,6 +18,7 @@
   «Texto usado»). Ahora: traducción literal; si queda en español se prueba con Qwen3/LFM3 y, si no, no se genera; el informe trae
   `imagen_traduccion`. Causa confirmada en el informe: Nemotron Bolt no cabía (`no_cabe`, 3,2 GB libres) y el error se callaba. Atención flash **quitada**: medida aquí,
   misma imagen y 43 % más lenta. Nemotron Bolt ya no razona con Profundo apagado.
+  **SD 1.5 quitado** (pedido del usuario): queda solo DreamShaper 8 LCM.
 
 ## Siguiente paso (orden)
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
@@ -26,7 +27,6 @@
 
 ## Pendiente de decisión del usuario
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
-- Quitar el perfil «SD 1.5 · 20 pasos» (853–1597 s en el móvil). Preguntado el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
 - Limpieza posible: código nativo que solo usaba la Autoprueba (capturas, `voiceSelfTest`, fotogramas) sigue en el módulo, sin llamadas.
 

@@ -1,6 +1,6 @@
 /**
- * P85 — «Dibuja…», «genera una imagen de…», «@imagen …»: la imagen la hace el teléfono con Stable Diffusion 1.5 (decidido el
- * 2026-12-03: SD 1.5 Q4 a 512 px). Puro: detectar la petición y armar las opciones; el motor hace el resto.
+ * P85 — «Dibuja…», «genera una imagen de…», «@imagen …»: la imagen la hace el teléfono con DreamShaper 8 LCM a
+ * 512 px (el usuario quitó Stable Diffusion 1.5 el 2026-12-07). Puro: detectar la petición y armar las opciones; el motor hace el resto.
  */
 const VERB = String.raw`(?:genera|generar|gen[eé]rame|crea|crear|cr[eé]ame|haz|hazme|hacer|dibuja|dibujar|dib[uú]jame|pinta|pintar|p[ií]ntame)`;
 const THING = String.raw`(?:una?\s+)?(?:imagen|foto|fotograf[ií]a|dibujo|ilustraci[oó]n|retrato|paisaje|logo|ícono|icono)`;
@@ -27,7 +27,7 @@ export function imageRequest(text: string): string | null {
   return draw ? draw[1]!.replace(/[?¿.!]+$/u, '').trim() : null;
 }
 
-/** Lo que se le pide al modelo además del texto (SD 1.5 entiende mejor el inglés; el motor lo traduce si puede). */
+/** Lo que se le pide al modelo además del texto (el generador solo entiende inglés; el motor traduce). */
 export const NEGATIVE = 'blurry, low quality, deformed, watermark, text, extra fingers, bad anatomy';
 export const IMAGE_DEFAULTS = { width: 512, height: 512, steps: 20, cfg: 7 };
 
@@ -101,16 +101,13 @@ export function imagePrompt(spanish: string, translated: string | null): string 
 }
 
 /**
- * P85 (a+b+c, 2026-12-06): cómo se genera con cada modelo. LCM (DreamShaper 8 LCM, o SD 1.5 con el LCM-LoRA) va en 6 pasos con el
- * muestreador «lcm» y CFG bajo; SD 1.5 sola, en 20 pasos con euler_a y CFG 7.
- * Velocidad (opción b, 2026-12-06): en los LCM, CFG 1,0 (una sola pasada por paso; el texto negativo deja de contar) y el decodificador
- * pequeño TAESD (`fastDecode`) si está instalado. SD 1.5 de 20 pasos se deja como referencia de calidad.
+ * P85: cómo se genera con cada modelo. LCM va en 6 pasos con el muestreador «lcm» y CFG 1,0 (una sola pasada por paso; el texto
+ * negativo no cuenta) y el decodificador pequeño TAESD (`fastDecode`) si está instalado.
  */
 export interface ImageProfile {
   id: string;
   label: string;
   modelId: string;
-  loraId?: string;
   steps: number;
   cfg: number;
   method: string;
@@ -122,13 +119,11 @@ export const TAESD_ID = 'taesd-sd15';
 
 export const IMAGE_PROFILES: ImageProfile[] = [
   { id: 'dreamshaper-lcm', label: 'DreamShaper 8 LCM · 6 pasos', modelId: 'dreamshaper8-lcm', steps: 6, cfg: 1, method: 'lcm', fastDecode: true },
-  { id: 'sd15-lcm', label: 'SD 1.5 + LCM-LoRA · 6 pasos', modelId: 'sd15-q4', loraId: 'lcm-lora-sd15', steps: 6, cfg: 1, method: 'lcm', fastDecode: true },
-  { id: 'sd15', label: 'SD 1.5 · 20 pasos', modelId: 'sd15-q4', steps: 20, cfg: 7, method: 'euler_a' },
 ];
 
 /** Los perfiles que se pueden usar con lo instalado, del mejor al más lento. */
 export const availableProfiles = (installed: (modelId: string) => boolean) =>
-  IMAGE_PROFILES.filter((p) => installed(p.modelId) && (!p.loraId || installed(p.loraId)));
+  IMAGE_PROFILES.filter((p) => installed(p.modelId));
 
 /** El perfil elegido si se puede usar; si no (o en «Automático»), el mejor de lo instalado. */
 export const chosenProfile = (available: ImageProfile[], preferredId: string | null | undefined): ImageProfile | undefined =>

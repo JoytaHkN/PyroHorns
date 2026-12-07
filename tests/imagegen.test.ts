@@ -1,5 +1,5 @@
 // P85: detectar cuándo se pide una imagen.
-import { availableProfiles, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
+import { availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
 import { check, done } from './helpers';
 
 check(imageRequest('genera una imagen de un gato astronauta') === 'un gato astronauta', 'genera una imagen de…');
@@ -13,9 +13,9 @@ check(imageRequest('hazme un dibujo animado de un perro') === 'un perro, animado
 check(imageRequest('crea una nota de compras') === null && imageRequest('qué es una imagen ISO') === null && imageRequest('haz la tarea') === null, 'otras frases no');
 check(cleanPrompt('"a cute cat, digital art"\nmás texto') === 'a cute cat, digital art' && cleanPrompt('') === null, 'limpia el prompt');
 const has = (ids: string[]) => (id: string) => ids.includes(id);
-check(availableProfiles(has(['dreamshaper8-lcm', 'sd15-q4', 'lcm-lora-sd15'])).map((p) => p.id).join() === 'dreamshaper-lcm,sd15-lcm,sd15', 'con todo: los tres perfiles, el mejor primero');
-check(availableProfiles(() => true).every((p) => (p.method === 'lcm') === (p.cfg === 1 && !!p.fastDecode)), 'LCM: CFG 1 y final rápido; SD 1.5 de 20 pasos, como referencia');
-check(availableProfiles(has(['sd15-q4'])).map((p) => p.id).join() === 'sd15', 'solo SD 1.5: sin LCM-LoRA no hay perfil LCM');
+check(availableProfiles(() => true).map((p) => p.id).join() === 'dreamshaper-lcm', 'solo DreamShaper (SD 1.5 se quitó el 2026-12-07)');
+check(availableProfiles(has(['dreamshaper8-lcm']))[0]?.steps === 6, 'DreamShaper en 6 pasos');
+check(chosenProfile(availableProfiles(() => true), 'sd15')?.id === 'dreamshaper-lcm', 'quien tenía elegido SD 1.5 pasa a DreamShaper');
 check(availableProfiles(has([])).length === 0, 'nada instalado: ninguno');
 // Visto en el móvil: «gatito recién nacido» salió como un bebé con orejas de gato.
 const kitten = 'un gatito recién nacido';

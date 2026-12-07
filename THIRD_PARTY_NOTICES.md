@@ -116,10 +116,8 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 
 | Componente | Licencia | Uso |
 |---|---|---|
-| stable-diffusion.cpp `2759cb05` (`leejet/stable-diffusion.cpp`), en `modules/pyrohorns-llama/cpp/stable-diffusion.cpp` | MIT | Motor de imágenes (biblioteca `libpyrohorns_sd.so`). Se quitaron los vocabularios que no usa SD 1.5 (`scripts/vendor-sd.sh`) |
+| stable-diffusion.cpp `2759cb05` (`leejet/stable-diffusion.cpp`), en `modules/pyrohorns-llama/cpp/stable-diffusion.cpp` | MIT | Motor de imágenes (biblioteca `libpyrohorns_sd.so`). Se quitaron los vocabularios que no usan los modelos de la familia SD 1.5 como DreamShaper (`scripts/vendor-sd.sh`) |
 | ggml `5db9ef67` (`leejet/ggml`, submódulo de stable-diffusion.cpp) | MIT | Cálculo de la red, oculto dentro de `libpyrohorns_sd.so` |
 | oniguruma, utf8proc, miniz, nlohmann/json, stb, cpp-httplib (`thirdparty/` de stable-diffusion.cpp) | BSD-2-Clause, MIT, MIT, MIT, dominio público/MIT, MIT | Dependencias de stable-diffusion.cpp |
-| Stable Diffusion 1.5 en GGUF Q4_0 (`second-state/stable-diffusion-v1-5-GGUF`), descargado por el usuario desde la app | CreativeML OpenRAIL-M | El modelo de imágenes. No se distribuye con la app; su licencia prohíbe ciertos usos (contenido ilegal, dañino o que suplante a personas) |
-| DreamShaper 8 LCM en GGUF (`stduhpf/dreamshaper-8LCM-im-GGUF-sdcpp`, IQ4_NL), descargado por el usuario desde la app | CreativeML OpenRAIL-M | Modelo de imágenes por defecto (6 pasos). No se distribuye con la app |
-| LCM-LoRA para SD 1.5 (`latent-consistency/lcm-lora-sdv1-5`), descargado por el usuario | OpenRAIL++ | Acelera SD 1.5 a 6 pasos. No se distribuye con la app |
-| TAESD, Tiny AutoEncoder for Stable Diffusion (`madebyollin/taesd`, de Ollin Boer Bohan), descargado por el usuario | MIT | Decodificador rápido para DreamShaper LCM y el LCM-LoRA. No se distribuye con la app |
+| DreamShaper 8 LCM en GGUF (`stduhpf/dreamshaper-8LCM-im-GGUF-sdcpp`, IQ4_NL), descargado por el usuario desde la app | CreativeML OpenRAIL-M | Modelo de imágenes (6 pasos). No se distribuye con la app; su licencia prohíbe ciertos usos (contenido ilegal, dañino o que suplante a personas) |
+| TAESD, Tiny AutoEncoder for Stable Diffusion (`madebyollin/taesd`, de Ollin Boer Bohan), descargado por el usuario | MIT | Decodificador rápido para DreamShaper LCM. No se distribuye con la app |
