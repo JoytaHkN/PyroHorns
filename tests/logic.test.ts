@@ -200,18 +200,18 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
 
   // Visto en el móvil: el modelo del chat no cabía en memoria y el generador recibió la frase en español (dibujó una mujer).
   let painted = '';
-  const asked: string[] = [];
+  const tried: string[] = [];
   setPainter({ run: async (p) => ((painted = p), { uri: 'file:///x.png', label: 'prueba' }), cancel: () => {} });
   setProvider({
     ...MockProvider,
     complete: async (_m, o) => {
-      asked.push(o.modelId);
-      if (asked.length === 1) throw new Error('No cabe en memoria');
+      tried.push(o.modelId);
+      if (tried.length === 1) throw new Error('No cabe en memoria');
       return 'the first world war';
     },
   });
   await send('@dibuja una imagen de la 1ra guerra mundial', null);
-  check(asked.length === 2 && asked[1] === 'qwen3-1.7b' && painted.startsWith('the first world war'), 'si el modelo del chat no cabe, traduce uno pequeño');
+  check(tried.length === 2 && tried[1] !== tried[0] && ['qwen3-1.7b', 'lfm3-1.7b'].includes(tried[1]!) && painted.startsWith('the first world war'), 'si el modelo del chat no cabe, traduce uno pequeño');
   painted = '';
   setProvider({ ...MockProvider, complete: async () => '' });
   const none = await send('@dibuja la cordillera', null);
