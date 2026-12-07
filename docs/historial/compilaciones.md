@@ -102,4 +102,5 @@
 - **Compilación ≥302** (`a66ccac`, `…v0.3-p100-prueba.apk`, SHA-256 `a0a7757d…`): P99 (Autoprueba guiada) + depuración (imágenes fuera de la copia, ideas con tiempo límite, permiso de notificaciones de la VPN). Misma firma; sin probar.
 - **Compilación ≥304** (`020ad2c`, `…v0.3-p101-prueba.apk`, SHA-256 `bc915fc6…`): arregla la «Prueba de imágenes» (no podía crear la carpeta en APK IA; ahora guarda el PNG y el informe por código nativo, con informe parcial tras cada modelo). Misma firma; sin probar.
 - **Compilación ≥305** (`b3eff52`, `…v0.3-p102-prueba.apk`, SHA-256 `06ada437…`): imágenes en la galería y ampliables, «@dibuja», elegir generador y complementos de visión descargables en la app (casilla 116). Misma firma; sin probar.
-- **Compilación ≥306** (`a3ba57a`, `…v0.3-p103-prueba.apk`, SHA-256 `33428920…`, **vigente**): lo de la 305 más velocidad de imágenes (CFG 1 en LCM y decodificador TAESD). Misma firma; sin probar.
+- **Compilación ≥306** (`a3ba57a`, `…v0.3-p103-prueba.apk`, SHA-256 `33428920…`, anterior): lo de la 305 más velocidad de imágenes (CFG 1 en LCM y decodificador TAESD). Misma firma; sin probar.
+- **Compilación ≥312** (`d93a99f`, `…v0.3-p104-prueba.apk`, SHA-256 `c312a304…`, **vigente**): sin Autoprueba (alarmas por accesibilidad en Ajustes), «léeme la página» y «¿puedes llamar?». Misma firma; sin probar.
