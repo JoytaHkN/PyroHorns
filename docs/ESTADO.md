@@ -14,10 +14,10 @@
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
 - **APK vigente:** última línea de `docs/historial/compilaciones.md`.
 
-- **Imágenes (2026-12-07, sin probar):** «gatito recién nacido» salía como bebé con orejas: LFM3 «traducía» con una orden que le pedía
-  añadir detalles. Ahora traducción literal + `imagePrompt` (animal pedido: sin personas); la imagen muestra el «Texto usado».
-  Velocidad: atención flash (sin medir; el informe trae `imagen tiempos`). Además: sin «paso 6 de 6» viejo, respuestas largas sin
-  redibujar todo, nombre y apellidos juntos, y los modelos locales no deben inventar lo que no saben.
+- **Imágenes (2026-12-07, sin probar en el móvil):** salían mujeres o bebés porque el texto llegaba mal traducido o en español (visto en
+  «Texto usado»). Ahora: traducción literal; si queda en español se prueba con LFM3/Qwen3 y, si no, no se genera; el informe trae
+  `imagen_traduccion` (falta saber por qué Nemotron Bolt no traduce en la app: en PC/PRoot sí). Atención flash **quitada**: medida aquí,
+  misma imagen y 43 % más lenta. Nemotron Bolt ya no razona con Profundo apagado.
 
 ## Siguiente paso (orden)
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
@@ -26,6 +26,7 @@
 
 ## Pendiente de decisión del usuario
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
+- Quitar el perfil «SD 1.5 · 20 pasos» (853–1597 s en el móvil). Preguntado el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
 - Limpieza posible: código nativo que solo usaba la Autoprueba (capturas, `voiceSelfTest`, fotogramas) sigue en el módulo, sin llamadas.
 

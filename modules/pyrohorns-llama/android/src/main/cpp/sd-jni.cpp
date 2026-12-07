@@ -63,9 +63,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsImageNative_load(JNIEnv * env, jobject
   const std::string taesd = str(env, jTaesd);
   const bool set = ok(sd_opt_set_string(opt, "model_path", path.c_str()), "model_path") &&
                    (taesd.empty() || ok(sd_opt_set_string(opt, "taesd_path", taesd.c_str()), "taesd_path")) &&
-                   ok(sd_opt_set_int(opt, "n_threads", threads), "n_threads") &&
-                   // Atención «flash»: mismo resultado, sin la matriz intermedia (menos memoria y menos cálculo por paso).
-                   ok(sd_opt_set_bool(opt, "diffusion_flash_attn", true), "flash_attn") && ok(sd_ctx_create(opt, &g_ctx), "cargar");
+                   ok(sd_opt_set_int(opt, "n_threads", threads), "n_threads") && ok(sd_ctx_create(opt, &g_ctx), "cargar");
   sd_opt_free(opt);
   if (!set) {
     g_ctx = nullptr;

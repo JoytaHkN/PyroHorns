@@ -59,6 +59,8 @@ necesario está en este repo**, no en la memoria de ningún agente.
   revisarlos (el navegador de and-code no deja capturarlo): `mockups/orbe/render.py`, con `mesa-egl`, `mesa-gles`,
   `mesa-dri-gallium`, `py3-opengl` y `py3-pillow`, y `EGL_PLATFORM=surfaceless GALLIUM_DRIVER=llvmpipe`.
 
+- **Probar modelos e imágenes aquí:** `llama-server` de Alpine (no conoce LFM3) y stable-diffusion.cpp compilado en
+  `/workspace/sdtest` (copia del vendorizado + `main.cpp`; `clang`, `-fuse-ld=lld`, `llvm-ar`). Con DreamShaper, ≈ 25 s por paso.
 - **Informes de la app:** «Guardar» en Diagnóstico → `APK IA/diagnosticos/informe-*.txt`. Quedan fuera del repo (pueden traer textos
   si activó «Incluir textos»). Léelos de ahí antes de pedir que los pegue. No los subas a GitHub.
 

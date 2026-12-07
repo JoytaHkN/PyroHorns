@@ -25,7 +25,7 @@ import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
-import { cleanPrompt, englishPrompt, imagePrompt, imageRequest } from './imagegen';
+import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, looksSpanish } from './imagegen';
 import { fetchPage, pageContext, pageFollowUp, wantsPage } from './search/page';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
@@ -93,8 +93,8 @@ export function currentAgent(): AgentSnapshot {
  * Respuesta corta del modelo local del modo, sin conversación (P91: las ideas del día en español). Null si el modelo es de la
  * nube o el motor no sabe completar; los errores los decide quien llama.
  */
-export async function shortAnswer(prompt: string, maxTokens = 80): Promise<string | null> {
-  const agent = currentAgent();
+export async function shortAnswer(prompt: string, maxTokens = 80, modelId?: string): Promise<string | null> {
+  const agent = modelId ? { ...currentAgent(), modelId } : currentAgent();
   const model = modelById(agent.modelId);
   if (model.cloud || !provider.complete) return null;
   return provider.complete([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), maxTokens });
@@ -325,14 +325,25 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
   const aiId = uid();
   chat.addMessage(convId, { id: aiId, role: 'assistant', content: '🎨 Preparando la imagen…', createdAt: Date.now(), status: 'thinking', modelId });
   diag('imagen', 'pedida');
-  // P85 (a): SD 1.5 y DreamShaper entienden el inglés: el modelo del chat traduce la descripción siempre (se carga si hace falta y el
-  // pintor lo libera antes de generar). Si no puede, va en español.
+  // P85 (a): SD 1.5 y DreamShaper solo entienden inglés. Traduce el modelo del chat; si no lo logra, uno pequeño.
+  useChat.getState().patchMessage(convId, aiId, { content: '🎨 Traduciendo la descripción…' });
+  diagText('imagen_pedida', spanish);
   let translated: string | null = null;
-  const model = modelById(modelId);
-  if (!model.cloud) {
-    useChat.getState().patchMessage(convId, aiId, { content: '🎨 Traduciendo la descripción…' });
-    translated = cleanPrompt((await shortAnswer(englishPrompt(spanish), 80).catch(() => null)) ?? '');
-    diag('imagen', 'traducida', { cambio: !!translated && translated !== spanish });
+  for (const id of new Set([...(modelById(modelId).cloud ? [] : [modelId]), ...TRANSLATORS])) {
+    const raw = await shortAnswer(englishPrompt(spanish), 80, id).catch((e: unknown) => (diag('imagen', 'traduccion_fallo', { modelo: id, error: errorSummary(e) }), null));
+    diagText('imagen_traduccion', `${id}: ${JSON.stringify(raw)}`);
+    const clean = cleanPrompt(raw ?? '');
+    const ok = !!clean && !looksSpanish(clean);
+    diag('imagen', 'traducida', { modelo: id, ok });
+    if (ok) {
+      translated = clean;
+      break;
+    }
+  }
+  if (!translated) {
+    useChat.getState().patchMessage(convId, aiId, { content: 'No pude traducir la descripción al inglés, así que no generé la imagen (saldría otra cosa). Prueba con LFM3 o escríbela en inglés.', status: 'done' });
+    if (voice) say('No pude generar la imagen.');
+    return convId;
   }
   const prompt = imagePrompt(spanish, translated);
   painting.add(convId);

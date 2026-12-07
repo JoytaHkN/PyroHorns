@@ -1,5 +1,5 @@
 // P85: detectar cuándo se pide una imagen.
-import { availableProfiles, cleanPrompt, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
+import { availableProfiles, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
 import { check, done } from './helpers';
 
 check(imageRequest('genera una imagen de un gato astronauta') === 'un gato astronauta', 'genera una imagen de…');
@@ -26,4 +26,6 @@ check(imagePrompt('un perro en la playa', 'the beach').startsWith('a dog, the be
 check(imagePrompt('una niña con su gato', 'a girl with her cat').startsWith('a girl with her cat'), 'si se pide una persona, se respeta');
 check(imagePrompt('un perro y un gato', 'a dog and a cat').startsWith('a dog and a cat'), 'dos animales');
 check(cleanPrompt('un gato = a cat.') === 'a cat' && englishPrompt('un gato').endsWith('un gato =') && !englishPrompt('x').includes('estilo y detalles visuales'), 'traducción literal');
+check(imageRequest('@dibuja una imagen de la 1ra guerra mundial') === 'la 1ra guerra mundial', '@dibuja sin «una imagen de»');
+check(looksSpanish('una imagen de la 1ra guerra mundial') && looksSpanish('un niño') && !looksSpanish('an image of the first world war') && !looksSpanish('a cat with boots in the rain'), 'reconoce lo que quedó sin traducir');
 done();

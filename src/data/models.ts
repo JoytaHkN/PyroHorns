@@ -140,7 +140,8 @@ const LISTED: (LocalModel | readonly ['libre', string, string, string, number])[
     quant: 'Q4_K_M',
     bytes: 6180446208,
     role: 'Opcional · en prueba de rendimiento',
-    thinking: false,
+    // Gemma 4 razona: sin esto, con «Profundo» apagado razonaba igual (3,5 min por una pregunta corta).
+    thinking: true,
     tools: false,
     defaultCtx: 4096,
     deepCtx: 4096,
@@ -155,6 +156,7 @@ const LISTED: (LocalModel | readonly ['libre', string, string, string, number])[
     quant: 'Q4_K_M',
     bytes: 5060482880,
     role: 'Opcional · variante sin filtros, sin probar',
+    thinking: true,
     deepCtx: 4096,
     kvKBPerToken: 172,
     mmproj: GEMMA4_MMPROJ,

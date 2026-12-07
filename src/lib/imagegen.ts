@@ -12,7 +12,8 @@ const SIZE_WORD = /^(?:peque[nñ][oa]|chic[oa]|chiquit[oa]|grande|median[oa]|nue
 export function imageRequest(text: string): string | null {
   const t = text.trim();
   const command = t.match(/^@(?:dibuja|dibujar|imagen)(?![\p{L}])\s*([\s\S]*)$/iu);
-  if (command) return command[1]!.trim();
+  // «@dibuja una imagen de la cordillera»: lo que se dibuja es la cordillera.
+  if (command) return command[1]!.trim().replace(new RegExp(`^${THING}\\s+(?:de|del)\\s+(?=\\S)`, 'i'), '');
   const polite = String.raw`^[\s¿¡]*(?:(?:oye|por favor|porfa)[,\s]+)?(?:(?:me\s+)?(?:puedes|podr[ií]as)\s+)?`;
   // «genera una imagen de un gato», «hazme un dibujo animado de…», «créame una imagen pequeña de…» (hasta 3 palabras en medio)
   const withThing = t.match(new RegExp(`${polite}${VERB}\\s+${THING}((?:\\s+(?!(?:de|del|con|sobre)\\s)[a-záéíóúñü]+){0,3}?)\\s+(?:de|del|con|que\\s+muestre|sobre)\\s+(.+)$`, 'is'));
@@ -40,6 +41,13 @@ export function englishPrompt(spanish: string): string {
     `${spanish} =`
   );
 }
+
+/** Modelos que traducen si el del chat no lo consigue (pequeños y rápidos de cargar). */
+export const TRANSLATORS = ['lfm3-1.7b', 'qwen3-1.7b'];
+
+/** El generador no entiende español: con la frase sin traducir dibuja su valor por defecto (una mujer, visto en el móvil). */
+export const looksSpanish = (text: string) =>
+  /[ñ¿¡]|(?<![\p{L}])(?:un|una|unos|unas|el|la|los|las|de|del|con|sobre|y|en la|en el)(?![\p{L}])/iu.test(text);
 
 /** La respuesta del modelo, limpia; null si no sirve. */
 export function cleanPrompt(raw: string): string | null {

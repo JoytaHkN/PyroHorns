@@ -42,7 +42,7 @@ export const recentEvents = () => recent.slice();
  * Textos (solo con el interruptor «Incluir textos» del Diagnóstico, apagado por defecto): para ver qué se oyó, qué se envió y
  * qué respondió el modelo. Nunca la lista de contactos ni los resultados de las acciones (llevan números).
  */
-export type TextKind = 'oido' | 'corregido' | 'enviado' | 'respuesta' | 'razonamiento';
+export type TextKind = 'oido' | 'corregido' | 'enviado' | 'respuesta' | 'razonamiento' | 'imagen_pedida' | 'imagen_traduccion';
 const MAX_TEXT = 8000;
 let textSink: ((line: string) => void) | null = null;
 let textsOn: () => boolean = () => false;
