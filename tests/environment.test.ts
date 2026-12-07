@@ -1,3 +1,4 @@
+import { sharedProfile } from '@/lib/profile-private';
 // Entorno del modelo: fecha, teléfono y lo que no sabe. Sin datos reales.
 import { environmentText, dateText } from '@/lib/environment';
 import { systemPrompt } from '@/lib/system-prompt';
@@ -14,4 +15,7 @@ check(withProfile.includes('Me llamo Ana'), 'el perfil va en el entorno');
 check(!env.includes('Me llamo'), 'sin perfil no aparece');
 import { asksPlace } from '@/lib/place-ask';
 check(asksPlace('¿dónde estoy?') && asksPlace('qué hay cerca de mí') && !asksPlace('dónde compro pan') && !asksPlace('qué es Linux'), 'solo se pide ubicación al preguntar por ella');
+const shared = sharedProfile([{ id: '1', field: 'nombre', text: 'Ana' }, { id: '2', field: 'apellidos', text: 'Soto' }] as never);
+check(shared.length === 1 && shared[0]!.endsWith('Ana Soto'), 'nombre y apellidos van en una sola línea');
+check(sharedProfile([{ id: '1', field: 'nombre', text: 'Ana Soto' }, { id: '2', field: 'apellidos', text: 'Soto' }] as never)[0]!.endsWith(': Ana Soto'), 'sin duplicar el apellido');
 done();

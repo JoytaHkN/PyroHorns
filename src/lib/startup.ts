@@ -108,9 +108,16 @@ export function registerPhone(): void {
       const taesd = profile.fastDecode ? fileOf(TAESD_ID) ?? '' : '';
       await unloadLlamaModel();
       const done = keepWorking('Generando una imagen…');
+      // Tiempos por tramo (carga y texto · pasos · decodificado) para saber en qué se va el tiempo.
+      const started = Date.now();
+      let first = 0;
+      let last = 0;
       const timer = setInterval(() => {
         const p = imageProgress();
-        if (p.total) progress(p.done, p.total);
+        if (!p.total) return;
+        if (p.done && !first) first = Date.now();
+        if (p.done === p.total && !last) last = Date.now();
+        progress(p.done, p.total);
       }, 1000);
       try {
         const out = `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
@@ -121,6 +128,8 @@ export function registerPhone(): void {
           seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
         });
         if (error) return { error };
+        const s = (ms: number) => Math.round(ms / 1000);
+        if (first && last) diag('imagen', 'tiempos', { hastaPaso1: s(first - started), pasos: s(last - first), final: s(Date.now() - last), hilos: hot ? 3 : 6 });
         const inGallery = await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
         return { uri: `file://${out}`, label: taesd ? `${profile.label} · final rápido` : profile.label, inGallery };
       } catch (e) {

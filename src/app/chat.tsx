@@ -88,8 +88,12 @@ export default function ChatScreen() {
     if (native && !model.cloud) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
   }, [native, model.id, ctx]);
 
+  // La animación solo con un mensaje nuevo: mientras llega la respuesta (10 veces por segundo) se encadenaban y daban tirones.
+  const shownCount = useRef(0);
   useEffect(() => {
-    if (messages.length) requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
+    const animated = shownCount.current !== messages.length;
+    shownCount.current = messages.length;
+    if (messages.length) requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
   }, [messages.length, last?.content.length]);
 
   // Voz: el micrófono dicta al cuadro de texto; el botón de ondas abre el modo de voz (P35: sin doble toque).

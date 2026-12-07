@@ -1,9 +1,9 @@
 # Estado de PyroHorns
 
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
-> Historia: `docs/historial/` · Medidas: `docs/mediciones.md` · Pruebas en el móvil: `docs/pruebas-movil.md`.
+> Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-07 · Claude Sonnet 5.5 en and-code (Autoprueba eliminada)
+**Última actualización:** 2026-12-07 · Claude Sonnet 5.5 en and-code (Autoprueba eliminada; imágenes fieles)
 
 ## Dónde estamos
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
@@ -14,13 +14,19 @@
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
 - **APK vigente:** última línea de `docs/historial/compilaciones.md`.
 
+- **Imágenes (2026-12-07, sin probar):** «gatito recién nacido» salía como bebé con orejas: LFM3 «traducía» con una orden que le pedía
+  añadir detalles. Ahora traducción literal + `imagePrompt` (animal pedido: sin personas); la imagen muestra el «Texto usado».
+  Velocidad: atención flash (sin medir; el informe trae `imagen tiempos`). Además: sin «paso 6 de 6» viejo, respuestas largas sin
+  redibujar todo, nombre y apellidos juntos, y los modelos locales no deben inventar lo que no saben.
+
 ## Siguiente paso (orden)
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Después: M6 resto (tokenizador real y compactado) · alias de contactos (proponer) · F29-2 nubes (necesita cuentas de desarrollador) ·
    P44 visión · M2 · fonética de contactos · LoRA (`docs/lora-kaggle.md`). **Al final:** P59 Antigravity (`PLAN.md` §5).
 
 ## Pendiente de decisión del usuario
-- Nada abierto. Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
+- Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
+- Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
 - Limpieza posible: código nativo que solo usaba la Autoprueba (capturas, `voiceSelfTest`, fotogramas) sigue en el módulo, sin llamadas.
 
 ## Vistos en la última Autoprueba (304), sin confirmar si siguen

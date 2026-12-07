@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { useToast } from 'heroui-native';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
 import { log } from '@/lib/log';
 import { fonts } from '@/theme/tokens';
@@ -68,7 +68,8 @@ function RemoteImage({ alt, url }: { alt: string; url: string }) {
   );
 }
 
-function Paragraph({ text, heading }: { text: string; heading?: number }) {
+// memo: mientras llega una respuesta larga solo cambia el último bloque; los anteriores no se vuelven a dibujar.
+const Paragraph = memo(function Paragraph({ text, heading }: { text: string; heading?: number }) {
   const pal = usePalette();
   const parts = parseInline(text);
   const images = parts.filter((p): p is Extract<Inline, { kind: 'image' }> => p.kind === 'image');
@@ -121,9 +122,9 @@ function Paragraph({ text, heading }: { text: string; heading?: number }) {
       ))}
     </View>
   );
-}
+});
 
-function CodeBlock({ lang, text }: { lang: string; text: string }) {
+const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: string }) {
   const pal = usePalette();
   const { toast } = useToast();
   const copy = () =>
@@ -155,7 +156,7 @@ function CodeBlock({ lang, text }: { lang: string; text: string }) {
       </T>
     </View>
   );
-}
+});
 
 export function Markdown({ text }: { text: string }) {
   return (

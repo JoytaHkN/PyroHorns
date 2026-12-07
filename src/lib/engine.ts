@@ -25,7 +25,7 @@ import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
-import { cleanPrompt, englishPrompt, imageRequest } from './imagegen';
+import { cleanPrompt, englishPrompt, imagePrompt, imageRequest } from './imagegen';
 import { fetchPage, pageContext, pageFollowUp, wantsPage } from './search/page';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
@@ -327,13 +327,14 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
   diag('imagen', 'pedida');
   // P85 (a): SD 1.5 y DreamShaper entienden el inglés: el modelo del chat traduce la descripción siempre (se carga si hace falta y el
   // pintor lo libera antes de generar). Si no puede, va en español.
-  let prompt = spanish;
+  let translated: string | null = null;
   const model = modelById(modelId);
   if (!model.cloud) {
     useChat.getState().patchMessage(convId, aiId, { content: '🎨 Traduciendo la descripción…' });
-    prompt = cleanPrompt((await shortAnswer(englishPrompt(spanish), 80).catch(() => null)) ?? '') ?? spanish;
-    diag('imagen', 'traducida', { cambio: prompt !== spanish });
+    translated = cleanPrompt((await shortAnswer(englishPrompt(spanish), 80).catch(() => null)) ?? '');
+    diag('imagen', 'traducida', { cambio: !!translated && translated !== spanish });
   }
+  const prompt = imagePrompt(spanish, translated);
   painting.add(convId);
   const started = Date.now();
   const res = await painter!.run(prompt, (done, total) =>
@@ -344,7 +345,7 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
   const stopped = useChat.getState().conversations.find((c) => c.id === convId)?.messages.find((m) => m.id === aiId)?.status === 'stopped';
   if ('uri' in res) {
     diag('imagen', 'hecha', { s: seconds });
-    useChat.getState().patchMessage(convId, aiId, { content: `![${spanish}](${res.uri})\n\n🎨 «${spanish}» · ${res.label} · ${seconds} s${res.inGallery ? ' · guardada en la galería (PyroHorns)' : ''}`, status: 'done' });
+    useChat.getState().patchMessage(convId, aiId, { content: `![${spanish}](${res.uri})\n\n🎨 «${spanish}» · ${res.label} · ${seconds} s${res.inGallery ? ' · guardada en la galería (PyroHorns)' : ''}\n\n*Texto usado: ${prompt}*`, status: 'done' });
     if (voice) say('Lista la imagen.');
   } else {
     diag('imagen', 'fallo', { s: seconds });

@@ -30,18 +30,66 @@ export function imageRequest(text: string): string | null {
 export const NEGATIVE = 'blurry, low quality, deformed, watermark, text, extra fingers, bad anatomy';
 export const IMAGE_DEFAULTS = { width: 512, height: 512, steps: 20, cfg: 7 };
 
-/** Orden al modelo del chat para pasar la descripción a un prompt en inglés para Stable Diffusion. */
+/** Orden al modelo del chat para traducir la descripción: literal, sin añadir nada (el usuario quiere justo lo que pide). */
 export function englishPrompt(spanish: string): string {
   return (
-    `Describe en inglés, en una sola línea de menos de 40 palabras y sin comillas, una imagen para Stable Diffusion: «${spanish}». ` +
-    'Solo la descripción, con estilo y detalles visuales (por ejemplo: "a cute orange cat astronaut, digital art, detailed, soft light").'
+    'Traduce al inglés de forma literal. No añadas, quites ni cambies nada: ni estilo, ni detalles, ni personas. ' +
+    'Responde solo con la traducción, en una línea.\n' +
+    'una casa azul junto al mar = a blue house by the sea\n' +
+    'un cachorro dormido = a sleeping puppy\n' +
+    `${spanish} =`
   );
 }
 
 /** La respuesta del modelo, limpia; null si no sirve. */
 export function cleanPrompt(raw: string): string | null {
-  const line = raw.replace(/<\/?think>/g, '').split('\n').map((l) => l.trim()).filter(Boolean)[0]?.replace(/^["«“']|["»”']$/g, '');
-  return line && line.length >= 5 && line.length <= 400 ? line : null;
+  const first = raw.replace(/<\/?think>/g, '').split('\n').map((l) => l.trim()).filter(Boolean)[0];
+  // Si repite la frase («… = a cat»), vale lo de después del «=».
+  const line = first?.slice(first.lastIndexOf('=') + 1).trim().replace(/^["«“']+|["»”'.]+$/g, '');
+  return line && line.length >= 3 && line.length <= 400 ? line : null;
+}
+
+/** Animales: cómo se dicen (sin tildes), el nombre en inglés y, si la palabra ya es de cría, el de la cría. */
+const ANIMALS: [RegExp, string, string?][] = [
+  [/\bgat(?:it)[oa]s?\b/, 'cat', 'kitten'],
+  [/\bgat[oa]s?\b/, 'cat'],
+  [/\b(?:perrit[oa]|cachorr[oa]|cachorrit[oa])s?\b/, 'dog', 'puppy'],
+  [/\bperr[oa]s?\b/, 'dog'],
+  [/\bconej(?:it)?[oa]s?\b/, 'rabbit'],
+  [/\bcaball(?:it)?os?\b/, 'horse'],
+  [/\bleon(?:es|cito)?\b/, 'lion'],
+  [/\btigres?\b/, 'tiger'],
+  [/\bos(?:it)?os?\b/, 'bear'],
+  [/\bzorr(?:it)?os?\b/, 'fox'],
+  [/\blob(?:it)?os?\b/, 'wolf'],
+  [/\b(?:pajaro|pajarito)s?\b/, 'bird'],
+  [/\belefantes?\b/, 'elephant'],
+  [/\bpandas?\b/, 'panda'],
+  [/\bpollit?os?\b/, 'chick'],
+  [/\bdragon(?:es)?\b/, 'dragon'],
+];
+const PERSON_ES = /\b(?:bebes?|guagua|nin[oa]s?|hombres?|mujer(?:es)?|personas?|gente|senor(?:a|es)?|joven(?:es)?|abuel[oa]s?|familia|human[oa]s?|princesa|principe|(?:un|una|el|la) chic[oa])\b/;
+const PERSON_EN = /\b(?:bab(?:y|ies)|infants?|toddlers?|child(?:ren)?|boys?|girls?|m[ae]n|wom[ae]n|persons?|people|humans?|lady)\b/i;
+const QUALITY = 'highly detailed, sharp focus';
+
+/**
+ * Lo que recibe el generador. El modelo del chat es pequeño y a veces inventa: si se pide un animal (y no una persona), el
+ * texto debe nombrar ese animal y ninguna persona («gatito recién nacido» salió como un bebé con orejas de gato).
+ */
+export function imagePrompt(spanish: string, translated: string | null): string {
+  const es = spanish.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  let text = (translated ?? spanish)
+    .replace(/\bbaby (cat|kitten)\b/gi, 'kitten')
+    .replace(/\bbaby (dog|puppy)\b/gi, 'puppy')
+    .replace(/\bnewborn baby (?=kitten|puppy)/gi, 'newborn ');
+  const animals = PERSON_ES.test(es) ? [] : ANIMALS.filter(([re]) => re.test(es));
+  if (animals.length) {
+    const names = animals.map(([, adult, young]) => `a ${/recien nacid/.test(es) ? 'newborn ' : ''}${young ?? adult}`).join(' and ');
+    const missing = animals.some(([, adult, young]) => !new RegExp(`\\b(?:${adult}${young ? `|${young}` : ''})`, 'i').test(text));
+    if (PERSON_EN.test(text)) text = `${names}, animal`;
+    else if (missing) text = `${names}, ${text}`;
+  }
+  return `${text}, ${QUALITY}`;
 }
 
 /**

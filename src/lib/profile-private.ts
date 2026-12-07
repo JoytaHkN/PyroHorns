@@ -16,8 +16,14 @@ const mask = (text: string) => text.replace(EMAIL, HIDDEN).replace(PHONE, HIDDEN
 
 /** Lo del perfil que sí recibe el modelo. */
 export function sharedProfile(profile: ProfileEntry[]): string[] {
+  // Nombre y apellidos van juntos: por separado el modelo repetía el apellido (y si el nombre ya lo trae, no se duplica).
+  const surname = profile.find((p) => p.field === 'apellidos')?.text.trim();
+  const named = profile.some((p) => p.field === 'nombre');
   return profile
-    .filter((p) => p.field !== 'foto' && !PRIVATE.includes(p.field ?? ''))
+    .filter((p) => p.field !== 'foto' && !PRIVATE.includes(p.field ?? '') && !(named && p.field === 'apellidos'))
+    .map((p) =>
+      p.field === 'nombre' && surname && !p.text.toLowerCase().includes(surname.toLowerCase()) ? { ...p, text: `${p.text.trim()} ${surname}` } : p,
+    )
     .map((p) => (p.field ? `${fieldLabel(p.field)}: ${p.text}` : mask(p.text)));
 }
 

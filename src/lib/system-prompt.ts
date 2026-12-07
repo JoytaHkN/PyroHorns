@@ -11,6 +11,9 @@ const OPTIONS =
 /** Para que el modelo no diga que no tiene acceso al teléfono (P37-2). Sin ejemplos: un modelo pequeño los copia. */
 const ABILITIES = ' La app puede llamar a contactos, agendar, abrir y leer el calendario, poner alarmas, abrir el Reloj y anotar cuando se pide como una orden; no digas que no tiene acceso. Tú no las haces al responder: si la app no muestra su confirmación, no digas que ya está hecho.';
 
+/** «¿Qué es la UF?» sin internet: se inventó que era una parte de PyroHorns (visto en el móvil). */
+const HONESTY = ' Las preguntas son sobre el mundo, no sobre esta app: si no sabes algo, dilo y no lo inventes.';
+
 /** Instrucción que recibe el modelo antes de la conversación. */
 export function systemPrompt(modelId: string, environment?: string): string {
   const model = modelById(modelId);
@@ -21,5 +24,5 @@ export function systemPrompt(modelId: string, environment?: string): string {
     ? 'Responde en el idioma del usuario. En programación y planificación sé completo y concreto; en lo demás, breve.'
     : 'Responde en su idioma, de forma breve y directa; extiéndete solo si lo pide o la tarea lo requiere.';
   const env = environment ? ` ${environment}` : '';
-  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${ABILITIES}${model.cloud ? OPTIONS : ''}${env}`;
+  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${model.cloud ? '' : HONESTY}${ABILITIES}${model.cloud ? OPTIONS : ''}${env}`;
 }
