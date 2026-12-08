@@ -1295,3 +1295,15 @@ Requisito en todo lo que se programe: velocidad adecuada; no afirmar que algo ac
    quitar el código nativo que solo usaba la Autoprueba.
 3. Necesita decisión: modos de agente (F3), RAG (F4), Linux y ventana flotante (F5), automatización y GitHub (F6); F-Droid.
 4. Necesita algo del usuario: cuentas de desarrollador (nubes), sesión de Kaggle y export de ChatGPT (LoRA), cuenta de Google (Antigravity).
+
+### P101 — v1 completa (alcance B, elegido el 2026-12-08). Plan por etapas; cada una cierra con APK
+Requisito en todas: velocidad (medir antes de afirmar). S1–S19 ya decididas; no se añade ninguna.
+1. **Modos** (F3-a): instrucción corta propia por modo (≤ ~150 tokens, entra en lo que el motor reutiliza) · editar y reenviar ·
+   resumen de chats largos al 80 % · S13 en Red Cyber. **PROPUESTA, espera visto bueno.**
+2. **Herramientas y permisos** (F3-b): bucle con pocas vueltas (cada vuelta es otra pasada del modelo), 4 modos de permiso (S1), S15,
+   enlaces `pyrohorns://` (S11), skills `SKILL.md`. Fiabilidad con modelos de 1,7B: a medir.
+3. **Documentos** (F4): extraer PDF/DOCX/EPUB/HTML/TXT/MD, modelo de embeddings multilingüe (licencia a verificar), citas.
+4. **Linux** (F5): terminal real, proot, paquetes con huellas (S12-C), distros, ventana flotante, «Enviar a la terminal».
+5. **En línea** (F6): más proveedores (S5), automatizaciones (S2), clonar de GitHub. PWA descartada.
+6. **Agentes CLI y Antigravity** (dependen de la 4; la memoria puede no alcanzar).
+7. **Cierre:** nubes (cuentas del usuario), LoRA (Kaggle), M2, clave de v1 (PC), F-Droid.

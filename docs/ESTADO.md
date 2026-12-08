@@ -34,10 +34,10 @@
 2. **Falta para la app completa (inventario en el código, 2026-12-08):** F3: los 10 modos solo cambian el modelo (sin instrucciones,
    herramientas, permisos S1, skills, S13, S15, editar y reenviar, resumen del historial) · F4: sin lectura de documentos ni RAG · F5: la
    terminal es una pantalla de muestra; sin Linux ni ventana flotante · F6: solo NVIDIA y OpenRouter; sin automatizaciones, GitHub ni
-   CLIs · F29-2 nubes, LoRA, M2, F-Droid y clave de v1 (PC). **Al final:** P59 Antigravity. Pendiente: que el usuario elija el alcance de v1.
+   CLIs · F29-2 nubes, LoRA, M2, F-Droid y clave de v1 (PC). **Al final:** P59 Antigravity. Orden: `PLAN.md` P101.
 
 ## Pendiente de decisión del usuario
-- Alcance de la v1: A (modos y documentos) o B (todo, incluido Linux). Preguntado el 2026-12-08.
+- **v1 = B (todo), elegido el 2026-12-08.** Etapas en `PLAN.md` P101. Falta el visto bueno de la etapa 1 (modos) y sus dos opciones.
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
