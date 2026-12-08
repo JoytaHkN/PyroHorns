@@ -115,4 +115,5 @@
 - **Compilación ≥336** (`4479e99`, `…v0.3-p113-prueba.apk`, SHA-256 `d0841e1b…`, anterior): v1 etapa 3 (Mis documentos con búsqueda por significado). Esquema v13. Misma firma; sin probar.
 - **Compilación ≥339** (`7cccb8d`, `…v0.3-p114-prueba.apk`, SHA-256 `36e04293…`, anterior): v1 etapa 4a (Alpine y terminal). Comprobado: proot y librerías idénticos dentro del APK. Misma firma; sin probar.
 - **Compilación ≥341** (`35d58c0`, `…v0.3-p115-prueba.apk`, SHA-256 `7bc7b84a…`, anterior): v1 etapa 4b (el agente ejecuta en Alpine; «Enviar a la terminal»). Misma firma; sin probar.
-- **Compilación ≥343** (`0e0e65d`, `…v0.3-p116-prueba.apk`, SHA-256 `a3654650…`, **vigente**): «crea X.py» y «ejecútalo» los hace la app; ofrece encender las herramientas. Misma firma; sin probar.
+- **Compilación ≥343** (`0e0e65d`, `…v0.3-p116-prueba.apk`, SHA-256 `a3654650…`, anterior): «crea X.py» y «ejecútalo» los hace la app; ofrece encender las herramientas. Misma firma; sin probar.
+- **Compilación ≥345** (`b5d10d8`, `…v0.3-p117-prueba.apk`, SHA-256 `74a0add3…`, **vigente**): la regla de memoria cuenta el complemento de visión. Misma firma; sin probar.
