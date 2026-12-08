@@ -1390,3 +1390,7 @@ conversación (`--continue`). Parte a (chat con tarjetas y aprobaciones) pendien
 **Taller parte a programada:** chat por proyecto con Claude Code (`-p`, `stream-json`, `--permission-prompt-tool stdio`; protocolo de
 aprobación comprobado con la CLI), tarjetas, Permitir/No, S15, retomar sesión. **Kit** de herramientas (Debian y Termux, solo repos
 oficiales; fuera las que exigen root). Sin probar en el móvil.
+
+**Modelos locales como agente (medido en el PRoot, 8 órdenes de un solo paso, instrucciones completas):** Qwen3-VL 4B 7/8 (8 s),
+Nemotron Bolt 7/8 (13 s), Qwen3 1.7B 5/8 (3 s), Nemotron3 Nano 4B 5/8 (23 s), Phi-3.5 3/8; Qwen3.5 4B Draft no carga; LFM3 sin medir.
+Varios pasos seguidos, sin medir.
