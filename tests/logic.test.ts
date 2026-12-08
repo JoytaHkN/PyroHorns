@@ -16,7 +16,7 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   check(
     modelForMode('general').id === 'lfm3-1.7b' &&
       modelForMode('plan').id === 'lfm3-1.7b' &&
-      modelForMode('code').id === 'qwen3-1.7b' &&
+      modelForMode('code').id === 'qwen3-1.7b-libre' &&
       modelForMode('debug').id === 'qwen3-1.7b' &&
       modelForMode('red').id === 'cybersecqwen-4b' &&
       modelForMode('blue').id === 'cybersecqwen-4b',
@@ -32,7 +32,7 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   // Ajustes: modo, modelo manual (Avanzado) y Profundo.
   const s = useSettings.getState();
   s.setMode('code');
-  check(activeModelId(useSettings.getState()) === 'qwen3-1.7b', 'Programación usa Qwen3');
+  check(activeModelId(useSettings.getState()) === 'qwen3-1.7b-libre', 'Programación usa Qwen3 sin restricciones');
   useSettings.getState().setModelOverride('lfm3-1.7b');
   check(activeModelId(useSettings.getState()) === 'lfm3-1.7b', 'modelo manual en Avanzado');
   useSettings.getState().setMode('red');
@@ -60,8 +60,8 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   check(!!ai.thinking && ai.thinking.length > 20, 'Profundo: razonamiento separado de la respuesta');
   check((ai.thinkMs ?? 0) > 0, 'Pensó N s: tiempo del razonamiento');
   check((ai.usage?.tokPerSec ?? 0) > 0 && (ai.usage?.completionTokens ?? 0) > 0, 'métricas de la respuesta');
-  check(ai.modelId === 'qwen3-1.7b', 'modelo registrado en el mensaje');
-  check(c.agent.mode === 'code' && c.agent.deep && c.agent.modelId === 'qwen3-1.7b', 'instantánea del agente');
+  check(ai.modelId === 'qwen3-1.7b-libre', 'modelo registrado en el mensaje');
+  check(c.agent.mode === 'code' && c.agent.deep && c.agent.modelId === 'qwen3-1.7b-libre', 'instantánea del agente');
   check(c.title.startsWith('¿Cómo invierto'), 'título automático');
 
   const reloaded = (await new SqlChatRepo(db, fts).loadAll()).conversations.find((x) => x.id === id)!;
@@ -74,7 +74,7 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
       rai.status === 'done',
     'lo guardado en SQLite coincide con la memoria',
   );
-  check(reloaded.agent.deep && reloaded.agent.modelId === 'qwen3-1.7b', 'instantánea del agente guardada');
+  check(reloaded.agent.deep && reloaded.agent.modelId === 'qwen3-1.7b-libre', 'instantánea del agente guardada');
 
   check((ai.usage?.totalMs ?? 0) > 0, 'tiempo total de la respuesta');
   check(

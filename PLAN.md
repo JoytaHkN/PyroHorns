@@ -1401,3 +1401,5 @@ Varios pasos seguidos, sin medir.
 (10 s), Nemotron Bolt sin filtros (13 s), CyberSecQwen 4B (16 s), Cosmos3 Nano VLM (16 s). 6/8: Nemotron3 Nano 4B sin filtros. 5/8:
 Qwen3 1.7B, Nano 4B, Bolt original. 4/8 o menos: LFM3 (3 y 4), MiniCPM-V (2–4), Phi-3.5, Qwen3.5 drafts, Dory, Llama Nemotron 8B.
 Sin medir tareas de varios pasos. Propuesto: Qwen3 1.7B abliterated como modelo local de Programación (espera visto bueno).
+
+**Aprobado («si», 2026-12-08):** el modo Programación usa Qwen3 1.7B sin restricciones (Construcción y Depuración siguen con Qwen3).
