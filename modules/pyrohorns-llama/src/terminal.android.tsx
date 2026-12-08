@@ -3,22 +3,22 @@ import { requireNativeModule, requireNativeView } from 'expo';
 import type { ViewProps } from 'react-native';
 
 interface Native {
-  linuxState(): { supported: boolean; installed: boolean; workspace: string };
+  linuxState(distro: string): { supported: boolean; installed: boolean; workspace: string };
   linuxRun(script: string, shareStorage: boolean, seconds: number): Promise<string>;
   terminalPaste(text: string): void;
-  linuxInstall(archive: string): Promise<void>;
+  linuxInstall(distro: string, archive: string): Promise<void>;
   terminalWrite(text: string): void;
   terminalCtrl(): boolean;
-  terminalClose(): void;
+  terminalClose(distro: string): void;
 }
 
 const native = requireNativeModule<Native>('PyroHornsTerminal');
 
-export const linuxState = () => native.linuxState();
-export const linuxInstall = (archive: string) => native.linuxInstall(archive);
+export const linuxState = (distro = 'alpine') => native.linuxState(distro);
+export const linuxInstall = (distro: string, archive: string) => native.linuxInstall(distro, archive);
 export const terminalWrite = (text: string) => native.terminalWrite(text);
 export const terminalCtrl = () => native.terminalCtrl();
-export const terminalClose = () => native.terminalClose();
+export const terminalClose = (distro: string) => native.terminalClose(distro);
 export const linuxRun = (script: string, shareStorage: boolean, seconds: number) => native.linuxRun(script, shareStorage, seconds);
 export const terminalPaste = (text: string) => native.terminalPaste(text);
-export const TerminalView = requireNativeView<ViewProps & { shareStorage: boolean }>('PyroHornsTerminal');
+export const TerminalView = requireNativeView<ViewProps & { distro: string; shareStorage: boolean }>('PyroHornsTerminal');

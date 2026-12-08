@@ -23,12 +23,26 @@ private const val TAG = "PyroHornsTerminal"
 
 /** La sesión vive aunque se salga de la pantalla: lo que está corriendo sigue. */
 object PyroHornsShell : TerminalSessionClient {
-  var session: TerminalSession? = null
-    private set
+  /** Una sesión por sistema. */
+  private val sessions = mutableMapOf<String, TerminalSession>()
+  /** La que se está viendo: ahí van las teclas. */
+  var current = "alpine"
+  val session: TerminalSession? get() = sessions[current]
   var view = WeakReference<TerminalView>(null)
   @Volatile var ctrl = false
   /** Lo enviado desde el chat antes de que la terminal estuviera abierta. */
   @Volatile private var pending: String? = null
+
+  fun open(context: Context, distro: String, shareStorage: Boolean): TerminalSession {
+    current = distro
+    sessions[distro]?.let { if (it.isRunning) return it }
+    val (program, args, env) = PyroHornsLinux.command(context.applicationContext, distro, shareStorage)
+    return TerminalSession(program, PyroHornsLinux.workspace(context).path, args, env, 2000, this).also { sessions[distro] = it }
+  }
+
+  fun close(distro: String) {
+    sessions.remove(distro)?.finishIfRunning()
+  }
 
   /** Deja el texto escrito sin pulsar Intro. Varias líneas van a un archivo, para que no se ejecuten una a una al pegarlas. */
   fun paste(context: Context, text: String) {
@@ -39,25 +53,15 @@ object PyroHornsShell : TerminalSessionClient {
     } else {
       clean
     }
-    val running = session?.takeIf { it.isRunning }
+    val running = sessions["alpine"]?.takeIf { it.isRunning }
     if (running != null) running.write(line) else pending = line
   }
 
   /** La terminal ya tiene tamaño: se escribe lo que esperaba. */
   fun flush() {
+    if (current != "alpine") return
     pending?.let { session?.write(it) }
     pending = null
-  }
-
-  fun open(context: Context, shareStorage: Boolean): TerminalSession {
-    session?.let { if (it.isRunning) return it }
-    val (program, args, env) = PyroHornsLinux.command(context.applicationContext, shareStorage)
-    return TerminalSession(program, PyroHornsLinux.workspace(context).path, args, env, 2000, this).also { session = it }
-  }
-
-  fun close() {
-    session?.finishIfRunning()
-    session = null
   }
 
   override fun onTextChanged(changedSession: TerminalSession) {
@@ -98,6 +102,7 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
   private val terminal = TerminalView(context, null)
   private var fontSize = (13 * context.resources.displayMetrics.scaledDensity).toInt()
   var shareStorage: Boolean? = null
+  var distro: String? = null
 
   init {
     terminal.setTerminalViewClient(this)
@@ -112,9 +117,10 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
   /** Se abre cuando ya se sabe qué puede ver (llega como propiedad). */
   fun start() {
     val share = shareStorage ?: return
-    if (!PyroHornsLinux.installed(context)) return
+    val system = distro ?: return
+    if (!PyroHornsLinux.installed(context, system)) return
     PyroHornsShell.view = WeakReference(terminal)
-    terminal.attachSession(PyroHornsShell.open(context, share))
+    terminal.attachSession(PyroHornsShell.open(context, system, share))
     terminal.onScreenUpdated()
   }
 
@@ -162,17 +168,18 @@ class PyroHornsTerminalModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PyroHornsTerminal")
 
-    Function("linuxState") {
-      mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx()), "workspace" to PyroHornsLinux.workspace(ctx()).path)
+    Function("linuxState") { distro: String ->
+      mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx(), distro), "workspace" to PyroHornsLinux.workspace(ctx()).path)
     }
     AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }
     Function("terminalPaste") { text: String -> PyroHornsShell.paste(ctx(), text) }
-    AsyncFunction("linuxInstall") { archive: String -> PyroHornsLinux.install(ctx(), archive) }
+    AsyncFunction("linuxInstall") { distro: String, archive: String -> PyroHornsLinux.install(ctx(), distro, archive) }
     Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
     Function("terminalCtrl") { PyroHornsShell.ctrl = !PyroHornsShell.ctrl; PyroHornsShell.ctrl }
-    Function("terminalClose") { PyroHornsShell.close() }
+    Function("terminalClose") { distro: String -> PyroHornsShell.close(distro) }
 
     View(PyroHornsTerminalView::class) {
+      Prop("distro") { view: PyroHornsTerminalView, distro: String -> view.distro = distro }
       Prop("shareStorage") { view: PyroHornsTerminalView, share: Boolean -> view.shareStorage = share }
       OnViewDidUpdateProps { view: PyroHornsTerminalView -> view.start() }
     }

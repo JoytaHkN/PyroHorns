@@ -1350,3 +1350,7 @@ modelo por su cuenta siguen, pero no son fiables con modelos de 1,7B.
 **2026-12-08, informe 14:11 y captura:** 4b comprobada en el móvil (crear y ejecutar `saludo.py`, salida real). Cierre `LOW_MEMORY` a
 las 13:22 mirando una imagen con Qwen3-VL **Q6** (RAM 5,3 GB): la regla no contaba el complemento de visión. Estimación corregida
 (5,21 GiB frente a 5,18 medidos) y se registra `vision memoria`. No garantiza que no se cierre si otras apps piden memoria a la vez.
+
+**4c programada (2026-12-08):** Termux (bootstrap 2026.12.06, sin `-0` porque `pkg` no corre como root; proot enlaza su ruta
+`/data/data/com.termux/files`), Debian 13 slim y Ubuntu 26.04.1, huellas verificadas al fijarlas; pestañas en «Termux»; `workspace`
+compartido. El agente sigue usando Alpine. Sin probar: el arranque solo se ve en el móvil (Termux es la parte más incierta).

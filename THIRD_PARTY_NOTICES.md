@@ -129,4 +129,5 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 | libtalloc 2.5.0 y libandroid-shmem 0.7 (paquetes de Termux), en el APK | LGPL-3.0 y BSD-3-Clause | Librerías de proot |
 | terminal-view y terminal-emulator de Termux v0.118.3, en el APK | Apache-2.0 | La pantalla de la terminal |
 | Alpine Linux 3.25.0 (minirootfs), descargado por el usuario | Varias licencias libres | El sistema Linux. No se distribuye con la app |
+| Paquete base de Termux (`termux/termux-packages`, 2026.12.06), Debian 13 slim (`debuerreotype/docker-debian-artifacts`) y Ubuntu Base 26.04.1 (`cdimage.ubuntu.com`), descargados por el usuario | Varias licencias libres | Sistemas Linux opcionales. No se distribuyen con la app |
 | TAESD, Tiny AutoEncoder for Stable Diffusion (`madebyollin/taesd`, de Ollin Boer Bohan), descargado por el usuario | MIT | Decodificador rápido para DreamShaper LCM. No se distribuye con la app |

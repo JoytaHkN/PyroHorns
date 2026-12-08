@@ -7,7 +7,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native'
 import { BackHeader, Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
-import { ALPINE } from '@/data/linux';
+import { DISTROS, type Distro, type DistroId } from '@/data/linux';
 import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
@@ -18,22 +18,24 @@ import { usePalette } from '@/theme/use-palette';
 const ESC = '\u001b';
 const KEYS: [string, string][] = [['ESC', ESC], ['TAB', '\t'], ['CTRL', ''], ['↑', `${ESC}[A`], ['↓', `${ESC}[B`], ['←', `${ESC}[D`], ['→', `${ESC}[C`], ['/', '/'], ['-', '-'], ['|', '|']];
 
-/** Descarga Alpine, comprueba la huella (S12-C) y lo instala. */
-async function installAlpine(step: (text: string) => void): Promise<void> {
+/** Descarga el sistema, comprueba la huella (S12-C) y lo instala. */
+async function install_(distro: Distro, step: (text: string) => void): Promise<void> {
   const done = keepWorking('Instalando Linux…');
-  const archive = `${plainPath(Paths.cache.uri)}/alpine.tar.gz`;
+  const file = `${distro.id}.paquete`;
+  const archive = `${plainPath(Paths.cache.uri)}/${file}`;
   try {
-    step(`Descargando Alpine ${ALPINE.version}…`);
-    if (!(await downloadFile(ALPINE.url, archive))) throw new Error('No se pudo descargar.');
+    step(`Descargando ${distro.label} ${distro.version}…`);
+    if (!(await downloadFile(distro.url, archive))) throw new Error('No se pudo descargar.');
     step('Comprobando…');
-    if ((await fileSha256(archive)) !== ALPINE.sha256) {
+    if ((await fileSha256(archive)) !== distro.sha256) {
       // Se borra: si quedara, el reintento seguiría sobre un archivo malo.
-      new File(Paths.cache, 'alpine.tar.gz').delete();
+      new File(Paths.cache, file).delete();
       throw new Error('La descarga no coincide con la huella esperada: no se instala.');
     }
-    step('Instalando…');
-    await linuxInstall(archive);
-    diag('linux', 'instalado', { version: ALPINE.version });
+    step('Instalando… (puede tardar un par de minutos)');
+    await linuxInstall(distro.id, archive);
+    new File(Paths.cache, file).delete();
+    diag('linux', 'instalado', { sistema: distro.id, version: distro.version });
   } finally {
     done();
   }
@@ -41,31 +43,27 @@ async function installAlpine(step: (text: string) => void): Promise<void> {
 
 export default function Terminal() {
   const { kind } = useLocalSearchParams<{ kind: string }>();
+  // «Terminal Alpine» abre Alpine; «Termux» abre Termux, con Debian y Ubuntu en pestañas.
+  const [chosen, setChosen] = useState<DistroId>(kind === 'termux' ? 'termux' : 'alpine');
+  return <Shell key={chosen} id={chosen} tabs={kind === 'termux' ? ['termux', 'debian', 'ubuntu'] : []} onTab={setChosen} />;
+}
+
+function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id: DistroId) => void }) {
+  const distro = DISTROS.find((d) => d.id === id)!;
   const pal = usePalette();
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
-  const [state, setState] = useState(() => linuxState());
+  const [state, setState] = useState(() => linuxState(id));
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ctrl, setCtrl] = useState(false);
   // Cambiar la llave vuelve a crear la terminal (sesión nueva).
   const [session, setSession] = useState(0);
 
-  if (kind === 'termux') {
-    return (
-      <Screen>
-        <BackHeader title="Termux" />
-        <T tone="muted" style={{ padding: 16 }}>
-          Termux y las otras distribuciones llegan en la parte 4c. Mientras tanto usa «Terminal Alpine».
-        </T>
-      </Screen>
-    );
-  }
-
   const install = async () => {
     setError(null);
     try {
-      await installAlpine(setStep);
-      setState(linuxState());
+      await install_(distro, setStep);
+      setState(linuxState(id));
     } catch (e) {
       setError(e instanceof Error ? e.message : errorSummary(e));
       diag('linux', 'fallo', { error: errorSummary(e) });
@@ -76,11 +74,26 @@ export default function Terminal() {
 
   return (
     <Screen>
-      <BackHeader title="Terminal Alpine" />
+      <BackHeader title={tabs.length ? distro.label : 'Terminal Alpine'} />
+      {tabs.length ? (
+        <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12 }}>
+          {tabs.map((t) => (
+            <Pressable
+              key={t}
+              onPress={() => onTab(t)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: t === id }}
+              style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: t === id ? pal.surface2 : pal.surface }}
+            >
+              <T size={13} weight={t === id ? 'semibold' : 'regular'}>{DISTROS.find((d) => d.id === t)!.label}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {state.installed ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <View style={{ flex: 1, margin: 8, padding: 6, backgroundColor: '#000', borderRadius: 14, overflow: 'hidden' }}>
-            <TerminalView key={session} shareStorage={share} style={{ flex: 1 }} />
+            <TerminalView key={session} distro={id} shareStorage={share} style={{ flex: 1 }} />
           </View>
           <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingBottom: 8 }} style={{ flexGrow: 0 }}>
             {KEYS.map(([label, send]) => (
@@ -98,7 +111,7 @@ export default function Terminal() {
             ))}
             <Pressable
               onPress={() => {
-                terminalClose();
+                terminalClose(id);
                 setSession((n) => n + 1);
               }}
               accessibilityRole="button"
@@ -111,11 +124,11 @@ export default function Terminal() {
       ) : (
         <View style={{ padding: 12, gap: 10 }}>
           <T tone="muted">
-            Linux dentro de PyroHorns. Escribe en su carpeta /workspace{share ? ' y ve tus archivos en /sdcard' : '; para ver tus archivos activa «Todo el almacenamiento» en Modelos'}.
+            {distro.hint} Comparte la carpeta workspace con los demás{share ? ' y ve tus archivos en /sdcard' : '; para ver tus archivos activa «Todo el almacenamiento» en Modelos'}.
           </T>
           {state.supported ? (
             <Group>
-              <Item first icon="down" title={step ?? `Instalar Alpine Linux (${ALPINE.megabytes} MB)`} subtitle="Una sola vez" onPress={step ? undefined : () => void install()} />
+              <Item first icon="down" title={step ?? `Instalar ${distro.label} (${distro.megabytes} MB)`} subtitle="Una sola vez" onPress={step ? undefined : () => void install()} />
             </Group>
           ) : (
             <T>Este teléfono no puede ejecutar el Linux incluido.</T>
