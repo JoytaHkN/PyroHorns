@@ -1,13 +1,30 @@
 import { hasAllFilesAccess } from '@pyrohorns/llama';
-import { linuxState } from '@pyrohorns/llama/src/terminal';
+import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { runJob } from '@/lib/linux-job';
+import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
+import {
+  ANDCODE_SCRIPT,
+  GITHUB_DEVICE_URL,
+  GITHUB_LOGIN,
+  andcodeScript,
+  cloneScript,
+  cloneSource,
+  folderName,
+  importScript,
+  listReposScript,
+  newProjectScript,
+  parseRepos,
+  phonePath,
+  publishScript,
+} from '@/lib/projects';
 import { ACCESS, EFFORTS, MODELS } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
@@ -60,20 +77,103 @@ function Chips<V extends string>({ values, value, onPick }: { values: { id: V; l
 
 /** Apartado para programar, separado del chat general. El agente es Claude Code, en el Debian de la app. */
 export default function Taller() {
+  const pal = usePalette();
   const options = useSettings((s) => s.workshop);
   const set = useSettings((s) => s.setWorkshop);
+  const folders = useSettings((s) => s.workshopFolders);
   const state = useMemo(() => linuxState('debian'), []);
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
-  const [projects] = useState(() => findProjects(state.workspace, share));
+  const find = useCallback(() => findProjects(state.workspace, share), [state.workspace, share]);
+  const [found, setFound] = useState(find);
+  const [panel, setPanel] = useState<'clone' | 'new' | 'options' | null>(null);
+  const [input, setInput] = useState('');
+  const [filter, setFilter] = useState('');
+  const [repos, setRepos] = useState<{ nameWithOwner: string; isPrivate: boolean }[]>([]);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const claude = state.installed && new File(`file://${state.workspace}/../debian/usr/bin/claude`).exists;
+  const andcode = share && new File(`file://${encodeURI(ANDCODE_SCRIPT)}`).exists;
+
+  const chosen = folders.filter((p) => !found.some((f) => f.path === p)).map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path }));
+  const all = [...chosen, ...found];
+  const projects = all.filter((p) => p.name.toLowerCase().includes(filter.trim().toLowerCase()));
+
+  /** Corre una orden en Debian y cuenta cómo fue; devuelve su salida si salió bien. */
+  const job = async (title: string, script: string, ok: string): Promise<string | null> => {
+    if (busy) return null;
+    setBusy(title);
+    setMessage(null);
+    try {
+      const { code, output } = await runJob(script, share, title);
+      setMessage(code === 0 ? ok : `No se pudo (código ${code}).\n${output.split('\n').slice(-6).join('\n')}`);
+      setFound(find());
+      return code === 0 ? output : null;
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : errorSummary(e));
+      return null;
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const clone = (what: string) => {
+    const source = cloneSource(what);
+    if (!source) return setMessage('Escribe «dueño/nombre» o la dirección https del repositorio.');
+    void job(`Clonando ${source.name}…`, cloneScript(source.url, source.name), `Clonado: ${source.name}`);
+  };
+  const listRepos = async () => {
+    const output = await job('Leyendo tus repositorios…', listReposScript(), '');
+    if (output !== null) setRepos(parseRepos(output));
+  };
+  const login = () => {
+    terminalQueue('debian#github', `${GITHUB_LOGIN}\r`);
+    router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: 'github' } });
+  };
+  const create = () => {
+    const name = folderName(input);
+    if (!name) return setMessage('Escribe un nombre para el proyecto.');
+    void job(`Creando ${name}…`, newProjectScript(name), `Creado: ${name}`).then((r) => r !== null && setInput(''));
+  };
+  const pick = async (): Promise<string | null> => {
+    let uri: string;
+    try {
+      uri = (await Directory.pickDirectoryAsync()).uri;
+    } catch {
+      return null;
+    }
+    const path = phonePath(uri);
+    if (!path) setMessage('Elige una carpeta de la memoria del teléfono.');
+    return path;
+  };
+  const importFolder = async () => {
+    const path = await pick();
+    if (!path) return;
+    const name = folderName(path.slice(path.lastIndexOf('/') + 1));
+    void job(`Copiando ${name}…`, importScript(path, name), `Copiada a Linux: ${name}`);
+  };
+  const addExisting = async () => {
+    const path = await pick();
+    if (path) useSettings.getState().setWorkshopFolder(path, true);
+  };
+  const menu = (p: Project) =>
+    Alert.alert(p.name, 'Subir guarda todos los cambios y los envía a GitHub; si el proyecto no está allí, crea un repositorio privado.', [
+      ...(folders.includes(p.path) ? [{ text: 'Quitar de la lista', onPress: () => useSettings.getState().setWorkshopFolder(p.path, false) }] : []),
+      { text: 'Cancelar', style: 'cancel' as const },
+      { text: 'Subir a GitHub', onPress: () => void job(`Subiendo ${p.name}…`, publishScript(p.path, p.name), `Subido: ${p.name}`) },
+    ]);
 
   // Chat propio; desde él se puede pasar a la terminal del mismo proyecto.
   const open = (project: Project) => router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
+  const field = { borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink };
+  const toggle = (next: 'clone' | 'new') => {
+    setPanel(panel === next ? null : next);
+    setInput('');
+  };
 
   return (
     <Screen>
       <BackHeader title="Taller" subtitle="Programar con Claude Code" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
         {!claude ? (
           <Group>
             <Item
@@ -85,19 +185,89 @@ export default function Taller() {
             />
           </Group>
         ) : null}
-        <SectionLabel>Acceso</SectionLabel>
-        <Chips values={ACCESS} value={options.access} onPick={(access) => set({ access })} />
-        <SectionLabel>Modelo</SectionLabel>
-        <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
-        <SectionLabel>Pensamiento</SectionLabel>
-        <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
-        <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Terminal Debian → «Claude».</T>
-        <SectionLabel>Proyectos</SectionLabel>
+        <Collapsible
+          title="Acceso, modelo y pensamiento"
+          detail={`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}`}
+          open={panel === 'options'}
+          onToggle={() => setPanel(panel === 'options' ? null : 'options')}
+        >
+          <SectionLabel>Acceso</SectionLabel>
+          <Chips values={ACCESS} value={options.access} onPick={(access) => set({ access })} />
+          <SectionLabel>Modelo</SectionLabel>
+          <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
+          <SectionLabel>Pensamiento</SectionLabel>
+          <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
+          <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Terminal Debian → «Claude».</T>
+        </Collapsible>
+
+        {state.installed ? (
+          <>
+            <SectionLabel>Añadir proyecto</SectionLabel>
+            <Group>
+              <Item first icon="down" title="Clonar desde GitHub" subtitle="Uno tuyo o cualquier dirección" onPress={() => toggle('clone')} />
+              <Item icon="plus" title="Nuevo proyecto" subtitle="Carpeta vacía con git" onPress={() => toggle('new')} />
+              <Item icon="box" title="Importar carpeta" subtitle="Copia una del teléfono al espacio de Linux" onPress={share ? () => void importFolder() : undefined} />
+              <Item icon="folder" title="Elegir carpeta existente" subtitle="Se trabaja en ella sin copiarla" onPress={share ? () => void addExisting() : undefined} />
+              {andcode ? (
+                <Item icon="down" title="Traer mis repos de and-code" subtitle="Los que ya tienes no se tocan" onPress={() => void job('Trayendo tus repos…', andcodeScript(), 'Repos de and-code listos.')} />
+              ) : null}
+            </Group>
+          </>
+        ) : null}
+        {panel === 'new' ? (
+          <>
+            <TextInput value={input} onChangeText={setInput} placeholder="Nombre del proyecto" placeholderTextColor={pal.muted} style={field} onSubmitEditing={create} />
+            <Group>
+              <Item first icon="plus" title="Crear" onPress={create} />
+            </Group>
+          </>
+        ) : null}
+        {panel === 'clone' ? (
+          <>
+            <TextInput value={input} onChangeText={setInput} placeholder="dueño/nombre, https://… o buscar" placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} style={field} />
+            <Group>
+              <Item first icon="down" title="Clonar lo escrito" onPress={() => clone(input)} />
+              <Item icon="search" title="Ver mis repositorios" onPress={() => void listRepos()} />
+              <Item icon="chat" title="Conectar GitHub" subtitle="Una vez: copia el código que salga y confírmalo en la página" onPress={login} />
+              <Item icon="note" title="Abrir la página del código" subtitle={GITHUB_DEVICE_URL} onPress={() => void Linking.openURL(GITHUB_DEVICE_URL)} />
+            </Group>
+            {repos.length ? (
+              <Group>
+                {repos
+                  .filter((r) => r.nameWithOwner.toLowerCase().includes(input.trim().toLowerCase()))
+                  .slice(0, 60)
+                  .map((r, i) => (
+                    <Item key={r.nameWithOwner} first={i === 0} icon="folder" title={r.nameWithOwner} subtitle={r.isPrivate ? 'privado' : 'público'} onPress={() => clone(r.nameWithOwner)} />
+                  ))}
+              </Group>
+            ) : null}
+          </>
+        ) : null}
+        {busy ? <T size={13}>{busy}</T> : null}
+        {message ? <T size={12} tone="muted">{message}</T> : null}
+
+        <SectionLabel>{`Proyectos (${all.length})`}</SectionLabel>
+        {all.length > 8 ? <TextInput value={filter} onChangeText={setFilter} placeholder="Buscar proyecto" placeholderTextColor={pal.muted} autoCapitalize="none" style={field} /> : null}
         <Group>
           {projects.length ? (
-            projects.map((p, i) => <Item key={p.path} first={i === 0} icon="folder" title={p.name} subtitle={p.path} onPress={claude ? () => open(p) : undefined} />)
+            projects.map((p, i) => (
+              <Item
+                key={p.path}
+                first={i === 0}
+                icon="folder"
+                title={p.name}
+                subtitle={p.path}
+                onPress={claude ? () => open(p) : undefined}
+                onLongPress={() => menu(p)}
+                end={
+                  <Pressable onPress={() => menu(p)} accessibilityRole="button" accessibilityLabel={`Opciones de ${p.name}`} hitSlop={10}>
+                    <T size={18} tone="muted">⋮</T>
+                  </Pressable>
+                }
+              />
+            ))
           ) : (
-            <Item first icon="folder" title="Sin proyectos" subtitle={share ? 'Importa tus repos en Debian («Mis repos») o clona uno' : 'Activa «Todo el almacenamiento» en Modelos para ver los del teléfono'} />
+            <Item first icon="folder" title="Sin proyectos" subtitle={state.installed ? 'Clona, crea o importa uno arriba' : 'Primero instala Debian (Terminal Debian)'} />
           )}
         </Group>
       </ScrollView>

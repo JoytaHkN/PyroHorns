@@ -166,3 +166,4 @@
 - **2026-12-01** · P61 (`53676ca`): datos de contacto fuera del modelo, casilla 60 y repaso en frases cortas; APK `v0.2-p61`.
 - **2026-12-01** · P62 (`dfd44ad`) y P63 (`4f7be50`); APK `v0.2-p63`. P64: vista previa del orbe en franja (sin código).
 - 2026-12-08 · `be15147` · modo Programación con Qwen3 1.7B sin restricciones.
+- 2026-12-08 · bibliotecas de documentos y proyectos de GitHub en el Taller.

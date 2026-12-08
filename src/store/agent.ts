@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { agentScript, applyLine, emptyAgent, permissionLine, userLine, type AgentState } from '@/lib/agent-chat';
 import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
+import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
 import { useSettings } from './settings';
 
@@ -31,6 +32,8 @@ export const useAgent = create<Store>()((set, get) => {
     if (listening) return;
     listening = true;
     addAgentListener((e) => {
+      // Las órdenes sueltas (clonar, subir) no son conversaciones.
+      if (e.id.startsWith(JOB_PREFIX)) return;
       if (e.line !== undefined) {
         update(e.id, (s) => applyLine(s, e.line!));
         const s = get().chats[e.id]!;

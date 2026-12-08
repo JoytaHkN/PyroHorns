@@ -88,6 +88,9 @@ interface SettingsState {
   /** «Taller»: acceso, modelo y pensamiento con que se abre Claude Code. */
   workshop: WorkshopOptions;
   setWorkshop: (o: Partial<WorkshopOptions>) => void;
+  /** Carpetas del teléfono añadidas al «Taller» (rutas de /sdcard). */
+  workshopFolders: string[];
+  setWorkshopFolder: (path: string, listed: boolean) => void;
   /** Conversación de Claude Code de cada proyecto del «Taller», para retomarla. */
   agentSessions: Record<string, string>;
   setAgentSession: (path: string, id: string | null) => void;
@@ -131,6 +134,8 @@ export const useSettings = create<SettingsState>()(
         }),
       workshop: { access: 'edits' },
       setWorkshop: (o) => set((s) => ({ workshop: { ...s.workshop, ...o } })),
+      workshopFolders: [],
+      setWorkshopFolder: (path, listed) => set((s) => ({ workshopFolders: [...s.workshopFolders.filter((p) => p !== path), ...(listed ? [path] : [])] })),
       redAccepted: false,
       acceptRed: () => set({ redAccepted: true }),
       deep: false,

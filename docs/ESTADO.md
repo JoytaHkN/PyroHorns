@@ -36,6 +36,8 @@
    terminal es una pantalla de muestra; sin Linux ni ventana flotante · F6: solo NVIDIA y OpenRouter; sin automatizaciones, GitHub ni
    CLIs · F29-2 nubes, LoRA, M2, F-Droid y clave de v1 (PC). **Al final:** P59 Antigravity. Orden: `PLAN.md` P101.
 
+- **2026-12-08:** bibliotecas de documentos y Taller con clonar/crear/importar/subir (GitHub), programados y sin probar en el móvil.
+
 ## Pendiente de decisión del usuario
 - **v1 = B (todo), elegido el 2026-12-08.** Etapas en `PLAN.md` P101. Etapas 1 (modos) y 2 (herramientas) programadas, sin probar en el móvil. Etapa 3 (documentos, búsqueda por significado) programada, sin probar en el móvil. Faltan de la 2: S11 y skills. Etapa 4 aprobada (orden a): 4a comprobada en el móvil; 4b comprobada en el móvil (2026-12-08). 4c: Debian y Ubuntu comprobados en el móvil; Termux corregido (libc++), sin probar. 4d (terminal flotante) programada, sin probar. Etapa 5 programada (nube como agente, Claude Code, tareas con aviso, repos de and-code en `APK IA/repos-and-code/`), sin probar. Claude Code comprobado en Debian y Ubuntu del móvil (capturas). **«Taller» (partes a y b) y kit de herramientas programados, sin probar.** Ubuntu y Termux quitados (quedan Alpine y Debian). Programación usa Qwen3 1.7B sin restricciones. Sigue: probar en el móvil lo nuevo; después restos de la etapa 2 (S11, skills), etapa 6 (Codex, OpenCode, Antigravity) y 7 (cierre): proponer antes.
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.

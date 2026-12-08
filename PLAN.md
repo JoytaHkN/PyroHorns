@@ -1403,3 +1403,8 @@ Qwen3 1.7B, Nano 4B, Bolt original. 4/8 o menos: LFM3 (3 y 4), MiniCPM-V (2–4)
 Sin medir tareas de varios pasos. Propuesto: Qwen3 1.7B abliterated como modelo local de Programación (espera visto bueno).
 
 **Aprobado («si», 2026-12-08):** el modo Programación usa Qwen3 1.7B sin restricciones (Construcción y Depuración siguen con Qwen3).
+
+**Aprobado (2026-12-08, «2-C»):** (a) bibliotecas en «Mis documentos»: varios archivos o carpetas, continuar y releer solo lo
+cambiado, exportar, y cargar una ya hecha (de la app, o JSON/JSONL de otro programa, que se recalcula). (b) Taller como and-code:
+clonar desde GitHub (con `gh` de Debian; el usuario inicia sesión), nuevo proyecto, importar carpeta, elegir carpeta existente,
+traer los repos de and-code y subir a GitHub (repositorio privado si no existe).

@@ -34,7 +34,7 @@ export function claudeCommand(path: string, o: WorkshopOptions): string {
   // Como en and-code: dentro de proot se cree administrador; sin IS_SANDBOX, «Acceso total» se niega a arrancar.
   const claude = `${o.access === 'full' ? 'IS_SANDBOX=1 ' : ''}claude${flags ? ` ${flags}` : ''}`;
   return (
-    `cd ${quote(path)} && { command -v git >/dev/null || apt install -y git; } && git config --global --replace-all safe.directory '*' && ` +
+    `cd ${quote(path)} && { command -v git >/dev/null || apt install -y git; } && git config --global --replace-all safe.directory '*' && git config --global core.createObject rename && ` +
     `{ ${claude} --continue || ${claude}; }`
   );
 }

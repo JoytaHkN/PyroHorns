@@ -17,13 +17,12 @@ import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { plainPath } from '@/lib/model-files';
+import { ANDCODE_SCRIPT } from '@/lib/projects';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
-/** Repositorios empaquetados desde and-code en la carpeta compartida (2026-12-08). */
-const REPOS_SCRIPT = '/sdcard/IA/Proyectos/APK IA/repos-and-code/importar.sh';
-const REPOS_SCRIPT_URI = `file://${encodeURI(REPOS_SCRIPT)}`;
-const REPOS_COMMAND = `sh "${REPOS_SCRIPT}" && cd /workspace/repos && ls`;
+const REPOS_SCRIPT_URI = `file://${encodeURI(ANDCODE_SCRIPT)}`;
+const REPOS_COMMAND = `sh "${ANDCODE_SCRIPT}" && cd /workspace/repos && ls`;
 const ESC = '\u001b';
 const KEYS: [string, string][] = [['ESC', ESC], ['TAB', '\t'], ['CTRL', ''], ['↑', `${ESC}[A`], ['↓', `${ESC}[B`], ['←', `${ESC}[D`], ['→', `${ESC}[C`], ['/', '/'], ['-', '-'], ['|', '|']];
 

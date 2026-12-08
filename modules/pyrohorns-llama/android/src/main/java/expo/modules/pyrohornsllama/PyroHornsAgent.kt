@@ -14,7 +14,7 @@ object PyroHornsAgent {
   @Synchronized
   fun start(context: Context, id: String, script: String, shareStorage: Boolean) {
     stop(id)
-    check(PyroHornsLinux.installed(context, "debian")) { "Falta Debian (menú → Termux → Debian)." }
+    check(PyroHornsLinux.installed(context, "debian")) { "Falta Debian (menú → Terminal Debian)." }
     val (program, args, env) = PyroHornsLinux.command(context, "debian", shareStorage)
     val argv = listOf(program) + args.drop(1).dropLast(2) + listOf("/bin/bash", "-lc", script)
     val builder = ProcessBuilder(argv).directory(PyroHornsLinux.workspace(context))
