@@ -1366,3 +1366,8 @@ se pide la primera vez): arrastrar, reducir, agrandar, cerrar sin cortar lo que 
 Debian/Ubuntu (repositorio apt firmado, huella de la clave fijada, S12-C; es adelanto de la etapa 6). Correcciones: «@dibuja naruto»
 devolvía el ejemplo del traductor; no se generan imágenes sexuales de menores (ni sexuales con el estilo anime) y el anime pide siempre
 adulto y vestido. GitHub: `git clone` ya funciona en la terminal y con «ejecutar». **Automatizaciones: propuesta, espera visto bueno.**
+
+**«Taller» — propuesta (2026-12-08, espera visto bueno):** apartado propio para programar como en and-code, separado del chat general:
+proyectos (carpetas/repos), conversaciones propias y Claude Code como agente. Opción b (recomendada primero): lista de proyectos que
+abre Claude Code en su terminal y retoma la sesión; opción a: además, chat propio con tarjetas de herramientas y permisos
+(`claude -p --output-format stream-json`). Requisito previo sin comprobar: que Claude Code arranque en el Debian de la app.
