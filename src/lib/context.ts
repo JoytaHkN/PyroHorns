@@ -1,8 +1,11 @@
 import type { ProviderMessage } from '@/providers/types';
 import type { Message } from '@/types/chat';
 
-/** ~4 caracteres por token + 4 de formato por mensaje. Aproximación hasta tener el tokenizer real (F1.5). */
-export const estimateTokens = (text: string) => Math.ceil(text.length / 4) + 4;
+/** 3,2 caracteres por token en español (medido con 422 textos reales y Qwen3, 2026-12-08) + 4 de formato por mensaje. */
+export const estimateTokens = (text: string) => Math.ceil(text.length / 3.2) + 4;
+
+/** Al llenarse, el historial se recorta hasta esta parte del espacio (ver `firstKept`). */
+const KEEP_AFTER_CUT = 0.6;
 
 /** Lo que el modelo recibe de un mensaje: la pregunta, precedida de lo que la acompaña (internet, asistente). */
 export const modelText = (m: Message) => {
@@ -23,12 +26,12 @@ export interface ContextOptions {
  * Política de contexto (PLAN, sección 3):
  * - nunca se reenvía el razonamiento (`thinking`);
  * - se omiten los mensajes con error y las respuestas vacías;
- * - si no cabe todo, se descartan los mensajes más antiguos;
+ * - si no cabe todo, se descartan de golpe los mensajes más antiguos (por bloques, ver `firstKept`);
  * - el último mensaje del usuario siempre se incluye;
  * - una respuesta del modelo que se repitió igual se omite junto con su pregunta (si no, el modelo la copia sin parar,
  *   visto el 2026-11-30: «¿Qué te gustaría que le pregunte?»);
  * - con internet solo va el turno anterior: lo demás distraía a un modelo pequeño al resumir los resultados.
- * El compactado con LFM3 (resumir en vez de descartar) llega con el motor real.
+ * Resumir lo antiguo en vez de descartarlo no está hecho: costaría una respuesta entera del modelo.
  */
 /** Quita los turnos cuya respuesta salió repetida, y con internet todo lo anterior al último turno. */
 export function relevant(messages: Message[]): Message[] {
@@ -46,24 +49,34 @@ export function relevant(messages: Message[]): Message[] {
   return last?.role === 'user' && last.web?.context ? out.slice(-3) : out;
 }
 
+/**
+ * Primer mensaje que se conserva. Quitar solo lo justo en cada turno cambiaba el principio del texto siempre, y el motor tenía que
+ * releer todo el historial. Aquí, al llenarse, se recorta hasta el 60 % y el principio no se mueve durante muchos turnos. Se calcula
+ * recorriendo la conversación desde el comienzo, así da lo mismo en cada turno sin guardar nada.
+ */
+function firstKept(turns: ProviderMessage[], budget: number): number {
+  const cost = turns.map((t) => estimateTokens(t.content));
+  let start = 0;
+  let used = 0;
+  for (let i = 0; i < turns.length; i++) {
+    used += cost[i]!;
+    if (used <= budget) continue;
+    // El último mensaje nunca se quita, y no se empieza por una respuesta sin su pregunta.
+    while (start < i && (used > budget * KEEP_AFTER_CUT || turns[start]!.role === 'assistant')) used -= cost[start++]!;
+  }
+  return start;
+}
+
 export function buildContext(messages: Message[], opts: ContextOptions): ProviderMessage[] {
   const reserve = opts.reserveTokens ?? Math.min(2048, Math.floor(opts.contextTokens / 4));
   const budget = Math.max(0, opts.contextTokens - reserve);
   const usable = relevant(messages.filter((m) => m.status !== 'error' && !(m.role === 'assistant' && !m.content.trim())));
-  const out: ProviderMessage[] = [];
-  let used = 0;
-  for (let i = usable.length - 1; i >= 0; i--) {
-    const m = usable[i]!;
+  const turns = usable.map((m, i): ProviderMessage => {
     // Los resultados de internet solo acompañan a su propia pregunta: en turnos siguientes el modelo los citaba sin venir a cuento.
     const raw = i < usable.length - 1 && m.web?.context ? m.content : modelText(m);
-    const content = m.role === 'assistant' && opts.hide ? opts.hide(raw) : raw;
-    const cost = estimateTokens(content);
-    const isLast = out.length === 0;
-    if (!isLast && used + cost > budget) break;
-    out.push({ role: m.role, content });
-    used += cost;
-  }
-  return out.reverse();
+    return { role: m.role, content: m.role === 'assistant' && opts.hide ? opts.hide(raw) : raw };
+  });
+  return turns.slice(firstKept(turns, budget));
 }
 
 /** Tokens estimados de una conversación (para el contador de la barra superior). */

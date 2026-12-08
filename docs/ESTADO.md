@@ -25,7 +25,8 @@
 - **Alias de contactos (2026-12-08, sin probar):** «mamá la tengo guardada como Ma» se aprende y «llama a mamá» busca «Ma».
 
 ## Siguiente paso (orden)
-0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Sigue: compactado del contexto (M6).
+0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Hecho: recorte del historial por bloques (simulado: 4394 → 423 tokens
+   releídos por turno en 80 turnos; sin medir en el móvil) y 3,2 caracteres por token. Sigue: fórmulas, nombres largos al dictar, limpieza nativa.
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Después: M6 resto (tokenizador real y compactado) · alias de contactos (proponer) · F29-2 nubes (necesita cuentas de desarrollador) ·
    P44 visión · M2 · fonética de contactos · LoRA (`docs/lora-kaggle.md`). **Al final:** P59 Antigravity (`PLAN.md` §5).
