@@ -115,6 +115,8 @@ export interface Conversation {
   updatedAt: number;
   agent: AgentSnapshot;
   messages: Message[];
+  /** Resúmenes de lo que ya no cabe en el contexto. */
+  summaries?: Summary[];
 }
 
 export interface Project {
@@ -136,6 +138,12 @@ export interface ProfileEntry {
  * P96 (A2): forma de decir aprendida. `heard` no se entendió; justo después el usuario lo dijo como `meant` y sí se entendió.
  * Cifrado en el teléfono (SQLCipher). Hasta que el usuario lo confirma la primera vez («¿Querías decir…?»), solo se pregunta.
  */
+/** Resumen de los mensajes anteriores a `upTo` (id del primero que no cubre). */
+export interface Summary {
+  upTo: string;
+  text: string;
+}
+
 export interface LearnedPhrase {
   id: string;
   heard: string;

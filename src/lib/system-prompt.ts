@@ -15,7 +15,7 @@ const ABILITIES = ' La app puede llamar a contactos, agendar, abrir y leer el ca
 const HONESTY = ' Las preguntas son sobre el mundo, no sobre esta app: si no sabes algo, dilo y no lo inventes.';
 
 /** Instrucción que recibe el modelo antes de la conversación. */
-export function systemPrompt(modelId: string, environment?: string): string {
+export function systemPrompt(modelId: string, environment?: string, modeText?: string): string {
   const model = modelById(modelId);
   const where = model.cloud
     ? 'Funcionas en un servicio en la nube. '
@@ -23,6 +23,6 @@ export function systemPrompt(modelId: string, environment?: string): string {
   const length = model.cloud
     ? 'Responde en el idioma del usuario. En programación y planificación sé completo y concreto; en lo demás, breve.'
     : 'Responde en su idioma, de forma breve y directa; extiéndete solo si lo pide o la tarea lo requiere.';
-  const env = environment ? ` ${environment}` : '';
+  const env = `${modeText ? ` ${modeText}` : ''}${environment ? ` ${environment}` : ''}`;
   return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${model.cloud ? '' : HONESTY}${ABILITIES}${model.cloud ? OPTIONS : ''}${env}`;
 }

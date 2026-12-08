@@ -5,7 +5,7 @@ import { Pressable, Share, View } from 'react-native';
 import { modelById } from '@/data/models';
 import { describeAction, extractActions, type Action as AssistantAction } from '@/lib/assistant/actions';
 import { canUndo } from '@/lib/assistant/run';
-import { chooseContact, confirmAction, dismissAction, regenerate, revertAction, send } from '@/lib/engine';
+import { chooseContact, confirmAction, dismissAction, editMessage, regenerate, revertAction, send } from '@/lib/engine';
 import { extractOptions } from '@/lib/options';
 import { usageLine } from '@/lib/stats';
 import { useSeconds } from '@/lib/use-seconds';
@@ -30,11 +30,12 @@ function useCopy() {
     );
 }
 
-function UserBubble({ m }: { m: Message }) {
+function UserBubble({ m, convId }: { m: Message; convId: string }) {
   const copy = useCopy();
   return (
     <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '92%', gap: 2 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
+        <Action icon="edit" label="Editar y reenviar" onPress={() => editMessage(convId, m.id)} />
         <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.content, 'Mensaje copiado')} />
         <Glass fire style={{ flexShrink: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
           <T selectable style={{ lineHeight: 22 }}>
@@ -348,5 +349,5 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
 }
 
 export const MessageBubble = memo(function MessageBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: boolean }) {
-  return m.role === 'user' ? <UserBubble m={m} /> : <AiBubble m={m} convId={convId} isLast={isLast} />;
+  return m.role === 'user' ? <UserBubble m={m} convId={convId} /> : <AiBubble m={m} convId={convId} isLast={isLast} />;
 });

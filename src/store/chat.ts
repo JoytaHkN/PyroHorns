@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
 import { fold } from '@/db/repo';
 import { log } from '@/lib/log';
-import type { AgendaEvent, AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase, Summary } from '@/types/chat';
 
 export type { AgentSnapshot, Conversation, Message, Project } from '@/types/chat';
 
@@ -100,6 +100,8 @@ interface ChatState {
   remove: (id: string) => void;
   removeAll: () => void;
   rename: (id: string, title: string) => void;
+  /** Guarda un resumen; se conservan los dos últimos (el que se usa y el preparado para el próximo recorte). */
+  addSummary: (convId: string, summary: Summary) => void;
   addMessage: (convId: string, msg: Message) => void;
   /** Conversación nueva con los mensajes hasta `msgId` (incluido). Devuelve su id, o null si no existe. */
   branch: (convId: string, msgId: string) => string | null;
@@ -226,6 +228,14 @@ export const useChat = create<ChatState>()((set, get) => ({
     get().rename(id, `${source.title} (rama)`);
     for (const m of copies) get().addMessage(id, m);
     return id;
+  },
+
+  addSummary: (convId, summary) => {
+    set((s) => ({
+      conversations: s.conversations.map((c) => (c.id === convId ? { ...c, summaries: [...(c.summaries ?? []), summary].slice(-2) } : c)),
+    }));
+    const c = get().conversations.find((x) => x.id === convId);
+    if (c) enqueue((r) => r.saveConversation(metaOf(c)));
   },
 
   addMessage: (convId, msg) => {

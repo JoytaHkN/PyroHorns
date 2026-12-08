@@ -16,6 +16,7 @@ export const ICON_PATHS = {
   refresh: 'M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5',
   branch: 'M12 21v-8l-6-6M12 13l6-6M6 12V7h5M13 7h5v5',
   plus: 'M12 5v14M5 12h14',
+  edit: 'M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17zM14 8l3 3',
   more: 'M12 6h.01M12 12h.01M12 18h.01',
   chat: 'M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z',
   folder: 'M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z',

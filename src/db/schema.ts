@@ -104,6 +104,10 @@ const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL
   );
   `,
+  // v11: resúmenes de conversaciones largas
+  `
+  ALTER TABLE conversations ADD COLUMN summaries TEXT;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

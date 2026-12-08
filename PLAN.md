@@ -1307,3 +1307,7 @@ Requisito en todas: velocidad (medir antes de afirmar). S1–S19 ya decididas; n
 5. **En línea** (F6): más proveedores (S5), automatizaciones (S2), clonar de GitHub. PWA descartada.
 6. **Agentes CLI y Antigravity** (dependen de la 4; la memoria puede no alcanzar).
 7. **Cierre:** nubes (cuentas del usuario), LoRA (Kaggle), M2, clave de v1 (PC), F-Droid.
+
+**Etapa 1 aprobada («dale», 2026-12-08, opciones 1a y 2a) y programada:** instrucciones por modo (editables en Ajustes), editar y
+reenviar (copia del chat; el original no se toca), resumen al 80 % en reposo con el modelo ya cargado (se cancela al escribir; esquema
+v11) y S13. Con Qwen3 en el PRoot el resumen conserva lo central pero puede omitir detalles. Sin probar en el móvil.

@@ -74,6 +74,12 @@ interface SettingsState {
   /** Compilación en la que se vio la intro (P83): sale la primera vez y tras cada actualización. */
   introBuild: string | null;
   setIntroBuild: (b: string) => void;
+  /** Instrucciones de modo cambiadas por el usuario (sin entrada: la original). */
+  modePrompts: Partial<Record<ModeId, string>>;
+  setModePrompt: (mode: ModeId, text: string | null) => void;
+  /** S13: aceptó el uso responsable de Red Cyber. */
+  redAccepted: boolean;
+  acceptRed: () => void;
   /** Iconos de los modelos (P92): logos oficiales o iniciales propias en el color de la marca. */
   modelIcons: 'logos' | 'initials';
   setModelIcons: (v: 'logos' | 'initials') => void;
@@ -88,6 +94,16 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       scheme: 'dark',
       mode: 'general',
+      modePrompts: {},
+      setModePrompt: (mode, text) =>
+        set((s) => {
+          const modePrompts = { ...s.modePrompts };
+          if (text === null) delete modePrompts[mode];
+          else modePrompts[mode] = text;
+          return { modePrompts };
+        }),
+      redAccepted: false,
+      acceptRed: () => set({ redAccepted: true }),
       deep: false,
       modelOverride: null,
       modelAccess: DEFAULT_MODEL_ACCESS,

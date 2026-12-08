@@ -12,6 +12,7 @@ interface ConversationRow {
   mode: string;
   deep: number;
   model_id: string;
+  summaries: string | null;
 }
 
 interface MessageRow {
@@ -99,6 +100,7 @@ export class SqlChatRepo implements ChatRepo {
       updatedAt: r.updated_at,
       agent: { mode: r.mode as ModeId, deep: r.deep === 1, modelId: r.model_id },
       messages: byConv.get(r.id) ?? [],
+      ...(r.summaries ? { summaries: JSON.parse(r.summaries) as Conversation['summaries'] } : {}),
     }));
     const projects = await this.db.all<{ id: string; name: string; created_at: number }>(
       'SELECT * FROM projects ORDER BY created_at',
@@ -140,11 +142,12 @@ export class SqlChatRepo implements ChatRepo {
 
   async saveConversation(c: ConversationMeta): Promise<void> {
     await this.db.run(
-      `INSERT INTO conversations (id, title, project_id, created_at, updated_at, mode, deep, model_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO conversations (id, title, project_id, created_at, updated_at, mode, deep, model_id, summaries)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET title = excluded.title, project_id = excluded.project_id,
-         updated_at = excluded.updated_at, mode = excluded.mode, deep = excluded.deep, model_id = excluded.model_id`,
-      [c.id, c.title, c.projectId, c.createdAt, c.updatedAt, c.agent.mode, c.agent.deep ? 1 : 0, c.agent.modelId],
+         updated_at = excluded.updated_at, mode = excluded.mode, deep = excluded.deep, model_id = excluded.model_id,
+         summaries = excluded.summaries`,
+      [c.id, c.title, c.projectId, c.createdAt, c.updatedAt, c.agent.mode, c.agent.deep ? 1 : 0, c.agent.modelId, c.summaries ? JSON.stringify(c.summaries) : null],
     );
   }
 

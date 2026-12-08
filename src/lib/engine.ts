@@ -18,12 +18,14 @@ import { aliasKey, isAlias, resolveAlias, teachesAlias } from './contact-alias';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
 import { canUndo, runAction, undoAction, readAgenda, openAlarms } from './assistant/run';
 import { foldText } from './assistant/template';
-import { buildContext, estimateTokens } from './context';
+import { buildContext, estimateTokens, summaryDue } from './context';
 import { MemoryDeclined } from './memory-rule';
 import { hidePrivate, privateAnswer, privateQuestion } from './profile-private';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
+import type { ModeId } from '@/data/agents';
+import { modePrompt } from '@/data/mode-prompts';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
 import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, looksSpanish } from './imagegen';
@@ -106,12 +108,52 @@ function titleFrom(text: string) {
   return t.length > 42 ? `${t.slice(0, 40)}…` : t || 'Nueva conversación';
 }
 
+/** Cuánto se espera tras una respuesta antes de resumir (para no estorbar si sigues escribiendo). */
+export const SUMMARY_DELAY_MS = 8000;
+let summaryTimer: (ReturnType<typeof setTimeout> & { unref?: () => void }) | null = null;
+let summarizing: AbortController | null = null;
+
+/** Deja de resumir: lo primero es responder. */
+function stopSummary(): void {
+  if (summaryTimer) clearTimeout(summaryTimer);
+  summaryTimer = null;
+  summarizing?.abort();
+  summarizing = null;
+}
+
+/** Prepara, con el modelo ya cargado, el resumen de lo que pronto se recortará. */
+export async function summarize(convId: string): Promise<void> {
+  const conv = useChat.getState().conversations.find((c) => c.id === convId);
+  if (!conv || !provider.complete || modelById(conv.agent.modelId).cloud || isGenerating(convId)) return;
+  const ctx = contextTokens(modelById(conv.agent.modelId), conv.agent.deep);
+  const due = summaryDue(conv.messages, {
+    contextTokens: ctx - estimateTokens(instructionFor(conv.agent.modelId, conv.agent.mode)),
+    hide: (t) => hidePrivate(t, useChat.getState().profile),
+    summaries: conv.summaries,
+  });
+  if (!due) return;
+  const ctrl = new AbortController();
+  summarizing = ctrl;
+  const started = Date.now();
+  try {
+    const raw = await provider.complete([{ role: 'user', content: due.prompt }], { ...conv.agent, deep: false, contextTokens: ctx, maxTokens: 180, signal: ctrl.signal });
+    const text = raw.replace(/<\/?think>/g, '').trim().replace(/^(?:(?:el )?resumen(?: es)?\s*:\s*)/i, '');
+    diag('resumen', 'hecho', { s: Math.round((Date.now() - started) / 1000), ok: text.length > 20, cancelado: ctrl.signal.aborted });
+    if (!ctrl.signal.aborted && text.length > 20) useChat.getState().addSummary(convId, { upTo: due.upTo, text });
+  } catch (e) {
+    diag('resumen', 'fallo', { error: errorSummary(e) });
+  } finally {
+    if (summarizing === ctrl) summarizing = null;
+  }
+}
+
 /** Envía un mensaje; crea la conversación si no existe. Devuelve el id de conversación. */
 export async function send(
   input: string,
   convId?: string | null,
   opts: { web?: boolean; cloud?: boolean; voice?: boolean; heard?: string } = {},
 ): Promise<string> {
+  stopSummary();
   // «@llamar Ana» y similares: el menú del cuadro de texto se traduce antes de todo.
   const command = rewriteCommand(input);
   let text = command.text;
@@ -435,7 +477,8 @@ const environment = () => environmentText(new Date(), surroundings());
  * La instrucción del modelo. No cambia de un turno a otro (ni lleva la hora): el motor solo reutiliza lo ya leído si el
  * texto empieza igual; con la hora dentro releía toda la conversación en cada pregunta.
  */
-export const instructionFor = (modelId: string) => systemPrompt(modelId, environment());
+export const instructionFor = (modelId: string, mode: ModeId = useSettings.getState().mode) =>
+  systemPrompt(modelId, environment(), modePrompt(mode, useSettings.getState().modePrompts));
 
 /** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
 let locator: (question: string) => Promise<string | null> = async () => null;
@@ -564,10 +607,25 @@ export function decisionOf(text: string): 'yes' | 'no' | null {
 }
 
 /** Vuelve a generar la última respuesta de la conversación (sustituye a la anterior). */
+/**
+ * Editar y reenviar: abre una copia del chat hasta justo antes de ese mensaje y deja su texto en el cuadro para cambiarlo. El
+ * original queda como estaba.
+ */
+export function editMessage(convId: string, msgId: string): void {
+  const chat = useChat.getState();
+  const conv = chat.conversations.find((c) => c.id === convId);
+  const i = conv?.messages.findIndex((m) => m.id === msgId) ?? -1;
+  if (!conv || i < 0 || conv.messages[i]!.role !== 'user' || isGenerating(convId)) return;
+  const text = conv.messages[i]!.content;
+  const id = i > 0 ? chat.branch(convId, conv.messages[i - 1]!.id) : chat.newConversation(conv.agent, conv.projectId);
+  if (id) useEngine.getState().setDictated({ text });
+}
+
 export async function regenerate(convId: string): Promise<void> {
   const conv = useChat.getState().conversations.find((c) => c.id === convId);
   const last = conv?.messages[conv.messages.length - 1];
   if (!last || last.role !== 'assistant' || isGenerating(convId)) return;
+  stopSummary();
   // Una respuesta de la nube se regenera con la nube, aunque el modelo activo sea otro.
   const agent = last.modelId && modelById(last.modelId).cloud ? { ...currentAgent(), modelId: last.modelId } : currentAgent();
   const chat = useChat.getState();
@@ -658,7 +716,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       }
     }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
-    const system = instructionFor(agent.modelId);
+    const system = instructionFor(agent.modelId, agent.mode);
     // La ubicación (si la pregunta la pide) vale para esta respuesta; no queda en el mensaje ni en el historial.
     const place = await placeProvider(question);
     const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
@@ -666,7 +724,11 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       { role: 'system' as const, content: system },
       ...buildContext(
         messages.slice(0, messages.findIndex((m) => m.id === aiId)),
-        { contextTokens: ctx - estimateTokens(system), hide: (t) => hidePrivate(t, useChat.getState().profile) },
+        {
+          contextTokens: ctx - estimateTokens(system),
+          hide: (t) => hidePrivate(t, useChat.getState().profile),
+          summaries: useChat.getState().conversations.find((c) => c.id === convId_)!.summaries,
+        },
       ),
     ];
     // Va junto a la pregunta, al final: delante cambiaría todo el texto ya leído.
@@ -739,6 +801,10 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
         : `${m.content}${m.content ? '\n\n' : ''}⚠️ ${e instanceof SearchError || e instanceof CloudError || e instanceof MemoryDeclined ? e.message : errorSummary(e)}`,
     }));
   } finally {
+    // En reposo: preparar el resumen si el chat se está llenando.
+    if (summaryTimer) clearTimeout(summaryTimer);
+    summaryTimer = setTimeout(() => void summarize(convId_), SUMMARY_DELAY_MS);
+    summaryTimer.unref?.();
     controllers.delete(convId_);
     done();
   }

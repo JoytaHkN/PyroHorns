@@ -1,6 +1,6 @@
 import { Button, Dialog, Switch } from 'heroui-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { MODES, modeById, modelForMode } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
@@ -144,7 +144,20 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                   label={m.label}
                   hint={m.hint}
                   on={s.mode === m.id}
-                  onPress={() => s.setMode(m.id)}
+                  onPress={() => {
+                    // S13: la primera vez que se abre Red Cyber se acepta el uso responsable.
+                    if (m.id !== 'red' || s.redAccepted) return s.setMode(m.id);
+                    Alert.alert('Red Cyber: uso responsable', 'Es para pruebas autorizadas: sistemas propios, con permiso del dueño o retos CTF. Úsalo solo así.', [
+                      { text: 'Cancelar', style: 'cancel' },
+                      {
+                        text: 'Acepto',
+                        onPress: () => {
+                          s.acceptRed();
+                          s.setMode(m.id);
+                        },
+                      },
+                    ]);
+                  }}
                 />
               ))}
             </Collapsible>

@@ -1,5 +1,5 @@
 import type { ProviderMessage } from '@/providers/types';
-import type { Message } from '@/types/chat';
+import type { Message, Summary } from '@/types/chat';
 
 /** 3,2 caracteres por token en español (medido con 422 textos reales y Qwen3, 2026-12-08) + 4 de formato por mensaje. */
 export const estimateTokens = (text: string) => Math.ceil(text.length / 3.2) + 4;
@@ -20,6 +20,8 @@ export interface ContextOptions {
   reserveTokens?: number;
   /** Se aplica a las respuestas anteriores antes de dárselas al modelo (datos privados, P61). */
   hide?: (text: string) => string;
+  /** Resúmenes de lo que ya no cabe (etapa 1 de la v1). */
+  summaries?: Summary[];
 }
 
 /**
@@ -31,7 +33,7 @@ export interface ContextOptions {
  * - una respuesta del modelo que se repitió igual se omite junto con su pregunta (si no, el modelo la copia sin parar,
  *   visto el 2026-11-30: «¿Qué te gustaría que le pregunte?»);
  * - con internet solo va el turno anterior: lo demás distraía a un modelo pequeño al resumir los resultados.
- * Resumir lo antiguo en vez de descartarlo no está hecho: costaría una respuesta entera del modelo.
+ * Lo recortado se sustituye por un resumen que el modelo prepara cuando no se está usando (`summaryDue`).
  */
 /** Quita los turnos cuya respuesta salió repetida, y con internet todo lo anterior al último turno. */
 export function relevant(messages: Message[]): Message[] {
@@ -67,7 +69,8 @@ function firstKept(turns: ProviderMessage[], budget: number): number {
   return start;
 }
 
-export function buildContext(messages: Message[], opts: ContextOptions): ProviderMessage[] {
+/** Lo que el modelo recibiría sin recortar, con el id de cada mensaje y el espacio disponible. */
+function plan(messages: Message[], opts: ContextOptions) {
   const reserve = opts.reserveTokens ?? Math.min(2048, Math.floor(opts.contextTokens / 4));
   const budget = Math.max(0, opts.contextTokens - reserve);
   const usable = relevant(messages.filter((m) => m.status !== 'error' && !(m.role === 'assistant' && !m.content.trim())));
@@ -76,7 +79,59 @@ export function buildContext(messages: Message[], opts: ContextOptions): Provide
     const raw = i < usable.length - 1 && m.web?.context ? m.content : modelText(m);
     return { role: m.role, content: m.role === 'assistant' && opts.hide ? opts.hide(raw) : raw };
   });
-  return turns.slice(firstKept(turns, budget));
+  return { budget, turns, ids: usable.map((m) => m.id), start: firstKept(turns, budget) };
+}
+
+/** El resumen que cubre el tramo recortado: el más avanzado que no pase del primer mensaje conservado. */
+function summaryFor(ids: string[], start: number, summaries: Summary[] = []): Summary | undefined {
+  let best: Summary | undefined;
+  let at = 0;
+  for (const s of summaries) {
+    const i = ids.indexOf(s.upTo);
+    if (i > at && i <= start) [best, at] = [s, i];
+  }
+  return best;
+}
+
+export function buildContext(messages: Message[], opts: ContextOptions): ProviderMessage[] {
+  const { turns, ids, start } = plan(messages, opts);
+  const kept = turns.slice(start);
+  const summary = start > 0 ? summaryFor(ids, start, opts.summaries) : undefined;
+  if (summary && kept[0]) kept[0] = { ...kept[0], content: `Resumen de lo hablado antes: ${summary.text}\n\n${kept[0].content}` };
+  return kept;
+}
+
+/** Parte del espacio a partir de la que se prepara el resumen, antes de que haga falta recortar. */
+const SUMMARIZE_AT = 0.8;
+/** Texto que se le da a resumir como mucho (≈ 1900 tokens): resumir no debe tardar minutos. */
+const SUMMARY_INPUT_CHARS = 6000;
+
+/**
+ * ¿Toca preparar un resumen? Se hace antes de llenarse, con lo que se recortará la próxima vez; así al recortar ya está y el
+ * principio del historial cambia una sola vez. Devuelve hasta dónde cubre y la orden para el modelo.
+ */
+export function summaryDue(messages: Message[], opts: ContextOptions): { upTo: string; prompt: string } | null {
+  const { budget, turns, ids, start } = plan(messages, opts);
+  const cost = turns.map((t) => estimateTokens(t.content));
+  let used = cost.slice(start).reduce((n, c) => n + c, 0);
+  if (used <= budget * SUMMARIZE_AT) return null;
+  let next = start;
+  while (next < turns.length - 1 && (used > budget * KEEP_AFTER_CUT || turns[next]!.role === 'assistant')) used -= cost[next++]!;
+  // Si ya hay uno preparado para más adelante, vale: rehacerlo en cada turno gastaría batería.
+  if (next <= start || (opts.summaries ?? []).some((s) => ids.indexOf(s.upTo) > start)) return null;
+  const previous = summaryFor(ids, start, opts.summaries);
+  const from = previous ? ids.indexOf(previous.upTo) : 0;
+  const talk = turns
+    .slice(from, next)
+    .map((t) => `${t.role === 'user' ? 'Usuario' : 'Asistente'}: ${t.content.replace(/\s+/g, ' ').slice(0, 700)}`)
+    .join('\n')
+    .slice(-SUMMARY_INPUT_CHARS);
+  const prompt =
+    'Resume en un solo párrafo, en español y en menos de 90 palabras, lo importante de esta conversación: datos, decisiones y lo ' +
+    'pendiente. Responde solo con el resumen.\n\n' +
+    (previous ? `Resumen anterior: ${previous.text}\n` : '') +
+    talk;
+  return { upTo: ids[next]!, prompt };
 }
 
 /** Tokens estimados de una conversación (para el contador de la barra superior). */
