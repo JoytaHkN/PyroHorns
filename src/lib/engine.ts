@@ -27,8 +27,8 @@ import { systemPrompt } from './system-prompt';
 import type { ModeId } from '@/data/agents';
 import { bestChunks, docContext } from './documents';
 import {
-  MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, asksHow, describeTool, parseTool, runsAlone, sharesStorage, toolInstructions,
-  type ToolCallRequest, type ToolPermission,
+  MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, asksHow, codeIn, describeTool, fileAsked, parseTool, runAsked, runCommand, runsAlone, sharesStorage, toolInstructions,
+  type ToolCallRequest, type ToolPermission, type ToolRequest,
 } from './tools';
 import { modePrompt } from '@/data/mode-prompts';
 import { viewRequest, type ViewRequest } from './assistant/views';
@@ -214,6 +214,42 @@ export async function send(
 
   if (follow !== null && !page) {
     return answerNow(convId_, agent.modelId, 'Primero pregunta algo con el globo de internet encendido; después «léeme la página» abre la primera fuente de esa respuesta.', opts.voice);
+  }
+
+  // Herramientas: «ejecútalo» lo hace la app con el código de antes, sin preguntarle al modelo.
+  const enable = pendingEnable?.convId === convId_ ? ENABLE[text.trim().toLowerCase()] : undefined;
+  const wantsRun = !opts.cloud ? (enable ? pendingEnable!.run : runAsked(text)) : null;
+  pendingEnable = null;
+  if (enable) {
+    useSettings.getState().setTools(enable);
+    useChat.getState().setAgent(convId_, { ...agent, tools: enable });
+  }
+  const permission = enable ?? agent.tools ?? 'off';
+  if (wantsRun && toolHost?.linux?.() && permission !== 'plan') {
+    const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
+    const previous = [...messages].reverse().find((m) => m.role === 'assistant' && codeIn(m.content));
+    const named = wantsRun.file ?? [...messages].reverse().map((m) => (m.role === 'user' ? fileAsked(m.content) : null)).find(Boolean) ?? undefined;
+    // Un archivo nombrado en la orden ya existe: no se reescribe con otro código.
+    // Si la app ya guardó ese archivo, se corre tal cual: pudiste cambiarlo en la terminal.
+    const saved = messages.some((m) =>
+      m.toolCalls?.some((c) => c.name === 'herramienta' && c.status === 'done' && (JSON.parse(c.args) as { tool: string; path?: string }).tool === 'escribir' && (JSON.parse(c.args) as { path?: string }).path === named),
+    );
+    const command = runCommand(named, wantsRun.file || saved ? null : previous ? codeIn(previous.content) : null);
+    if (command) {
+      if (permission === 'off') {
+        pendingEnable = { convId: convId_, run: wantsRun };
+        return answerNow(convId_, agent.modelId, 'Las herramientas están apagadas, así que no puedo ejecutar nada. ¿Las enciendo?\n```opciones\nSí, preguntando antes\nSí, sin preguntar\n```', opts.voice);
+      }
+      const aiId = uid();
+      const callId = uid();
+      const request: ToolRequest = { tool: 'ejecutar', command, direct: true };
+      useChat.getState().addMessage(convId_, {
+        id: aiId, role: 'assistant', content: '', createdAt: Date.now(), status: 'done', modelId: agent.modelId,
+        toolCalls: [{ id: callId, name: 'herramienta', args: JSON.stringify(request), status: 'pending' }],
+      });
+      if (runsAlone(permission, request)) await runTool(convId_, aiId, callId);
+      return convId_;
+    }
   }
 
   // P96 (A2): formas de decir aprendidas. Primero, la respuesta a «¿Querías decir…?».
@@ -645,6 +681,10 @@ async function searchDocuments(convId: string, aiId: string): Promise<void> {
   }
 }
 
+/** Se ofreció encender las herramientas para ejecutar; lo que se toque decide con qué permiso. */
+let pendingEnable: { convId: string; run: { file?: string } } | null = null;
+const ENABLE: Record<string, ToolPermission> = { 'sí, preguntando antes': 'ask', 'sí, sin preguntar': 'edits' };
+
 /** Quien toca los archivos (lo pone la app). `write` devuelve cómo deshacerlo. */
 export interface ToolHost {
   list(path: string): Promise<string>;
@@ -692,7 +732,13 @@ async function followTools(convId: string, aiId: string, step = 0, mayRun = true
   const ai = conv?.messages.find((m) => m.id === aiId);
   const permission = conv?.agent.tools ?? 'off';
   if (!conv || !ai || ai.status !== 'done' || permission === 'off' || permission === 'plan' || step >= MAX_TOOL_STEPS) return;
-  const request = parseTool(ai.content);
+  let request: ToolRequest | null = parseTool(ai.content);
+  // «Crea saludo.py…» y el modelo solo enseñó el código: la app lo guarda.
+  if (!request && step === 0) {
+    const path = fileAsked(conv.messages[conv.messages.indexOf(ai) - 1]?.content ?? '');
+    const code = codeIn(ai.content);
+    if (path && code && toolHost) request = { tool: 'escribir', path, content: `${code.code}\n`, direct: true };
+  }
   if (!request) return;
   // Si lo que pediste fue una explicación, un comando no se ejecuta solo.
   const asked = [...conv.messages].reverse().find((m) => m.role === 'user' && !m.assist?.startsWith(TOOL_MARK))?.content ?? '';
@@ -709,7 +755,7 @@ async function followTools(convId: string, aiId: string, step = 0, mayRun = true
 export async function runTool(convId: string, aiId: string, callId: string, step = 0): Promise<void> {
   const call = findMessage(convId, aiId)?.toolCalls?.find((c) => c.id === callId);
   if (!call || (call.status !== 'pending' && call.status !== 'error') || isGenerating(convId)) return;
-  const request = JSON.parse(call.args) as ToolCallRequest;
+  const request = JSON.parse(call.args) as ToolRequest;
   const set = (patch: Partial<ToolCall>) =>
     useChat.getState().patchMessage(convId, aiId, (m) => ({ toolCalls: m.toolCalls?.map((c) => (c.id === callId ? { ...c, ...patch } : c)) }));
   let outcome: string;
@@ -722,6 +768,8 @@ export async function runTool(convId: string, aiId: string, callId: string, step
     outcome = `Falló: ${e instanceof Error ? e.message : errorSummary(e)}`;
     set({ status: 'error', result: outcome });
   }
+  // Pedida por la app: la salida real queda en la tarjeta; preguntarle al modelo solo serviría para que opine o invente.
+  if (request.direct) return;
   const agent = useChat.getState().conversations.find((c) => c.id === convId)!.agent;
   const chat = useChat.getState();
   chat.addMessage(convId, {

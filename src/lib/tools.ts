@@ -21,6 +21,9 @@ export type ToolCallRequest =
   | { tool: 'internet'; query: string }
   | { tool: 'ejecutar'; command: string };
 
+/** `direct`: la pidió la app por una orden clara tuya; el resultado se muestra sin volver a preguntar al modelo. */
+export type ToolRequest = ToolCallRequest & { direct?: boolean };
+
 /** Vueltas como mucho por mensaje: cada una es otra pasada del modelo. */
 export const MAX_TOOL_STEPS = 3;
 /** Lo que vuelve al modelo de una herramienta (≈ 1000 tokens): más haría lento el turno siguiente. */
@@ -145,4 +148,58 @@ export function resolvePath(path: string, roots: Root[], list: (uri: string) => 
   const name = parts[parts.length - 1]!;
   const entry = find(folder, name);
   return { folder, name, ...(entry ? { entry } : {}) };
+}
+
+/*
+ * Órdenes claras que hace la app sin depender del modelo. Visto en el móvil y reproducido con Qwen3: con las instrucciones
+ * completas no pide la herramienta; enseña el código y dice que lo ejecutó.
+ */
+const FILE = String.raw`([\w\-./]+\.(?:py|sh|js|txt|md|html|css|json|csv))`;
+const CREATE = new RegExp(String.raw`^\s*(?:(?:por favor|ahora|oye)[,\s]+)?(?:cr[eé]a(?:me)?|crear|haz(?:me)?|escribe(?:me)?|guarda(?:me)?|genera(?:me)?)(?![\p{L}])[^\n]*?(?<![\w.])${FILE}(?![\w])`, 'iu');
+const RUN = new RegExp(
+  String.raw`^\s*(?:(?:por favor|ahora|ya|y|bien|ok)[,\s]+)*(?:ej[eé]c[uú]ta(?:lo|la|r)?|c[oó]rre(?:lo|la)?|pru[eé]balo)(?:\s+(?:el|ese|este|la|ese mismo))?(?:\s+(?:archivo|c[oó]digo|script|programa))?(?:\s+${FILE})?[\s.!]*(?:por favor)?[\s.!]*$`,
+  'iu',
+);
+
+/** El archivo que pides crear («crea saludo.py que imprima hola»), o null. Preguntar cómo se hace no cuenta. */
+export const fileAsked = (message: string): string | null => (asksHow(message) ? null : (message.match(CREATE)?.[1] ?? null));
+
+/** «Ejecútalo», «corre saludo.py»: null si no es esa orden. */
+export function runAsked(message: string): { file?: string } | null {
+  const m = message.match(RUN);
+  return m ? (m[1] ? { file: m[1] } : {}) : null;
+}
+
+export interface CodeBlockFound {
+  lang: 'python' | 'sh' | 'js' | 'texto';
+  code: string;
+}
+const LANGS: Record<string, CodeBlockFound['lang']> = { python: 'python', py: 'python', sh: 'sh', bash: 'sh', shell: 'sh', javascript: 'js', js: 'js' };
+
+/** El último bloque de código de una respuesta (los de herramientas y acciones no cuentan). */
+export function codeIn(reply: string): CodeBlockFound | null {
+  let found: CodeBlockFound | null = null;
+  for (const m of reply.matchAll(/```([\w+-]*)[ \t]*\n([\s\S]*?)```/g)) {
+    const tag = m[1]!.toLowerCase();
+    if (['herramienta', 'tool', 'accion', 'action', 'opciones'].includes(tag) || !m[2]!.trim()) continue;
+    // Un bloque sin lenguaje con la «salida» inventada no es código.
+    if (!tag && found) continue;
+    found = { lang: LANGS[tag] ?? 'texto', code: m[2]!.replace(/\n$/, '') };
+  }
+  return found;
+}
+
+const RUNNERS: Record<string, string> = { py: 'python3', sh: 'sh', js: 'node' };
+const DEFAULT_NAME: Record<string, string> = { python: 'programa.py', sh: 'programa.sh', js: 'programa.js' };
+
+/**
+ * El comando para «ejecútalo»: guarda el último código en la carpeta de trabajo y lo corre. `name` es el archivo del que se
+ * habló. Null si no hay nada que ejecutar.
+ */
+export function runCommand(name: string | undefined, code: CodeBlockFound | null): string | null {
+  const file = name ?? (code ? DEFAULT_NAME[code.lang] : undefined);
+  const runner = RUNNERS[file?.split('.').pop()?.toLowerCase() ?? ''];
+  if (!file || !runner || !/^[\w\-./]+$/.test(file) || file.includes('..') || file.startsWith('/')) return null;
+  const run = `${runner} ${file}`;
+  return code ? `cat > ${file} <<'PYRO_FIN'\n${code.code}\nPYRO_FIN\n${run}` : run;
 }

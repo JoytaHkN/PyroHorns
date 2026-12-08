@@ -1340,3 +1340,9 @@ almacenamiento» (S3); las carpetas del selector (SAF) no. Revisar F-Droid (desc
 **4b programada:** herramienta «ejecutar» (solo con Linux instalado; 120 s, final de la salida), en «Aceptar ediciones» sin /sdcard
 (S1), `workspace` como primera carpeta de las herramientas de archivos, «Enviar a la terminal» (sin Intro). Con Qwen3: 14/15 casos; el
 fallo (ejecutar cuando se pedía explicar) se ataja en código (`asksHow`: espera el toque). Sin probar en el móvil.
+
+**4b corregida (2026-12-08, capturas del usuario):** estaban las herramientas apagadas y el modelo fingió ejecutar; y con las
+instrucciones completas de la app Qwen3 **tampoco** pide la herramienta (reproducido en el PRoot; las medidas 11/11 y 14/15 se
+hicieron con una instrucción más corta: no son representativas). Ahora las órdenes claras las hace la app: «crea X.py…» guarda el
+código de la respuesta; «ejecútalo» lo corre y muestra la salida real; apagadas, ofrece encenderlas. Las herramientas que pida el
+modelo por su cuenta siguen, pero no son fiables con modelos de 1,7B.

@@ -1,5 +1,5 @@
 // v1 etapa 2: herramientas y permisos. Datos inventados.
-import { asksHow, parseTool, resolvePath, runsAlone, sharesStorage, toolInstructions, type Entry } from '@/lib/tools';
+import { asksHow, codeIn, fileAsked, runAsked, runCommand, parseTool, resolvePath, runsAlone, sharesStorage, toolInstructions, type Entry } from '@/lib/tools';
 import { extractActions } from '@/lib/assistant/actions';
 import { check, done } from './helpers';
 
@@ -21,6 +21,14 @@ check(asksHow('¿Cómo se instala git en Ubuntu?') && asksHow('Explícame cómo 
 check(!sharesStorage('edits') && sharesStorage('ask') && sharesStorage('full'), '«Aceptar ediciones» no ve /sdcard al ejecutar (S1)');
 check(runsAlone('edits', read!) && !runsAlone('edits', { tool: 'internet', query: 'x' }) && runsAlone('full', { tool: 'internet', query: 'x' }) && !runsAlone('ask', read!) && !runsAlone('plan', read!), 'permisos (S1)');
 check(toolInstructions('off') === '' && toolInstructions('edits').includes('herramienta') && !toolInstructions('plan').includes('```'), 'instrucciones según el permiso');
+
+// Visto en el móvil: «crea saludo.py que imprima hola» y «Ejecutalo».
+check(fileAsked('crea saludo.py que imprima hola') === 'saludo.py' && fileAsked('¿cómo creo un archivo main.py?') === null && fileAsked('lee notas.txt') === null, 'qué archivo se pide crear');
+check(!!runAsked('Ejecutalo') && !!runAsked('ejecútalo por favor') && runAsked('ahora corre saludo.py')?.file === 'saludo.py' && !runAsked('¿cómo lo ejecuto?') && !runAsked('ejecuta un análisis de mi dieta'), 'la orden de ejecutar');
+const reply = '```python\n# saludo.py\nprint("Hola")\n```\nSe imprimirá:\n```\nHola\n```';
+check(codeIn(reply)?.lang === 'python' && codeIn(reply)!.code.endsWith('print("Hola")'), 'toma el código, no la salida inventada');
+check(runCommand('saludo.py', codeIn(reply)) === "cat > saludo.py <<'PYRO_FIN'\n# saludo.py\nprint(\"Hola\")\nPYRO_FIN\npython3 saludo.py", 'guarda y ejecuta');
+check(runCommand('a.py', null) === 'python3 a.py' && runCommand('../x.sh', null) === null && runCommand('a b.sh', null) === null && runCommand(undefined, null) === null, 'sin rutas raras');
 
 const tree: Record<string, Entry[]> = {
   r1: [{ name: 'Sub', uri: 'sub', isDir: true }, { name: 'a.txt', uri: 'a', isDir: false }],

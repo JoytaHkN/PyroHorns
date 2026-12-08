@@ -244,6 +244,27 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   replies.push('listo');
   await runTool(aid, conv(aid).messages[1]!.id, conv(aid).messages[1]!.toolCalls![0]!.id);
   check(written.join() === 'a.txt' && conv(aid).messages[1]!.toolCalls?.[0]?.ref === 'u', 'al tocar «Hacer» se hace y queda «Deshacer»');
+  // El caso del móvil: herramientas apagadas → ofrece encenderlas; encendidas, guarda y ejecuta sin fiarse del modelo.
+  const ran: string[] = [];
+  const files: string[] = [];
+  setToolHost({ list: async () => '', read: async () => '', write: async (path) => (files.push(path), { done: 'Creado', undo: 'u' }), undo: async () => {}, linux: () => true, run: async (c) => (ran.push(c), 'Terminó bien\nHola') });
+  useSettings.getState().setTools('off');
+  replies.length = 0;
+  replies.push('```python\nprint("Hola")\n```');
+  const pid = await send('crea saludo.py que imprima hola', null);
+  await send('Ejecutalo', pid);
+  check(ran.length === 0 && conv(pid).messages.at(-1)!.content.includes('apagadas'), 'apagadas: no finge, ofrece encenderlas');
+  await send('Sí, sin preguntar', pid);
+  const last = conv(pid).messages.at(-1)!;
+  check(ran.length === 1 && ran[0]!.includes('cat > saludo.py') && last.toolCalls?.[0]?.status === 'done' && !!last.toolCalls[0].result?.includes('Hola'), 'al encender, ejecuta y muestra la salida real');
+  replies.push('```python\nprint("Chao")\n```');
+  await send('crea chao.py que diga chao', null);
+  check(files.join() === 'chao.py', '«crea X.py» guarda el archivo aunque el modelo solo muestre el código');
+  useSettings.getState().setTools('edits');
+  replies.push('```python\nprint("Uno")\n```');
+  const kid = await send('crea uno.py que diga uno', null);
+  await send('ejecútalo', kid);
+  check(ran.at(-1) === 'python3 uno.py', 'si ya se guardó, se ejecuta el archivo sin pisar tus cambios');
   useSettings.getState().setTools('off');
   setToolHost(null);
   setProvider(MockProvider);
