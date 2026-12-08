@@ -1316,3 +1316,7 @@ v11) y S13. Con Qwen3 en el PRoot el resumen conserva lo central pero puede omit
 internet; botón «Herramientas» (apagadas por defecto) con Solo plan, Preguntar, Aceptar ediciones y Acceso total (S1; en «Aceptar
 ediciones» internet pregunta); máximo 3 vueltas; «Deshacer» al escribir; S15. Medido con Qwen3 en el PRoot: 11/11 casos (el primer
 formato dio 7/11); LFM3 sin medir. **Sin hacer de la etapa 2:** enlaces `pyrohorns://` (S11) y skills `SKILL.md`. Sin probar en el móvil.
+
+**Etapa 3 — propuesta (2026-12-08, espera visto bueno):** adjuntar un documento al chat y biblioteca «Mis documentos»; TXT, MD, HTML,
+DOCX y EPUB sin dependencias nuevas, PDF con PdfBox-Android 2.0.27.0 (Apache-2.0, +3,3 MB). Búsqueda: (a) por palabras con FTS5, ya
+incluido (recomendada), o (b) por significado con un modelo de embeddings. Respuestas citando el archivo. PDF escaneados: fuera.
