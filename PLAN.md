@@ -1311,3 +1311,8 @@ Requisito en todas: velocidad (medir antes de afirmar). S1–S19 ya decididas; n
 **Etapa 1 aprobada («dale», 2026-12-08, opciones 1a y 2a) y programada:** instrucciones por modo (editables en Ajustes), editar y
 reenviar (copia del chat; el original no se toca), resumen al 80 % en reposo con el modelo ya cargado (se cancela al escribir; esquema
 v11) y S13. Con Qwen3 en el PRoot el resumen conserva lo central pero puede omitir detalles. Sin probar en el móvil.
+
+**Etapa 2 aprobada («dale», 2026-12-08) y programada:** herramientas listar/leer/escribir (carpetas añadidas, SAF), notas, agenda e
+internet; botón «Herramientas» (apagadas por defecto) con Solo plan, Preguntar, Aceptar ediciones y Acceso total (S1; en «Aceptar
+ediciones» internet pregunta); máximo 3 vueltas; «Deshacer» al escribir; S15. Medido con Qwen3 en el PRoot: 11/11 casos (el primer
+formato dio 7/11); LFM3 sin medir. **Sin hacer de la etapa 2:** enlaces `pyrohorns://` (S11) y skills `SKILL.md`. Sin probar en el móvil.

@@ -371,3 +371,5 @@ export async function saveImageToGallery(_path: string): Promise<string> {
   throw new Error('Solo en Android.');
 }
 export function shareImage(_uri: string): void {}
+
+export function filterObscuredTouches(_on: boolean): void {}

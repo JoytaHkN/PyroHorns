@@ -2,7 +2,7 @@ import { modelForMode } from '@/data/agents';
 import { estimateRamGiB, fitsInMemory, modelById } from '@/data/models';
 import { migrate } from '@/db/schema';
 import { SqlChatRepo } from '@/db/sql-repo';
-import { currentAgent, regenerate, send, setPainter, setProvider, stop } from '@/lib/engine';
+import { currentAgent, regenerate, runTool, send, setPainter, setProvider, setToolHost, stop } from '@/lib/engine';
 import { MockProvider } from '@/providers/mock';
 import { usageLine } from '@/lib/stats';
 import { attachRepo, flushWrites, searchConversations, useChat } from '@/store/chat';
@@ -218,6 +218,35 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   check(painted === '' && conv(none).messages.at(-1)!.content.includes('no generé la imagen'), 'sin traducción no se dibuja en español');
   setProvider(MockProvider);
   setPainter(null);
+
+  // v1 etapa 2: la respuesta pide una herramienta, se hace según el permiso y el resultado vuelve al modelo.
+  const replies = ['```herramienta\nleer: lista.txt\n```', 'La lista dice pan y leche.'];
+  let seen = '';
+  const script = {
+    ...MockProvider,
+    stream: async function* (history: { content: string }[]) {
+      seen = history.at(-1)!.content;
+      yield { type: 'token' as const, text: replies.shift() ?? 'fin' };
+      yield { type: 'done' as const };
+    },
+  };
+  const written: string[] = [];
+  setToolHost({ list: async () => '', read: async () => 'pan, leche', write: async (p2) => (written.push(p2), { done: 'Creado', undo: 'u' }), undo: async () => {} });
+  setProvider(script as never);
+  useSettings.getState().setTools('edits');
+  const tid = await send('lee lista.txt', null);
+  const msgs = conv(tid).messages;
+  check(msgs.length === 4 && msgs[1]!.toolCalls?.[0]?.status === 'done' && seen.startsWith('[Resultado de herramienta]') && seen.includes('pan, leche') && msgs[3]!.content.includes('pan y leche'), 'herramienta sola: el resultado vuelve al modelo');
+  replies.push('```herramienta\nescribir: a.txt\nhola\n```');
+  useSettings.getState().setTools('ask');
+  const aid = await send('crea a.txt', null);
+  check(conv(aid).messages[1]!.toolCalls?.[0]?.status === 'pending' && written.length === 0, '«Preguntar» espera el toque');
+  replies.push('listo');
+  await runTool(aid, conv(aid).messages[1]!.id, conv(aid).messages[1]!.toolCalls![0]!.id);
+  check(written.join() === 'a.txt' && conv(aid).messages[1]!.toolCalls?.[0]?.ref === 'u', 'al tocar «Hacer» se hace y queda «Deshacer»');
+  useSettings.getState().setTools('off');
+  setToolHost(null);
+  setProvider(MockProvider);
 
   done();
 })();

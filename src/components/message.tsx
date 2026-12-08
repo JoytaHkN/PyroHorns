@@ -1,11 +1,14 @@
 import * as Clipboard from 'expo-clipboard';
 import { useToast } from 'heroui-native';
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
+import { filterObscuredTouches } from '@pyrohorns/llama';
+import { TOOL_MARK, describeTool, type ToolCallRequest } from '@/lib/tools';
+import type { ToolCall } from '@/types/chat';
 import { Pressable, Share, View } from 'react-native';
 import { modelById } from '@/data/models';
 import { describeAction, extractActions, type Action as AssistantAction } from '@/lib/assistant/actions';
 import { canUndo } from '@/lib/assistant/run';
-import { chooseContact, confirmAction, dismissAction, editMessage, regenerate, revertAction, send } from '@/lib/engine';
+import { chooseContact, confirmAction, dismissAction, editMessage, regenerate, revertAction, runTool, send, undoTool } from '@/lib/engine';
 import { extractOptions } from '@/lib/options';
 import { usageLine } from '@/lib/stats';
 import { useSeconds } from '@/lib/use-seconds';
@@ -32,6 +35,13 @@ function useCopy() {
 
 function UserBubble({ m, convId }: { m: Message; convId: string }) {
   const copy = useCopy();
+  // Resultado que vuelve al modelo: una línea discreta, no un mensaje tuyo.
+  if (m.assist?.startsWith(TOOL_MARK))
+    return (
+      <T size={12} tone="muted" style={{ marginLeft: 8 }}>
+        ⚙ {m.content}
+      </T>
+    );
   return (
     <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '92%', gap: 2 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
@@ -253,13 +263,52 @@ function CardButton({ label, onPress }: { label: string; onPress: () => void }) 
   );
 }
 
+/** Una herramienta del agente: qué pide, qué pasó y sus botones. */
+function ToolCard({ call, convId, aiId }: { call: ToolCall; convId: string; aiId: string }) {
+  const request = JSON.parse(call.args) as ToolCallRequest;
+  return (
+    <Glass style={{ gap: 6, borderRadius: 18, padding: 12 }}>
+      <T size={14} weight="semibold">
+        {describeTool(request)}
+      </T>
+      {request.tool === 'escribir' && call.status === 'pending' ? (
+        <T size={12} tone="muted" numberOfLines={8}>
+          {request.content}
+        </T>
+      ) : null}
+      {call.result ? (
+        <T size={13} tone="muted" selectable>
+          {call.result}
+        </T>
+      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {call.status === 'pending' || call.status === 'error' ? (
+          <>
+            <CardButton label={call.status === 'error' ? 'Reintentar' : 'Hacer'} onPress={() => void runTool(convId, aiId, call.id)} />
+            <CardButton label="Descartar" onPress={() => dismissAction(convId, aiId, call.id)} />
+          </>
+        ) : null}
+        {call.status === 'done' && call.ref ? <CardButton label="Deshacer" onPress={() => void undoTool(convId, aiId, call.id)} /> : null}
+      </View>
+    </Glass>
+  );
+}
+
 /** Acciones del asistente: qué se va a hacer o se hizo, con sus botones. */
 export function AssistantActions({ m, convId }: { m: Message; convId: string }) {
+  // S15: mientras hay algo que aprobar, se ignoran los toques que lleguen con otra app tapando la pantalla.
+  const waiting = !!m.toolCalls?.some((c) => c.status === 'pending' || c.status === 'choose');
+  useEffect(() => {
+    if (!waiting) return;
+    filterObscuredTouches(true);
+    return () => filterObscuredTouches(false);
+  }, [waiting]);
   if (!m.toolCalls?.some((c) => c.status)) return null;
   return (
     <View style={{ gap: 6 }}>
       {m.toolCalls.map((c) => {
         if (!c.status) return null;
+        if (c.name === 'herramienta') return <ToolCard key={c.id} call={c} convId={convId} aiId={m.id} />;
         const action = JSON.parse(c.args) as AssistantAction;
         return (
           <Glass key={c.id} style={{ gap: 6, borderRadius: 18, padding: 12 }}>
@@ -303,7 +352,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
   const showBody = m.status !== 'thinking' || !!m.content;
   // Los bloques de acción del asistente no se muestran como código: salen como tarjetas.
   const parsedActions = extractActions(m.content);
-  const visible = parsedActions.text;
+  const visible = parsedActions.text.replace(/```(?:herramienta|tool)[\s\S]*?(?:```|$)/gi, '').trim();
   const { text, options, rest } = extractOptions(visible);
   // Solo la última respuesta se contesta tocando; en las anteriores las opciones quedan como lista.
   const tappable = isLast && m.status === 'done' && options.length > 0;

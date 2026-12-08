@@ -68,6 +68,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   isWorking(): boolean;
   watchFrames(): void;
   screenFrames(): string;
+  filterObscuredTouches(on: boolean): void;
   orbStatus(): string;
   a11yEnabled(): boolean;
   setLightBars(light: boolean): void;

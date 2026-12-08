@@ -86,7 +86,7 @@ export default function ChatScreen() {
   // Carga anticipada: al abrir el chat y al cambiar de modelo o de contexto.
   useEffect(() => {
     if (native && !model.cloud) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
-  }, [native, model.id, ctx, settings.mode]);
+  }, [native, model.id, ctx, settings.mode, settings.tools]);
 
   // La animación solo con un mensaje nuevo: mientras llega la respuesta (10 veces por segundo) se encadenaban y daban tirones.
   const shownCount = useRef(0);

@@ -53,17 +53,17 @@ export function recall(text: string, learned: LearnedPhrase[]): LearnedPhrase | 
 
 /** ¿No hizo nada útil? Sin acciones, o todas deshechas, con error o descartadas. */
 export function orderFailed(reply: Message | undefined): boolean {
-  const calls = reply?.toolCalls ?? [];
+  const calls = (reply?.toolCalls ?? []).filter((c) => c.name !== 'herramienta');
   if (!calls.length) return true;
   return calls.every((c) => c.status === 'undone' || c.status === 'error' || c.status === 'dismissed');
 }
 
 /** ¿Era una orden? Llevaba las instrucciones del asistente o la app respondió con una acción. */
-export const isOrder = (user: Message, reply: Message | undefined) => !!user.assist || !!reply?.toolCalls?.length;
+export const isOrder = (user: Message, reply: Message | undefined) => (!!user.assist && !user.assist.startsWith('[Resultado de herramienta]')) || !!reply?.toolCalls?.some((c) => c.name !== 'herramienta');
 
 /** ¿Esta orden salió bien? Alguna acción hecha (o pendiente de un toque) y no deshecha. */
 export function orderWorked(reply: Message | undefined): boolean {
-  return (reply?.toolCalls ?? []).some((c) => c.status === 'done' || c.status === 'pending' || c.status === 'choose');
+  return (reply?.toolCalls ?? []).some((c) => c.name !== 'herramienta' && (c.status === 'done' || c.status === 'pending' || c.status === 'choose'));
 }
 
 /**

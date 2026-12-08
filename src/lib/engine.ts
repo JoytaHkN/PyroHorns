@@ -25,6 +25,10 @@ import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import type { ModeId } from '@/data/agents';
+import {
+  MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, describeTool, parseTool, runsAlone, toolInstructions,
+  type ToolCallRequest, type ToolPermission,
+} from './tools';
 import { modePrompt } from '@/data/mode-prompts';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
@@ -89,7 +93,7 @@ export const isGenerating = (convId: string) => controllers.has(convId);
 
 export function currentAgent(): AgentSnapshot {
   const s = useSettings.getState();
-  return { mode: s.mode, deep: s.deep, modelId: activeModelId(s) };
+  return { mode: s.mode, deep: s.deep, modelId: activeModelId(s), ...(s.tools !== 'off' ? { tools: s.tools } : {}) };
 }
 
 /**
@@ -127,7 +131,7 @@ export async function summarize(convId: string): Promise<void> {
   if (!conv || !provider.complete || modelById(conv.agent.modelId).cloud || isGenerating(convId)) return;
   const ctx = contextTokens(modelById(conv.agent.modelId), conv.agent.deep);
   const due = summaryDue(conv.messages, {
-    contextTokens: ctx - estimateTokens(instructionFor(conv.agent.modelId, conv.agent.mode)),
+    contextTokens: ctx - estimateTokens(instructionFor(conv.agent.modelId, conv.agent.mode, conv.agent.tools ?? 'off')),
     hide: (t) => hidePrivate(t, useChat.getState().profile),
     summaries: conv.summaries,
   });
@@ -354,7 +358,9 @@ export async function send(
     modelId: agent.modelId,
   });
   await reply(convId_, aiId, agent);
-  if (opts.voice) say(spokenReply(convId_, aiId));
+  await followTools(convId_, aiId);
+  const lastId = useChat.getState().conversations.find((c) => c.id === convId_)?.messages.at(-1)?.id ?? aiId;
+  if (opts.voice) say(spokenReply(convId_, lastId));
   learnFrom(convId_);
   return convId_;
 }
@@ -477,8 +483,8 @@ const environment = () => environmentText(new Date(), surroundings());
  * La instrucción del modelo. No cambia de un turno a otro (ni lleva la hora): el motor solo reutiliza lo ya leído si el
  * texto empieza igual; con la hora dentro releía toda la conversación en cada pregunta.
  */
-export const instructionFor = (modelId: string, mode: ModeId = useSettings.getState().mode) =>
-  systemPrompt(modelId, environment(), modePrompt(mode, useSettings.getState().modePrompts));
+export const instructionFor = (modelId: string, mode: ModeId = useSettings.getState().mode, tools: ToolPermission = useSettings.getState().tools) =>
+  systemPrompt(modelId, environment(), [modePrompt(mode, useSettings.getState().modePrompts), toolInstructions(tools)].filter(Boolean).join('\n'));
 
 /** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
 let locator: (question: string) => Promise<string | null> = async () => null;
@@ -607,6 +613,102 @@ export function decisionOf(text: string): 'yes' | 'no' | null {
 }
 
 /** Vuelve a generar la última respuesta de la conversación (sustituye a la anterior). */
+/** Quien toca los archivos (lo pone la app). `write` devuelve cómo deshacerlo. */
+export interface ToolHost {
+  list(path: string): Promise<string>;
+  read(path: string): Promise<string>;
+  write(path: string, content: string): Promise<{ done: string; undo: string }>;
+  undo(undo: string): Promise<void>;
+}
+let toolHost: ToolHost | null = null;
+export const setToolHost = (h: ToolHost | null) => {
+  toolHost = h;
+};
+
+async function useTool(request: ToolCallRequest, signal: AbortSignal): Promise<{ text: string; undo?: string }> {
+  switch (request.tool) {
+    case 'notas':
+      return { text: notesAnswer(request.query, useChat.getState().items) };
+    case 'agenda': {
+      const range = agendaQuery(`qué tengo ${request.query}`, new Date()) ?? agendaQuery('qué tengo esta semana', new Date())!;
+      return { text: await readAgenda(range) };
+    }
+    case 'internet': {
+      const { via, results } = await searchResults(useSettings.getState().searchEngine, request.query, signal);
+      return { text: webContext(results, new Date(), via, 500) };
+    }
+    default: {
+      if (!toolHost) throw new Error('Los archivos no están disponibles aquí.');
+      if (request.tool === 'listar') return { text: await toolHost.list(request.path) };
+      if (request.tool === 'leer') return { text: await toolHost.read(request.path) };
+      const out = await toolHost.write(request.path, request.content);
+      return { text: out.done, undo: out.undo };
+    }
+  }
+}
+
+/** Si la respuesta pide una herramienta, la anota y, según el permiso, la hace y sigue. */
+async function followTools(convId: string, aiId: string, step = 0, mayRun = true): Promise<void> {
+  const conv = useChat.getState().conversations.find((c) => c.id === convId);
+  const ai = conv?.messages.find((m) => m.id === aiId);
+  const permission = conv?.agent.tools ?? 'off';
+  if (!conv || !ai || ai.status !== 'done' || permission === 'off' || permission === 'plan' || step >= MAX_TOOL_STEPS) return;
+  const request = parseTool(ai.content);
+  if (!request) return;
+  const callId = uid();
+  useChat.getState().patchMessage(convId, aiId, {
+    toolCalls: [...(ai.toolCalls ?? []), { id: callId, name: 'herramienta', args: JSON.stringify(request), status: 'pending' }],
+  });
+  diag('herramienta', 'pedida', { tipo: request.tool, vuelta: step + 1, sola: mayRun && runsAlone(permission, request) });
+  if (mayRun && runsAlone(permission, request)) await runTool(convId, aiId, callId, step);
+}
+
+/** Hace la herramienta (sola o al tocar «Hacer») y le devuelve el resultado al modelo. */
+export async function runTool(convId: string, aiId: string, callId: string, step = 0): Promise<void> {
+  const call = findMessage(convId, aiId)?.toolCalls?.find((c) => c.id === callId);
+  if (!call || (call.status !== 'pending' && call.status !== 'error') || isGenerating(convId)) return;
+  const request = JSON.parse(call.args) as ToolCallRequest;
+  const set = (patch: Partial<ToolCall>) =>
+    useChat.getState().patchMessage(convId, aiId, (m) => ({ toolCalls: m.toolCalls?.map((c) => (c.id === callId ? { ...c, ...patch } : c)) }));
+  let outcome: string;
+  try {
+    const out = await useTool(request, new AbortController().signal);
+    outcome = out.text.slice(0, MAX_RESULT_CHARS);
+    set({ status: 'done', result: outcome.split('\n')[0]!.slice(0, 140), ...(out.undo ? { ref: out.undo } : {}) });
+  } catch (e) {
+    outcome = `Falló: ${e instanceof Error ? e.message : errorSummary(e)}`;
+    set({ status: 'error', result: outcome });
+  }
+  const agent = useChat.getState().conversations.find((c) => c.id === convId)!.agent;
+  const chat = useChat.getState();
+  chat.addMessage(convId, {
+    id: uid(),
+    role: 'user',
+    content: describeTool(request),
+    assist: `${TOOL_MARK} ${describeTool(request)}\n${outcome}\nContinúa con lo que pidió el usuario.`,
+    createdAt: Date.now(),
+  });
+  const nextId = uid();
+  chat.addMessage(convId, { id: nextId, role: 'assistant', content: '', createdAt: Date.now(), status: 'thinking', modelId: agent.modelId });
+  await reply(convId, nextId, agent, false);
+  await followTools(convId, nextId, step + 1);
+}
+
+/** «Deshacer» un archivo que escribió el agente. */
+export async function undoTool(convId: string, aiId: string, callId: string): Promise<void> {
+  const call = findMessage(convId, aiId)?.toolCalls?.find((c) => c.id === callId);
+  if (!call?.ref || !toolHost) return;
+  let result = 'Deshecho';
+  let status: ToolCall['status'] = 'undone';
+  try {
+    await toolHost.undo(call.ref);
+  } catch (e) {
+    result = `No pude deshacerlo: ${errorSummary(e)}`;
+    status = 'error';
+  }
+  useChat.getState().patchMessage(convId, aiId, (m) => ({ toolCalls: m.toolCalls?.map((c) => (c.id === callId ? { ...c, status, result } : c)) }));
+}
+
 /**
  * Editar y reenviar: abre una copia del chat hasta justo antes de ese mensaje y deja su texto en el cuadro para cambiarlo. El
  * original queda como estaba.
@@ -615,7 +717,7 @@ export function editMessage(convId: string, msgId: string): void {
   const chat = useChat.getState();
   const conv = chat.conversations.find((c) => c.id === convId);
   const i = conv?.messages.findIndex((m) => m.id === msgId) ?? -1;
-  if (!conv || i < 0 || conv.messages[i]!.role !== 'user' || isGenerating(convId)) return;
+  if (!conv || i < 0 || conv.messages[i]!.role !== 'user' || conv.messages[i]!.assist?.startsWith(TOOL_MARK) || isGenerating(convId)) return;
   const text = conv.messages[i]!.content;
   const id = i > 0 ? chat.branch(convId, conv.messages[i - 1]!.id) : chat.newConversation(conv.agent, conv.projectId);
   if (id) useEngine.getState().setDictated({ text });
@@ -642,6 +744,8 @@ export async function regenerate(convId: string): Promise<void> {
   });
   // Al regenerar, las acciones esperan un toque: repetirlas solas duplicaría eventos o notas.
   await reply(convId, last.id, agent, false);
+  // Como las acciones: al regenerar, nada se repite solo.
+  await followTools(convId, last.id, 0, false);
 }
 
 /** Cada cuánto se refresca la respuesta mientras llega. */
@@ -716,7 +820,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       }
     }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
-    const system = instructionFor(agent.modelId, agent.mode);
+    const system = instructionFor(agent.modelId, agent.mode, agent.tools ?? 'off');
     // La ubicación (si la pregunta la pide) vale para esta respuesta; no queda en el mensaje ni en el historial.
     const place = await placeProvider(question);
     const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
@@ -904,6 +1008,7 @@ function updateCall(convId: string, aiId: string, callId: string, patch: Partial
 
 /** Hace la acción pendiente (automática o al tocar «Hacer»). */
 export async function confirmAction(convId: string, aiId: string, callId: string): Promise<void> {
+  if (findMessage(convId, aiId)?.toolCalls?.find((c) => c.id === callId)?.name === 'herramienta') return runTool(convId, aiId, callId);
   const call = findMessage(convId, aiId)?.toolCalls?.find((c) => c.id === callId);
   if (!call || (call.status !== 'pending' && call.status !== 'error')) return;
   const action = JSON.parse(call.args) as Action;

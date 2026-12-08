@@ -1,3 +1,4 @@
+import type { ToolPermission } from '@/lib/tools';
 import type { ModeId } from '@/data/agents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry, LearnedPhrase } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
@@ -13,6 +14,7 @@ interface ConversationRow {
   deep: number;
   model_id: string;
   summaries: string | null;
+  tools: string | null;
 }
 
 interface MessageRow {
@@ -98,7 +100,7 @@ export class SqlChatRepo implements ChatRepo {
       projectId: r.project_id,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
-      agent: { mode: r.mode as ModeId, deep: r.deep === 1, modelId: r.model_id },
+      agent: { mode: r.mode as ModeId, deep: r.deep === 1, modelId: r.model_id, ...(r.tools ? { tools: r.tools as ToolPermission } : {}) },
       messages: byConv.get(r.id) ?? [],
       ...(r.summaries ? { summaries: JSON.parse(r.summaries) as Conversation['summaries'] } : {}),
     }));
@@ -142,12 +144,12 @@ export class SqlChatRepo implements ChatRepo {
 
   async saveConversation(c: ConversationMeta): Promise<void> {
     await this.db.run(
-      `INSERT INTO conversations (id, title, project_id, created_at, updated_at, mode, deep, model_id, summaries)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO conversations (id, title, project_id, created_at, updated_at, mode, deep, model_id, summaries, tools)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET title = excluded.title, project_id = excluded.project_id,
          updated_at = excluded.updated_at, mode = excluded.mode, deep = excluded.deep, model_id = excluded.model_id,
-         summaries = excluded.summaries`,
-      [c.id, c.title, c.projectId, c.createdAt, c.updatedAt, c.agent.mode, c.agent.deep ? 1 : 0, c.agent.modelId, c.summaries ? JSON.stringify(c.summaries) : null],
+         summaries = excluded.summaries, tools = excluded.tools`,
+      [c.id, c.title, c.projectId, c.createdAt, c.updatedAt, c.agent.mode, c.agent.deep ? 1 : 0, c.agent.modelId, c.summaries ? JSON.stringify(c.summaries) : null, c.agent.tools ?? null],
     );
   }
 

@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { modelForMode, type ModeId } from '@/data/agents';
+import type { ToolPermission } from '@/lib/tools';
 import { LOCAL_MODELS } from '@/data/models';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
 import { isImageModel } from '@/lib/vision';
@@ -77,6 +78,9 @@ interface SettingsState {
   /** Instrucciones de modo cambiadas por el usuario (sin entrada: la original). */
   modePrompts: Partial<Record<ModeId, string>>;
   setModePrompt: (mode: ModeId, text: string | null) => void;
+  /** Herramientas del agente (etapa 2); apagadas por defecto para no frenar el chat. */
+  tools: ToolPermission;
+  setTools: (t: ToolPermission) => void;
   /** S13: aceptó el uso responsable de Red Cyber. */
   redAccepted: boolean;
   acceptRed: () => void;
@@ -102,6 +106,8 @@ export const useSettings = create<SettingsState>()(
           else modePrompts[mode] = text;
           return { modePrompts };
         }),
+      tools: 'off',
+      setTools: (tools) => set({ tools }),
       redAccepted: false,
       acceptRed: () => set({ redAccepted: true }),
       deep: false,

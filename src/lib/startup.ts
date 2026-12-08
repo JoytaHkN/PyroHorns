@@ -14,7 +14,8 @@ import { applyMemoryRule } from '@/lib/memory-rule';
 import { parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
 import { modelById } from '@/data/models';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
-import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings } from '@/lib/engine';
+import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings, setToolHost } from '@/lib/engine';
+import { phoneToolHost } from '@/lib/tool-host';
 import { IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
@@ -92,6 +93,7 @@ export function registerPhone(): void {
       throw e;
     }
   });
+  setToolHost(phoneToolHost);
   setPlaceProvider(placeFor);
   setLocator(whereAmI);
   // P85: generar imágenes en el teléfono. Antes se libera el modelo del chat (los dos juntos no caben); 3 núcleos si hay calor.

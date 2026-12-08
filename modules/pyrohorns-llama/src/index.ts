@@ -624,3 +624,8 @@ export function saveImageToGallery(path: string): Promise<string> {
 export function shareImage(uri: string): void {
   Native.shareImage(uri);
 }
+
+/** S15: ignorar toques con otra app encima. */
+export function filterObscuredTouches(on: boolean): void {
+  Native.filterObscuredTouches(on);
+}

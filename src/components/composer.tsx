@@ -1,3 +1,4 @@
+import { PERMISSIONS } from '@/lib/tools';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
@@ -89,6 +90,8 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
     pickCommand('dibuja');
   };
   const imageProfileId = useSettings((s) => s.imageProfileId);
+  const tools = useSettings((s) => s.tools);
+  const [pickingTools, setPickingTools] = useState(false);
 
   const submit = () => {
     if (!canSend) return;
@@ -200,6 +203,36 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           })}
         </View>
       ) : null}
+      {pickingTools ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {PERMISSIONS.map((p) => (
+            <Pressable
+              key={p.id}
+              onPress={() => {
+                useSettings.getState().setTools(p.id);
+                setPickingTools(false);
+              }}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: tools === p.id }}
+              accessibilityLabel={`${p.label}: ${p.hint}`}
+              style={{ borderRadius: 14, borderWidth: 1, borderColor: tools === p.id ? pal.ink : pal.line, backgroundColor: look.chip, paddingHorizontal: 10, paddingVertical: 6 }}
+            >
+              <T size={12} weight="semibold">{p.label}</T>
+              <T size={11} tone="muted">{p.hint}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+      <Pressable
+        onPress={() => setPickingTools((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel="Herramientas del agente"
+        style={{ alignSelf: 'flex-start', borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 5 }}
+      >
+        <T size={12} weight="semibold" tone={tools === 'off' ? 'muted' : undefined}>
+          🛠 {tools === 'off' ? 'Herramientas' : PERMISSIONS.find((p) => p.id === tools)!.label}
+        </T>
+      </Pressable>
       {suggestions.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {suggestions.map((c) => (

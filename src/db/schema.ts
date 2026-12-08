@@ -108,6 +108,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE conversations ADD COLUMN summaries TEXT;
   `,
+  // v12: herramientas del agente
+  `
+  ALTER TABLE conversations ADD COLUMN tools TEXT;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

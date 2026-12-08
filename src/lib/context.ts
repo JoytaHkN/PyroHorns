@@ -1,4 +1,5 @@
 import type { ProviderMessage } from '@/providers/types';
+import { TOOL_MARK } from '@/lib/tools';
 import type { Message, Summary } from '@/types/chat';
 
 /** 3,2 caracteres por token en español (medido con 422 textos reales y Qwen3, 2026-12-08) + 4 de formato por mensaje. */
@@ -9,6 +10,8 @@ const KEEP_AFTER_CUT = 0.6;
 
 /** Lo que el modelo recibe de un mensaje: la pregunta, precedida de lo que la acompaña (internet, asistente). */
 export const modelText = (m: Message) => {
+  // El resultado de una herramienta ya dice qué es: no es una pregunta del usuario.
+  if (m.assist?.startsWith(TOOL_MARK)) return m.assist;
   const extra = m.role === 'user' ? [m.web?.context, m.assist].filter(Boolean) : [];
   return extra.length ? `${extra.join('\n\n')}\n\nPregunta: ${m.content}` : m.content;
 };

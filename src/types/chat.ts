@@ -1,4 +1,5 @@
 import type { ModeId } from '@/data/agents';
+import type { ToolPermission } from '@/lib/tools';
 
 export type MessageStatus = 'thinking' | 'streaming' | 'done' | 'stopped' | 'error';
 
@@ -102,6 +103,8 @@ export interface Message {
 /** Agente con el que se creó o continuó la conversación. */
 export interface AgentSnapshot {
   mode: ModeId;
+  /** Herramientas y permiso (S1); sin valor = apagadas. */
+  tools?: ToolPermission;
   /** Interruptor "Profundo": razonamiento y más contexto. */
   deep: boolean;
   modelId: string;

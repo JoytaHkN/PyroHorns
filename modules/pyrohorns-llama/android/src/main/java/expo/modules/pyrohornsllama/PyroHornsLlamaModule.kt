@@ -1128,6 +1128,12 @@ class PyroHornsLlamaModule : Module() {
     // Fluidez (P42).
     Function("watchFrames") { watchFrames() }
     Function("screenFrames") { screenFrames() }
+    // S15: con algo por aprobar, los toques que llegan con otra app tapando la pantalla se ignoran.
+    Function("filterObscuredTouches") { on: Boolean ->
+      val view = appContext.currentActivity?.window?.decorView
+      view?.post { view.filterTouchesWhenObscured = on }
+      Unit
+    }
     Function("orbStatus") { OrbStatus.text() }
 
     // Iconos de las barras del sistema oscuros en el tema claro (el ajuste de la librería no se aplicaba en el Huawei).
