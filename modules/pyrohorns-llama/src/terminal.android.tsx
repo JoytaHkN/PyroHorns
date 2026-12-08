@@ -6,6 +6,7 @@ interface Native {
   linuxState(distro: string): { supported: boolean; installed: boolean; workspace: string };
   linuxRun(script: string, shareStorage: boolean, seconds: number): Promise<string>;
   terminalPaste(text: string): void;
+  terminalQueue(key: string, text: string): void;
   terminalFloat(distro: string, shareStorage: boolean): Promise<'ok' | 'permiso'>;
   terminalUnfloat(): Promise<void>;
   linuxInstall(distro: string, archive: string): Promise<void>;
@@ -23,6 +24,7 @@ export const terminalCtrl = () => native.terminalCtrl();
 export const terminalClose = (distro: string) => native.terminalClose(distro);
 export const linuxRun = (script: string, shareStorage: boolean, seconds: number) => native.linuxRun(script, shareStorage, seconds);
 export const terminalPaste = (text: string) => native.terminalPaste(text);
+export const terminalQueue = (key: string, text: string) => native.terminalQueue(key, text);
 export const terminalFloat = (distro: string, shareStorage: boolean) => native.terminalFloat(distro, shareStorage);
 export const terminalUnfloat = () => native.terminalUnfloat();
 export const TerminalView = requireNativeView<ViewProps & { distro: string; shareStorage: boolean }>('PyroHornsTerminal');

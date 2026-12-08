@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { modelForMode, type ModeId } from '@/data/agents';
 import type { ToolPermission } from '@/lib/tools';
+import type { WorkshopOptions } from '@/lib/workshop';
 import { LOCAL_MODELS } from '@/data/models';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
 import { isImageModel } from '@/lib/vision';
@@ -84,6 +85,9 @@ interface SettingsState {
   /** Buscar en «Mis documentos» al preguntar. */
   useDocs: boolean;
   setUseDocs: (v: boolean) => void;
+  /** «Taller»: acceso, modelo y pensamiento con que se abre Claude Code. */
+  workshop: WorkshopOptions;
+  setWorkshop: (o: Partial<WorkshopOptions>) => void;
   /** S13: aceptó el uso responsable de Red Cyber. */
   redAccepted: boolean;
   acceptRed: () => void;
@@ -113,6 +117,8 @@ export const useSettings = create<SettingsState>()(
       setTools: (tools) => set({ tools }),
       useDocs: false,
       setUseDocs: (useDocs) => set({ useDocs }),
+      workshop: { access: 'edits' },
+      setWorkshop: (o) => set((s) => ({ workshop: { ...s.workshop, ...o } })),
       redAccepted: false,
       acceptRed: () => set({ redAccepted: true }),
       deep: false,

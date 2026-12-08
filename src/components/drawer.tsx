@@ -100,7 +100,7 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
   );
 
   if (!mounted) return null;
-  const go = (path: '/projects' | '/models' | '/settings' | '/agenda' | '/terminal/alpine' | '/terminal/termux') => {
+  const go = (path: '/projects' | '/models' | '/settings' | '/agenda' | '/terminal/alpine' | '/terminal/termux' | '/taller') => {
     onClose();
     router.push(path);
   };
@@ -165,6 +165,7 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
           <NavRow tile="new" label="Nueva conversación" on={!activeId} onPress={() => { onNew(); onClose(); }} />
           <NavRow tile="projects" label="Proyectos" onPress={() => go('/projects')} />
           <NavRow tile="models" label="Modelos GGUF" onPress={() => go('/models')} />
+          <NavRow tile="alpine" label="Taller (programar)" onPress={() => go('/taller')} />
           <NavRow tile="alpine" label="Terminal Alpine" onPress={() => go('/terminal/alpine')} />
           <NavRow tile="termux" label="Termux" onPress={() => go('/terminal/termux')} />
           <NavRow tile="notes" label="Notas" onPress={() => go('/agenda')} />

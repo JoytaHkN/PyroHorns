@@ -1381,3 +1381,7 @@ una marca propia; la conversación queda sin permisos. **Repositorios de and-cod
 modelo, nivel de acceso (los 4 de S1 → `--permission-mode`) y nivel de pensamiento (`--effort`: low…max), como and-code. Cada CLI con
 huella fijada antes de ofrecer su botón (S12-C). Respaldo local fijo propuesto: Qwen3 1.7B (código) / LFM3 (conversación); ninguno
 sirve como agente. Terminal: cabecera de una línea y barra fija en dos filas (compilación 355).
+
+**Taller aprobado (a y b, 2026-12-08). Parte b programada:** pantalla «Taller (programar)»: proyectos con git (teléfono y `workspace`),
+acceso (4 niveles), modelo y pensamiento (`--permission-mode`, `--model`, `--effort`), una sesión de Debian por proyecto que retoma la
+conversación (`--continue`). Parte a (chat con tarjetas y aprobaciones) pendiente. Sin probar en el móvil.

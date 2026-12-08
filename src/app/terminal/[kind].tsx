@@ -50,9 +50,11 @@ async function install_(distro: Distro, step: (text: string) => void): Promise<v
 }
 
 export default function Terminal() {
-  const { kind } = useLocalSearchParams<{ kind: string }>();
+  const { kind, session } = useLocalSearchParams<{ kind: string; session?: string }>();
   // «Terminal Alpine» abre Alpine; «Termux» abre Termux, con Debian y Ubuntu en pestañas.
   const [chosen, setChosen] = useState<DistroId>(kind === 'termux' ? 'termux' : 'alpine');
+  // Del «Taller»: Debian con la sesión de ese proyecto. La dirección solo elige la sesión; nunca trae órdenes.
+  if (kind === 'debian') return <Shell id="debian" tabs={[]} onTab={() => {}} sessionKey={session ? `debian#${session.replace(/#/g, '')}` : 'debian'} />;
   return <Shell key={chosen} id={chosen} tabs={kind === 'termux' ? ['termux', 'debian', 'ubuntu'] : []} onTab={setChosen} />;
 }
 
@@ -73,7 +75,7 @@ function Key({ label, onPress, mono, on }: { label: string; onPress: () => void;
   );
 }
 
-function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id: DistroId) => void }) {
+function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: DistroId[]; onTab: (id: DistroId) => void; sessionKey?: string }) {
   const distro = DISTROS.find((d) => d.id === id)!;
   const pal = usePalette();
   const insets = useSafeAreaInsets();
@@ -130,13 +132,13 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
             </Pressable>
           ))
         ) : (
-          <T weight="semibold" size={15}>Terminal Alpine</T>
+          <T weight="semibold" size={15}>{sessionKey === id ? `Terminal ${distro.label}` : 'Taller'}</T>
         )}
       </View>
       {state.installed ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           <View style={{ flex: 1, marginHorizontal: 2, padding: 3, backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' }}>
-            <TerminalView key={session} distro={id} shareStorage={share} style={{ flex: 1 }} />
+            <TerminalView key={session} distro={sessionKey} shareStorage={share} style={{ flex: 1 }} />
           </View>
           {/* Dos filas fijas que se reparten el ancho: sin deslizar. */}
           <View style={{ paddingHorizontal: 3, paddingTop: 3, paddingBottom: Math.max(3, insets.bottom), gap: 3 }}>
@@ -145,7 +147,7 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
                 label="Flotar"
                 // La primera vez Android pide el permiso: al volver, se toca otra vez.
                 onPress={() =>
-                  void terminalFloat(id, share).then(
+                  void terminalFloat(sessionKey, share).then(
                     (result) => result === 'ok' && router.back(),
                     (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
                   )
@@ -157,7 +159,7 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
               <Key
                 label="Reiniciar"
                 onPress={() => {
-                  terminalClose(id);
+                  terminalClose(sessionKey);
                   setSession((n) => n + 1);
                 }}
               />

@@ -33,13 +33,17 @@ object PyroHornsShell : TerminalSessionClient {
   /** La de la ventana flotante, si está abierta. */
   var floating = WeakReference<TerminalView>(null)
   @Volatile var ctrl = false
-  /** Lo enviado desde el chat antes de que la terminal estuviera abierta. */
-  @Volatile private var pending: String? = null
+  /** Lo que se escribirá en una sesión cuando se abra (clave «sistema» o «sistema#proyecto»). */
+  private val queued = mutableMapOf<String, String>()
+
+  fun queue(key: String, text: String) {
+    if (sessions[key]?.isRunning != true) queued[key] = text
+  }
 
   fun open(context: Context, distro: String, shareStorage: Boolean): TerminalSession {
     current = distro
     sessions[distro]?.let { if (it.isRunning) return it }
-    val (program, args, env) = PyroHornsLinux.command(context.applicationContext, distro, shareStorage)
+    val (program, args, env) = PyroHornsLinux.command(context.applicationContext, distro.substringBefore('#'), shareStorage)
     return TerminalSession(program, PyroHornsLinux.workspace(context).path, args, env, 2000, this).also { sessions[distro] = it }
   }
 
@@ -57,14 +61,12 @@ object PyroHornsShell : TerminalSessionClient {
       clean
     }
     val running = sessions["alpine"]?.takeIf { it.isRunning }
-    if (running != null) running.write(line) else pending = line
+    if (running != null) running.write(line) else queued["alpine"] = line
   }
 
   /** La terminal ya tiene tamaño: se escribe lo que esperaba. */
   fun flush() {
-    if (current != "alpine") return
-    pending?.let { session?.write(it) }
-    pending = null
+    queued.remove(current)?.let { session?.write(it) }
   }
 
   private fun redraw() {
@@ -122,7 +124,7 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
   fun start() {
     val share = shareStorage ?: return
     val system = distro ?: return
-    if (!PyroHornsLinux.installed(context, system)) return
+    if (!PyroHornsLinux.installed(context, system.substringBefore('#'))) return
     PyroHornsShell.view = WeakReference(terminal)
     terminal.attachSession(PyroHornsShell.open(context, system, share))
     terminal.onScreenUpdated()
@@ -177,6 +179,7 @@ class PyroHornsTerminalModule : Module() {
     }
     AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }
     Function("terminalPaste") { text: String -> PyroHornsShell.paste(ctx(), text) }
+    Function("terminalQueue") { key: String, text: String -> PyroHornsShell.queue(key, text) }
     AsyncFunction("linuxInstall") { distro: String, archive: String -> PyroHornsLinux.install(ctx(), distro, archive) }
     Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
     Function("terminalCtrl") { PyroHornsShell.ctrl = !PyroHornsShell.ctrl; PyroHornsShell.ctrl }
