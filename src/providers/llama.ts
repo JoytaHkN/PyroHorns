@@ -90,13 +90,16 @@ let nativeModule: NativeLlamaModule | null = null;
  * Regla de memoria (M6): la pone la app, que sabe leer la memoria libre y preguntar al usuario. Si no se debe cargar,
  * lanza `MemoryDeclined`. `ask` falso: no preguntar (carga anticipada o textos cortos). Sin ella se carga siempre.
  */
-export type MemoryGate = (req: { modelId: string; ctx: number; releasedGiB: number; ask: boolean }) => Promise<void>;
+export type MemoryGate = (req: { modelId: string; ctx: number; releasedGiB: number; ask: boolean; vision?: boolean }) => Promise<void>;
 let memoryGate: MemoryGate | null = null;
 export const setMemoryGate = (gate: MemoryGate | null) => {
   memoryGate = gate;
 };
 
-type LoadTarget = Pick<StreamOptions, 'modelId' | 'contextTokens'>;
+type LoadTarget = Pick<StreamOptions, 'modelId' | 'contextTokens'> & {
+  /** Se va a mirar una imagen: ocupa más (complemento de visión). */
+  vision?: boolean;
+};
 
 type PreloadTarget = LoadTarget & {
   /** Instrucción de sistema que se procesa justo después de cargar. */
@@ -161,7 +164,7 @@ async function checkMemory(opts: LoadTarget, ask: boolean): Promise<void> {
   const [oldId, oldCtx] = loaded?.key.split('@') ?? [];
   const old = oldId ? LOCAL_MODELS.find((m) => m.id === oldId) : undefined;
   const releasedGiB = old ? estimateRamGiB(old, Number(oldCtx)) : 0;
-  await memoryGate({ modelId: opts.modelId, ctx: opts.contextTokens, releasedGiB, ask });
+  await memoryGate({ modelId: opts.modelId, ctx: opts.contextTokens, releasedGiB, ask, vision: opts.vision });
 }
 
 async function dropLoaded(native: NativeLlamaModule) {
@@ -216,7 +219,9 @@ export async function describeWithLlama(
   wanted = null;
   const release = await acquire();
   try {
-    const modelId = await ensureLoaded(native, opts);
+    // Si el modelo ya está cargado para conversar, el complemento aún no cuenta: se comprueba igual.
+    if (loaded?.key === `${opts.modelId}@${opts.contextTokens}`) await checkMemory({ ...opts, vision: true }, true);
+    const modelId = await ensureLoaded(native, { ...opts, vision: true });
     if (opts.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const abort = () => void native.cancel(modelId).catch(() => {});
     opts.signal?.addEventListener('abort', abort, { once: true });

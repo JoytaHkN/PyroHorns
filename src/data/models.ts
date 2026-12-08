@@ -439,11 +439,14 @@ export const sizeGB = (m: LocalModel) => m.bytes / 1e9;
 export const contextTokens = (m: LocalModel, deep: boolean) => (deep ? m.deepCtx : m.defaultCtx);
 
 /** RAM estimada en GiB: pesos + contexto × KB por token + 0,4 GiB de buffers (PLAN, sección 3). */
-export function estimateRamGiB(m: LocalModel, ctx: number): number {
-  return m.bytes / GIB + (ctx * m.kvKBPerToken) / (1024 * 1024) + 0.4;
+export function estimateRamGiB(m: LocalModel, ctx: number, vision = false): number {
+  // Para mirar una imagen se suman el complemento y lo que ocupa procesarla. Medido el 2026-12-08: Qwen3-VL Q6 llegó a 5,2 GiB
+  // (se estimaban 4,4) y Android cerró la app.
+  const seeing = vision && m.mmproj ? m.mmproj.bytes / GIB + 0.4 : 0;
+  return m.bytes / GIB + (ctx * m.kvKBPerToken) / (1024 * 1024) + 0.4 + seeing;
 }
 
 /** Regla de memoria: cabe si la estimación no supera el 80 % de la RAM libre. */
-export function fitsInMemory(m: LocalModel, ctx: number, freeGiB: number): boolean {
-  return estimateRamGiB(m, ctx) <= freeGiB * 0.8;
+export function fitsInMemory(m: LocalModel, ctx: number, freeGiB: number, vision = false): boolean {
+  return estimateRamGiB(m, ctx, vision) <= freeGiB * 0.8;
 }

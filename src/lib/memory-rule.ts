@@ -17,21 +17,23 @@ const KIB_PER_GIB = 1024 * 1024;
  * ¿Cabe `model` con `ctx` tokens? `availKb` es la memoria disponible que informa Android (≤ 0: no se sabe, y entonces se
  * deja pasar). `releasedGiB` es la del modelo que se descargará antes de cargar este.
  */
-export function memoryVerdict(model: LocalModel, ctx: number, availKb: number, releasedGiB = 0): MemoryVerdict {
-  const needGiB = estimateRamGiB(model, ctx);
+export function memoryVerdict(model: LocalModel, ctx: number, availKb: number, releasedGiB = 0, vision = false): MemoryVerdict {
+  const needGiB = estimateRamGiB(model, ctx, vision);
   if (!(availKb > 0)) return { fits: true, needGiB, freeGiB: -1 };
   const freeGiB = availKb / KIB_PER_GIB + Math.max(0, releasedGiB);
-  return { fits: fitsInMemory(model, ctx, freeGiB), needGiB, freeGiB };
+  return { fits: fitsInMemory(model, ctx, freeGiB, vision), needGiB, freeGiB };
 }
 
 const gb = (n: number) => n.toFixed(1).replace('.', ',');
 
 /** El texto del aviso. */
-export function memoryMessage(model: LocalModel, v: MemoryVerdict): string {
+export function memoryMessage(model: LocalModel, v: MemoryVerdict, vision = false): string {
   return (
     `${model.name} necesita unos ${gb(v.needGiB)} GB de memoria y ahora hay unos ${gb(v.freeGiB)} GB libres. ` +
     'Si lo cargas, Android puede cerrar PyroHorns y perderías lo que esté escribiéndose. ' +
-    'Puedes cerrar otras apps y probar de nuevo, o elegir un modelo más pequeño (LFM3 cabe).'
+    (vision
+      ? 'Puedes cerrar otras apps y probar de nuevo, o elegir en Modelos → «Imágenes» uno más pequeño (Qwen3-VL 4B sin «Q6»).'
+      : 'Puedes cerrar otras apps y probar de nuevo, o elegir un modelo más pequeño (LFM3 cabe).')
   );
 }
 
@@ -51,9 +53,10 @@ export async function applyMemoryRule(
   releasedGiB: number,
   ask: boolean,
   confirm: (title: string, message: string) => Promise<boolean>,
+  vision = false,
 ): Promise<MemoryVerdict> {
-  const v = memoryVerdict(model, ctx, availKb, releasedGiB);
+  const v = memoryVerdict(model, ctx, availKb, releasedGiB, vision);
   if (v.fits) return v;
-  if (ask && (await confirm('Este modelo no cabe', memoryMessage(model, v)))) return v;
+  if (ask && (await confirm('Este modelo no cabe', memoryMessage(model, v, vision)))) return v;
   throw new MemoryDeclined(model, v);
 }

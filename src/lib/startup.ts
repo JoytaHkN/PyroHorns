@@ -12,7 +12,7 @@ import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { applyMemoryRule } from '@/lib/memory-rule';
 import { parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
-import { modelById } from '@/data/models';
+import { estimateRamGiB, modelById } from '@/data/models';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings, setToolHost, setEmbedder } from '@/lib/engine';
 import { embed } from '@/lib/doc-index';
@@ -77,9 +77,10 @@ export function registerPhone(): void {
     hotLogged = hot;
     return hot ? 3 : 6;
   });
-  setMemoryGate(async ({ modelId, ctx, releasedGiB, ask }) => {
+  setMemoryGate(async ({ modelId, ctx, releasedGiB, ask, vision }) => {
     const model = modelById(modelId);
     const availKb = parseMemoryInfo(readMemoryInfo())?.availKb ?? -1;
+    if (vision) diag('vision', 'memoria', { modelo: modelId, libreMb: Math.round(availKb / 1024), liberaMb: Math.round(releasedGiB * 1024), necesitaMb: Math.round(estimateRamGiB(model, ctx, true) * 1024) });
     try {
       await applyMemoryRule(model, ctx, availKb, releasedGiB, ask, (title, message) =>
         new Promise<boolean>((resolve) =>
@@ -88,6 +89,7 @@ export function registerPhone(): void {
             { text: 'Cargar de todos modos', onPress: () => resolve(true) },
           ], { cancelable: true, onDismiss: () => resolve(false) }),
         ),
+        vision,
       );
     } catch (e) {
       diag('modelo', 'no_cabe', { modelo: modelId, contexto: ctx, libreMb: Math.round(availKb / 1024) });

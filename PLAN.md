@@ -1346,3 +1346,7 @@ instrucciones completas de la app Qwen3 **tampoco** pide la herramienta (reprodu
 hicieron con una instrucción más corta: no son representativas). Ahora las órdenes claras las hace la app: «crea X.py…» guarda el
 código de la respuesta; «ejecútalo» lo corre y muestra la salida real; apagadas, ofrece encenderlas. Las herramientas que pida el
 modelo por su cuenta siguen, pero no son fiables con modelos de 1,7B.
+
+**2026-12-08, informe 14:11 y captura:** 4b comprobada en el móvil (crear y ejecutar `saludo.py`, salida real). Cierre `LOW_MEMORY` a
+las 13:22 mirando una imagen con Qwen3-VL **Q6** (RAM 5,3 GB): la regla no contaba el complemento de visión. Estimación corregida
+(5,21 GiB frente a 5,18 medidos) y se registra `vision memoria`. No garantiza que no se cierre si otras apps piden memoria a la vez.
