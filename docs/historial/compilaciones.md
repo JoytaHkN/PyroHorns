@@ -122,4 +122,5 @@
 - **Compilación ≥351** (`f0dc360`, `…v0.3-p120-prueba.apk`, SHA-256 `c7f6499e…`, anterior): nube como agente, botón «Claude Code», arreglo de «@dibuja naruto» y freno de contenido. Misma firma; sin probar.
 - **Compilación ≥357** (`f04b412`, `…v0.3-p121-prueba.apk`, SHA-256 `49470a8a…`, anterior): «Taller» (Claude Code por proyecto), terminal con barra fija, tareas con aviso y repos de and-code. Misma firma; sin probar.
 - **Compilación ≥359** (`6e5da26`, `…v0.3-p122-prueba.apk`, SHA-256 `49129831…`, anterior): chat del Taller con aprobaciones, kit de herramientas y sin Ubuntu. Misma firma; sin probar.
-- **Compilación ≥361** (`99877b9`, `…v0.3-p123-prueba.apk`, SHA-256 `b14eca57…`, **vigente**): sin Termux (quedan Alpine y Debian). Misma firma; sin probar.
+- **Compilación ≥361** (`99877b9`, `…v0.3-p123-prueba.apk`, SHA-256 `b14eca57…`, anterior): sin Termux (quedan Alpine y Debian). Misma firma; sin probar.
+- **Compilación ≥364** (`be15147`, `…v0.3-p124-prueba.apk`, SHA-256 `7ce64a11…`, **vigente**): Programación usa Qwen3 1.7B sin restricciones. Misma firma; sin probar.
