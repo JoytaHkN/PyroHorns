@@ -1396,3 +1396,8 @@ Nemotron Bolt 7/8 (13 s), Qwen3 1.7B 5/8 (3 s), Nemotron3 Nano 4B 5/8 (23 s), Ph
 Varios pasos seguidos, sin medir.
 
 **2026-12-08:** Termux quitado (pedido del usuario); quedan Alpine (agente del chat) y Debian (terminal, Taller, kit).
+
+**Medición completa como agente (2026-12-08, 8 órdenes de un paso):** 7/8: Qwen3 1.7B abliterated (4 s), Qwen3-VL 4B Q4 (8 s) y Q6
+(10 s), Nemotron Bolt sin filtros (13 s), CyberSecQwen 4B (16 s), Cosmos3 Nano VLM (16 s). 6/8: Nemotron3 Nano 4B sin filtros. 5/8:
+Qwen3 1.7B, Nano 4B, Bolt original. 4/8 o menos: LFM3 (3 y 4), MiniCPM-V (2–4), Phi-3.5, Qwen3.5 drafts, Dory, Llama Nemotron 8B.
+Sin medir tareas de varios pasos. Propuesto: Qwen3 1.7B abliterated como modelo local de Programación (espera visto bueno).
