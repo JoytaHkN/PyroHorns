@@ -1331,3 +1331,7 @@ extraídas; minirootfs 3.25.0 aarch64, 4 MB, huella fijada S12-C; `terminal-emul
 «ejecutar» del agente (S1) y «Enviar a la terminal» · 4c Termux (`pkg`, S14) y distros Debian/Ubuntu · 4d ventana flotante. Opción a
 (recomendada): este orden; b: Termux primero. Linux solo puede ver rutas reales: su carpeta de trabajo, o /sdcard con «Todo el
 almacenamiento» (S3); las carpetas del selector (SAF) no. Revisar F-Droid (descarga de binarios) antes de publicar allí.
+
+**Etapa 4 aprobada (opción a, 2026-12-08). 4a programada:** proot de Termux en `modules/pyrohorns-llama/proot/` (renombrado
+`libtalloc.so.2` → `libtalloc.so`), Alpine 3.25.0 con huella fijada, módulo `PyroHornsTerminal` (terminal de Termux v0.118.3), pantalla
+«Terminal Alpine». El arranque de proot **no se puede probar en el PRoot**: se ve en el móvil.

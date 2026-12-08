@@ -125,4 +125,8 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 | SDXS-512 (de `IDKiro/sdxs-512-dreamshaper`), GGUF de `concedo/sdxs-512-tinySDdistilled-GGUF`, descargado por el usuario | OpenRAIL++ | Imágenes en un paso. No se distribuye con la app |
 | PdfBox-Android 2.0.27.0 (`TomRoush/PdfBox-Android`), en el APK | Apache-2.0 | Leer el texto de los PDF |
 | Granite Embedding 278M multilingual (IBM), GGUF de `lmstudio-community`, descargado por el usuario | Apache-2.0 | Búsqueda por significado en los documentos. No se distribuye con la app |
+| proot 5.1.107.104 (paquete de Termux, `termux/proot`), en el APK como programa aparte | GPL-2.0 | Ejecutar Linux sin ser root. Código: https://github.com/termux/proot; detalle en `modules/pyrohorns-llama/proot/README.md` |
+| libtalloc 2.5.0 y libandroid-shmem 0.7 (paquetes de Termux), en el APK | LGPL-3.0 y BSD-3-Clause | Librerías de proot |
+| terminal-view y terminal-emulator de Termux v0.118.3, en el APK | Apache-2.0 | La pantalla de la terminal |
+| Alpine Linux 3.25.0 (minirootfs), descargado por el usuario | Varias licencias libres | El sistema Linux. No se distribuye con la app |
 | TAESD, Tiny AutoEncoder for Stable Diffusion (`madebyollin/taesd`, de Ollin Boer Bohan), descargado por el usuario | MIT | Decodificador rápido para DreamShaper LCM. No se distribuye con la app |

@@ -1,0 +1,155 @@
+package expo.modules.pyrohornsllama
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.Typeface
+import android.util.Log
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.inputmethod.InputMethodManager
+import com.termux.terminal.TerminalSession
+import com.termux.terminal.TerminalSessionClient
+import com.termux.view.TerminalView
+import com.termux.view.TerminalViewClient
+import expo.modules.kotlin.AppContext
+import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.modules.Module
+import expo.modules.kotlin.modules.ModuleDefinition
+import expo.modules.kotlin.views.ExpoView
+import java.lang.ref.WeakReference
+
+private const val TAG = "PyroHornsTerminal"
+
+/** La sesión vive aunque se salga de la pantalla: lo que está corriendo sigue. */
+object PyroHornsShell : TerminalSessionClient {
+  var session: TerminalSession? = null
+    private set
+  var view = WeakReference<TerminalView>(null)
+  @Volatile var ctrl = false
+
+  fun open(context: Context, shareStorage: Boolean): TerminalSession {
+    session?.let { if (it.isRunning) return it }
+    val (program, args, env) = PyroHornsLinux.command(context.applicationContext, shareStorage)
+    return TerminalSession(program, PyroHornsLinux.workspace(context).path, args, env, 2000, this).also { session = it }
+  }
+
+  fun close() {
+    session?.finishIfRunning()
+    session = null
+  }
+
+  override fun onTextChanged(changedSession: TerminalSession) {
+    view.get()?.onScreenUpdated()
+  }
+
+  override fun onTitleChanged(changedSession: TerminalSession) {}
+  override fun onSessionFinished(finishedSession: TerminalSession) {
+    view.get()?.onScreenUpdated()
+  }
+
+  override fun onCopyTextToClipboard(session: TerminalSession, text: String) {
+    val v = view.get() ?: return
+    (v.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("terminal", text))
+  }
+
+  override fun onPasteTextFromClipboard(session: TerminalSession) {
+    val v = view.get() ?: return
+    val clip = (v.context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
+    clip?.getItemAt(0)?.coerceToText(v.context)?.let { session.write(it.toString()) }
+  }
+
+  override fun onBell(session: TerminalSession) {}
+  override fun onColorsChanged(session: TerminalSession) {}
+  override fun onTerminalCursorStateChange(state: Boolean) {}
+  override fun getTerminalCursorStyle(): Int? = null
+  override fun logError(tag: String?, message: String?) { Log.e(TAG, message ?: "") }
+  override fun logWarn(tag: String?, message: String?) { Log.w(TAG, message ?: "") }
+  override fun logInfo(tag: String?, message: String?) {}
+  override fun logDebug(tag: String?, message: String?) {}
+  override fun logVerbose(tag: String?, message: String?) {}
+  override fun logStackTraceWithMessage(tag: String?, message: String?, e: Exception?) { Log.e(TAG, message, e) }
+  override fun logStackTrace(tag: String?, e: Exception?) { Log.e(TAG, "error", e) }
+}
+
+class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView(context, appContext), TerminalViewClient {
+  override val shouldUseAndroidLayout = true
+  private val terminal = TerminalView(context, null)
+  private var fontSize = (13 * context.resources.displayMetrics.scaledDensity).toInt()
+  var shareStorage: Boolean? = null
+
+  init {
+    terminal.setTerminalViewClient(this)
+    terminal.setTextSize(fontSize)
+    terminal.setTypeface(Typeface.MONOSPACE)
+    terminal.isFocusable = true
+    terminal.isFocusableInTouchMode = true
+    terminal.keepScreenOn = true
+    addView(terminal, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+  }
+
+  /** Se abre cuando ya se sabe qué puede ver (llega como propiedad). */
+  fun start() {
+    val share = shareStorage ?: return
+    if (!PyroHornsLinux.installed(context)) return
+    PyroHornsShell.view = WeakReference(terminal)
+    terminal.attachSession(PyroHornsShell.open(context, share))
+    terminal.onScreenUpdated()
+  }
+
+  private fun showKeyboard() {
+    terminal.requestFocus()
+    (context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(terminal, 0)
+  }
+
+  override fun onScale(scale: Float): Float {
+    if (scale < 0.9f || scale > 1.1f) {
+      fontSize = (fontSize + if (scale > 1f) 2 else -2).coerceIn(18, 72)
+      terminal.setTextSize(fontSize)
+      return 1.0f
+    }
+    return scale
+  }
+
+  override fun onSingleTapUp(e: MotionEvent?) = showKeyboard()
+  override fun shouldBackButtonBeMappedToEscape() = false
+  override fun shouldEnforceCharBasedInput() = true
+  override fun shouldUseCtrlSpaceWorkaround() = false
+  override fun isTerminalViewSelected() = true
+  override fun copyModeChanged(copyMode: Boolean) {}
+  override fun onKeyDown(keyCode: Int, e: KeyEvent?, session: TerminalSession?) = false
+  override fun onKeyUp(keyCode: Int, e: KeyEvent?) = false
+  override fun onLongPress(event: MotionEvent?) = false
+  override fun readControlKey(): Boolean = PyroHornsShell.ctrl.also { PyroHornsShell.ctrl = false }
+  override fun readAltKey() = false
+  override fun readShiftKey() = false
+  override fun readFnKey() = false
+  override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?) = false
+  override fun onEmulatorSet() {}
+  override fun logError(tag: String?, message: String?) { Log.e(TAG, message ?: "") }
+  override fun logWarn(tag: String?, message: String?) { Log.w(TAG, message ?: "") }
+  override fun logInfo(tag: String?, message: String?) {}
+  override fun logDebug(tag: String?, message: String?) {}
+  override fun logVerbose(tag: String?, message: String?) {}
+  override fun logStackTraceWithMessage(tag: String?, message: String?, e: Exception?) { Log.e(TAG, message, e) }
+  override fun logStackTrace(tag: String?, e: Exception?) { Log.e(TAG, "error", e) }
+}
+
+class PyroHornsTerminalModule : Module() {
+  private fun ctx(): Context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
+  override fun definition() = ModuleDefinition {
+    Name("PyroHornsTerminal")
+
+    Function("linuxState") { mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx())) }
+    AsyncFunction("linuxInstall") { archive: String -> PyroHornsLinux.install(ctx(), archive) }
+    Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
+    Function("terminalCtrl") { PyroHornsShell.ctrl = !PyroHornsShell.ctrl; PyroHornsShell.ctrl }
+    Function("terminalClose") { PyroHornsShell.close() }
+
+    View(PyroHornsTerminalView::class) {
+      Prop("shareStorage") { view: PyroHornsTerminalView, share: Boolean -> view.shareStorage = share }
+      OnViewDidUpdateProps { view: PyroHornsTerminalView -> view.start() }
+    }
+  }
+}

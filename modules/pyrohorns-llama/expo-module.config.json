@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["expo.modules.pyrohornsllama.PyroHornsLlamaModule"]
+    "modules": ["expo.modules.pyrohornsllama.PyroHornsLlamaModule", "expo.modules.pyrohornsllama.PyroHornsTerminalModule"]
   }
 }

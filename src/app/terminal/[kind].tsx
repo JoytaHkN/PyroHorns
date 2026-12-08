@@ -1,70 +1,128 @@
+import { downloadFile, fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
+import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, terminalWrite } from '@pyrohorns/llama/src/terminal';
+import { File, Paths } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
-import { ScrollView, Text, View } from 'react-native';
+import { useState } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { BackHeader, Screen } from '@/components/screen';
+import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
-import { fonts } from '@/theme/tokens';
+import { ALPINE } from '@/data/linux';
+import { keepWorking } from '@/lib/background';
+import { diag } from '@/lib/diag-log';
+import { errorSummary } from '@/lib/log';
+import { plainPath } from '@/lib/model-files';
+import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
-type Line = { t: string; k?: 'prompt' | 'dim' | 'accent' };
+const ESC = '\u001b';
+const KEYS: [string, string][] = [['ESC', ESC], ['TAB', '\t'], ['CTRL', ''], ['↑', `${ESC}[A`], ['↓', `${ESC}[B`], ['←', `${ESC}[D`], ['→', `${ESC}[C`], ['/', '/'], ['-', '-'], ['|', '|']];
 
-const ALPINE: Line[] = [
-  { t: 'pyrohorns:~# ', k: 'accent' }, { t: 'cat /etc/alpine-release\n3.22.1\n' },
-  { t: 'pyrohorns:~# ', k: 'accent' }, { t: 'apk add python3\n' },
-  { t: '(1/9) Installing libffi\n(2/9) Installing gdbm\n…\n(9/9) Installing python3\n', k: 'dim' },
-  { t: 'OK: 78 MiB in 44 packages\n' },
-  { t: 'pyrohorns:~# ', k: 'accent' }, { t: 'python3 -c "print(2**10)"\n1024\n' },
-  { t: 'pyrohorns:~# ', k: 'accent' },
-];
+/** Descarga Alpine, comprueba la huella (S12-C) y lo instala. */
+async function installAlpine(step: (text: string) => void): Promise<void> {
+  const done = keepWorking('Instalando Linux…');
+  const archive = `${plainPath(Paths.cache.uri)}/alpine.tar.gz`;
+  try {
+    step(`Descargando Alpine ${ALPINE.version}…`);
+    if (!(await downloadFile(ALPINE.url, archive))) throw new Error('No se pudo descargar.');
+    step('Comprobando…');
+    if ((await fileSha256(archive)) !== ALPINE.sha256) {
+      // Se borra: si quedara, el reintento seguiría sobre un archivo malo.
+      new File(Paths.cache, 'alpine.tar.gz').delete();
+      throw new Error('La descarga no coincide con la huella esperada: no se instala.');
+    }
+    step('Instalando…');
+    await linuxInstall(archive);
+    diag('linux', 'instalado', { version: ALPINE.version });
+  } finally {
+    done();
+  }
+}
 
-const TERMUX: Line[] = [
-  { t: '~ $ ', k: 'prompt' }, { t: 'pkg install proot-distro\n' },
-  { t: 'Setting up proot-distro …\n', k: 'dim' },
-  { t: '~ $ ', k: 'prompt' }, { t: 'proot-distro install debian\n' },
-  { t: '[*] Installing Debian (trixie)…\n[*] Finished.\n', k: 'dim' },
-  { t: '~ $ ', k: 'prompt' }, { t: 'proot-distro login debian\n' },
-  { t: 'root@localhost:~# ', k: 'accent' }, { t: 'uname -m\naarch64\n' },
-  { t: 'root@localhost:~# ', k: 'accent' },
-];
-
-const KEYS = ['ESC', 'TAB', 'CTRL', 'ALT', '-', '/', '↑', '↓'];
-
-/** Vista previa de terminal. La terminal real (proot / Termux) llega en F5. */
 export default function Terminal() {
   const { kind } = useLocalSearchParams<{ kind: string }>();
   const pal = usePalette();
-  const termux = kind === 'termux';
-  const lines = termux ? TERMUX : ALPINE;
-  const color = (k?: Line['k']) =>
-    k === 'accent' ? pal.ink : k === 'prompt' ? '#5FB36B' : k === 'dim' ? pal.termDim : pal.termFg;
+  const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
+  const [state, setState] = useState(() => linuxState());
+  const [step, setStep] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ctrl, setCtrl] = useState(false);
+  // Cambiar la llave vuelve a crear la terminal (sesión nueva).
+  const [session, setSession] = useState(0);
+
+  if (kind === 'termux') {
+    return (
+      <Screen>
+        <BackHeader title="Termux" />
+        <T tone="muted" style={{ padding: 16 }}>
+          Termux y las otras distribuciones llegan en la parte 4c. Mientras tanto usa «Terminal Alpine».
+        </T>
+      </Screen>
+    );
+  }
+
+  const install = async () => {
+    setError(null);
+    try {
+      await installAlpine(setStep);
+      setState(linuxState());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : errorSummary(e));
+      diag('linux', 'fallo', { error: errorSummary(e) });
+    } finally {
+      setStep(null);
+    }
+  };
 
   return (
     <Screen>
-      <BackHeader title={termux ? 'Termux' : 'Terminal Alpine'} />
-      {termux && (
-        <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 16, paddingTop: 10 }}>
-          {['debian', 'ubuntu', '+'].map((t, i) => (
-            <View key={t} style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: i === 0 ? pal.surface2 : 'transparent' }}>
-              <T size={13} weight={i === 0 ? 'semibold' : 'regular'} tone={i === 0 ? 'text' : 'muted'}>{t}</T>
-            </View>
-          ))}
+      <BackHeader title="Terminal Alpine" />
+      {state.installed ? (
+        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+          <View style={{ flex: 1, margin: 8, padding: 6, backgroundColor: '#000', borderRadius: 14, overflow: 'hidden' }}>
+            <TerminalView key={session} shareStorage={share} style={{ flex: 1 }} />
+          </View>
+          <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingBottom: 8 }} style={{ flexGrow: 0 }}>
+            {KEYS.map(([label, send]) => (
+              <Pressable
+                key={label}
+                onPress={() => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)))}
+                accessibilityRole="button"
+                accessibilityLabel={`Tecla ${label}`}
+                style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: label === 'CTRL' && ctrl ? pal.ink : pal.surface }}
+              >
+                <T size={13} weight="mono" style={label === 'CTRL' && ctrl ? { color: pal.bg } : undefined}>
+                  {label}
+                </T>
+              </Pressable>
+            ))}
+            <Pressable
+              onPress={() => {
+                terminalClose();
+                setSession((n) => n + 1);
+              }}
+              accessibilityRole="button"
+              style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
+            >
+              <T size={13}>Reiniciar</T>
+            </Pressable>
+          </ScrollView>
+        </KeyboardAvoidingView>
+      ) : (
+        <View style={{ padding: 12, gap: 10 }}>
+          <T tone="muted">
+            Linux dentro de PyroHorns. Escribe en su carpeta /workspace{share ? ' y ve tus archivos en /sdcard' : '; para ver tus archivos activa «Todo el almacenamiento» en Modelos'}.
+          </T>
+          {state.supported ? (
+            <Group>
+              <Item first icon="down" title={step ?? `Instalar Alpine Linux (${ALPINE.megabytes} MB)`} subtitle="Una sola vez" onPress={step ? undefined : () => void install()} />
+            </Group>
+          ) : (
+            <T>Este teléfono no puede ejecutar el Linux incluido.</T>
+          )}
+          {error ? <T style={{ color: pal.ink }}>{error}</T> : null}
         </View>
       )}
-      <ScrollView style={{ flex: 1, margin: 16, backgroundColor: pal.termBg, borderRadius: 18 }} contentContainerStyle={{ padding: 14 }}>
-        <Text style={{ fontFamily: fonts.mono, fontSize: 13, lineHeight: 20 }}>
-          {lines.map((l, i) => (
-            <Text key={i} style={{ color: color(l.k) }}>{l.t}</Text>
-          ))}
-          <Text style={{ color: pal.ink }}>▍</Text>
-        </Text>
-      </ScrollView>
-      <T size={12} tone="muted" style={{ textAlign: 'center' }}>Vista previa · la terminal real llega en F5</T>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', padding: 12 }}>
-        {KEYS.map((k) => (
-          <View key={k} style={{ paddingHorizontal: 8, paddingVertical: 8, borderRadius: 8, backgroundColor: pal.surface }}>
-            <T size={12} weight="mono">{k}</T>
-          </View>
-        ))}
-      </View>
     </Screen>
   );
 }

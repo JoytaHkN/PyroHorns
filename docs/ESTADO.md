@@ -37,7 +37,7 @@
    CLIs · F29-2 nubes, LoRA, M2, F-Droid y clave de v1 (PC). **Al final:** P59 Antigravity. Orden: `PLAN.md` P101.
 
 ## Pendiente de decisión del usuario
-- **v1 = B (todo), elegido el 2026-12-08.** Etapas en `PLAN.md` P101. Etapas 1 (modos) y 2 (herramientas) programadas, sin probar en el móvil. Etapa 3 (documentos, búsqueda por significado) programada, sin probar en el móvil. Faltan de la 2: S11 y skills. Etapa 4 (Linux) propuesta en `PLAN.md`: **espera visto bueno**.
+- **v1 = B (todo), elegido el 2026-12-08.** Etapas en `PLAN.md` P101. Etapas 1 (modos) y 2 (herramientas) programadas, sin probar en el móvil. Etapa 3 (documentos, búsqueda por significado) programada, sin probar en el móvil. Faltan de la 2: S11 y skills. Etapa 4 aprobada (orden a): **4a (Alpine y terminal) programada, falta ver en el móvil si proot arranca** antes de la 4b.
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
