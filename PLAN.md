@@ -1325,3 +1325,9 @@ incluido (recomendada), o (b) por significado con un modelo de embeddings. Respu
 Granite Embedding 278M multilingüe Q4_K_M (Apache-2.0, 219 MB; medido en el PRoot 12/12 en español, MiniLM 10/12, e5 no carga; umbral
 0,54 medido), 3 fragmentos por pregunta, citas y botón «Documentos». Núcleo C++ (`embed.h`) probado en el PRoot con el motor vendorizado.
 Sin probar en el móvil: lectura de PDF y DOCX (código de Android).
+
+**Etapa 4 — propuesta (2026-12-08, espera visto bueno).** Entregas con APK: 4a Alpine y terminal real (proot en `jniLibs`, ya
+extraídas; minirootfs 3.25.0 aarch64, 4 MB, huella fijada S12-C; `terminal-emulator`/`terminal-view` Apache-2.0) · 4b herramienta
+«ejecutar» del agente (S1) y «Enviar a la terminal» · 4c Termux (`pkg`, S14) y distros Debian/Ubuntu · 4d ventana flotante. Opción a
+(recomendada): este orden; b: Termux primero. Linux solo puede ver rutas reales: su carpeta de trabajo, o /sdcard con «Todo el
+almacenamiento» (S3); las carpetas del selector (SAF) no. Revisar F-Droid (descarga de binarios) antes de publicar allí.
