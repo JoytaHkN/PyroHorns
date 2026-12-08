@@ -108,4 +108,5 @@
 - **Compilación ≥318** (`d779458`, `…v0.3-p106-prueba.apk`, SHA-256 `27bc4d6c…`, anterior): las imágenes nunca se dibujan en español (traductor de reserva si el modelo no cabe), sin atención flash, Nemotron Bolt sin razonamiento con Profundo apagado. Misma firma; sin probar.
 - **Compilación ≥320** (`a2b9948`, `…v0.3-p107-prueba.apk`, SHA-256 `56930ce4…`, anterior): sin Stable Diffusion 1.5; queda DreamShaper 8 LCM. Misma firma; sin probar.
 - **Compilación ≥323** (`4d01bea`, `…v0.3-p108-prueba.apk`, SHA-256 `c9d96094…`, anterior): Realistic Vision, AnimeMix y SDXS (descargables, elegibles desde «@») y alias de contactos. Misma firma; sin probar.
-- **Compilación ≥326** (`85cd077`, `…v0.3-p109-prueba.apk`, SHA-256 `d4a66e39…`, **vigente**): conversaciones largas sin releer el historial en cada turno y fórmulas legibles. Misma firma; sin probar.
+- **Compilación ≥326** (`85cd077`, `…v0.3-p109-prueba.apk`, SHA-256 `d4a66e39…`, anterior): conversaciones largas sin releer el historial en cada turno y fórmulas legibles. Misma firma; sin probar.
+- **Compilación ≥328** (`64a348f`, `…v0.3-p110-prueba.apk`, SHA-256 `fda089ed…`, **vigente**): accesibilidad solo para confirmar alarmas y medida de fluidez repuesta. Misma firma; sin probar.

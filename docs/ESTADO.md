@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-07 · Claude Sonnet 5.5 en and-code (Autoprueba eliminada; imágenes fieles)
+**Última actualización:** 2026-12-08 · Claude Sonnet 5.5 en and-code (grupo 1 de pendientes cerrado; inventario de fases)
 
 ## Dónde estamos
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
@@ -31,10 +31,13 @@
    medida de fluidez que se rompió al quitar la Autoprueba. Grupo 1 cerrado; sigue el grupo 2 (planes para aprobar).
    En el móvil (informe 2026-12-07 12:45): el traductor de reserva de imágenes funcionó.
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
-2. Después: M6 resto (tokenizador real y compactado) · alias de contactos (proponer) · F29-2 nubes (necesita cuentas de desarrollador) ·
-   P44 visión · M2 · fonética de contactos · LoRA (`docs/lora-kaggle.md`). **Al final:** P59 Antigravity (`PLAN.md` §5).
+2. **Falta para la app completa (inventario en el código, 2026-12-08):** F3: los 10 modos solo cambian el modelo (sin instrucciones,
+   herramientas, permisos S1, skills, S13, S15, editar y reenviar, resumen del historial) · F4: sin lectura de documentos ni RAG · F5: la
+   terminal es una pantalla de muestra; sin Linux ni ventana flotante · F6: solo NVIDIA y OpenRouter; sin automatizaciones, GitHub ni
+   CLIs · F29-2 nubes, LoRA, M2, F-Droid y clave de v1 (PC). **Al final:** P59 Antigravity. Pendiente: que el usuario elija el alcance de v1.
 
 ## Pendiente de decisión del usuario
+- Alcance de la v1: A (modos y documentos) o B (todo, incluido Linux). Preguntado el 2026-12-08.
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
@@ -57,7 +60,7 @@
 - Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de
   la app. Pasa a M6.
 - Qwen3 respondió en portugués con Profundo apagado; LFM3 mezcla a veces su razonamiento en la respuesta.
-- Fórmulas `$…$` en crudo; ≈ 11 s de la carga de Nemotron que no son lectura.
+- ≈ 11 s de la carga de Nemotron que no son lectura.
 - NVIDIA bloqueó el acceso a la API de la cuenta; alternativa: OpenRouter.
 - Dory (parche propio) sin probar en el móvil.
 - Compilación 152: Android cerró la app estando visible (19:35, PSS 3,2 GB). Entra en la regla de memoria de M6.
