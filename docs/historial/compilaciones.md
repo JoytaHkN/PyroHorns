@@ -118,4 +118,5 @@
 - **Compilación ≥343** (`0e0e65d`, `…v0.3-p116-prueba.apk`, SHA-256 `a3654650…`, anterior): «crea X.py» y «ejecútalo» los hace la app; ofrece encender las herramientas. Misma firma; sin probar.
 - **Compilación ≥345** (`b5d10d8`, `…v0.3-p117-prueba.apk`, SHA-256 `74a0add3…`, anterior): la regla de memoria cuenta el complemento de visión. Misma firma; sin probar.
 - **Compilación ≥347** (`862ad3f`, `…v0.3-p118-prueba.apk`, SHA-256 `db250dcf…`, anterior): v1 etapa 4c (Termux, Debian, Ubuntu). Misma firma; sin probar.
-- **Compilación ≥349** (`940b3a2`, `…v0.3-p119-prueba.apk`, SHA-256 `04ab1e23…`, **vigente**): Termux corregido y terminal en ventana flotante. Misma firma; sin probar.
+- **Compilación ≥349** (`940b3a2`, `…v0.3-p119-prueba.apk`, SHA-256 `04ab1e23…`, anterior): Termux corregido y terminal en ventana flotante. Misma firma; sin probar.
+- **Compilación ≥351** (`f0dc360`, `…v0.3-p120-prueba.apk`, SHA-256 `c7f6499e…`, **vigente**): nube como agente, botón «Claude Code», arreglo de «@dibuja naruto» y freno de contenido. Misma firma; sin probar.
