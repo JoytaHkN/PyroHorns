@@ -26,6 +26,7 @@ export interface ChatRepo {
   deleteLearned(id: string): Promise<void>;
   /** Guarda un documento; con fragmentos, reemplaza los que hubiera. */
   saveDoc(doc: Doc, chunks?: DocChunk[]): Promise<void>;
+  chunksOf(docId: string): Promise<DocChunk[]>;
   deleteDoc(id: string): Promise<void>;
   saveAutomation(a: Automation): Promise<void>;
   deleteAutomation(id: string): Promise<void>;

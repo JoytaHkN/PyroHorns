@@ -1,5 +1,5 @@
 // v1 etapa 3: documentos. Contenido inventado.
-import { DOC_MARK, bestChunks, chunkText, cleanText, docContext, kindOf, packVector, type DocChunk } from '@/lib/documents';
+import { DOC_MARK, bestChunks, chunkText, cleanText, docContext, kindOf, packVector, type DocChunk, exportLibrary, parseLibrary, planFiles } from '@/lib/documents';
 import { buildContext } from '@/lib/context';
 import type { Message } from '@/types/chat';
 import { check, done } from './helpers';
@@ -23,4 +23,24 @@ check(context.startsWith(DOC_MARK) && context.includes('«manual.pdf»: el auto'
 const msg = (id: number, role: 'user' | 'assistant', content: string, assist?: string): Message => ({ id: `${id}`, role, content, createdAt: id, status: 'done', ...(assist ? { assist } : {}) });
 const built = buildContext([msg(0, 'user', 'uno', context), msg(1, 'assistant', 'ok'), msg(2, 'user', 'dos', context)], { contextTokens: 8192 });
 check(built[0]!.content === 'uno' && built[2]!.content.includes('el auto'), 'los fragmentos no se acumulan turno tras turno (velocidad)');
+const have = [{ id: 'x', name: 'a.pdf', active: true, chunks: 1, createdAt: 0, library: 'L', source: 's/a', stamp: '1:1' }];
+const file = (name: string, source: string, stamp: string) => ({ name, source, stamp });
+const plan = planFiles(have, 'L', [file('a.pdf', 's/a', '1:1'), file('b.txt', 's/b', '2:2'), file('b.txt', 's/copia/b', '2:2'), file('foto.jpg', 's/f', '3:3')]);
+check(plan.same === 2 && plan.unsupported === 1 && plan.read.length === 1 && plan.read[0]!.file.name === 'b.txt', 'salta lo repetido y lo que no se lee');
+check(planFiles(have, 'L', [file('a.pdf', 's/a', '9:9')]).read[0]!.id === 'x', 'un archivo cambiado reemplaza al anterior');
+check(planFiles(have, 'Otra', [file('a.pdf', 's/a', '1:1')]).read.length === 1, 'cada biblioteca tiene lo suyo');
+const mine = parseLibrary('x.pyro.json', exportLibrary('Redes', [{ name: 'a', chunks: [{ text: 'hola', vec: 'AA==' }] }]));
+check(mine.name === 'Redes' && mine.docs[0]!.chunks?.[0]?.vec === 'AA==', 'la exportada vuelve con sus vectores');
+const other = parseLibrary('manual.jsonl', '{"page_content":"uno","metadata":{"source":"m.pdf"}}\n{"page_content":"dos","metadata":{"source":"m.pdf"}}\n{"text":"tres"}');
+check(other.name === 'manual' && other.docs.length === 2 && other.docs[0]!.name === 'm.pdf' && other.docs[0]!.text === 'uno\n\ndos', 'JSONL de otro programa, agrupado por origen');
+check(parseLibrary('l.json', '{"chunks":["a","b"]}').docs[0]!.text === 'a\n\nb', 'lista de textos');
+for (const bad of ['no es json', '[{"x":1}]']) {
+  let failed = false;
+  try {
+    parseLibrary('l.json', bad);
+  } catch {
+    failed = true;
+  }
+  check(failed, 'rechaza lo que no trae texto');
+}
 done();

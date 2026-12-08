@@ -1,12 +1,29 @@
-/** Añadir un documento: leerlo, partirlo y calcular el vector de cada fragmento (en el teléfono). */
+/** Añadir documentos: leerlos, partirlos y calcular el vector de cada fragmento (en el teléfono). */
 import { Platform } from 'react-native';
-import { File } from 'expo-file-system';
+import { Directory, File } from 'expo-file-system';
 import { embedFree, embedTexts, readDocument } from '@pyrohorns/llama';
 import { modelById } from '@/data/models';
-import { useChat, uid } from '@/store/chat';
+import { chunksOfDoc, useChat, uid } from '@/store/chat';
 import { keepWorking } from './background';
-import { EMBED_MODEL_ID, MAX_CHUNKS, chunkText, cleanText, kindOf, packVector, type Doc, type DocChunk } from './documents';
+import {
+  EMBED_MODEL_ID,
+  MAX_CHUNKS,
+  chunkText,
+  cleanText,
+  exportLibrary,
+  kindOf,
+  packVector,
+  parseLibrary,
+  planFiles,
+  type Candidate,
+  type Doc,
+  type DocChunk,
+} from './documents';
 import { locateModel } from './native';
+
+/** Archivos como mucho por carpeta: más tardaría horas. */
+const MAX_FILES = 2000;
+const MAX_LIBRARY_BYTES = 80 * 1024 * 1024;
 
 /** Ruta del modelo de búsqueda, o null si falta descargarlo. */
 export const embedModelPath = () => locateModel(modelById(EMBED_MODEL_ID).file);
@@ -17,29 +34,160 @@ export async function embed(texts: string[]): Promise<number[][]> {
   return embedTexts(model, texts, 4);
 }
 
-/** Abre el selector y añade el documento elegido. `progress` va de 0 a 1. Devuelve null si se canceló. */
-export async function addDocument(progress: (done: number) => void): Promise<Doc | null> {
-  const picked = await File.pickFileAsync({ mimeTypes: ['*/*'] });
-  if (picked.canceled || !picked.result) return null;
-  const file = picked.result;
-  const kind = kindOf(file.name);
-  if (!kind) throw new Error('Formato no admitido: usa PDF, Word (.docx), EPUB, HTML o texto.');
-  const done = keepWorking('Leyendo un documento…');
+export interface Picked extends Candidate {
+  uri: string;
+}
+
+const picked = (file: File): Picked => ({ name: file.name, uri: file.uri, source: file.uri, stamp: `${file.size ?? 0}:${file.modificationTime ?? 0}` });
+
+/** Uno o varios archivos con el selector del sistema; vacío si se canceló. */
+export async function pickFiles(): Promise<Picked[]> {
+  const result = await File.pickFileAsync({ multipleFiles: true, mimeTypes: ['*/*'] });
+  return result.canceled || !result.result ? [] : result.result.map(picked);
+}
+
+/** Una carpeta y todo lo que tiene dentro (sin las ocultas); null si se canceló. */
+export async function pickFolderFiles(): Promise<{ name: string; files: Picked[] } | null> {
+  let root: Directory;
   try {
-    const pieces = chunkText(cleanText(kind, await readDocument(file.uri, kind))).slice(0, MAX_CHUNKS);
-    if (!pieces.length) throw new Error('No encontré texto (¿es un PDF escaneado como foto?).');
-    const doc: Doc = { id: uid(), name: file.name, active: true, chunks: pieces.length, createdAt: Date.now() };
-    const chunks: DocChunk[] = [];
-    for (let i = 0; i < pieces.length; i += 4) {
-      const batch = pieces.slice(i, i + 4);
-      const vectors = await embed(batch);
-      batch.forEach((text, j) => chunks.push({ docId: doc.id, pos: i + j, text, vec: packVector(vectors[j]!) }));
-      progress(Math.min(1, (i + 4) / pieces.length));
+    root = await Directory.pickDirectoryAsync();
+  } catch {
+    return null;
+  }
+  const files: Picked[] = [];
+  const pending: Directory[] = [root];
+  while (pending.length && files.length < MAX_FILES) {
+    let entries: (Directory | File)[] = [];
+    try {
+      entries = pending.shift()!.list();
+    } catch {
+      continue;
     }
-    useChat.getState().saveDoc(doc, chunks);
-    return doc;
+    for (const e of entries) {
+      if (e.name.startsWith('.')) continue;
+      if (e instanceof Directory) pending.push(e);
+      else if (files.length < MAX_FILES) files.push(picked(e));
+    }
+  }
+  return { name: root.name, files };
+}
+
+interface NewDoc {
+  name: string;
+  library?: string;
+  source?: string;
+  stamp?: string;
+  id?: string;
+}
+
+/** Parte y calcula un texto y lo guarda. `progress` va de 0 a 1. */
+async function indexText(meta: NewDoc, text: string, progress: (done: number) => void, stopped: () => boolean): Promise<boolean> {
+  const pieces = chunkText(text).slice(0, MAX_CHUNKS);
+  if (!pieces.length) throw new Error('sin texto (¿es una foto escaneada?)');
+  const { id = uid(), ...rest } = meta;
+  const chunks: DocChunk[] = [];
+  for (let i = 0; i < pieces.length; i += 4) {
+    if (stopped()) return false;
+    const batch = pieces.slice(i, i + 4);
+    const vectors = await embed(batch);
+    batch.forEach((piece, j) => chunks.push({ docId: id, pos: i + j, text: piece, vec: packVector(vectors[j]!) }));
+    progress(Math.min(1, (i + 4) / pieces.length));
+  }
+  save({ ...rest, id }, chunks);
+  return true;
+}
+
+function save(meta: NewDoc & { id: string }, chunks: DocChunk[]) {
+  const old = useChat.getState().docs.find((d) => d.id === meta.id);
+  const doc: Doc = { ...meta, active: old?.active ?? true, chunks: chunks.length, createdAt: old?.createdAt ?? Date.now() };
+  useChat.getState().saveDoc(doc, chunks);
+}
+
+export interface Report {
+  added: number;
+  same: number;
+  unsupported: number;
+  failed: string[];
+  stopped: boolean;
+}
+
+export type Progress = (done: number, total: number, name: string) => void;
+
+/** Lee los archivos a una biblioteca (o sueltos). Cada uno se guarda al terminar: al repetir se continúa donde quedó. */
+export async function addFiles(files: Picked[], library: string, progress: Progress, stopped: () => boolean): Promise<Report> {
+  const plan = planFiles(useChat.getState().docs, library, files);
+  const report: Report = { added: 0, same: plan.same, unsupported: plan.unsupported, failed: [], stopped: false };
+  const done = keepWorking('Leyendo documentos…');
+  try {
+    for (const [i, { file, id }] of plan.read.entries()) {
+      if (stopped()) break;
+      progress(i, plan.read.length, file.name);
+      try {
+        const kind = kindOf(file.name)!;
+        const text = cleanText(kind, await readDocument(file.uri, kind));
+        const meta = { name: file.name, source: file.source, stamp: file.stamp, ...(library ? { library } : {}), ...(id ? { id } : {}) };
+        if (await indexText(meta, text, (part) => progress(i + part, plan.read.length, file.name), stopped)) report.added++;
+      } catch (e) {
+        report.failed.push(`${file.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`);
+      }
+    }
   } finally {
+    report.stopped = stopped();
     done();
     void embedFree().catch(() => {});
   }
+  return report;
+}
+
+/** Carga una biblioteca ya hecha (de la app o JSON/JSONL de otro programa). Devuelve null si se canceló. */
+export async function importLibrary(progress: Progress, stopped: () => boolean): Promise<(Report & { library: string }) | null> {
+  const result = await File.pickFileAsync({ mimeTypes: ['*/*'] });
+  if (result.canceled || !result.result) return null;
+  const file = result.result;
+  if ((file.size ?? 0) > MAX_LIBRARY_BYTES) throw new Error('La biblioteca pasa de 80 MB.');
+  const { name: library, docs } = parseLibrary(file.name, await file.text());
+  const report = { added: 0, same: 0, unsupported: 0, failed: [] as string[], stopped: false, library };
+  const done = keepWorking('Cargando una biblioteca…');
+  try {
+    for (const [i, d] of docs.entries()) {
+      if (stopped()) break;
+      progress(i, docs.length, d.name);
+      const source = `import:${library}/${d.name}`;
+      const stamp = String(d.chunks?.length ?? d.text?.length ?? 0);
+      const old = useChat.getState().docs.find((x) => x.library === library && x.source === source);
+      if (old?.stamp === stamp) {
+        report.same++;
+        continue;
+      }
+      const meta = { name: d.name, library, source, stamp, id: old?.id ?? uid() };
+      try {
+        if (d.chunks) {
+          save(meta, d.chunks.map((c, pos) => ({ docId: meta.id, pos, text: c.text, vec: c.vec })));
+          report.added++;
+        } else if (await indexText(meta, d.text!, (part) => progress(i + part, docs.length, d.name), stopped)) report.added++;
+      } catch (e) {
+        report.failed.push(`${d.name}: ${e instanceof Error ? e.message : 'no se pudo cargar'}`);
+      }
+    }
+  } finally {
+    report.stopped = stopped();
+    done();
+    void embedFree().catch(() => {});
+  }
+  return report;
+}
+
+/** Guarda la biblioteca, con sus vectores, en la carpeta que se elija. Devuelve el nombre del archivo, o null si se canceló. */
+export async function saveLibrary(name: string, docs: Doc[]): Promise<string | null> {
+  let folder: Directory;
+  try {
+    folder = await Directory.pickDirectoryAsync();
+  } catch {
+    return null;
+  }
+  const full = [];
+  for (const d of docs) full.push({ name: d.name, chunks: (await chunksOfDoc(d.id)).map((c) => ({ text: c.text, vec: c.vec })) });
+  const fileName = `${name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'biblioteca'}.pyro.json`;
+  folder.createFile(fileName, 'application/json').write(exportLibrary(name, full));
+  return fileName;
 }

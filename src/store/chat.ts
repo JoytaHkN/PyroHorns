@@ -323,6 +323,13 @@ export async function activeDocChunks(): Promise<DocChunk[]> {
   return repo.activeChunks();
 }
 
+/** Los fragmentos de un documento, para exportar su biblioteca. */
+export async function chunksOfDoc(docId: string): Promise<DocChunk[]> {
+  if (!repo) return [];
+  await flushWrites();
+  return repo.chunksOf(docId);
+}
+
 /** Busca en títulos y mensajes (FTS5 en Android). Sin base adjunta, busca en memoria. */
 export async function searchConversations(term: string): Promise<string[]> {
   if (!term.trim()) return [];

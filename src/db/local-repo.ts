@@ -163,6 +163,10 @@ export class LocalChatRepo implements ChatRepo {
     this.save();
   }
 
+  async chunksOf(docId: string): Promise<DocChunk[]> {
+    return (this.data.docChunks ?? []).filter((c) => c.docId === docId);
+  }
+
   async deleteDoc(id: string): Promise<void> {
     this.data.docs = (this.data.docs ?? []).filter((x) => x.id !== id);
     this.data.docChunks = (this.data.docChunks ?? []).filter((x) => x.docId !== id);

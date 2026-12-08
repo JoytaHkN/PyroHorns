@@ -150,6 +150,9 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
   check((await docs.activeChunks()).length === 0, 'apagado: no se buscan');
   await docs.saveDoc(doc);
   check((await docs.activeChunks()).length === 2, 'cambiar el interruptor no borra los fragmentos');
+  await docs.saveDoc({ ...doc, library: 'Redes', source: 'content://a', stamp: '1:2' });
+  const kept = (await docs.loadAll()).docs?.[0];
+  check(kept?.library === 'Redes' && kept.stamp === '1:2' && (await docs.chunksOf('d1')).length === 2, 'biblioteca guardada con sus fragmentos');
   await docs.deleteDoc('d1');
   check((await docs.loadAll()).docs?.length === 0 && (await docs.activeChunks()).length === 0, 'quitar borra todo');
 }

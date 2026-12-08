@@ -136,6 +136,12 @@ const MIGRATIONS: string[] = [
     data TEXT NOT NULL
   );
   `,
+  // v15: bibliotecas de documentos
+  `
+  ALTER TABLE docs ADD COLUMN library TEXT;
+  ALTER TABLE docs ADD COLUMN source TEXT;
+  ALTER TABLE docs ADD COLUMN stamp TEXT;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */
