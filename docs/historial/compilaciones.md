@@ -112,4 +112,5 @@
 - **Compilación ≥328** (`64a348f`, `…v0.3-p110-prueba.apk`, SHA-256 `fda089ed…`, anterior): accesibilidad solo para confirmar alarmas y medida de fluidez repuesta. Misma firma; sin probar.
 - **Compilación ≥331** (`e15a7dc`, `…v0.3-p111-prueba.apk`, SHA-256 `2d474670…`, anterior): v1 etapa 1 (instrucciones por modo, editar y reenviar, resumen de chats largos, aviso de Red Cyber). Esquema v11. Misma firma; sin probar.
 - **Compilación ≥333** (`7b767de`, `…v0.3-p112-prueba.apk`, SHA-256 `dee25a2b…`, anterior): v1 etapa 2 (herramientas del agente con permisos, deshacer y S15). Esquema v12. Misma firma; sin probar.
-- **Compilación ≥336** (`4479e99`, `…v0.3-p113-prueba.apk`, SHA-256 `d0841e1b…`, **vigente**): v1 etapa 3 (Mis documentos con búsqueda por significado). Esquema v13. Misma firma; sin probar.
+- **Compilación ≥336** (`4479e99`, `…v0.3-p113-prueba.apk`, SHA-256 `d0841e1b…`, anterior): v1 etapa 3 (Mis documentos con búsqueda por significado). Esquema v13. Misma firma; sin probar.
+- **Compilación ≥339** (`7cccb8d`, `…v0.3-p114-prueba.apk`, SHA-256 `36e04293…`, **vigente**): v1 etapa 4a (Alpine y terminal). Comprobado: proot y librerías idénticos dentro del APK. Misma firma; sin probar.
