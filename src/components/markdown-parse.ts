@@ -1,3 +1,4 @@
+import { mathToText } from './math-text';
 export type Block =
   | { kind: 'code'; lang: string; text: string }
   | { kind: 'heading'; level: number; text: string }
@@ -10,7 +11,7 @@ export function parseBlocks(src: string): Block[] {
   let m: RegExpExecArray | null;
   /** Párrafos separados por líneas en blanco; las líneas «# Título» van aparte. */
   const pushParas = (s: string) => {
-    for (const chunk of s.split(/\n{2,}/)) {
+    for (const chunk of mathToText(s).split(/\n{2,}/)) {
       let lines: string[] = [];
       const flush = () => {
         const text = lines.join('\n').trim();
