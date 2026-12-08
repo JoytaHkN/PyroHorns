@@ -14,6 +14,7 @@ import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 import expo.modules.kotlin.AppContext
 import expo.modules.kotlin.exception.Exceptions
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.views.ExpoView
@@ -29,6 +30,8 @@ object PyroHornsShell : TerminalSessionClient {
   var current = "alpine"
   val session: TerminalSession? get() = sessions[current]
   var view = WeakReference<TerminalView>(null)
+  /** La de la ventana flotante, si está abierta. */
+  var floating = WeakReference<TerminalView>(null)
   @Volatile var ctrl = false
   /** Lo enviado desde el chat antes de que la terminal estuviera abierta. */
   @Volatile private var pending: String? = null
@@ -64,14 +67,15 @@ object PyroHornsShell : TerminalSessionClient {
     pending = null
   }
 
-  override fun onTextChanged(changedSession: TerminalSession) {
+  private fun redraw() {
     view.get()?.onScreenUpdated()
+    floating.get()?.onScreenUpdated()
   }
 
+  override fun onTextChanged(changedSession: TerminalSession) = redraw()
+
   override fun onTitleChanged(changedSession: TerminalSession) {}
-  override fun onSessionFinished(finishedSession: TerminalSession) {
-    view.get()?.onScreenUpdated()
-  }
+  override fun onSessionFinished(finishedSession: TerminalSession) = redraw()
 
   override fun onCopyTextToClipboard(session: TerminalSession, text: String) {
     val v = view.get() ?: return
@@ -177,6 +181,8 @@ class PyroHornsTerminalModule : Module() {
     Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
     Function("terminalCtrl") { PyroHornsShell.ctrl = !PyroHornsShell.ctrl; PyroHornsShell.ctrl }
     Function("terminalClose") { distro: String -> PyroHornsShell.close(distro) }
+    AsyncFunction("terminalFloat") { distro: String, share: Boolean -> PyroHornsFloating.show(ctx(), distro, share) }.runOnQueue(Queues.MAIN)
+    AsyncFunction("terminalUnfloat") { PyroHornsFloating.close(ctx()) }.runOnQueue(Queues.MAIN)
 
     View(PyroHornsTerminalView::class) {
       Prop("distro") { view: PyroHornsTerminalView, distro: String -> view.distro = distro }

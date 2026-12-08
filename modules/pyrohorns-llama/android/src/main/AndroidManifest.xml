@@ -15,6 +15,8 @@
   <!-- P94: VPN propia (WireGuard) en su propio proceso y en primer plano. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+  <!-- v1 etapa 4d: terminal en ventana flotante; el usuario lo concede la primera vez. -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <!-- P45: saber qué apps son el marcador, el reloj, el calendario, el inicio y los ajustes de este teléfono. -->
   <queries>
     <intent><action android:name="android.intent.action.DIAL" /></intent>

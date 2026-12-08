@@ -1354,3 +1354,10 @@ las 13:22 mirando una imagen con Qwen3-VL **Q6** (RAM 5,3 GB): la regla no conta
 **4c programada (2026-12-08):** Termux (bootstrap 2026.12.06, sin `-0` porque `pkg` no corre como root; proot enlaza su ruta
 `/data/data/com.termux/files`), Debian 13 slim y Ubuntu 26.04.1, huellas verificadas al fijarlas; pestañas en «Termux»; `workspace`
 compartido. El agente sigue usando Alpine. Sin probar: el arranque solo se ve en el móvil (Termux es la parte más incierta).
+
+**4c en el móvil (capturas, 2026-12-08):** Debian y Ubuntu funcionan. Termux: `apt` no enlazaba (`__hash_memory`) porque heredaba
+`LD_LIBRARY_PATH` de proot con la `libc++_shared.so` de la app (comprobado con `llvm-readelf`: la de Termux tiene el símbolo, la de la
+app no). Arreglo: `LD_LIBRARY_PATH` apunta a una carpeta con solo `libtalloc.so` y `libandroid-shmem.so`. Sin probar en el móvil.
+
+**4d programada (2026-12-08):** «Flotar» en la terminal abre la misma sesión en una ventana sobre otras apps (`SYSTEM_ALERT_WINDOW`,
+se pide la primera vez): arrastrar, reducir, agrandar, cerrar sin cortar lo que corre. Sin probar. Con esto la etapa 4 queda programada.

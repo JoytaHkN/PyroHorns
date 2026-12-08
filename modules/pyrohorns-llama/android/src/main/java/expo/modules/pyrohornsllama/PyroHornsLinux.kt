@@ -41,6 +41,21 @@ object PyroHornsLinux {
 
   fun supported(context: Context) = proot(context).canExecute()
 
+  /**
+   * Carpeta con **solo** las dos librerías de proot. Sus variables las hereda lo que corre dentro: apuntando a todas las de la
+   * app, Termux cargaba la libc++ de PyroHorns (más antigua) en vez de la suya y «apt» no arrancaba.
+   */
+  private fun prootLibs(context: Context): File {
+    val dir = File(base(context), "prootlibs").apply { mkdirs() }
+    for (name in listOf("libtalloc.so", "libandroid-shmem.so")) {
+      val link = File(dir, name)
+      // Se rehace: la carpeta de la app cambia en cada actualización.
+      link.delete()
+      Os.symlink(File(context.applicationInfo.nativeLibraryDir, name).path, link.path)
+    }
+    return dir
+  }
+
   /** Descomprime el sistema ya descargado y comprobado. Primero en una carpeta temporal: un corte no deja uno a medias. */
   fun install(context: Context, distro: String, archive: String) {
     val target = rootfs(context, distro)
@@ -180,7 +195,7 @@ object PyroHornsLinux {
     val env = mutableListOf(
       "PROOT_LOADER=$libs/libproot_loader.so",
       "PROOT_TMP_DIR=${tmp.path}",
-      "LD_LIBRARY_PATH=$libs",
+      "LD_LIBRARY_PATH=${prootLibs(context).path}",
       "TERM=xterm-256color",
       "LANG=C.UTF-8",
     )

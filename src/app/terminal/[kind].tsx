@@ -1,8 +1,8 @@
 import { downloadFile, fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
-import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, terminalWrite } from '@pyrohorns/llama/src/terminal';
+import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
 import { File, Paths } from 'expo-file-system';
-import { useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
 import { BackHeader, Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
@@ -58,6 +58,8 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
   const [ctrl, setCtrl] = useState(false);
   // Cambiar la llave vuelve a crear la terminal (sesión nueva).
   const [session, setSession] = useState(0);
+  // Abrir la pantalla recoge la ventana flotante: la sesión se ve en un solo sitio.
+  useEffect(() => void terminalUnfloat().catch(() => {}), []);
 
   const install = async () => {
     setError(null);
@@ -96,6 +98,20 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
             <TerminalView key={session} distro={id} shareStorage={share} style={{ flex: 1 }} />
           </View>
           <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingBottom: 8 }} style={{ flexGrow: 0 }}>
+            <Pressable
+              onPress={() =>
+                // La primera vez Android pide el permiso: al volver, se toca otra vez.
+                void terminalFloat(id, share).then(
+                  (result) => result === 'ok' && router.back(),
+                  (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
+                )
+              }
+              accessibilityRole="button"
+              accessibilityLabel="Terminal en ventana flotante"
+              style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
+            >
+              <T size={13}>Flotar</T>
+            </Pressable>
             {KEYS.map(([label, send]) => (
               <Pressable
                 key={label}
