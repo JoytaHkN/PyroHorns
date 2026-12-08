@@ -1,3 +1,4 @@
+import type { Doc, DocChunk } from '@/lib/documents';
 import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
 import { fold } from '@/db/repo';
@@ -84,6 +85,9 @@ interface ChatState {
   learned: LearnedPhrase[];
   saveLearned: (entry: LearnedPhrase) => void;
   removeLearned: (id: string) => void;
+  docs: Doc[];
+  saveDoc: (doc: Doc, chunks?: DocChunk[]) => void;
+  removeDoc: (id: string) => void;
   saveEvent: (event: AgendaEvent) => void;
   removeEvent: (id: string) => void;
   saveItem: (item: AgendaItem) => void;
@@ -120,6 +124,15 @@ export const useChat = create<ChatState>()((set, get) => ({
   items: [],
   events: [],
   learned: [],
+  docs: [],
+  saveDoc: (doc, chunks) => {
+    set((s) => ({ docs: [...s.docs.filter((d) => d.id !== doc.id), doc].sort((a, b) => a.createdAt - b.createdAt) }));
+    enqueue((r) => r.saveDoc(doc, chunks));
+  },
+  removeDoc: (id) => {
+    set((s) => ({ docs: s.docs.filter((d) => d.id !== id) }));
+    enqueue((r) => r.deleteDoc(id));
+  },
   saveLearned: (entry) => {
     set((s) => ({ learned: s.learned.some((l) => l.id === entry.id) ? s.learned.map((l) => (l.id === entry.id ? entry : l)) : [...s.learned, entry] }));
     enqueue((r) => r.saveLearned(entry));
@@ -184,6 +197,7 @@ export const useChat = create<ChatState>()((set, get) => ({
       events: [...(data.events ?? [])].sort((a, b) => a.start - b.start),
       profile: data.profile ?? [],
       learned: data.learned ?? [],
+      docs: data.docs ?? [],
       conversations: [...data.conversations].sort((a, b) => b.updatedAt - a.updatedAt),
       projects: data.projects,
       activeId: null,
@@ -287,6 +301,13 @@ export const useChat = create<ChatState>()((set, get) => ({
 }));
 
 export const useActiveConversation = () => useChat((s) => s.conversations.find((c) => c.id === s.activeId) ?? null);
+
+/** Fragmentos de los documentos activos (de la base; solo se leen al preguntar). */
+export async function activeDocChunks(): Promise<DocChunk[]> {
+  if (!repo) return [];
+  await flushWrites();
+  return repo.activeChunks();
+}
 
 /** Busca en títulos y mensajes (FTS5 en Android). Sin base adjunta, busca en memoria. */
 export async function searchConversations(term: string): Promise<string[]> {

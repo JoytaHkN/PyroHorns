@@ -1,4 +1,5 @@
 import type { ModeId } from '@/data/agents';
+import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
 
 export type MessageStatus = 'thinking' | 'streaming' | 'done' | 'stopped' | 'error';
@@ -163,4 +164,7 @@ export interface ChatData {
   items?: AgendaItem[];
   events?: AgendaEvent[];
   profile?: ProfileEntry[];
+  docs?: Doc[];
+  /** Solo el visor web: en Android los fragmentos viven en su tabla y se leen al preguntar. */
+  docChunks?: DocChunk[];
 }

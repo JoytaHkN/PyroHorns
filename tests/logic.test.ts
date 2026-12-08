@@ -2,7 +2,7 @@ import { modelForMode } from '@/data/agents';
 import { estimateRamGiB, fitsInMemory, modelById } from '@/data/models';
 import { migrate } from '@/db/schema';
 import { SqlChatRepo } from '@/db/sql-repo';
-import { currentAgent, regenerate, runTool, send, setPainter, setProvider, setToolHost, stop } from '@/lib/engine';
+import { currentAgent, regenerate, runTool, send, setEmbedder, setPainter, setProvider, setToolHost, stop } from '@/lib/engine';
 import { MockProvider } from '@/providers/mock';
 import { usageLine } from '@/lib/stats';
 import { attachRepo, flushWrites, searchConversations, useChat } from '@/store/chat';
@@ -247,6 +247,15 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   useSettings.getState().setTools('off');
   setToolHost(null);
   setProvider(MockProvider);
+
+  // v1 etapa 3: con «Documentos» encendido, lo parecido llega al modelo con su archivo.
+  useChat.getState().saveDoc({ id: 'd1', name: 'manual.pdf', active: true, chunks: 1, createdAt: 1 }, []);
+  useSettings.getState().setUseDocs(true);
+  setEmbedder(async () => [[1, 0]]);
+  const noDocs = await send('hola', null);
+  check(!conv(noDocs).messages[0]!.assist && !conv(noDocs).messages[1]!.web, 'sin nada parecido, la pregunta va tal cual');
+  useSettings.getState().setUseDocs(false);
+  setEmbedder(null);
 
   done();
 })();

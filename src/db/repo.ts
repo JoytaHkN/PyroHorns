@@ -1,3 +1,4 @@
+import type { Doc, DocChunk } from '@/lib/documents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase } from '@/types/chat';
 
 export type ConversationMeta = Omit<Conversation, 'messages'>;
@@ -22,6 +23,11 @@ export interface ChatRepo {
   saveProfile(entry: ProfileEntry): Promise<void>;
   saveLearned(entry: LearnedPhrase): Promise<void>;
   deleteLearned(id: string): Promise<void>;
+  /** Guarda un documento; con fragmentos, reemplaza los que hubiera. */
+  saveDoc(doc: Doc, chunks?: DocChunk[]): Promise<void>;
+  deleteDoc(id: string): Promise<void>;
+  /** Fragmentos de los documentos activos. */
+  activeChunks(): Promise<DocChunk[]>;
   deleteProfile(id: string): Promise<void>;
   /** Ids de conversaciones cuyo título o mensajes contienen el texto. */
   search(term: string): Promise<string[]>;

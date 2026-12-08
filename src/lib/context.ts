@@ -1,4 +1,5 @@
 import type { ProviderMessage } from '@/providers/types';
+import { DOC_MARK } from '@/lib/documents';
 import { TOOL_MARK } from '@/lib/tools';
 import type { Message, Summary } from '@/types/chat';
 
@@ -79,7 +80,8 @@ function plan(messages: Message[], opts: ContextOptions) {
   const usable = relevant(messages.filter((m) => m.status !== 'error' && !(m.role === 'assistant' && !m.content.trim())));
   const turns = usable.map((m, i): ProviderMessage => {
     // Los resultados de internet solo acompañan a su propia pregunta: en turnos siguientes el modelo los citaba sin venir a cuento.
-    const raw = i < usable.length - 1 && m.web?.context ? m.content : modelText(m);
+    const old = i < usable.length - 1 && (m.web?.context || m.assist?.startsWith(DOC_MARK));
+    const raw = old ? m.content : modelText(m);
     return { role: m.role, content: m.role === 'assistant' && opts.hide ? opts.hide(raw) : raw };
   });
   return { budget, turns, ids: usable.map((m) => m.id), start: firstKept(turns, budget) };

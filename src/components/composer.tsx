@@ -1,3 +1,5 @@
+import { useChat } from '@/store/chat';
+import { router } from 'expo-router';
 import { PERMISSIONS } from '@/lib/tools';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Platform, Pressable, TextInput, View } from 'react-native';
@@ -91,6 +93,8 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   };
   const imageProfileId = useSettings((s) => s.imageProfileId);
   const tools = useSettings((s) => s.tools);
+  const useDocs = useSettings((s) => s.useDocs);
+  const docCount = useChat((s) => s.docs.filter((d) => d.active).length);
   const [pickingTools, setPickingTools] = useState(false);
 
   const submit = () => {
@@ -223,6 +227,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           ))}
         </View>
       ) : null}
+      <View style={{ flexDirection: 'row', gap: 6 }}>
       <Pressable
         onPress={() => setPickingTools((v) => !v)}
         accessibilityRole="button"
@@ -233,6 +238,19 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           🛠 {tools === 'off' ? 'Herramientas' : PERMISSIONS.find((p) => p.id === tools)!.label}
         </T>
       </Pressable>
+      <Pressable
+        // Sin documentos, lleva a añadirlos; con ellos, enciende o apaga la búsqueda.
+        onPress={() => (docCount ? useSettings.getState().setUseDocs(!useDocs) : router.push('/documentos'))}
+        onLongPress={() => router.push('/documentos')}
+        accessibilityRole="button"
+        accessibilityLabel="Mis documentos"
+        style={{ alignSelf: 'flex-start', borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 5 }}
+      >
+        <T size={12} weight="semibold" tone={useDocs && docCount ? undefined : 'muted'}>
+          📄 {useDocs && docCount ? `Documentos (${docCount})` : 'Documentos'}
+        </T>
+      </Pressable>
+      </View>
       {suggestions.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {suggestions.map((c) => (

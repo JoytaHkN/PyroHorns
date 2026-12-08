@@ -9,7 +9,7 @@ import { emptyVisionAnswer, imageMessage, imageQuestion, needsVisionModel, pickI
 import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
-import { uid, useChat, type AgentSnapshot, type Message } from '@/store/chat';
+import { uid, useChat, activeDocChunks, type AgentSnapshot, type Message } from '@/store/chat';
 import type { ToolCall } from '@/types/chat';
 import { keepWorking } from './background';
 import { withoutEcho } from './echo';
@@ -25,6 +25,7 @@ import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import type { ModeId } from '@/data/agents';
+import { bestChunks, docContext } from './documents';
 import {
   MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, describeTool, parseTool, runsAlone, toolInstructions,
   type ToolCallRequest, type ToolPermission,
@@ -174,7 +175,7 @@ export async function send(
   // globo (se apaga solo tras cada mensaje). Es una petición explícita, como «busca en internet…».
   const follow = opts.cloud ? null : pageFollowUp(text);
   const sources = [...conv.messages].reverse().find((m) => m.role === 'assistant' && m.web?.sources?.length)?.web?.sources;
-  const page = follow === null ? undefined : sources?.filter((s) => !s.url.includes('/search?'))[follow];
+  const page = follow === null ? undefined : sources?.filter((s) => s.url.startsWith('http') && !s.url.includes('/search?'))[follow];
   const web = !!opts.web || command.web || !!page;
 
   // Una aclaración («¿qué texto?») sigue a una petición del asistente: la respuesta corta también lleva las instrucciones.
@@ -613,6 +614,37 @@ export function decisionOf(text: string): 'yes' | 'no' | null {
 }
 
 /** Vuelve a generar la última respuesta de la conversación (sustituye a la anterior). */
+/** Calcula vectores de significado (lo pone la app: necesita el modelo y el teléfono). */
+export type Embedder = (texts: string[]) => Promise<number[][]>;
+let embedder: Embedder | null = null;
+export const setEmbedder = (e: Embedder | null) => {
+  embedder = e;
+};
+
+/**
+ * Antes de responder: si «Documentos» está encendido, busca los fragmentos que se parecen a la pregunta, se los da al modelo y
+ * anota de qué archivos salieron. Si no hay nada parecido, la pregunta va tal cual.
+ */
+async function searchDocuments(convId: string, aiId: string): Promise<void> {
+  const state = useChat.getState();
+  if (!useSettings.getState().useDocs || !embedder || !state.docs.some((d) => d.active)) return;
+  const messages = state.conversations.find((c) => c.id === convId)!.messages;
+  const question = messages[messages.findIndex((m) => m.id === aiId) - 1];
+  if (!question || question.role !== 'user' || question.assist || question.web) return;
+  const started = Date.now();
+  try {
+    const [vector] = await embedder([question.content]);
+    const found = bestChunks(vector!, await activeDocChunks());
+    diag('documentos', 'busqueda', { ms: Date.now() - started, hallados: found.length });
+    if (!found.length) return;
+    state.patchMessage(convId, question.id, { assist: docContext(found, state.docs) });
+    const sources = [...new Set(found.map((f) => f.docId))].map((id) => ({ url: `doc:${id}`, title: state.docs.find((d) => d.id === id)?.name ?? 'documento' }));
+    state.patchMessage(convId, aiId, { web: { sources } });
+  } catch (e) {
+    diag('documentos', 'fallo', { error: errorSummary(e) });
+  }
+}
+
 /** Quien toca los archivos (lo pone la app). `write` devuelve cómo deshacerlo. */
 export interface ToolHost {
   list(path: string): Promise<string>;
@@ -820,6 +852,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       }
     }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
+    await searchDocuments(convId_, aiId);
     const system = instructionFor(agent.modelId, agent.mode, agent.tools ?? 'off');
     // La ubicación (si la pregunta la pide) vale para esta respuesta; no queda en el mensaje ni en el historial.
     const place = await placeProvider(question);

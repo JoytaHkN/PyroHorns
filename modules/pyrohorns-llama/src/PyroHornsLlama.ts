@@ -68,6 +68,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   isWorking(): boolean;
   watchFrames(): void;
   screenFrames(): string;
+  readDocument(uri: string, kind: string): Promise<string>;
+  embedTexts(model: string, texts: string[], threads: number): Promise<number[][]>;
+  embedFree(): Promise<void>;
   filterObscuredTouches(on: boolean): void;
   orbStatus(): string;
   a11yEnabled(): boolean;

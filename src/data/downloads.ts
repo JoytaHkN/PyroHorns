@@ -11,6 +11,7 @@ export interface Download {
 }
 
 export const DOWNLOADS: Record<string, Download> = {
+  'granite-embed': { repo: 'lmstudio-community/granite-embedding-278m-multilingual-GGUF', sha256: '48985001cb8a2e05539e0c7b52064efbcae732ff08fd1fe391534d30cbd8d942' },
   'realistic-vision6': { repo: 'second-state/Realistic_Vision_V6.0_B1-GGUF', sha256: '04b3a83ff7511dca57e4733d7093f3f5eefd6dc88b1b44ed97279119ccecfa26' },
   'animemix-lcm': { repo: 'Lykon/AAM_AnyLora_AnimeMix-LCM', sha256: '997ea7c1d2341431f3fbe7dd31f3edb9dd3a5ebe90f13ebeaa39734a11ce60e9' },
   'sdxs-512': { repo: 'concedo/sdxs-512-tinySDdistilled-GGUF', sha256: '409ab23582ee074c6b9d5395784fc0741b0599fb9d138686c69087c71678eb6a' },

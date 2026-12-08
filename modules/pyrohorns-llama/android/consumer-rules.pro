@@ -9,3 +9,5 @@
 -dontwarn com.github.luben.zstd.**
 -dontwarn org.brotli.dec.**
 -dontwarn org.objectweb.asm.**
+# PdfBox nombra un decodificador JPEG 2000 opcional que no se incluye.
+-dontwarn com.gemalto.jp2.**

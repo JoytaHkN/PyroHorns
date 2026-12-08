@@ -112,6 +112,23 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE conversations ADD COLUMN tools TEXT;
   `,
+  // v13: documentos y sus fragmentos con vector
+  `
+  CREATE TABLE docs (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    active INTEGER NOT NULL DEFAULT 1,
+    chunks INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE doc_chunks (
+    doc_id TEXT NOT NULL REFERENCES docs(id) ON DELETE CASCADE,
+    pos INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    vec TEXT NOT NULL,
+    PRIMARY KEY (doc_id, pos)
+  );
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

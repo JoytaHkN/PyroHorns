@@ -39,4 +39,8 @@ class PyroHornsLlamaNative {
   external fun cancel(handle: Long)
 
   external fun unloadModel(handle: Long)
+
+  external fun embed(path: String, texts: Array<String>, threads: Int): FloatArray?
+
+  external fun embedFree()
 }

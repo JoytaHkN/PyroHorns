@@ -294,6 +294,17 @@ const LISTED: (LocalModel | readonly ['libre', string, string, string, number])[
     kind: 'imagegen',
     kvKBPerToken: 0,
   }),
+  // v1 etapa 3: vectores de significado para «Mis documentos». Granite (IBM), Apache-2.0; medido 12/12 en español.
+  extra({
+    id: 'granite-embed',
+    name: 'Búsqueda en documentos (Granite)',
+    file: 'granite-embedding-278m-multilingual-Q4_K_M.gguf',
+    quant: 'Q4_K_M',
+    bytes: 218732192,
+    role: 'Encuentra en tus documentos lo que preguntas, aunque uses otras palabras · Apache-2.0',
+    kind: 'aux',
+    kvKBPerToken: 0,
+  }),
   extra({
     id: 'taesd-sd15',
     name: 'TAESD (final rápido al dibujar)',

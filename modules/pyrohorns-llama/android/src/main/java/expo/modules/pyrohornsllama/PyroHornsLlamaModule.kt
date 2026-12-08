@@ -1128,6 +1128,19 @@ class PyroHornsLlamaModule : Module() {
     // Fluidez (P42).
     Function("watchFrames") { watchFrames() }
     Function("screenFrames") { screenFrames() }
+
+    // v1 etapa 3: documentos.
+    AsyncFunction("readDocument") Coroutine { uri: String, kind: String ->
+      withContext(Dispatchers.IO) { PyroHornsDocuments.read(appCtx(), uri, kind) }
+    }
+    AsyncFunction("embedTexts") Coroutine { model: String, texts: List<String>, threads: Int ->
+      withContext(Dispatchers.IO) {
+        val flat = native.embed(model, texts.toTypedArray(), threads) ?: error("No se pudo usar el modelo de búsqueda.")
+        val size = if (texts.isEmpty()) 0 else flat.size / texts.size
+        List(texts.size) { i -> List(size) { j -> flat[i * size + j].toDouble() } }
+      }
+    }
+    AsyncFunction("embedFree") Coroutine { -> withContext(Dispatchers.IO) { native.embedFree() } }
     // S15: con algo por aprobar, los toques que llegan con otra app tapando la pantalla se ignoran.
     Function("filterObscuredTouches") { on: Boolean ->
       val view = appContext.currentActivity?.window?.decorView

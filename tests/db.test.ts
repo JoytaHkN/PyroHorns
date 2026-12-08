@@ -140,5 +140,18 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
   const reopened = await new LocalChatRepo(store).loadAll();
   check(reopened.conversations[0]?.title === 'Persistente', 'Web: los datos sobreviven a recargar');
 
-  done();
+  {
+  // Documentos: se guardan, solo salen los fragmentos de los activos y al quitar el documento se borran.
+  const { repo: docs } = await sqlRepo();
+  const doc = { id: 'd1', name: 'a.pdf', active: true, chunks: 2, createdAt: 5 };
+  await docs.saveDoc(doc, [{ docId: 'd1', pos: 0, text: 'uno', vec: 'AA==' }, { docId: 'd1', pos: 1, text: 'dos', vec: 'AQ==' }]);
+  check((await docs.loadAll()).docs?.[0]?.name === 'a.pdf' && (await docs.activeChunks()).length === 2, 'documento y fragmentos guardados');
+  await docs.saveDoc({ ...doc, active: false });
+  check((await docs.activeChunks()).length === 0, 'apagado: no se buscan');
+  await docs.saveDoc(doc);
+  check((await docs.activeChunks()).length === 2, 'cambiar el interruptor no borra los fragmentos');
+  await docs.deleteDoc('d1');
+  check((await docs.loadAll()).docs?.length === 0 && (await docs.activeChunks()).length === 0, 'quitar borra todo');
+}
+done();
 })();

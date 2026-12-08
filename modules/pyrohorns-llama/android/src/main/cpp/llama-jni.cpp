@@ -23,6 +23,7 @@
 #include "llama.h"
 #include "mtmd.h"
 #include "mtmd-helper.h"
+#include "embed.h"
 
 namespace {
 
@@ -1175,4 +1176,40 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_unloadVision(JNIEnv *, job
   state->vision = nullptr;
   state->visionPath.clear();
   crumb("vision: complemento liberado");
+}
+
+// --- v1 etapa 3: vectores de significado para los documentos -----------------------------------------------------------------
+namespace {
+std::mutex g_embedMutex;
+pyrohorns::Embedder g_embedder;
+}  // namespace
+
+// Devuelve los vectores seguidos (textos × dimensión), o null si el modelo no carga o un texto falla.
+extern "C" JNIEXPORT jfloatArray JNICALL
+Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_embed(JNIEnv * env, jobject, jstring jPath, jobjectArray jTexts, jint threads) {
+  std::lock_guard<std::mutex> lock(g_embedMutex);
+  try {
+    const char * chars = env->GetStringUTFChars(jPath, nullptr);
+    const std::string path(chars);
+    env->ReleaseStringUTFChars(jPath, chars);
+    if (!g_embedder.open(path, threads)) return nullptr;
+    const jsize count = env->GetArrayLength(jTexts);
+    std::vector<float> all;
+    for (jsize i = 0; i < count; ++i) {
+      const std::vector<float> v = g_embedder.embed(toString(env, jTexts, i));
+      if (v.empty()) return nullptr;
+      all.insert(all.end(), v.begin(), v.end());
+    }
+    jfloatArray out = env->NewFloatArray(static_cast<jsize>(all.size()));
+    if (out != nullptr) env->SetFloatArrayRegion(out, 0, static_cast<jsize>(all.size()), all.data());
+    return out;
+  } catch (...) {
+    crumb("embed: excepción");
+  }
+  return nullptr;
+}
+
+extern "C" JNIEXPORT void JNICALL Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_embedFree(JNIEnv *, jobject) {
+  std::lock_guard<std::mutex> lock(g_embedMutex);
+  g_embedder.close();
 }

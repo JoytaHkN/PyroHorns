@@ -1,3 +1,4 @@
+import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
 import type { ModeId } from '@/data/agents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry, LearnedPhrase } from '@/types/chat';
@@ -115,7 +116,9 @@ export class SqlChatRepo implements ChatRepo {
     const learned = await this.db.all<{ id: string; heard: string; meant: string; confirmed: number; uses: number; created_at: number }>(
       'SELECT * FROM learned ORDER BY created_at',
     );
+    const docs = await this.db.all<{ id: string; name: string; active: number; chunks: number; created_at: number }>('SELECT * FROM docs ORDER BY created_at');
     return {
+      docs: docs.map((d) => ({ id: d.id, name: d.name, active: d.active === 1, chunks: d.chunks, createdAt: d.created_at })),
       learned: learned.map((l) => ({ id: l.id, heard: l.heard, meant: l.meant, confirmed: l.confirmed === 1, uses: l.uses, createdAt: l.created_at })),
       profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at, ...(p.campo ? { field: p.campo } : {}) })),
       events: events.map((e) => ({
@@ -253,6 +256,29 @@ export class SqlChatRepo implements ChatRepo {
        ON CONFLICT(id) DO UPDATE SET heard = excluded.heard, meant = excluded.meant, confirmed = excluded.confirmed, uses = excluded.uses`,
       [l.id, l.heard, l.meant, l.confirmed ? 1 : 0, l.uses, l.createdAt],
     );
+  }
+
+  async saveDoc(d: Doc, chunks?: DocChunk[]): Promise<void> {
+    await this.db.run(
+      `INSERT INTO docs (id, name, active, chunks, created_at) VALUES (?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET name = excluded.name, active = excluded.active, chunks = excluded.chunks`,
+      [d.id, d.name, d.active ? 1 : 0, d.chunks, d.createdAt],
+    );
+    if (!chunks) return;
+    await this.db.run('DELETE FROM doc_chunks WHERE doc_id = ?', [d.id]);
+    for (const c of chunks) await this.db.run('INSERT INTO doc_chunks (doc_id, pos, text, vec) VALUES (?, ?, ?, ?)', [c.docId, c.pos, c.text, c.vec]);
+  }
+
+  async deleteDoc(id: string): Promise<void> {
+    await this.db.run('DELETE FROM doc_chunks WHERE doc_id = ?', [id]);
+    await this.db.run('DELETE FROM docs WHERE id = ?', [id]);
+  }
+
+  async activeChunks(): Promise<DocChunk[]> {
+    const rows = await this.db.all<{ doc_id: string; pos: number; text: string; vec: string }>(
+      'SELECT c.* FROM doc_chunks c JOIN docs d ON d.id = c.doc_id WHERE d.active = 1',
+    );
+    return rows.map((r) => ({ docId: r.doc_id, pos: r.pos, text: r.text, vec: r.vec }));
   }
 
   async deleteLearned(id: string): Promise<void> {

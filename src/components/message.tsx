@@ -206,7 +206,7 @@ function Sources({ m }: { m: Message }) {
           onPress={() => isOpenableUrl(s.url) && openUrl(s.url)}
           style={{ textDecorationLine: 'underline', lineHeight: 20 }}
         >
-          [{i + 1}] {hostOf(s.url)} · {s.title}
+          [{i + 1}] {s.url.startsWith('doc:') ? '📄' : `${hostOf(s.url)} ·`} {s.title}
         </T>
       ))}
     </View>

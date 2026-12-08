@@ -629,3 +629,14 @@ export function shareImage(uri: string): void {
 export function filterObscuredTouches(on: boolean): void {
   Native.filterObscuredTouches(on);
 }
+
+/** v1 etapa 3: contenido de un documento y vectores de significado. */
+export function readDocument(uri: string, kind: string): Promise<string> {
+  return Native.readDocument(uri, kind);
+}
+export function embedTexts(model: string, texts: string[], threads: number): Promise<number[][]> {
+  return Native.embedTexts(model, texts, threads);
+}
+export function embedFree(): Promise<void> {
+  return Native.embedFree();
+}

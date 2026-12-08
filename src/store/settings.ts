@@ -81,6 +81,9 @@ interface SettingsState {
   /** Herramientas del agente (etapa 2); apagadas por defecto para no frenar el chat. */
   tools: ToolPermission;
   setTools: (t: ToolPermission) => void;
+  /** Buscar en «Mis documentos» al preguntar. */
+  useDocs: boolean;
+  setUseDocs: (v: boolean) => void;
   /** S13: aceptó el uso responsable de Red Cyber. */
   redAccepted: boolean;
   acceptRed: () => void;
@@ -108,6 +111,8 @@ export const useSettings = create<SettingsState>()(
         }),
       tools: 'off',
       setTools: (tools) => set({ tools }),
+      useDocs: false,
+      setUseDocs: (useDocs) => set({ useDocs }),
       redAccepted: false,
       acceptRed: () => set({ redAccepted: true }),
       deep: false,

@@ -373,3 +373,11 @@ export async function saveImageToGallery(_path: string): Promise<string> {
 export function shareImage(_uri: string): void {}
 
 export function filterObscuredTouches(_on: boolean): void {}
+
+export async function readDocument(_uri: string, _kind: string): Promise<string> {
+  throw new Error('Solo en Android.');
+}
+export async function embedTexts(_model: string, _texts: string[], _threads: number): Promise<number[][]> {
+  throw new Error('Solo en Android.');
+}
+export async function embedFree(): Promise<void> {}

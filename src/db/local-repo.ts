@@ -1,3 +1,4 @@
+import type { Doc, DocChunk } from '@/lib/documents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, LearnedPhrase, Message, Project, ProfileEntry } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
 
@@ -66,6 +67,7 @@ export class LocalChatRepo implements ChatRepo {
       events: [...(this.data.events ?? [])],
       profile: [...(this.data.profile ?? [])],
       learned: [...(this.data.learned ?? [])],
+      docs: [...(this.data.docs ?? [])],
     };
   }
 
@@ -151,6 +153,23 @@ export class LocalChatRepo implements ChatRepo {
     if (i >= 0) list[i] = { ...l };
     else list.push({ ...l });
     this.save();
+  }
+
+  async saveDoc(doc: Doc, chunks?: DocChunk[]): Promise<void> {
+    this.data.docs = [...(this.data.docs ?? []).filter((x) => x.id !== doc.id), { ...doc }];
+    if (chunks) this.data.docChunks = [...(this.data.docChunks ?? []).filter((x) => x.docId !== doc.id), ...chunks];
+    this.save();
+  }
+
+  async deleteDoc(id: string): Promise<void> {
+    this.data.docs = (this.data.docs ?? []).filter((x) => x.id !== id);
+    this.data.docChunks = (this.data.docChunks ?? []).filter((x) => x.docId !== id);
+    this.save();
+  }
+
+  async activeChunks(): Promise<DocChunk[]> {
+    const active = new Set((this.data.docs ?? []).filter((d) => d.active).map((d) => d.id));
+    return (this.data.docChunks ?? []).filter((c) => active.has(c.docId));
   }
 
   async deleteLearned(id: string): Promise<void> {

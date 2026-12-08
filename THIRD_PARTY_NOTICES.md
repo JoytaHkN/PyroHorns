@@ -123,4 +123,6 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 | Realistic Vision 6.0 B1 (de SG161222), GGUF Q4_0 de `second-state/Realistic_Vision_V6.0_B1-GGUF`, descargado por el usuario | CreativeML OpenRAIL-M (la del autor; el repositorio GGUF declara otra) | Imágenes fotorrealistas. No se distribuye con la app |
 | AAM AnyLoRA AnimeMix LCM (`Lykon/AAM_AnyLora_AnimeMix-LCM`), descargado por el usuario | CreativeML OpenRAIL-M | Imágenes de anime. No se distribuye con la app |
 | SDXS-512 (de `IDKiro/sdxs-512-dreamshaper`), GGUF de `concedo/sdxs-512-tinySDdistilled-GGUF`, descargado por el usuario | OpenRAIL++ | Imágenes en un paso. No se distribuye con la app |
+| PdfBox-Android 2.0.27.0 (`TomRoush/PdfBox-Android`), en el APK | Apache-2.0 | Leer el texto de los PDF |
+| Granite Embedding 278M multilingual (IBM), GGUF de `lmstudio-community`, descargado por el usuario | Apache-2.0 | Búsqueda por significado en los documentos. No se distribuye con la app |
 | TAESD, Tiny AutoEncoder for Stable Diffusion (`madebyollin/taesd`, de Ollin Boer Bohan), descargado por el usuario | MIT | Decodificador rápido para DreamShaper LCM. No se distribuye con la app |

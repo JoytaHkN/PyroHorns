@@ -1320,3 +1320,8 @@ formato dio 7/11); LFM3 sin medir. **Sin hacer de la etapa 2:** enlaces `pyrohor
 **Etapa 3 — propuesta (2026-12-08, espera visto bueno):** adjuntar un documento al chat y biblioteca «Mis documentos»; TXT, MD, HTML,
 DOCX y EPUB sin dependencias nuevas, PDF con PdfBox-Android 2.0.27.0 (Apache-2.0, +3,3 MB). Búsqueda: (a) por palabras con FTS5, ya
 incluido (recomendada), o (b) por significado con un modelo de embeddings. Respuestas citando el archivo. PDF escaneados: fuera.
+
+**Etapa 3 aprobada (opción b, 2026-12-08) y programada:** «Mis documentos» (TXT/MD/HTML/DOCX/EPUB/PDF), búsqueda por significado con
+Granite Embedding 278M multilingüe Q4_K_M (Apache-2.0, 219 MB; medido en el PRoot 12/12 en español, MiniLM 10/12, e5 no carga; umbral
+0,54 medido), 3 fragmentos por pregunta, citas y botón «Documentos». Núcleo C++ (`embed.h`) probado en el PRoot con el motor vendorizado.
+Sin probar en el móvil: lectura de PDF y DOCX (código de Android).
