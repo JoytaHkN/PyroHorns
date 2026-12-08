@@ -100,7 +100,7 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
   );
 
   if (!mounted) return null;
-  const go = (path: '/projects' | '/models' | '/settings' | '/agenda' | '/terminal/alpine' | '/terminal/termux' | '/taller') => {
+  const go = (path: '/projects' | '/models' | '/settings' | '/agenda' | '/terminal/alpine' | '/terminal/debian' | '/taller') => {
     onClose();
     router.push(path);
   };
@@ -167,7 +167,7 @@ export function Drawer({ open, onClose, onNew, onAskDelete }: Props) {
           <NavRow tile="models" label="Modelos GGUF" onPress={() => go('/models')} />
           <NavRow tile="alpine" label="Taller (programar)" onPress={() => go('/taller')} />
           <NavRow tile="alpine" label="Terminal Alpine" onPress={() => go('/terminal/alpine')} />
-          <NavRow tile="termux" label="Termux" onPress={() => go('/terminal/termux')} />
+          <NavRow tile="termux" label="Terminal Debian" onPress={() => go('/terminal/debian')} />
           <NavRow tile="notes" label="Notas" onPress={() => go('/agenda')} />
           <NavRow tile="settings" label="Ajustes" onPress={() => go('/settings')} />
           <T weight="semibold" size={12} tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1, marginTop: 14, marginBottom: 4, paddingHorizontal: 12 }}>

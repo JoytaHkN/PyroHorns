@@ -80,8 +80,8 @@ export default function Taller() {
               first
               icon="down"
               title="Falta preparar Claude Code"
-              subtitle="Termux → Debian: instala Debian y toca «Claude Code»"
-              onPress={() => router.push('/terminal/termux')}
+              subtitle="Terminal Debian: instálalo y toca «Claude»"
+              onPress={() => router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } })}
             />
           </Group>
         ) : null}
@@ -91,7 +91,7 @@ export default function Taller() {
         <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
         <SectionLabel>Pensamiento</SectionLabel>
         <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
-        <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Termux → Debian → «Claude».</T>
+        <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Terminal Debian → «Claude».</T>
         <SectionLabel>Proyectos</SectionLabel>
         <Group>
           {projects.length ? (

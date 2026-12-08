@@ -1394,3 +1394,5 @@ oficiales; fuera las que exigen root). Sin probar en el móvil.
 **Modelos locales como agente (medido en el PRoot, 8 órdenes de un solo paso, instrucciones completas):** Qwen3-VL 4B 7/8 (8 s),
 Nemotron Bolt 7/8 (13 s), Qwen3 1.7B 5/8 (3 s), Nemotron3 Nano 4B 5/8 (23 s), Phi-3.5 3/8; Qwen3.5 4B Draft no carga; LFM3 sin medir.
 Varios pasos seguidos, sin medir.
+
+**2026-12-08:** Termux quitado (pedido del usuario); quedan Alpine (agente del chat) y Debian (terminal, Taller, kit).

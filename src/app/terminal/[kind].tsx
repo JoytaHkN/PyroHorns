@@ -52,11 +52,9 @@ async function install_(distro: Distro, step: (text: string) => void): Promise<v
 
 export default function Terminal() {
   const { kind, session } = useLocalSearchParams<{ kind: string; session?: string }>();
-  // «Terminal Alpine» abre Alpine; «Termux» abre Termux, con Debian en otra pestaña.
-  const [chosen, setChosen] = useState<DistroId>(kind === 'termux' ? 'termux' : 'alpine');
-  // Del «Taller»: Debian con la sesión de ese proyecto. La dirección solo elige la sesión; nunca trae órdenes.
-  if (kind === 'debian') return <Shell id="debian" tabs={[]} onTab={() => {}} sessionKey={session ? `debian#${session.replace(/#/g, '')}` : 'debian'} />;
-  return <Shell key={chosen} id={chosen} tabs={kind === 'termux' ? ['termux', 'debian'] : []} onTab={setChosen} />;
+  // Debian puede traer la sesión de un proyecto del «Taller». La dirección solo elige la sesión; nunca trae órdenes.
+  if (kind === 'debian') return <Shell id="debian" sessionKey={session ? `debian#${session.replace(/#/g, '')}` : 'debian'} />;
+  return <Shell id="alpine" />;
 }
 
 /** Botón de la barra: reparte el ancho con los demás de su fila. */
@@ -76,7 +74,7 @@ function Key({ label, onPress, mono, on }: { label: string; onPress: () => void;
   );
 }
 
-function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: DistroId[]; onTab: (id: DistroId) => void; sessionKey?: string }) {
+function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const distro = DISTROS.find((d) => d.id === id)!;
   const pal = usePalette();
   const insets = useSafeAreaInsets();
@@ -104,8 +102,8 @@ function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: Distr
   };
 
   const claude = id === 'debian';
-  const repos = share && id !== 'termux' && new File(REPOS_SCRIPT_URI).exists;
-  const kit = id === 'debian' || id === 'termux' ? id : null;
+  const repos = share && new File(REPOS_SCRIPT_URI).exists;
+  const kit = id === 'debian';
   const [showTools, setShowTools] = useState(false);
   const press = (label: string, send: string) => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)));
 
@@ -122,21 +120,7 @@ function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: Distr
         >
           <Icon name="back" size={20} color={pal.text} />
         </Pressable>
-        {tabs.length ? (
-          tabs.map((t) => (
-            <Pressable
-              key={t}
-              onPress={() => onTab(t)}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: t === id }}
-              style={{ flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: 8, backgroundColor: t === id ? pal.surface2 : 'transparent' }}
-            >
-              <T size={13} weight={t === id ? 'semibold' : 'regular'}>{DISTROS.find((d) => d.id === t)!.label}</T>
-            </Pressable>
-          ))
-        ) : (
-          <T weight="semibold" size={15}>{sessionKey === id ? `Terminal ${distro.label}` : 'Taller'}</T>
-        )}
+        <T weight="semibold" size={15}>{sessionKey === id ? `Terminal ${distro.label}` : 'Taller'}</T>
       </View>
       {state.installed ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
@@ -146,15 +130,15 @@ function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: Distr
                 Toca un grupo: la orden queda escrita en la terminal y la ejecutas con Intro. Úsalas solo en sistemas tuyos o con permiso.
               </T>
               <Group>
-                {TOOL_GROUPS.filter((g) => g[kit].length).map((g, i) => (
+                {TOOL_GROUPS.map((g, i) => (
                   <Item
                     key={g.label}
                     first={i === 0}
                     icon="down"
                     title={g.label}
-                    subtitle={g[kit].join(', ')}
+                    subtitle={g.debian.join(', ')}
                     onPress={() => {
-                      terminalWrite(installCommand(kit, g[kit]));
+                      terminalWrite(installCommand(g.debian));
                       setShowTools(false);
                     }}
                   />
@@ -164,7 +148,7 @@ function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: Distr
                   title="Todas"
                   subtitle="Descarga grande: varios cientos de MB"
                   onPress={() => {
-                    terminalWrite(installCommand(kit, [...new Set(TOOL_GROUPS.flatMap((g) => g[kit]))]));
+                    terminalWrite(installCommand([...new Set(TOOL_GROUPS.flatMap((g) => g.debian))]));
                     setShowTools(false);
                   }}
                 />

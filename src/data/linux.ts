@@ -1,5 +1,5 @@
 /** v1 etapa 4: los sistemas que se pueden instalar, fijados por huella (S12-C): si no coincide, no se instalan. */
-export type DistroId = 'alpine' | 'termux' | 'debian';
+export type DistroId = 'alpine' | 'debian';
 
 export interface Distro {
   id: DistroId;
@@ -20,15 +20,6 @@ export const DISTROS: Distro[] = [
     sha256: 'd5b86450b26f7c28fd3a9384615e5b7054d1fb16addcabd8444478598dfb7672',
     megabytes: 4,
     hint: 'Ligero: instala con «apk add». Es el que usa el agente.',
-  },
-  {
-    id: 'termux',
-    label: 'Termux',
-    version: '2026.12.06',
-    url: 'https://github.com/termux/termux-packages/releases/download/bootstrap-2026.12.06-r1%2Bapt.android-7/bootstrap-aarch64.zip',
-    sha256: 'ec8a753279a52b2499a60eaf9845aba34c1e079726ebd5eab0ce6287312b94ba',
-    megabytes: 33,
-    hint: 'Los paquetes de Termux: instala con «pkg install».',
   },
   {
     id: 'debian',
