@@ -14,6 +14,7 @@ import type { ToolCall } from '@/types/chat';
 import { keepWorking } from './background';
 import { withoutEcho } from './echo';
 import { appAnswer, appQuestion } from './app-answers';
+import { aliasKey, isAlias, resolveAlias, teachesAlias } from './contact-alias';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
 import { canUndo, runAction, undoAction, readAgenda, openAlarms } from './assistant/run';
 import { foldText } from './assistant/template';
@@ -184,7 +185,7 @@ export async function send(
       return answerNow(convId_, agent.modelId, 'Entendido: lo olvido. Dímelo de otra forma.', opts.voice);
     }
   } else if (mode !== 'off' && !web && !opts.cloud && !understoodWithoutModel(text)) {
-    const hit = recall(text, useChat.getState().learned);
+    const hit = recall(text, useChat.getState().learned.filter((l) => !isAlias(l)));
     if (hit?.confirmed) {
       useChat.getState().saveLearned({ ...hit, uses: hit.uses + 1 });
       diag('aprendizaje', 'aplicado');
@@ -252,6 +253,16 @@ export async function send(
   }
 
   const route = mode !== 'off' && !web && !opts.cloud ? parseRoute(text, new Date()) : null;
+  // «Mamá la tengo guardada como Ma» (sin pedir una llamada): se aprende y se confirma al momento.
+  const alias = !opts.cloud ? teachesAlias(text) : null;
+  if (alias) {
+    const heard = aliasKey(alias.said);
+    const old = useChat.getState().learned.find((l) => l.heard === heard);
+    useChat.getState().saveLearned({ id: old?.id ?? uid(), heard, meant: alias.saved, confirmed: true, uses: 0, createdAt: Date.now() });
+    return answerNow(convId_, agent.modelId, `Anotado: cuando digas «${alias.said}», busco el contacto «${alias.saved}».`, opts.voice);
+  }
+  if (route?.kind === 'action' && route.action.type === 'call') route.action.name = resolveAlias(route.action.name, useChat.getState().learned);
+
   diagText('oido', opts.heard);
   diagText('enviado', text);
   diag('chat', 'envio', {

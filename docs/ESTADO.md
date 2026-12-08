@@ -22,12 +22,16 @@
 - **Más generadores (2026-12-08, probados en el PRoot con el motor del APK; sin probar en la app):** DreamShaper, Realistic Vision 6,
   AnimeMix LCM (a veces omite objetos) y SDXS (1 paso, ≈ 8× más rápido, menos detalle). Se eligen desde «@» o en Modelos.
 
+- **Alias de contactos (2026-12-08, sin probar):** «mamá la tengo guardada como Ma» se aprende y «llama a mamá» busca «Ma».
+
 ## Siguiente paso (orden)
+0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Sigue: compactado del contexto (M6).
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Después: M6 resto (tokenizador real y compactado) · alias de contactos (proponer) · F29-2 nubes (necesita cuentas de desarrollador) ·
    P44 visión · M2 · fonética de contactos · LoRA (`docs/lora-kaggle.md`). **Al final:** P59 Antigravity (`PLAN.md` §5).
 
 ## Pendiente de decisión del usuario
+- Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
 - Limpieza posible: código nativo que solo usaba la Autoprueba (capturas, `voiceSelfTest`, fotogramas) sigue en el módulo, sin llamadas.

@@ -1,3 +1,4 @@
+import { aliasSaid, isAlias } from '@/lib/contact-alias';
 import { Button, useToast } from 'heroui-native';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -104,7 +105,7 @@ export default function Aprendizaje() {
                 key={l.id}
                 first={i === 0}
                 icon="chat"
-                title={`«${l.heard}» → «${l.meant}»`}
+                title={isAlias(l) ? `«${aliasSaid(l)}» es el contacto «${l.meant}»` : `«${l.heard}» → «${l.meant}»`}
                 subtitle={`${l.confirmed ? 'Confirmada' : 'Sin confirmar'} · usada ${l.uses} ${l.uses === 1 ? 'vez' : 'veces'}`}
                 end={
                   <Pressable onPress={() => removeLearned(l.id)} accessibilityRole="button" accessibilityLabel="Olvidar" style={{ padding: 6 }}>

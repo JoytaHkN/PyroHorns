@@ -1280,3 +1280,18 @@ Exportar), Google Takeout («Mi actividad» → Asistente / Actividad de voz y a
 ### Stable Diffusion 1.5 quitado (decidido por el usuario, 2026-12-07)
 - Fuera de la app el modelo SD 1.5, su LCM-LoRA y las dos opciones de dibujo (20 pasos: 853–1597 s en el móvil). Queda DreamShaper 8 LCM
   (6 pasos) como único generador. Anula esa parte de P85.
+
+### P100 — Modelo grande del video: Qwen4-35B-A3B (analizado el 2026-12-08; sin implementar)
+- **Método:** cuantización UD-IQ2_XXS (Unsloth) y la tabla «engram» (20,5 G valores) en un segundo GGUF que se lee del disco a demanda.
+  Archivos: 11,88 GB + 11,52 GB (mínimo, UD-IQ1_S: 9,75 + 11,52). Apache-2.0. El motor vendorizado ya conoce `qwen4exp`.
+- **Teléfono:** 11,6 GB en total y 4–6 libres: los pesos no caben, habría que releerlos del almacenamiento en cada respuesta. Estimación
+  **sin medir**: 0,2–1,5 tok/s (LFM3: mediana 12). Pendiente de decisión: medirlo en el PRoot (descarga de 23 GB).
+- La otra idea del video (agente «Pi»: 4 herramientas e instrucción corta) acelera el primer token; PyroHorns ya usa una instrucción corta.
+
+### Pedido del 2026-12-08: cerrar los pendientes, cuidando la velocidad
+Requisito en todo lo que se programe: velocidad adecuada; no afirmar que algo acelera sin medirlo.
+1. Hecho: más generadores de imágenes (descarga en la app, elección desde «@»); alias de contactos.
+2. Sigue (sin nada del usuario): compactado del contexto y tokenizador real (M6) · dictado de nombres largos de contacto · fórmulas `$…$` ·
+   quitar el código nativo que solo usaba la Autoprueba.
+3. Necesita decisión: modos de agente (F3), RAG (F4), Linux y ventana flotante (F5), automatización y GitHub (F6); F-Droid.
+4. Necesita algo del usuario: cuentas de desarrollador (nubes), sesión de Kaggle y export de ChatGPT (LoRA), cuenta de Google (Antigravity).
