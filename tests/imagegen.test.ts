@@ -1,5 +1,5 @@
 // P85: detectar cuándo se pide una imagen.
-import { IMAGE_PROFILES, availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
+import { isExampleEcho, refusedImage, IMAGE_PROFILES, availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
 import { DOWNLOADS } from '@/data/downloads';
 import { LOCAL_MODELS } from '@/data/models';
 import { check, done } from './helpers';
@@ -31,4 +31,6 @@ check(imagePrompt('un perro y un gato', 'a dog and a cat').startsWith('a dog and
 check(cleanPrompt('un gato = a cat.') === 'a cat' && englishPrompt('un gato').endsWith('un gato =') && !englishPrompt('x').includes('estilo y detalles visuales'), 'traducción literal');
 check(imageRequest('@dibuja una imagen de la 1ra guerra mundial') === 'la 1ra guerra mundial', '@dibuja sin «una imagen de»');
 check(looksSpanish('una imagen de la 1ra guerra mundial') && looksSpanish('un niño') && !looksSpanish('an image of the first world war') && !looksSpanish('a cat with boots in the rain'), 'reconoce lo que quedó sin traducir');
+check(isExampleEcho('naruto', 'a blue house by the sea') && !isExampleEcho('una casa azul junto al mar', 'a blue house by the sea'), 'el ejemplo copiado no vale');
+check(refusedImage(['una niña desnuda']) && refusedImage(['sexy girl'], 'anime') && !refusedImage(['una niña en el parque']) && !refusedImage(['un paisaje'], 'anime'), 'sin imágenes sexuales de menores');
 done();

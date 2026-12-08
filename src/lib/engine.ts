@@ -27,13 +27,13 @@ import { systemPrompt } from './system-prompt';
 import type { ModeId } from '@/data/agents';
 import { bestChunks, docContext } from './documents';
 import {
-  MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, asksHow, codeIn, describeTool, fileAsked, parseTool, runAsked, runCommand, runsAlone, sharesStorage, toolInstructions,
+  CLOUD_RESULT_CHARS, CLOUD_TOOL_STEPS, MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, asksHow, codeIn, describeTool, fileAsked, parseTool, runAsked, runCommand, runsAlone, sharesStorage, toolInstructions,
   type ToolCallRequest, type ToolPermission, type ToolRequest,
 } from './tools';
 import { modePrompt } from '@/data/mode-prompts';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
-import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, looksSpanish } from './imagegen';
+import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, isExampleEcho, looksSpanish, refusedImage } from './imagegen';
 import { fetchPage, pageContext, pageFollowUp, wantsPage } from './search/page';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
@@ -429,12 +429,18 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
     const raw = await shortAnswer(englishPrompt(spanish), 80, id).catch((e: unknown) => (diag('imagen', 'traduccion_fallo', { modelo: id, error: errorSummary(e) }), null));
     diagText('imagen_traduccion', `${id}: ${JSON.stringify(raw)}`);
     const clean = cleanPrompt(raw ?? '');
-    const ok = !!clean && !looksSpanish(clean);
+    const ok = !!clean && !looksSpanish(clean) && !isExampleEcho(spanish, clean);
     diag('imagen', 'traducida', { modelo: id, ok });
     if (ok) {
       translated = clean;
       break;
     }
+  }
+  // Un nombre propio («naruto») no necesita traducción.
+  if (!translated && !looksSpanish(spanish)) translated = spanish;
+  if (translated && refusedImage([spanish, translated])) {
+    useChat.getState().patchMessage(convId, aiId, { content: 'Esa imagen no la genero.', status: 'done' });
+    return convId;
   }
   if (!translated) {
     useChat.getState().patchMessage(convId, aiId, { content: 'No pude traducir la descripción al inglés, así que no generé la imagen (saldría otra cosa). Prueba con LFM3 o escríbela en inglés.', status: 'done' });
@@ -731,7 +737,7 @@ async function followTools(convId: string, aiId: string, step = 0, mayRun = true
   const conv = useChat.getState().conversations.find((c) => c.id === convId);
   const ai = conv?.messages.find((m) => m.id === aiId);
   const permission = conv?.agent.tools ?? 'off';
-  if (!conv || !ai || ai.status !== 'done' || permission === 'off' || permission === 'plan' || step >= MAX_TOOL_STEPS) return;
+  if (!conv || !ai || ai.status !== 'done' || permission === 'off' || permission === 'plan' || step >= (modelById(conv.agent.modelId).cloud ? CLOUD_TOOL_STEPS : MAX_TOOL_STEPS)) return;
   let request: ToolRequest | null = parseTool(ai.content);
   // «Crea saludo.py…» y el modelo solo enseñó el código: la app lo guarda.
   if (!request && step === 0) {
@@ -762,7 +768,8 @@ export async function runTool(convId: string, aiId: string, callId: string, step
   try {
     const permission = useChat.getState().conversations.find((c) => c.id === convId)!.agent.tools ?? 'off';
     const out = await useTool(request, new AbortController().signal, permission);
-    outcome = out.text.slice(0, MAX_RESULT_CHARS);
+    const cloud = !!modelById(useChat.getState().conversations.find((c) => c.id === convId)!.agent.modelId).cloud;
+    outcome = out.text.slice(0, cloud ? CLOUD_RESULT_CHARS : MAX_RESULT_CHARS);
     set({ status: 'done', result: request.tool === 'ejecutar' ? outcome.slice(0, 800) : outcome.split('\n')[0]!.slice(0, 140), ...(out.undo ? { ref: out.undo } : {}) });
   } catch (e) {
     outcome = `Falló: ${e instanceof Error ? e.message : errorSummary(e)}`;

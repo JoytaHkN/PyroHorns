@@ -17,7 +17,7 @@ import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/ll
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings, setToolHost, setEmbedder } from '@/lib/engine';
 import { embed } from '@/lib/doc-index';
 import { phoneToolHost } from '@/lib/tool-host';
-import { IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
+import { ANIME_SAFE, IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile, refusedImage } from '@/lib/imagegen';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { Directory, Paths } from 'expo-file-system';
@@ -109,6 +109,8 @@ export function registerPhone(): void {
       // Manda el elegido en Modelos o junto a «@dibuja».
       const profile = chosenProfile(ready, useSettings.getState().imageProfileId);
       if (!profile) return { error: 'falta el modelo. Descarga un modelo en Modelos → «Generar imágenes».' };
+      if (refusedImage([prompt], profile.id)) return { error: 'ese contenido no lo genero.' };
+      if (profile.id === 'anime') prompt = `${prompt}, ${ANIME_SAFE}`;
       const model = fileOf(profile.modelId)!;
       const taesd = profile.fastDecode ? fileOf(TAESD_ID) ?? '' : '';
       await unloadLlamaModel();

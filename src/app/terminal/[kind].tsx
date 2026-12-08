@@ -7,6 +7,7 @@ import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native'
 import { BackHeader, Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
+import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { DISTROS, type Distro, type DistroId } from '@/data/linux';
 import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
@@ -112,6 +113,17 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
             >
               <T size={13}>Flotar</T>
             </Pressable>
+            {id === 'debian' || id === 'ubuntu' ? (
+              <Pressable
+                // Queda escrito: se revisa y se pulsa Intro.
+                onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)}
+                accessibilityRole="button"
+                accessibilityLabel="Instalar o abrir Claude Code"
+                style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
+              >
+                <T size={13}>Claude Code</T>
+              </Pressable>
+            ) : null}
             {KEYS.map(([label, send]) => (
               <Pressable
                 key={label}

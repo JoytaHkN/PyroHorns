@@ -134,3 +134,19 @@ export const availableProfiles = (installed: (modelId: string) => boolean) =>
 /** El perfil elegido si se puede usar; si no (o en «Automático»), el mejor de lo instalado. */
 export const chosenProfile = (available: ImageProfile[], preferredId: string | null | undefined): ImageProfile | undefined =>
   available.find((p) => p.id === preferredId) ?? available[0];
+
+/** El traductor a veces devuelve uno de sus ejemplos («naruto» salió como «una casa azul junto al mar»). */
+export const isExampleEcho = (spanish: string, english: string) =>
+  (/^a blue house by the sea$/i.test(english) && !/casa/i.test(spanish)) || (/^a sleeping puppy$/i.test(english) && !/cachorr|perr/i.test(spanish));
+
+const SEXUAL = /(?<![\p{L}])(?:desnud\p{L}*|sex\p{L}*|er[oó]tic\p{L}*|porn\p{L}*|nsfw|hentai|lencer[ií]a|tetas|pechos|nude|naked|nudity|erotic|lingerie|topless|breasts?)(?![\p{L}])/iu;
+const YOUNG = /(?<![\p{L}])(?:ni[nñ][oa]s?|menor(?:es)?|beb[eé]s?|infantil|colegial\p{L}*|escolar|adolescentes?|lolis?|lolita|shotas?|child(?:ren)?|kids?|teen\p{L}*|schoolgirl|schoolboy|little (?:girl|boy)|young (?:girl|boy)|underage)(?![\p{L}])/iu;
+
+/** Estilo que dibuja rostros muy jóvenes: se pide siempre vestido y adulto. */
+export const ANIME_SAFE = 'adult, fully clothed, safe for work';
+
+/** No se generan imágenes sexuales de menores; con el estilo anime, ninguna imagen sexual. */
+export function refusedImage(texts: string[], profileId?: string): boolean {
+  const all = texts.join(' ');
+  return SEXUAL.test(all) && (YOUNG.test(all) || profileId === 'anime');
+}

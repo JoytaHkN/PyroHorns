@@ -1361,3 +1361,8 @@ app no). Arreglo: `LD_LIBRARY_PATH` apunta a una carpeta con solo `libtalloc.so`
 
 **4d programada (2026-12-08):** «Flotar» en la terminal abre la misma sesión en una ventana sobre otras apps (`SYSTEM_ALERT_WINDOW`,
 se pide la primera vez): arrastrar, reducir, agrandar, cerrar sin cortar lo que corre. Sin probar. Con esto la etapa 4 queda programada.
+
+**Etapa 5 iniciada (2026-12-08):** modelos en la nube como agente (20 vueltas, 16 000 letras por resultado); botón «Claude Code» en
+Debian/Ubuntu (repositorio apt firmado, huella de la clave fijada, S12-C; es adelanto de la etapa 6). Correcciones: «@dibuja naruto»
+devolvía el ejemplo del traductor; no se generan imágenes sexuales de menores (ni sexuales con el estilo anime) y el anime pide siempre
+adulto y vestido. GitHub: `git clone` ya funciona en la terminal y con «ejecutar». **Automatizaciones: propuesta, espera visto bueno.**

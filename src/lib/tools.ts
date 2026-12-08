@@ -28,6 +28,9 @@ export type ToolRequest = ToolCallRequest & { direct?: boolean };
 export const MAX_TOOL_STEPS = 3;
 /** Lo que vuelve al modelo de una herramienta (≈ 1000 tokens): más haría lento el turno siguiente. */
 export const MAX_RESULT_CHARS = 3200;
+/** Un modelo en la nube sí encadena pasos y lee salidas largas sin frenar el teléfono. */
+export const CLOUD_TOOL_STEPS = 20;
+export const CLOUD_RESULT_CHARS = 16000;
 /** Marca del mensaje que lleva el resultado al modelo. */
 export const TOOL_MARK = '[Resultado de herramienta]';
 
