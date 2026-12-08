@@ -106,4 +106,5 @@
 - **Compilación ≥312** (`d93a99f`, `…v0.3-p104-prueba.apk`, SHA-256 `c312a304…`, anterior; su archivo se reemplazó por el p105): sin Autoprueba (alarmas por accesibilidad en Ajustes), «léeme la página» y «¿puedes llamar?». Misma firma; sin probar.
 - **Compilación ≥313** (`4def37c`, `…v0.3-p105-prueba.apk`, SHA-256 `190a5d55…`, anterior): imágenes fieles a lo pedido y atención flash, respuestas largas más fluidas, nombre sin repetir. Misma firma; sin probar.
 - **Compilación ≥318** (`d779458`, `…v0.3-p106-prueba.apk`, SHA-256 `27bc4d6c…`, anterior): las imágenes nunca se dibujan en español (traductor de reserva si el modelo no cabe), sin atención flash, Nemotron Bolt sin razonamiento con Profundo apagado. Misma firma; sin probar.
-- **Compilación ≥320** (`a2b9948`, `…v0.3-p107-prueba.apk`, SHA-256 `56930ce4…`, **vigente**): sin Stable Diffusion 1.5; queda DreamShaper 8 LCM. Misma firma; sin probar.
+- **Compilación ≥320** (`a2b9948`, `…v0.3-p107-prueba.apk`, SHA-256 `56930ce4…`, anterior): sin Stable Diffusion 1.5; queda DreamShaper 8 LCM. Misma firma; sin probar.
+- **Compilación ≥323** (`4d01bea`, `…v0.3-p108-prueba.apk`, SHA-256 `c9d96094…`, **vigente**): Realistic Vision, AnimeMix y SDXS (descargables, elegibles desde «@») y alias de contactos. Misma firma; sin probar.
