@@ -1,3 +1,4 @@
+import type { Automation } from '@/lib/automations';
 import type { Doc, DocChunk } from '@/lib/documents';
 import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
@@ -86,6 +87,9 @@ interface ChatState {
   saveLearned: (entry: LearnedPhrase) => void;
   removeLearned: (id: string) => void;
   docs: Doc[];
+  automations: Automation[];
+  saveAutomation: (a: Automation) => void;
+  removeAutomation: (id: string) => void;
   saveDoc: (doc: Doc, chunks?: DocChunk[]) => void;
   removeDoc: (id: string) => void;
   saveEvent: (event: AgendaEvent) => void;
@@ -125,6 +129,15 @@ export const useChat = create<ChatState>()((set, get) => ({
   events: [],
   learned: [],
   docs: [],
+  automations: [],
+  saveAutomation: (a) => {
+    set((s) => ({ automations: [...s.automations.filter((x) => x.id !== a.id), a].sort((x, y) => x.createdAt - y.createdAt) }));
+    enqueue((r) => r.saveAutomation(a));
+  },
+  removeAutomation: (id) => {
+    set((s) => ({ automations: s.automations.filter((x) => x.id !== id) }));
+    enqueue((r) => r.deleteAutomation(id));
+  },
   saveDoc: (doc, chunks) => {
     set((s) => ({ docs: [...s.docs.filter((d) => d.id !== doc.id), doc].sort((a, b) => a.createdAt - b.createdAt) }));
     enqueue((r) => r.saveDoc(doc, chunks));
@@ -198,6 +211,7 @@ export const useChat = create<ChatState>()((set, get) => ({
       profile: data.profile ?? [],
       learned: data.learned ?? [],
       docs: data.docs ?? [],
+      automations: data.automations ?? [],
       conversations: [...data.conversations].sort((a, b) => b.updatedAt - a.updatedAt),
       projects: data.projects,
       activeId: null,

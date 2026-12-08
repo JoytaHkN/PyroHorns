@@ -1,3 +1,4 @@
+import type { Automation } from '@/lib/automations';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase } from '@/types/chat';
 
@@ -26,6 +27,8 @@ export interface ChatRepo {
   /** Guarda un documento; con fragmentos, reemplaza los que hubiera. */
   saveDoc(doc: Doc, chunks?: DocChunk[]): Promise<void>;
   deleteDoc(id: string): Promise<void>;
+  saveAutomation(a: Automation): Promise<void>;
+  deleteAutomation(id: string): Promise<void>;
   /** Fragmentos de los documentos activos. */
   activeChunks(): Promise<DocChunk[]>;
   deleteProfile(id: string): Promise<void>;

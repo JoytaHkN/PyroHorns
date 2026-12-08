@@ -129,6 +129,13 @@ const MIGRATIONS: string[] = [
     PRIMARY KEY (doc_id, pos)
   );
   `,
+  // v14: tareas programadas
+  `
+  CREATE TABLE automations (
+    id TEXT PRIMARY KEY,
+    data TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

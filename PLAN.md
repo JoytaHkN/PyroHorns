@@ -1371,3 +1371,8 @@ adulto y vestido. GitHub: `git clone` ya funciona en la terminal y con «ejecuta
 proyectos (carpetas/repos), conversaciones propias y Claude Code como agente. Opción b (recomendada primero): lista de proyectos que
 abre Claude Code en su terminal y retoma la sesión; opción a: además, chat propio con tarjetas de herramientas y permisos
 (`claude -p --output-format stream-json`). Requisito previo sin comprobar: que Claude Code arranque en el Debian de la app.
+
+**Etapa 5, automatizaciones (opción a, 2026-12-08), programadas:** Ajustes → «Tareas programadas» (hora, lunes a viernes, internet,
+herramientas por tarea S2; esquema v14); aviso con `setAndAllowWhileIdle` (se repone al reiniciar o actualizar), corre al tocarlo con
+una marca propia; la conversación queda sin permisos. **Repositorios de and-code:** 36, empaquetados en `APK IA/repos-and-code/`
+(3,1 GB; enlaces `.l2s` de PRoot materializados; 6 verificados con `git fsck`), botón «Mis repos» en la terminal. Sin probar en el móvil.

@@ -1,4 +1,5 @@
 import type { ModeId } from '@/data/agents';
+import type { Automation } from '@/lib/automations';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
 
@@ -106,6 +107,8 @@ export interface AgentSnapshot {
   mode: ModeId;
   /** Herramientas y permiso (S1); sin valor = apagadas. */
   tools?: ToolPermission;
+  /** Solo en una tarea programada: las únicas herramientas que puede usar (S2). No se guarda. */
+  allow?: string[];
   /** Interruptor "Profundo": razonamiento y más contexto. */
   deep: boolean;
   modelId: string;
@@ -165,6 +168,7 @@ export interface ChatData {
   events?: AgendaEvent[];
   profile?: ProfileEntry[];
   docs?: Doc[];
+  automations?: Automation[];
   /** Solo el visor web: en Android los fragmentos viven en su tabla y se leen al preguntar. */
   docChunks?: DocChunk[];
 }

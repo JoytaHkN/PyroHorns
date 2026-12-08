@@ -17,6 +17,8 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <!-- v1 etapa 4d: terminal en ventana flotante; el usuario lo concede la primera vez. -->
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+  <!-- v1 etapa 5: reponer las tareas programadas al reiniciar. -->
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <!-- P45: saber qué apps son el marcador, el reloj, el calendario, el inicio y los ajustes de este teléfono. -->
   <queries>
     <intent><action android:name="android.intent.action.DIAL" /></intent>
@@ -93,5 +95,11 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
+    <receiver android:name="expo.modules.pyrohornsllama.PyroHornsAutomationReceiver" android:exported="false">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+      </intent-filter>
+    </receiver>
   </application>
 </manifest>

@@ -243,7 +243,8 @@ export default function Settings() {
 
         <SectionLabel>Servicios</SectionLabel>
         <Group>
-          <Item first icon="note" title="Mis documentos" subtitle="Pregunta sobre tus PDF, Word y textos" onPress={() => router.push('/documentos')} />
+          <Item first icon="tasks" title="Tareas programadas" subtitle="Un aviso a la hora; la tarea corre al tocarlo" onPress={() => router.push('/tareas')} />
+          <Item icon="note" title="Mis documentos" subtitle="Pregunta sobre tus PDF, Word y textos" onPress={() => router.push('/documentos')} />
           <Item icon="sliders" title="Instrucciones de los modos" subtitle="Qué se le pide al modelo en cada modo" onPress={() => router.push('/modos')} />
           <Item icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
           <Item icon="chat" title="Apps predeterminadas" subtitle="Notas, agenda y tareas: la del teléfono o PyroHorns" onPress={() => router.push('/defaults')} />

@@ -1,3 +1,4 @@
+import { allowedRequests } from './automations';
 import { CLOUD_DEFAULT_ID, LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
 import { matchChoice } from './assistant/contacts';
 import { diag, diagText } from './diag-log';
@@ -156,14 +157,16 @@ export async function summarize(convId: string): Promise<void> {
 export async function send(
   input: string,
   convId?: string | null,
-  opts: { web?: boolean; cloud?: boolean; voice?: boolean; heard?: string } = {},
+  opts: { web?: boolean; cloud?: boolean; voice?: boolean; heard?: string; allow?: string[] } = {},
 ): Promise<string> {
   stopSummary();
   // «@llamar Ana» y similares: el menú del cuadro de texto se traduce antes de todo.
   const command = rewriteCommand(input);
   let text = command.text;
   const chat = useChat.getState();
-  const agent = opts.cloud ? { ...currentAgent(), modelId: CLOUD_DEFAULT_ID } : currentAgent();
+  const base = opts.cloud ? { ...currentAgent(), modelId: CLOUD_DEFAULT_ID } : currentAgent();
+  // Una tarea programada: solo sus herramientas (S2), sin preguntar entre ellas; sin ninguna, apagadas.
+  const agent = opts.allow ? { ...base, tools: opts.allow.length ? ('full' as const) : undefined, allow: opts.allow } : base;
   let id = convId ?? null;
   if (!id || !chat.conversations.some((c) => c.id === id)) id = chat.newConversation(agent);
   const convId_ = id;
@@ -691,6 +694,23 @@ async function searchDocuments(convId: string, aiId: string): Promise<void> {
 let pendingEnable: { convId: string; run: { file?: string } } | null = null;
 const ENABLE: Record<string, ToolPermission> = { 'sí, preguntando antes': 'ask', 'sí, sin preguntar': 'edits' };
 
+/**
+ * Ejecuta una tarea programada en una conversación nueva. Al terminar, la conversación queda sin herramientas: lo permitido valía
+ * para la tarea, no para lo que escribas después.
+ */
+export async function runAutomation(id: string): Promise<string | null> {
+  const task = useChat.getState().automations.find((a) => a.id === id);
+  if (!task) return null;
+  diag('tarea', 'ejecutar', { herramientas: task.tools.length, internet: task.web });
+  const convId = useChat.getState().newConversation(currentAgent());
+  const conv = await send(task.prompt, convId, { web: task.web, allow: allowedRequests(task.tools) });
+  // Después de enviar: el primer mensaje pone su texto como título.
+  useChat.getState().rename(conv, task.name);
+  const agent = useChat.getState().conversations.find((c) => c.id === conv)?.agent;
+  if (agent) useChat.getState().setAgent(conv, { mode: agent.mode, deep: agent.deep, modelId: agent.modelId });
+  return conv;
+}
+
 /** Quien toca los archivos (lo pone la app). `write` devuelve cómo deshacerlo. */
 export interface ToolHost {
   list(path: string): Promise<string>;
@@ -745,7 +765,7 @@ async function followTools(convId: string, aiId: string, step = 0, mayRun = true
     const code = codeIn(ai.content);
     if (path && code && toolHost) request = { tool: 'escribir', path, content: `${code.code}\n`, direct: true };
   }
-  if (!request) return;
+  if (!request || (conv.agent.allow && !conv.agent.allow.includes(request.tool))) return;
   // Si lo que pediste fue una explicación, un comando no se ejecuta solo.
   const asked = [...conv.messages].reverse().find((m) => m.role === 'user' && !m.assist?.startsWith(TOOL_MARK))?.content ?? '';
   if (request.tool === 'ejecutar' && asksHow(asked)) mayRun = false;

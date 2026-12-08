@@ -2,7 +2,7 @@ import { modelForMode } from '@/data/agents';
 import { estimateRamGiB, fitsInMemory, modelById } from '@/data/models';
 import { migrate } from '@/db/schema';
 import { SqlChatRepo } from '@/db/sql-repo';
-import { currentAgent, regenerate, runTool, send, setEmbedder, setPainter, setProvider, setToolHost, stop } from '@/lib/engine';
+import { currentAgent, regenerate, runAutomation, runTool, send, setEmbedder, setPainter, setProvider, setToolHost, stop } from '@/lib/engine';
 import { MockProvider } from '@/providers/mock';
 import { usageLine } from '@/lib/stats';
 import { attachRepo, flushWrites, searchConversations, useChat } from '@/store/chat';
@@ -277,6 +277,17 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   check(!conv(noDocs).messages[0]!.assist && !conv(noDocs).messages[1]!.web, 'sin nada parecido, la pregunta va tal cual');
   useSettings.getState().setUseDocs(false);
   setEmbedder(null);
+
+  // v1 etapa 5: una tarea programada solo usa sus herramientas y deja la conversación sin ellas.
+  const taskReplies = ['```herramienta\nejecutar: ls\n```'];
+  const executed: string[] = [];
+  setToolHost({ list: async () => '', read: async () => '', write: async () => ({ done: '', undo: '' }), undo: async () => {}, linux: () => true, run: async (c) => (executed.push(c), 'ok') });
+  setProvider({ ...MockProvider, stream: async function* () { yield { type: 'token' as const, text: taskReplies.shift() ?? 'fin' }; yield { type: 'done' as const }; } } as never);
+  useChat.getState().saveAutomation({ id: 'a1', name: 'Revisar', prompt: 'mira los archivos', hour: 8, minute: 0, weekdays: false, web: false, tools: ['notas'], enabled: true, createdAt: 1 });
+  const ranTask = await runAutomation('a1');
+  check(executed.length === 0 && !!ranTask && conv(ranTask).title === 'Revisar' && !conv(ranTask).agent.tools, 'la tarea no usa lo que no se le dio y no deja permisos puestos');
+  setToolHost(null);
+  setProvider(MockProvider);
 
   done();
 })();

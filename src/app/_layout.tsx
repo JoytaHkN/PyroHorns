@@ -1,3 +1,6 @@
+import { useChat } from '@/store/chat';
+import { takeAutomation } from '@pyrohorns/llama/src/automations';
+import { runAutomation } from '@/lib/engine';
 import '../../global.css';
 import { JetBrainsMono_400Regular } from '@expo-google-fonts/jetbrains-mono';
 import {
@@ -91,6 +94,19 @@ export default function RootLayout() {
   }, [pathname]);
 
   const ready = fontsLoaded && boot !== 'loading';
+  // v1 etapa 5: si se abrió desde el aviso de una tarea programada, se ejecuta.
+  useEffect(() => {
+    if (!ready || boot !== 'ready') return;
+    const check = () => {
+      const id = takeAutomation();
+      if (!id) return;
+      router.push('/chat');
+      void runAutomation(id).then((conv) => conv && useChat.getState().select(conv));
+    };
+    check();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setTimeout(check, 300));
+    return () => sub.remove();
+  }, [ready, boot]);
   // Contactos desde la primera vez, para reconocer nombres al llamar (P37-6). Si se niega, se vuelve a pedir al llamar.
   useEffect(() => {
     if (!ready || Platform.OS !== 'android' || useSettings.getState().contactsAsked) return;

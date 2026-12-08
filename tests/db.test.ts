@@ -153,5 +153,12 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
   await docs.deleteDoc('d1');
   check((await docs.loadAll()).docs?.length === 0 && (await docs.activeChunks()).length === 0, 'quitar borra todo');
 }
+{
+  const { repo: r } = await sqlRepo();
+  await r.saveAutomation({ id: 't1', name: 'Noticias', prompt: 'x', hour: 8, minute: 0, weekdays: true, web: true, tools: ['notas'], enabled: true, createdAt: 1 });
+  check((await r.loadAll()).automations?.[0]?.tools.join() === 'notas', 'tarea programada guardada');
+  await r.deleteAutomation('t1');
+  check((await r.loadAll()).automations?.length === 0, 'tarea borrada');
+}
 done();
 })();

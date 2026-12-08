@@ -16,6 +16,10 @@ import { plainPath } from '@/lib/model-files';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
+/** Repositorios empaquetados desde and-code en la carpeta compartida (2026-12-08). */
+const REPOS_SCRIPT = '/sdcard/IA/Proyectos/APK IA/repos-and-code/importar.sh';
+const REPOS_SCRIPT_URI = `file://${encodeURI(REPOS_SCRIPT)}`;
+const REPOS_COMMAND = `sh "${REPOS_SCRIPT}" && cd /workspace/repos && ls`;
 const ESC = '\u001b';
 const KEYS: [string, string][] = [['ESC', ESC], ['TAB', '\t'], ['CTRL', ''], ['↑', `${ESC}[A`], ['↓', `${ESC}[B`], ['←', `${ESC}[D`], ['→', `${ESC}[C`], ['/', '/'], ['-', '-'], ['|', '|']];
 
@@ -122,6 +126,17 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
                 style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
               >
                 <T size={13}>Claude Code</T>
+              </Pressable>
+            ) : null}
+            {share && id !== 'termux' && new File(REPOS_SCRIPT_URI).exists ? (
+              <Pressable
+                // Queda escrito: se pulsa Intro. Solo copia los que falten.
+                onPress={() => terminalWrite(REPOS_COMMAND)}
+                accessibilityRole="button"
+                accessibilityLabel="Importar los repositorios de and-code"
+                style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
+              >
+                <T size={13}>Mis repos</T>
               </Pressable>
             ) : null}
             {KEYS.map(([label, send]) => (

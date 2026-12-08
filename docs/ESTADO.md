@@ -37,7 +37,7 @@
    CLIs · F29-2 nubes, LoRA, M2, F-Droid y clave de v1 (PC). **Al final:** P59 Antigravity. Orden: `PLAN.md` P101.
 
 ## Pendiente de decisión del usuario
-- **v1 = B (todo), elegido el 2026-12-08.** Etapas en `PLAN.md` P101. Etapas 1 (modos) y 2 (herramientas) programadas, sin probar en el móvil. Etapa 3 (documentos, búsqueda por significado) programada, sin probar en el móvil. Faltan de la 2: S11 y skills. Etapa 4 aprobada (orden a): 4a comprobada en el móvil; 4b comprobada en el móvil (2026-12-08). 4c: Debian y Ubuntu comprobados en el móvil; Termux corregido (libc++), sin probar. 4d (terminal flotante) programada, sin probar. Etapa 5 empezada (nube como agente, Claude Code); **automatizaciones: esperan visto bueno**.
+- **v1 = B (todo), elegido el 2026-12-08.** Etapas en `PLAN.md` P101. Etapas 1 (modos) y 2 (herramientas) programadas, sin probar en el móvil. Etapa 3 (documentos, búsqueda por significado) programada, sin probar en el móvil. Faltan de la 2: S11 y skills. Etapa 4 aprobada (orden a): 4a comprobada en el móvil; 4b comprobada en el móvil (2026-12-08). 4c: Debian y Ubuntu comprobados en el móvil; Termux corregido (libc++), sin probar. 4d (terminal flotante) programada, sin probar. Etapa 5 programada (nube como agente, Claude Code, tareas con aviso, repos de and-code en `APK IA/repos-and-code/`), sin probar. Sigue la 6: **proponer antes de programar**.
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.

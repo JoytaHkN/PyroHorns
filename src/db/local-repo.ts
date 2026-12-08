@@ -1,3 +1,4 @@
+import type { Automation } from '@/lib/automations';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, LearnedPhrase, Message, Project, ProfileEntry } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
@@ -68,6 +69,7 @@ export class LocalChatRepo implements ChatRepo {
       profile: [...(this.data.profile ?? [])],
       learned: [...(this.data.learned ?? [])],
       docs: [...(this.data.docs ?? [])],
+      automations: [...(this.data.automations ?? [])],
     };
   }
 
@@ -170,6 +172,16 @@ export class LocalChatRepo implements ChatRepo {
   async activeChunks(): Promise<DocChunk[]> {
     const active = new Set((this.data.docs ?? []).filter((d) => d.active).map((d) => d.id));
     return (this.data.docChunks ?? []).filter((c) => active.has(c.docId));
+  }
+
+  async saveAutomation(a: Automation): Promise<void> {
+    this.data.automations = [...(this.data.automations ?? []).filter((x) => x.id !== a.id), { ...a }];
+    this.save();
+  }
+
+  async deleteAutomation(id: string): Promise<void> {
+    this.data.automations = (this.data.automations ?? []).filter((x) => x.id !== id);
+    this.save();
   }
 
   async deleteLearned(id: string): Promise<void> {

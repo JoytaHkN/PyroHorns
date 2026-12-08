@@ -1,3 +1,4 @@
+import { allowedRequests, parseTime } from '@/lib/automations';
 // v1 etapa 2: herramientas y permisos. Datos inventados.
 import { asksHow, codeIn, fileAsked, runAsked, runCommand, parseTool, resolvePath, runsAlone, sharesStorage, toolInstructions, type Entry } from '@/lib/tools';
 import { extractActions } from '@/lib/assistant/actions';
@@ -47,4 +48,6 @@ const fails = (p: string, r = roots) => {
   }
 };
 check(fails('../secreto') && fails('Proyecto/sub/../../x') && fails('no/existe.txt') && fails('a.txt', []), 'no se sale ni inventa carpetas');
+check(allowedRequests(['archivos']).join() === 'listar,leer,escribir' && allowedRequests([]).length === 0, 'cada tarea, solo sus herramientas (S2)');
+check(parseTime('7:30')?.minute === 30 && parseTime('0730')?.hour === 7 && parseTime('8')?.hour === 8 && parseTime('25:00') === null && parseTime('mañana') === null, 'la hora de una tarea');
 done();
