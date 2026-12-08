@@ -18,7 +18,8 @@ export type ToolCallRequest =
   | { tool: 'escribir'; path: string; content: string }
   | { tool: 'notas'; query: string }
   | { tool: 'agenda'; query: string }
-  | { tool: 'internet'; query: string };
+  | { tool: 'internet'; query: string }
+  | { tool: 'ejecutar'; command: string };
 
 /** Vueltas como mucho por mensaje: cada una es otra pasada del modelo. */
 export const MAX_TOOL_STEPS = 3;
@@ -27,7 +28,7 @@ export const MAX_RESULT_CHARS = 3200;
 /** Marca del mensaje que lleva el resultado al modelo. */
 export const TOOL_MARK = '[Resultado de herramienta]';
 
-export function toolInstructions(permission: ToolPermission): string {
+export function toolInstructions(permission: ToolPermission, linux = false): string {
   if (permission === 'off') return '';
   if (permission === 'plan') return 'No puedes ejecutar nada: explica paso a paso lo que harías.';
   return [
@@ -40,6 +41,7 @@ export function toolInstructions(permission: ToolPermission): string {
     '- notas: palabras (busca en las notas del usuario)',
     '- agenda: día (mira sus eventos)',
     '- internet: búsqueda',
+    ...(linux ? ['- ejecutar: comando (lo corre en Linux Alpine y te da la salida; trabaja en la carpeta de los archivos)'] : []),
     'Si no hace falta ninguna, contesta normal.',
   ].join('\n');
 }
@@ -50,7 +52,7 @@ export function parseTool(reply: string): ToolCallRequest | null {
   if (!block) return null;
   const lines = block.split('\n');
   // «leer: archivo». También lo que escribe a veces un modelo pequeño: «usar: leer» o el nombre solo, con «dato: archivo».
-  const head = lines[0]!.match(/^\s*(?:usar\s*:\s*)?(listar|leer|escribir|notas|agenda|internet)\s*(?::\s*(.*))?$/i);
+  const head = lines[0]!.match(/^\s*(?:usar\s*:\s*)?(listar|leer|escribir|notas|agenda|internet|ejecutar)\s*(?::\s*(.*))?$/i);
   if (!head) return null;
   const tool = head[1]!.toLowerCase() as ToolCallRequest['tool'];
   let rest = lines.slice(1);
@@ -61,6 +63,11 @@ export function parseTool(reply: string): ToolCallRequest | null {
     rest = rest.slice(1);
   }
   switch (tool) {
+    case 'ejecutar': {
+      // El comando puede seguir en las líneas siguientes (un guion corto).
+      const command = [value, ...rest].join('\n').replace(/^\s*comando\s*:[ \t]*/i, '').trim();
+      return command ? { tool, command } : null;
+    }
     case 'listar':
       return { tool, path: value };
     case 'leer':
@@ -73,6 +80,16 @@ export function parseTool(reply: string): ToolCallRequest | null {
       return value ? { tool, query: value } : null;
   }
 }
+
+/**
+ * «¿Cómo se instala git?» pide una explicación, no que se haga: ahí un comando espera tu toque (el modelo quiso ejecutarlo).
+ * «¿Qué versión hay?» o «instala git» sí son órdenes.
+ */
+export const asksHow = (message: string) =>
+  /(?<![\p{L}])(?:c[oó]mo|expl[ií]ca(?:me|r)?|ens[eé][nñ]ame|qu[eé] (?:hace|significa)|para qu[eé] sirve)(?![\p{L}])/iu.test(message);
+
+/** S1 y S3: «Aceptar ediciones» ejecuta solo en su carpeta de trabajo; /sdcard se ve si apruebas cada vez o con «Acceso total». */
+export const sharesStorage = (permission: ToolPermission) => permission === 'ask' || permission === 'full';
 
 /** ¿Se hace sin preguntar? (S1: «Aceptar ediciones» trabaja sola dentro de sus carpetas; internet sale del teléfono.) */
 export const runsAlone = (permission: ToolPermission, request: ToolCallRequest) =>
@@ -92,6 +109,8 @@ export function describeTool(r: ToolCallRequest): string {
       return `Mirar la agenda: ${r.query}`;
     case 'internet':
       return `Buscar en internet: ${r.query}`;
+    case 'ejecutar':
+      return `Ejecutar: ${r.command.length > 160 ? `${r.command.slice(0, 160)}…` : r.command}`;
   }
 }
 

@@ -27,6 +27,27 @@ object PyroHornsShell : TerminalSessionClient {
     private set
   var view = WeakReference<TerminalView>(null)
   @Volatile var ctrl = false
+  /** Lo enviado desde el chat antes de que la terminal estuviera abierta. */
+  @Volatile private var pending: String? = null
+
+  /** Deja el texto escrito sin pulsar Intro. Varias líneas van a un archivo, para que no se ejecuten una a una al pegarlas. */
+  fun paste(context: Context, text: String) {
+    val clean = text.trimEnd()
+    val line = if (clean.contains('\n')) {
+      java.io.File(PyroHornsLinux.workspace(context), "pegado.sh").writeText(clean + "\n")
+      "sh /workspace/pegado.sh"
+    } else {
+      clean
+    }
+    val running = session?.takeIf { it.isRunning }
+    if (running != null) running.write(line) else pending = line
+  }
+
+  /** La terminal ya tiene tamaño: se escribe lo que esperaba. */
+  fun flush() {
+    pending?.let { session?.write(it) }
+    pending = null
+  }
 
   fun open(context: Context, shareStorage: Boolean): TerminalSession {
     session?.let { if (it.isRunning) return it }
@@ -125,7 +146,7 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
   override fun readShiftKey() = false
   override fun readFnKey() = false
   override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?) = false
-  override fun onEmulatorSet() {}
+  override fun onEmulatorSet() = PyroHornsShell.flush()
   override fun logError(tag: String?, message: String?) { Log.e(TAG, message ?: "") }
   override fun logWarn(tag: String?, message: String?) { Log.w(TAG, message ?: "") }
   override fun logInfo(tag: String?, message: String?) {}
@@ -141,7 +162,11 @@ class PyroHornsTerminalModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PyroHornsTerminal")
 
-    Function("linuxState") { mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx())) }
+    Function("linuxState") {
+      mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx()), "workspace" to PyroHornsLinux.workspace(ctx()).path)
+    }
+    AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }
+    Function("terminalPaste") { text: String -> PyroHornsShell.paste(ctx(), text) }
     AsyncFunction("linuxInstall") { archive: String -> PyroHornsLinux.install(ctx(), archive) }
     Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
     Function("terminalCtrl") { PyroHornsShell.ctrl = !PyroHornsShell.ctrl; PyroHornsShell.ctrl }

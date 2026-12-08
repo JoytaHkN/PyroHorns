@@ -1335,3 +1335,8 @@ almacenamiento» (S3); las carpetas del selector (SAF) no. Revisar F-Droid (desc
 **Etapa 4 aprobada (opción a, 2026-12-08). 4a programada:** proot de Termux en `modules/pyrohorns-llama/proot/` (renombrado
 `libtalloc.so.2` → `libtalloc.so`), Alpine 3.25.0 con huella fijada, módulo `PyroHornsTerminal` (terminal de Termux v0.118.3), pantalla
 «Terminal Alpine». El arranque de proot **no se puede probar en el PRoot**: se ve en el móvil.
+
+**4a comprobada en el móvil (captura del usuario, 2026-12-08):** Alpine arranca, `apk add` funciona, Python 3.14.10.
+**4b programada:** herramienta «ejecutar» (solo con Linux instalado; 120 s, final de la salida), en «Aceptar ediciones» sin /sdcard
+(S1), `workspace` como primera carpeta de las herramientas de archivos, «Enviar a la terminal» (sin Intro). Con Qwen3: 14/15 casos; el
+fallo (ejecutar cuando se pedía explicar) se ataja en código (`asksHow`: espera el toque). Sin probar en el móvil.

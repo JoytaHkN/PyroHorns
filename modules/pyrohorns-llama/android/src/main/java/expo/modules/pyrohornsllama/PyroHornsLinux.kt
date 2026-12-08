@@ -58,6 +58,47 @@ object PyroHornsLinux {
     check(tmp.renameTo(target)) { "No se pudo terminar la instalación." }
   }
 
+  /**
+   * Corre un comando dentro de Alpine sin terminal y devuelve «código\nsalida». Se corta a los `seconds` segundos y se guarda como
+   * mucho el final de la salida (ahí están los errores).
+   */
+  fun run(context: Context, script: String, shareStorage: Boolean, seconds: Int): String {
+    check(installed(context)) { "Linux no está instalado (menú → Terminal Alpine)." }
+    val (program, args, env) = command(context, shareStorage)
+    // Los mismos argumentos que la terminal, cambiando la shell interactiva por el comando (que va en una variable: sin comillas que romper).
+    val argv = listOf(program) + args.drop(1).dropLast(2) + listOf("/bin/sh", "-lc", "exec timeout $seconds sh -c \"\$PYRO_CMD\" 2>&1")
+    val builder = ProcessBuilder(argv).directory(workspace(context)).redirectErrorStream(true)
+    builder.environment().clear()
+    env.forEach { builder.environment()[it.substringBefore('=')] = it.substringAfter('=') }
+    builder.environment()["PYRO_CMD"] = script
+    val process = builder.start()
+    process.outputStream.close()
+    val output = StringBuilder()
+    val reader = Thread {
+      try {
+        process.inputStream.reader().use { stream ->
+          val buffer = CharArray(4096)
+          while (true) {
+            val n = stream.read(buffer)
+            if (n < 0) break
+            synchronized(output) {
+              output.append(buffer, 0, n)
+              if (output.length > 20000) output.delete(0, output.length - 10000)
+            }
+          }
+        }
+      } catch (_: Exception) {
+        // el proceso se cortó
+      }
+    }
+    reader.start()
+    val finished = process.waitFor(seconds + 15L, java.util.concurrent.TimeUnit.SECONDS)
+    if (!finished) process.destroyForcibly()
+    reader.join(2000)
+    val code = if (finished) process.exitValue() else 124
+    return synchronized(output) { "$code\n$output" }
+  }
+
   /** Programa, argumentos (el primero es el nombre) y entorno para abrir una shell dentro de Alpine. */
   fun command(context: Context, shareStorage: Boolean): Triple<String, Array<String>, Array<String>> {
     val libs = context.applicationInfo.nativeLibraryDir

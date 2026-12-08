@@ -27,7 +27,7 @@ import { systemPrompt } from './system-prompt';
 import type { ModeId } from '@/data/agents';
 import { bestChunks, docContext } from './documents';
 import {
-  MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, describeTool, parseTool, runsAlone, toolInstructions,
+  MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, asksHow, describeTool, parseTool, runsAlone, sharesStorage, toolInstructions,
   type ToolCallRequest, type ToolPermission,
 } from './tools';
 import { modePrompt } from '@/data/mode-prompts';
@@ -485,7 +485,7 @@ const environment = () => environmentText(new Date(), surroundings());
  * texto empieza igual; con la hora dentro releía toda la conversación en cada pregunta.
  */
 export const instructionFor = (modelId: string, mode: ModeId = useSettings.getState().mode, tools: ToolPermission = useSettings.getState().tools) =>
-  systemPrompt(modelId, environment(), [modePrompt(mode, useSettings.getState().modePrompts), toolInstructions(tools)].filter(Boolean).join('\n'));
+  systemPrompt(modelId, environment(), [modePrompt(mode, useSettings.getState().modePrompts), toolInstructions(tools, !!toolHost?.linux?.())].filter(Boolean).join('\n'));
 
 /** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
 let locator: (question: string) => Promise<string | null> = async () => null;
@@ -651,14 +651,21 @@ export interface ToolHost {
   read(path: string): Promise<string>;
   write(path: string, content: string): Promise<{ done: string; undo: string }>;
   undo(undo: string): Promise<void>;
+  /** ¿Hay Linux instalado? Sin él no se ofrece «ejecutar». */
+  linux?(): boolean;
+  run?(command: string, shareStorage: boolean): Promise<string>;
 }
 let toolHost: ToolHost | null = null;
 export const setToolHost = (h: ToolHost | null) => {
   toolHost = h;
 };
 
-async function useTool(request: ToolCallRequest, signal: AbortSignal): Promise<{ text: string; undo?: string }> {
+async function useTool(request: ToolCallRequest, signal: AbortSignal, permission: ToolPermission): Promise<{ text: string; undo?: string }> {
   switch (request.tool) {
+    case 'ejecutar': {
+      if (!toolHost?.run) throw new Error('Linux no está disponible aquí.');
+      return { text: await toolHost.run(request.command, sharesStorage(permission)) };
+    }
     case 'notas':
       return { text: notesAnswer(request.query, useChat.getState().items) };
     case 'agenda': {
@@ -687,6 +694,9 @@ async function followTools(convId: string, aiId: string, step = 0, mayRun = true
   if (!conv || !ai || ai.status !== 'done' || permission === 'off' || permission === 'plan' || step >= MAX_TOOL_STEPS) return;
   const request = parseTool(ai.content);
   if (!request) return;
+  // Si lo que pediste fue una explicación, un comando no se ejecuta solo.
+  const asked = [...conv.messages].reverse().find((m) => m.role === 'user' && !m.assist?.startsWith(TOOL_MARK))?.content ?? '';
+  if (request.tool === 'ejecutar' && asksHow(asked)) mayRun = false;
   const callId = uid();
   useChat.getState().patchMessage(convId, aiId, {
     toolCalls: [...(ai.toolCalls ?? []), { id: callId, name: 'herramienta', args: JSON.stringify(request), status: 'pending' }],
@@ -704,9 +714,10 @@ export async function runTool(convId: string, aiId: string, callId: string, step
     useChat.getState().patchMessage(convId, aiId, (m) => ({ toolCalls: m.toolCalls?.map((c) => (c.id === callId ? { ...c, ...patch } : c)) }));
   let outcome: string;
   try {
-    const out = await useTool(request, new AbortController().signal);
+    const permission = useChat.getState().conversations.find((c) => c.id === convId)!.agent.tools ?? 'off';
+    const out = await useTool(request, new AbortController().signal, permission);
     outcome = out.text.slice(0, MAX_RESULT_CHARS);
-    set({ status: 'done', result: outcome.split('\n')[0]!.slice(0, 140), ...(out.undo ? { ref: out.undo } : {}) });
+    set({ status: 'done', result: request.tool === 'ejecutar' ? outcome.slice(0, 800) : outcome.split('\n')[0]!.slice(0, 140), ...(out.undo ? { ref: out.undo } : {}) });
   } catch (e) {
     outcome = `Falló: ${e instanceof Error ? e.message : errorSummary(e)}`;
     set({ status: 'error', result: outcome });

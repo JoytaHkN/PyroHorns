@@ -1,11 +1,22 @@
 /** Las herramientas de archivos sobre las carpetas que el usuario añadió (SAF, S3). */
+import { hasAllFilesAccess } from '@pyrohorns/llama';
+import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { useSettings } from '@/store/settings';
 import type { ToolHost } from './engine';
 import { listFolder, readText } from './files/fs';
 import { resolvePath } from './tools';
 
-const find = (path: string) => resolvePath(path, useSettings.getState().fileRoots, listFolder);
+/** Con Linux instalado, su carpeta de trabajo va primero: lo que el agente escribe es lo que luego puede ejecutar. */
+const roots = () => {
+  const linux = linuxState();
+  const own = linux.installed ? [{ uri: `file://${linux.workspace}`, name: 'workspace' }] : [];
+  return [...own, ...useSettings.getState().fileRoots];
+};
+const find = (path: string) => resolvePath(path.replace(/^\/workspace\/?/, ''), roots(), listFolder);
+
+/** Segundos como mucho para un comando (instalar paquetes tarda). */
+const RUN_SECONDS = 120;
 
 /** Escribe y comprueba: algunos proveedores no recortan el archivo anterior al sobrescribir. */
 async function put(folder: string, name: string, content: string, existing?: string): Promise<string> {
@@ -20,6 +31,14 @@ async function put(folder: string, name: string, content: string, existing?: str
 }
 
 export const phoneToolHost: ToolHost = {
+  linux: () => linuxState().installed,
+  async run(command, shareStorage) {
+    const share = shareStorage && useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
+    const [code = '', ...lines] = (await linuxRun(command, share, RUN_SECONDS)).split('\n');
+    const output = lines.join('\n').trim().slice(-2800);
+    const status = code === '0' ? 'Terminó bien' : code === '124' || code === '143' ? `Cortado a los ${RUN_SECONDS} s` : `Falló (código ${code})`;
+    return `${status}\n${output || '(sin salida)'}`;
+  },
   async list(path) {
     const at = find(path);
     const uri = !at.name ? at.folder : at.entry?.isDir ? at.entry.uri : null;

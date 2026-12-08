@@ -277,7 +277,7 @@ function ToolCard({ call, convId, aiId }: { call: ToolCall; convId: string; aiId
         </T>
       ) : null}
       {call.result ? (
-        <T size={13} tone="muted" selectable>
+        <T size={13} tone="muted" selectable numberOfLines={12}>
           {call.result}
         </T>
       ) : null}

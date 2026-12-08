@@ -1,5 +1,5 @@
 // v1 etapa 2: herramientas y permisos. Datos inventados.
-import { parseTool, resolvePath, runsAlone, toolInstructions, type Entry } from '@/lib/tools';
+import { asksHow, parseTool, resolvePath, runsAlone, sharesStorage, toolInstructions, type Entry } from '@/lib/tools';
 import { extractActions } from '@/lib/assistant/actions';
 import { check, done } from './helpers';
 
@@ -12,6 +12,13 @@ check(extractActions('```herramienta\nusar: leer\ndato: a.txt\n```').actions.len
 check(parseTool('```herramienta\nleer: a.txt\n```')?.tool === 'leer' && parseTool('```herramienta\nlistar\ndato: Proyecto\n```')?.tool === 'listar', 'una línea, o el nombre solo con «dato»');
 const w2 = parseTool('```herramienta\nescribir: c.txt\npan\nleche\n```');
 check(w2?.tool === 'escribir' && w2.content === 'pan\nleche', 'escribir en formato corto');
+const cmd = parseTool('```herramienta\nejecutar: python3 saludo.py\n```');
+check(cmd?.tool === 'ejecutar' && cmd.command === 'python3 saludo.py', 'ejecutar');
+const script = parseTool('```herramienta\nejecutar:\ncd src\nls -la\n```');
+check(script?.tool === 'ejecutar' && script.command === 'cd src\nls -la', 'ejecutar varias líneas');
+check(toolInstructions('edits', true).includes('ejecutar:') && !toolInstructions('edits').includes('ejecutar:'), 'solo con Linux instalado');
+check(asksHow('¿Cómo se instala git en Ubuntu?') && asksHow('Explícame cómo borrar una carpeta') && !asksHow('Instala git') && !asksHow('Ejecuta saludo.py y dime qué sale') && !asksHow('¿Qué versión de Python hay?'), 'pedir una explicación no es pedir que se haga');
+check(!sharesStorage('edits') && sharesStorage('ask') && sharesStorage('full'), '«Aceptar ediciones» no ve /sdcard al ejecutar (S1)');
 check(runsAlone('edits', read!) && !runsAlone('edits', { tool: 'internet', query: 'x' }) && runsAlone('full', { tool: 'internet', query: 'x' }) && !runsAlone('ask', read!) && !runsAlone('plan', read!), 'permisos (S1)');
 check(toolInstructions('off') === '' && toolInstructions('edits').includes('herramienta') && !toolInstructions('plan').includes('```'), 'instrucciones según el permiso');
 

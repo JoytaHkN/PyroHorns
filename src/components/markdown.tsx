@@ -1,4 +1,6 @@
+import { linuxState, terminalPaste } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { memo, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
@@ -138,6 +140,22 @@ const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: 
         <T size={11} weight="mono" style={{ color: pal.termDim }}>
           {lang || 'código'}
         </T>
+        {/^(sh|bash|shell|zsh|ash|console)$/i.test(lang) && linuxState().installed ? (
+          <Pressable
+            onPress={() => {
+              // Queda escrito sin Intro: se revisa y se ejecuta a mano.
+              terminalPaste(text);
+              router.push('/terminal/alpine');
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Enviar a la terminal"
+            hitSlop={10}
+          >
+            <T size={12} style={{ color: pal.termFg }}>
+              Enviar a la terminal
+            </T>
+          </Pressable>
+        ) : null}
         <Pressable
           onPress={copy}
           accessibilityRole="button"
