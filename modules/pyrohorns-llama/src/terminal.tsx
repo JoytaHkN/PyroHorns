@@ -6,6 +6,19 @@ export const linuxRun = async (_script: string, _shareStorage: boolean, _seconds
   throw new Error('Solo en Android.');
 };
 export const terminalPaste = (_text: string) => {};
+export interface AgentEvent {
+  id: string;
+  line?: string;
+  exit?: number;
+  error?: string;
+}
+export const agentStart = async (_id: string, _script: string, _shareStorage: boolean): Promise<void> => {
+  throw new Error('Solo en Android.');
+};
+export const agentSend = (_id: string, _line: string) => false;
+export const agentRunning = (_id: string) => false;
+export const agentStop = (_id: string) => {};
+export const addAgentListener = (_listener: (event: AgentEvent) => void) => ({ remove() {} });
 export const terminalQueue = (_key: string, _text: string) => {};
 export const terminalFloat = async (_distro: string, _shareStorage: boolean): Promise<'ok' | 'permiso'> => 'permiso';
 export const terminalUnfloat = async (): Promise<void> => {};

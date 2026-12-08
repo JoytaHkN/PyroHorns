@@ -1,5 +1,5 @@
 /** v1 etapa 4: los sistemas que se pueden instalar, fijados por huella (S12-C): si no coincide, no se instalan. */
-export type DistroId = 'alpine' | 'termux' | 'debian' | 'ubuntu';
+export type DistroId = 'alpine' | 'termux' | 'debian';
 
 export interface Distro {
   id: DistroId;
@@ -37,15 +37,6 @@ export const DISTROS: Distro[] = [
     url: 'https://raw.githubusercontent.com/debuerreotype/docker-debian-artifacts/657d5664bd8e7d6833fa48225b8110774cc17666/trixie/slim/oci/blobs/rootfs.tar.gz',
     sha256: '48fb00926fe468d83ca04ee6775f36350d17e0f328dfcb03aadb5de0c52ae3f6',
     megabytes: 30,
-    hint: 'Primero «apt update», después «apt install».',
-  },
-  {
-    id: 'ubuntu',
-    label: 'Ubuntu',
-    version: '26.04.1',
-    url: 'https://cdimage.ubuntu.com/ubuntu-base/releases/26.04/release/ubuntu-base-26.04.1-base-arm64.tar.gz',
-    sha256: '5a1906794ced63a71a8119c3f211ef5f0bbe0a243001b4bbd41fdf80c5b219fd',
-    megabytes: 35,
     hint: 'Primero «apt update», después «apt install».',
   },
 ];

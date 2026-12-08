@@ -2,6 +2,7 @@ package expo.modules.pyrohornsllama
 
 import android.content.Context
 import android.system.Os
+import android.system.OsConstants
 import java.io.File
 import java.io.FileInputStream
 import java.util.zip.GZIPInputStream
@@ -14,7 +15,7 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
  * la carpeta privada de la app y solo ve su carpeta de trabajo y, con «Todo el almacenamiento» (S3), /sdcard.
  */
 object PyroHornsLinux {
-  private val DISTROS = setOf("alpine", "debian", "ubuntu", "termux")
+  private val DISTROS = setOf("alpine", "debian", "termux")
 
   /** Donde cree vivir Termux: sus programas traen esa ruta escrita. */
   private const val TERMUX_FILES = "/data/data/com.termux/files"
@@ -60,11 +61,36 @@ object PyroHornsLinux {
   fun install(context: Context, distro: String, archive: String) {
     val target = rootfs(context, distro)
     val tmp = File(base(context), "$distro.tmp")
-    tmp.deleteRecursively()
+    deleteTree(tmp)
     check(tmp.mkdirs()) { "No se pudo crear la carpeta de Linux." }
     if (distro == "termux") unzipTermux(archive, tmp) else untar(archive, tmp)
-    target.deleteRecursively()
+    deleteTree(target)
     check(tmp.renameTo(target)) { "No se pudo terminar la instalación." }
+  }
+
+  /**
+   * Borra una carpeta de Linux **sin seguir enlaces**: `deleteRecursively` entra en las carpetas enlazadas, y un enlace hacia
+   * /sdcard habría borrado archivos tuyos.
+   */
+  private fun deleteTree(file: File) {
+    val mode = try {
+      Os.lstat(file.path).st_mode
+    } catch (_: Exception) {
+      return
+    }
+    if (OsConstants.S_ISDIR(mode)) {
+      try {
+        Os.chmod(file.path, 448)
+      } catch (_: Exception) {
+      }
+      file.listFiles()?.forEach { deleteTree(it) }
+    }
+    file.delete()
+  }
+
+  /** Ubuntu se quitó de la app (pedido del usuario, 2026-12-08): se libera lo que ocupaba. */
+  fun removeRetired(context: Context) {
+    for (name in listOf("ubuntu", "ubuntu.tmp")) deleteTree(File(base(context), name))
   }
 
   /** Nada fuera de la carpeta: ni con «..» ni pasando por un enlace creado antes. */

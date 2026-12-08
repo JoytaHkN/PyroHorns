@@ -1385,3 +1385,8 @@ sirve como agente. Terminal: cabecera de una línea y barra fija en dos filas (c
 **Taller aprobado (a y b, 2026-12-08). Parte b programada:** pantalla «Taller (programar)»: proyectos con git (teléfono y `workspace`),
 acceso (4 niveles), modelo y pensamiento (`--permission-mode`, `--model`, `--effort`), una sesión de Debian por proyecto que retoma la
 conversación (`--continue`). Parte a (chat con tarjetas y aprobaciones) pendiente. Sin probar en el móvil.
+
+**2026-12-08:** Ubuntu quitado (se borran sus archivos al abrir la app; el borrado de sistemas ya no sigue enlaces simbólicos).
+**Taller parte a programada:** chat por proyecto con Claude Code (`-p`, `stream-json`, `--permission-prompt-tool stdio`; protocolo de
+aprobación comprobado con la CLI), tarjetas, Permitir/No, S15, retomar sesión. **Kit** de herramientas (Debian y Termux, solo repos
+oficiales; fuera las que exigen root). Sin probar en el móvil.

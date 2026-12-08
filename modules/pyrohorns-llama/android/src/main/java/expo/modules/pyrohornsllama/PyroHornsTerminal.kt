@@ -173,6 +173,15 @@ class PyroHornsTerminalModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("PyroHornsTerminal")
+    Events("onAgent")
+    OnCreate {
+      PyroHornsAgent.listener = { event -> sendEvent("onAgent", event) }
+      appContext.reactContext?.let { context -> Thread { PyroHornsLinux.removeRetired(context) }.start() }
+    }
+    AsyncFunction("agentStart") { id: String, script: String, share: Boolean -> PyroHornsAgent.start(ctx(), id, script, share) }
+    Function("agentSend") { id: String, line: String -> PyroHornsAgent.send(id, line) }
+    Function("agentRunning") { id: String -> PyroHornsAgent.running(id) }
+    Function("agentStop") { id: String -> PyroHornsAgent.stop(id) }
 
     Function("linuxState") { distro: String ->
       mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx(), distro), "workspace" to PyroHornsLinux.workspace(ctx()).path)

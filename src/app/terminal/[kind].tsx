@@ -3,7 +3,7 @@ import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, te
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
@@ -11,6 +11,7 @@ import { Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
+import { TOOL_GROUPS, installCommand } from '@/data/linux-tools';
 import { DISTROS, type Distro, type DistroId } from '@/data/linux';
 import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
@@ -51,11 +52,11 @@ async function install_(distro: Distro, step: (text: string) => void): Promise<v
 
 export default function Terminal() {
   const { kind, session } = useLocalSearchParams<{ kind: string; session?: string }>();
-  // «Terminal Alpine» abre Alpine; «Termux» abre Termux, con Debian y Ubuntu en pestañas.
+  // «Terminal Alpine» abre Alpine; «Termux» abre Termux, con Debian en otra pestaña.
   const [chosen, setChosen] = useState<DistroId>(kind === 'termux' ? 'termux' : 'alpine');
   // Del «Taller»: Debian con la sesión de ese proyecto. La dirección solo elige la sesión; nunca trae órdenes.
   if (kind === 'debian') return <Shell id="debian" tabs={[]} onTab={() => {}} sessionKey={session ? `debian#${session.replace(/#/g, '')}` : 'debian'} />;
-  return <Shell key={chosen} id={chosen} tabs={kind === 'termux' ? ['termux', 'debian', 'ubuntu'] : []} onTab={setChosen} />;
+  return <Shell key={chosen} id={chosen} tabs={kind === 'termux' ? ['termux', 'debian'] : []} onTab={setChosen} />;
 }
 
 /** Botón de la barra: reparte el ancho con los demás de su fila. */
@@ -102,8 +103,10 @@ function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: Distr
     }
   };
 
-  const claude = id === 'debian' || id === 'ubuntu';
+  const claude = id === 'debian';
   const repos = share && id !== 'termux' && new File(REPOS_SCRIPT_URI).exists;
+  const kit = id === 'debian' || id === 'termux' ? id : null;
+  const [showTools, setShowTools] = useState(false);
   const press = (label: string, send: string) => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)));
 
   return (
@@ -137,7 +140,39 @@ function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: Distr
       </View>
       {state.installed ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <View style={{ flex: 1, marginHorizontal: 2, padding: 3, backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' }}>
+          {showTools && kit ? (
+            <ScrollView contentContainerStyle={{ padding: 10, gap: 8 }}>
+              <T size={12} tone="muted">
+                Toca un grupo: la orden queda escrita en la terminal y la ejecutas con Intro. Úsalas solo en sistemas tuyos o con permiso.
+              </T>
+              <Group>
+                {TOOL_GROUPS.filter((g) => g[kit].length).map((g, i) => (
+                  <Item
+                    key={g.label}
+                    first={i === 0}
+                    icon="down"
+                    title={g.label}
+                    subtitle={g[kit].join(', ')}
+                    onPress={() => {
+                      terminalWrite(installCommand(kit, g[kit]));
+                      setShowTools(false);
+                    }}
+                  />
+                ))}
+                <Item
+                  icon="box"
+                  title="Todas"
+                  subtitle="Descarga grande: varios cientos de MB"
+                  onPress={() => {
+                    terminalWrite(installCommand(kit, [...new Set(TOOL_GROUPS.flatMap((g) => g[kit]))]));
+                    setShowTools(false);
+                  }}
+                />
+              </Group>
+            </ScrollView>
+          ) : null}
+          {/* La terminal solo se oculta: así conserva su sesión mientras se elige. */}
+          <View style={{ display: showTools ? 'none' : 'flex', flex: 1, marginHorizontal: 2, padding: 3, backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' }}>
             <TerminalView key={session} distro={sessionKey} shareStorage={share} style={{ flex: 1 }} />
           </View>
           {/* Dos filas fijas que se reparten el ancho: sin deslizar. */}
@@ -154,8 +189,9 @@ function Shell({ id, tabs, onTab, sessionKey = id }: { id: DistroId; tabs: Distr
                 }
               />
               {/* Queda escrito: se revisa y se pulsa Intro. */}
-              {claude ? <Key label="Claude Code" onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)} /> : null}
-              {repos ? <Key label="Mis repos" onPress={() => terminalWrite(REPOS_COMMAND)} /> : null}
+              {claude ? <Key label="Claude" onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)} /> : null}
+              {kit ? <Key label="Kit" on={showTools} onPress={() => setShowTools((v) => !v)} /> : null}
+              {repos ? <Key label="Repos" onPress={() => terminalWrite(REPOS_COMMAND)} /> : null}
               <Key
                 label="Reiniciar"
                 onPress={() => {

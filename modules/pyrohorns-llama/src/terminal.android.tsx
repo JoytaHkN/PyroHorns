@@ -2,7 +2,19 @@
 import { requireNativeModule, requireNativeView } from 'expo';
 import type { ViewProps } from 'react-native';
 
+export interface AgentEvent {
+  id: string;
+  line?: string;
+  exit?: number;
+  error?: string;
+}
+
 interface Native {
+  agentStart(id: string, script: string, shareStorage: boolean): Promise<void>;
+  agentSend(id: string, line: string): boolean;
+  agentRunning(id: string): boolean;
+  agentStop(id: string): void;
+  addListener(name: 'onAgent', listener: (event: AgentEvent) => void): { remove(): void };
   linuxState(distro: string): { supported: boolean; installed: boolean; workspace: string };
   linuxRun(script: string, shareStorage: boolean, seconds: number): Promise<string>;
   terminalPaste(text: string): void;
@@ -24,6 +36,11 @@ export const terminalCtrl = () => native.terminalCtrl();
 export const terminalClose = (distro: string) => native.terminalClose(distro);
 export const linuxRun = (script: string, shareStorage: boolean, seconds: number) => native.linuxRun(script, shareStorage, seconds);
 export const terminalPaste = (text: string) => native.terminalPaste(text);
+export const agentStart = (id: string, script: string, shareStorage: boolean) => native.agentStart(id, script, shareStorage);
+export const agentSend = (id: string, line: string) => native.agentSend(id, line);
+export const agentRunning = (id: string) => native.agentRunning(id);
+export const agentStop = (id: string) => native.agentStop(id);
+export const addAgentListener = (listener: (event: AgentEvent) => void) => native.addListener('onAgent', listener);
 export const terminalQueue = (key: string, text: string) => native.terminalQueue(key, text);
 export const terminalFloat = (distro: string, shareStorage: boolean) => native.terminalFloat(distro, shareStorage);
 export const terminalUnfloat = () => native.terminalUnfloat();

@@ -1,5 +1,5 @@
 import { hasAllFilesAccess } from '@pyrohorns/llama';
-import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
+import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
@@ -8,7 +8,7 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
-import { ACCESS, EFFORTS, MODELS, claudeCommand, sessionName } from '@/lib/workshop';
+import { ACCESS, EFFORTS, MODELS } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
@@ -67,12 +67,8 @@ export default function Taller() {
   const [projects] = useState(() => findProjects(state.workspace, share));
   const claude = state.installed && new File(`file://${state.workspace}/../debian/usr/bin/claude`).exists;
 
-  const open = (project: Project) => {
-    const name = sessionName(project.path);
-    // Solo se escribe al crear la sesión: si ya está abierta, se vuelve a ella tal como quedó.
-    terminalQueue(`debian#${name}`, `${claudeCommand(project.path, options)}\r`);
-    router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: name } });
-  };
+  // Chat propio; desde él se puede pasar a la terminal del mismo proyecto.
+  const open = (project: Project) => router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
 
   return (
     <Screen>
@@ -95,7 +91,7 @@ export default function Taller() {
         <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
         <SectionLabel>Pensamiento</SectionLabel>
         <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
-        <T size={12} tone="muted">Valen al abrir una sesión nueva (o tras «Reiniciar»).</T>
+        <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Termux → Debian → «Claude».</T>
         <SectionLabel>Proyectos</SectionLabel>
         <Group>
           {projects.length ? (

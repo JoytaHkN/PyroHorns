@@ -88,6 +88,9 @@ interface SettingsState {
   /** «Taller»: acceso, modelo y pensamiento con que se abre Claude Code. */
   workshop: WorkshopOptions;
   setWorkshop: (o: Partial<WorkshopOptions>) => void;
+  /** Conversación de Claude Code de cada proyecto del «Taller», para retomarla. */
+  agentSessions: Record<string, string>;
+  setAgentSession: (path: string, id: string | null) => void;
   /** S13: aceptó el uso responsable de Red Cyber. */
   redAccepted: boolean;
   acceptRed: () => void;
@@ -117,6 +120,15 @@ export const useSettings = create<SettingsState>()(
       setTools: (tools) => set({ tools }),
       useDocs: false,
       setUseDocs: (useDocs) => set({ useDocs }),
+      agentSessions: {},
+      setAgentSession: (path, id) =>
+        set((s) => {
+          if ((s.agentSessions[path] ?? null) === id) return s;
+          const agentSessions = { ...s.agentSessions };
+          if (id) agentSessions[path] = id;
+          else delete agentSessions[path];
+          return { agentSessions };
+        }),
       workshop: { access: 'edits' },
       setWorkshop: (o) => set((s) => ({ workshop: { ...s.workshop, ...o } })),
       redAccepted: false,

@@ -1,5 +1,5 @@
 /**
- * Claude Code (la CLI oficial) en Debian o Ubuntu: repositorio apt firmado por Anthropic. La huella de la clave es la publicada
+ * Claude Code (la CLI oficial) en Debian: repositorio apt firmado por Anthropic. La huella de la clave es la publicada
  * en code.claude.com/docs/en/setup (consultada el 2026-12-08); si no coincide, no se instala (S12-C).
  */
 export const CLAUDE_KEY_FINGERPRINT = '31DDDE24DDFAB679F42D7BD2BAA929FF1A7ECACE';
