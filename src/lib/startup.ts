@@ -102,7 +102,7 @@ export function registerPhone(): void {
       const ready = availableProfiles((id) => !!fileOf(id));
       // Manda el elegido en Modelos o junto a «@dibuja».
       const profile = chosenProfile(ready, useSettings.getState().imageProfileId);
-      if (!profile) return { error: 'falta el modelo. Descarga «DreamShaper 8 LCM» en Modelos → «Generar imágenes».' };
+      if (!profile) return { error: 'falta el modelo. Descarga un modelo en Modelos → «Generar imágenes».' };
       const model = fileOf(profile.modelId)!;
       const taesd = profile.fastDecode ? fileOf(TAESD_ID) ?? '' : '';
       await unloadLlamaModel();

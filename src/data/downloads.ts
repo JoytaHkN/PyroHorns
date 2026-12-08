@@ -11,6 +11,9 @@ export interface Download {
 }
 
 export const DOWNLOADS: Record<string, Download> = {
+  'realistic-vision6': { repo: 'second-state/Realistic_Vision_V6.0_B1-GGUF', sha256: '04b3a83ff7511dca57e4733d7093f3f5eefd6dc88b1b44ed97279119ccecfa26' },
+  'animemix-lcm': { repo: 'Lykon/AAM_AnyLora_AnimeMix-LCM', sha256: '997ea7c1d2341431f3fbe7dd31f3edb9dd3a5ebe90f13ebeaa39734a11ce60e9' },
+  'sdxs-512': { repo: 'concedo/sdxs-512-tinySDdistilled-GGUF', sha256: '409ab23582ee074c6b9d5395784fc0741b0599fb9d138686c69087c71678eb6a' },
   'dreamshaper8-lcm': { repo: 'stduhpf/dreamshaper-8LCM-im-GGUF-sdcpp', sha256: '393727e29b3ee0611a2baae1233519bcd22e1a9aa3f20cd93222c4ff0baf8cca' },
   'taesd-sd15': { repo: 'madebyollin/taesd', path: 'diffusion_pytorch_model.safetensors', sha256: 'db169d69145ec4ff064e49d99c95fa05d3eb04ee453de35824a6d0f325513549' },
   'lfm3-1.7b': { repo: 'bartowski/LFM3-1.7B-GGUF', sha256: 'ecc02a0720a349ef4b4069eff58fa679640eaeae7d381d3aee120fc2e018d8ce' },

@@ -120,4 +120,7 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 | ggml `5db9ef67` (`leejet/ggml`, submódulo de stable-diffusion.cpp) | MIT | Cálculo de la red, oculto dentro de `libpyrohorns_sd.so` |
 | oniguruma, utf8proc, miniz, nlohmann/json, stb, cpp-httplib (`thirdparty/` de stable-diffusion.cpp) | BSD-2-Clause, MIT, MIT, MIT, dominio público/MIT, MIT | Dependencias de stable-diffusion.cpp |
 | DreamShaper 8 LCM en GGUF (`stduhpf/dreamshaper-8LCM-im-GGUF-sdcpp`, IQ4_NL), descargado por el usuario desde la app | CreativeML OpenRAIL-M | Modelo de imágenes (6 pasos). No se distribuye con la app; su licencia prohíbe ciertos usos (contenido ilegal, dañino o que suplante a personas) |
+| Realistic Vision 6.0 B1 (de SG161222), GGUF Q4_0 de `second-state/Realistic_Vision_V6.0_B1-GGUF`, descargado por el usuario | CreativeML OpenRAIL-M (la del autor; el repositorio GGUF declara otra) | Imágenes fotorrealistas. No se distribuye con la app |
+| AAM AnyLoRA AnimeMix LCM (`Lykon/AAM_AnyLora_AnimeMix-LCM`), descargado por el usuario | CreativeML OpenRAIL-M | Imágenes de anime. No se distribuye con la app |
+| SDXS-512 (de `IDKiro/sdxs-512-dreamshaper`), GGUF de `concedo/sdxs-512-tinySDdistilled-GGUF`, descargado por el usuario | OpenRAIL++ | Imágenes en un paso. No se distribuye con la app |
 | TAESD, Tiny AutoEncoder for Stable Diffusion (`madebyollin/taesd`, de Ollin Boer Bohan), descargado por el usuario | MIT | Decodificador rápido para DreamShaper LCM. No se distribuye con la app |

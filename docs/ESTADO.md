@@ -18,7 +18,9 @@
   «Texto usado»). Ahora: traducción literal; si queda en español se prueba con Qwen3/LFM3 y, si no, no se genera; el informe trae
   `imagen_traduccion`. Causa confirmada en el informe: Nemotron Bolt no cabía (`no_cabe`, 3,2 GB libres) y el error se callaba. Atención flash **quitada**: medida aquí,
   misma imagen y 43 % más lenta. Nemotron Bolt ya no razona con Profundo apagado.
-  **SD 1.5 quitado** (pedido del usuario): queda solo DreamShaper 8 LCM.
+  **SD 1.5 quitado** (pedido del usuario).
+- **Más generadores (2026-12-08, probados en el PRoot con el motor del APK; sin probar en la app):** DreamShaper, Realistic Vision 6,
+  AnimeMix LCM (a veces omite objetos) y SDXS (1 paso, ≈ 8× más rápido, menos detalle). Se eligen desde «@» o en Modelos.
 
 ## Siguiente paso (orden)
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).

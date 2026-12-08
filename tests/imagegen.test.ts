@@ -1,5 +1,7 @@
 // P85: detectar cuándo se pide una imagen.
-import { availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
+import { IMAGE_PROFILES, availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
+import { DOWNLOADS } from '@/data/downloads';
+import { LOCAL_MODELS } from '@/data/models';
 import { check, done } from './helpers';
 
 check(imageRequest('genera una imagen de un gato astronauta') === 'un gato astronauta', 'genera una imagen de…');
@@ -13,7 +15,8 @@ check(imageRequest('hazme un dibujo animado de un perro') === 'un perro, animado
 check(imageRequest('crea una nota de compras') === null && imageRequest('qué es una imagen ISO') === null && imageRequest('haz la tarea') === null, 'otras frases no');
 check(cleanPrompt('"a cute cat, digital art"\nmás texto') === 'a cute cat, digital art' && cleanPrompt('') === null, 'limpia el prompt');
 const has = (ids: string[]) => (id: string) => ids.includes(id);
-check(availableProfiles(() => true).map((p) => p.id).join() === 'dreamshaper-lcm', 'solo DreamShaper (SD 1.5 se quitó el 2026-12-07)');
+check(availableProfiles(() => true).map((p) => p.id).join() === 'dreamshaper-lcm,realista,anime,sdxs', 'los cuatro generadores, DreamShaper por defecto');
+check(IMAGE_PROFILES.every((p) => LOCAL_MODELS.some((m) => m.id === p.modelId && m.kind === 'imagegen') && !!DOWNLOADS[p.modelId]), 'cada generador está en Modelos y se descarga desde la app');
 check(availableProfiles(has(['dreamshaper8-lcm']))[0]?.steps === 6, 'DreamShaper en 6 pasos');
 check(chosenProfile(availableProfiles(() => true), 'sd15')?.id === 'dreamshaper-lcm', 'quien tenía elegido SD 1.5 pasa a DreamShaper');
 check(availableProfiles(has([])).length === 0, 'nada instalado: ninguno');

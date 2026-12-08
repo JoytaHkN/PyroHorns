@@ -78,7 +78,16 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
 
   // Con «@dibuja» a la vista se elige con qué modelo se dibuja (se recuerda; también en Modelos → «Generar imágenes»).
   const drawing = /^\s*@(?:dibuja|dibujar|imagen)(?!\p{L})/iu.test(text);
-  const imageProfiles = useMemo(() => (drawing ? availableProfiles((id) => !!locateModel(modelById(id).file)) : []), [drawing]);
+  // Los instalados solo se miran en el disco cuando hacen falta (con «@dibuja» o con el menú «@» ofreciéndolo), no en cada tecla.
+  const offersDraw = suggestions.some((c) => c.id === 'dibuja');
+  const imageProfiles = useMemo(
+    () => (drawing || offersDraw ? availableProfiles((id) => !!locateModel(modelById(id).file)) : []),
+    [drawing, offersDraw],
+  );
+  const pickDrawer = (profileId: string) => {
+    useSettings.getState().setImageProfileId(profileId);
+    pickCommand('dibuja');
+  };
   const imageProfileId = useSettings((s) => s.imageProfileId);
 
   const submit = () => {
@@ -205,6 +214,20 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
               <T size={11} tone="muted">{c.hint}</T>
             </Pressable>
           ))}
+          {offersDraw && imageProfiles.length > 1
+            ? imageProfiles.map((p) => (
+                <Pressable
+                  key={p.id}
+                  onPress={() => pickDrawer(p.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Dibujar con ${p.label}`}
+                  style={() => ({ borderRadius: 999, borderWidth: 1, borderColor: pal.line, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 6 })}
+                >
+                  <T size={13} weight="semibold">{`@dibuja · ${p.short}`}</T>
+                  <T size={11} tone="muted">{p.label}</T>
+                </Pressable>
+              ))
+            : null}
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

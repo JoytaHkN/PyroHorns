@@ -107,6 +107,8 @@ export function imagePrompt(spanish: string, translated: string | null): string 
 export interface ImageProfile {
   id: string;
   label: string;
+  /** Cómo se llama en el menú «@»: «@dibuja · anime». */
+  short: string;
   modelId: string;
   steps: number;
   cfg: number;
@@ -118,7 +120,11 @@ export interface ImageProfile {
 export const TAESD_ID = 'taesd-sd15';
 
 export const IMAGE_PROFILES: ImageProfile[] = [
-  { id: 'dreamshaper-lcm', label: 'DreamShaper 8 LCM · 6 pasos', modelId: 'dreamshaper8-lcm', steps: 6, cfg: 1, method: 'lcm', fastDecode: true },
+  { id: 'dreamshaper-lcm', label: 'DreamShaper 8 LCM · 6 pasos', short: 'general', modelId: 'dreamshaper8-lcm', steps: 6, cfg: 1, method: 'lcm', fastDecode: true },
+  { id: 'realista', label: 'Realistic Vision 6 · 6 pasos', short: 'foto', modelId: 'realistic-vision6', steps: 6, cfg: 1, method: 'euler_a', fastDecode: true },
+  { id: 'anime', label: 'AnimeMix LCM · 6 pasos', short: 'anime', modelId: 'animemix-lcm', steps: 6, cfg: 1, method: 'lcm', fastDecode: true },
+  // Trae su propio decodificador pequeño: no necesita TAESD.
+  { id: 'sdxs', label: 'SDXS · 1 paso (borrador)', short: 'rápido', modelId: 'sdxs-512', steps: 1, cfg: 1, method: 'euler_a' },
 ];
 
 /** Los perfiles que se pueden usar con lo instalado, del mejor al más lento. */
