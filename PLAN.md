@@ -1376,3 +1376,8 @@ abre Claude Code en su terminal y retoma la sesión; opción a: además, chat pr
 herramientas por tarea S2; esquema v14); aviso con `setAndAllowWhileIdle` (se repone al reiniciar o actualizar), corre al tocarlo con
 una marca propia; la conversación queda sin permisos. **Repositorios de and-code:** 36, empaquetados en `APK IA/repos-and-code/`
 (3,1 GB; enlaces `.l2s` de PRoot materializados; 6 verificados con `git fsck`), botón «Mis repos» en la terminal. Sin probar en el móvil.
+
+**«Taller», ampliación (2026-12-08, pregunta del usuario):** selectores de agente (Claude Code, Codex, OpenCode; Antigravity al final),
+modelo, nivel de acceso (los 4 de S1 → `--permission-mode`) y nivel de pensamiento (`--effort`: low…max), como and-code. Cada CLI con
+huella fijada antes de ofrecer su botón (S12-C). Respaldo local fijo propuesto: Qwen3 1.7B (código) / LFM3 (conversación); ninguno
+sirve como agente. Terminal: cabecera de una línea y barra fija en dos filas (compilación 355).
