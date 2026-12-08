@@ -122,16 +122,12 @@ class PyroHornsLlamaModule : Module() {
   }
 
   // --- Fluidez (P42): cuánto tarda cada fotograma que dibuja la app, en tramos de 1 ms hasta 100. ---
-  private val frameBuckets = IntArray(101)
-  // P48: lo mismo, solo desde el último cambio de pantalla; `screenFrames` lo lee y lo vacía.
+  // P48: desde el último cambio de pantalla; `screenFrames` lo lee y lo vacía.
   private val screenBuckets = IntArray(101)
   private var frameWindow = WeakReference<Window>(null)
   private val frameListener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
     val ms = (metrics.getMetric(FrameMetrics.TOTAL_DURATION) / 1_000_000).toInt().coerceIn(0, 100)
-    synchronized(frameBuckets) {
-      frameBuckets[ms]++
-      screenBuckets[ms]++
-    }
+    synchronized(screenBuckets) { screenBuckets[ms]++ }
   }
 
   private fun watchFrames() {
@@ -141,10 +137,8 @@ class PyroHornsLlamaModule : Module() {
     window.decorView.post { window.addOnFrameMetricsAvailableListener(frameListener, Handler(Looper.getMainLooper())) }
   }
 
-  private fun frameStats(): String = statsOf(synchronized(frameBuckets) { frameBuckets.copyOf() })
-
   private fun screenFrames(): String = statsOf(
-    synchronized(frameBuckets) {
+    synchronized(screenBuckets) {
       val copy = screenBuckets.copyOf()
       screenBuckets.fill(0)
       copy
@@ -1133,7 +1127,6 @@ class PyroHornsLlamaModule : Module() {
 
     // Fluidez (P42).
     Function("watchFrames") { watchFrames() }
-    Function("frameStats") { frameStats() }
     Function("screenFrames") { screenFrames() }
     Function("orbStatus") { OrbStatus.text() }
 
@@ -1224,16 +1217,6 @@ class PyroHornsLlamaModule : Module() {
     Function("a11yEnabled") { PyroHornsAccessibilityService.instance != null }
     Function("openAccessibilitySettings") {
       appCtx().startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }
-    AsyncFunction("a11yCapture") Coroutine { path: String, delayMs: Double, everywhere: Boolean, comeBack: Boolean ->
-      val service = checkNotNull(PyroHornsAccessibilityService.instance) { "El control automático está apagado." }
-      service.capture(path, delayMs.toLong(), everywhere, comeBack)
-    }
-    AsyncFunction("a11yClick") { label: String -> PyroHornsAccessibilityService.instance?.click(label) == true }
-    Function("a11yNodes") { PyroHornsAccessibilityService.instance?.nodes() ?: "[]" }
-    AsyncFunction("a11ySetText") { label: String, text: String -> PyroHornsAccessibilityService.instance?.setText(label, text) == true }
-    AsyncFunction("a11yTap") Coroutine { x: Double, y: Double, count: Int ->
-      PyroHornsAccessibilityService.instance?.tap(x.toFloat(), y.toFloat(), count) == true
     }
 
     // Descarga de modelos (P44).

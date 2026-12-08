@@ -20,7 +20,7 @@ import { Uniwind } from 'uniwind';
 import { RestoreScreen } from '@/components/restore-screen';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
-import { openBackgroundSettings, requestContactsPermission, screenFrames, setLightBars } from '@pyrohorns/llama';
+import { openBackgroundSettings, requestContactsPermission, screenFrames, watchFrames, setLightBars } from '@pyrohorns/llama';
 import { diag } from '@/lib/diag-log';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
@@ -80,6 +80,8 @@ export default function RootLayout() {
   const shown = useRef({ path: '', at: 0 });
   useEffect(() => {
     if (Platform.OS !== 'android') return;
+    // Empieza a medir en esta ventana (no hace nada si ya mide): sin esto el informe se quedaba sin datos de fluidez.
+    watchFrames();
     const prev = shown.current;
     const x = JSON.parse(screenFrames()) as { frames: number; slow: number; p90: number; worst: number };
     if (prev.path && x.frames) {

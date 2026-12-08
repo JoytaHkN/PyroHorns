@@ -26,7 +26,9 @@
 
 ## Siguiente paso (orden)
 0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Hecho: recorte del historial por bloques (simulado: 4394 → 423 tokens
-   releídos por turno en 80 turnos; sin medir en el móvil) y 3,2 caracteres por token. Fórmulas legibles. Sigue: nombres largos al dictar, limpieza nativa.
+   releídos por turno en 80 turnos; sin medir en el móvil) y 3,2 caracteres por token. Fórmulas legibles. Nombres largos: sin cambio (Canary, el
+   dictado en uso, acertó en la Autoprueba 304). Accesibilidad recortada a confirmar alarmas (sin capturas ni gestos) y repuesta la
+   medida de fluidez que se rompió al quitar la Autoprueba. Grupo 1 cerrado; sigue el grupo 2 (planes para aprobar).
    En el móvil (informe 2026-12-07 12:45): el traductor de reserva de imágenes funcionó.
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Después: M6 resto (tokenizador real y compactado) · alias de contactos (proponer) · F29-2 nubes (necesita cuentas de desarrollador) ·
@@ -36,7 +38,7 @@
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
-- Limpieza posible: código nativo que solo usaba la Autoprueba (capturas, `voiceSelfTest`, fotogramas) sigue en el módulo, sin llamadas.
+- Quedan en el módulo funciones nativas sin uso (`voiceSelfTest`, `recordSample`…): no se ejecutan ni piden permisos.
 
 ## Vistos en la última Autoprueba (304), sin confirmar si siguen
 - Dictado del nombre largo de un contacto; transcripción floja si se habla bajo; el orbe o la franja «a veces se bugea»;

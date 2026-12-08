@@ -218,10 +218,6 @@ export async function showAlarms(): Promise<void> {
 
 export function watchFrames(): void {}
 
-export function frameStats(): string {
-  return '{"frames":0,"slow":0,"p90":0}';
-}
-
 /** Una línea por tamaño de orbe dibujado: «bien…», «mal…» o «error…». */
 export function orbStatus(): string {
   return '';
@@ -242,14 +238,6 @@ export function a11yEnabled(): boolean {
 }
 
 export function openAccessibilitySettings(): void {}
-
-export async function a11yCapture(_path: string, _delayMs: number, _everywhere: boolean, _comeBack: boolean): Promise<string> {
-  throw new Error('Solo en Android.');
-}
-
-export async function a11yClick(_label: string): Promise<boolean> {
-  return false;
-}
 
 /** Iconos de las barras del sistema oscuros (tema claro) o claros. */
 export function setLightBars(_light: boolean): void {}
@@ -322,24 +310,6 @@ export async function coarsePlace(): Promise<string> {
 
 export async function nearestPlaces(_lat: number, _lon: number, _count: number): Promise<string> {
   return '[]';
-}
-
-export interface A11yNode {
-  t: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  e: boolean;
-}
-export function a11yNodes(): A11yNode[] {
-  return [];
-}
-export async function a11ySetText(_label: string, _text: string): Promise<boolean> {
-  return false;
-}
-export async function a11yTap(_x: number, _y: number, _count = 1): Promise<boolean> {
-  return false;
 }
 
 /** P94: VPN propia (WireGuard). */

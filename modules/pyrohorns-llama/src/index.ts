@@ -503,14 +503,9 @@ export function watchFrames(): void {
   Native.watchFrames();
 }
 
-/** Fotogramas desde el último cambio de pantalla (y vacía el contador): mismo JSON que `frameStats`. */
+/** Fotogramas desde el último cambio de pantalla (y vacía el contador): JSON {frames, slow, p90, worst}. */
 export function screenFrames(): string {
   return Native.screenFrames();
-}
-
-/** JSON {frames, slow, p90, worst}: cuántos se dibujaron, cuántos tardaron más de 32 ms, el percentil 90 y el peor, en ms. */
-export function frameStats(): string {
-  return Native.frameStats();
 }
 
 /** Una línea por tamaño de orbe dibujado: «bien…», «mal…» o «error…». */
@@ -532,45 +527,13 @@ export function addDownloadListener(onProgress: (event: { path: string; done: nu
   return () => sub.remove();
 }
 
-/** Control automático de la Autoprueba (P45). */
+/** Accesibilidad: confirmar en el Reloj las alarmas pedidas. */
 export function a11yEnabled(): boolean {
   return Native.a11yEnabled();
 }
 
 export function openAccessibilitySettings(): void {
   Native.openAccessibilitySettings();
-}
-
-/** Espera `delayMs`, guarda la captura en `path` y, con `comeBack`, vuelve atrás. Devuelve la app capturada o «skip:app». */
-export function a11yCapture(path: string, delayMs: number, everywhere: boolean, comeBack: boolean): Promise<string> {
-  return Native.a11yCapture(path, delayMs, everywhere, comeBack);
-}
-
-export function a11yClick(label: string): Promise<boolean> {
-  return Native.a11yClick(label);
-}
-
-/** P97: lo que se ve en PyroHorns, con su posición en píxeles. */
-export interface A11yNode {
-  t: string;
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-  e: boolean;
-}
-export function a11yNodes(): A11yNode[] {
-  try {
-    return JSON.parse(Native.a11yNodes()) as A11yNode[];
-  } catch {
-    return [];
-  }
-}
-export function a11ySetText(label: string, text: string): Promise<boolean> {
-  return Native.a11ySetText(label, text);
-}
-export function a11yTap(x: number, y: number, count = 1): Promise<boolean> {
-  return Native.a11yTap(x, y, count);
 }
 
 /** Iconos de las barras del sistema oscuros (tema claro) o claros. */
