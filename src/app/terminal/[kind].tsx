@@ -3,8 +3,11 @@ import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, te
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, View } from 'react-native';
-import { BackHeader, Screen } from '@/components/screen';
+import { Pressable, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Icon } from '@/components/icons';
+import { Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
@@ -53,9 +56,27 @@ export default function Terminal() {
   return <Shell key={chosen} id={chosen} tabs={kind === 'termux' ? ['termux', 'debian', 'ubuntu'] : []} onTab={setChosen} />;
 }
 
+/** Botón de la barra: reparte el ancho con los demás de su fila. */
+function Key({ label, onPress, mono, on }: { label: string; onPress: () => void; mono?: boolean; on?: boolean }) {
+  const pal = usePalette();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', height: 34, borderRadius: 7, backgroundColor: on ? pal.ink : pressed ? pal.surface2 : pal.surface })}
+    >
+      <T size={mono ? 12 : 13} weight={mono ? 'mono' : 'regular'} numberOfLines={1} style={on ? { color: pal.bg } : undefined}>
+        {label}
+      </T>
+    </Pressable>
+  );
+}
+
 function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id: DistroId) => void }) {
   const distro = DISTROS.find((d) => d.id === id)!;
   const pal = usePalette();
+  const insets = useSafeAreaInsets();
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [state, setState] = useState(() => linuxState(id));
   const [step, setStep] = useState<string | null>(null);
@@ -79,90 +100,74 @@ function Shell({ id, tabs, onTab }: { id: DistroId; tabs: DistroId[]; onTab: (id
     }
   };
 
+  const claude = id === 'debian' || id === 'ubuntu';
+  const repos = share && id !== 'termux' && new File(REPOS_SCRIPT_URI).exists;
+  const press = (label: string, send: string) => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)));
+
   return (
     <Screen>
-      <BackHeader title={tabs.length ? distro.label : 'Terminal Alpine'} />
-      {tabs.length ? (
-        <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12 }}>
-          {tabs.map((t) => (
+      {/* Cabecera de una línea: en la terminal cada fila cuenta, sobre todo con el teclado abierto. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, paddingBottom: 2 }}>
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))}
+          accessibilityRole="button"
+          accessibilityLabel="Volver"
+          hitSlop={6}
+          style={{ paddingHorizontal: 8, paddingVertical: 4 }}
+        >
+          <Icon name="back" size={20} color={pal.text} />
+        </Pressable>
+        {tabs.length ? (
+          tabs.map((t) => (
             <Pressable
               key={t}
               onPress={() => onTab(t)}
               accessibilityRole="tab"
               accessibilityState={{ selected: t === id }}
-              style={{ paddingHorizontal: 14, paddingVertical: 7, borderRadius: 10, backgroundColor: t === id ? pal.surface2 : pal.surface }}
+              style={{ flex: 1, alignItems: 'center', paddingVertical: 5, borderRadius: 8, backgroundColor: t === id ? pal.surface2 : 'transparent' }}
             >
               <T size={13} weight={t === id ? 'semibold' : 'regular'}>{DISTROS.find((d) => d.id === t)!.label}</T>
             </Pressable>
-          ))}
-        </View>
-      ) : null}
+          ))
+        ) : (
+          <T weight="semibold" size={15}>Terminal Alpine</T>
+        )}
+      </View>
       {state.installed ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-          <View style={{ flex: 1, margin: 8, padding: 6, backgroundColor: '#000', borderRadius: 14, overflow: 'hidden' }}>
+          <View style={{ flex: 1, marginHorizontal: 2, padding: 3, backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' }}>
             <TerminalView key={session} distro={id} shareStorage={share} style={{ flex: 1 }} />
           </View>
-          <ScrollView horizontal keyboardShouldPersistTaps="always" contentContainerStyle={{ gap: 6, paddingHorizontal: 8, paddingBottom: 8 }} style={{ flexGrow: 0 }}>
-            <Pressable
-              onPress={() =>
+          {/* Dos filas fijas que se reparten el ancho: sin deslizar. */}
+          <View style={{ paddingHorizontal: 3, paddingTop: 3, paddingBottom: Math.max(3, insets.bottom), gap: 3 }}>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              <Key
+                label="Flotar"
                 // La primera vez Android pide el permiso: al volver, se toca otra vez.
-                void terminalFloat(id, share).then(
-                  (result) => result === 'ok' && router.back(),
-                  (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
-                )
-              }
-              accessibilityRole="button"
-              accessibilityLabel="Terminal en ventana flotante"
-              style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
-            >
-              <T size={13}>Flotar</T>
-            </Pressable>
-            {id === 'debian' || id === 'ubuntu' ? (
-              <Pressable
-                // Queda escrito: se revisa y se pulsa Intro.
-                onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)}
-                accessibilityRole="button"
-                accessibilityLabel="Instalar o abrir Claude Code"
-                style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
-              >
-                <T size={13}>Claude Code</T>
-              </Pressable>
-            ) : null}
-            {share && id !== 'termux' && new File(REPOS_SCRIPT_URI).exists ? (
-              <Pressable
-                // Queda escrito: se pulsa Intro. Solo copia los que falten.
-                onPress={() => terminalWrite(REPOS_COMMAND)}
-                accessibilityRole="button"
-                accessibilityLabel="Importar los repositorios de and-code"
-                style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
-              >
-                <T size={13}>Mis repos</T>
-              </Pressable>
-            ) : null}
-            {KEYS.map(([label, send]) => (
-              <Pressable
-                key={label}
-                onPress={() => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)))}
-                accessibilityRole="button"
-                accessibilityLabel={`Tecla ${label}`}
-                style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: label === 'CTRL' && ctrl ? pal.ink : pal.surface }}
-              >
-                <T size={13} weight="mono" style={label === 'CTRL' && ctrl ? { color: pal.bg } : undefined}>
-                  {label}
-                </T>
-              </Pressable>
-            ))}
-            <Pressable
-              onPress={() => {
-                terminalClose(id);
-                setSession((n) => n + 1);
-              }}
-              accessibilityRole="button"
-              style={{ paddingHorizontal: 13, paddingVertical: 9, borderRadius: 8, backgroundColor: pal.surface }}
-            >
-              <T size={13}>Reiniciar</T>
-            </Pressable>
-          </ScrollView>
+                onPress={() =>
+                  void terminalFloat(id, share).then(
+                    (result) => result === 'ok' && router.back(),
+                    (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
+                  )
+                }
+              />
+              {/* Queda escrito: se revisa y se pulsa Intro. */}
+              {claude ? <Key label="Claude Code" onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)} /> : null}
+              {repos ? <Key label="Mis repos" onPress={() => terminalWrite(REPOS_COMMAND)} /> : null}
+              <Key
+                label="Reiniciar"
+                onPress={() => {
+                  terminalClose(id);
+                  setSession((n) => n + 1);
+                }}
+              />
+            </View>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              {KEYS.map(([label, send]) => (
+                <Key key={label} label={label} mono on={label === 'CTRL' && ctrl} onPress={() => press(label, send)} />
+              ))}
+            </View>
+          </View>
         </KeyboardAvoidingView>
       ) : (
         <View style={{ padding: 12, gap: 10 }}>
