@@ -137,4 +137,5 @@
 - **Compilación ≥389** (`6f3d239`, `…v0.3-p134-prueba.apk`, SHA-256 `409f4879…`, anterior): opciones sobre la marcha y dictado en el chat del Taller. Misma firma; sin probar.
 - **Compilación ≥390** (`2db637b`, `…v0.3-p135-prueba.apk`, SHA-256 `503ecac9…`, anterior): lupa en los chats. Misma firma; sin probar.
 - **Compilación ≥391** (`92c6f95`, `…v0.3-p136-prueba.apk`, SHA-256 `58611ad7…`, anterior): lista de espera, bibliotecas a elegir, auditoría en el Taller y menú A+. Misma firma; sin probar.
-- **Compilación ≥394** (`dbdb712`, `…v0.3-p137-prueba.apk`, SHA-256 `524a54b4…`, **vigente**): apartado Idiomas. Misma firma; sin probar.
+- **Compilación ≥394** (`dbdb712`, `…v0.3-p137-prueba.apk`, SHA-256 `524a54b4…`, anterior): apartado Idiomas. Misma firma; sin probar.
+- **Compilación ≥203** (`c383c01`, `…v0.3-p138-prueba.apk`, SHA-256 `5fa0c38d…`, **vigente**): auditoría de apps y APK, Modelo 3D, Nubes, tablero y subpáginas, tablets, transcribir audio y laboratorios. Misma firma; sin probar.
