@@ -85,6 +85,7 @@ export default function Estudio() {
         ) : !libraries.length ? (
           <Group>
             <Item first icon="plus" title="Primero crea un cuaderno" subtitle="Un cuaderno es una biblioteca con tus apuntes, PDF o libros" onPress={() => router.push('/biblioteca-nueva')} />
+            <Item icon="globe" title="Material abierto" subtitle="Cursos libres que puedes traer como cuaderno" onPress={() => router.push('/material')} />
           </Group>
         ) : (
           <>
@@ -120,7 +121,8 @@ export default function Estudio() {
             ) : null}
             <SectionLabel>Más</SectionLabel>
             <Group>
-              <Item first icon="chat" title="Preguntarle al cuaderno" subtitle="Abre el chat buscando solo en este cuaderno, con las fuentes" onPress={askNotebook} />
+              <Item first icon="globe" title="Material abierto" subtitle="Cursos libres que puedes traer como cuaderno" onPress={() => router.push('/material')} />
+              <Item icon="chat" title="Preguntarle al cuaderno" subtitle="Abre el chat buscando solo en este cuaderno, con las fuentes" onPress={askNotebook} />
               {decks[deckId] ? <Item icon="spark" title={`Repasar las tarjetas (${decks[deckId]!.cards.length})`} subtitle="Repaso espaciado" onPress={() => setReview(deckId)} /> : null}
             </Group>
           </>
