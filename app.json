@@ -92,8 +92,7 @@
         "expo-image-picker",
         {
           "cameraPermission": "PyroHorns usa la cámara para adjuntar fotos al agente del Taller.",
-          "photosPermission": false,
-          "microphonePermission": false
+          "microphonePermission": "PyroHorns usa el micrófono para dictar y para el modo de voz."
         }
       ]
     ],

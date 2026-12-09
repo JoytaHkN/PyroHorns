@@ -1444,3 +1444,19 @@ para todos los archivos pequeños, así aparecen Google Drive y los gestores de 
 el selector del sistema; (3) Taller: adjuntar archivos, imágenes y fotos (`expo-image-picker`, MIT), que se copian a
 `.pyrohorns/adjuntos/` del proyecto, y vista previa dentro de la app (`react-native-webview`, MIT) con aviso cuando el agente levanta un
 servidor. Para la vista previa, Android permite http solo hacia 127.0.0.1 y localhost.
+
+**Propuesta del 2026-12-09 (espera visto bueno del usuario; orden sugerido):**
+1. **Nubes con rclone** (MIT, v1.76.0 arm64, huella `ee169016…`, S12-C) en Debian: iniciar sesión una vez (Google Drive y otras); pantalla
+   «Nubes» para ver carpetas y «Traer a una biblioteca». El selector clásico (ya hecho) cubre elegir archivos sueltos de Drive.
+2. **Estudio** (apartado nuevo, estilo NotebookLM): cuaderno = biblioteca; resumen, guía de estudio, tarjetas con repaso espaciado,
+   cuestionarios, glosario y audio con la voz propia; todo con el modelo local. SurfSense, open-notebook, notex y NotebookLM-Lite son
+   servidores con base de datos: no corren dentro del teléfono; se toman como referencia de funciones (Apache-2.0 / MIT; pendiente leerlos).
+   Contenido: generative-ai-for-beginners y AI-For-Beginners (MIT), coding-interview-university (CC-BY-SA-4.0, con atribución), app-ideas (MIT).
+   Solo enlazar, sin copiar: YDKJS, awesome-design-patterns, system-design-interview, realworld, awesome-sysadmin (licencia ausente o sin
+   verificar). Datos grandes fuera del repo, con huella y atribución.
+3. **Ruta de Ciberseguridad** (carrera): malla por módulos con lecciones, laboratorios en Debian y tarjetas/cuestionarios; fuentes de
+   licencia abierta (OWASP, NIST, MITRE) verificadas una a una. Falta saber su universidad o malla.
+4. **Notas tipo Obsidian y Notion**: etiquetas, carpetas, mapa de enlaces, nota diaria, plantillas, importar/exportar bóvedas, y páginas
+   con tablas y tablero.
+5. **Calendario propio**: eventos locales con importar/exportar `.ics`, suscripción por enlace y CalDAV (Google, Outlook…), y abrirse como
+   calendario predeterminado para archivos `.ics`.
