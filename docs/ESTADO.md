@@ -48,7 +48,7 @@
 
 - **2026-12-09 (noche), notas estilo Notion:** tablero Pendiente/Haciendo/Hecho (por etiqueta), subpáginas (título «Padre / Hija»; renombrar la padre no renombra las hijas) y tablas Markdown en vista previa y chat. Arreglado: «Plantillas» solo ofrecía 3 de 5 (Android admite 3 botones por aviso). Sin probar en el móvil.
 
-- **2026-12-09 (noche), tablets (pedido: MatePad 11.5 S y otras):** la app gira (`orientation: default`, también en el teléfono si tiene el giro automático); desde 960 dp de ancho el menú queda fijo a la izquierda y el contenido se centra a 840 (terminal a todo el ancho); hojas de 640 como máximo. Reglas en `src/lib/layout.ts`. Arreglado el «Nubes pronto» duplicado del menú. **Sin ver en pantalla** (Chromium no arranca en este PRoot).
+- **2026-12-09 (noche), tablets (pedido: MatePad 11.5 S y otras):** **solo giran las tablets** (lado corto ≥ 600 dp; teléfonos en vertical: `plugins/with-phone-portrait.js`, revisado con `expo prebuild`); desde 960 dp de ancho el menú queda fijo a la izquierda y el contenido se centra a 840 (terminal a todo el ancho); hojas de 640 como máximo. Reglas en `src/lib/layout.ts`. Arreglado el «Nubes pronto» duplicado del menú. **Sin ver en pantalla** (Chromium no arranca en este PRoot).
 
 ## Pendiente de decisión del usuario
 - Auditoría: `docs/auditoria-2026-12-09.md`.
