@@ -106,6 +106,7 @@ export async function listenOnce(
   _maxSeconds: number,
   _silenceSeconds: number,
   _prompt: string,
+  _language = 'es',
 ): Promise<string> {
   return onlyAndroid();
 }

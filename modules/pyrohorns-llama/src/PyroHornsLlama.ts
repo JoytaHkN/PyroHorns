@@ -116,7 +116,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   describeImage(handle: number, mmproj: string, image: string, prompt: string, threads: number, maxTokens: number): Promise<string>;
   unloadVision(handle: number): Promise<void>;
   requestMicrophonePermission(): Promise<{ granted: boolean }>;
-  listenOnce(modelPath: string, threads: number, maxSeconds: number, silenceSeconds: number, prompt: string): Promise<string>;
+  listenOnce(modelPath: string, threads: number, maxSeconds: number, silenceSeconds: number, prompt: string, language: string): Promise<string>;
   stopListening(): void;
   discardListening(): void;
   fileSha256(path: string): Promise<string>;

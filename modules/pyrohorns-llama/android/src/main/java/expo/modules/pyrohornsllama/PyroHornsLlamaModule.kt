@@ -184,6 +184,9 @@ class PyroHornsLlamaModule : Module() {
 
   // Escucha hasta el silencio tras hablar, hasta que se pulse parar o hasta el tiempo máximo; luego transcribe en español.
   // `onLevel` informa del volumen cada 100 ms y avisa cuando la grabación termina (P34).
+  /** Idioma con que se transcribe la grabación en curso (solo cambia en el apartado de Idiomas). */
+  @Volatile private var speechLanguage = "es"
+
   private fun listenAndTranscribe(
     modelPath: String,
     threads: Int,
@@ -328,7 +331,7 @@ class PyroHornsLlamaModule : Module() {
     }
     val handle = whisperFor(modelPath)
     val loaded = System.nanoTime()
-    val text = whisperNative.transcribe(handle, trimmed.copyOf(), threads, prompt, audioCtx)
+    val text = whisperNative.transcribe(handle, trimmed.copyOf(), threads, prompt, audioCtx, speechLanguage)
     val done = System.nanoTime()
     appendDiag(
       "voz transcripcion ms=${(done - loaded) / 1_000_000} cargaMs=${(loaded - started) / 1_000_000} ventana=$audioCtx hilos=$threads " +
@@ -729,7 +732,7 @@ class PyroHornsLlamaModule : Module() {
         } else if (PyroHornsAsr.handles(path)) {
           PyroHornsAsr.transcribe(path, samples, threads)
         } else {
-          whisperNative.transcribe(whisperFor(path), samples, threads, prompt, audioCtx)
+          whisperNative.transcribe(whisperFor(path), samples, threads, prompt, audioCtx, "es")
         }
       }
       val item = JSONObject().put("text", text.getOrDefault("")).put("transcribeMs", (System.nanoTime() - before) / 1_000_000)
@@ -1500,20 +1503,25 @@ class PyroHornsLlamaModule : Module() {
         } else {
           val started = System.nanoTime()
           val audioCtx = (ceil(samples.size / 16000.0 * 50).toInt() + 192).coerceIn(512, 1500)
-          val text = whisperNative.transcribe(whisperFor(modelPath), samples, threads, prompt, audioCtx)
+          val text = whisperNative.transcribe(whisperFor(modelPath), samples, threads, prompt, audioCtx, "es")
           appendDiag("voz repaso_nombres ms=${(System.nanoTime() - started) / 1_000_000} caracteres=${text.length}")
           text
         }
       }
     }
 
-    AsyncFunction("listenOnce") Coroutine { modelPath: String, threads: Int, maxSeconds: Double, silenceSeconds: Double, prompt: String ->
+    AsyncFunction("listenOnce") Coroutine { modelPath: String, threads: Int, maxSeconds: Double, silenceSeconds: Double, prompt: String, language: String ->
       withContext(Dispatchers.IO) {
-        listenAndTranscribe(modelPath, threads, maxSeconds, silenceSeconds, prompt) { rms, ended ->
-          // De 0 a 1; la raíz hace visible también la voz baja.
-          val level = sqrt(rms / 0.2).coerceAtMost(1.0)
-          OrbMic.level = level.toFloat()
-          sendEvent("onVoiceLevel", bundleOf("level" to level, "ended" to ended))
+        speechLanguage = language.ifBlank { "es" }
+        try {
+          listenAndTranscribe(modelPath, threads, maxSeconds, silenceSeconds, prompt) { rms, ended ->
+            // De 0 a 1; la raíz hace visible también la voz baja.
+            val level = sqrt(rms / 0.2).coerceAtMost(1.0)
+            OrbMic.level = level.toFloat()
+            sendEvent("onVoiceLevel", bundleOf("level" to level, "ended" to ended))
+          }
+        } finally {
+          speechLanguage = "es"
         }
       }
     }

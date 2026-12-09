@@ -301,8 +301,10 @@ export async function listenOnce(
   maxSeconds: number,
   silenceSeconds: number,
   prompt: string,
+  /** Idioma de lo que se habla (`es` por defecto; `en`, `zh`, `ru`, `de`, `fr` en Idiomas). */
+  language = 'es',
 ): Promise<string> {
-  return Native.listenOnce(modelPath, threads, maxSeconds, silenceSeconds, prompt);
+  return Native.listenOnce(modelPath, threads, maxSeconds, silenceSeconds, prompt, language);
 }
 
 /** Nombres de los contactos más usados (vacío sin permiso de contactos). */

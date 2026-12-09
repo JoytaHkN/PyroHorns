@@ -60,9 +60,9 @@ Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_load(JNIEnv * env, jobje
   return handle;
 }
 
-// Audio mono a 16 kHz en coma flotante (-1 a 1). Idioma fijo: español. `jPrompt` es el vocabulario del dictado (P26-A1).
+// Audio mono a 16 kHz en coma flotante (-1 a 1). Idioma: el indicado (español por defecto). `jPrompt` es el vocabulario del dictado (P26-A1).
 extern "C" JNIEXPORT jstring JNICALL
-Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_transcribe(JNIEnv * env, jobject, jlong handle, jfloatArray jSamples, jint threads, jstring jPrompt, jint audioCtx) {
+Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_transcribe(JNIEnv * env, jobject, jlong handle, jfloatArray jSamples, jint threads, jstring jPrompt, jint audioCtx, jstring jLanguage) {
   std::lock_guard<std::mutex> lock(g_mutex);
   const auto it = g_contexts.find(handle);
   if (it == g_contexts.end()) {
@@ -79,11 +79,18 @@ Java_expo_modules_pyrohornsllama_PyroHornsWhisperNative_transcribe(JNIEnv * env,
     env->ReleaseStringUTFChars(jPrompt, promptChars);
   }
 
+  // Idioma de lo que se habla: «es» salvo en el apartado de Idiomas (en, zh, ru, de, fr). Se copia antes de soltar la cadena.
+  const char * languageChars = jLanguage != nullptr ? env->GetStringUTFChars(jLanguage, nullptr) : nullptr;
+  const std::string language = languageChars != nullptr && languageChars[0] != '\0' ? languageChars : "es";
+  if (languageChars != nullptr) {
+    env->ReleaseStringUTFChars(jLanguage, languageChars);
+  }
+
   whisper_full_params params = whisper_full_default_params(WHISPER_SAMPLING_GREEDY);
   params.n_threads = threads;
   // Ventana ajustada al largo del audio (P36): sin esto se procesan siempre 30 s. 0 = ventana completa.
   params.audio_ctx = audioCtx;
-  params.language = "es";
+  params.language = language.c_str();
   params.translate = false;
   params.no_context = true;
   params.no_timestamps = true;
