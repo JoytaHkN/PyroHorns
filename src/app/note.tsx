@@ -8,6 +8,7 @@ import { Chip, GlassInput, Pill, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { backlinks, linksOf } from '@/lib/note-links';
+import { BOARD, boardTag, moveToColumn, newSubpageTitle, parentTitle, subpages } from '@/lib/note-tools';
 import { noteTitle } from '@/lib/notes';
 import { uid, useChat } from '@/store/chat';
 import { useIncoming } from '@/store/incoming';
@@ -57,6 +58,12 @@ export default function NoteScreen() {
   const draft: AgendaItem = { id: noteId.current, kind: 'note', text: body, createdAt: existing?.createdAt ?? 0, ...(title.trim() ? { title: title.trim() } : {}) };
   const links = linksOf(items, draft);
   const mentions = noteTitle(draft) ? backlinks(items, draft) : [];
+
+  const ownTitle = title.trim();
+  const children = subpages(items, ownTitle);
+  const parent = parentTitle(ownTitle);
+  const parentNote = parent ? items.find((i) => i.kind === 'note' && i.title === parent) : undefined;
+  const column = boardTag(body);
 
   /** Guarda lo escrito antes de ir a otra nota, para que sus enlaces y retroenlaces ya cuenten. */
   const openNote = (target: string) => {
@@ -122,6 +129,28 @@ export default function NoteScreen() {
           ) : null}
           {existing ? <Pill small danger label="Borrar" icon="trash" onPress={askDelete} /> : null}
         </View>
+
+        <View style={{ gap: 8 }}>
+          <SectionRow title="Tablero" />
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {BOARD.map((c) => (
+              <Chip key={c.tag} label={column === c.tag ? `✓ ${c.label}` : c.label} soft={column !== c.tag} onPress={() => setBody((text) => moveToColumn(text, column === c.tag ? null : c.tag))} />
+            ))}
+          </View>
+        </View>
+
+        {ownTitle ? (
+          <View style={{ gap: 8 }}>
+            <SectionRow title="Páginas" />
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {parentNote ? <Chip icon="back" label={parent!} onPress={() => openNote(parentNote.id)} /> : null}
+              {children.map((child) => (
+                <Chip key={child.id} icon="note" label={child.title!.slice(ownTitle.length + 3)} onPress={() => openNote(child.id)} />
+              ))}
+              <Chip icon="plus" soft label="Nueva subpágina" onPress={() => createLinked(newSubpageTitle(items, ownTitle))} />
+            </View>
+          </View>
+        ) : null}
 
         {links.resolved.length || links.missing.length ? (
           <View style={{ gap: 8 }}>

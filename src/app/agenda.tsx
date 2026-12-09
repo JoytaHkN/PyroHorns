@@ -8,7 +8,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { when } from '@/lib/assistant/actions';
 import { noteSnippet, noteTitle, searchNotes } from '@/lib/notes';
-import { TEMPLATES, connections, dailyNote, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag, type TableSort } from '@/lib/note-tools';
+import { BOARD, TEMPLATES, boardTag, connections, dailyNote, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag, type TableSort } from '@/lib/note-tools';
 import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
 import { usePalette } from '@/theme/use-palette';
@@ -28,7 +28,7 @@ export default function Agenda() {
   const save = useChat((s) => s.saveItem);
   const remove = useChat((s) => s.removeItem);
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<'lista' | 'tabla' | 'mapa'>('lista');
+  const [view, setView] = useState<'lista' | 'tabla' | 'tablero' | 'mapa'>('lista');
   const [tag, setTag] = useState<string | null>(null);
   const [sort, setSort] = useState<TableSort>('recientes');
   const tasks = items.filter((i) => i.kind === 'task');
@@ -43,18 +43,14 @@ export default function Agenda() {
     if (!items.some((i) => i.id === note.id)) save(note);
     router.push({ pathname: '/note', params: { id: note.id } });
   };
-  const fromTemplate = () =>
-    Alert.alert('Plantillas', 'Elige una:', [
-      ...TEMPLATES.slice(0, 4).map((t) => ({
-        text: t.name,
-        onPress: () => {
-          const id = uid();
-          save({ id, kind: 'note', title: t.name, text: t.text, createdAt: Date.now(), updatedAt: Date.now() });
-          router.push({ pathname: '/note', params: { id } });
-        },
-      })),
-      { text: 'Cancelar', style: 'cancel' },
-    ]);
+  // Android solo muestra 3 botones en un aviso: las plantillas se eligen en la propia pantalla.
+  const [picking, setPicking] = useState(false);
+  const fromTemplate = (t: (typeof TEMPLATES)[number]) => {
+    const id = uid();
+    setPicking(false);
+    save({ id, kind: 'note', title: t.name, text: t.text, createdAt: Date.now(), updatedAt: Date.now() });
+    router.push({ pathname: '/note', params: { id } });
+  };
   const importMd = async () => {
     try {
       let n = 0;
@@ -95,13 +91,20 @@ export default function Agenda() {
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip label="📅 Nota de hoy" on onPress={today} />
-          <Chip label="🧩 Plantillas" onPress={fromTemplate} />
+          <Chip label="🧩 Plantillas" on={picking} onPress={() => setPicking((v) => !v)} />
           <Chip label="⬇ Importar .md" onPress={() => void importMd()} />
           <Chip label="⬆ Exportar .md" onPress={() => void exportMd()} />
         </View>
+        {picking ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {TEMPLATES.map((t) => (
+              <Chip key={t.id} label={t.name} onPress={() => fromTemplate(t)} />
+            ))}
+          </View>
+        ) : null}
         <View style={{ flexDirection: 'row', gap: 6 }}>
-          {(['lista', 'tabla', 'mapa'] as const).map((v) => (
-            <Chip key={v} label={v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
+          {(['lista', 'tabla', 'tablero', 'mapa'] as const).map((v) => (
+            <Chip key={v} label={v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : v === 'tablero' ? 'Tablero' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
           ))}
         </View>
         {tags.length ? (
@@ -132,6 +135,26 @@ export default function Agenda() {
                 <T size={12} tone="muted" style={{ flex: 1 }}>{String(r.links)}</T>
               </Pressable>
             ))}
+          </View>
+        ) : null}
+        {view === 'tablero' ? (
+          <View style={{ gap: 8 }}>
+            {BOARD.map((column) => {
+              const cards = notes.filter((n) => boardTag(n.text) === column.tag);
+              return (
+                <View key={column.tag} style={{ gap: 4 }}>
+                  <T weight="semibold">{`${column.label} · ${cards.length}`}</T>
+                  {cards.length ? (
+                    <Group>
+                      {cards.map((n, i) => (
+                        <Item key={n.id} first={i === 0} icon="note" title={noteTitle(n) || 'Sin título'} onPress={() => router.push({ pathname: '/note', params: { id: n.id } })} />
+                      ))}
+                    </Group>
+                  ) : null}
+                </View>
+              );
+            })}
+            <T size={12} tone="muted">Pon una nota en el tablero desde la propia nota, o escribiendo #pendiente, #haciendo o #hecho.</T>
           </View>
         ) : null}
         {view === 'mapa' ? (

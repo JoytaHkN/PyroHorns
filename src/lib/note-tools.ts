@@ -92,6 +92,45 @@ export function tableRows(notes: AgendaItem[], sort: TableSort): Row[] {
   return rows.sort((a, b) => (sort === 'titulo' ? a.title.localeCompare(b.title) : b.updated - a.updated));
 }
 
+// ── Estilo Notion: tablero y páginas dentro de páginas (sin cambiar el formato de las notas) ─────
+export const BOARD = [
+  { tag: 'pendiente', label: 'Pendiente' },
+  { tag: 'haciendo', label: 'Haciendo' },
+  { tag: 'hecho', label: 'Hecho' },
+] as const;
+export type BoardTag = (typeof BOARD)[number]['tag'];
+
+/** En qué columna está: la más avanzada de las etiquetas que tenga; null si no está en el tablero. */
+export const boardTag = (text: string): BoardTag | null => {
+  const tags = extractTags(text);
+  return [...BOARD].reverse().find((c) => tags.includes(c.tag))?.tag ?? null;
+};
+
+/** Cambia de columna reescribiendo la etiqueta (null la saca del tablero). */
+export function moveToColumn(text: string, to: BoardTag | null): string {
+  const clean = text.replace(/(^|[ \t])#(?:pendiente|haciendo|hecho)(?![\p{L}\p{N}_/-])/gimu, '$1').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trimEnd();
+  if (!to) return clean;
+  return clean ? `${clean}\n\n#${to}` : `#${to}`;
+}
+
+const SEP = ' / ';
+
+/** Las subpáginas directas: sus títulos son «Padre / Hija». */
+export function subpages(items: AgendaItem[], title: string): AgendaItem[] {
+  if (!title) return [];
+  return items.filter((i) => i.kind === 'note' && i.title?.startsWith(title + SEP) && !i.title.slice(title.length + SEP.length).includes(SEP));
+}
+
+export const parentTitle = (title: string): string | null => (title.includes(SEP) ? title.slice(0, title.lastIndexOf(SEP)) : null);
+
+/** Un título libre para la subpágina nueva. */
+export function newSubpageTitle(items: AgendaItem[], parent: string): string {
+  const used = new Set(items.map((i) => i.title));
+  let n = 1;
+  while (used.has(`${parent}${SEP}Página ${n}`)) n++;
+  return `${parent}${SEP}Página ${n}`;
+}
+
 // ── Archivos .md compatibles con Obsidian ──────────────────────────────────────────────────────
 export const fileName = (note: AgendaItem) => `${(noteTitle(note) || 'Sin título').replace(/[\\/:*?"<>|#^[\]]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)}.md`;
 

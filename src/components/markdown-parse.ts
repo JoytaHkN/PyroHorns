@@ -2,7 +2,11 @@ import { mathToText } from './math-text';
 export type Block =
   | { kind: 'code'; lang: string; text: string }
   | { kind: 'heading'; level: number; text: string }
-  | { kind: 'para'; text: string };
+  | { kind: 'para'; text: string }
+  | { kind: 'table'; rows: string[][] };
+
+const isTableRule = (line: string) => line.includes('|') && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(line);
+const tableCells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 
 export function parseBlocks(src: string): Block[] {
   const out: Block[] = [];
@@ -18,7 +22,18 @@ export function parseBlocks(src: string): Block[] {
         if (text) out.push({ kind: 'para', text });
         lines = [];
       };
-      for (const line of chunk.split('\n')) {
+      const all = chunk.split('\n');
+      for (let i = 0; i < all.length; i++) {
+        const line = all[i]!;
+        // Tabla: fila de títulos y, debajo, la raya «|---|---|».
+        if (line.includes('|') && isTableRule(all[i + 1] ?? '')) {
+          flush();
+          const rows = [tableCells(line)];
+          for (i += 2; i < all.length && all[i]!.includes('|'); i++) rows.push(tableCells(all[i]!));
+          i--;
+          out.push({ kind: 'table', rows: rows.map((r) => rows[0]!.map((_, c) => r[c] ?? '')) });
+          continue;
+        }
         const h = line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
         if (!h) {
           lines.push(line);

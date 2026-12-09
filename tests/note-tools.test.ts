@@ -1,5 +1,6 @@
-import { TEMPLATES, connections, dailyNote, dayTitle, extractTags, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag } from '@/lib/note-tools';
+import { boardTag, moveToColumn, newSubpageTitle, parentTitle, subpages, TEMPLATES, connections, dailyNote, dayTitle, extractTags, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag } from '@/lib/note-tools';
 import type { AgendaItem } from '@/types/chat';
+import { parseBlocks } from '@/components/markdown-parse';
 import { check, done } from './helpers';
 
 const note = (id: string, title: string, text: string, at = 1): AgendaItem => ({ id, kind: 'note', title, text, createdAt: at, updatedAt: at });
@@ -18,4 +19,11 @@ const back = fromMarkdown('STP.md', md, 'x', 99);
 check(back.title === 'STP' && back.text === 'Evita bucles #redes #examen' && back.createdAt === 5, 'importa lo que exporta');
 check(fromMarkdown('Sin cabecera.md', 'solo texto', 'y', 7).title === 'Sin cabecera' && fromMarkdown('a.md', '---\ntitle: T\n---\ncuerpo', 'z', 7).title === 'T', 'importa con o sin propiedades');
 check(fileName(note('9', 'a/b: ¿c?', '')) === 'a b ¿c.md', 'nombre de archivo seguro');
+check(boardTag('x #Hecho y #pendiente') === 'hecho' && boardTag('nada') === null, 'columna del tablero');
+check(moveToColumn('Tarea #pendiente', 'haciendo') === 'Tarea\n\n#haciendo' && moveToColumn('Tarea\n\n#haciendo', null) === 'Tarea' && moveToColumn('#hechos', null) === '#hechos', 'mover cambia solo esa etiqueta');
+const pages = [note('a', 'Redes', ''), note('b', 'Redes / VLAN', ''), note('c', 'Redes / VLAN / Trunk', ''), note('d', 'Redes y más', '')];
+check(subpages(pages, 'Redes').map((p) => p.id).join() === 'b' && parentTitle('Redes / VLAN / Trunk') === 'Redes / VLAN' && parentTitle('Redes') === null, 'subpáginas directas y página padre');
+check(newSubpageTitle([note('e', 'A / Página 1', '')], 'A') === 'A / Página 2', 'nombre libre');
+check(parseBlocks('antes\n| a | b |\n|---|---|\n| 1 |\ndespués').map((b) => (b.kind === 'table' ? JSON.stringify(b.rows) : b.kind)).join() === 'para,[["a","b"],["1",""]],para', 'tabla Markdown');
+check(parseBlocks('a | b sin raya').every((b) => b.kind === 'para'), 'una barra suelta no es tabla');
 done();

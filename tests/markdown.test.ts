@@ -32,7 +32,7 @@ check(html.length === 1 && html[0]?.kind === 'text' && html[0].text.includes('<s
 
 const h = parseBlocks('intro\n### Contexto:\n- uno\n- dos\n\n## Fin ##');
 check(
-  h.map((x) => x.kind).join(',') === 'para,heading,para,heading' && h[1]!.text === 'Contexto:' && h[3]!.text === 'Fin',
+  h.map((x) => x.kind).join(',') === 'para,heading,para,heading' && (h[1] as { text: string }).text === 'Contexto:' && (h[3] as { text: string }).text === 'Fin',
   'títulos con # como bloque propio',
 );
 check(parseBlocks('#etiqueta y C# no son títulos')[0]!.kind === 'para', '# sin espacio no es título');

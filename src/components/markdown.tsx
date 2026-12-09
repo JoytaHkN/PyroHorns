@@ -176,12 +176,31 @@ const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: 
   );
 });
 
+const Table = memo(function Table({ rows }: { rows: string[][] }) {
+  const pal = usePalette();
+  return (
+    <View style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 12, overflow: 'hidden' }}>
+      {rows.map((row, r) => (
+        <View key={r} style={{ flexDirection: 'row', borderTopWidth: r ? 1 : 0, borderColor: pal.line, backgroundColor: r ? 'transparent' : pal.surface2 }}>
+          {row.map((cell, c) => (
+            <View key={c} style={{ flex: 1, padding: 8, borderLeftWidth: c ? 1 : 0, borderColor: pal.line }}>
+              <Paragraph text={cell} />
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+});
+
 export function Markdown({ text }: { text: string }) {
   return (
     <View style={{ gap: 6 }}>
       {parseBlocks(text).map((b, i) =>
         b.kind === 'code' ? (
           <CodeBlock key={i} lang={b.lang} text={b.text} />
+        ) : b.kind === 'table' ? (
+          <Table key={i} rows={b.rows} />
         ) : (
           <Paragraph key={i} text={b.text} {...(b.kind === 'heading' ? { heading: b.level } : {})} />
         ),

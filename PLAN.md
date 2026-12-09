@@ -1517,3 +1517,8 @@ chino, ruso, alemán y francés conviene que lo revise alguien que hable el idio
   probar). Integrado como **enlace** en Ciberseguridad → Análisis Forense y Pentesting. Si el usuario quiere, alternativa ligera en Debian: radare2 (LGPL-3.0).
 - **3Blue1Brown (canal) y Manim (MIT):** enlaces en Ciberseguridad → Inteligencia Artificial (y para el futuro Estudio). Manim sí correría en
   Debian (Python + ffmpeg + cairo; LaTeX es pesado): posible «explicar con animación», sin plan aprobado.
+
+**Hecho el 2026-12-09 (noche), «procede con todo según la recomendación» (todo sin probar en el móvil):** imágenes en 4 pasos (opcional);
+3D opción A (OpenSCAD en Debian); **Nubes** con rclone 1.76.0 (huella `ee169016…`; Drive, OneDrive, Dropbox; solo lectura de Drive opcional;
+llave sin cifrar en Debian); notas opción C encima de A: tablero por etiquetas, subpáginas por título y tablas Markdown, sin cambiar el
+formato guardado (compatibles con Obsidian). Estudio, notas A y calendario ya estaban programados.
