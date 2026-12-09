@@ -1422,3 +1422,8 @@ GGUF ≥ 4,25 GB) no cabe. No se encontró un modelo de 2026 ultraligero.
 
 **Antigravity integrado (2026-12-09, el usuario ya entró con su cuenta en la web):** `agy` 1.5.27 arm64 con huella fijada (S12-C),
 en la terminal del Taller y en `--mode plan` (P59, 2c). Sin probar en el Debian del móvil (AG-0 sigue pendiente).
+
+**Notas tipo Obsidian / Notion — propuesta (2026-12-09, espera elección):** (A) etiquetas, carpetas, mapa de enlaces, nota diaria y
+plantillas sobre las notas cifradas, con importar y exportar bóvedas de Obsidian (recomendada); (B) trabajar directo sobre una carpeta
+`.md` del teléfono (compatible con Obsidian en vivo; esas notas quedan sin cifrar); (C) estilo Notion: páginas dentro de páginas,
+tablas y tablero. Se pueden combinar.

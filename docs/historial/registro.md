@@ -169,3 +169,4 @@
 - 2026-12-08 · bibliotecas de documentos y proyectos de GitHub en el Taller.
 - 2026-12-09 · diseño A, enlaces S11, habilidades SKILL.md, Codex y OpenCode.
 - 2026-12-09 · gesto «atrás» de Android; revisión con floorplan.
+- 2026-12-09 · auditoría (claves, dependencias, manifiesto); Bouncy Castle 1.87.
