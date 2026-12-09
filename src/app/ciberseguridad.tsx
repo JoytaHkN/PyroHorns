@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { DeckReview } from '@/components/deck-review';
 import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { labText, labsFor } from '@/data/labs';
+import { lessonsFor } from '@/data/lessons';
 import { Markdown } from '@/components/markdown';
 import { DECKS, MALLA, MODULES, RESOURCES, YEARS, type Subject } from '@/data/ciber';
 import { useIncoming } from '@/store/incoming';
@@ -29,6 +30,7 @@ export default function Ciberseguridad() {
   const setCurrent = useSettings((s) => s.setCiberBimestre);
   const decks = useMazos((s) => s.decks);
   const [open, setOpen] = useState<string | null>(`b${current}`);
+  const [openLesson, setOpenLesson] = useState<string | null>(null);
   const [openLab, setOpenLab] = useState<string | null>(null);
   const [answered, setAnswered] = useState<string | null>(null);
   const [openSubject, setOpenSubject] = useState<string | null>(null);
@@ -38,6 +40,10 @@ export default function Ciberseguridad() {
     const id = `ciber:${s.id}`;
     if (!decks[id]) useMazos.getState().add(id, s.name, DECKS[s.id]!);
     setReview(id);
+  };
+  const addLesson = (s: Subject, cards: { q: string; a: string }[]) => {
+    const added = useMazos.getState().add(`ciber:${s.id}`, s.name, [...(decks[`ciber:${s.id}`] ? [] : (DECKS[s.id] ?? [])), ...cards]);
+    Alert.alert('Repaso', added ? `${added} tarjetas nuevas en «${s.name}».` : 'Esas preguntas ya estaban.');
   };
   const tutor = (s: Subject) => {
     useIncoming.getState().setDraft(
@@ -99,6 +105,20 @@ export default function Ciberseguridad() {
                           <Chip label="📚 Crear cuaderno" onPress={() => router.push({ pathname: '/biblioteca-nueva', params: { name: s.name } })} />
                           {DECKS[s.id] ? <Chip label={`🃏 Tarjetas (${DECKS[s.id]!.length})`} on onPress={() => startDeck(s)} /> : null}
                         </View>
+                        {lessonsFor(s.id).map((lesson) => {
+                          const key = `${s.id}:${lesson.title}`;
+                          return (
+                            <View key={key} style={{ gap: 6 }}>
+                              <Chip label={`📘 ${lesson.title}`} on={openLesson === key} onPress={() => setOpenLesson(openLesson === key ? null : key)} />
+                              {openLesson === key ? (
+                                <>
+                                  <Markdown text={lesson.body} />
+                                  <Chip label="➕ Pasar sus preguntas al repaso" onPress={() => addLesson(s, lesson.cards)} />
+                                </>
+                              ) : null}
+                            </View>
+                          );
+                        })}
                         {labsFor(s.id).map((lab) => (
                           <View key={lab.title} style={{ gap: 6 }}>
                             <Chip label={`🧪 Laboratorio: ${lab.title}`} on={openLab === lab.title} onPress={() => setOpenLab(openLab === lab.title ? null : lab.title)} />
