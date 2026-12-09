@@ -75,6 +75,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<string>;
   ocrClose(): Promise<void>;
   appsAudit(): Promise<string>;
+  audioOpen(uri: string): Promise<{ chunks: number; seconds: number }>;
+  audioChunk(index: number, modelPath: string, threads: number): Promise<string>;
+  audioClose(): Promise<void>;
   apkAudit(path: string): Promise<string>;
   filterObscuredTouches(on: boolean): void;
   orbStatus(): string;

@@ -1161,6 +1161,19 @@ class PyroHornsLlamaModule : Module() {
     // Auditoría de privacidad en el teléfono: permisos de las apps con icono y contenido de un APK.
     AsyncFunction("appsAudit") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apps(appCtx()) } }
     AsyncFunction("apkAudit") Coroutine { path: String -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apk(appCtx(), path) } }
+    // Transcribir un archivo de audio por tramos (el texto de cada uno, con el modelo de dictado elegido).
+    AsyncFunction("audioOpen") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsAudioFile.open(appCtx(), uri) } }
+    AsyncFunction("audioChunk") Coroutine { index: Int, modelPath: String, threads: Int ->
+      withContext(Dispatchers.IO) {
+        val samples = PyroHornsAudioFile.chunk(appCtx(), index)
+        when {
+          samples.isEmpty() -> ""
+          PyroHornsAsr.handles(modelPath) -> PyroHornsAsr.transcribe(modelPath, samples, threads)
+          else -> whisperNative.transcribe(whisperFor(modelPath), samples, threads, "", (ceil(samples.size / 16000.0 * 50).toInt() + 192).coerceIn(512, 1500), "es")
+        }
+      }
+    }
+    AsyncFunction("audioClose") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAudioFile.close(appCtx()) } }
     // PDF escaneados: texto por página y reconocimiento de la foto de una página.
     AsyncFunction("pdfPageTexts") Coroutine { uri: String ->
       withContext(Dispatchers.IO) { PyroHornsOcr.pageTexts(appCtx(), uri) }

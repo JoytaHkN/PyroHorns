@@ -395,3 +395,10 @@ export async function appsAudit(): Promise<unknown[]> {
 export async function apkAudit(_path: string): Promise<unknown> {
   throw new Error('Solo en Android');
 }
+export async function audioOpen(_uri: string): Promise<{ chunks: number; seconds: number }> {
+  throw new Error('Solo en Android');
+}
+export async function audioChunk(_index: number, _modelPath: string, _threads: number): Promise<string> {
+  return '';
+}
+export async function audioClose(): Promise<void> {}

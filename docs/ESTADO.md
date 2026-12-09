@@ -50,6 +50,8 @@
 
 - **2026-12-09 (noche), tablets (pedido: MatePad 11.5 S y otras):** **solo giran las tablets** (lado corto ≥ 600 dp; teléfonos en vertical: `plugins/with-phone-portrait.js`, revisado con `expo prebuild`); desde 960 dp de ancho el menú queda fijo a la izquierda y el contenido se centra a 840 (terminal a todo el ancho); hojas de 640 como máximo. Reglas en `src/lib/layout.ts`. Arreglado el «Nubes pronto» duplicado del menú. **Sin ver en pantalla** (Chromium no arranca en este PRoot).
 
+- **2026-12-09 (noche), «prosigue con todo»:** (1) **Transcribir audio** (menú → Organizar): audio o video → texto por tramos de 28 s con el modelo de dictado, guardar como nota (`PyroHornsAudioFile.kt`, `src/app/transcribir.tsx`); sin probar en el móvil. (2) **9 laboratorios** de Ciberseguridad (`src/data/labs.ts`), ejecutados aquí en Alpine, no en el Debian de la app. Sin plan aprobado: radare2, Manim.
+
 ## Pendiente de decisión del usuario
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux

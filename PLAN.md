@@ -1526,3 +1526,7 @@ formato guardado (compatibles con Obsidian). Estudio, notas A y calendario ya es
 **Tablets (2026-12-09, pedido del usuario: «responsiva, MatePad 11.5 S y muchas más»):** el reparto depende del tamaño de la ventana, no del
 modelo del aparato (así vale también para pantalla dividida): ≥ 960 dp de ancho y ≥ 520 de alto → menú fijo; si no, la hoja de siempre.
 Contenido máx. 840 dp; terminal sin tope. **Solo las tablets giran** (decidido por el usuario: lado corto ≥ 600 dp); los teléfonos, en vertical. Posible después si se pide: dos paneles (lista + detalle) en Notas y Taller.
+
+**Cierre de huecos del plan (2026-12-09, «prosigue con todo»):** transcripción de archivos de audio (pendiente del chat del Taller) y
+laboratorios en Debian de la ruta de Ciberseguridad (contenido propio; solo lo que PRoot permite: sin cortafuegos, redes virtuales ni
+captura de paquetes). Siguen sin plan: radare2 (comprobar antes si Debian estable lo trae) y Manim.

@@ -646,6 +646,16 @@ export function pdfPageTexts(uri: string): Promise<string[]> {
 export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };
 }
+/** Abre un archivo de audio para transcribirlo: cuántos tramos tiene y cuánto dura. */
+export function audioOpen(uri: string): Promise<{ chunks: number; seconds: number }> {
+  return Native.audioOpen(uri);
+}
+export function audioChunk(index: number, modelPath: string, threads: number): Promise<string> {
+  return Native.audioChunk(index, modelPath, threads);
+}
+export function audioClose(): Promise<void> {
+  return Native.audioClose();
+}
 /** Apps con icono y sus permisos concedidos (JSON). */
 export async function appsAudit(): Promise<unknown[]> {
   return JSON.parse(await Native.appsAudit()) as unknown[];

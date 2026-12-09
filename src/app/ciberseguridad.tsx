@@ -6,6 +6,8 @@ import { DeckReview } from '@/components/deck-review';
 import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { labText, labsFor } from '@/data/labs';
+import { Markdown } from '@/components/markdown';
 import { DECKS, MALLA, MODULES, RESOURCES, YEARS, type Subject } from '@/data/ciber';
 import { useIncoming } from '@/store/incoming';
 import { useMazos } from '@/store/mazos';
@@ -27,6 +29,8 @@ export default function Ciberseguridad() {
   const setCurrent = useSettings((s) => s.setCiberBimestre);
   const decks = useMazos((s) => s.decks);
   const [open, setOpen] = useState<string | null>(`b${current}`);
+  const [openLab, setOpenLab] = useState<string | null>(null);
+  const [answered, setAnswered] = useState<string | null>(null);
   const [openSubject, setOpenSubject] = useState<string | null>(null);
   const [review, setReview] = useState<string | null>(null);
 
@@ -95,6 +99,17 @@ export default function Ciberseguridad() {
                           <Chip label="📚 Crear cuaderno" onPress={() => router.push({ pathname: '/biblioteca-nueva', params: { name: s.name } })} />
                           {DECKS[s.id] ? <Chip label={`🃏 Tarjetas (${DECKS[s.id]!.length})`} on onPress={() => startDeck(s)} /> : null}
                         </View>
+                        {labsFor(s.id).map((lab) => (
+                          <View key={lab.title} style={{ gap: 6 }}>
+                            <Chip label={`🧪 Laboratorio: ${lab.title}`} on={openLab === lab.title} onPress={() => setOpenLab(openLab === lab.title ? null : lab.title)} />
+                            {openLab === lab.title ? (
+                              <>
+                                <Markdown text={labText(lab)} />
+                                <Chip label={answered === lab.title ? lab.answer : 'Ver respuesta'} onPress={() => setAnswered(lab.title)} />
+                              </>
+                            ) : null}
+                          </View>
+                        ))}
                         {(s.links ?? []).map((k) => (
                           <Pressable key={k} onPress={() => void Linking.openURL(RESOURCES[k]!.url)} accessibilityRole="link">
                             <T size={12} style={{ textDecorationLine: 'underline' }}>{`🔗 ${RESOURCES[k]!.label}`}</T>
