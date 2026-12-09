@@ -52,7 +52,7 @@ const head = (packages: string[]) =>
 const fresh = (target: string) => `{ [ ! -e ${quote(target)} ] || { echo "Ya existe ${target}"; exit 1; }; }`;
 
 export const cloneScript = (url: string, name: string) =>
-  `${head(['git'])} && mkdir -p ${REPOS_DIR} && ${fresh(`${REPOS_DIR}/${name}`)} && git clone ${quote(url)} ${quote(`${REPOS_DIR}/${name}`)}`;
+  `${head(['git'])} && mkdir -p ${REPOS_DIR} && ${fresh(`${REPOS_DIR}/${name}`)} && git clone --progress ${quote(url)} ${quote(`${REPOS_DIR}/${name}`)}`;
 
 export const newProjectScript = (name: string) =>
   `${head(['git'])} && mkdir -p ${REPOS_DIR} && ${fresh(`${REPOS_DIR}/${name}`)} && git init -q -b main ${quote(`${REPOS_DIR}/${name}`)}`;
@@ -88,3 +88,31 @@ export const publishScript = (path: string, name: string) =>
   `{ git config user.email >/dev/null || git config --global user.email "$(gh api user --jq '"\\(.id)+\\(.login)@users.noreply.github.com"')"; } && ` +
   `git add -A && { git diff --cached --quiet && git rev-parse -q --verify HEAD >/dev/null || git commit -q --allow-empty -m "Cambios desde PyroHorns"; } && ` +
   `if git remote get-url origin >/dev/null 2>&1; then git push -u origin HEAD; else gh repo create ${quote(folderName(name))} --private --source=. --push; fi`;
+
+export interface JobStep {
+  label: string;
+  /** De 0 a 1 en el total; sin él no se sabe cuánto falta. */
+  value?: number;
+  /** Megas y velocidad. */
+  detail?: string;
+}
+
+/** Qué parte de la barra ocupa cada fase de git: bajar es casi todo. */
+const PHASES: [RegExp, string, number, number][] = [
+  [/Counting objects|Enumerating objects|Compressing objects/, 'Preparando en el servidor', 0, 0.05],
+  [/Receiving objects/, 'Descargando', 0.05, 0.85],
+  [/Resolving deltas/, 'Ordenando los cambios', 0.85, 0.95],
+  [/(?:Updating|Checking out) files/, 'Escribiendo los archivos', 0.95, 1],
+  [/Writing objects/, 'Subiendo', 0.05, 1],
+];
+
+/** El avance que cuenta una línea de la salida; null si la línea no dice nada de eso. */
+export function jobStep(line: string): JobStep | null {
+  for (const [match, label, from, to] of PHASES) {
+    const percent = match.test(line) ? line.match(/(\d{1,3})%/) : null;
+    if (!percent) continue;
+    const detail = line.match(/,\s*([\d.]+ [KMG]iB(?:\s*\|\s*[\d.]+ [KMG]iB\/s)?)/)?.[1];
+    return { label, value: from + (to - from) * Math.min(1, Number(percent[1]) / 100), ...(detail ? { detail } : {}) };
+  }
+  return /^(Get:|Hit:|Unpacking |Setting up |Reading package)/.test(line) ? { label: 'Instalando git (solo la primera vez)' } : null;
+}

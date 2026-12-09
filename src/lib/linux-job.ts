@@ -5,7 +5,7 @@ import { keepWorking } from './background';
 export const JOB_PREFIX = 'job:';
 let count = 0;
 
-export function runJob(script: string, share: boolean, title: string): Promise<{ code: number; output: string }> {
+export function runJob(script: string, share: boolean, title: string, onLine?: (line: string) => void): Promise<{ code: number; output: string }> {
   const id = `${JOB_PREFIX}${Date.now()}-${count++}`;
   const done = keepWorking(title);
   const lines: string[] = [];
@@ -13,6 +13,7 @@ export function runJob(script: string, share: boolean, title: string): Promise<{
     const listener = addAgentListener((e) => {
       if (e.id !== id) return;
       if (e.line !== undefined) {
+        onLine?.(e.line);
         lines.push(e.line);
         if (lines.length > 200) lines.shift();
         return;

@@ -3,8 +3,8 @@ import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
+import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { runJob } from '@/lib/linux-job';
@@ -19,6 +19,8 @@ import {
   cloneSource,
   folderName,
   importScript,
+  jobStep,
+  type JobStep,
   listReposScript,
   newProjectScript,
   parseRepos,
@@ -90,7 +92,9 @@ export default function Taller() {
   const [filter, setFilter] = useState('');
   const [repos, setRepos] = useState<{ nameWithOwner: string; isPrivate: boolean }[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [step, setStep] = useState<JobStep | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   const claude = state.installed && new File(`file://${state.workspace}/../debian/usr/bin/claude`).exists;
   const andcode = share && new File(`file://${encodeURI(ANDCODE_SCRIPT)}`).exists;
 
@@ -98,17 +102,29 @@ export default function Taller() {
   const all = [...chosen, ...found];
   const projects = all.filter((p) => p.name.toLowerCase().includes(filter.trim().toLowerCase()));
 
+  const warn = (text: string) => {
+    setFailed(true);
+    setMessage(text);
+  };
+
   /** Corre una orden en Debian y cuenta cómo fue; devuelve su salida si salió bien. */
   const job = async (title: string, script: string, ok: string): Promise<string | null> => {
     if (busy) return null;
     setBusy(title);
+    setStep(null);
     setMessage(null);
+    setFailed(false);
     try {
-      const { code, output } = await runJob(script, share, title);
-      setMessage(code === 0 ? ok : `No se pudo (código ${code}).\n${output.split('\n').slice(-6).join('\n')}`);
+      const { code, output } = await runJob(script, share, title, (line) => {
+        const next = jobStep(line);
+        if (next) setStep(next);
+      });
+      setFailed(code !== 0);
+      setMessage(code === 0 ? ok || null : `Código ${code}.\n${output.split('\n').slice(-6).join('\n')}`);
       setFound(find());
       return code === 0 ? output : null;
     } catch (e) {
+      setFailed(true);
       setMessage(e instanceof Error ? e.message : errorSummary(e));
       return null;
     } finally {
@@ -118,7 +134,7 @@ export default function Taller() {
 
   const clone = (what: string) => {
     const source = cloneSource(what);
-    if (!source) return setMessage('Escribe «dueño/nombre» o la dirección https del repositorio.');
+    if (!source) return warn('Escribe «dueño/nombre» o la dirección https del repositorio.');
     void job(`Clonando ${source.name}…`, cloneScript(source.url, source.name), `Clonado: ${source.name}`);
   };
   const listRepos = async () => {
@@ -131,7 +147,7 @@ export default function Taller() {
   };
   const create = () => {
     const name = folderName(input);
-    if (!name) return setMessage('Escribe un nombre para el proyecto.');
+    if (!name) return warn('Escribe un nombre para el proyecto.');
     void job(`Creando ${name}…`, newProjectScript(name), `Creado: ${name}`).then((r) => r !== null && setInput(''));
   };
   const pick = async (): Promise<string | null> => {
@@ -142,7 +158,7 @@ export default function Taller() {
       return null;
     }
     const path = phonePath(uri);
-    if (!path) setMessage('Elige una carpeta de la memoria del teléfono.');
+    if (!path) warn('Elige una carpeta de la memoria del teléfono.');
     return path;
   };
   const importFolder = async () => {
@@ -173,6 +189,34 @@ export default function Taller() {
   return (
     <Screen>
       <BackHeader title="Taller" subtitle="Programar con Claude Code" />
+      {/* Fuera de la lista: se ve aunque se haya tocado un repositorio muy abajo. */}
+      {busy || message ? (
+        <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
+          <Group>
+            <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16 }}>
+              {busy ? <ActivityIndicator size="large" color={pal.ink} /> : <T size={26}>{failed ? '⚠️' : '✅'}</T>}
+              <View style={{ flex: 1, gap: 4 }}>
+                <T weight="semibold" size={15}>{busy ?? (failed ? 'No se pudo' : 'Listo')}</T>
+                {busy ? (
+                  <>
+                    <T size={12} tone="muted">
+                      {step ? `${step.label}${step.value !== undefined ? ` · ${Math.round(step.value * 100)} %` : ''}${step.detail ? ` · ${step.detail}` : ''}` : 'Empezando…'}
+                    </T>
+                    {step?.value !== undefined ? <ProgressBar value={step.value} /> : null}
+                  </>
+                ) : (
+                  <T size={12} tone="muted">{message}</T>
+                )}
+              </View>
+              {busy ? null : (
+                <Pressable onPress={() => setMessage(null)} accessibilityRole="button" accessibilityLabel="Cerrar aviso" hitSlop={12}>
+                  <T size={16} tone="muted">✕</T>
+                </Pressable>
+              )}
+            </View>
+          </Group>
+        </View>
+      ) : null}
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
         {!claude ? (
           <Group>
@@ -243,8 +287,6 @@ export default function Taller() {
             ) : null}
           </>
         ) : null}
-        {busy ? <T size={13}>{busy}</T> : null}
-        {message ? <T size={12} tone="muted">{message}</T> : null}
 
         <SectionLabel>{`Proyectos (${all.length})`}</SectionLabel>
         {all.length > 8 ? <TextInput value={filter} onChangeText={setFilter} placeholder="Buscar proyecto" placeholderTextColor={pal.muted} autoCapitalize="none" style={field} /> : null}
