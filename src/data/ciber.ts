@@ -53,6 +53,9 @@ export const RESOURCES: Record<string, { label: string; url: string }> = {
   airgorah: { label: 'Airgorah: auditoría Wi-Fi (MIT; necesita un adaptador en modo monitor y solo en redes propias)', url: 'https://github.com/martin-olivier/airgorah' },
   faraday: { label: 'Faraday: gestión de vulnerabilidades (GPL-3.0)', url: 'https://github.com/infobyte/faraday' },
   vuls: { label: 'Vuls: escaneo de vulnerabilidades sin agente (GPL-3.0)', url: 'https://github.com/future-architect/vuls' },
+  ghidra: { label: 'Ghidra: ingeniería inversa de la NSA (Apache-2.0; necesita Java, se usa en un PC)', url: 'https://github.com/NationalSecurityAgency/ghidra' },
+  b3b1: { label: '3Blue1Brown: matemática animada (canal de YouTube; solo enlace)', url: 'https://www.youtube.com/@3blue1brown' },
+  manim: { label: 'Manim: animaciones matemáticas en Python (MIT)', url: 'https://github.com/ManimCommunity/manim' },
   osv: { label: 'OSV: base abierta de vulnerabilidades', url: 'https://osv.dev/' },
   rfc: { label: 'IETF RFC (estándares de internet)', url: 'https://www.rfc-editor.org/' },
 };
@@ -119,7 +122,7 @@ export const MALLA: Bimester[] = [
   ] },
   { n: 14, subjects: [
     S('infra', 'Soluciones de Infraestructura', ['Alta disponibilidad y balanceo de carga', 'Respaldo y recuperación ante desastres', 'Monitoreo y registros', 'Automatización de infraestructura'], { module: 8 }),
-    S('iot', 'IoT', ['Arquitectura IoT y protocolos (MQTT, CoAP)', 'Sensores y actuadores', 'Riesgos y seguridad de dispositivos', 'Actualizaciones y gestión'], { module: 7 }),
+    S('iot', 'IoT', ['Arquitectura IoT y protocolos (MQTT, CoAP)', 'Sensores y actuadores', 'Riesgos y seguridad de dispositivos', 'Actualizaciones y gestión'], { module: 7, links: ['b3b1', 'manim'] }),
     S('ingi2', 'Inglés Intermedio II', ['Condicionales y voz pasiva', 'Informes y presentaciones', 'Comprensión auditiva'], { general: true }),
   ] },
   { n: 15, subjects: [
@@ -132,7 +135,7 @@ export const MALLA: Bimester[] = [
     S('ingi3', 'Inglés Intermedio III', ['Vocabulario avanzado de TI', 'Lectura de documentación', 'Presentaciones'], { general: true }),
   ] },
   { n: 17, subjects: [
-    S('forense', 'Análisis Forense y Pentesting', ['Cadena de custodia y evidencia digital', 'Adquisición de imágenes y análisis', 'Fases de una prueba de penetración', 'Informe de hallazgos'], { module: 11, exam: true, links: ['nist', 'attack'] }),
+    S('forense', 'Análisis Forense y Pentesting', ['Cadena de custodia y evidencia digital', 'Adquisición de imágenes y análisis', 'Fases de una prueba de penetración', 'Informe de hallazgos'], { module: 11, exam: true, links: ['nist', 'attack', 'ghidra'] }),
     S('normas', 'Normas y Legislación', ['ISO/IEC 27001 y 27002', 'Delitos informáticos (Ley 21.459)', 'Ley Marco de Ciberseguridad (Ley 21.663)', 'Protección de datos personales (Ley 21.719)', 'Cumplimiento y auditoría'], { module: 10, links: ['bcn', 'csirt'] }),
   ] },
   { n: 18, subjects: [

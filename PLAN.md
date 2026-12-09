@@ -1506,3 +1506,14 @@ Pronunciación: voz del teléfono (hay que tener instalada la del idioma) y cali
 repositorio. De los cinco: las dos listas «awesome» (MIT y CC0) van como enlaces; Mimora (MIT) inspira la calificación; Dao (GPL-3.0,
 mandarín con repaso espaciado) inspira el repaso; Mr-Russky no tiene licencia declarada y no se usa. Sin probar en el móvil; el contenido en
 chino, ruso, alemán y francés conviene que lo revise alguien que hable el idioma.
+
+**Repositorios vistos en capturas de Reels (2026-12-09, «Repos del futuro»), revisados:**
+- **Hunyuan3D 2 / 2.1 (Tencent, foto → 3D):** licencia propia «Community License» que **excluye UE, Reino Unido y Corea del Sur** y exige
+  avisos; además pide GPU CUDA (≥ 6 GB de VRAM). **No se integra** (licencia dudosa para la regla y no corre en el teléfono). Alternativa ya en la
+  opción C de 3D (TripoSR, MIT).
+- **ArduPilot (GPL-3.0, piloto automático de drones/aviones):** compatible en licencia, pero es firmware de 687 MB para controladoras de vuelo;
+  sin relación con la app. Solo se menciona; no se integra.
+- **Ghidra (NSA, Apache-2.0, 102 mil ★):** ingeniería inversa. Necesita Java, que no arranca en este PRoot ni en el Debian de la app (sin
+  probar). Integrado como **enlace** en Ciberseguridad → Análisis Forense y Pentesting. Si el usuario quiere, alternativa ligera en Debian: radare2 (LGPL-3.0).
+- **3Blue1Brown (canal) y Manim (MIT):** enlaces en Ciberseguridad → Inteligencia Artificial (y para el futuro Estudio). Manim sí correría en
+  Debian (Python + ffmpeg + cairo; LaTeX es pesado): posible «explicar con animación», sin plan aprobado.
