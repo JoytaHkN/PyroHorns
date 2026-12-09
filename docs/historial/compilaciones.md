@@ -134,4 +134,5 @@
 - **Compilación ≥382** (`3acb2e3`, `…v0.3-p131-prueba.apk`, SHA-256 `20c25192…`, anterior): PDF escaneados con reconocimiento de texto. Misma firma; sin probar.
 - **Compilación ≥384** (`55c9bc4`, `…v0.3-p132-prueba.apk`, SHA-256 `ab231f2b…`, anterior): asistente «Crear biblioteca». Misma firma; sin probar.
 - **Compilación ≥387** (`5e917a3`, `…v0.3-p133-prueba.apk`, SHA-256 `0152b597…`, anterior): progreso global de descargas, selector con Drive, adjuntos, cámara y vista previa del Taller. Misma firma; sin probar.
-- **Compilación ≥389** (`6f3d239`, `…v0.3-p134-prueba.apk`, SHA-256 `409f4879…`, **vigente**): opciones sobre la marcha y dictado en el chat del Taller. Misma firma; sin probar.
+- **Compilación ≥389** (`6f3d239`, `…v0.3-p134-prueba.apk`, SHA-256 `409f4879…`, anterior): opciones sobre la marcha y dictado en el chat del Taller. Misma firma; sin probar.
+- **Compilación ≥390** (`2db637b`, `…v0.3-p135-prueba.apk`, SHA-256 `503ecac9…`, **vigente**): lupa en los chats. Misma firma; sin probar.
