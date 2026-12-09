@@ -1,12 +1,17 @@
 import { router } from 'expo-router';
+import { Directory, File } from 'expo-file-system';
+import { useEffect } from 'react';
 import { Switch } from 'heroui-native';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { EmptyState, GlassInput, Pill, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { applyFeed, feedName, feedPrefix, feedUrl, getFeeds, readFeed, saveFeeds, type Feed } from '@/lib/calendar-feeds';
+import { parseIcs, toAgenda, toIcs } from '@/lib/ics';
+import { pickDocuments } from '@/lib/pick';
 import { eventFields, eventRange, formatDay, formatEventTime, groupByDay } from '@/lib/events';
 import { uid, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -35,9 +40,75 @@ export default function Events() {
   const remove = useChat((s) => s.removeEvent);
   const agendaApp = useSettings((s) => s.agendaApp);
   const [form, setForm] = useState<Form | null>(null);
+  const [feeds, setFeeds] = useState<Feed[]>([]);
+  const [link, setLink] = useState('');
+  const [syncing, setSyncing] = useState(false);
+  const [note, setNote] = useState('');
   const [problem, setProblem] = useState('');
   const now = new Date();
   const groups = groupByDay(events, now);
+  const sync = async (list: Feed[]) => {
+    setSyncing(true);
+    let changed = 0;
+    let failed = '';
+    for (const f of list) {
+      try {
+        const current = useChat.getState().events;
+        const diff = applyFeed(current, await readFeed(f.url, Date.now()), f.url);
+        diff.save.forEach((e) => save(e));
+        diff.drop.forEach((id) => remove(id));
+        changed += diff.save.length + diff.drop.length;
+      } catch (e) {
+        failed = `${feedName(f.url)}: ${e instanceof Error ? e.message : 'no se pudo actualizar'}`;
+      }
+    }
+    setNote(failed || `Calendarios al día (${changed} cambios).`);
+    setSyncing(false);
+  };
+  useEffect(() => {
+    void getFeeds().then((list) => {
+      setFeeds(list);
+      if (list.length) void sync(list);
+    });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const subscribe = async () => {
+    const url = feedUrl(link);
+    if (!url) return setNote('Pega el enlace secreto en formato iCal (.ics) que empieza con https:// o webcal://.');
+    const list = [...feeds.filter((f) => f.url !== url), { url, name: feedName(url) }];
+    await saveFeeds(list);
+    setFeeds(list);
+    setLink('');
+    await sync([{ url, name: feedName(url) }]);
+  };
+  const unsubscribe = async (url: string) => {
+    const list = feeds.filter((f) => f.url !== url);
+    await saveFeeds(list);
+    setFeeds(list);
+    events.filter((e) => e.id.startsWith(feedPrefix(url))).forEach((e) => remove(e.id));
+  };
+  const importIcs = async () => {
+    try {
+      let total = 0;
+      for (const f of await pickDocuments({ multiple: true })) {
+        if (f.size > 3_000_000) continue;
+        const list = toAgenda(parseIcs(await new File(f.uri).text()), f.name, Date.now());
+        list.forEach((e) => save(e));
+        total += list.length;
+      }
+      setNote(total ? `${total} eventos importados.` : 'No encontré eventos en lo que elegiste.');
+    } catch (e) {
+      setNote(e instanceof Error ? e.message : 'No se pudo importar.');
+    }
+  };
+  const exportIcs = async () => {
+    try {
+      const folder = await Directory.pickDirectoryAsync();
+      folder.createFile('pyrohorns-agenda.ics', 'text/calendar').write(toIcs(events, Date.now()));
+      setNote(`Guardado «pyrohorns-agenda.ics» en «${folder.name}». Ábrelo desde Google Calendar, Outlook o cualquier calendario.`);
+    } catch (e) {
+      if (!/cancel/i.test(String(e))) setNote(e instanceof Error ? e.message : 'No se pudo exportar.');
+    }
+  };
   const patch = (p: Partial<Form>) => setForm((f) => (f ? { ...f, ...p } : f));
 
   const edit = (e: AgendaEvent) => {
@@ -117,6 +188,36 @@ export default function Events() {
         ) : (
           <>
             <Pill primary label="Nuevo evento" icon="plus" onPress={() => { setProblem(''); setForm(blank()); }} />
+            <Group>
+              <Item first icon="down" title="Importar archivo .ics" subtitle="De Google, Outlook, Apple o cualquier calendario" onPress={() => void importIcs()} />
+              <Item icon="share" title="Exportar mis eventos (.ics)" subtitle="Para abrirlos en otro calendario" onPress={() => void exportIcs()} />
+            </Group>
+            <SectionRow title="Calendarios conectados" />
+            <T size={12} tone="muted">
+              En Google Calendar: ajustes del calendario → «Dirección secreta en formato iCal». En Outlook: calendario publicado (.ics). Se actualizan al abrir esta pantalla.
+            </T>
+            <TextInput
+              value={link}
+              onChangeText={setLink}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="Pega aquí el enlace .ics"
+              accessibilityLabel="Enlace del calendario"
+              style={{ borderWidth: 1, borderColor: 'rgba(128,128,128,0.4)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: '#888' }}
+            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pill primary small label={syncing ? 'Actualizando…' : 'Conectar'} icon="plus" onPress={() => void subscribe()} />
+              {feeds.length ? <Pill small label="Actualizar ahora" onPress={() => void sync(feeds)} /> : null}
+            </View>
+            {feeds.map((f) => (
+              <View key={f.url} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T size={13} style={{ flex: 1 }} numberOfLines={1}>{f.name}</T>
+                <Pressable onPress={() => void unsubscribe(f.url)} accessibilityRole="button" accessibilityLabel={`Quitar ${f.name}`} hitSlop={8}>
+                  <T size={13} tone="muted">Quitar</T>
+                </Pressable>
+              </View>
+            ))}
+            {note ? <T size={12} tone="muted">{note}</T> : null}
             {groups.length === 0 ? (
               <EmptyState icon="calendar" title="Sin eventos próximos" text="Crea uno o pídelo en el chat: «agenda dentista mañana a las 10»." />
             ) : (

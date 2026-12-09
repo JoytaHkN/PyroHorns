@@ -1,5 +1,8 @@
 /** Recoge lo que otras apps envían a PyroHorns (P28-F5): «Compartir → PyroHorns» y «crear nota». Va al editor, sin guardarse solo. */
 import { router } from 'expo-router';
+import { Alert } from 'react-native';
+import { parseIcs, toAgenda } from '@/lib/ics';
+import { useChat } from '@/store/chat';
 import { diag } from '@/lib/diag-log';
 import { parseIncoming } from '@/lib/incoming-parse';
 import { useIncoming } from '@/store/incoming';
@@ -9,6 +12,23 @@ import { takeIncoming } from '@pyrohorns/llama';
 export function checkIncoming(): void {
   const incoming = parseIncoming(takeIncoming());
   if (!incoming) return;
+  if (incoming.kind === 'ics') {
+    // Un calendario que otra app abrió con PyroHorns: se pregunta antes de importar (S11).
+    const events = toAgenda(parseIcs(incoming.text), `archivo:${incoming.text.length}`, Date.now());
+    diag('entrante', 'ics', { eventos: events.length });
+    if (!events.length) return void Alert.alert('Calendario', 'No encontré eventos en ese archivo.');
+    Alert.alert('Importar calendario', `¿Añadir ${events.length} ${events.length === 1 ? 'evento' : 'eventos'} a tu agenda?`, [
+      { text: 'No', style: 'cancel' },
+      {
+        text: 'Importar',
+        onPress: () => {
+          events.forEach((e) => useChat.getState().saveEvent(e));
+          router.push('/events');
+        },
+      },
+    ]);
+    return;
+  }
   if (incoming.kind === 'image') {
     // Una imagen compartida va al chat como adjunto (P77); no se envía sola.
     diag('entrante', 'imagen', {});

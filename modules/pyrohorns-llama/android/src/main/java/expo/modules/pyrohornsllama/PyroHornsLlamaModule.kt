@@ -439,6 +439,28 @@ class PyroHornsLlamaModule : Module() {
 
   private fun captureIncoming(intent: Intent?) {
     intent ?: return
+    // Un archivo de calendario (.ics) abierto con PyroHorns: se lee y la app pregunta si importarlo (S11).
+    if (intent.action == Intent.ACTION_VIEW && (intent.type == "text/calendar" || intent.type == "application/ics")) {
+      val uri = intent.data
+      if (uri != null) {
+        runCatching {
+          val bytes = appCtx().contentResolver.openInputStream(uri)?.use { input ->
+            val out = java.io.ByteArrayOutputStream()
+            val buffer = ByteArray(8192)
+            while (out.size() < 3_000_000) {
+              val n = input.read(buffer)
+              if (n < 0) break
+              out.write(buffer, 0, n)
+            }
+            out.toByteArray()
+          }
+          if (bytes != null && bytes.isNotEmpty()) incoming = JSONObject().put("kind", "ics").put("text", String(bytes, Charsets.UTF_8)).toString()
+        }
+      }
+      intent.action = Intent.ACTION_MAIN
+      intent.data = null
+      return
+    }
     // P77: una imagen compartida se copia a la caché (el motor abre archivos, no direcciones content://) y se entrega su ruta.
     if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
       @Suppress("DEPRECATION")

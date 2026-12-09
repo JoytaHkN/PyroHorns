@@ -40,6 +40,21 @@
               "mimeType": "*/*"
             }
           ]
+        },
+        {
+          "action": "VIEW",
+          "category": [
+            "DEFAULT",
+            "BROWSABLE"
+          ],
+          "data": [
+            {
+              "mimeType": "text/calendar"
+            },
+            {
+              "mimeType": "application/ics"
+            }
+          ]
         }
       ],
       "versionCode": 1,
