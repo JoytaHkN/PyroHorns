@@ -236,3 +236,36 @@ export function usablePage(text: string, confidence: number): boolean {
 
 /** Cuánto texto basta para llenar el tope de fragmentos de un documento: reconocer más páginas sería trabajo perdido. */
 export const OCR_TEXT_LIMIT = MAX_CHUNKS * 600;
+
+// ── Asistente «Crear biblioteca» ────────────────────────────────────────────────────────────────────────
+export interface SourceSummary {
+  /** Archivos distintos que se leerán. */
+  files: number;
+  /** Cuántos hay de cada tipo (pdf, docx…). */
+  byKind: Partial<Record<DocKind, number>>;
+  unsupported: number;
+  megabytes: number;
+}
+
+/** Qué se va a leer de lo elegido: sin repetidos (el mismo archivo elegido dos veces cuenta una). */
+export function sourceSummary(files: Candidate[]): SourceSummary {
+  const seen = new Set<string>();
+  const out: SourceSummary = { files: 0, byKind: {}, unsupported: 0, megabytes: 0 };
+  let bytes = 0;
+  for (const f of files) {
+    if (seen.has(f.source)) continue;
+    seen.add(f.source);
+    const kind = kindOf(f.name);
+    if (!kind) {
+      out.unsupported++;
+      continue;
+    }
+    out.files++;
+    out.byKind[kind] = (out.byKind[kind] ?? 0) + 1;
+    bytes += Number(f.stamp.split(':')[0]) || 0;
+  }
+  out.megabytes = Math.round((bytes / 1048576) * 10) / 10;
+  return out;
+}
+
+export const KIND_LABEL: Record<DocKind, string> = { pdf: 'PDF', docx: 'Word', epub: 'EPUB', html: 'HTML', txt: 'texto' };

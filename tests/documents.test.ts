@@ -1,5 +1,5 @@
 // v1 etapa 3: documentos. Contenido inventado.
-import { DOC_MARK, bestChunks, chunkText, cleanText, docContext, kindOf, packVector, type DocChunk, OCR_DATA, blankPages, usablePage, exportLibrary, parseLibrary, planFiles } from '@/lib/documents';
+import { DOC_MARK, bestChunks, chunkText, cleanText, docContext, kindOf, packVector, type DocChunk, OCR_DATA, sourceSummary, blankPages, usablePage, exportLibrary, parseLibrary, planFiles } from '@/lib/documents';
 import { buildContext } from '@/lib/context';
 import type { Message } from '@/types/chat';
 import { check, done } from './helpers';
@@ -46,4 +46,11 @@ for (const bad of ['no es json', '[{"x":1}]']) {
 check(JSON.stringify(blankPages(['Texto de la página uno, con bastante contenido.', '  \n ', '12', 'Otra página con texto suficiente aquí.'])) === '[1,2]', 'páginas sin texto');
 check(usablePage('La revisión técnica debe hacerse antes de marzo.', 80) && !usablePage('La revisión técnica debe hacerse antes de marzo.', 20) && !usablePage('.,;: ~~ // \\ |||| 1234567890 --- ::::', 90), 'solo se fía de lo reconocido con confianza y con letras');
 check(/^[0-9a-f]{64}$/.test(OCR_DATA.sha256) && /tessdata_fast\/[0-9a-f]{40}\//.test(OCR_DATA.url), 'el idioma va fijado por commit y huella (S12-B)');
+const sum = sourceSummary([
+  { name: 'a.pdf', source: 's/a', stamp: '1048576:1' },
+  { name: 'a.pdf', source: 's/a', stamp: '1048576:1' },
+  { name: 'b.docx', source: 's/b', stamp: '2097152:2' },
+  { name: 'foto.jpg', source: 's/f', stamp: '5:3' },
+]);
+check(sum.files === 2 && sum.byKind.pdf === 1 && sum.byKind.docx === 1 && sum.unsupported === 1 && sum.megabytes === 3, 'resumen de fuentes: sin repetidos, por tipo y en MB');
 done();

@@ -171,3 +171,4 @@
 - 2026-12-09 · gesto «atrás» de Android; revisión con floorplan.
 - 2026-12-09 · auditoría (claves, dependencias, manifiesto); Bouncy Castle 1.87.
 - 2026-12-09 · reconocimiento de texto para PDF escaneados.
+- 2026-12-09 · asistente «Crear biblioteca» en 4 pasos; verificación del reconocimiento.

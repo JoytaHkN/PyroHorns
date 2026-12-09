@@ -1432,3 +1432,8 @@ tablas y tablero. Se pueden combinar.
 ligero (`tessdata_fast`, commit y huella fijados, 2,3 MB, descarga única en Mis documentos). Se activa solo con los PDF sin texto o
 demasiado grandes para el lector normal; página a página (200 ppp), omite las de confianza < 40 y avisa. Medido en una página
 deteriorada: ligero 308/310 palabras, pesado (13,6 MB) 183/310; ≈ 2–3 s por página aquí. Sin probar en el móvil ni con PDF reales.
+
+**Asistente «Crear biblioteca» (2026-12-09, pedido del usuario):** pantalla propia dentro de Mis documentos, en 4 pasos: nombre → fuentes
+(archivos y carpetas, varias veces) → revisión (conteo por tipo, MB, modelos que faltan) → creación con avance, detener y continuar, y una
+prueba con preguntas que muestra los fragmentos con su parecido. Verificado el reconocimiento: el APK trae las librerías necesarias
+(OpenMP incluido) y un PDF de solo imagen dio 308 y 310 de 310 palabras con el dibujado a 200 ppp; falta ver el dibujado de Android.

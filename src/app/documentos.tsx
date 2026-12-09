@@ -74,7 +74,7 @@ export default function Documentos() {
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">
           PDF, Word, EPUB, HTML o texto. Al preguntar, el modelo recibe solo los trozos que hablan de lo que preguntas. Los PDF que son
-          fotos no se pueden leer.
+          fotos se reconocen con el reconocimiento de texto.
         </T>
         <Group>
           <Item first icon="search" title="Buscar en ellos al preguntar" end={<Switch isSelected={useDocs} onSelectedChange={(v) => useSettings.getState().setUseDocs(v)} />} />
@@ -119,7 +119,10 @@ export default function Documentos() {
           </Group>
         ) : model ? (
           <>
-            <SectionLabel>Añadir</SectionLabel>
+            <Group>
+              <Item first icon="spark" title="Crear una biblioteca" subtitle="Paso a paso: nombre, fuentes, revisión y prueba" onPress={() => router.push('/biblioteca-nueva')} />
+            </Group>
+            <SectionLabel>Añadir rápido</SectionLabel>
             <TextInput
               value={name}
               onChangeText={setName}
