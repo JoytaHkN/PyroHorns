@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { BarButton } from '@/components/bottom-bar';
+import { Chips } from '@/components/chips';
 import { Sheet } from '@/components/sheet';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -59,25 +60,6 @@ function findProjects(workspace: string, share: boolean): Project[] {
   if (share) scan(`file://${SHARED_MODELS_DIR.slice(0, SHARED_MODELS_DIR.lastIndexOf('/'))}`, '/sdcard/IA/Proyectos', 1);
   if (workspace) scan(`file://${workspace}`, '/workspace', 1);
   return out;
-}
-
-function Chips<V extends string>({ values, value, onPick }: { values: { id: V; label: string }[]; value: V; onPick: (v: V) => void }) {
-  const pal = usePalette();
-  return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-      {values.map((v) => (
-        <Pressable
-          key={v.id}
-          onPress={() => onPick(v.id)}
-          accessibilityRole="radio"
-          accessibilityState={{ checked: v.id === value }}
-          style={{ borderRadius: 999, borderWidth: 1, borderColor: v.id === value ? pal.ink : pal.line, backgroundColor: v.id === value ? pal.surface2 : 'transparent', paddingHorizontal: 12, paddingVertical: 6 }}
-        >
-          <T size={13} weight={v.id === value ? 'semibold' : 'regular'}>{v.label}</T>
-        </Pressable>
-      ))}
-    </View>
-  );
 }
 
 /** Apartado para programar, separado del chat general: Claude Code, Codex u OpenCode en el Debian de la app. */

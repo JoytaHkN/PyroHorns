@@ -38,7 +38,7 @@
 
 - **2026-12-09:** PDF escaneados (reconocimiento de texto, español) y asistente «Crear biblioteca», sin probar en el móvil; falta un PDF real suyo para medir.
 
-- **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara y vista previa en el Taller: programados, sin probar.
+- **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara, vista previa, opciones sobre la marcha y dictado en el Taller: programados, sin probar.
 
 ## Pendiente de decisión del usuario
 - **Notas tipo Obsidian / Notion (pedido 2026-12-09):** opciones presentadas, falta elegir. Auditoría: `docs/auditoria-2026-12-09.md`.

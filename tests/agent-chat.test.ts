@@ -26,4 +26,11 @@ check(!userLine('dos\nlíneas').includes('\n'), 'un mensaje es una sola línea')
 const script = agentScript("/sdcard/IA/Proyectos/APK IA/o'x", { access: 'edits', model: 'sonnet', effort: 'high' }, 'abc-1');
 check(script.includes('--permission-prompt-tool stdio --permission-mode acceptEdits --model sonnet --effort high --resume abc-1') && !agentScript('/x', { access: 'ask' }, 'a;rm').includes('--resume'), 'opciones y sesión seguras');
 execFileSync('sh', ['-n', '-c', script]);
+{
+  // Cambiar acceso, modelo o pensamiento a mitad de la conversación: otro comando, la misma conversación.
+  const a = agentScript('/workspace/repos/x', { access: 'ask' }, 'sesion-1');
+  const b = agentScript('/workspace/repos/x', { access: 'full', model: 'opus', effort: 'high' }, 'sesion-1');
+  check(a.includes('--resume sesion-1') && b.includes('--resume sesion-1'), 'retoma la misma conversación');
+  check(!a.includes('--model') && b.includes('--model opus') && b.includes('--effort high') && b.includes('bypassPermissions') && a !== b, 'las opciones nuevas llegan al comando');
+}
 done();

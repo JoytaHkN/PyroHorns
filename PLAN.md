@@ -1460,3 +1460,8 @@ servidor. Para la vista previa, Android permite http solo hacia 127.0.0.1 y loca
    con tablas y tablero.
 5. **Calendario propio**: eventos locales con importar/exportar `.ics`, suscripción por enlace y CalDAV (Google, Outlook…), y abrirse como
    calendario predeterminado para archivos `.ics`.
+
+**Chat del Taller (2026-12-09, pedido del usuario):** botón «Opciones» para cambiar sobre la marcha agente, acceso, modelo y pensamiento
+(el proceso se reabre con lo nuevo y retoma la conversación; si está trabajando, se aplica al terminar); otros agentes abren la
+terminal del proyecto. Micrófono: dictado sin conexión con whisper (el mismo del chat) que entra en el cuadro para revisarlo. Enviar un
+archivo de audio para transcribirlo no está hecho. Sin probar en el móvil.

@@ -13,6 +13,8 @@ interface Store {
   send: (path: string, text: string, share: boolean) => void;
   answer: (path: string, toolId: string, allow: boolean) => void;
   stop: (path: string) => void;
+  /** Cierra el proceso sin avisar: el siguiente mensaje lo abre de nuevo con las opciones actuales, retomando la conversación. */
+  refresh: (path: string) => void;
   reset: (path: string) => void;
 }
 
@@ -77,6 +79,10 @@ export const useAgent = create<Store>()((set, get) => {
       agentStop(path);
       rest(path);
       note(path, 'Detenido. El siguiente mensaje retoma la conversación.');
+    },
+    refresh: (path) => {
+      agentStop(path);
+      rest(path);
     },
     reset: (path) => {
       agentStop(path);

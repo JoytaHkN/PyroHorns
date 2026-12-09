@@ -173,3 +173,4 @@
 - 2026-12-09 · reconocimiento de texto para PDF escaneados.
 - 2026-12-09 · asistente «Crear biblioteca» en 4 pasos; verificación del reconocimiento.
 - 2026-12-09 · progreso global de descargas, selector con Drive, adjuntos y vista previa en el Taller.
+- 2026-12-09 · opciones sobre la marcha y dictado en el chat del Taller.

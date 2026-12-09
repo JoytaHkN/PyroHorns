@@ -8,16 +8,22 @@ import { Alert, BackHandler, FlatList, Pressable, TextInput, View } from 'react-
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Chips } from '@/components/chips';
 import { Glass } from '@/components/glass';
+import { Sheet } from '@/components/sheet';
 import { Icon } from '@/components/icons';
 import { Markdown } from '@/components/markdown';
 import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
+import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
+import { listen, stopMic } from '@/lib/voice/listen';
+import { voiceModelInstalled } from '@/lib/voice/model';
+import { cleanTranscript } from '@/lib/voice/text';
 import { ATTACH_DIR, attachName, hostPath, withAttachments } from '@/lib/attachments';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
-import { ACCESS, claudeCommand, sessionName } from '@/lib/workshop';
+import { ACCESS, EFFORTS, MODELS, claudeCommand, sessionName } from '@/lib/workshop';
 import { useAgent } from '@/store/agent';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
@@ -134,7 +140,8 @@ export default function WorkshopChat() {
   const pal = usePalette();
   const insets = useSafeAreaInsets();
   const chat = useAgent((s) => s.chats[path]);
-  const { send, stop, reset } = useAgent.getState();
+  const { send, stop, reset, refresh } = useAgent.getState();
+  const setOptions = useSettings((s) => s.setWorkshop);
   const options = useSettings((s) => s.workshop);
   const resumes = useSettings((s) => !!s.agentSessions[path]);
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
@@ -143,6 +150,11 @@ export default function WorkshopChat() {
   const [preview, setPreview] = useState<number[] | null>(null);
   const [offer, setOffer] = useState<number | null>(null);
   const seen = useRef<number[]>([]);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
+  const [restartAfter, setRestartAfter] = useState(false);
+  const [rec, setRec] = useState<'idle' | 'listening' | 'transcribing'>('idle');
   const closePreview = useCallback(() => setPreview(null), []);
   const list = useRef<FlatList>(null);
   const items = chat?.items ?? [];
@@ -164,6 +176,50 @@ export default function WorkshopChat() {
       if (fresh) setOffer(fresh);
     });
   }, [busy]);
+
+  const change = (patch: Parameters<typeof setOptions>[0]) => {
+    setOptions(patch);
+    if (chat?.busy) setRestartAfter(true);
+    else refresh(path);
+  };
+  useEffect(() => {
+    if (restartAfter && !busy) {
+      refresh(path);
+      setRestartAfter(false);
+    }
+  }, [restartAfter, busy, path, refresh]);
+  /** Otro agente (Codex, OpenCode, Antigravity) se abre en la terminal de este proyecto. */
+  const pickAgent = (agent: 'claude' | 'codex' | 'opencode' | 'agy') => {
+    setOptions({ agent });
+    if (agent === 'claude') return;
+    setSettingsOpen(false);
+    const session = `${agent}-${sessionName(path)}`;
+    terminalQueue(`debian#${session}`, `${cliCommand(agent, path, options.access)}\r`);
+    router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });
+  };
+
+  /** Dictado: un toque empieza, otro termina; lo dicho entra en el cuadro para revisarlo antes de enviar. */
+  const dictate = () => {
+    if (rec === 'listening') {
+      setRec('transcribing');
+      void stopMic();
+      return;
+    }
+    if (rec !== 'idle') return;
+    if (!voiceModelInstalled()) {
+      Alert.alert('Voz sin instalar', 'Instálala en Menú → Ajustes → Voz y asistente (una vez).');
+      return;
+    }
+    setRec('listening');
+    listen()
+      .then(({ raw }) => {
+        const heard = cleanTranscript(raw);
+        if (heard) setText((t) => (t.trim() ? `${t.trimEnd()} ${heard}` : heard));
+        else Alert.alert('No te escuché', 'Prueba otra vez, más cerca del micrófono.');
+      })
+      .catch((e: unknown) => Alert.alert('No se pudo escuchar', e instanceof Error ? e.message : 'Inténtalo otra vez.'))
+      .finally(() => setRec('idle'));
+  };
 
   const attach = async (pick: () => Promise<{ uri: string; name: string }[]>) => {
     try {
@@ -220,8 +276,9 @@ export default function WorkshopChat() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
-          <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}`}</T>
+          <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
         </View>
+        <Button label="Opciones" onPress={() => setSettingsOpen(true)} />
         <Button label="Vista previa" onPress={() => setPreview([])} />
         <Button label="Terminal" onPress={terminal} />
         <Button label="Nueva" onPress={() => reset(path)} />
@@ -264,10 +321,30 @@ export default function WorkshopChat() {
             accessibilityLabel="Mensaje para Claude"
             style={{ flex: 1, maxHeight: 130, borderRadius: 16, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingHorizontal: 14, paddingVertical: 10 }}
           />
+          <Button label={rec === 'listening' ? '■ Terminar' : rec === 'transcribing' ? 'Pasando a texto…' : '🎤'} onPress={dictate} />
           {chat?.busy ? <Button label="Detener" onPress={() => stop(path)} /> : <Button label="Enviar" strong onPress={submit} />}
         </View>
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} onClose={closePreview} /> : null}
+      <Sheet open={settingsOpen} onClose={closeSettings}>
+        <View style={{ gap: 10, paddingBottom: 8 }}>
+          <T weight="semibold">Agente</T>
+          <Chips values={AGENTS_CLI} value={options.agent ?? 'claude'} onPick={pickAgent} />
+          {(options.agent ?? 'claude') === 'claude' ? (
+            <>
+              <T weight="semibold">Nivel de acceso</T>
+              <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
+              <T weight="semibold">Modelo</T>
+              <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
+              <T weight="semibold">Pensamiento</T>
+              <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: e || undefined })} />
+              <T size={12} tone="muted">El cambio vale desde el siguiente mensaje y la conversación sigue donde estaba.</T>
+            </>
+          ) : (
+            <T size={12} tone="muted">Los otros agentes se abren en la terminal de este proyecto.</T>
+          )}
+        </View>
+      </Sheet>
     </Screen>
   );
 }
