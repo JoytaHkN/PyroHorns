@@ -132,4 +132,5 @@
 - **Compilación de `8133415`** (`…v0.3-p129-prueba.apk`, SHA-256 `caa2d52f…`, anterior): Antigravity en el Taller. Misma firma; sin probar.
 - **Compilación de `b83f217`** (`…v0.3-p130-prueba.apk`, SHA-256 `bf0f890e…`, anterior): Bouncy Castle 1.87. Misma firma; sin probar.
 - **Compilación ≥382** (`3acb2e3`, `…v0.3-p131-prueba.apk`, SHA-256 `20c25192…`, anterior): PDF escaneados con reconocimiento de texto. Misma firma; sin probar.
-- **Compilación ≥384** (`55c9bc4`, `…v0.3-p132-prueba.apk`, SHA-256 `ab231f2b…`, **vigente**): asistente «Crear biblioteca». Misma firma; sin probar.
+- **Compilación ≥384** (`55c9bc4`, `…v0.3-p132-prueba.apk`, SHA-256 `ab231f2b…`, anterior): asistente «Crear biblioteca». Misma firma; sin probar.
+- **Compilación ≥387** (`5e917a3`, `…v0.3-p133-prueba.apk`, SHA-256 `0152b597…`, **vigente**): progreso global de descargas, selector con Drive, adjuntos, cámara y vista previa del Taller. Misma firma; sin probar.
