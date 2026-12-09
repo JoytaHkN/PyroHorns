@@ -182,18 +182,3 @@ export function SectionRow({ title, right }: { title: string; right?: ReactNode 
     </View>
   );
 }
-
-/** Acceso rápido cuadrado (como el Centro de control de Apple): pieza de cristal con icono y nombre. */
-export function QuickTile({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}>
-      <Glass raised style={{ borderRadius: 22, paddingVertical: 14, alignItems: 'center', gap: 8 }}>
-        <IconTile name={icon} size={40} />
-        <T size={12} weight="semibold" numberOfLines={1}>
-          {label}
-        </T>
-      </Glass>
-    </Pressable>
-  );
-}
-

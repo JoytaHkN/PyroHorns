@@ -2,8 +2,10 @@ import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { BarButton } from '@/components/bottom-bar';
+import { Sheet } from '@/components/sheet';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -83,6 +85,10 @@ export default function Taller() {
   const options = useSettings((s) => s.workshop);
   const set = useSettings((s) => s.setWorkshop);
   const folders = useSettings((s) => s.workshopFolders);
+  const recent = useSettings((s) => s.workshopRecent);
+  const [adding, setAdding] = useState(false);
+  const closeAdding = useCallback(() => setAdding(false), []);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const state = useMemo(() => linuxState('debian'), []);
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const find = useCallback(() => findProjects(state.workspace, share), [state.workspace, share]);
@@ -99,7 +105,11 @@ export default function Taller() {
   const andcode = share && new File(`file://${encodeURI(ANDCODE_SCRIPT)}`).exists;
 
   const chosen = folders.filter((p) => !found.some((f) => f.path === p)).map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path }));
-  const all = [...chosen, ...found];
+  const rank = (path: string) => {
+    const i = recent.indexOf(path);
+    return i < 0 ? recent.length : i;
+  };
+  const all = [...chosen, ...found].sort((a, b) => rank(a.path) - rank(b.path));
   const projects = all.filter((p) => p.name.toLowerCase().includes(filter.trim().toLowerCase()));
 
   const warn = (text: string) => {
@@ -179,11 +189,21 @@ export default function Taller() {
     ]);
 
   // Chat propio; desde él se puede pasar a la terminal del mismo proyecto.
-  const open = (project: Project) => router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
+  const open = (project: Project) => {
+    useSettings.getState().openedProject(project.path);
+    router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
+  };
   const field = { borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink };
+  // La hoja se cierra y el formulario aparece arriba de la lista.
   const toggle = (next: 'clone' | 'new') => {
-    setPanel(panel === next ? null : next);
+    setAdding(false);
+    setPanel(next);
     setInput('');
+    scroll.current?.scrollTo({ y: 0 });
+  };
+  const add = (action: () => void) => () => {
+    setAdding(false);
+    action();
   };
 
   return (
@@ -217,7 +237,7 @@ export default function Taller() {
           </Group>
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scroll} contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
         {!claude ? (
           <Group>
             <Item
@@ -244,20 +264,6 @@ export default function Taller() {
           <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Terminal Debian → «Claude».</T>
         </Collapsible>
 
-        {state.installed ? (
-          <>
-            <SectionLabel>Añadir proyecto</SectionLabel>
-            <Group>
-              <Item first icon="down" title="Clonar desde GitHub" subtitle="Uno tuyo o cualquier dirección" onPress={() => toggle('clone')} />
-              <Item icon="plus" title="Nuevo proyecto" subtitle="Carpeta vacía con git" onPress={() => toggle('new')} />
-              <Item icon="box" title="Importar carpeta" subtitle="Copia una del teléfono al espacio de Linux" onPress={share ? () => void importFolder() : undefined} />
-              <Item icon="folder" title="Elegir carpeta existente" subtitle="Se trabaja en ella sin copiarla" onPress={share ? () => void addExisting() : undefined} />
-              {andcode ? (
-                <Item icon="down" title="Traer mis repos de and-code" subtitle="Los que ya tienes no se tocan" onPress={() => void job('Trayendo tus repos…', andcodeScript(), 'Repos de and-code listos.')} />
-              ) : null}
-            </Group>
-          </>
-        ) : null}
         {panel === 'new' ? (
           <>
             <TextInput value={input} onChangeText={setInput} placeholder="Nombre del proyecto" placeholderTextColor={pal.muted} style={field} onSubmitEditing={create} />
@@ -309,10 +315,29 @@ export default function Taller() {
               />
             ))
           ) : (
-            <Item first icon="folder" title="Sin proyectos" subtitle={state.installed ? 'Clona, crea o importa uno arriba' : 'Primero instala Debian (Terminal Debian)'} />
+            <Item first icon="folder" title="Sin proyectos" subtitle={state.installed ? 'Toca «Añadir proyecto»' : 'Primero instala Debian (Terminal Debian)'} />
           )}
         </Group>
       </ScrollView>
+      {state.installed ? (
+        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 6 }}>
+          <View style={{ flex: 1 }}>
+            <BarButton icon="plus" label="Añadir proyecto" onPress={() => setAdding(true)} />
+          </View>
+          <BarButton icon="term" label="Terminal" onPress={() => router.push('/terminal/debian')} />
+        </View>
+      ) : null}
+      <Sheet open={adding} onClose={closeAdding}>
+        <Group>
+          <Item first icon="down" title="Clonar desde GitHub" subtitle="Uno tuyo o cualquier dirección" onPress={() => toggle('clone')} />
+          <Item icon="plus" title="Nuevo proyecto" subtitle="Carpeta vacía con git" onPress={() => toggle('new')} />
+          <Item icon="box" title="Importar carpeta" subtitle="Copia una del teléfono al espacio de Linux" onPress={share ? add(() => void importFolder()) : undefined} />
+          <Item icon="folder" title="Elegir carpeta existente" subtitle="Se trabaja en ella sin copiarla" onPress={share ? add(() => void addExisting()) : undefined} />
+          {andcode ? (
+            <Item icon="down" title="Traer mis repos de and-code" subtitle="Los que ya tienes no se tocan" onPress={add(() => void job('Trayendo tus repos…', andcodeScript(), 'Repos de and-code listos.'))} />
+          ) : null}
+        </Group>
+      </Sheet>
     </Screen>
   );
 }

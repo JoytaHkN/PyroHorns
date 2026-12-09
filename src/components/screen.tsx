@@ -1,16 +1,19 @@
 import { StatusBar } from 'expo-status-bar';
-import { router } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette, useScheme } from '@/theme/use-palette';
+import { BackBar } from './bottom-bar';
 import { Aurora, Sheen, useGlass } from './glass';
+import { Menu } from './menu';
 import { PlasmaGradient } from './plasma';
 import { Icon } from './icons';
 import { T } from './text';
 
 /** Contenedor de pantalla: fondo de vidrio (P42), safe area, barra de estado. */
-export function Screen({ children, scroll = false }: { children: ReactNode; scroll?: boolean }) {
+export function Screen({ children, scroll = false, bar = true }: { children: ReactNode; scroll?: boolean; bar?: boolean }) {
+  const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
   const pal = usePalette();
   const look = useGlass();
   const scheme = useScheme();
@@ -27,7 +30,17 @@ export function Screen({ children, scroll = false }: { children: ReactNode; scro
       <View style={{ flex: 1, width: '100%', maxWidth: 720, backgroundColor: look.base, paddingTop: insets.top }}>
         <Aurora />
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        {body}
+        {bar ? (
+          <>
+            <View style={{ flex: 1 }}>{body}</View>
+            <View style={{ paddingBottom: Math.max(6, insets.bottom) }}>
+              <BackBar onMenu={() => setMenu(true)} />
+            </View>
+            <Menu open={menu} onClose={closeMenu} />
+          </>
+        ) : (
+          body
+        )}
       </View>
     </View>
   );
@@ -71,30 +84,23 @@ export function RoundButton({
   );
 }
 
-/** Barra "volver" + título grande. */
+/** Título de la pantalla, compacto: «volver» está abajo, en la barra. */
 export function BackHeader({ title, right, subtitle }: { title: string; right?: ReactNode; subtitle?: string }) {
   return (
-    <View style={{ paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6, gap: 10 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <RoundButton
-          icon="back"
-          label="Volver"
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))}
-        />
-        {right}
-      </View>
-      <View style={{ gap: 4 }}>
-        <T weight="bold" size={32} style={{ lineHeight: 40, letterSpacing: -0.5 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <T weight="bold" size={22}>
           {title}
         </T>
         {subtitle ? (
-          <T size={14} tone="muted">
+          <T size={12} tone="muted">
             {subtitle}
           </T>
         ) : null}
         {/* Trazo de fuego bajo el título: el acento de marca, como en el orbe. */}
-        <PlasmaGradient style={{ width: 44, height: 4, borderRadius: 2, marginTop: 2 }} />
+        <PlasmaGradient style={{ width: 32, height: 3, borderRadius: 2 }} />
       </View>
+      {right}
     </View>
   );
 }

@@ -40,7 +40,7 @@ export function RestoreScreen() {
         : `Error al abrir las conversaciones${error ? `: ${error}` : ''}.`;
 
   return (
-    <Screen>
+    <Screen bar={false}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
         <View style={{ alignItems: 'center', gap: 12 }}>
           <Mascot size={96} />

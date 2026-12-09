@@ -21,5 +21,5 @@ export default function Hero() {
     useSettings.getState().setIntroBuild(APP_BUILD);
     router.replace('/chat');
   }, []);
-  return <Screen>{full === null ? null : <Intro full={full} onDone={done} />}</Screen>;
+  return <Screen bar={false}>{full === null ? null : <Intro full={full} onDone={done} />}</Screen>;
 }

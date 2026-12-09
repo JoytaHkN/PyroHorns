@@ -107,7 +107,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const press = (label: string, send: string) => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)));
 
   return (
-    <Screen>
+    <Screen bar={false}>
       {/* Cabecera de una línea: en la terminal cada fila cuenta, sobre todo con el teclado abierto. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, paddingBottom: 2 }}>
         <Pressable

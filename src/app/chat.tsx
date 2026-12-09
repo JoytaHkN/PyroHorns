@@ -1,18 +1,19 @@
 import { router, useFocusEffect } from 'expo-router';
-import { Button, Dialog, useToast } from 'heroui-native';
+import { useToast } from 'heroui-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AgentPicker } from '@/components/agent-picker';
 import { Composer } from '@/components/composer';
-import { Drawer } from '@/components/drawer';
-import { Icon, Tile3D } from '@/components/icons';
+import { BarButton } from '@/components/bottom-bar';
+import { Menu } from '@/components/menu';
+import { Tile3D } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
 import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
 import { VoiceMode } from '@/components/voice-mode';
 import { Glass } from '@/components/glass';
-import { RoundButton, Screen } from '@/components/screen';
+import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { modeById } from '@/data/agents';
 import { contextTokens, modelById } from '@/data/models';
@@ -49,12 +50,11 @@ export default function ChatScreen() {
   const loading = useEngine((s) => s.loading);
   const searching = useEngine((s) => s.searching);
   const select = useChat((s) => s.select);
-  const remove = useChat((s) => s.remove);
   const settings = useSettings();
   const model = modelById(activeModelId(settings));
-  const [drawer, setDrawer] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const closeMenu = useCallback(() => setMenu(false), []);
   const [picker, setPicker] = useState(false);
-  const [toDelete, setToDelete] = useState<string | null>(null);
   const listRef = useRef<FlatList>(null);
 
   const messages = conv?.messages ?? [];
@@ -173,25 +173,17 @@ export default function ChatScreen() {
   };
 
   return (
-    <Screen>
+    <Screen bar={false}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
-        {/* Barra superior: menú + título + tokens | nueva conversación */}
-        <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 8, paddingBottom: 4 }}>
-          <Glass style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, paddingRight: 14 }}>
-            <Pressable onPress={() => setDrawer(true)} accessibilityLabel="Abrir menú" style={{ padding: 11 }}>
-              <Icon name="menu" size={20} />
-            </Pressable>
-            <View style={{ flex: 1 }}>
-              <T weight="semibold" numberOfLines={1}>
-                {conv?.title ?? 'PyroHorns'}
-              </T>
-              <T size={11} tone="muted" style={{ lineHeight: 14 }}>
-                ~{formatTokens(used)} / {formatTokens(ctx)} tokens · {modeById(settings.mode).label}
-                {settings.deep ? ' · Profundo' : ''}
-              </T>
-            </View>
-          </Glass>
-          <RoundButton icon="plus" label="Nueva conversación" plasma onPress={() => select(null)} />
+        {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
+        <View style={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 }}>
+          <T weight="semibold" numberOfLines={1}>
+            {conv?.title ?? 'PyroHorns'}
+          </T>
+          <T size={11} tone="muted" style={{ lineHeight: 14 }}>
+            ~{formatTokens(used)} / {formatTokens(ctx)} tokens · {modeById(settings.mode).label}
+            {settings.deep ? ' · Profundo' : ''}
+          </T>
         </View>
 
         <View style={{ flex: 1 }}>
@@ -304,39 +296,17 @@ export default function ChatScreen() {
           </Pressable>
         ) : null}
 
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 4 }}>
+          <BarButton icon="menu" label="Menú" onPress={() => setMenu(true)} />
+          <BarButton icon="edit" label="Nueva" onPress={() => select(null)} />
+        </View>
         <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
 
-      <Drawer open={drawer} onClose={() => setDrawer(false)} onNew={() => select(null)} onAskDelete={setToDelete} />
+      <Menu open={menu} onClose={closeMenu} />
       <AgentPicker open={picker} onOpenChange={setPicker} />
       {voiceMode ? <VoiceMode web={voiceMode.web} onClose={() => setVoiceMode(null)} /> : null}
 
-      <Dialog isOpen={!!toDelete} onOpenChange={(v) => !v && setToDelete(null)}>
-        <Dialog.Portal>
-          <Dialog.Overlay />
-          <Dialog.Content>
-            <Dialog.Title>Borrar conversación</Dialog.Title>
-            <Dialog.Description>Se eliminará de este dispositivo. No se puede deshacer.</Dialog.Description>
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-              <Button variant="ghost" onPress={() => setToDelete(null)}>
-                <Button.Label>Cancelar</Button.Label>
-              </Button>
-              <Button
-                variant="danger"
-                onPress={() => {
-                  if (toDelete) {
-                    stop(toDelete);
-                    remove(toDelete);
-                  }
-                  setToDelete(null);
-                }}
-              >
-                <Button.Label>Borrar</Button.Label>
-              </Button>
-            </View>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog>
     </Screen>
   );
 }

@@ -91,6 +91,9 @@ interface SettingsState {
   /** Carpetas del teléfono añadidas al «Taller» (rutas de /sdcard). */
   workshopFolders: string[];
   setWorkshopFolder: (path: string, listed: boolean) => void;
+  /** Proyectos abiertos, el último primero. */
+  workshopRecent: string[];
+  openedProject: (path: string) => void;
   /** Conversación de Claude Code de cada proyecto del «Taller», para retomarla. */
   agentSessions: Record<string, string>;
   setAgentSession: (path: string, id: string | null) => void;
@@ -134,6 +137,8 @@ export const useSettings = create<SettingsState>()(
         }),
       workshop: { access: 'edits' },
       setWorkshop: (o) => set((s) => ({ workshop: { ...s.workshop, ...o } })),
+      workshopRecent: [],
+      openedProject: (path) => set((s) => ({ workshopRecent: [path, ...s.workshopRecent.filter((p) => p !== path)].slice(0, 30) })),
       workshopFolders: [],
       setWorkshopFolder: (path, listed) => set((s) => ({ workshopFolders: [...s.workshopFolders.filter((p) => p !== path), ...(listed ? [path] : [])] })),
       redAccepted: false,

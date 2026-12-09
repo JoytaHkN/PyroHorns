@@ -41,6 +41,15 @@ interface Props {
   onSendImage?: (image: PickedImage, text: string, ocr: boolean) => void;
 }
 
+function Chip({ label, onPress }: { label: string; onPress: () => void }) {
+  const look = useGlass();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
+      <T size={12} weight="semibold">{label}</T>
+    </Pressable>
+  );
+}
+
 export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage }: Props) {
   const pal = usePalette();
   const look = useGlass();
@@ -96,6 +105,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const useDocs = useSettings((s) => s.useDocs);
   const docCount = useChat((s) => s.docs.filter((d) => d.active).length);
   const [pickingTools, setPickingTools] = useState(false);
+  const [more, setMore] = useState(false);
 
   const submit = () => {
     if (!canSend) return;
@@ -227,30 +237,31 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           ))}
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', gap: 6 }}>
-      <Pressable
-        onPress={() => setPickingTools((v) => !v)}
-        accessibilityRole="button"
-        accessibilityLabel="Herramientas del agente"
-        style={{ alignSelf: 'flex-start', borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 5 }}
-      >
-        <T size={12} weight="semibold" tone={tools === 'off' ? 'muted' : undefined}>
-          🛠 {tools === 'off' ? 'Herramientas' : PERMISSIONS.find((p) => p.id === tools)!.label}
-        </T>
-      </Pressable>
-      <Pressable
-        // Sin documentos, lleva a añadirlos; con ellos, enciende o apaga la búsqueda.
-        onPress={() => (docCount ? useSettings.getState().setUseDocs(!useDocs) : router.push('/documentos'))}
-        onLongPress={() => router.push('/documentos')}
-        accessibilityRole="button"
-        accessibilityLabel="Mis documentos"
-        style={{ alignSelf: 'flex-start', borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 5 }}
-      >
-        <T size={12} weight="semibold" tone={useDocs && docCount ? undefined : 'muted'}>
-          📄 {useDocs && docCount ? `Documentos (${docCount})` : 'Documentos'}
-        </T>
-      </Pressable>
-      </View>
+      {/* Lo encendido desde «+» queda a la vista; se apaga tocándolo. */}
+      {tools !== 'off' || (useDocs && docCount) ? (
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {tools !== 'off' ? <Chip label={`🛠 ${PERMISSIONS.find((p) => p.id === tools)!.label} ✕`} onPress={() => useSettings.getState().setTools('off')} /> : null}
+          {useDocs && docCount ? <Chip label={`📄 Documentos (${docCount}) ✕`} onPress={() => useSettings.getState().setUseDocs(false)} /> : null}
+        </View>
+      ) : null}
+      {more ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          {onPickImage && Platform.OS !== 'web' ? (
+            <Chip label="🖼 Adjuntar imagen" onPress={() => { setMore(false); void onPickImage().then((picked) => picked && setImage(picked)); }} />
+          ) : null}
+          <Chip label="🎨 Dibujar" onPress={() => { setMore(false); setText((t) => `@dibuja ${t}`); }} />
+          <Chip
+            // Sin documentos, lleva a añadirlos.
+            label={docCount ? `📄 Documentos: ${useDocs ? 'sí' : 'no'}` : '📄 Añadir documentos'}
+            onPress={() => {
+              setMore(false);
+              if (docCount) useSettings.getState().setUseDocs(!useDocs);
+              else router.push('/documentos');
+            }}
+          />
+          <Chip label="🛠 Herramientas" onPress={() => { setMore(false); setPickingTools(true); }} />
+        </View>
+      ) : null}
       {suggestions.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {suggestions.map((c) => (
@@ -281,7 +292,20 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             : null}
         </View>
       ) : null}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <Pressable
+          onPress={() => {
+            setMore((v) => !v);
+            setPickingTools(false);
+          }}
+          accessibilityRole="button"
+          accessibilityLabel="Más: imagen, documentos y herramientas"
+          accessibilityState={{ expanded: more }}
+          hitSlop={6}
+          style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}
+        >
+          <Icon name={more ? 'close' : 'plus'} size={20} />
+        </Pressable>
         <Pressable
           onPress={onOpenAgent}
           accessibilityRole="button"
@@ -298,7 +322,6 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <ColorTile name="chat" size={22} />
           <T size={13} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>
             {mode.label} · {model.name}
           </T>
@@ -310,21 +333,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
           accessibilityLabel="Profundo: razonamiento y más contexto"
           style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
         >
-          {deep ? (
-            <PlasmaGradient style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7 }}>
-              <ColorTile name="deep" size={22} on />
-              <T size={13} weight="semibold" tone="onPlasma">
-                Profundo
-              </T>
-            </PlasmaGradient>
-          ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 7, backgroundColor: look.chip }}>
-              <ColorTile name="deep" size={22} />
-              <T size={13} weight="medium" tone="muted">
-                Profundo
-              </T>
-            </View>
-          )}
+          <ColorTile name="deep" size={34} on={deep} />
         </Pressable>
         {/* En el visor web el navegador impide la consulta (CORS). */}
         {Platform.OS !== 'web' ? (
@@ -336,16 +345,6 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
           >
             <ColorTile name="web" size={34} on={!!web} />
-          </Pressable>
-        ) : null}
-        {onPickImage && Platform.OS !== 'web' ? (
-          <Pressable
-            onPress={() => void onPickImage().then((picked) => picked && setImage(picked))}
-            accessibilityRole="button"
-            accessibilityLabel="Adjuntar una imagen"
-            style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
-          >
-            <ColorTile name="image" size={34} on={!!image} />
           </Pressable>
         ) : null}
         <View style={{ flex: 1 }} />

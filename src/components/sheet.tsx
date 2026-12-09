@@ -1,0 +1,62 @@
+/** Hoja que sube desde abajo (diseño A, 2026-12-09): lo que se toca queda cerca del pulgar. */
+import { useEffect, useState, type ReactNode } from 'react';
+import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Aurora, useGlass } from './glass';
+
+export function Sheet({ open, onClose, children, full }: { open: boolean; onClose: () => void; children: ReactNode; full?: boolean }) {
+  const look = useGlass();
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
+  const y = useSharedValue(height);
+  const [mounted, setMounted] = useState(open);
+
+  useEffect(() => {
+    if (open) setMounted(true);
+    y.value = withTiming(open ? 0 : height, { duration: 200 });
+    if (!open) {
+      const t = setTimeout(() => setMounted(false), 210);
+      return () => clearTimeout(t);
+    }
+    // El gesto «atrás» cierra la hoja, no la pantalla.
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [open, height, y, onClose]);
+
+  const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  if (!mounted) return null;
+  return (
+    <View style={{ position: 'absolute', inset: 0, zIndex: 50 } as object}>
+      <Pressable style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)' } as object} onPress={onClose} accessibilityLabel="Cerrar" />
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            bottom: 0,
+            ...(full ? { height: '86%' } : { maxHeight: '86%' }),
+            backgroundColor: look.base,
+            borderTopLeftRadius: 28,
+            borderTopRightRadius: 28,
+            borderTopWidth: 1,
+            borderColor: look.border,
+            overflow: 'hidden',
+            paddingTop: 8,
+            paddingHorizontal: 12,
+            paddingBottom: insets.bottom + 8,
+          },
+          panel,
+        ]}
+      >
+        <Aurora />
+        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: look.border, marginBottom: 8 }} />
+        {children}
+      </Animated.View>
+    </View>
+  );
+}

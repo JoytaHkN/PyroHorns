@@ -87,7 +87,7 @@ export default function WorkshopChat() {
   };
 
   return (
-    <Screen>
+    <Screen bar={false}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 6 }}>
         <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={8}>
           <Icon name="back" size={22} color={pal.text} />
