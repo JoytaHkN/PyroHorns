@@ -389,3 +389,9 @@ export async function ocrPage(_uri: string, _index: number, _dataDir: string, _l
   throw new Error('Solo en Android');
 }
 export async function ocrClose(): Promise<void> {}
+export async function appsAudit(): Promise<unknown[]> {
+  return [];
+}
+export async function apkAudit(_path: string): Promise<unknown> {
+  throw new Error('Solo en Android');
+}

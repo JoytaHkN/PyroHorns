@@ -46,6 +46,14 @@ export const RESOURCES: Record<string, { label: string; url: string }> = {
   bcn: { label: 'Biblioteca del Congreso: leyes de Chile', url: 'https://www.bcn.cl/leychile/' },
   csirt: { label: 'CSIRT de Gobierno de Chile', url: 'https://csirt.gob.cl/' },
   nmap: { label: 'Nmap: guía de referencia', url: 'https://nmap.org/book/man.html' },
+  prowler: { label: 'Prowler: auditoría de nubes (Apache-2.0)', url: 'https://github.com/prowler-cloud/prowler' },
+  cloudsploit: { label: 'CloudSploit: configuración segura de la nube (GPL-3.0)', url: 'https://github.com/aquasecurity/cloudsploit' },
+  wazuh: { label: 'Wazuh: SIEM y detección (laboratorio de SOC)', url: 'https://github.com/wazuh/wazuh' },
+  lynis: { label: 'Lynis: endurecimiento de Linux (GPL-3.0)', url: 'https://github.com/CISOfy/lynis' },
+  airgorah: { label: 'Airgorah: auditoría Wi-Fi (MIT; necesita un adaptador en modo monitor y solo en redes propias)', url: 'https://github.com/martin-olivier/airgorah' },
+  faraday: { label: 'Faraday: gestión de vulnerabilidades (GPL-3.0)', url: 'https://github.com/infobyte/faraday' },
+  vuls: { label: 'Vuls: escaneo de vulnerabilidades sin agente (GPL-3.0)', url: 'https://github.com/future-architect/vuls' },
+  osv: { label: 'OSV: base abierta de vulnerabilidades', url: 'https://osv.dev/' },
   rfc: { label: 'IETF RFC (estándares de internet)', url: 'https://www.rfc-editor.org/' },
 };
 
@@ -80,7 +88,7 @@ export const MALLA: Bimester[] = [
   ] },
   { n: 7, subjects: [
     S('taller', 'Taller de Programación', ['Variables, condicionales y ciclos', 'Funciones y estructuras de datos', 'Acceso a datos', 'Buenas prácticas y control de versiones (git)'], { module: 4 }),
-    S('hardeningso', 'Seguridad y Hardening de Sistemas Operativos', ['Principio de mínimo privilegio', 'Parches y actualizaciones', 'Servicios y puertos mínimos', 'Cortafuegos del equipo y registros', 'Guías CIS'], { module: 3, links: ['cis', 'nist'] }),
+    S('hardeningso', 'Seguridad y Hardening de Sistemas Operativos', ['Principio de mínimo privilegio', 'Parches y actualizaciones', 'Servicios y puertos mínimos', 'Cortafuegos del equipo y registros', 'Guías CIS'], { module: 3, links: ['cis', 'nist', 'lynis'] }),
     S('ingb3', 'Inglés Básico III', ['Futuro y condicionales simples', 'Documentación técnica', 'Comprensión auditiva'], { general: true }),
   ] },
   { n: 8, subjects: [
@@ -102,11 +110,11 @@ export const MALLA: Bimester[] = [
   ] },
   { n: 12, subjects: [
     S('admcloud', 'Administración de Servidores Cloud', ['Crear y dimensionar servidores', 'Imágenes, respaldos y automatización', 'Monitoreo', 'Costos'], { module: 8 }),
-    S('segwifi', 'Seguridad de Redes Inalámbricas', ['Ataques a WEP, WPA y WPA2; mejoras de WPA3', '802.1X y servidores RADIUS', 'Puntos de acceso falsos', 'Detección y respuesta'], { module: 6 }),
+    S('segwifi', 'Seguridad de Redes Inalámbricas', ['Ataques a WEP, WPA y WPA2; mejoras de WPA3', '802.1X y servidores RADIUS', 'Puntos de acceso falsos', 'Detección y respuesta'], { module: 6, links: ['airgorah'] }),
     S('ingi1', 'Inglés Intermedio I', ['Tiempos verbales intermedios', 'Lectura técnica', 'Redacción de correos'], { general: true }),
   ] },
   { n: 13, subjects: [
-    S('segcloud', 'Seguridad en Cloud', ['Responsabilidad compartida', 'Identidades y accesos (IAM)', 'Cifrado y gestión de claves', 'Registros y monitoreo', 'Configuraciones inseguras frecuentes'], { module: 8, exam: true, links: ['nist', 'cis'] }),
+    S('segcloud', 'Seguridad en Cloud', ['Responsabilidad compartida', 'Identidades y accesos (IAM)', 'Cifrado y gestión de claves', 'Registros y monitoreo', 'Configuraciones inseguras frecuentes'], { module: 8, exam: true, links: ['nist', 'cis', 'prowler', 'cloudsploit'] }),
     S('ccnas', 'CCNAS', ['Amenazas y mitigación en redes', 'Seguridad de dispositivos, AAA y ACL', 'Firewalls, IPS y VPN', 'Seguridad de capa 2'], { module: 6, links: ['netacad'] }),
   ] },
   { n: 14, subjects: [
@@ -119,7 +127,7 @@ export const MALLA: Bimester[] = [
     S('ia', 'Inteligencia Artificial', ['Aprendizaje automático y modelos de lenguaje', 'IA aplicada a la seguridad', 'Riesgos: sesgos, fugas, inyección de instrucciones', 'Uso responsable'], { module: 7 }),
   ] },
   { n: 16, subjects: [
-    S('cripto', 'Criptografía y Análisis de Vulnerabilidades', ['Cifrado simétrico y asimétrico', 'Funciones hash y firmas digitales', 'PKI, certificados y TLS', 'Escaneo de vulnerabilidades y puntaje CVSS', 'Gestión de parches'], { module: 11, links: ['nist', 'nmap'] }),
+    S('cripto', 'Criptografía y Análisis de Vulnerabilidades', ['Cifrado simétrico y asimétrico', 'Funciones hash y firmas digitales', 'PKI, certificados y TLS', 'Escaneo de vulnerabilidades y puntaje CVSS', 'Gestión de parches'], { module: 11, links: ['nist', 'nmap', 'osv', 'vuls'] }),
     S('webseg', 'Seguridad en Aplicaciones Web', ['XSS, CSRF e inyección', 'Autenticación y manejo de sesiones', 'Cabeceras de seguridad y CORS', 'Pruebas con herramientas de proxy'], { module: 9, links: ['owasp'] }),
     S('ingi3', 'Inglés Intermedio III', ['Vocabulario avanzado de TI', 'Lectura de documentación', 'Presentaciones'], { general: true }),
   ] },
@@ -128,13 +136,13 @@ export const MALLA: Bimester[] = [
     S('normas', 'Normas y Legislación', ['ISO/IEC 27001 y 27002', 'Delitos informáticos (Ley 21.459)', 'Ley Marco de Ciberseguridad (Ley 21.663)', 'Protección de datos personales (Ley 21.719)', 'Cumplimiento y auditoría'], { module: 10, links: ['bcn', 'csirt'] }),
   ] },
   { n: 18, subjects: [
-    S('cyberops', 'CyberOps', ['Operaciones de un centro de seguridad (SOC)', 'Monitoreo y análisis de alertas', 'Respuesta a incidentes', 'Inteligencia de amenazas'], { module: 11, links: ['attack', 'netacad'] }),
+    S('cyberops', 'CyberOps', ['Operaciones de un centro de seguridad (SOC)', 'Monitoreo y análisis de alertas', 'Respuesta a incidentes', 'Inteligencia de amenazas'], { module: 11, links: ['attack', 'netacad', 'wazuh'] }),
     S('formul', 'Formulación y Evaluación de Proyectos', ['Estudio de factibilidad', 'Presupuesto y flujo de caja', 'Indicadores: VAN y TIR'], { module: 10 }),
     S('ingi4', 'Inglés Intermedio IV', ['Inglés profesional', 'Negociación y reuniones', 'Redacción de informes'], { general: true }),
   ] },
   { n: 19, subjects: [
     S('hacking', 'Ethical Hacking', ['Autorización y reglas del trabajo (siempre por escrito)', 'Reconocimiento y escaneo', 'Explotación y post-explotación', 'Informe y recomendaciones'], { module: 11, exam: true, links: ['attack', 'nmap', 'owasp'] }),
-    S('gestciber', 'Gestión de Proyectos de Ciberseguridad', ['Ciclo de vida de un proyecto', 'Gestión de riesgos (ISO 27005)', 'Plan de continuidad', 'Comunicación con la dirección'], { module: 10, links: ['nist'] }),
+    S('gestciber', 'Gestión de Proyectos de Ciberseguridad', ['Ciclo de vida de un proyecto', 'Gestión de riesgos (ISO 27005)', 'Plan de continuidad', 'Comunicación con la dirección'], { module: 10, links: ['nist', 'faraday'] }),
   ] },
   { n: 20, subjects: [
     S('innov', 'Innovación y Emprendimiento', ['Innovación en servicios de seguridad', 'Plan de negocio', 'Financiamiento'], { general: true }),

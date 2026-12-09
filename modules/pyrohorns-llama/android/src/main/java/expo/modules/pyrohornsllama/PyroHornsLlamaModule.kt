@@ -1158,6 +1158,9 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("readDocument") Coroutine { uri: String, kind: String ->
       withContext(Dispatchers.IO) { PyroHornsDocuments.read(appCtx(), uri, kind) }
     }
+    // Auditoría de privacidad en el teléfono: permisos de las apps con icono y contenido de un APK.
+    AsyncFunction("appsAudit") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apps(appCtx()) } }
+    AsyncFunction("apkAudit") Coroutine { path: String -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apk(appCtx(), path) } }
     // PDF escaneados: texto por página y reconocimiento de la foto de una página.
     AsyncFunction("pdfPageTexts") Coroutine { uri: String ->
       withContext(Dispatchers.IO) { PyroHornsOcr.pageTexts(appCtx(), uri) }

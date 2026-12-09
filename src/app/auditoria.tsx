@@ -1,16 +1,18 @@
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { AUDIT_TOOLS, auditScript, type AuditTool } from '@/data/audit-tools';
+import { AUDIT_TOOLS, auditScript, validHost, type AuditTool } from '@/data/audit-tools';
 import { findProjects } from '@/lib/find-projects';
 import { runJob } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
+import { router } from 'expo-router';
+import { uid, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
@@ -28,14 +30,24 @@ export default function Auditoria() {
   }, [state.workspace, share, folders]);
   const [path, setPath] = useState<string | null>(params.path ?? null);
   const [busy, setBusy] = useState<AuditTool | null>(null);
+  const [host, setHost] = useState('127.0.0.1');
   const [output, setOutput] = useState<{ tool: string; code: number; text: string } | null>(null);
 
+  /** ¿Se puede ejecutar ahora? Cada herramienta pide lo suyo: un proyecto, nada, o la dirección de un equipo. */
+  const ready = (tool: AuditTool) => (tool.target === 'proyecto' ? !!path : tool.target === 'red' ? validHost(host) : true);
+  const targetOf = (tool: AuditTool) => (tool.target === 'proyecto' ? path! : tool.target === 'red' ? host.trim() : '/');
+  const saveNote = () => {
+    if (!output) return;
+    useChat.getState().saveItem({ id: uid(), kind: 'note', title: `Auditoría ${output.tool} · ${new Date().toISOString().slice(0, 10)}`, text: `${output.text}\n\n#auditoria`, createdAt: Date.now(), updatedAt: Date.now() });
+    Alert.alert('Guardado', 'El informe está en Notas, con la etiqueta #auditoria.');
+  };
+
   const run = async (tool: AuditTool) => {
-    if (!path || busy) return;
+    if (!ready(tool) || busy) return;
     setBusy(tool);
     setOutput(null);
     try {
-      const { code, output: text } = await runJob(auditScript(tool.id, path), share, `Revisando con ${tool.label}…`);
+      const { code, output: text } = await runJob(auditScript(tool.id, targetOf(tool)), share, `Revisando con ${tool.label}…`);
       setOutput({ tool: tool.label, code, text: text.trim() || '(sin salida)' });
     } catch (e) {
       Alert.alert('No se pudo revisar', e instanceof Error ? e.message : errorSummary(e));
@@ -52,7 +64,11 @@ export default function Auditoria() {
           <T tone="muted">Hace falta Debian: instálalo en Menú → Terminal.</T>
         ) : (
           <>
-            <SectionLabel>1 · Proyecto</SectionLabel>
+            <Group>
+              <Item first icon="lock" title="Privacidad de las apps del teléfono" subtitle="Qué permisos tiene cada app y cuáles son más delicadas" onPress={() => router.push('/privacidad')} />
+              <Item icon="chip" title="Revisar un archivo APK" subtitle="Permisos, componentes expuestos y opciones peligrosas, sin instalarlo" onPress={() => router.push({ pathname: '/privacidad', params: { tab: 'apk' } })} />
+            </Group>
+            <SectionLabel>1 · Proyecto (para las herramientas de código)</SectionLabel>
             <Group>
               {projects.length ? (
                 projects.slice(0, 40).map((p, i) => (
@@ -76,15 +92,27 @@ export default function Auditoria() {
                 <T weight="semibold">{tool.label}</T>
                 <T size={13}>{tool.what}</T>
                 <T size={11} tone="muted">{`Licencia: ${tool.license}. Red: ${tool.network}`}</T>
+                {tool.target === 'red' ? (
+                  <TextInput
+                    value={host}
+                    onChangeText={setHost}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    placeholder="Equipo a revisar (IP o nombre)"
+                    placeholderTextColor={pal.muted}
+                    accessibilityLabel="Equipo a revisar"
+                    style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: pal.text }}
+                  />
+                ) : null}
                 <Pressable
                   onPress={() => void run(tool)}
-                  disabled={!path || !!busy}
+                  disabled={!ready(tool) || !!busy}
                   accessibilityRole="button"
                   accessibilityLabel={`Revisar con ${tool.label}`}
-                  style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: path && !busy ? pal.ink : pal.surface2 }}
+                  style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: ready(tool) && !busy ? pal.ink : pal.surface2 }}
                 >
-                  <T size={13} weight="semibold" style={path && !busy ? { color: pal.bg } : undefined}>
-                    {busy?.id === tool.id ? 'Revisando…' : path ? 'Instalar y revisar' : 'Elige un proyecto'}
+                  <T size={13} weight="semibold" style={ready(tool) && !busy ? { color: pal.bg } : undefined}>
+                    {busy?.id === tool.id ? 'Revisando…' : ready(tool) ? 'Instalar y revisar' : tool.target === 'red' ? 'Escribe un equipo válido' : 'Elige un proyecto'}
                   </T>
                 </Pressable>
               </Glass>
@@ -100,6 +128,9 @@ export default function Auditoria() {
               <Glass style={{ borderRadius: 18, padding: 12, gap: 6 }}>
                 <T weight="semibold">{`${output.tool} · ${output.code === 0 ? 'terminó' : `terminó con aviso (código ${output.code})`}`}</T>
                 <T size={11} weight="mono" selectable>{output.text}</T>
+                <Pressable onPress={saveNote} accessibilityRole="button">
+                  <T size={13} weight="semibold">Guardar como nota</T>
+                </Pressable>
               </Glass>
             ) : null}
           </>

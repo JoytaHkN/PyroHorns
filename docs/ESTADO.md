@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-09 · Claude Sonnet 5.5 en and-code (diseño A; etapas 2 y 6)
+**Última actualización:** 2026-12-09 · Claude Sonnet 5.5 en and-code (auditoría de privacidad y más herramientas)
 
 ## Dónde estamos
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
@@ -39,6 +39,8 @@
 - **2026-12-09:** PDF escaneados (reconocimiento de texto, español) y asistente «Crear biblioteca», sin probar en el móvil; falta un PDF real suyo para medir.
 
 - **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara, vista previa, opciones sobre la marcha, dictado en el Taller y lupa, lista de espera, bibliotecas a elegir, auditoría y menú A+, Idiomas (inglés, chino, ruso, alemán y francés): programados, sin probar.
+
+- **2026-12-09 (noche):** Auditoría ampliada, sin probar en el móvil: «Privacidad de las apps» (permisos concedidos → qué datos ve cada una, nota de riesgo) y «Revisar un APK» (manifiesto, sin instalar), módulo nativo `PyroHornsAppAudit.kt` (idea de NOIR, MIT); herramientas nuevas OSV-Scanner (Apache-2.0, huella fijada), Lynis (GPL-3.0) y Nmap+Vulscan (`COPYING.TXT` GPL-3.0; GitHub no la detecta por una marca de fusión rota en el archivo), bajadas al Debian de la app, ninguna en el APK; informe → «Guardar como nota». Enlaces nuevos en Ciberseguridad.
 
 ## Pendiente de decisión del usuario
 - **Plan del 2026-12-09 (PLAN.md, final):** nubes con rclone, Estudio, ruta de Ciberseguridad, notas tipo Obsidian/Notion y calendario; orden visual A+ (vista previa). Esperan «dale».

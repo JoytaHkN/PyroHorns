@@ -646,6 +646,14 @@ export function pdfPageTexts(uri: string): Promise<string[]> {
 export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };
 }
+/** Apps con icono y sus permisos concedidos (JSON). */
+export async function appsAudit(): Promise<unknown[]> {
+  return JSON.parse(await Native.appsAudit()) as unknown[];
+}
+/** Contenido del manifiesto de un APK (ruta normal, p. ej. una copia en la caché). */
+export async function apkAudit(path: string): Promise<unknown> {
+  return JSON.parse(await Native.apkAudit(path)) as unknown;
+}
 export function ocrClose(): Promise<void> {
   return Native.ocrClose();
 }
