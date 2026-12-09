@@ -48,8 +48,8 @@ const GROUPS: { title: string; items: Section[] }[] = [
     title: 'Estudiar',
     items: [
       { emoji: '🌍', label: 'Idiomas', open: () => router.push('/idiomas') },
-      { emoji: '🎓', label: 'Estudio', soon: true },
-      { emoji: '🔐', label: 'Ciberseguridad', soon: true },
+      { emoji: '🎓', label: 'Estudio', open: () => router.push('/estudio') },
+      { emoji: '🔐', label: 'Ciberseguridad', open: () => router.push('/ciberseguridad') },
       { emoji: '📚', label: 'Bibliotecas', open: () => router.push('/documentos') },
       { emoji: '➕', label: 'Crear biblioteca', open: () => router.push('/biblioteca-nueva') },
     ],

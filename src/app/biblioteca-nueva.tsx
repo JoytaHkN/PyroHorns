@@ -1,5 +1,5 @@
 import { Switch, useToast } from 'heroui-native';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
@@ -29,7 +29,8 @@ export default function NuevaBiblioteca() {
   const pal = usePalette();
   const { toast } = useToast();
   const [step, setStep] = useState(0);
-  const [name, setName] = useState('');
+  const initial = useLocalSearchParams<{ name?: string }>().name;
+  const [name, setName] = useState(initial ?? '');
   const [sources, setSources] = useState<Source[]>([]);
   const [, setReady] = useState(0);
   const [ocrBusy, setOcrBusy] = useState(false);

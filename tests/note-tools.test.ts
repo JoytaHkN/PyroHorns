@@ -1,0 +1,21 @@
+import { TEMPLATES, connections, dailyNote, dayTitle, extractTags, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag } from '@/lib/note-tools';
+import type { AgendaItem } from '@/types/chat';
+import { check, done } from './helpers';
+
+const note = (id: string, title: string, text: string, at = 1): AgendaItem => ({ id, kind: 'note', title, text, createdAt: at, updatedAt: at });
+check(extractTags('Hola #Redes y #ciber-seguridad\n# Título\n## Otro\ncolor #ff00aa, #123 y https://x.cl/#ancla').join() === 'redes,ciber-seguridad', 'etiquetas: sin títulos, colores, números ni enlaces');
+const items = [note('1', 'VLAN', 'Ver [[STP]] #redes'), note('2', 'STP', 'Evita bucles #redes #examen', 5), note('3', 'Lista', 'compras', 3), { id: 't', kind: 'task' as const, text: 'tarea #redes', createdAt: 1 }];
+check(tagCounts(items).map((t) => `${t.tag}:${t.count}`).join() === 'redes:2,examen:1' && withTag(items, 'Redes').length === 2, 'etiquetas contadas solo en notas y filtro sin distinguir mayúsculas');
+check(dayTitle(new Date(2026, 11, 9)) === '2026-12-09', 'título de la nota del día');
+const today = dailyNote(items, new Date(2026, 11, 9), 'nuevo');
+check(today.title === '2026-12-09' && today.text === TEMPLATES[0]!.text && dailyNote([today], new Date(2026, 11, 9), 'otro').id === 'nuevo', 'nota del día: una sola por fecha');
+const map = connections(items);
+check(map[0]!.note.id !== '3' && map.find((c) => c.note.id === '1')!.neighbors.map((n) => n.id).join() === '2' && map.find((c) => c.note.id === '2')!.neighbors.length === 1 && map.length === 3, 'mapa: el enlace cuenta en ambos sentidos');
+check(tableRows(items, 'recientes')[0]!.id === '2' && tableRows(items, 'titulo')[0]!.title === 'Lista' && tableRows(items, 'titulo')[2]!.title === 'VLAN' && tableRows(items, 'titulo').length === 3, 'tabla ordenada por fecha o por título');
+const md = toMarkdown(items[1] as AgendaItem);
+check(md.startsWith('---\ntitle: "STP"\ntags: [redes, examen]') && md.includes('Evita bucles'), 'exporta con propiedades de Obsidian');
+const back = fromMarkdown('STP.md', md, 'x', 99);
+check(back.title === 'STP' && back.text === 'Evita bucles #redes #examen' && back.createdAt === 5, 'importa lo que exporta');
+check(fromMarkdown('Sin cabecera.md', 'solo texto', 'y', 7).title === 'Sin cabecera' && fromMarkdown('a.md', '---\ntitle: T\n---\ncuerpo', 'z', 7).title === 'T', 'importa con o sin propiedades');
+check(fileName(note('9', 'a/b: ¿c?', '')) === 'a b ¿c.md', 'nombre de archivo seguro');
+done();

@@ -1,0 +1,77 @@
+/**
+ * «Estudio» (la idea de NotebookLM, notex y NotebookLM-Lite, hecha dentro del teléfono): a partir de una biblioteca, el modelo local
+ * escribe resúmenes, guías, preguntas, glosarios, cuestionarios, líneas de tiempo, esquemas y tarjetas. Puro: prompts y lectura de
+ * lo que devuelve el modelo.
+ */
+export type ArtifactId = 'resumen' | 'guia' | 'preguntas' | 'glosario' | 'cuestionario' | 'tiempo' | 'esquema' | 'tarjetas';
+
+export interface ArtifactKind {
+  id: ArtifactId;
+  label: string;
+  emoji: string;
+  /** Instrucción para el modelo, en español. */
+  ask: string;
+  maxTokens: number;
+}
+
+export const ARTIFACTS: ArtifactKind[] = [
+  { id: 'resumen', label: 'Resumen', emoji: '📝', ask: 'Escribe un resumen claro en 8 a 10 líneas con lo más importante.', maxTokens: 400 },
+  { id: 'guia', label: 'Guía de estudio', emoji: '📖', ask: 'Escribe una guía de estudio: los temas principales como títulos y, debajo de cada uno, 2 a 4 puntos clave.', maxTokens: 600 },
+  { id: 'preguntas', label: 'Preguntas frecuentes', emoji: '❓', ask: 'Escribe 6 preguntas frecuentes con su respuesta breve. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
+  { id: 'glosario', label: 'Glosario', emoji: '🔤', ask: 'Escribe un glosario de 8 a 12 términos importantes, cada uno en una línea: «término: definición breve».', maxTokens: 500 },
+  { id: 'cuestionario', label: 'Cuestionario', emoji: '✅', ask: 'Escribe 6 preguntas de repaso con su respuesta correcta. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
+  { id: 'tiempo', label: 'Línea de tiempo', emoji: '🕒', ask: 'Ordena en una línea de tiempo los hechos o pasos importantes, uno por línea, con su fecha o número de paso si lo hay.', maxTokens: 400 },
+  { id: 'esquema', label: 'Esquema (mapa mental)', emoji: '🗺️', ask: 'Haz un esquema jerárquico: el tema central, sus ramas principales y sus sub-ideas, con sangría.', maxTokens: 400 },
+  { id: 'tarjetas', label: 'Tarjetas de repaso', emoji: '🃏', ask: 'Crea 10 tarjetas de repaso. Formato exacto, una por par de líneas: «P: pregunta» y «R: respuesta», breves.', maxTokens: 700 },
+];
+
+/** Tope de lo que se le da al modelo: más haría lenta la respuesta (el contexto es corto en el teléfono). */
+export const CONTEXT_CHARS = 4500;
+
+/** Fragmentos repartidos a lo largo de toda la biblioteca (no solo el principio) hasta llenar el tope. */
+export function pickContext(texts: string[], limit = CONTEXT_CHARS): string {
+  if (!texts.length) return '';
+  const total = texts.reduce((n, t) => n + t.length, 0);
+  if (total <= limit) return texts.join('\n\n');
+  const step = Math.max(1, Math.floor(texts.length / Math.max(1, Math.floor(limit / 700))));
+  const out: string[] = [];
+  let size = 0;
+  for (let i = 0; i < texts.length && size < limit; i += step) {
+    const piece = texts[i]!.slice(0, Math.min(texts[i]!.length, limit - size));
+    out.push(piece);
+    size += piece.length;
+  }
+  return out.join('\n\n');
+}
+
+export function artifactPrompt(kind: ArtifactKind, context: string, subject: string): string {
+  return (
+    `Material de estudio sobre «${subject}»:\n"""\n${context}\n"""\n\n` +
+    `${kind.ask} Usa solo el material de arriba; si algo no está, no lo inventes. Responde en español, sin introducción.`
+  );
+}
+
+export interface Card {
+  q: string;
+  a: string;
+}
+
+/** Pares «P: … / R: …» (también «Pregunta/Respuesta»), aunque el modelo numere o ponga negritas. */
+export function parseCards(text: string): Card[] {
+  const cards: Card[] = [];
+  let q: string | null = null;
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/^[\s\-*\d.)]+/, '').replace(/\*\*/g, '').trim();
+    const ask = line.match(/^(?:P|Pregunta)\s*\d*\s*[:.)-]\s*(.+)$/i);
+    const answer = line.match(/^(?:R|Respuesta)\s*[:.)-]\s*(.+)$/i);
+    if (ask) q = ask[1]!.trim();
+    else if (answer && q) {
+      cards.push({ q, a: answer[1]!.trim() });
+      q = null;
+    }
+  }
+  return cards;
+}
+
+/** Lo que dejó el modelo, sin etiquetas de razonamiento. */
+export const cleanArtifact = (raw: string) => raw.replace(/<think>[\s\S]*?<\/think>/g, '').replace(/<\/?think>/g, '').trim();
