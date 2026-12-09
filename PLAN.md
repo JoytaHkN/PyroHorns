@@ -1530,3 +1530,10 @@ Contenido máx. 840 dp; terminal sin tope. **Solo las tablets giran** (decidido 
 **Cierre de huecos del plan (2026-12-09, «prosigue con todo»):** transcripción de archivos de audio (pendiente del chat del Taller) y
 laboratorios en Debian de la ruta de Ciberseguridad (contenido propio; solo lo que PRoot permite: sin cortafuegos, redes virtuales ni
 captura de paquetes). Siguen sin plan: radare2 (comprobar antes si Debian estable lo trae) y Manim.
+
+**CalDAV (2026-12-09), corrección del punto 5:** el plan decía «CalDAV (Google, Outlook…)», y no es así: la API CalDAV de Google exige
+OAuth 2.0 con un cliente registrado (developers.google.com/calendar/caldav/v2/guide) y Outlook.com/Microsoft 365 no habla CalDAV. Opciones
+para crear y editar eventos de esas cuentas, **espera elección**: A) escribir en los calendarios que Android ya sincroniza (la app ya tiene
+el permiso y el asistente ya escribe ahí; recomendada; en Huawei sin servicios de Google depende de qué app sincronice la cuenta);
+B) CalDAV solo para Nextcloud, iCloud o Fastmail con contraseña de aplicación; C) API de Google Calendar con proyecto propio en Google
+Cloud; D) quedarse con importar, exportar y suscripción `.ics`.

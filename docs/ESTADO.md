@@ -52,7 +52,10 @@
 
 - **2026-12-09 (noche), «prosigue con todo»:** (1) **Transcribir audio** (menú → Organizar): audio o video → texto por tramos de 28 s con el modelo de dictado, guardar como nota (`PyroHornsAudioFile.kt`, `src/app/transcribir.tsx`); sin probar en el móvil. (2) **9 laboratorios** de Ciberseguridad (`src/data/labs.ts`), ejecutados aquí en Alpine, no en el Debian de la app. Sin plan aprobado: radare2, Manim.
 
+- **2026-12-09 (noche), «si prosigue»:** (1) Estudio → **Material abierto** (`src/app/material.tsx`): cursos en español de commits fijos, se bajan al pedirlo y quedan como cuaderno; las 146 direcciones responden. (2) **Lecciones** de Conmutación de Redes (6) y TI (4) con preguntas al repaso (`src/data/lessons.ts`). Sin probar en el móvil. (3) **CalDAV, sin programar:** Google exige OAuth con un cliente registrado y Outlook no habla CalDAV; falta que el usuario elija vía (PLAN.md, final).
+
 ## Pendiente de decisión del usuario
+- **Calendario conectado:** A (recomendada) crear y editar en los calendarios que el teléfono ya sincroniza; B CalDAV solo para Nextcloud, iCloud o Fastmail; C Google por su API con un proyecto propio en Google Cloud; D dejarlo con `.ics` y enlace.
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
   (Alpine y Debian), agente creando y ejecutando un archivo y Claude Code. **Sin probar en el móvil:** diseño A, bibliotecas, Taller
