@@ -3,6 +3,7 @@ import { persist } from 'zustand/middleware';
 import { modelForMode, type ModeId } from '@/data/agents';
 import type { ToolPermission } from '@/lib/tools';
 import type { WorkshopOptions } from '@/lib/workshop';
+import type { Skill } from '@/lib/skills';
 import { LOCAL_MODELS } from '@/data/models';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
 import { isImageModel } from '@/lib/vision';
@@ -79,6 +80,9 @@ interface SettingsState {
   /** Instrucciones de modo cambiadas por el usuario (sin entrada: la original). */
   modePrompts: Partial<Record<ModeId, string>>;
   setModePrompt: (mode: ModeId, text: string | null) => void;
+  skills: Skill[];
+  saveSkill: (skill: Skill) => void;
+  removeSkill: (id: string) => void;
   /** Herramientas del agente (etapa 2); apagadas por defecto para no frenar el chat. */
   tools: ToolPermission;
   setTools: (t: ToolPermission) => void;
@@ -122,6 +126,9 @@ export const useSettings = create<SettingsState>()(
           else modePrompts[mode] = text;
           return { modePrompts };
         }),
+      skills: [],
+      saveSkill: (skill) => set((s) => ({ skills: s.skills.some((x) => x.id === skill.id) ? s.skills.map((x) => (x.id === skill.id ? skill : x)) : [...s.skills, skill] })),
+      removeSkill: (id) => set((s) => ({ skills: s.skills.filter((x) => x.id !== id) })),
       tools: 'off',
       setTools: (tools) => set({ tools }),
       useDocs: false,

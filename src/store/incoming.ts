@@ -7,6 +7,9 @@ interface IncomingState {
   /** Una imagen compartida (P77): el chat la recoge como adjunto y el usuario decide qué preguntar. */
   image: PickedImage | null;
   set: (text: string) => void;
+  /** S11: texto de un enlace `pyrohorns://`; entra en el cuadro del chat y no se envía solo. */
+  draft: string | null;
+  setDraft: (draft: string | null) => void;
   setImage: (image: PickedImage | null) => void;
   /** Lo devuelve una sola vez. */
   take: () => string | null;
@@ -16,6 +19,8 @@ export const useIncoming = create<IncomingState>((set, get) => ({
   text: null,
   image: null,
   set: (text) => set({ text }),
+  draft: null,
+  setDraft: (draft) => set({ draft }),
   setImage: (image) => set({ image }),
   take: () => {
     const text = get().text;

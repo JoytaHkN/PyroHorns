@@ -71,6 +71,12 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
     setOcr(false);
     useIncoming.getState().setImage(null);
   }, [shared, orbPaused]);
+  const draft = useIncoming((s) => s.draft);
+  useEffect(() => {
+    if (!draft || orbPaused) return;
+    setText((t) => (t.trim() ? `${t.trimEnd()}\n${draft}` : draft));
+    useIncoming.getState().setDraft(null);
+  }, [draft, orbPaused]);
   const canSend = (text.trim().length > 0 || !!image) && !busy;
   const voiceEntry = !busy && !text.trim() && !image;
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.

@@ -253,7 +253,7 @@ export default function Settings() {
         <Group>
           <Item first icon="chip" title="Modelos" subtitle="Descargar, importar y elegir" onPress={() => router.push('/models')} />
           <Item icon="note" title="Mis documentos" subtitle="Pregunta sobre tus PDF, Word y textos" onPress={() => router.push('/documentos')} />
-          <Item icon="sliders" title="Instrucciones de los modos" subtitle="Qué se le pide al modelo en cada modo" onPress={() => router.push('/modos')} />
+          <Item icon="sliders" title="Modos y habilidades" subtitle="Instrucciones de cada modo y archivos SKILL.md" onPress={() => router.push('/modos')} />
           <Item icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
           <Item icon="globe" title="Búsqueda en internet" subtitle="DuckDuckGo, Gemini o Google, y comparar" onPress={() => router.push('/search')} />
           <Item icon="spark" title="Aprendizaje" subtitle="Informe semanal, sugerencias y lo que la app ha aprendido de ti" onPress={() => router.push('/aprendizaje')} />

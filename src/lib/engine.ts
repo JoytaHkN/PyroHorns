@@ -32,6 +32,7 @@ import {
   type ToolCallRequest, type ToolPermission, type ToolRequest,
 } from './tools';
 import { modePrompt } from '@/data/mode-prompts';
+import { skillsPrompt } from './skills';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
 import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, isExampleEcho, looksSpanish, refusedImage } from './imagegen';
@@ -530,7 +531,7 @@ const environment = () => environmentText(new Date(), surroundings());
  * texto empieza igual; con la hora dentro releía toda la conversación en cada pregunta.
  */
 export const instructionFor = (modelId: string, mode: ModeId = useSettings.getState().mode, tools: ToolPermission = useSettings.getState().tools) =>
-  systemPrompt(modelId, environment(), [modePrompt(mode, useSettings.getState().modePrompts), toolInstructions(tools, !!toolHost?.linux?.())].filter(Boolean).join('\n'));
+  systemPrompt(modelId, environment(), [modePrompt(mode, useSettings.getState().modePrompts), skillsPrompt(useSettings.getState().skills, mode), toolInstructions(tools, !!toolHost?.linux?.())].filter(Boolean).join('\n'));
 
 /** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
 let locator: (question: string) => Promise<string | null> = async () => null;
