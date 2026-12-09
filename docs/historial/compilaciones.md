@@ -125,4 +125,5 @@
 - **Compilación ≥361** (`99877b9`, `…v0.3-p123-prueba.apk`, SHA-256 `b14eca57…`, anterior): sin Termux (quedan Alpine y Debian). Misma firma; sin probar.
 - **Compilación ≥364** (`be15147`, `…v0.3-p124-prueba.apk`, SHA-256 `7ce64a11…`, anterior): Programación usa Qwen3 1.7B sin restricciones. Misma firma; sin probar.
 - **Compilación ≥367** (`159cd14`, `…v0.3-p125-prueba.apk`, SHA-256 `f64dd0f2…`, anterior): bibliotecas de documentos y proyectos de GitHub en el Taller. Misma firma; sin probar.
-- **Compilación ≥369** (`6696fea`, `…v0.3-p126-prueba.apk`, SHA-256 `6e0d8d5d…`, **vigente**): avance visible al clonar y subir. Misma firma; sin probar.
+- **Compilación ≥369** (`6696fea`, `…v0.3-p126-prueba.apk`, SHA-256 `6e0d8d5d…`, anterior): avance visible al clonar y subir. Misma firma; sin probar.
+- **Compilación ≥373** (`5be07f3`, `…v0.3-p127-prueba.apk`, SHA-256 `78b324e0…`, **vigente**): diseño A, enlaces S11, habilidades, Codex y OpenCode. Misma firma; sin probar.
