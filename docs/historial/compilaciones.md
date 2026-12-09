@@ -124,4 +124,5 @@
 - **Compilación ≥359** (`6e5da26`, `…v0.3-p122-prueba.apk`, SHA-256 `49129831…`, anterior): chat del Taller con aprobaciones, kit de herramientas y sin Ubuntu. Misma firma; sin probar.
 - **Compilación ≥361** (`99877b9`, `…v0.3-p123-prueba.apk`, SHA-256 `b14eca57…`, anterior): sin Termux (quedan Alpine y Debian). Misma firma; sin probar.
 - **Compilación ≥364** (`be15147`, `…v0.3-p124-prueba.apk`, SHA-256 `7ce64a11…`, anterior): Programación usa Qwen3 1.7B sin restricciones. Misma firma; sin probar.
-- **Compilación ≥367** (`159cd14`, `…v0.3-p125-prueba.apk`, SHA-256 `f64dd0f2…`, **vigente**): bibliotecas de documentos y proyectos de GitHub en el Taller. Misma firma; sin probar.
+- **Compilación ≥367** (`159cd14`, `…v0.3-p125-prueba.apk`, SHA-256 `f64dd0f2…`, anterior): bibliotecas de documentos y proyectos de GitHub en el Taller. Misma firma; sin probar.
+- **Compilación ≥369** (`6696fea`, `…v0.3-p126-prueba.apk`, SHA-256 `6e0d8d5d…`, **vigente**): avance visible al clonar y subir. Misma firma; sin probar.
