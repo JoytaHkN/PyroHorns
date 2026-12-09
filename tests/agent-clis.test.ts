@@ -2,7 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { CLI, cliCommand, installCli } from '@/data/agent-clis';
 import { check, done } from './helpers';
 
-for (const id of ['codex', 'opencode'] as const) {
+check(cliCommand('agy', '/w', 'full').endsWith('agy --mode plan'), 'Antigravity solo planifica');
+for (const id of ['codex', 'opencode', 'agy'] as const) {
   const script = cliCommand(id, "/workspace/repos/a b's", 'edits');
   let ok = true;
   try {

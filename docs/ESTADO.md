@@ -40,10 +40,10 @@
 - **Generación 3D (pedido 2026-12-09):** sin modelo nuevo ultraligero que sirva; opciones en `PLAN.md` (final), falta elegir.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
   (Alpine y Debian), agente creando y ejecutando un archivo y Claude Code. **Sin probar en el móvil:** diseño A, bibliotecas, Taller
-  (chat, clonar, subir, Codex, OpenCode), habilidades, enlaces, documentos, tareas, flotante y kit. Quedan: Antigravity (cuenta de Google
-  del usuario) y la etapa 7 (cuentas de nubes, Kaggle y export de ChatGPT, F-Droid, clave de v1 en un PC).
+  (chat, clonar, subir, Codex, OpenCode), habilidades, enlaces, documentos, tareas, flotante y kit. Antigravity integrado en la terminal (modo plan), sin probar. Queda la etapa 7 (cuentas de nubes, Kaggle y export de ChatGPT, F-Droid, clave de v1 en un PC).
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
+- Export de ChatGPT: el 2026-12-09 el enlace le salió inválido; debe pedirlo de nuevo.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
 - Quedan en el módulo funciones nativas sin uso (`voiceSelfTest`, `recordSample`…): no se ejecutan ni piden permisos.
 

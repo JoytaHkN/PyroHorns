@@ -1419,3 +1419,6 @@ etapa 7.
 de la app, sin modelo nuevo (recomendada; calidad con 1,7B sin medir); (B) Blender en Debian con scripts `bpy` (pesado; mejor con
 Claude Code); (C) foto → malla con TripoSR (MIT, 2024, ≈ 1,7 GB; habría que portarlo, memoria sin medir). BlenderLLM 7B (Apache-2.0,
 GGUF ≥ 4,25 GB) no cabe. No se encontró un modelo de 2026 ultraligero.
+
+**Antigravity integrado (2026-12-09, el usuario ya entró con su cuenta en la web):** `agy` 1.5.27 arm64 con huella fijada (S12-C),
+en la terminal del Taller y en `--mode plan` (P59, 2c). Sin probar en el Debian del móvil (AG-0 sigue pendiente).

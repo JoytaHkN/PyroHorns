@@ -265,8 +265,12 @@ export default function Taller() {
         >
           <SectionLabel>Agente</SectionLabel>
           <Chips values={AGENTS_CLI} value={agent} onPick={(a) => set({ agent: a })} />
-          {agent === 'opencode' ? (
-            <T size={12} tone="muted">OpenCode usa sus propios permisos y modelos: se eligen dentro de él. Se abre en la terminal.</T>
+          {agent === 'opencode' || agent === 'agy' ? (
+            <T size={12} tone="muted">
+              {agent === 'agy'
+                ? 'Antigravity se abre en la terminal en modo plan: conversa y planifica, no cambia archivos. La primera vez elige «Google OAuth», abre la dirección que salga y pega el código.'
+                : 'OpenCode usa sus propios permisos y modelos: se eligen dentro de él. Se abre en la terminal.'}
+            </T>
           ) : (
             <>
           <SectionLabel>Acceso</SectionLabel>

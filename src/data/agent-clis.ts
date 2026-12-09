@@ -4,12 +4,13 @@
  */
 import type { Access } from '@/lib/workshop';
 
-export type AgentId = 'claude' | 'codex' | 'opencode';
+export type AgentId = 'claude' | 'codex' | 'opencode' | 'agy';
 
 export const AGENTS_CLI: { id: AgentId; label: string }[] = [
   { id: 'claude', label: 'Claude Code' },
   { id: 'codex', label: 'Codex' },
   { id: 'opencode', label: 'OpenCode' },
+  { id: 'agy', label: 'Antigravity' },
 ];
 
 export const CLI = {
@@ -24,6 +25,13 @@ export const CLI = {
     url: 'https://github.com/anomalyco/opencode/releases/download/v2.4.6/opencode-linux-arm64.tar.gz',
     sha256: '80cc40d5e38bdd55b70582cb640b94a2f66d336868d3683d1265304119df65b1',
     binary: 'opencode',
+  },
+  // Sin licencia: no se empaqueta, se descarga en el teléfono. Sus condiciones permiten usarlo sin modificar (P59).
+  agy: {
+    version: '1.5.27',
+    url: 'https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.27/agy_cli_linux_arm64.tar.gz',
+    sha256: 'bd48b7c4d813475221540ed0dc6e1b7bdc5403f7a7542dab0a7f420bd44ae54d',
+    binary: 'antigravity',
   },
 } as const;
 
@@ -48,6 +56,7 @@ export function installCli(id: keyof typeof CLI): string {
 
 /** Lo que se escribe en la terminal del proyecto: instala si falta y abre el agente. */
 export function cliCommand(id: keyof typeof CLI, path: string, access: Access): string {
-  const run = id === 'codex' ? `codex ${CODEX_ACCESS[access]}` : 'opencode';
+  // Antigravity va siempre en modo plan: se eligió que solo converse y planifique (P59, 2c).
+  const run = id === 'codex' ? `codex ${CODEX_ACCESS[access]}` : id === 'agy' ? 'agy --mode plan' : 'opencode';
   return `${installCli(id)} && cd ${quote(path)} && git config --global --replace-all safe.directory '*' && git config --global core.createObject rename && ${run}`;
 }
