@@ -17,7 +17,7 @@ import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/ll
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings, setToolHost, setEmbedder } from '@/lib/engine';
 import { embed } from '@/lib/doc-index';
 import { phoneToolHost } from '@/lib/tool-host';
-import { ANIME_SAFE, IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile, refusedImage } from '@/lib/imagegen';
+import { ANIME_SAFE, IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile, refusedImage, stepsFor } from '@/lib/imagegen';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { Directory, Paths } from 'expo-file-system';
@@ -131,7 +131,7 @@ export function registerPhone(): void {
         const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
         const error = await imageGenerate({
           model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,
-          steps: profile.steps, cfg: profile.cfg, method: profile.method, taesd,
+          steps: stepsFor(profile, useSettings.getState().imageFast), cfg: profile.cfg, method: profile.method, taesd,
           seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
         });
         if (error) return { error };

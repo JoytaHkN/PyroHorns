@@ -127,6 +127,10 @@ export const IMAGE_PROFILES: ImageProfile[] = [
   { id: 'sdxs', label: 'SDXS · 1 paso (borrador)', short: 'rápido', modelId: 'sdxs-512', steps: 1, cfg: 1, method: 'euler_a' },
 ];
 
+/** Modo rápido (decisión del 2026-12-09): como máximo 4 pasos, ≈ un tercio menos de tiempo con algo menos de calidad. */
+export const FAST_STEPS = 4;
+export const stepsFor = (p: ImageProfile, fast: boolean) => (fast ? Math.min(p.steps, FAST_STEPS) : p.steps);
+
 /** Los perfiles que se pueden usar con lo instalado, del mejor al más lento. */
 export const availableProfiles = (installed: (modelId: string) => boolean) =>
   IMAGE_PROFILES.filter((p) => installed(p.modelId));

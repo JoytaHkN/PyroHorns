@@ -46,6 +46,9 @@ interface SettingsState {
   /** Con qué se dibuja (perfil de `IMAGE_PROFILES`); null = el mejor instalado. */
   imageProfileId: string | null;
   setImageProfileId: (id: string | null) => void;
+  /** Imágenes en 4 pasos en vez de 6: más rápidas, algo menos de calidad. */
+  imageFast: boolean;
+  setImageFast: (on: boolean) => void;
   filesApp: 'gestor' | 'pyrohorns';
   setFilesApp: (app: 'gestor' | 'pyrohorns') => void;
   /** Agenda propia (F28-2): el asistente crea y lee eventos en PyroHorns o en el calendario del teléfono. */
@@ -170,6 +173,8 @@ export const useSettings = create<SettingsState>()(
       setVisionModelId: (visionModelId) => set({ visionModelId }),
       imageProfileId: null,
       setImageProfileId: (imageProfileId) => set({ imageProfileId }),
+      imageFast: false,
+      setImageFast: (imageFast) => set({ imageFast }),
       filesApp: 'gestor',
       setFilesApp: (filesApp) => set({ filesApp }),
       agendaApp: 'sistema',

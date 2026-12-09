@@ -224,6 +224,7 @@ export default function Models() {
           {drawers.map((p) => (
             <Pill key={p.id} small icon="image" label={p.label} primary={drawer?.id === p.id} onPress={() => settings.setImageProfileId(p.id)} />
           ))}
+          <Pill small icon="sliders" label={settings.imageFast ? 'Rápido: 4 pasos (activado)' : 'Rápido: 4 pasos'} primary={settings.imageFast} onPress={() => settings.setImageFast(!settings.imageFast)} />
           {drawers.some((p) => p.fastDecode) && !available(taesd.file) ? (
             <Pill
               small

@@ -1,5 +1,5 @@
 // P85: detectar cuándo se pide una imagen.
-import { isExampleEcho, refusedImage, IMAGE_PROFILES, availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
+import { stepsFor, isExampleEcho, refusedImage, IMAGE_PROFILES, availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
 import { DOWNLOADS } from '@/data/downloads';
 import { LOCAL_MODELS } from '@/data/models';
 import { check, done } from './helpers';
@@ -33,4 +33,5 @@ check(imageRequest('@dibuja una imagen de la 1ra guerra mundial') === 'la 1ra gu
 check(looksSpanish('una imagen de la 1ra guerra mundial') && looksSpanish('un niño') && !looksSpanish('an image of the first world war') && !looksSpanish('a cat with boots in the rain'), 'reconoce lo que quedó sin traducir');
 check(isExampleEcho('naruto', 'a blue house by the sea') && !isExampleEcho('una casa azul junto al mar', 'a blue house by the sea'), 'el ejemplo copiado no vale');
 check(refusedImage(['una niña desnuda']) && refusedImage(['sexy girl'], 'anime') && !refusedImage(['una niña en el parque']) && !refusedImage(['un paisaje'], 'anime'), 'sin imágenes sexuales de menores');
+check(stepsFor(IMAGE_PROFILES[0]!, true) === 4 && stepsFor(IMAGE_PROFILES[0]!, false) === 6 && stepsFor(IMAGE_PROFILES.find((p) => p.id === 'sdxs')!, true) === 1, 'modo rápido: 4 pasos como máximo');
 done();
