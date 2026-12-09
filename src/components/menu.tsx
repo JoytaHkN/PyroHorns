@@ -8,6 +8,7 @@ import { Alert, Platform, Pressable, ScrollView, TextInput, View } from 'react-n
 import { openFiles } from '@/lib/files-app';
 import { stop } from '@/lib/engine';
 import { searchConversations, useChat } from '@/store/chat';
+import { visit } from '@/store/visits';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { useGlass } from './glass';
@@ -63,7 +64,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
   );
 
   const openChat = (id: string) => {
-    useChat.getState().select(id);
+    visit(id);
     onClose();
     if (path !== '/chat') router.navigate('/chat');
   };

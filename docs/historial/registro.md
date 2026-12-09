@@ -168,3 +168,4 @@
 - 2026-12-08 · `be15147` · modo Programación con Qwen3 1.7B sin restricciones.
 - 2026-12-08 · bibliotecas de documentos y proyectos de GitHub en el Taller.
 - 2026-12-09 · diseño A, enlaces S11, habilidades SKILL.md, Codex y OpenCode.
+- 2026-12-09 · gesto «atrás» de Android; revisión con floorplan.

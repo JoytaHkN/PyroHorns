@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
+import { BackHandler, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AgentPicker } from '@/components/agent-picker';
 import { Composer } from '@/components/composer';
@@ -29,13 +29,14 @@ import { voiceModelInstalled } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
 import { cleanTranscript } from '@/lib/voice/text';
 import { preloadLlamaModel } from '@/providers/llama';
-import { useActiveConversation, useChat } from '@/store/chat';
+import { useActiveConversation } from '@/store/chat';
 import { useIdeas } from '@/store/ideas';
 import { downloadModel, useDownloads } from '@/store/downloads';
 import { DOWNLOADS } from '@/data/downloads';
 import { locateModel } from '@/lib/native';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
+import { visit, visitBack } from '@/store/visits';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
 
 const SUGGESTIONS = [
@@ -49,7 +50,6 @@ export default function ChatScreen() {
   const native = useEngine((s) => s.native);
   const loading = useEngine((s) => s.loading);
   const searching = useEngine((s) => s.searching);
-  const select = useChat((s) => s.select);
   const settings = useSettings();
   const model = modelById(activeModelId(settings));
   const [menu, setMenu] = useState(false);
@@ -115,6 +115,17 @@ export default function ChatScreen() {
       setFocused(true);
       return () => setFocused(false);
     }, []),
+  );
+  // «Atrás» deshace por orden: lo abierto, la conversación anterior, la pantalla anterior. En el inicio no sale de la app.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (picker) setPicker(false);
+        else if (!visitBack() && router.canGoBack()) return false;
+        return true;
+      });
+      return () => sub.remove();
+    }, [picker]),
   );
   const voiceReady = () => {
     if (voiceModelInstalled()) return true;
@@ -298,7 +309,7 @@ export default function ChatScreen() {
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 4 }}>
           <BarButton icon="menu" label="Menú" onPress={() => setMenu(true)} />
-          <BarButton icon="edit" label="Nueva" onPress={() => select(null)} />
+          <BarButton icon="edit" label="Nueva" onPress={() => visit(null)} />
         </View>
         <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>

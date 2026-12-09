@@ -1414,3 +1414,8 @@ cuadro de escribir en una fila («+» para imagen, dibujar, documentos y herrami
 Taller con proyectos primero. Etapa 2 completada: S11 (los enlaces `pyrohorns://` solo escriben en el cuadro) y `SKILL.md` por modo.
 Etapa 6 (parte): Codex 0.175.0 y OpenCode 2.4.6 con huella fijada (S12-C), en la terminal del proyecto. Quedan Antigravity y la
 etapa 7.
+
+**3D «tipo Blender» — propuesta (2026-12-09, espera elección):** (A) el modelo escribe OpenSCAD y se genera STL + vista en el Debian
+de la app, sin modelo nuevo (recomendada; calidad con 1,7B sin medir); (B) Blender en Debian con scripts `bpy` (pesado; mejor con
+Claude Code); (C) foto → malla con TripoSR (MIT, 2024, ≈ 1,7 GB; habría que portarlo, memoria sin medir). BlenderLLM 7B (Apache-2.0,
+GGUF ≥ 4,25 GB) no cabe. No se encontró un modelo de 2026 ultraligero.

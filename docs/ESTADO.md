@@ -33,7 +33,11 @@
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
+- **2026-12-09:** gesto «atrás» (cierra lo abierto → conversación anterior → pantalla anterior; en el inicio no sale), sin probar.
+  Revisión con floorplan (MIT, mapa en `APK IA/mockups/floorplan/`): sin hallazgos graves; `engine.ts` pasa de 1.100 líneas.
+
 ## Pendiente de decisión del usuario
+- **Generación 3D (pedido 2026-12-09):** sin modelo nuevo ultraligero que sirva; opciones en `PLAN.md` (final), falta elegir.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
   (Alpine y Debian), agente creando y ejecutando un archivo y Claude Code. **Sin probar en el móvil:** diseño A, bibliotecas, Taller
   (chat, clonar, subir, Codex, OpenCode), habilidades, enlaces, documentos, tareas, flotante y kit. Quedan: Antigravity (cuenta de Google

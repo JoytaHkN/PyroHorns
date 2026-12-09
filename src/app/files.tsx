@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Alert, Image, ScrollView, View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, BackHandler, Image, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Chip, EmptyState, Pill, SectionRow } from '@/components/premium';
@@ -129,6 +129,21 @@ export default function Files() {
       setEntries([]);
     }
   };
+
+  // El gesto «atrás» sube de carpeta antes de salir del apartado.
+  const upRef = useRef(up);
+  upRef.current = up;
+  const inside = stack.length > 0;
+  useFocusEffect(
+    useCallback(() => {
+      if (!inside) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        upRef.current();
+        return true;
+      });
+      return () => sub.remove();
+    }, [inside]),
+  );
 
   return (
     <Screen>
