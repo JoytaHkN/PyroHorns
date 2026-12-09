@@ -42,6 +42,8 @@
 
 - **2026-12-09 (noche):** Auditoría ampliada, sin probar en el móvil: «Privacidad de las apps» (permisos concedidos → qué datos ve cada una, nota de riesgo) y «Revisar un APK» (manifiesto, sin instalar), módulo nativo `PyroHornsAppAudit.kt` (idea de NOIR, MIT); herramientas nuevas OSV-Scanner (Apache-2.0, huella fijada), Lynis (GPL-3.0) y Nmap+Vulscan (`COPYING.TXT` GPL-3.0; GitHub no la detecta por una marca de fusión rota en el archivo), bajadas al Debian de la app, ninguna en el APK; informe → «Guardar como nota». Enlaces nuevos en Ciberseguridad.
 
+- **2026-12-09 (noche), decidido «según la recomendación»:** (1) imágenes: botón «Rápido: 4 pasos» en Modelos (apagado por defecto); (2) **Modelo 3D** (menú → Trabajar): el modelo escribe OpenSCAD, se rechaza código que lee archivos y Debian genera STL + vista previa (`src/lib/scad.ts`, `src/app/modelo3d.tsx`); sin probar en el móvil ni con OpenSCAD real; (3) Estudio, notas A y calendario ya estaban programados. **Falta:** nubes con rclone, notas estilo Notion (C), Qwen4-35B descartado, Ghidra/radare2 y Manim sin plan.
+
 ## Pendiente de decisión del usuario
 - **Plan del 2026-12-09 (PLAN.md, final):** nubes con rclone, Estudio, ruta de Ciberseguridad, notas tipo Obsidian/Notion y calendario; orden visual A+ (vista previa). Esperan «dale».
 - **Notas tipo Obsidian / Notion (pedido 2026-12-09):** opciones presentadas, falta elegir. Auditoría: `docs/auditoria-2026-12-09.md`.
