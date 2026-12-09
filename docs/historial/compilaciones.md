@@ -129,4 +129,5 @@
 - **Compilación ≥373** (`5be07f3`, `…v0.3-p127-prueba.apk`, SHA-256 `78b324e0…`, anterior): diseño A, enlaces S11, habilidades, Codex y OpenCode. Misma firma; sin probar.
 - **Compilación ≥375** (`2a569e5`, `…v0.3-p128-prueba.apk`, SHA-256 `93cf4899…`, anterior): gesto «atrás». Misma firma; sin probar.
 - **Compilación ≥377** (`8133415`, `…v0.3-p129-prueba.apk`, SHA-256 `caa2d52f…`, anterior): Antigravity en el Taller. Misma firma; sin probar.
-- **Compilación de `8133415`** (`…v0.3-p129-prueba.apk`, SHA-256 `caa2d52f…`, **vigente**): Antigravity en el Taller. Misma firma; sin probar.
+- **Compilación de `8133415`** (`…v0.3-p129-prueba.apk`, SHA-256 `caa2d52f…`, anterior): Antigravity en el Taller. Misma firma; sin probar.
+- **Compilación de `b83f217`** (`…v0.3-p130-prueba.apk`, SHA-256 `bf0f890e…`, **vigente**): Bouncy Castle 1.87. Misma firma; sin probar.
