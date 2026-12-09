@@ -10,9 +10,9 @@ import { Sheet } from '@/components/sheet';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { findProjects, type Project } from '@/lib/find-projects';
 import { runJob } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
-import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import {
   ANDCODE_SCRIPT,
   GITHUB_DEVICE_URL,
@@ -34,33 +34,6 @@ import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
 import { ACCESS, EFFORTS, MODELS, sessionName } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
-
-interface Project {
-  name: string;
-  /** Ruta dentro de Debian. */
-  path: string;
-}
-
-/** Carpetas con git: las de la carpeta de trabajo de Linux y las de tus proyectos del teléfono. */
-function findProjects(workspace: string, share: boolean): Project[] {
-  const out: Project[] = [];
-  const scan = (uri: string, inside: string, depth: number) => {
-    let entries: (Directory | File)[] = [];
-    try {
-      entries = new Directory(uri).list();
-    } catch {
-      return;
-    }
-    for (const e of entries) {
-      if (!(e instanceof Directory) || e.name.startsWith('.') || out.length >= 80) continue;
-      if (new Directory(e, '.git').exists) out.push({ name: e.name, path: `${inside}/${e.name}` });
-      else if (depth > 0) scan(e.uri, `${inside}/${e.name}`, depth - 1);
-    }
-  };
-  if (share) scan(`file://${SHARED_MODELS_DIR.slice(0, SHARED_MODELS_DIR.lastIndexOf('/'))}`, '/sdcard/IA/Proyectos', 1);
-  if (workspace) scan(`file://${workspace}`, '/workspace', 1);
-  return out;
-}
 
 /** Apartado para programar, separado del chat general: Claude Code, Codex u OpenCode en el Debian de la app. */
 export default function Taller() {

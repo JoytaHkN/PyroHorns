@@ -1475,3 +1475,24 @@ Taller. Sin probar en el móvil. **Orden visual A+ propuesto** (`APK IA/mockups/
 Trivy; usada y no integrada: floorplan. Copiadas a `APK IA/habilidades/`: no-ai-slop e i-have-adhd (para importar como habilidades).
 Ya integrados antes: Codex, OpenCode y Antigravity (terminal del Taller). Sin integrar aún: los 4 repositorios de estudio y los 10 de
 aprendizaje (solo revisados: licencias y plan arriba), rclone (propuesto), MobSF, APKHunt, Strix y el resto.
+
+**Bloque del 2026-12-09 (tarde), programado y sin probar en el móvil:**
+- **Orden visual A+ aprobado** («1. sí, 2. sí»): menú en 4 grupos (Trabajar, Estudiar, Organizar, Sistema), Terminal en un solo icono
+  (Debian o Alpine al tocarlo) y lo aún no hecho como «pronto». La lupa del chat va en la barra de abajo, junto a Menú y Nueva; en el
+  Taller queda arriba.
+- **Lista de espera** en todos los chats: lo que se escribe mientras el agente trabaja queda en orden y sale solo al terminar; se edita o
+  se quita antes de salir; «Detener» la pone en pausa hasta «Reanudar».
+- **Bibliotecas a elegir** al preguntar: todas, una o varias (en el «+»); la búsqueda solo mira esas.
+- **Auditoría** (menú → Trabajar): TruffleHog, Trivy y Floorplan se bajan al Debian de la app (versión y huella fijadas, S12-C) y se
+  usan sobre cualquier proyecto. Ninguna viaja en el APK.
+- **Gestor de archivos:** File Manager Plus (Alpha Inventor) sale en el selector clásico de Android; el sistema no deja fijarlo por código:
+  se marca «Siempre» al elegirlo.
+
+**Ruta de Ciberseguridad — malla del usuario (Iplacex, Ingeniería en Ciberseguridad, 20 bimestres; va en el 5.º):** el bimestre 5 trae
+Conmutación de Redes (examen supervisado), Tecnología de la Información e Inglés Básico II. Siguientes: B6 Seguridad de Redes (examen) y
+Redes Inalámbricas; B7 Taller de Programación y Seguridad y Hardening de SO; B8 Seguridad en Base de Datos (examen) y Virtualización (examen);
+B9 Taller de Ciberseguridad (examen), Ética y Responsabilidad; B10 Emprendimiento y Proyecto de Titulación. Años 3 y 4: Arquitectura Cloud,
+Redes WAN, Seguridad de Redes Inalámbricas, CCNA Security, IoT, IA, Programación Segura, Criptografía y Análisis de Vulnerabilidades,
+Análisis Forense y Pentesting, CyberOps, Ethical Hacking, Seguridad en Aplicaciones Web, Normas y Legislación, gestión de proyectos. La
+sección «Ciberseguridad» seguiría esta malla: un cuaderno por asignatura, empezando por el bimestre en curso, con material de licencia
+abierta verificado (nada de contenido de Iplacex ni de Cisco sin permiso).

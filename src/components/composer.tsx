@@ -10,10 +10,12 @@ import { availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateModel } from '@/lib/native';
 import type { PickedImage } from '@/lib/vision-pick';
 import { useIncoming } from '@/store/incoming';
+import { useQueue } from '@/store/queue';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { QueueList } from './queue-list';
 import { Glass, useGlass } from './glass';
 import { ColorTile, Icon } from './icons';
 import { Orb } from './orb';
@@ -26,6 +28,8 @@ interface Props {
   /** `web`: buscar este mensaje en internet antes de responder. `spoken`: parte del texto se dictó. */
   onSend: (text: string, web: boolean, cloud: boolean, spoken: { heard?: string } | null) => void;
   onStop: () => void;
+  /** Clave de la lista de espera de este chat (su conversación). */
+  queueKey?: string;
   onOpenAgent: () => void;
   listening: boolean;
   /** Empieza o termina el dictado. */
@@ -50,7 +54,7 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage }: Props) {
+export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage }: Props) {
   const pal = usePalette();
   const look = useGlass();
   const [text, setText] = useState('');
@@ -77,7 +81,10 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
     setText((t) => (t.trim() ? `${t.trimEnd()}\n${draft}` : draft));
     useIncoming.getState().setDraft(null);
   }, [draft, orbPaused]);
+  // Mientras trabaja, lo que se escribe no se pierde: queda en la lista de espera y sale solo, en orden.
+  const [editing, setEditing] = useState<string | null>(null);
   const canSend = (text.trim().length > 0 || !!image) && !busy;
+  const canQueue = busy && text.trim().length > 0 && !image;
   const voiceEntry = !busy && !text.trim() && !image;
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
   const dictated = useEngine((s) => s.dictated);
@@ -112,9 +119,29 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
   const docCount = useChat((s) => s.docs.filter((d) => d.active).length);
   const [pickingTools, setPickingTools] = useState(false);
   const [more, setMore] = useState(false);
+  const [pickingLibs, setPickingLibs] = useState(false);
+  const scope = useSettings((s) => s.ragLibraries);
+  const allDocs = useChat((s) => s.docs);
+  const libraries = useMemo(() => [...new Set(allDocs.map((d) => d.library ?? ''))], [allDocs]);
+  const toggleLibrary = (name: string) => {
+    const current = scope ?? libraries;
+    const next = current.includes(name) ? current.filter((l) => l !== name) : [...current, name];
+    useSettings.getState().setRagLibraries(next.length >= libraries.length ? null : next);
+  };
 
   const submit = () => {
+    if (canQueue) {
+      const queue = useQueue.getState();
+      if (!(editing && queue.update(queueKey, editing, text.trim()))) queue.add(queueKey, { text: text.trim(), web, cloud });
+      setEditing(null);
+      setText('');
+      setSpoken(null);
+      setWeb(false);
+      setCloud(false);
+      return;
+    }
     if (!canSend) return;
+    useQueue.getState().pause(queueKey, false);
     if (image && onSendImage) {
       onSendImage(image, text.trim(), ocr);
       setImage(null);
@@ -132,6 +159,13 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
 
   return (
     <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6 }}>
+      <QueueList
+        queueKey={queueKey}
+        onEdit={(q) => {
+          setEditing(q.id);
+          setText(q.text);
+        }}
+      />
       {/* Al instante tras cortar, donde irá la frase (P36). */}
       {transcribing ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -266,7 +300,19 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
             }}
           />
           <Chip label="🛠 Herramientas" onPress={() => { setMore(false); setPickingTools(true); }} />
+          {libraries.length ? <Chip label={`📚 Bibliotecas: ${scope === null ? 'todas' : scope.length}`} onPress={() => setPickingLibs((v) => !v)} /> : null}
         </View>
+      ) : null}
+      {pickingLibs && more ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <Chip label={`${scope === null ? '✓ ' : ''}Todas`} onPress={() => useSettings.getState().setRagLibraries(null)} />
+          {libraries.map((l) => (
+            <Chip key={l || 'sueltos'} label={`${(scope ?? libraries).includes(l) && scope !== null ? '✓ ' : ''}${l || 'Sueltos'}`} onPress={() => toggleLibrary(l)} />
+          ))}
+        </View>
+      ) : null}
+      {scope !== null && useDocs ? (
+        <Chip label={`📚 Buscando solo en: ${scope.map((l) => l || 'Sueltos').join(', ') || 'ninguna'} ✕`} onPress={() => useSettings.getState().setRagLibraries(null)} />
       ) : null}
       {suggestions.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -366,7 +412,9 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
         <Pressable
           onPress={
             busy
-              ? onStop
+              ? canQueue
+                ? submit
+                : onStop
               : voiceEntry
                 ? () => {
                     onVoiceMode(web);
@@ -375,7 +423,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
                 : submit
           }
           accessibilityRole="button"
-          accessibilityLabel={busy ? 'Detener' : voiceEntry ? 'Modo de voz' : 'Enviar'}
+          accessibilityLabel={busy ? (canQueue ? 'Poner en la lista de espera' : 'Detener') : voiceEntry ? 'Modo de voz' : 'Enviar'}
           // P10: el botón se ve de 40 dp, pero se toca en 48 dp (mínimo recomendado por Android).
           hitSlop={voiceEntry ? undefined : 4}
           // Con el orbe, el botón mide lo mismo que él (58) y los márgenes negativos devuelven la fila a 40: antes el orbe vivía
@@ -397,7 +445,7 @@ export function Composer({ busy, onSend, onStop, onOpenAgent, listening, onMic, 
                 boxShadow: `0 0 18px ${pal.glow}`,
               }}
             >
-              <Icon name={busy ? 'stop' : 'up'} size={20} color="#1A0B05" strokeWidth={2.4} />
+              <Icon name={busy && !canQueue ? 'stop' : 'up'} size={20} color="#1A0B05" strokeWidth={2.4} />
             </PlasmaGradient>
           )}
         </Pressable>

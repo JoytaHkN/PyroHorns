@@ -175,3 +175,4 @@
 - 2026-12-09 · progreso global de descargas, selector con Drive, adjuntos y vista previa en el Taller.
 - 2026-12-09 · opciones sobre la marcha y dictado en el chat del Taller.
 - 2026-12-09 · lupa para buscar texto en todos los chats; propuesta de orden A+.
+- 2026-12-09 · lista de espera en los chats, bibliotecas a elegir, auditoría en el Taller y menú A+.

@@ -269,3 +269,8 @@ export function sourceSummary(files: Candidate[]): SourceSummary {
 }
 
 export const KIND_LABEL: Record<DocKind, string> = { pdf: 'PDF', docx: 'Word', epub: 'EPUB', html: 'HTML', txt: 'texto' };
+
+/** Qué documentos entran en la búsqueda: los encendidos de las bibliotecas elegidas (`null` = todas). «Sueltos» es la biblioteca vacía. */
+export function docsInScope(docs: Doc[], libraries: string[] | null): Doc[] {
+  return docs.filter((d) => d.active && (!libraries || libraries.includes(d.library ?? '')));
+}

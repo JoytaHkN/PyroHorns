@@ -10,6 +10,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ChatSearchBar } from '@/components/chat-search';
 import { Chips } from '@/components/chips';
+import { QueueList } from '@/components/queue-list';
 import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
 import { Icon } from '@/components/icons';
@@ -27,6 +28,7 @@ import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, EFFORTS, MODELS, claudeCommand, sessionName } from '@/lib/workshop';
 import { useAgent } from '@/store/agent';
+import { dueNext, useQueue } from '@/store/queue';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -153,6 +155,11 @@ export default function WorkshopChat() {
   const [offer, setOffer] = useState<number | null>(null);
   const seen = useRef<number[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // Lista de espera: lo que se escribe mientras trabaja sale solo, en orden, cuando queda libre.
+  const queueKey = `taller:${path}`;
+  const armed = useRef(false);
+  const queued = useQueue((q) => (q.items[queueKey] ?? []).length);
+  const [editing, setEditing] = useState<string | null>(null);
   const [finding, setFinding] = useState(false);
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
@@ -261,8 +268,16 @@ export default function WorkshopChat() {
     });
   };
 
+  useEffect(() => {
+    const next = dueNext(queueKey, busy, armed);
+    if (next) send(path, next.text, share);
+    const t = armed.current ? setTimeout(() => (armed.current = false), 4000) : undefined;
+    return () => t && clearTimeout(t);
+  }, [busy, queued]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const queue_resume = () => useQueue.getState().pause(queueKey, false);
   const submit = () => {
-    if ((!text.trim() && !attached.length) || !path || chat?.busy) return;
+    if ((!text.trim() && !attached.length) || !path) return;
     let names: string[] = [];
     try {
       names = store();
@@ -270,7 +285,16 @@ export default function WorkshopChat() {
       Alert.alert('No se pudieron guardar los adjuntos', e instanceof Error ? e.message : 'Inténtalo otra vez.');
       return;
     }
-    send(path, withAttachments(text, names), share);
+    const message = withAttachments(text, names);
+    if (chat?.busy) {
+      // Ocupado: queda en la lista de espera (o reemplaza la que se estaba editando).
+      const queue = useQueue.getState();
+      if (!(editing && queue.update(queueKey, editing, message))) queue.add(queueKey, { text: message });
+    } else {
+      queue_resume();
+      send(path, message, share);
+    }
+    setEditing(null);
     setText('');
     setAttached([]);
   };
@@ -336,6 +360,9 @@ export default function WorkshopChat() {
           ListEmptyComponent={<T tone="muted">{resumes ? 'Se retoma la conversación anterior de este proyecto.' : 'Escribe lo que quieres hacer en este proyecto.'}</T>}
           ListFooterComponent={chat?.busy ? <T size={12} tone="muted">Claude está trabajando…</T> : undefined}
         />
+        <View style={{ paddingHorizontal: 8 }}>
+          <QueueList queueKey={queueKey} onEdit={(q) => { setEditing(q.id); setText(q.text); }} />
+        </View>
         {offer ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 4 }}>
             <T size={12} tone="muted" style={{ flex: 1 }}>{`Hay algo corriendo en el puerto ${offer}.`}</T>
@@ -364,7 +391,14 @@ export default function WorkshopChat() {
             style={{ flex: 1, maxHeight: 130, borderRadius: 16, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingHorizontal: 14, paddingVertical: 10 }}
           />
           <Button label={rec === 'listening' ? '■ Terminar' : rec === 'transcribing' ? 'Pasando a texto…' : '🎤'} onPress={dictate} />
-          {chat?.busy ? <Button label="Detener" onPress={() => stop(path)} /> : <Button label="Enviar" strong onPress={submit} />}
+          {chat?.busy ? (
+            <>
+              {text.trim() || attached.length ? <Button label="A la lista" strong onPress={submit} /> : null}
+              <Button label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
+            </>
+          ) : (
+            <Button label="Enviar" strong onPress={submit} />
+          )}
         </View>
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} onClose={closePreview} /> : null}

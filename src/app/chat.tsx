@@ -8,7 +8,7 @@ import { Composer } from '@/components/composer';
 import { BarButton } from '@/components/bottom-bar';
 import { ChatSearchBar } from '@/components/chat-search';
 import { Menu } from '@/components/menu';
-import { Icon, Tile3D } from '@/components/icons';
+import { Tile3D } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
 import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
@@ -33,6 +33,7 @@ import { cleanTranscript } from '@/lib/voice/text';
 import { preloadLlamaModel } from '@/providers/llama';
 import { useActiveConversation } from '@/store/chat';
 import { useIdeas } from '@/store/ideas';
+import { dueNext, useQueue } from '@/store/queue';
 import { downloadModel, useDownloads } from '@/store/downloads';
 import { DOWNLOADS } from '@/data/downloads';
 import { locateModel } from '@/lib/native';
@@ -77,6 +78,18 @@ export default function ChatScreen() {
   };
   const last = messages[messages.length - 1];
   const busy = !!last && last.role === 'assistant' && (last.status === 'thinking' || last.status === 'streaming');
+  // Lista de espera: lo escrito mientras trabaja sale solo, en orden, cuando queda libre.
+  const armed = useRef(false);
+  const queueKey = conv?.id ?? 'nuevo';
+  const queued = useQueue((q) => (q.items[queueKey] ?? []).length);
+  useEffect(() => {
+    if (!conv) return;
+    const next = dueNext(conv.id, busy, armed);
+    if (next) void send(next.text, conv.id, { web: !!next.web, cloud: !!next.cloud });
+    // Si el envío no llega a poner el chat a trabajar, la lista no se queda trabada.
+    const t = armed.current ? setTimeout(() => (armed.current = false), 4000) : undefined;
+    return () => t && clearTimeout(t);
+  }, [busy, queued, conv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const used = conversationTokens(messages);
   const ctx = contextTokens(model, settings.deep);
 
@@ -209,11 +222,6 @@ export default function ChatScreen() {
             <T weight="semibold" numberOfLines={1} style={{ flex: 1 }}>
               {conv?.title ?? 'PyroHorns'}
             </T>
-            {messages.length ? (
-              <Pressable onPress={() => setSearching((v) => !v)} accessibilityRole="button" accessibilityLabel="Buscar en este chat" hitSlop={10}>
-                <Icon name="search" size={20} />
-              </Pressable>
-            ) : null}
           </View>
           <T size={11} tone="muted" style={{ lineHeight: 14 }}>
             ~{formatTokens(used)} / {formatTokens(ctx)} tokens · {modeById(settings.mode).label}
@@ -359,9 +367,14 @@ export default function ChatScreen() {
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 4 }}>
           <BarButton icon="menu" label="Menú" onPress={() => setMenu(true)} />
+          {messages.length ? <BarButton icon="search" label="Buscar" onPress={() => setSearching((v) => !v)} /> : null}
           <BarButton icon="edit" label="Nueva" onPress={() => visit(null)} />
         </View>
-        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} onStop={() => conv && stop(conv.id)} onOpenAgent={() => setPicker(true)} />
+        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} queueKey={queueKey} onStop={() => {
+          if (!conv) return;
+          useQueue.getState().pause(conv.id, true);
+          stop(conv.id);
+        }} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
 
       <Menu open={menu} onClose={closeMenu} />

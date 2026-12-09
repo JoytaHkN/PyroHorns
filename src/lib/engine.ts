@@ -26,7 +26,7 @@ import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
 import type { ModeId } from '@/data/agents';
-import { bestChunks, docContext } from './documents';
+import { bestChunks, docContext, docsInScope } from './documents';
 import {
   CLOUD_RESULT_CHARS, CLOUD_TOOL_STEPS, MAX_RESULT_CHARS, MAX_TOOL_STEPS, TOOL_MARK, asksHow, codeIn, describeTool, fileAsked, parseTool, runAsked, runCommand, runsAlone, sharesStorage, toolInstructions,
   type ToolCallRequest, type ToolPermission, type ToolRequest,
@@ -680,7 +680,10 @@ async function searchDocuments(convId: string, aiId: string): Promise<void> {
   const started = Date.now();
   try {
     const [vector] = await embedder([question.content]);
-    const found = bestChunks(vector!, await activeDocChunks());
+    // Solo las bibliotecas elegidas (o todas): así se delimita la materia de la búsqueda.
+    const scope = new Set(docsInScope(state.docs, useSettings.getState().ragLibraries).map((d) => d.id));
+    if (!scope.size) return;
+    const found = bestChunks(vector!, (await activeDocChunks()).filter((c) => scope.has(c.docId)));
     diag('documentos', 'busqueda', { ms: Date.now() - started, hallados: found.length });
     if (!found.length) return;
     state.patchMessage(convId, question.id, { assist: docContext(found, state.docs) });

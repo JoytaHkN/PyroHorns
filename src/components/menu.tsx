@@ -17,17 +17,52 @@ import { PlasmaGradient } from './plasma';
 import { Sheet } from './sheet';
 import { T } from './text';
 
-const SECTIONS: { emoji: string; label: string; open: () => void }[] = [
-  { emoji: '🛠️', label: 'Taller', open: () => router.push('/taller') },
-  { emoji: '📚', label: 'Documentos', open: () => router.push('/documentos') },
-  { emoji: '📝', label: 'Notas', open: () => router.push('/agenda') },
-  { emoji: '📅', label: 'Agenda', open: () => router.push('/events') },
-  { emoji: '📁', label: 'Archivos', open: () => openFiles() },
-  { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
-  { emoji: '📂', label: 'Proyectos', open: () => router.push('/projects') },
-  { emoji: '🐧', label: 'Alpine', open: () => router.push('/terminal/alpine') },
-  { emoji: '⌨️', label: 'Debian', open: () => router.push('/terminal/debian') },
-  { emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') },
+interface Section {
+  emoji: string;
+  label: string;
+  open?: () => void;
+  /** Todavía no existe: se muestra con su etiqueta «pronto». */
+  soon?: boolean;
+}
+
+const terminal = () =>
+  Alert.alert('Terminal', '¿Con qué sistema?', [
+    { text: 'Debian', onPress: () => router.push('/terminal/debian') },
+    { text: 'Alpine', onPress: () => router.push('/terminal/alpine') },
+    { text: 'Cancelar', style: 'cancel' },
+  ]);
+
+/** El orden del menú (diseño A+): por lo que se quiere hacer, no por tipo de pantalla. */
+const GROUPS: { title: string; items: Section[] }[] = [
+  {
+    title: 'Trabajar',
+    items: [
+      { emoji: '🛠️', label: 'Taller', open: () => router.push('/taller') },
+      { emoji: '📂', label: 'Proyectos', open: () => router.push('/projects') },
+      { emoji: '⌨️', label: 'Terminal', open: terminal },
+      { emoji: '🛡️', label: 'Auditoría', open: () => router.push('/auditoria') },
+      { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
+    ],
+  },
+  {
+    title: 'Estudiar',
+    items: [
+      { emoji: '🎓', label: 'Estudio', soon: true },
+      { emoji: '🔐', label: 'Ciberseguridad', soon: true },
+      { emoji: '📚', label: 'Bibliotecas', open: () => router.push('/documentos') },
+      { emoji: '➕', label: 'Crear biblioteca', open: () => router.push('/biblioteca-nueva') },
+    ],
+  },
+  {
+    title: 'Organizar',
+    items: [
+      { emoji: '📝', label: 'Notas', open: () => router.push('/agenda') },
+      { emoji: '📅', label: 'Agenda', open: () => router.push('/events') },
+      { emoji: '📁', label: 'Archivos', open: () => openFiles() },
+      { emoji: '☁️', label: 'Nubes', soon: true },
+    ],
+  },
+  { title: 'Sistema', items: [{ emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') }] },
 ];
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -123,25 +158,36 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
           </T>
         )}
       </ScrollView>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', borderTopWidth: 1, borderColor: look.border, paddingTop: 8 }}>
-        {SECTIONS.map((s) => (
-          <Pressable
-            key={s.label}
-            onPress={() => {
-              onClose();
-              s.open();
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={s.label}
-            style={({ pressed }) => ({ width: '20%', alignItems: 'center', gap: 4, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
-          >
-            <Tile3D emoji={s.emoji} size={40} />
-            <T size={10} numberOfLines={1}>
-              {s.label}
+      <ScrollView style={{ maxHeight: '48%', borderTopWidth: 1, borderColor: look.border }} contentContainerStyle={{ paddingTop: 4 }}>
+        {GROUPS.map((g) => (
+          <View key={g.title}>
+            <T size={10} weight="semibold" tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 8, marginLeft: 4 }}>
+              {g.title}
             </T>
-          </Pressable>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+              {g.items.map((it) => (
+                <Pressable
+                  key={it.label}
+                  onPress={() => {
+                    if (it.soon) return Alert.alert(it.label, 'Todavía no está hecho; llega en una próxima versión.');
+                    onClose();
+                    it.open?.();
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={it.soon ? `${it.label}, próximamente` : it.label}
+                  style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 4, paddingVertical: 8, opacity: pressed ? 0.6 : it.soon ? 0.55 : 1 })}
+                >
+                  <Tile3D emoji={it.emoji} size={40} />
+                  <T size={10} numberOfLines={1}>
+                    {it.label}
+                  </T>
+                  {it.soon ? <T size={8} tone="muted">pronto</T> : null}
+                </Pressable>
+              ))}
+            </View>
+          </View>
         ))}
-      </View>
+      </ScrollView>
     </Sheet>
   );
 }

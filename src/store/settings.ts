@@ -80,6 +80,9 @@ interface SettingsState {
   /** Instrucciones de modo cambiadas por el usuario (sin entrada: la original). */
   modePrompts: Partial<Record<ModeId, string>>;
   setModePrompt: (mode: ModeId, text: string | null) => void;
+  /** Bibliotecas donde buscar al preguntar (`null` = todas). */
+  ragLibraries: string[] | null;
+  setRagLibraries: (libraries: string[] | null) => void;
   skills: Skill[];
   saveSkill: (skill: Skill) => void;
   removeSkill: (id: string) => void;
@@ -126,6 +129,8 @@ export const useSettings = create<SettingsState>()(
           else modePrompts[mode] = text;
           return { modePrompts };
         }),
+      ragLibraries: null,
+      setRagLibraries: (ragLibraries) => set({ ragLibraries }),
       skills: [],
       saveSkill: (skill) => set((s) => ({ skills: s.skills.some((x) => x.id === skill.id) ? s.skills.map((x) => (x.id === skill.id ? skill : x)) : [...s.skills, skill] })),
       removeSkill: (id) => set((s) => ({ skills: s.skills.filter((x) => x.id !== id) })),
