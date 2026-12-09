@@ -124,6 +124,8 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 | AAM AnyLoRA AnimeMix LCM (`Lykon/AAM_AnyLora_AnimeMix-LCM`), descargado por el usuario | CreativeML OpenRAIL-M | Imágenes de anime. No se distribuye con la app |
 | SDXS-512 (de `IDKiro/sdxs-512-dreamshaper`), GGUF de `concedo/sdxs-512-tinySDdistilled-GGUF`, descargado por el usuario | OpenRAIL++ | Imágenes en un paso. No se distribuye con la app |
 | PdfBox-Android 2.0.27.0 (`TomRoush/PdfBox-Android`), en el APK | Apache-2.0 | Leer el texto de los PDF |
+| Tesseract4Android 4.9.0 (`adaptech-cz/Tesseract4Android`, desde JitPack), en el APK; incluye Tesseract (Apache-2.0) y Leptonica (BSD-2-Clause) | Apache-2.0 | Reconocer el texto de los PDF escaneados |
+| Idioma español de Tesseract, versión ligera (`tesseract-ocr/tessdata_fast`, commit fijado), descargado por el usuario | Apache-2.0 | Datos del reconocimiento de texto. No se distribuye con la app |
 | Granite Embedding 278M multilingual (IBM), GGUF de `lmstudio-community`, descargado por el usuario | Apache-2.0 | Búsqueda por significado en los documentos. No se distribuye con la app |
 | proot 5.1.107.104 (paquete de Termux, `termux/proot`), en el APK como programa aparte | GPL-2.0 | Ejecutar Linux sin ser root. Código: https://github.com/termux/proot; detalle en `modules/pyrohorns-llama/proot/README.md` |
 | libtalloc 2.5.0 y libandroid-shmem 0.7 (paquetes de Termux), en el APK | LGPL-3.0 y BSD-3-Clause | Librerías de proot |

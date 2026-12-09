@@ -1427,3 +1427,8 @@ en la terminal del Taller y en `--mode plan` (P59, 2c). Sin probar en el Debian 
 plantillas sobre las notas cifradas, con importar y exportar bóvedas de Obsidian (recomendada); (B) trabajar directo sobre una carpeta
 `.md` del teléfono (compatible con Obsidian en vivo; esas notas quedan sin cifrar); (C) estilo Notion: páginas dentro de páginas,
 tablas y tablero. Se pueden combinar.
+
+**PDF escaneados (2026-12-09, «dale»):** reconocimiento de texto con Tesseract4Android 4.9.0 (Apache-2.0, JitPack) y el idioma español
+ligero (`tessdata_fast`, commit y huella fijados, 2,3 MB, descarga única en Mis documentos). Se activa solo con los PDF sin texto o
+demasiado grandes para el lector normal; página a página (200 ppp), omite las de confianza < 40 y avisa. Medido en una página
+deteriorada: ligero 308/310 palabras, pesado (13,6 MB) 183/310; ≈ 2–3 s por página aquí. Sin probar en el móvil ni con PDF reales.

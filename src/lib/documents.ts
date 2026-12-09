@@ -205,3 +205,34 @@ export function parseLibrary(fileName: string, raw: string): { name: string; doc
   if (!bySource.size) throw new Error(`No encontré texto: cada registro necesita un campo ${TEXT_KEYS.slice(0, 3).join(', ')}…`);
   return { name: base, docs: [...bySource].map(([name, texts]) => ({ name, text: texts.join('\n\n') })) };
 }
+
+// ── PDF escaneados (fotos de páginas): reconocimiento de texto ──────────────────────────────────────────
+/** Menos letras que estas en una página: es una foto, no tiene texto que leer. */
+export const MIN_PAGE_CHARS = 25;
+/** Confianza mínima (0–100) de Tesseract para fiarse de una página reconocida; por debajo suele ser basura. */
+export const MIN_OCR_CONFIDENCE = 40;
+export const OCR_LANGUAGE = 'spa';
+/**
+ * Idioma español de Tesseract, versión ligera (`tessdata_fast`, Apache-2.0), fijada por su commit y su huella. Medida en una página
+ * deteriorada: 308 de 310 palabras, frente a 183 con la versión pesada de 13,6 MB.
+ */
+export const OCR_DATA = {
+  url: 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/87416418657359cb625c412a48b6e1d6d41c29bd/spa.traineddata',
+  sha256: '6f2e04d02774a18f01bed44b1111f2cd7f3ba7ac9dc4373cd3f898a40ea6b464',
+  bytes: 2294433,
+  megabytes: 2.3,
+} as const;
+
+export const NEEDS_OCR = `Este PDF son fotos de las páginas. Descarga el reconocimiento de texto (${OCR_DATA.megabytes} MB) en Mis documentos y vuelve a añadirlo.`;
+
+/** Posición (desde 0) de las páginas sin texto. */
+export const blankPages = (pages: string[]): number[] => pages.flatMap((text, i) => (text.replace(/\s+/g, '').length < MIN_PAGE_CHARS ? [i] : []));
+
+/** ¿Vale lo reconocido? Poca confianza o casi sin letras es ruido (manchas, bordes). */
+export function usablePage(text: string, confidence: number): boolean {
+  const letters = text.match(/\p{L}/gu)?.length ?? 0;
+  return confidence >= MIN_OCR_CONFIDENCE && letters >= MIN_PAGE_CHARS;
+}
+
+/** Cuánto texto basta para llenar el tope de fragmentos de un documento: reconocer más páginas sería trabajo perdido. */
+export const OCR_TEXT_LIMIT = MAX_CHUNKS * 600;

@@ -637,6 +637,16 @@ export function readDocument(uri: string, kind: string): Promise<string> {
 export function embedTexts(model: string, texts: string[], threads: number): Promise<number[][]> {
   return Native.embedTexts(model, texts, threads);
 }
+export function pdfPageTexts(uri: string): Promise<string[]> {
+  return Native.pdfPageTexts(uri);
+}
+/** Reconoce la foto de una página (desde 0). */
+export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
+  return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };
+}
+export function ocrClose(): Promise<void> {
+  return Native.ocrClose();
+}
 export function embedFree(): Promise<void> {
   return Native.embedFree();
 }

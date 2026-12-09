@@ -1,5 +1,5 @@
 // v1 etapa 3: documentos. Contenido inventado.
-import { DOC_MARK, bestChunks, chunkText, cleanText, docContext, kindOf, packVector, type DocChunk, exportLibrary, parseLibrary, planFiles } from '@/lib/documents';
+import { DOC_MARK, bestChunks, chunkText, cleanText, docContext, kindOf, packVector, type DocChunk, OCR_DATA, blankPages, usablePage, exportLibrary, parseLibrary, planFiles } from '@/lib/documents';
 import { buildContext } from '@/lib/context';
 import type { Message } from '@/types/chat';
 import { check, done } from './helpers';
@@ -43,4 +43,7 @@ for (const bad of ['no es json', '[{"x":1}]']) {
   }
   check(failed, 'rechaza lo que no trae texto');
 }
+check(JSON.stringify(blankPages(['Texto de la página uno, con bastante contenido.', '  \n ', '12', 'Otra página con texto suficiente aquí.'])) === '[1,2]', 'páginas sin texto');
+check(usablePage('La revisión técnica debe hacerse antes de marzo.', 80) && !usablePage('La revisión técnica debe hacerse antes de marzo.', 20) && !usablePage('.,;: ~~ // \\ |||| 1234567890 --- ::::', 90), 'solo se fía de lo reconocido con confianza y con letras');
+check(/^[0-9a-f]{64}$/.test(OCR_DATA.sha256) && /tessdata_fast\/[0-9a-f]{40}\//.test(OCR_DATA.url), 'el idioma va fijado por commit y huella (S12-B)');
 done();

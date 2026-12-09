@@ -81,6 +81,8 @@ dependencies {
     implementation 'org.bouncycastle:bcpkix-jdk15to18:1.87'
     implementation 'org.bouncycastle:bcutil-jdk15to18:1.87'
   }
+  // PDF escaneados: reconocimiento de texto (Tesseract4Android, Apache-2.0; trae Tesseract y Leptonica). Versión fija, desde JitPack.
+  implementation 'cz.adaptech.tesseract4android:tesseract4android-openmp:4.9.0'
   // v1 etapa 4a: la terminal de Termux (terminal-view y terminal-emulator, Apache-2.0).
   implementation 'com.github.termux.termux-app:terminal-view:v0.118.3'
 }

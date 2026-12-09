@@ -381,3 +381,10 @@ export async function embedTexts(_model: string, _texts: string[], _threads: num
   throw new Error('Solo en Android.');
 }
 export async function embedFree(): Promise<void> {}
+export async function pdfPageTexts(_uri: string): Promise<string[]> {
+  throw new Error('Solo en Android');
+}
+export async function ocrPage(_uri: string, _index: number, _dataDir: string, _language: string): Promise<{ text: string; confidence: number }> {
+  throw new Error('Solo en Android');
+}
+export async function ocrClose(): Promise<void> {}

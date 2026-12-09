@@ -27,6 +27,7 @@ export const useLibrary = create<Store>()((set, get) => ({
         const lines = [`${report.stopped ? 'Detenido' : 'Listo'}: ${report.added} leídos.`];
         if (report.same) lines.push(`${report.same} ya estaban.`);
         if (report.unsupported) lines.push(`${report.unsupported} con formato no admitido.`);
+        if (report.notes.length) lines.push('Avisos:', ...report.notes.slice(0, 10));
         if (report.failed.length) lines.push(`No se pudieron leer ${report.failed.length}:`, ...report.failed.slice(0, 15));
         set({ last: lines });
       }

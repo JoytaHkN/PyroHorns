@@ -14,12 +14,14 @@ import {
   kindOf,
   packVector,
   parseLibrary,
+  NEEDS_OCR,
   planFiles,
   type Candidate,
   type Doc,
   type DocChunk,
 } from './documents';
 import { locateModel } from './native';
+import { ocrInstalled, recognizePdf } from './ocr';
 
 /** Archivos como mucho por carpeta: más tardaría horas. */
 const MAX_FILES = 2000;
@@ -103,7 +105,36 @@ function save(meta: NewDoc & { id: string }, chunks: DocChunk[]) {
   useChat.getState().saveDoc(doc, chunks);
 }
 
+/**
+ * El texto de un PDF. Primero el camino rápido (el texto que ya trae). Si no trae casi nada, o es demasiado grande para cargarlo
+ * entero (un libro escaneado pesa mucho), se pasa página a página reconociendo las fotos.
+ */
+async function readPdf(
+  file: Picked,
+  progress: (part: number, label: string) => void,
+  stopped: () => boolean,
+  report: Report,
+): Promise<{ text: string; ocr: boolean } | null> {
+  let quick = '';
+  try {
+    quick = cleanText('pdf', await readDocument(file.uri, 'pdf'));
+  } catch (e) {
+    if (!(e instanceof Error && /demasiado grande/i.test(e.message))) throw e;
+  }
+  if (quick.length >= 200) return { text: quick, ocr: false };
+  if (!ocrInstalled()) throw new Error(NEEDS_OCR);
+  const label = file.name;
+  const result = await recognizePdf(file.uri, (part, what) => progress(part, `${label} · ${what}`), stopped);
+  if (!result) return null;
+  if (result.unreadable) report.notes.push(`${file.name}: ${result.unreadable} páginas salieron ilegibles y se omitieron.`);
+  if (result.truncated) report.notes.push(`${file.name}: solo se leyó el principio (límite de ${MAX_CHUNKS} fragmentos).`);
+  if (!result.recognized && !quick) throw new Error('no se pudo reconocer ninguna página (¿muy borrosas o torcidas?).');
+  return { text: [quick, result.text].filter(Boolean).join('\n\n'), ocr: true };
+}
+
 export interface Report {
+  /** Avisos de documentos que sí se añadieron pero no completos. */
+  notes: string[];
   added: number;
   same: number;
   unsupported: number;
@@ -116,7 +147,7 @@ export type Progress = (done: number, total: number, name: string) => void;
 /** Lee los archivos a una biblioteca (o sueltos). Cada uno se guarda al terminar: al repetir se continúa donde quedó. */
 export async function addFiles(files: Picked[], library: string, progress: Progress, stopped: () => boolean): Promise<Report> {
   const plan = planFiles(useChat.getState().docs, library, files);
-  const report: Report = { added: 0, same: plan.same, unsupported: plan.unsupported, failed: [], stopped: false };
+  const report: Report = { notes: [], added: 0, same: plan.same, unsupported: plan.unsupported, failed: [], stopped: false };
   const done = keepWorking('Leyendo documentos…');
   try {
     for (const [i, { file, id }] of plan.read.entries()) {
@@ -124,9 +155,12 @@ export async function addFiles(files: Picked[], library: string, progress: Progr
       progress(i, plan.read.length, file.name);
       try {
         const kind = kindOf(file.name)!;
-        const text = cleanText(kind, await readDocument(file.uri, kind));
+        const read = kind === 'pdf' ? await readPdf(file, (part, label) => progress(i + part * 0.5, plan.read.length, label), stopped, report) : { text: cleanText(kind, await readDocument(file.uri, kind)), ocr: false };
+        if (!read) break; // se pidió detener durante el reconocimiento
         const meta = { name: file.name, source: file.source, stamp: file.stamp, ...(library ? { library } : {}), ...(id ? { id } : {}) };
-        if (await indexText(meta, text, (part) => progress(i + part, plan.read.length, file.name), stopped)) report.added++;
+        // Un PDF escaneado gasta la primera mitad de la barra en reconocer y la segunda en indexar.
+        const indexed = (part: number) => progress(i + (read.ocr ? 0.5 + part / 2 : part), plan.read.length, file.name);
+        if (await indexText(meta, read.text, indexed, stopped)) report.added++;
       } catch (e) {
         report.failed.push(`${file.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`);
       }
@@ -146,7 +180,7 @@ export async function importLibrary(progress: Progress, stopped: () => boolean):
   const file = result.result;
   if ((file.size ?? 0) > MAX_LIBRARY_BYTES) throw new Error('La biblioteca pasa de 80 MB.');
   const { name: library, docs } = parseLibrary(file.name, await file.text());
-  const report = { added: 0, same: 0, unsupported: 0, failed: [] as string[], stopped: false, library };
+  const report = { notes: [] as string[], added: 0, same: 0, unsupported: 0, failed: [] as string[], stopped: false, library };
   const done = keepWorking('Cargando una biblioteca…');
   try {
     for (const [i, d] of docs.entries()) {

@@ -1133,6 +1133,14 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("readDocument") Coroutine { uri: String, kind: String ->
       withContext(Dispatchers.IO) { PyroHornsDocuments.read(appCtx(), uri, kind) }
     }
+    // PDF escaneados: texto por página y reconocimiento de la foto de una página.
+    AsyncFunction("pdfPageTexts") Coroutine { uri: String ->
+      withContext(Dispatchers.IO) { PyroHornsOcr.pageTexts(appCtx(), uri) }
+    }
+    AsyncFunction("ocrPage") Coroutine { uri: String, index: Int, dataDir: String, language: String ->
+      withContext(Dispatchers.IO) { PyroHornsOcr.recognize(appCtx(), uri, index, dataDir, language) }
+    }
+    AsyncFunction("ocrClose") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsOcr.close() } }
     AsyncFunction("embedTexts") Coroutine { model: String, texts: List<String>, threads: Int ->
       withContext(Dispatchers.IO) {
         val flat = native.embed(model, texts.toTypedArray(), threads) ?: error("No se pudo usar el modelo de búsqueda.")

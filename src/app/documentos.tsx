@@ -5,8 +5,9 @@ import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { installOcr, ocrInstalled } from '@/lib/ocr';
 import { addFiles, embedModelPath, importLibrary, pickFiles, pickFolderFiles, saveLibrary } from '@/lib/doc-index';
-import { EMBED_MODEL_ID, LOOSE, type Doc } from '@/lib/documents';
+import { EMBED_MODEL_ID, LOOSE, OCR_DATA, type Doc } from '@/lib/documents';
 import { errorSummary } from '@/lib/log';
 import { useChat } from '@/store/chat';
 import { downloadModel, useDownloads } from '@/store/downloads';
@@ -40,6 +41,7 @@ export default function Documentos() {
   const [name, setName] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const [, setReady] = useState(0);
+  const [ocrBusy, setOcrBusy] = useState(false);
   const model = embedModelPath();
 
   const fail = (e: unknown) => toast.show({ variant: 'danger', label: 'No se pudo', description: e instanceof Error ? e.message : errorSummary(e) });
@@ -76,6 +78,24 @@ export default function Documentos() {
         </T>
         <Group>
           <Item first icon="search" title="Buscar en ellos al preguntar" end={<Switch isSelected={useDocs} onSelectedChange={(v) => useSettings.getState().setUseDocs(v)} />} />
+          {ocrInstalled() ? null : (
+            <Item
+              icon="down"
+              title={ocrBusy ? 'Descargando…' : `Reconocer PDF escaneados (${OCR_DATA.megabytes} MB)`}
+              subtitle="Para PDF que son fotos de las páginas. Una sola vez; funciona sin internet"
+              onPress={
+                ocrBusy
+                  ? undefined
+                  : () => {
+                      setOcrBusy(true);
+                      installOcr()
+                        .then(() => toast.show({ label: 'Reconocimiento de texto instalado' }))
+                        .catch(fail)
+                        .finally(() => setOcrBusy(false));
+                    }
+              }
+            />
+          )}
           {model ? null : (
             <Item
               icon="down"

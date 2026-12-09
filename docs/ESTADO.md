@@ -36,6 +36,8 @@
 - **2026-12-09:** gesto «atrás» (cierra lo abierto → conversación anterior → pantalla anterior; en el inicio no sale), sin probar.
   Revisión con floorplan (MIT, mapa en `APK IA/mockups/floorplan/`): sin hallazgos graves; `engine.ts` pasa de 1.100 líneas.
 
+- **2026-12-09:** PDF escaneados (reconocimiento de texto, español), programado y sin probar en el móvil; falta un PDF real suyo para medir.
+
 ## Pendiente de decisión del usuario
 - **Notas tipo Obsidian / Notion (pedido 2026-12-09):** opciones presentadas, falta elegir. Auditoría: `docs/auditoria-2026-12-09.md`.
 - **Generación 3D (pedido 2026-12-09):** sin modelo nuevo ultraligero que sirva; opciones en `PLAN.md` (final), falta elegir.
