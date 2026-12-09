@@ -38,9 +38,10 @@
 
 - **2026-12-09:** PDF escaneados (reconocimiento de texto, español) y asistente «Crear biblioteca», sin probar en el móvil; falta un PDF real suyo para medir.
 
-- **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara, vista previa, opciones sobre la marcha y dictado en el Taller: programados, sin probar.
+- **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara, vista previa, opciones sobre la marcha, dictado en el Taller y lupa en los chats: programados, sin probar.
 
 ## Pendiente de decisión del usuario
+- **Plan del 2026-12-09 (PLAN.md, final):** nubes con rclone, Estudio, ruta de Ciberseguridad, notas tipo Obsidian/Notion y calendario; orden visual A+ (vista previa). Esperan «dale».
 - **Notas tipo Obsidian / Notion (pedido 2026-12-09):** opciones presentadas, falta elegir. Auditoría: `docs/auditoria-2026-12-09.md`.
 - **Generación 3D (pedido 2026-12-09):** sin modelo nuevo ultraligero que sirva; opciones en `PLAN.md` (final), falta elegir.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux

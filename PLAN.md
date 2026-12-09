@@ -1465,3 +1465,13 @@ servidor. Para la vista previa, Android permite http solo hacia 127.0.0.1 y loca
 (el proceso se reabre con lo nuevo y retoma la conversación; si está trabajando, se aplica al terminar); otros agentes abren la
 terminal del proyecto. Micrófono: dictado sin conexión con whisper (el mismo del chat) que entra en el cuadro para revisarlo. Enviar un
 archivo de audio para transcribirlo no está hecho. Sin probar en el móvil.
+
+**Lupa en todos los chats (2026-12-09, pedido del usuario):** buscar texto dentro de la conversación (sin distinguir mayúsculas ni tildes),
+con «2 de 3», flechas que saltan entre coincidencias y borde de fuego en el mensaje encontrado; en los chats con modelos y en el del
+Taller. Sin probar en el móvil. **Orden visual A+ propuesto** (`APK IA/mockups/navegacion/v2.html`, espera elección): menú en 4 grupos
+(Trabajar, Estudiar, Organizar, Sistema), Terminal en un solo icono y lo aún no hecho marcado «pronto».
+
+**Qué se hizo con los enlaces del usuario del 2026-12-09:** usados para auditar (no integrados): TruffleHog (AGPL, solo herramienta) y
+Trivy; usada y no integrada: floorplan. Copiadas a `APK IA/habilidades/`: no-ai-slop e i-have-adhd (para importar como habilidades).
+Ya integrados antes: Codex, OpenCode y Antigravity (terminal del Taller). Sin integrar aún: los 4 repositorios de estudio y los 10 de
+aprendizaje (solo revisados: licencias y plan arriba), rclone (propuesto), MobSF, APKHunt, Strix y el resto.

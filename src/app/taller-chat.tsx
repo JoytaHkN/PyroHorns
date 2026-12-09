@@ -3,11 +3,12 @@ import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
 import { Alert, BackHandler, FlatList, Pressable, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChatSearchBar } from '@/components/chat-search';
 import { Chips } from '@/components/chips';
 import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
@@ -16,6 +17,7 @@ import { Markdown } from '@/components/markdown';
 import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
+import { findMatches, stepMatch } from '@/lib/chat-search';
 import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
@@ -151,6 +153,9 @@ export default function WorkshopChat() {
   const [offer, setOffer] = useState<number | null>(null);
   const seen = useRef<number[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const [query, setQuery] = useState('');
+  const [at, setAt] = useState(0);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
   // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
   const [restartAfter, setRestartAfter] = useState(false);
@@ -158,6 +163,13 @@ export default function WorkshopChat() {
   const closePreview = useCallback(() => setPreview(null), []);
   const list = useRef<FlatList>(null);
   const items = chat?.items ?? [];
+  const itemText = (x: AgentItem) => (x.kind === 'tool' ? `${x.name} ${x.detail} ${x.output ?? ''}` : x.text);
+  const matches = useMemo(() => (finding ? findMatches(items.map(itemText), query) : []), [finding, items, query]);
+  const goTo = (n: number) => {
+    setAt(n);
+    const index = matches[n];
+    if (index !== undefined) list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.3 });
+  };
   const waiting = items.some((x) => x.kind === 'tool' && x.status === 'ask');
   // S15: con algo por aprobar, se ignoran los toques que lleguen con otra app tapando la pantalla.
   useEffect(() => {
@@ -278,17 +290,47 @@ export default function WorkshopChat() {
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
           <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
         </View>
+        <Button label="🔍" onPress={() => setFinding((v) => !v)} />
         <Button label="Opciones" onPress={() => setSettingsOpen(true)} />
         <Button label="Vista previa" onPress={() => setPreview([])} />
         <Button label="Terminal" onPress={terminal} />
         <Button label="Nueva" onPress={() => reset(path)} />
       </View>
+      {finding ? (
+        <ChatSearchBar
+          query={query}
+          onQuery={(q) => {
+            setQuery(q);
+            setAt(0);
+          }}
+          count={matches.length}
+          index={at}
+          onStep={(d) => goTo(stepMatch(at, matches.length, d))}
+          onClose={() => {
+            setFinding(false);
+            setQuery('');
+            setAt(0);
+          }}
+        />
+      ) : null}
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         <FlatList
           ref={list}
           data={items}
           keyExtractor={(x, i) => `${i}-${x.id}`}
-          renderItem={({ item }) => <Row item={item} path={path} />}
+          renderItem={({ item, index }) =>
+            matches.includes(index) ? (
+              <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? '#FF6A1A' : 'rgba(255,106,26,0.35)', padding: 2 }}>
+                <Row item={item} path={path} />
+              </View>
+            ) : (
+              <Row item={item} path={path} />
+            )
+          }
+          onScrollToIndexFailed={(info) => {
+            list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+            setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0.3 }), 120);
+          }}
           contentContainerStyle={{ padding: 10, gap: 8 }}
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={<T tone="muted">{resumes ? 'Se retoma la conversación anterior de este proyecto.' : 'Escribe lo que quieres hacer en este proyecto.'}</T>}

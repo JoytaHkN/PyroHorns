@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useToast } from 'heroui-native';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AgentPicker } from '@/components/agent-picker';
 import { Composer } from '@/components/composer';
 import { BarButton } from '@/components/bottom-bar';
+import { ChatSearchBar } from '@/components/chat-search';
 import { Menu } from '@/components/menu';
-import { Tile3D } from '@/components/icons';
+import { Icon, Tile3D } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
 import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
@@ -17,6 +18,7 @@ import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { modeById } from '@/data/agents';
 import { contextTokens, modelById } from '@/data/models';
+import { findMatches, stepMatch } from '@/lib/chat-search';
 import { conversationTokens, formatTokens } from '@/lib/context';
 import { cloudAvailable } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
@@ -56,8 +58,23 @@ export default function ChatScreen() {
   const closeMenu = useCallback(() => setMenu(false), []);
   const [picker, setPicker] = useState(false);
   const listRef = useRef<FlatList>(null);
+  // La lupa: busca en los mensajes de esta conversación y salta entre las coincidencias.
+  const [searching_, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const [at, setAt] = useState(0);
 
   const messages = conv?.messages ?? [];
+  const matches = useMemo(() => (searching_ ? findMatches(messages.map((m) => m.content), query) : []), [searching_, messages, query]);
+  const goTo = (n: number) => {
+    setAt(n);
+    const index = matches[n];
+    if (index !== undefined) listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.3 });
+  };
+  const closeSearch = () => {
+    setSearching(false);
+    setQuery('');
+    setAt(0);
+  };
   const last = messages[messages.length - 1];
   const busy = !!last && last.role === 'assistant' && (last.status === 'thinking' || last.status === 'streaming');
   const used = conversationTokens(messages);
@@ -188,15 +205,35 @@ export default function ChatScreen() {
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
         <View style={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 }}>
-          <T weight="semibold" numberOfLines={1}>
-            {conv?.title ?? 'PyroHorns'}
-          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T weight="semibold" numberOfLines={1} style={{ flex: 1 }}>
+              {conv?.title ?? 'PyroHorns'}
+            </T>
+            {messages.length ? (
+              <Pressable onPress={() => setSearching((v) => !v)} accessibilityRole="button" accessibilityLabel="Buscar en este chat" hitSlop={10}>
+                <Icon name="search" size={20} />
+              </Pressable>
+            ) : null}
+          </View>
           <T size={11} tone="muted" style={{ lineHeight: 14 }}>
             ~{formatTokens(used)} / {formatTokens(ctx)} tokens · {modeById(settings.mode).label}
             {settings.deep ? ' · Profundo' : ''}
           </T>
         </View>
 
+        {searching_ ? (
+          <ChatSearchBar
+            query={query}
+            onQuery={(q) => {
+              setQuery(q);
+              setAt(0);
+            }}
+            count={matches.length}
+            index={at}
+            onStep={(d) => goTo(stepMatch(at, matches.length, d))}
+            onClose={closeSearch}
+          />
+        ) : null}
         <View style={{ flex: 1 }}>
         {messages.length === 0 ? (
           // Desplazable: con el teclado abierto no se monta sobre la barra superior (P32-9).
@@ -266,7 +303,20 @@ export default function ChatScreen() {
             ref={listRef}
             data={messages}
             keyExtractor={(m) => m.id}
-            renderItem={({ item }) => <MessageBubble m={item} convId={conv!.id} isLast={item.id === last?.id} />}
+            renderItem={({ item, index }) =>
+              matches.includes(index) ? (
+                // La coincidencia actual con borde de fuego; las demás, más suave.
+                <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? '#FF6A1A' : 'rgba(255,106,26,0.35)', padding: 2 }}>
+                  <MessageBubble m={item} convId={conv!.id} isLast={item.id === last?.id} />
+                </View>
+              ) : (
+                <MessageBubble m={item} convId={conv!.id} isLast={item.id === last?.id} />
+              )
+            }
+            onScrollToIndexFailed={(info) => {
+              listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+              setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0.3 }), 120);
+            }}
             extraData={last?.id}
             contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 10 }}
             // La línea de estado solo mientras trabaja (o si es de la nube): quieta, ocupaba una fila sin aportar.
