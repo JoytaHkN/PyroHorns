@@ -42,7 +42,6 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '⌨️', label: 'Terminal', open: terminal },
       { emoji: '🛡️', label: 'Auditoría', open: () => router.push('/auditoria') },
       { emoji: '🧊', label: 'Modelo 3D', open: () => router.push('/modelo3d') },
-      { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
       { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
     ],
   },
@@ -62,13 +61,22 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '📝', label: 'Notas', open: () => router.push('/agenda') },
       { emoji: '📅', label: 'Agenda', open: () => router.push('/events') },
       { emoji: '📁', label: 'Archivos', open: () => openFiles() },
-      { emoji: '☁️', label: 'Nubes', soon: true },
+      { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
     ],
   },
   { title: 'Sistema', items: [{ emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') }] },
 ];
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} full>
+      <MenuContent open={open} onClose={onClose} />
+    </Sheet>
+  );
+}
+
+/** Lo de dentro del menú: va en la hoja (teléfono) o fijo a un lado (tablet apaisada). */
+export function MenuContent({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pal = usePalette();
   const look = useGlass();
   const path = usePathname();
@@ -120,7 +128,7 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
     ]);
 
   return (
-    <Sheet open={open} onClose={onClose} full>
+    <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: look.chip, borderRadius: 14, borderWidth: 1, borderColor: look.border, paddingHorizontal: 12 }}>
         <Icon name="search" size={18} color={pal.muted} />
         <TextInput
@@ -191,6 +199,6 @@ export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) 
           </View>
         ))}
       </ScrollView>
-    </Sheet>
+    </>
   );
 }

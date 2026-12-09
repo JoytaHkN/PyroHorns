@@ -2,22 +2,29 @@ import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePalette, useScheme } from '@/theme/use-palette';
+import { useLayout } from '@/theme/use-layout';
+import { useScheme } from '@/theme/use-palette';
 import { BackBar } from './bottom-bar';
 import { Aurora, Sheen, useGlass } from './glass';
-import { Menu } from './menu';
+import { Menu, MenuContent } from './menu';
 import { PlasmaGradient } from './plasma';
 import { Icon } from './icons';
 import { T } from './text';
 
-/** Contenedor de pantalla: fondo de vidrio (P42), safe area, barra de estado. */
-export function Screen({ children, scroll = false, bar = true }: { children: ReactNode; scroll?: boolean; bar?: boolean }) {
+const nothing = () => {};
+
+/**
+ * Contenedor de pantalla: fondo de vidrio (P42), safe area, barra de estado. En una pantalla ancha el menú queda fijo a la
+ * izquierda y el contenido se centra; `side={false}` lo quita (inicio, terminal, modo de voz) y `fill` usa todo el ancho.
+ */
+export function Screen({ children, scroll = false, bar = true, side = true, fill = false }: { children: ReactNode; scroll?: boolean; bar?: boolean; side?: boolean; fill?: boolean }) {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
-  const pal = usePalette();
   const look = useGlass();
   const scheme = useScheme();
   const insets = useSafeAreaInsets();
+  const layout = useLayout();
+  const sidebar = side && layout.sidebar;
   const body = scroll ? (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 12 }}>
       {children}
@@ -26,21 +33,29 @@ export function Screen({ children, scroll = false, bar = true }: { children: Rea
     children
   );
   return (
-    <View style={{ flex: 1, backgroundColor: pal.page, alignItems: 'center' }}>
-      <View style={{ flex: 1, width: '100%', maxWidth: 720, backgroundColor: look.base, paddingTop: insets.top }}>
-        <Aurora />
-        <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-        {bar ? (
-          <>
-            <View style={{ flex: 1 }}>{body}</View>
-            <View style={{ paddingBottom: Math.max(6, insets.bottom) }}>
-              <BackBar onMenu={() => setMenu(true)} />
-            </View>
-            <Menu open={menu} onClose={closeMenu} />
-          </>
-        ) : (
-          body
-        )}
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: look.base, paddingLeft: insets.left, paddingRight: insets.right }}>
+      <Aurora />
+      <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
+      {sidebar ? (
+        <View style={{ width: layout.sidebarWidth, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8, paddingHorizontal: 12, borderRightWidth: 1, borderColor: look.border }}>
+          <MenuContent open onClose={nothing} />
+        </View>
+      ) : null}
+      {/* La columna conserva su sitio al aparecer o quitarse el menú: así no se pierde lo que hay dentro al girar. */}
+      <View key="content" style={{ flex: 1, alignItems: 'center', paddingTop: insets.top }}>
+        <View style={{ flex: 1, width: '100%', ...(fill ? {} : { maxWidth: layout.contentWidth }) }}>
+          {bar ? (
+            <>
+              <View style={{ flex: 1 }}>{body}</View>
+              <View style={{ paddingBottom: Math.max(6, insets.bottom) }}>
+                <BackBar onMenu={() => setMenu(true)} />
+              </View>
+              <Menu open={menu} onClose={closeMenu} />
+            </>
+          ) : (
+            body
+          )}
+        </View>
       </View>
     </View>
   );

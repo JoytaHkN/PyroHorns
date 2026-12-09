@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SHEET_WIDTH } from '@/lib/layout';
 import { Aurora, useGlass } from './glass';
 
 export function Sheet({ open, onClose, children, full }: { open: boolean; onClose: () => void; children: ReactNode; full?: boolean }) {
@@ -30,15 +31,14 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
   const panel = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
   if (!mounted) return null;
   return (
-    <View style={{ position: 'absolute', inset: 0, zIndex: 50 } as object}>
+    // En una pantalla ancha la hoja queda centrada en su columna, no estirada de lado a lado.
+    <View style={{ position: 'absolute', inset: 0, zIndex: 50, alignItems: 'center', justifyContent: 'flex-end' } as object}>
       <Pressable style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)' } as object} onPress={onClose} accessibilityLabel="Cerrar" />
       <Animated.View
         style={[
           {
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
+            width: '100%',
+            maxWidth: SHEET_WIDTH,
             ...(full ? { height: '86%' } : { maxHeight: '86%' }),
             backgroundColor: look.base,
             borderTopLeftRadius: 28,

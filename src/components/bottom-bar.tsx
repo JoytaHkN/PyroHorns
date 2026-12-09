@@ -1,6 +1,7 @@
 /** La barra de abajo (diseño A): volver o nueva conversación y el menú, donde llega el pulgar. */
 import { router, usePathname } from 'expo-router';
 import { Pressable, View } from 'react-native';
+import { useLayout } from '@/theme/use-layout';
 import { useGlass } from './glass';
 import { Icon, type IconName } from './icons';
 import { T } from './text';
@@ -26,11 +27,12 @@ export function BarButton({ icon, label, onPress }: { icon: IconName; label: str
 /** En las pantallas que no son el chat: volver a la izquierda, menú a la derecha. */
 export function BackBar({ onMenu }: { onMenu: () => void }) {
   const path = usePathname();
+  const { sidebar } = useLayout();
   const back = () => (router.canGoBack() ? router.back() : router.replace('/chat'));
   return (
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6 }}>
       {path === '/chat' ? <View /> : <BarButton icon="back" label="Volver" onPress={back} />}
-      <BarButton icon="menu" label="Menú" onPress={onMenu} />
+      {sidebar ? null : <BarButton icon="menu" label="Menú" onPress={onMenu} />}
     </View>
   );
 }

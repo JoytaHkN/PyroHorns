@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { AgentPicker } from '@/components/agent-picker';
+import { useLayout } from '@/theme/use-layout';
 import { Composer } from '@/components/composer';
 import { BarButton } from '@/components/bottom-bar';
 import { ChatSearchBar } from '@/components/chat-search';
@@ -58,6 +59,7 @@ export default function ChatScreen() {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const [picker, setPicker] = useState(false);
+  const { sidebar } = useLayout();
   const listRef = useRef<FlatList>(null);
   // La lupa: busca en los mensajes de esta conversación y salta entre las coincidencias.
   const [searching_, setSearching] = useState(false);
@@ -214,7 +216,7 @@ export default function ChatScreen() {
   };
 
   return (
-    <Screen bar={false}>
+    <Screen bar={false} side={!voiceMode}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
         {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
         <View style={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 }}>
@@ -366,7 +368,7 @@ export default function ChatScreen() {
         ) : null}
 
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 4 }}>
-          <BarButton icon="menu" label="Menú" onPress={() => setMenu(true)} />
+          {sidebar ? <View /> : <BarButton icon="menu" label="Menú" onPress={() => setMenu(true)} />}
           {messages.length ? <BarButton icon="search" label="Buscar" onPress={() => setSearching((v) => !v)} /> : null}
           <BarButton icon="edit" label="Nueva" onPress={() => visit(null)} />
         </View>

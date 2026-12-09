@@ -1522,3 +1522,7 @@ chino, ruso, alemán y francés conviene que lo revise alguien que hable el idio
 3D opción A (OpenSCAD en Debian); **Nubes** con rclone 1.76.0 (huella `ee169016…`; Drive, OneDrive, Dropbox; solo lectura de Drive opcional;
 llave sin cifrar en Debian); notas opción C encima de A: tablero por etiquetas, subpáginas por título y tablas Markdown, sin cambiar el
 formato guardado (compatibles con Obsidian). Estudio, notas A y calendario ya estaban programados.
+
+**Tablets (2026-12-09, pedido del usuario: «responsiva, MatePad 11.5 S y muchas más»):** el reparto depende del tamaño de la ventana, no del
+modelo del aparato (así vale también para pantalla dividida): ≥ 960 dp de ancho y ≥ 520 de alto → menú fijo; si no, la hoja de siempre.
+Contenido máx. 840 dp; terminal sin tope. Orientación libre. Posible después si se pide: dos paneles (lista + detalle) en Notas y Taller.
