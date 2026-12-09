@@ -1,4 +1,4 @@
-import { downloadFile, fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
+import { fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
 import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -18,6 +18,7 @@ import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { plainPath } from '@/lib/model-files';
 import { ANDCODE_SCRIPT } from '@/lib/projects';
+import { downloadWithProgress } from '@/lib/transfer';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
@@ -33,7 +34,7 @@ async function install_(distro: Distro, step: (text: string) => void): Promise<v
   const archive = `${plainPath(Paths.cache.uri)}/${file}`;
   try {
     step(`Descargando ${distro.label} ${distro.version}…`);
-    if (!(await downloadFile(distro.url, archive))) throw new Error('No se pudo descargar.');
+    if (!(await downloadWithProgress(distro.url, archive, `Descargando ${distro.label} ${distro.version}`, distro.megabytes * 1e6))) throw new Error('No se pudo descargar.');
     step('Comprobando…');
     if ((await fileSha256(archive)) !== distro.sha256) {
       // Se borra: si quedara, el reintento seguiría sobre un archivo malo.

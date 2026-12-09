@@ -5,6 +5,7 @@
  */
 import { Directory, File, Paths } from 'expo-file-system';
 import { fileSha256 } from '@pyrohorns/llama';
+import { downloadWithProgress } from '../transfer';
 import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { useSettings } from '@/store/settings';
@@ -57,7 +58,7 @@ export async function installVoiceModel(model: VoiceModel = VOICE_MODEL): Promis
   const done = keepWorking('Descargando la voz…');
   let digest: string;
   try {
-    await File.downloadFileAsync(model.url, file);
+    if (!(await downloadWithProgress(model.url, voiceModelPath(model), `Descargando la voz de dictado (${model.megabytes} MB)`, model.bytes))) throw new Error('La descarga se canceló.');
     digest = await fileSha256(voiceModelPath(model));
   } finally {
     done();

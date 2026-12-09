@@ -1,8 +1,9 @@
 /** Reconocimiento de texto de PDF escaneados: el idioma se baja una vez y todo corre en el teléfono. */
 import { Directory, File, Paths } from 'expo-file-system';
-import { downloadFile, fileSha256, ocrClose, ocrPage, pdfPageTexts } from '@pyrohorns/llama';
+import { fileSha256, ocrClose, ocrPage, pdfPageTexts } from '@pyrohorns/llama';
 import { OCR_DATA, OCR_LANGUAGE, OCR_TEXT_LIMIT, blankPages, usablePage } from './documents';
 import { plainPath } from './model-files';
+import { downloadWithProgress } from './transfer';
 
 /** Carpeta que contiene `tessdata/` (lo que pide Tesseract). */
 const dataDir = () => `${plainPath(Paths.document.uri)}/ocr`;
@@ -14,7 +15,7 @@ export const ocrInstalled = (): boolean => dataFile().exists && (dataFile().size
 export async function installOcr(): Promise<void> {
   new Directory(`file://${dataDir()}/tessdata`).create({ intermediates: true, idempotent: true });
   const target = plainPath(dataFile().uri);
-  if (!(await downloadFile(OCR_DATA.url, target))) throw new Error('No se pudo descargar el reconocimiento de texto.');
+  if (!(await downloadWithProgress(OCR_DATA.url, target, 'Descargando el reconocimiento de texto', OCR_DATA.bytes))) throw new Error('No se pudo descargar el reconocimiento de texto.');
   if ((await fileSha256(target)) !== OCR_DATA.sha256) {
     dataFile().delete();
     throw new Error('La descarga no coincide con la huella esperada: no se instala.');

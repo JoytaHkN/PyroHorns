@@ -1,3 +1,4 @@
+import { pickDocuments } from '@/lib/pick';
 /**
  * «Lo que el asistente sabe de ti» (P55-A): un formulario con los datos típicos de un registro, una foto y notas libres.
  * Todo es opcional; se guarda cifrado en el teléfono, se edita y se borra cuando quieras.
@@ -126,12 +127,12 @@ export function ProfileSettings() {
   const pickPhoto = async () => {
     setPhotoError(null);
     try {
-      const picked = await File.pickFileAsync({ mimeTypes: ['image/*'] });
-      if (picked.canceled || !picked.result) return;
+      const [picked] = await pickDocuments({ types: ['image/*'] });
+      if (!picked) return;
       const target = PHOTO();
       if (target.exists) target.delete();
       target.parentDirectory.create({ idempotent: true, intermediates: true });
-      picked.result.copy(target);
+      new File(picked.uri).copy(target);
       setProfileField('foto', 'foto.jpg');
     } catch (e) {
       setPhotoError(errorSummary(e));

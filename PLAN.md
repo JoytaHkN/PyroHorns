@@ -1437,3 +1437,10 @@ deteriorada: ligero 308/310 palabras, pesado (13,6 MB) 183/310; ≈ 2–3 s por 
 (archivos y carpetas, varias veces) → revisión (conteo por tipo, MB, modelos que faltan) → creación con avance, detener y continuar, y una
 prueba con preguntas que muestra los fragmentos con su parecido. Verificado el reconocimiento: el APK trae las librerías necesarias
 (OpenMP incluido) y un PDF de solo imagen dio 308 y 310 de 310 palabras con el dibujado a 200 ppp; falta ver el dibujado de Android.
+
+**Bloque del 2026-12-09 (pedido del usuario), programado y sin probar en el móvil:** (1) aviso global de progreso (barra y porcentaje) en
+toda descarga: modelos, voz de dictado, reconocimiento de texto y Linux; (2) selector clásico de Android (`expo-document-picker`, MIT)
+para todos los archivos pequeños, así aparecen Google Drive y los gestores de archivos de otras apps; los GGUF y las carpetas siguen con
+el selector del sistema; (3) Taller: adjuntar archivos, imágenes y fotos (`expo-image-picker`, MIT), que se copian a
+`.pyrohorns/adjuntos/` del proyecto, y vista previa dentro de la app (`react-native-webview`, MIT) con aviso cuando el agente levanta un
+servidor. Para la vista previa, Android permite http solo hacia 127.0.0.1 y localhost.

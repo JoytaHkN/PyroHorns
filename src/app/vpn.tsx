@@ -3,6 +3,7 @@ import { Button, useToast } from 'heroui-native';
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, AppState, PermissionsAndroid, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Tile3D } from '@/components/icons';
+import { pickDocuments } from '@/lib/pick';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -71,9 +72,9 @@ export default function Vpn() {
 
   const pick = async () => {
     try {
-      const picked = await File.pickFileAsync({ mimeTypes: ['*/*'] });
-      if (picked.canceled || !picked.result) return;
-      save(await picked.result.text());
+      const [picked] = await pickDocuments();
+      if (!picked) return;
+      save(await new File(picked.uri).text());
     } catch (e) {
       toast.show({ variant: 'danger', label: 'No se pudo leer el archivo', description: errorSummary(e) });
     }

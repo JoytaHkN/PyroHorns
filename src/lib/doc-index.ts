@@ -22,6 +22,7 @@ import {
   type DocChunk,
 } from './documents';
 import { locateModel } from './native';
+import { pickDocuments } from './pick';
 import { ocrInstalled, recognizePdf } from './ocr';
 
 /** Archivos como mucho por carpeta: más tardaría horas. */
@@ -43,10 +44,10 @@ export interface Picked extends Candidate {
 
 const picked = (file: File): Picked => ({ name: file.name, uri: file.uri, source: file.uri, stamp: `${file.size ?? 0}:${file.modificationTime ?? 0}` });
 
-/** Uno o varios archivos con el selector del sistema; vacío si se canceló. */
+/** Uno o varios archivos (también de Google Drive u otros gestores); vacío si se canceló. */
 export async function pickFiles(): Promise<Picked[]> {
-  const result = await File.pickFileAsync({ multipleFiles: true, mimeTypes: ['*/*'] });
-  return result.canceled || !result.result ? [] : result.result.map(picked);
+  // La copia de la caché cambia de ruta cada vez: «el mismo archivo» se reconoce por nombre, tamaño y fecha.
+  return (await pickDocuments({ multiple: true })).map((d) => ({ name: d.name, uri: d.uri, source: `${d.name}|${d.size}|${d.modified}`, stamp: `${d.size}:${d.modified}` }));
 }
 
 /** Una carpeta y todo lo que tiene dentro (sin las ocultas); null si se canceló. */
@@ -176,9 +177,9 @@ export async function addFiles(files: Picked[], library: string, progress: Progr
 
 /** Carga una biblioteca ya hecha (de la app o JSON/JSONL de otro programa). Devuelve null si se canceló. */
 export async function importLibrary(progress: Progress, stopped: () => boolean): Promise<(Report & { library: string }) | null> {
-  const result = await File.pickFileAsync({ mimeTypes: ['*/*'] });
-  if (result.canceled || !result.result) return null;
-  const file = result.result;
+  const [picked] = await pickDocuments();
+  if (!picked) return null;
+  const file = new File(picked.uri);
   if ((file.size ?? 0) > MAX_LIBRARY_BYTES) throw new Error('La biblioteca pasa de 80 MB.');
   const { name: library, docs } = parseLibrary(file.name, await file.text());
   const report = { notes: [] as string[], added: 0, same: 0, unsupported: 0, failed: [] as string[], stopped: false, library };

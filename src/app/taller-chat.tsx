@@ -1,8 +1,11 @@
 import { filterObscuredTouches, hasAllFilesAccess } from '@pyrohorns/llama';
-import { terminalQueue } from '@pyrohorns/llama/src/terminal';
+import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
+import { Directory, File } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { Alert, BackHandler, FlatList, Pressable, TextInput, View } from 'react-native';
+import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Glass } from '@/components/glass';
@@ -11,6 +14,9 @@ import { Markdown } from '@/components/markdown';
 import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
+import { ATTACH_DIR, attachName, hostPath, withAttachments } from '@/lib/attachments';
+import { pickDocuments } from '@/lib/pick';
+import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, claudeCommand, sessionName } from '@/lib/workshop';
 import { useAgent } from '@/store/agent';
 import { useSettings } from '@/store/settings';
@@ -54,6 +60,74 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
   );
 }
 
+// Los tipos de la biblioteca son de React 18 y no encajan con los de React 19: se usa como un componente más.
+const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<{ reload: () => void }> }>;
+
+/** Vista previa de lo que corre en el teléfono (el servidor de desarrollo del proyecto), dentro de la app. */
+function Preview({ initial, onClose }: { initial: number[]; onClose: () => void }) {
+  const pal = usePalette();
+  const insets = useSafeAreaInsets();
+  const [ports, setPorts] = useState<number[]>(initial);
+  const [input, setInput] = useState(initial[0] ? String(initial[0]) : '');
+  const [shown, setShown] = useState<string | null>(initial[0] ? previewUrl(String(initial[0])) : null);
+  const [looking, setLooking] = useState(false);
+  const web = useRef<{ reload: () => void }>(null);
+  const look = () => {
+    setLooking(true);
+    void probePorts().then((p) => {
+      setPorts(p);
+      if (!shown && p[0]) {
+        setInput(String(p[0]));
+        setShown(previewUrl(String(p[0])));
+      }
+      setLooking(false);
+    });
+  };
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
+  useEffect(look, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const go = (value: string) => {
+    const url = previewUrl(value);
+    setInput(value);
+    if (url) setShown(url);
+  };
+  return (
+    <View style={{ position: 'absolute', inset: 0, zIndex: 60, backgroundColor: pal.bg, paddingTop: insets.top } as object}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 8 }}>
+        <TextInput
+          value={input}
+          onChangeText={setInput}
+          onSubmitEditing={() => go(input)}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholder="Puerto o dirección (5173, localhost:3000)"
+          placeholderTextColor={pal.muted}
+          accessibilityLabel="Dirección de la vista previa"
+          style={{ flex: 1, borderRadius: 14, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 14, paddingHorizontal: 12, paddingVertical: 8 }}
+        />
+        <Button label="Ir" strong onPress={() => go(input)} />
+        <Button label="↻" onPress={() => web.current?.reload()} />
+        <Button label="Cerrar" onPress={onClose} />
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingBottom: 6 }}>
+        <T size={11} tone="muted">{looking ? 'Buscando servidores…' : ports.length ? 'Encontrados:' : 'No hay ningún servidor encendido. Pídele a Claude que levante uno.'}</T>
+        {ports.map((p) => <Button key={p} label={`:${p}`} onPress={() => go(String(p))} />)}
+        <Button label="Buscar" onPress={look} />
+      </View>
+      {shown ? (
+        <WebView ref={web} source={{ uri: shown }} style={{ flex: 1 }} originWhitelist={['http://127.0.0.1*', 'http://localhost*']} javaScriptEnabled domStorageEnabled setSupportMultipleWindows={false} />
+      ) : (
+        <T tone="muted" style={{ padding: 16 }}>Escribe un puerto, o pídele a Claude: «levanta el proyecto y muéstrame la vista previa».</T>
+      )}
+    </View>
+  );
+}
+
 /** Chat del Taller: Claude Code en un proyecto, separado de las conversaciones generales. */
 export default function WorkshopChat() {
   const { path = '', name = '' } = useLocalSearchParams<{ path: string; name?: string }>();
@@ -65,6 +139,11 @@ export default function WorkshopChat() {
   const resumes = useSettings((s) => !!s.agentSessions[path]);
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
+  const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
+  const [preview, setPreview] = useState<number[] | null>(null);
+  const [offer, setOffer] = useState<number | null>(null);
+  const seen = useRef<number[]>([]);
+  const closePreview = useCallback(() => setPreview(null), []);
   const list = useRef<FlatList>(null);
   const items = chat?.items ?? [];
   const waiting = items.some((x) => x.kind === 'tool' && x.status === 'ask');
@@ -75,10 +154,57 @@ export default function WorkshopChat() {
     return () => filterObscuredTouches(false);
   }, [waiting]);
 
+  // Al terminar el agente: si levantó un servidor nuevo, se ofrece la vista previa.
+  const busy = !!chat?.busy;
+  useEffect(() => {
+    if (busy) return;
+    void probePorts().then((ports) => {
+      const fresh = ports.find((p) => !seen.current.includes(p));
+      seen.current = ports;
+      if (fresh) setOffer(fresh);
+    });
+  }, [busy]);
+
+  const attach = async (pick: () => Promise<{ uri: string; name: string }[]>) => {
+    try {
+      const files = await pick();
+      if (files.length) setAttached((list) => [...list, ...files]);
+    } catch (e) {
+      Alert.alert('No se pudo adjuntar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+    }
+  };
+  const takePhoto = () =>
+    attach(async () => {
+      const allowed = await ImagePicker.requestCameraPermissionsAsync();
+      if (!allowed.granted) throw new Error('Sin permiso de cámara: actívalo en los ajustes del teléfono.');
+      const shot = await ImagePicker.launchCameraAsync({ quality: 0.7 });
+      return shot.canceled ? [] : shot.assets.map((a) => ({ uri: a.uri, name: a.fileName ?? `foto-${Date.now()}.jpg` }));
+    });
+
+  /** Copia los adjuntos al proyecto y devuelve sus nombres allí. */
+  const store = (): string[] => {
+    const root = hostPath(path, linuxState('debian').workspace);
+    const dir = new Directory(`file://${root}/${ATTACH_DIR}`);
+    dir.create({ intermediates: true, idempotent: true });
+    return attached.map((a, i) => {
+      const name = attachName(a.name, Date.now() + i);
+      new File(a.uri).copy(new File(dir, name));
+      return name;
+    });
+  };
+
   const submit = () => {
-    if (!text.trim() || !path || chat?.busy) return;
-    send(path, text.trim(), share);
+    if ((!text.trim() && !attached.length) || !path || chat?.busy) return;
+    let names: string[] = [];
+    try {
+      names = store();
+    } catch (e) {
+      Alert.alert('No se pudieron guardar los adjuntos', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+      return;
+    }
+    send(path, withAttachments(text, names), share);
     setText('');
+    setAttached([]);
   };
   const terminal = () => {
     const session = sessionName(path);
@@ -96,6 +222,7 @@ export default function WorkshopChat() {
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
           <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}`}</T>
         </View>
+        <Button label="Vista previa" onPress={() => setPreview([])} />
         <Button label="Terminal" onPress={terminal} />
         <Button label="Nueva" onPress={() => reset(path)} />
       </View>
@@ -110,6 +237,23 @@ export default function WorkshopChat() {
           ListEmptyComponent={<T tone="muted">{resumes ? 'Se retoma la conversación anterior de este proyecto.' : 'Escribe lo que quieres hacer en este proyecto.'}</T>}
           ListFooterComponent={chat?.busy ? <T size={12} tone="muted">Claude está trabajando…</T> : undefined}
         />
+        {offer ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 4 }}>
+            <T size={12} tone="muted" style={{ flex: 1 }}>{`Hay algo corriendo en el puerto ${offer}.`}</T>
+            <Button label="Ver vista previa" strong onPress={() => { setPreview([offer]); setOffer(null); }} />
+            <Button label="✕" onPress={() => setOffer(null)} />
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8 }}>
+          <Button label="📎 Archivo" onPress={() => void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name })))} />
+          <Button label="🖼 Imagen" onPress={() => void attach(async () => (await pickDocuments({ multiple: true, types: ['image/*'] })).map((d) => ({ uri: d.uri, name: d.name })))} />
+          <Button label="📷 Foto" onPress={() => void takePhoto()} />
+          {attached.map((a, i) => (
+            <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ borderRadius: 999, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 10, paddingVertical: 6 }}>
+              <T size={12} numberOfLines={1} style={{ maxWidth: 160 }}>{`${a.name} ✕`}</T>
+            </Pressable>
+          ))}
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 8, paddingBottom: Math.max(8, insets.bottom) }}>
           <TextInput
             value={text}
@@ -123,6 +267,7 @@ export default function WorkshopChat() {
           {chat?.busy ? <Button label="Detener" onPress={() => stop(path)} /> : <Button label="Enviar" strong onPress={submit} />}
         </View>
       </KeyboardAvoidingView>
+      {preview ? <Preview initial={preview} onClose={closePreview} /> : null}
     </Screen>
   );
 }

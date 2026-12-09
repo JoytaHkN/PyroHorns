@@ -16,12 +16,37 @@
       },
       "edgeToEdgeEnabled": true,
       "intentFilters": [
-        { "action": "SEND", "category": ["DEFAULT"], "data": [{ "mimeType": "text/plain" }, { "mimeType": "image/*" }] },
-        { "action": "android.intent.action.CREATE_NOTE", "category": ["DEFAULT"], "data": [{ "mimeType": "*/*" }] }
+        {
+          "action": "SEND",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "mimeType": "text/plain"
+            },
+            {
+              "mimeType": "image/*"
+            }
+          ]
+        },
+        {
+          "action": "android.intent.action.CREATE_NOTE",
+          "category": [
+            "DEFAULT"
+          ],
+          "data": [
+            {
+              "mimeType": "*/*"
+            }
+          ]
+        }
       ],
       "versionCode": 1,
       "allowBackup": true,
-      "permissions": ["android.permission.MANAGE_EXTERNAL_STORAGE"]
+      "permissions": [
+        "android.permission.MANAGE_EXTERNAL_STORAGE"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -36,6 +61,7 @@
       "expo-router",
       "./plugins/with-legacy-packaging",
       "./plugins/with-backup-rules",
+      "./plugins/with-loopback-http",
       "expo-font",
       [
         "expo-splash-screen",
@@ -60,6 +86,14 @@
         "expo-secure-store",
         {
           "configureAndroidBackup": true
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "PyroHorns usa la cámara para adjuntar fotos al agente del Taller.",
+          "photosPermission": false,
+          "microphonePermission": false
         }
       ]
     ],

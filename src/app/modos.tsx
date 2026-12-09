@@ -8,6 +8,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MODES } from '@/data/agents';
 import { MODE_PROMPTS } from '@/data/mode-prompts';
+import { pickDocuments } from '@/lib/pick';
 import { MAX_SKILL_CHARS, parseSkill } from '@/lib/skills';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
@@ -63,12 +64,10 @@ function Skills() {
   const { toast } = useToast();
   const skills = useSettings((s) => s.skills);
   const add = async () => {
-    const picked = await File.pickFileAsync({ multipleFiles: true, mimeTypes: ['*/*'] });
-    if (picked.canceled || !picked.result) return;
-    for (const file of picked.result) {
+    for (const file of await pickDocuments({ multiple: true })) {
       try {
-        if (!/\.md$/i.test(file.name) || (file.size ?? 0) > 200_000) throw new Error('Elige un SKILL.md.');
-        const skill = parseSkill(file.name, await file.text());
+        if (!/\.md$/i.test(file.name) || file.size > 200_000) throw new Error('Elige un SKILL.md.');
+        const skill = parseSkill(file.name, await new File(file.uri).text());
         const old = useSettings.getState().skills.find((s) => s.id === skill.id);
         useSettings.getState().saveSkill({ ...skill, modes: old?.modes ?? [] });
       } catch (e) {

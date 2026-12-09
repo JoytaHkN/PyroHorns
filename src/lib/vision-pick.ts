@@ -4,6 +4,7 @@
  */
 import { File, Paths } from 'expo-file-system';
 import { plainPath } from '@/lib/model-files';
+import { pickDocuments } from '@/lib/pick';
 import { isUnreadableImage } from '@/lib/vision';
 
 export const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
@@ -17,9 +18,8 @@ export interface PickedImage {
 
 /** null: el usuario canceló. Lanza con un mensaje claro si el formato no sirve o pesa demasiado. */
 export async function pickImage(): Promise<PickedImage | null> {
-  const picked = await File.pickFileAsync({ mimeTypes: 'image/*' });
-  if (picked.canceled || !picked.result) return null;
-  return cacheImage(picked.result);
+  const [picked] = await pickDocuments({ types: ['image/*'] });
+  return picked ? cacheImage(new File(picked.uri)) : null;
 }
 
 /** Copia una imagen (de cualquier carpeta) a la caché con ruta normal. Lanza con un mensaje claro si no sirve. */
