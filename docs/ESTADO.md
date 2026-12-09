@@ -42,17 +42,15 @@
 
 - **2026-12-09 (noche):** Auditoría ampliada, sin probar en el móvil: «Privacidad de las apps» (permisos concedidos → qué datos ve cada una, nota de riesgo) y «Revisar un APK» (manifiesto, sin instalar), módulo nativo `PyroHornsAppAudit.kt` (idea de NOIR, MIT); herramientas nuevas OSV-Scanner (Apache-2.0, huella fijada), Lynis (GPL-3.0) y Nmap+Vulscan (`COPYING.TXT` GPL-3.0; GitHub no la detecta por una marca de fusión rota en el archivo), bajadas al Debian de la app, ninguna en el APK; informe → «Guardar como nota». Enlaces nuevos en Ciberseguridad.
 
-- **2026-12-09 (noche), decidido «según la recomendación»:** (1) imágenes: botón «Rápido: 4 pasos» en Modelos (apagado por defecto); (2) **Modelo 3D** (menú → Trabajar): el modelo escribe OpenSCAD, se rechaza código que lee archivos y Debian genera STL + vista previa (`src/lib/scad.ts`, `src/app/modelo3d.tsx`); sin probar en el móvil ni con OpenSCAD real; (3) Estudio, notas A y calendario ya estaban programados. **Falta:** nubes con rclone, notas estilo Notion (C), Qwen4-35B descartado, Ghidra/radare2 y Manim sin plan.
+- **2026-12-09 (noche), decidido «según la recomendación»:** (1) imágenes: botón «Rápido: 4 pasos» en Modelos (apagado por defecto); (2) **Modelo 3D** (menú → Trabajar): el modelo escribe OpenSCAD, se rechaza código que lee archivos y Debian genera STL + vista previa (`src/lib/scad.ts`, `src/app/modelo3d.tsx`); sin probar en el móvil ni con OpenSCAD real; (3) Estudio, notas A y calendario ya estaban programados. **Falta:** notas estilo Notion (C), Qwen4-35B descartado, Ghidra/radare2 y Manim sin plan.
+
+- **2026-12-09 (noche), «Nubes»** (menú → Trabajar): rclone 1.76.0 en Debian (huella fijada), Drive, OneDrive y Dropbox; inicio de sesión en el navegador del teléfono, ver carpetas y «traer a una biblioteca» (`src/lib/nubes.ts`, `src/app/nubes.tsx`). Órdenes probadas aquí con rclone real y una carpeta local; **sin probar con una cuenta ni en el móvil**. Solo lectura de Drive opcional (apagado). La llave queda sin cifrar dentro de Debian.
 
 ## Pendiente de decisión del usuario
-- **Plan del 2026-12-09 (PLAN.md, final):** nubes con rclone, Estudio, ruta de Ciberseguridad, notas tipo Obsidian/Notion y calendario; orden visual A+ (vista previa). Esperan «dale».
-- **Notas tipo Obsidian / Notion (pedido 2026-12-09):** opciones presentadas, falta elegir. Auditoría: `docs/auditoria-2026-12-09.md`.
-- **Generación 3D (pedido 2026-12-09):** sin modelo nuevo ultraligero que sirva; opciones en `PLAN.md` (final), falta elegir.
+- **Notas:** A programada; C (estilo Notion) para después. Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
   (Alpine y Debian), agente creando y ejecutando un archivo y Claude Code. **Sin probar en el móvil:** diseño A, bibliotecas, Taller
   (chat, clonar, subir, Codex, OpenCode), habilidades, enlaces, documentos, tareas, flotante y kit. Antigravity integrado en la terminal (modo plan), sin probar. Queda la etapa 7 (cuentas de nubes, Kaggle y export de ChatGPT, F-Droid, clave de v1 en un PC).
-- Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
-- Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Export de ChatGPT: el 2026-12-09 el enlace le salió inválido; debe pedirlo de nuevo.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
 - Quedan en el módulo funciones nativas sin uso (`voiceSelfTest`, `recordSample`…): no se ejecutan ni piden permisos.
