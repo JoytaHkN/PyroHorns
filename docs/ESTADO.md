@@ -38,7 +38,7 @@
 
 - **2026-12-09:** PDF escaneados (reconocimiento de texto, español) y asistente «Crear biblioteca», sin probar en el móvil; falta un PDF real suyo para medir.
 
-- **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara, vista previa, opciones sobre la marcha, dictado en el Taller y lupa, lista de espera, bibliotecas a elegir, auditoría y menú A+: programados, sin probar.
+- **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara, vista previa, opciones sobre la marcha, dictado en el Taller y lupa, lista de espera, bibliotecas a elegir, auditoría y menú A+, Idiomas (inglés, chino, ruso, alemán y francés): programados, sin probar.
 
 ## Pendiente de decisión del usuario
 - **Plan del 2026-12-09 (PLAN.md, final):** nubes con rclone, Estudio, ruta de Ciberseguridad, notas tipo Obsidian/Notion y calendario; orden visual A+ (vista previa). Esperan «dale».

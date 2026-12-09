@@ -47,6 +47,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
   {
     title: 'Estudiar',
     items: [
+      { emoji: '🌍', label: 'Idiomas', open: () => router.push('/idiomas') },
       { emoji: '🎓', label: 'Estudio', soon: true },
       { emoji: '🔐', label: 'Ciberseguridad', soon: true },
       { emoji: '📚', label: 'Bibliotecas', open: () => router.push('/documentos') },

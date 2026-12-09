@@ -1496,3 +1496,13 @@ Redes WAN, Seguridad de Redes Inalámbricas, CCNA Security, IoT, IA, Programaci�
 Análisis Forense y Pentesting, CyberOps, Ethical Hacking, Seguridad en Aplicaciones Web, Normas y Legislación, gestión de proyectos. La
 sección «Ciberseguridad» seguiría esta malla: un cuaderno por asignatura, empezando por el bimestre en curso, con material de licencia
 abierta verificado (nada de contenido de Iplacex ni de Cisco sin permiso).
+
+**Apartado «Idiomas» (2026-12-09, pedido del usuario):** inglés, chino, ruso, alemán y francés, para un hispanohablante de Chile. Menú →
+Estudiar → Idiomas. Por idioma: **Hoy** (repaso espaciado SM-2 con «Otra vez/Difícil/Bien/Fácil», máx. 8 nuevas al día, recuerdo activo),
+**Sonidos** (12 por idioma explicados desde el español de Chile —sin /θ/, «j» palatal ante e/i, «s» aspirada, «b»=«v»— con pares mínimos y voz),
+**Frases** (14–15 con fonética, pinyin o transcripción y «lectura figurada» para un chileno), **Entonación** (ritmo y tonos) y tutor de IA.
+Pronunciación: voz del teléfono (hay que tener instalada la del idioma) y calificación 0–5 palabra por palabra con Whisper multilingüe
+(la idea de Mimora, MIT; el idioma ahora se pasa al motor; el dictado normal sigue en español). Contenido propio, no copiado de ningún
+repositorio. De los cinco: las dos listas «awesome» (MIT y CC0) van como enlaces; Mimora (MIT) inspira la calificación; Dao (GPL-3.0,
+mandarín con repaso espaciado) inspira el repaso; Mr-Russky no tiene licencia declarada y no se usa. Sin probar en el móvil; el contenido en
+chino, ruso, alemán y francés conviene que lo revise alguien que hable el idioma.

@@ -1,0 +1,30 @@
+import { scoreSpeech, tokens } from '@/lib/pronounce';
+import { DAY, isDue, nextLabels, review, studyQueue } from '@/lib/srs';
+import { check, done } from './helpers';
+
+const t0 = 1_000_000;
+const a = review(undefined, 2, t0);
+check(a.interval === 1 && a.due === t0 + DAY && a.reps === 1, 'primer acierto: mañana');
+const b = review(a, 2, t0 + DAY);
+const c = review(b, 2, t0 + 4 * DAY);
+check(b.interval === 3 && c.interval === Math.round(3 * b.ease) && c.interval > b.interval, 'los intervalos crecen');
+const lapse = review(c, 0, t0 + 20 * DAY);
+check(lapse.interval === 0 && lapse.due === t0 + 20 * DAY + 600_000 && lapse.reps === 0 && lapse.lapses === 1 && lapse.ease < c.ease, 'fallar: vuelve en 10 minutos y baja la facilidad');
+let hard = a;
+for (let i = 0; i < 30; i++) hard = review(hard, 0, t0);
+check(hard.ease === 1.3, 'la facilidad no baja de 1,3');
+check(review(undefined, 3, t0).interval === 3 && review(a, 3, t0).ease > a.ease, '«Fácil» salta más y sube la facilidad');
+check(isDue(undefined, t0) && !isDue(a, t0) && isDue(a, t0 + DAY) && nextLabels(undefined, t0)[0] === '10 min' && nextLabels(undefined, t0)[2] === '1 d', 'cuándo toca y qué dice cada botón');
+
+check(tokens('Hello, World!', 'en').join() === 'hello,world' && tokens('Привет, Ёжик', 'ru').join() === 'привет,ежик' && tokens('你好，谢谢', 'zh').length === 4, 'palabras sin signos ni tildes; en chino, caracteres');
+const perfect = scoreSpeech('Where is the bathroom?', 'where is the bathroom', 'en');
+check(perfect.grade === 5 && perfect.correct === 4, 'frase perfecta: 5');
+const missed = scoreSpeech('Where is the bathroom?', 'where is the bedroom', 'en');
+check(missed.grade === 4 && missed.words.find((w) => w.word === 'bathroom')?.ok === false, 'marca la palabra que falló');
+check(scoreSpeech('Thank you very much', 'sank you berry mach', 'en').grade <= 2, 'th→s, v→b: nota baja');
+check(scoreSpeech('Ich komme aus Chile', 'ich komme aus Chile', 'de').grade === 5 && scoreSpeech('Ich verstehe nicht', 'ich verstehen nicht', 'de').grade === 5 && scoreSpeech('thank you', 'tank you', 'en').grade < 5, 'perdona una letra en palabras largas, pero no el th→t');
+check(scoreSpeech('你好', '你好', 'zh').grade === 5 && scoreSpeech('谢谢', '', 'zh').grade === 0, 'chino por caracteres; silencio: 0');
+const cards = { a: review(undefined, 2, t0), b: review(undefined, 0, t0) };
+const ids = ['a', 'b', 'c', 'd', 'e'];
+check(studyQueue(ids, cards, t0 + 2 * DAY, 2).join() === 'b,a,c,d' && studyQueue(ids, cards, t0, 8).join() === 'c,d,e' && studyQueue(ids, cards, t0 + 2 * DAY, 2, 2).join() === 'b,a', 'cola del día: lo atrasado primero y pocas tarjetas nuevas');
+done();
