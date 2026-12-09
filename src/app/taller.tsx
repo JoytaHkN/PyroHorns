@@ -29,7 +29,8 @@ import {
   phonePath,
   publishScript,
 } from '@/lib/projects';
-import { ACCESS, EFFORTS, MODELS } from '@/lib/workshop';
+import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
+import { ACCESS, EFFORTS, MODELS, sessionName } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
@@ -79,7 +80,7 @@ function Chips<V extends string>({ values, value, onPick }: { values: { id: V; l
   );
 }
 
-/** Apartado para programar, separado del chat general. El agente es Claude Code, en el Debian de la app. */
+/** Apartado para programar, separado del chat general: Claude Code, Codex u OpenCode en el Debian de la app. */
 export default function Taller() {
   const pal = usePalette();
   const options = useSettings((s) => s.workshop);
@@ -189,10 +190,17 @@ export default function Taller() {
     ]);
 
   // Chat propio; desde él se puede pasar a la terminal del mismo proyecto.
+  const agent = options.agent ?? 'claude';
+  const agentName = AGENTS_CLI.find((a) => a.id === agent)!.label;
   const open = (project: Project) => {
     useSettings.getState().openedProject(project.path);
-    router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
+    if (agent === 'claude') return router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
+    const session = `${agent}-${sessionName(project.path)}`;
+    terminalQueue(`debian#${session}`, `${cliCommand(agent, project.path, options.access)}\r`);
+    router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });
   };
+  /** Claude Code necesita estar ya instalado; los otros se instalan al abrir el primer proyecto. */
+  const ready = agent === 'claude' ? claude : state.installed;
   const field = { borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink };
   // La hoja se cierra y el formulario aparece arriba de la lista.
   const toggle = (next: 'clone' | 'new') => {
@@ -208,7 +216,7 @@ export default function Taller() {
 
   return (
     <Screen>
-      <BackHeader title="Taller" subtitle="Programar con Claude Code" />
+      <BackHeader title="Taller" subtitle={`Programar con ${agentName}`} />
       {/* Fuera de la lista: se ve aunque se haya tocado un repositorio muy abajo. */}
       {busy || message ? (
         <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
@@ -238,30 +246,43 @@ export default function Taller() {
         </View>
       ) : null}
       <ScrollView ref={scroll} contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
-        {!claude ? (
+        {!ready ? (
           <Group>
             <Item
               first
               icon="down"
-              title="Falta preparar Claude Code"
-              subtitle="Terminal Debian: instálalo y toca «Claude»"
+              title={`Falta preparar ${agentName}`}
+              subtitle={agent === 'claude' ? 'Terminal Debian: instálalo y toca «Claude»' : 'Instala Debian en la terminal'}
               onPress={() => router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } })}
             />
           </Group>
         ) : null}
         <Collapsible
-          title="Acceso, modelo y pensamiento"
-          detail={`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}`}
+          title="Agente, acceso y modelo"
+          detail={`${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label}${agent === 'claude' && options.model ? ` · ${options.model}` : ''}`}
           open={panel === 'options'}
           onToggle={() => setPanel(panel === 'options' ? null : 'options')}
         >
+          <SectionLabel>Agente</SectionLabel>
+          <Chips values={AGENTS_CLI} value={agent} onPick={(a) => set({ agent: a })} />
+          {agent === 'opencode' ? (
+            <T size={12} tone="muted">OpenCode usa sus propios permisos y modelos: se eligen dentro de él. Se abre en la terminal.</T>
+          ) : (
+            <>
           <SectionLabel>Acceso</SectionLabel>
           <Chips values={ACCESS} value={options.access} onPick={(access) => set({ access })} />
+              {agent === 'codex' ? <T size={12} tone="muted">Codex se abre en la terminal; el modelo se elige dentro con /model.</T> : null}
+            </>
+          )}
+          {agent === 'claude' ? (
+            <>
           <SectionLabel>Modelo</SectionLabel>
           <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
           <SectionLabel>Pensamiento</SectionLabel>
           <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
           <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Terminal Debian → «Claude».</T>
+            </>
+          ) : null}
         </Collapsible>
 
         {panel === 'new' ? (
@@ -305,7 +326,7 @@ export default function Taller() {
                 icon="folder"
                 title={p.name}
                 subtitle={p.path}
-                onPress={claude ? () => open(p) : undefined}
+                onPress={ready ? () => open(p) : undefined}
                 onLongPress={() => menu(p)}
                 end={
                   <Pressable onPress={() => menu(p)} accessibilityRole="button" accessibilityLabel={`Opciones de ${p.name}`} hitSlop={10}>

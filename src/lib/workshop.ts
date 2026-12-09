@@ -17,6 +17,8 @@ export const MODELS: ClaudeModel[] = ['sonnet', 'opus', 'haiku', 'fable'];
 
 export interface WorkshopOptions {
   access: Access;
+  /** Sin valor: Claude Code, el único con chat propio; los demás se abren en la terminal. */
+  agent?: 'claude' | 'codex' | 'opencode';
   /** Sin valor: el que tenga puesto Claude Code. */
   model?: ClaudeModel;
   effort?: Effort;

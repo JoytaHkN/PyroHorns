@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-08 · Claude Sonnet 5.5 en and-code (grupo 1 de pendientes cerrado; inventario de fases)
+**Última actualización:** 2026-12-09 · Claude Sonnet 5.5 en and-code (diseño A; etapas 2 y 6)
 
 ## Dónde estamos
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
@@ -31,15 +31,13 @@
    medida de fluidez que se rompió al quitar la Autoprueba. Grupo 1 cerrado; sigue el grupo 2 (planes para aprobar).
    En el móvil (informe 2026-12-07 12:45): el traductor de reserva de imágenes funcionó.
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
-2. **Falta para la app completa (inventario en el código, 2026-12-08):** F3: los 10 modos solo cambian el modelo (sin instrucciones,
-   herramientas, permisos S1, skills, S13, S15, editar y reenviar, resumen del historial) · F4: sin lectura de documentos ni RAG · F5: la
-   terminal es una pantalla de muestra; sin Linux ni ventana flotante · F6: solo NVIDIA y OpenRouter; sin automatizaciones, GitHub ni
-   CLIs · F29-2 nubes, LoRA, M2, F-Droid y clave de v1 (PC). **Al final:** P59 Antigravity. Orden: `PLAN.md` P101.
-
-- **2026-12-08:** bibliotecas de documentos y Taller con clonar/crear/importar/subir (GitHub), programados y sin probar en el móvil.
+2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
 ## Pendiente de decisión del usuario
-- **v1 = B (todo), elegido el 2026-12-08.** Etapas en `PLAN.md` P101. Etapas 1 (modos) y 2 (herramientas) programadas, sin probar en el móvil. Etapa 3 (documentos, búsqueda por significado) programada, sin probar en el móvil. Faltan de la 2: S11 y skills. Etapa 4 aprobada (orden a): 4a comprobada en el móvil; 4b comprobada en el móvil (2026-12-08). 4c: Debian y Ubuntu comprobados en el móvil; Termux corregido (libc++), sin probar. 4d (terminal flotante) programada, sin probar. Etapa 5 programada (nube como agente, Claude Code, tareas con aviso, repos de and-code en `APK IA/repos-and-code/`), sin probar. Claude Code comprobado en Debian y Ubuntu del móvil (capturas). **«Taller» (partes a y b) y kit de herramientas programados, sin probar.** Ubuntu y Termux quitados (quedan Alpine y Debian). Programación usa Qwen3 1.7B sin restricciones. Sigue: probar en el móvil lo nuevo; después restos de la etapa 2 (S11, skills), etapa 6 (Codex, OpenCode, Antigravity) y 7 (cierre): proponer antes.
+- **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
+  (Alpine y Debian), agente creando y ejecutando un archivo y Claude Code. **Sin probar en el móvil:** diseño A, bibliotecas, Taller
+  (chat, clonar, subir, Codex, OpenCode), habilidades, enlaces, documentos, tareas, flotante y kit. Quedan: Antigravity (cuenta de Google
+  del usuario) y la etapa 7 (cuentas de nubes, Kaggle y export de ChatGPT, F-Droid, clave de v1 en un PC).
 - Qwen4-35B (P100): ¿medirlo en el PRoot? Descarga de 23 GB.
 - Imágenes más rápidas con algo menos de calidad: 4 pasos en vez de 6 (≈ un tercio menos). Propuesto el 2026-12-07.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.

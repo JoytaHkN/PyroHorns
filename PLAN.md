@@ -1408,3 +1408,9 @@ Sin medir tareas de varios pasos. Propuesto: Qwen3 1.7B abliterated como modelo 
 cambiado, exportar, y cargar una ya hecha (de la app, o JSON/JSONL de otro programa, que se recalcula). (b) Taller como and-code:
 clonar desde GitHub (con `gh` de Debian; el usuario inicia sesión), nuevo proyecto, importar carpeta, elegir carpeta existente,
 traer los repos de and-code y subir a GitHub (repositorio privado si no existe).
+
+**Diseño A aprobado e implementado (2026-12-09, «implementa A y sigue»):** menú que sube desde abajo, «volver» y «menú» abajo,
+cuadro de escribir en una fila («+» para imagen, dibujar, documentos y herramientas), Ajustes en 6 grupos (fuera los 3 «pronto») y
+Taller con proyectos primero. Etapa 2 completada: S11 (los enlaces `pyrohorns://` solo escriben en el cuadro) y `SKILL.md` por modo.
+Etapa 6 (parte): Codex 0.175.0 y OpenCode 2.4.6 con huella fijada (S12-C), en la terminal del proyecto. Quedan Antigravity y la
+etapa 7.

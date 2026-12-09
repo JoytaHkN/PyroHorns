@@ -1,0 +1,53 @@
+/**
+ * Etapa 6: Codex (Apache-2.0) y OpenCode (MIT) en el Debian de la app, desde sus publicaciones oficiales de GitHub, arm64.
+ * Versión y huella fijadas (S12-C, consultadas el 2026-12-09): si la descarga no coincide, no se instala.
+ */
+import type { Access } from '@/lib/workshop';
+
+export type AgentId = 'claude' | 'codex' | 'opencode';
+
+export const AGENTS_CLI: { id: AgentId; label: string }[] = [
+  { id: 'claude', label: 'Claude Code' },
+  { id: 'codex', label: 'Codex' },
+  { id: 'opencode', label: 'OpenCode' },
+];
+
+export const CLI = {
+  codex: {
+    version: '0.175.0',
+    url: 'https://github.com/openai/codex/releases/download/rust-v0.175.0/codex-aarch64-unknown-linux-musl.tar.gz',
+    sha256: 'c0a23098ae235cb4336e04fe86a19dc0ffc81bcbcc07f7c1cc5e39dc88e11bad',
+    binary: 'codex-aarch64-unknown-linux-musl',
+  },
+  opencode: {
+    version: '2.4.6',
+    url: 'https://github.com/anomalyco/opencode/releases/download/v2.4.6/opencode-linux-arm64.tar.gz',
+    sha256: '80cc40d5e38bdd55b70582cb640b94a2f66d336868d3683d1265304119df65b1',
+    binary: 'opencode',
+  },
+} as const;
+
+/** Codex no tiene un «preguntar cada vez»: en solo lectura pide permiso para escribir o salir. */
+const CODEX_ACCESS: Record<Access, string> = {
+  plan: '-s read-only -a never',
+  ask: '-s read-only -a on-request',
+  edits: '-s workspace-write -a on-request',
+  full: '--dangerously-bypass-approvals-and-sandbox',
+};
+
+const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+export function installCli(id: keyof typeof CLI): string {
+  const c = CLI[id];
+  return (
+    `{ command -v ${id} >/dev/null || { apt update && apt install -y curl ca-certificates git && d=$(mktemp -d) && ` +
+    `curl -fL --retry 8 -C - -o "$d/p.tgz" ${c.url} && echo "${c.sha256}  $d/p.tgz" | sha256sum -c - && ` +
+    `tar -xzf "$d/p.tgz" -C "$d" && install -m 0755 "$d/${c.binary}" /usr/local/bin/${id} && rm -rf "$d"; }; }`
+  );
+}
+
+/** Lo que se escribe en la terminal del proyecto: instala si falta y abre el agente. */
+export function cliCommand(id: keyof typeof CLI, path: string, access: Access): string {
+  const run = id === 'codex' ? `codex ${CODEX_ACCESS[access]}` : 'opencode';
+  return `${installCli(id)} && cd ${quote(path)} && git config --global --replace-all safe.directory '*' && git config --global core.createObject rename && ${run}`;
+}

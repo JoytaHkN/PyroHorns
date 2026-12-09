@@ -1,5 +1,5 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
@@ -50,6 +50,8 @@ export default function NoteScreen() {
 
   // Guarda al salir de la pantalla, también con el botón «atrás» del teléfono.
   useEffect(() => () => commit(), []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Y al pasar a otro apartado desde el menú, que deja esta pantalla abierta detrás.
+  useFocusEffect(useCallback(() => () => commit(), [])); // eslint-disable-line react-hooks/exhaustive-deps
 
   // F28-3: lo que enlaza esta nota y quién la enlaza, calculado con lo que se está escribiendo.
   const draft: AgendaItem = { id: noteId.current, kind: 'note', text: body, createdAt: existing?.createdAt ?? 0, ...(title.trim() ? { title: title.trim() } : {}) };
