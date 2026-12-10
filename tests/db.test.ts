@@ -38,7 +38,7 @@ async function contract(name: string, r: ChatRepo) {
   check(c.updatedAt === 3, `${name}: insertar un mensaje actualiza la fecha de la conversación`);
   check(c.messages[0]!.content.startsWith('¿Cómo') && c.messages[1]!.id === 'm2', `${name}: orden de los mensajes`);
   const m2 = c.messages[1]!;
-  check(m2.status === 'stopped', `${name}: un streaming interrumpido se carga como detenido`);
+  check(m2.status === 'interrupted', `${name}: un streaming interrumpido se carga como interrumpido`);
   check(
     m2.thinking === 'pienso' && m2.usage?.tokPerSec === 12.5 && m2.modelId === 'lfm3-1.7b' && m2.toolCalls?.[0]?.name === 'leer',
     `${name}: razonamiento, métricas, modelo y herramientas`,

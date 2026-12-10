@@ -42,7 +42,7 @@ export interface ChatRepo {
 
 /** Un streaming interrumpido por cierre de la app no debe quedar "pensando" para siempre. */
 export function settleStatus(m: Message): Message {
-  return m.status === 'thinking' || m.status === 'streaming' ? { ...m, status: 'stopped' } : m;
+  return m.status === 'thinking' || m.status === 'streaming' ? { ...m, status: 'interrupted' } : m;
 }
 
 /** Comparación sin mayúsculas ni tildes, para búsquedas en memoria. */

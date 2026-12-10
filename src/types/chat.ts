@@ -4,7 +4,8 @@ import type { Automation } from '@/lib/automations';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
 
-export type MessageStatus = 'thinking' | 'streaming' | 'done' | 'stopped' | 'error';
+/** «interrupted»: la app se cerró mientras respondía. */
+export type MessageStatus = 'thinking' | 'streaming' | 'done' | 'stopped' | 'interrupted' | 'error';
 
 /** Métricas de una respuesta (las rellena el motor; en F1.1 son simuladas). */
 export interface Usage {

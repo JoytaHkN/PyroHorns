@@ -5,16 +5,18 @@ import { filterObscuredTouches } from '@pyrohorns/llama';
 import { TOOL_MARK, describeTool, type ToolCallRequest } from '@/lib/tools';
 import type { ToolCall } from '@/types/chat';
 import { Pressable, Share, View } from 'react-native';
-import { modelById } from '@/data/models';
+import { LOCAL_MODELS, canChat, modelById } from '@/data/models';
 import { describeAction, extractActions, type Action as AssistantAction } from '@/lib/assistant/actions';
 import { canUndo } from '@/lib/assistant/run';
 import { chooseContact, confirmAction, dismissAction, editMessage, regenerate, revertAction, runTool, send, undoTool } from '@/lib/engine';
+import { locateModel } from '@/lib/native';
 import { extractOptions } from '@/lib/options';
 import { usageLine } from '@/lib/stats';
 import { useSeconds } from '@/lib/use-seconds';
 import { waitingText, wordCount } from '@/lib/waiting';
 import { useChat, type Message } from '@/store/chat';
 import { useEngine } from '@/store/engine';
+import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
 import { Icon, type IconName } from './icons';
@@ -347,6 +349,31 @@ export function AssistantActions({ m, convId }: { m: Message; convId: string }) 
   );
 }
 
+/** La app se cerró a media respuesta (Android lo hace cuando falta memoria): se puede seguir donde quedó. */
+function Interrupted({ m, convId }: { m: Message; convId: string }) {
+  const bytes = m.modelId ? modelById(m.modelId).bytes : 0;
+  const smaller = LOCAL_MODELS.filter((x) => canChat(x) && x.bytes < bytes && locateModel(x.file)).sort((a, b) => a.bytes - b.bytes)[0];
+  const go = () => (m.content.trim() ? void send('Continúa exactamente donde quedaste, sin repetir lo anterior.', convId) : void regenerate(convId));
+  return (
+    <Glass style={{ borderRadius: 18, padding: 12, gap: 8, borderColor: '#F59F00', borderWidth: 1 }}>
+      <T size={13} weight="semibold">⚠️ La app se cerró mientras respondía</T>
+      <T size={12} tone="muted">Suele pasar cuando el teléfono se queda sin memoria. La respuesta quedó a medias.</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <CardButton label="Continuar" onPress={go} />
+        {smaller ? (
+          <CardButton
+            label={`Seguir con ${smaller.name}`}
+            onPress={() => {
+              useSettings.getState().setModelOverride(smaller.id);
+              go();
+            }}
+          />
+        ) : null}
+      </View>
+    </Glass>
+  );
+}
+
 function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: boolean }) {
   const live = m.status === 'thinking' || m.status === 'streaming';
   const showBody = m.status !== 'thinking' || !!m.content;
@@ -363,11 +390,12 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
   const footer = [
     m.modelId ? modelById(m.modelId).name : null,
     m.status === 'done' && m.usage ? usageLine(m.usage) : null,
-    m.status === 'stopped' ? 'Detenido' : null,
+    m.status === 'stopped' ? 'Detenido' : m.status === 'interrupted' ? 'A medias' : null,
   ].filter(Boolean);
   return (
     <View style={{ gap: 4, alignSelf: 'stretch' }}>
       <Thinking m={m} />
+      {m.status === 'interrupted' && isLast ? <Interrupted m={m} convId={convId} /> : null}
       {live && showBody && !hasText ? (
         <T size={13} tone="muted">
           {hidden > 0 ? `Escribiendo… ${hidden} palabras` : 'Escribiendo…'}

@@ -2,7 +2,7 @@ import { desktop } from '@/lib/desktop';
 import { useChat } from '@/store/chat';
 import { router } from 'expo-router';
 import { PERMISSIONS } from '@/lib/tools';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image, Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
@@ -40,6 +40,8 @@ interface Props {
   onVoiceMode: (web: boolean) => void;
   /** El orbe no se ve (otra pantalla o el modo de voz encima): no se dibuja. */
   orbPaused?: boolean;
+  /** Indicador junto al micrófono (la memoria usada). */
+  meter?: ReactNode;
   /** Visión (P77): abre el selector de imágenes (la pantalla avisa si algo falla); null si se cancela. */
   onPickImage?: () => Promise<PickedImage | null>;
   /** Visión: envía la imagen con la pregunta escrita (puede ir vacía). */
@@ -55,7 +57,7 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage }: Props) {
+export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage, meter }: Props) {
   const theme = useTheme();
   const pal = usePalette();
   const look = useGlass();
@@ -402,6 +404,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           </Pressable>
         ) : null}
         <View style={{ flex: 1 }} />
+        {meter}
         {desktop ? null : <Pressable
           accessibilityRole="button"
           accessibilityLabel={listening ? 'Terminar de dictar' : 'Dictar por voz'}

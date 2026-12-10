@@ -107,6 +107,9 @@ interface SettingsState {
   skills: Skill[];
   saveSkill: (skill: Skill) => void;
   removeSkill: (id: string) => void;
+  /** Conversaciones guardadas fuera de la lista (no se borran). */
+  archived: string[];
+  toggleArchived: (id: string) => void;
   /** Memoria de la conversación: ligera (4.096, por defecto) o amplia (la del modelo). */
   shortContext: boolean;
   setShortContext: (short: boolean) => void;
@@ -175,6 +178,8 @@ export const useSettings = create<SettingsState>()(
       removeSkill: (id) => set((s) => ({ skills: s.skills.filter((x) => x.id !== id) })),
       shortContext: true,
       setShortContext: (shortContext) => set({ shortContext }),
+      archived: [],
+      toggleArchived: (id) => set((s) => ({ archived: s.archived.includes(id) ? s.archived.filter((x) => x !== id) : [...s.archived, id] })),
       chatSkills: {},
       setChatSkill: (conversation, skill) =>
         set((s) => {

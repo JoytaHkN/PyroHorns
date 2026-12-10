@@ -7,8 +7,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { desktop } from '@/lib/desktop';
 import { openFiles } from '@/lib/files-app';
+import { forkConversation, shareConversation } from '@/lib/conversation-actions';
 import { stop } from '@/lib/engine';
 import { searchConversations, useChat } from '@/store/chat';
+import { useSettings } from '@/store/settings';
 import { visit } from '@/store/visits';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -74,6 +76,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
     title: 'Sistema',
     items: [
       { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
+      { emoji: '📊', label: 'Uso', open: () => router.push('/uso') },
       { emoji: '🖥️', label: 'Mi PC', open: () => router.push('/mi-pc') },
       { emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') },
     ],
@@ -81,7 +84,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
 ];
 
 /** Lo que ya funciona en el paquete de escritorio; lo demás usa piezas de Android y se irá portando. */
-const ON_DESKTOP = new Set(['Mi PC', 'Habilidades', 'Artefactos', 'Idiomas', 'Ciberseguridad', 'Notas', 'Finanzas', 'Supervivencia', 'Ajustes']);
+const ON_DESKTOP = new Set(['Mi PC', 'Habilidades', 'Artefactos', 'Idiomas', 'Ciberseguridad', 'Notas', 'Finanzas', 'Supervivencia', 'Uso', 'Ajustes']);
 const SHOWN = desktop ? GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => ON_DESKTOP.has(i.label)) })).filter((g) => g.items.length) : GROUPS;
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -121,10 +124,14 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
     };
   }, [q]);
 
+  const archived = useSettings((s) => s.archived);
+  const [showArchived, setShowArchived] = useState(false);
+  // Las archivadas se esconden, salvo al buscar (si no, parecerían perdidas).
   const recent = useMemo(
-    () => (open ? [...conversations].sort((a, b) => b.updatedAt - a.updatedAt).filter((c) => !hits || hits.has(c.id)) : []),
-    [open, conversations, hits],
+    () => (open ? [...conversations].sort((a, b) => b.updatedAt - a.updatedAt).filter((c) => (hits ? hits.has(c.id) : archived.includes(c.id) === showArchived)) : []),
+    [open, conversations, hits, archived, showArchived],
   );
+  const hiddenCount = conversations.filter((c) => archived.includes(c.id)).length;
 
   const openChat = (id: string) => {
     visit(id);
@@ -142,6 +149,20 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           useChat.getState().remove(id);
         },
       },
+    ]);
+  const actions = (id: string, title: string) =>
+    Alert.alert(title, undefined, [
+      { text: archived.includes(id) ? 'Sacar del archivo' : 'Archivar', onPress: () => useSettings.getState().toggleArchived(id) },
+      {
+        text: 'Bifurcar (copia para seguir por otro lado)',
+        onPress: () => {
+          const fork = forkConversation(id);
+          if (fork) openChat(fork);
+        },
+      },
+      { text: 'Compartir', onPress: () => shareConversation(id) },
+      { text: 'Borrar', style: 'destructive', onPress: () => askDelete(id, title) },
+      { text: 'Cancelar', style: 'cancel' },
     ]);
 
   return (
@@ -167,7 +188,7 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
             <Pressable
               key={c.id}
               onPress={() => openChat(c.id)}
-              onLongPress={() => askDelete(c.id, c.title)}
+              onLongPress={() => actions(c.id, c.title)}
               accessibilityRole="button"
               accessibilityLabel={c.title}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: c.id === activeId || pressed ? pal.surface2 : 'transparent' })}
@@ -180,9 +201,14 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
             </Pressable>
           ))
         )}
+        {!hits && (hiddenCount > 0 || showArchived) ? (
+          <Pressable onPress={() => setShowArchived((v) => !v)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+            <T size={13} weight="semibold">{showArchived ? '‹ Volver a las conversaciones' : `🗂️ Archivadas (${hiddenCount})`}</T>
+          </Pressable>
+        ) : null}
         {recent.length > 0 && (
           <T size={11} tone="muted" style={{ paddingHorizontal: 12, marginTop: 4 }}>
-            Mantén pulsado para borrar
+            Mantén pulsada una para archivar, bifurcar o borrar
           </T>
         )}
       </ScrollView>

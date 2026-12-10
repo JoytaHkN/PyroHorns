@@ -3,6 +3,11 @@ import { useToast } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { Alert } from '@/components/dialog';
+import { forkConversation, shareConversation } from '@/lib/conversation-actions';
+import { turnsLeft } from '@/lib/chat-stats';
+import { Ring } from '@/components/ring';
+import { PanelRow, SidePanel } from '@/components/side-panel';
 import { Chip } from '@/components/premium';
 import { useFollow } from '@/lib/use-follow';
 import { desktop } from '@/lib/desktop';
@@ -35,7 +40,7 @@ import { voiceModelInstalled } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
 import { cleanTranscript } from '@/lib/voice/text';
 import { preloadLlamaModel } from '@/providers/llama';
-import { useActiveConversation } from '@/store/chat';
+import { useActiveConversation, useChat } from '@/store/chat';
 import { useIdeas } from '@/store/ideas';
 import { dueNext, useQueue } from '@/store/queue';
 import { downloadModel, useDownloads } from '@/store/downloads';
@@ -54,7 +59,8 @@ const SUGGESTIONS = [
 ];
 
 export default function ChatScreen() {
-  const ring = useTheme().colors[1];
+  const theme = useTheme();
+  const ring = theme.colors[1];
   const conv = useActiveConversation();
   const native = useEngine((s) => s.native);
   const loading = useEngine((s) => s.loading);
@@ -64,6 +70,8 @@ export default function ChatScreen() {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const [picker, setPicker] = useState(false);
+  const [panel, setPanel] = useState(false);
+  const closePanel = useCallback(() => setPanel(false), []);
   const { sidebar } = useLayout();
   const listRef = useRef<FlatList>(null);
   // La lupa: busca en los mensajes de esta conversación y salta entre las coincidencias.
@@ -230,6 +238,20 @@ export default function ChatScreen() {
     void sendImage(image.path, text, visionReady, conv?.id, ocr).finally(() => discardImage(image.path));
   };
 
+  // Cuánto de la memoria del modelo ocupa ya esta conversación.
+  const percent = Math.min(100, Math.round((100 * used) / Math.max(1, ctx)));
+  const left = turnsLeft(used, ctx, messages.length);
+  const meter = (
+    <Pressable onPress={() => setPanel(true)} accessibilityRole="button" accessibilityLabel={`Memoria usada: ${percent} por ciento`} hitSlop={8} style={{ alignSelf: 'center', paddingHorizontal: 4 }}>
+      <Ring percent={percent} size={28} color={theme.colors[1]} />
+    </Pressable>
+  );
+  const archived = !!conv && settings.archived.includes(conv.id);
+  const closing = (action: () => void) => () => {
+    closePanel();
+    action();
+  };
+
   return (
     <Screen bar={false} side={!voiceMode}>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
@@ -239,6 +261,7 @@ export default function ChatScreen() {
             <T weight="semibold" numberOfLines={1} style={{ flex: 1 }}>
               {conv?.title ?? 'PyroHorns'}
             </T>
+            <Chip label="☰" onPress={() => setPanel(true)} />
           </View>
           <T size={11} tone="muted" style={{ lineHeight: 14 }}>
             ~{formatTokens(used)} / {formatTokens(ctx)} tokens · {modeById(settings.mode).label}
@@ -404,12 +427,36 @@ export default function ChatScreen() {
           {messages.length ? <BarButton icon="search" label="Buscar" onPress={() => setSearching((v) => !v)} /> : null}
           <BarButton icon="edit" label="Nueva" onPress={() => visit(null)} />
         </View>
-        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} queueKey={queueKey} onStop={() => {
+        <Composer meter={meter} listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} queueKey={queueKey} onStop={() => {
           if (!conv) return;
           useQueue.getState().pause(conv.id, true);
           stop(conv.id);
         }} onOpenAgent={() => setPicker(true)} />
       </KeyboardAvoidingView>
+      <SidePanel open={panel} onClose={closePanel} title="Esta conversación">
+        <Glass raised style={{ marginHorizontal: 12, marginVertical: 6, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Ring percent={percent} size={56} stroke={6} color={theme.colors[1]} label />
+          <View style={{ flex: 1, gap: 2 }}>
+            <T size={13} weight="semibold">Memoria usada</T>
+            <T size={11} tone="muted">{`${formatTokens(used)} de ${formatTokens(ctx)}${left === null ? '' : ` · caben unas ${left} preguntas más antes de recortar lo antiguo`}`}</T>
+          </View>
+        </Glass>
+        <PanelRow emoji="💬" title="Modo" subtitle={modeById(settings.mode).label} onPress={closing(() => setPicker(true))} />
+        <PanelRow emoji="✨" title="Habilidad" subtitle={skill?.name ?? 'Ninguna'} onPress={closing(() => setPicker(true))} />
+        {model.cloud ? null : (
+          <PanelRow emoji={settings.shortContext ? '🪶' : '🐘'} title="Memoria" subtitle={`${settings.shortContext ? 'Ligera' : 'Amplia'} · toca para cambiar`} onPress={() => useSettings.getState().setShortContext(!settings.shortContext)} />
+        )}
+        {conv && messages.length ? (
+          <>
+            <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={closing(() => setSearching(true))} />
+            <PanelRow emoji="📤" title="Compartir o exportar" onPress={closing(() => shareConversation(conv.id))} />
+            <PanelRow emoji="🌿" title="Bifurcar" subtitle="Una copia para seguir por otro camino" onPress={closing(() => { const fork = forkConversation(conv.id); if (fork) visit(fork); })} />
+            <PanelRow emoji="🗂️" title={archived ? 'Sacar del archivo' : 'Archivar'} onPress={closing(() => { useSettings.getState().toggleArchived(conv.id); if (!archived) visit(null); })} />
+            <PanelRow emoji="🗑️" title="Borrar" danger onPress={closing(() => Alert.alert('¿Borrar la conversación?', 'No se puede deshacer.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => { stop(conv.id); useChat.getState().remove(conv.id); } }]))} />
+          </>
+        ) : null}
+        <PanelRow emoji="📊" title="Uso" subtitle="Cuánto usas los modelos" onPress={closing(() => router.push('/uso'))} />
+      </SidePanel>
 
       <Menu open={menu} onClose={closeMenu} />
       <AgentPicker open={picker} onOpenChange={setPicker} />
