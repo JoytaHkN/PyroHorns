@@ -43,6 +43,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '⌨️', label: 'Terminal', open: terminal },
       { emoji: '🛡️', label: 'Auditoría', open: () => router.push('/auditoria') },
       { emoji: '🧊', label: 'Modelo 3D', open: () => router.push('/modelo3d') },
+      { emoji: '✨', label: 'Habilidades', open: () => router.push('/habilidades') },
       { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
     ],
   },

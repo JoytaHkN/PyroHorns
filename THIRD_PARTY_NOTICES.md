@@ -162,3 +162,6 @@ Texto (sin imágenes) de la wiki de https://github.com/ligi/SurvivalManual (comm
 
 ## Tally (idea de la sección Finanzas)
 Inspirada en https://github.com/IamAndelib/Tally-android (MIT). Hecha de nuevo en `src/lib/finanzas.ts` y `src/app/finanzas.tsx`; no se copió código.
+
+## Catálogo de habilidades
+`src/data/skill-catalog.ts` solo guarda direcciones; los archivos se descargan al pedirlos desde: obra/superpowers (MIT), mattpocock/skills (MIT), nextlevelbuilder/ui-ux-pro-max-skill (MIT), anthropics/skills (Apache-2.0, solo las carpetas con esa licencia), coreyhaines31/marketingskills (MIT), wshobson/agents (MIT).

@@ -16,6 +16,8 @@ import { errorSummary } from '@/lib/log';
 import {
   ANDCODE_SCRIPT,
   GITHUB_DEVICE_URL,
+  GH_ACTIONS,
+  ghScript,
   GITHUB_LOGIN,
   andcodeScript,
   cloneScript,
@@ -143,6 +145,13 @@ export default function Taller() {
       ...(folders.includes(p.path) ? [{ text: 'Quitar de la lista', onPress: () => useSettings.getState().setWorkshopFolder(p.path, false) }] : []),
       { text: 'Cancelar', style: 'cancel' as const },
       { text: 'Subir a GitHub', onPress: () => void job(`Subiendo ${p.name}…`, publishScript(p.path, p.name), `Subido: ${p.name}`) },
+      ...GH_ACTIONS.map((a) => ({
+        text: a.label,
+        onPress: () => {
+          terminalQueue('debian#github', `${ghScript(p.path, a.command)}\r`);
+          router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: 'github' } });
+        },
+      })),
     ]);
 
   // Chat propio; desde él se puede pasar a la terminal del mismo proyecto.

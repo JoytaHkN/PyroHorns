@@ -116,3 +116,14 @@ export function jobStep(line: string): JobStep | null {
   }
   return /^(Get:|Hit:|Unpacking |Setting up |Reading package)/.test(line) ? { label: 'Instalando git (solo la primera vez)' } : null;
 }
+
+/** Lo demás de `gh` (cli/cli) para un proyecto: se ve en la terminal. */
+export const GH_ACTIONS = [
+  { label: 'Compilaciones (Actions)', command: 'gh run list --limit 10' },
+  { label: 'Incidencias', command: 'gh issue list' },
+  { label: 'Crear pull request', command: 'gh pr create' },
+];
+
+// Va a una terminal interactiva: sin el `exec` de los trabajos de fondo, que cerraría la sesión.
+export const ghScript = (path: string, command: string) =>
+  `cd ${quote(path)} && { command -v gh >/dev/null || { apt-get update && apt-get install -y git gh ca-certificates; }; } && git config --global --replace-all safe.directory '*' && ${command}`;
