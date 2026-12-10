@@ -1,6 +1,7 @@
 import { filterObscuredTouches, hasAllFilesAccess } from '@pyrohorns/llama';
 import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
+import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
@@ -11,6 +12,15 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFollow } from '@/lib/use-follow';
 import { ChatSearchBar } from '@/components/chat-search';
 import { Chips } from '@/components/chips';
+import { Chip } from '@/components/premium';
+import { Ring } from '@/components/ring';
+import { PanelRow, SidePanel } from '@/components/side-panel';
+import { UsageSheet } from '@/components/usage-sheet';
+import { current, thousands } from '@/lib/claude-usage';
+import { runJob } from '@/lib/linux-job';
+import { scriptsOf } from '@/lib/project-actions';
+import { GH_ACTIONS, ghScript, publishScript } from '@/lib/projects';
+import { useClaude } from '@/store/claude';
 import { QueueList } from '@/components/queue-list';
 import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
@@ -51,6 +61,7 @@ function Button({ label, onPress, strong }: { label: string; onPress: () => void
 function Row({ item, path }: { item: AgentItem; path: string }) {
   const pal = usePalette();
   const answer = useAgent((s) => s.answer);
+  const [all, setAll] = useState(false);
   if (item.kind === 'user')
     return (
       <Glass fire style={{ alignSelf: 'flex-end', maxWidth: '90%', borderRadius: 16, padding: 10 }}>
@@ -61,9 +72,24 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
   if (item.kind === 'note') return <T size={13} tone="muted" selectable>{item.text}</T>;
   return (
     <Glass style={{ borderRadius: 14, padding: 10, gap: 6 }}>
-      <T size={13} weight="semibold">{`${item.name} · ${STATUS[item.status]}`}</T>
+      <T size={13} weight="semibold">{`${item.name === 'Task' || item.name === 'Agent' ? '🤖 Subagente' : item.name} · ${STATUS[item.status]}`}</T>
       <T size={12} weight="mono" selectable numberOfLines={item.status === 'ask' ? 14 : 3}>{item.detail}</T>
-      {item.output && item.status !== 'ask' ? <T size={12} tone="muted" numberOfLines={5} selectable style={{ color: pal.muted }}>{item.output}</T> : null}
+      {item.steps?.length ? (
+        <Pressable onPress={() => setAll((v) => !v)} accessibilityRole="button" accessibilityLabel="Ver los pasos del subagente" style={{ gap: 2, borderLeftWidth: 2, borderColor: pal.line, paddingLeft: 8 }}>
+          {(all ? item.steps : item.steps.slice(-3)).map((step, i) => (
+            <T key={i} size={11} tone="muted" numberOfLines={1}>{step}</T>
+          ))}
+          {item.steps.length > 3 ? <T size={11} weight="semibold">{all ? 'Ver menos' : `Ver los ${item.steps.length} pasos`}</T> : null}
+        </Pressable>
+      ) : null}
+      {item.output && item.status !== 'ask' ? (
+        <>
+          <T size={12} tone="muted" numberOfLines={5} selectable style={{ color: pal.muted }}>{item.output}</T>
+          <Pressable onPress={() => void Clipboard.setStringAsync(item.output ?? '')} accessibilityRole="button" accessibilityLabel="Copiar la salida" hitSlop={8} style={{ alignSelf: 'flex-end' }}>
+            <T size={11} weight="semibold">Copiar salida</T>
+          </Pressable>
+        </>
+      ) : null}
       {item.status === 'ask' ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Button label="Permitir" strong onPress={() => answer(path, item.id, true)} />
@@ -183,6 +209,15 @@ export default function WorkshopChat() {
   const [query, setQuery] = useState('');
   const [at, setAt] = useState(0);
   const closeSettings = useCallback(() => setSettingsOpen(false), []);
+  const [panel, setPanel] = useState(false);
+  const closePanel = useCallback(() => setPanel(false), []);
+  const [usage, setUsage] = useState(false);
+  const limits = useClaude((s) => s.limits);
+  const spent = useClaude((s) => s.spent[path]);
+  const models = useClaude((s) => s.models);
+  const theme = useTheme();
+  const five = current(limits?.fiveHour, Date.now());
+  const isClaude = (options.agent ?? 'claude') === 'claude';
   // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
   const [restartAfter, setRestartAfter] = useState(false);
   const [rec, setRec] = useState<'idle' | 'listening' | 'transcribing'>('idle');
@@ -319,6 +354,35 @@ export default function WorkshopChat() {
     setText('');
     setAttached([]);
   };
+  /** Los «scripts» del proyecto, leídos al abrir el panel. */
+  const scripts = useMemo(() => {
+    if (!panel) return [];
+    try {
+      return scriptsOf(new File(`file://${hostPath(path, linuxState('debian').workspace)}/package.json`).textSync());
+    } catch {
+      return [];
+    }
+  }, [panel, path]);
+  const run = (key: string, command: string) => {
+    closePanel();
+    terminalQueue(`debian#${key}`, `${command}\r`);
+    router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: key } });
+  };
+  const publish = () =>
+    Alert.alert('Subir a GitHub', 'Guarda todos los cambios y los envía; si el proyecto no está allí, crea un repositorio privado.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Subir',
+        onPress: () => {
+          closePanel();
+          void runJob(publishScript(path, name || 'proyecto'), share, `Subiendo ${name}…`).then(
+            ({ code, output }) => Alert.alert(code === 0 ? 'Subido' : 'No se pudo subir', code === 0 ? name : output.split('\n').slice(-6).join('\n')),
+            (e: unknown) => Alert.alert('No se pudo subir', e instanceof Error ? e.message : 'Inténtalo otra vez.'),
+          );
+        },
+      },
+    ]);
+
   const terminal = () => {
     const session = sessionName(path);
     terminalQueue(`debian#${session}`, `${claudeCommand(path, options)}\r`);
@@ -333,16 +397,9 @@ export default function WorkshopChat() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
-          <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+          <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${models.find((m) => m.value === options.model)?.name ?? options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
         </View>
-      </View>
-      {/* En fila aparte y con salto de línea: junto al título no cabían y los últimos quedaban fuera de la pantalla. */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 10, paddingBottom: 6 }}>
-        <Button label="🔍" onPress={() => setFinding((v) => !v)} />
-        <Button label="Opciones" onPress={() => setSettingsOpen(true)} />
-        <Button label="Vista previa" onPress={() => setPreview([])} />
-        <Button label="Terminal" onPress={terminal} />
-        <Button label="Nueva" onPress={() => reset(path)} />
+        <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />
       </View>
       {finding ? (
         <ChatSearchBar
@@ -421,6 +478,11 @@ export default function WorkshopChat() {
             style={{ flex: 1, maxHeight: 130, borderRadius: 16, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingHorizontal: 14, paddingVertical: 10 }}
           />
           <Button label={rec === 'listening' ? '■ Terminar' : rec === 'transcribing' ? 'Pasando a texto…' : '🎤'} onPress={dictate} />
+          {isClaude ? (
+            <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8} style={{ alignSelf: 'center' }}>
+              <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
+            </Pressable>
+          ) : null}
           {chat?.busy ? (
             <>
               {text.trim() || attached.length ? <Button label="A la lista" strong onPress={submit} /> : null}
@@ -432,6 +494,34 @@ export default function WorkshopChat() {
         </View>
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
+      <SidePanel
+        open={panel}
+        onClose={closePanel}
+        title="Herramientas"
+        footer={
+          <>
+            <T size={12} weight="semibold">Esta conversación</T>
+            <T size={11} tone="muted">{spent ? `${thousands(spent.read)} leídos · ${thousands(spent.written)} escritos · US$${spent.cost.toFixed(2).replace('.', ',')}` : 'Aún sin respuestas'}</T>
+            <T size={11} tone="muted" numberOfLines={1}>{path}</T>
+          </>
+        }
+      >
+        <PanelRow emoji="🌐" title="Vista previa" subtitle="Se enciende sola" highlight onPress={() => (closePanel(), setPreview([]))} />
+        <PanelRow emoji="📂" title="Archivos del proyecto" subtitle="Ver, compartir, guardar o borrar" onPress={() => (closePanel(), router.push({ pathname: '/proyecto-archivos', params: { path, name } }))} />
+        <PanelRow emoji="⌨️" title="Terminal" subtitle="Claude Code en esta carpeta" onPress={() => (closePanel(), terminal())} />
+        {scripts.map((s) => (
+          <PanelRow key={s.name} emoji="▶️" title={s.name} subtitle={s.command} onPress={() => run(`run-${sessionName(path)}`, `cd '${path.replace(/'/g, `'\\''`)}' && npm run ${s.name}`)} />
+        ))}
+        <PanelRow emoji="🐙" title="Subir a GitHub" subtitle="Guarda y envía los cambios" onPress={publish} />
+        {GH_ACTIONS.map((a) => (
+          <PanelRow key={a.label} emoji="🐙" title={a.label} onPress={() => run('github', ghScript(path, a.command))} />
+        ))}
+        <PanelRow emoji="✨" title="Habilidades" subtitle="Para Claude Code y el chat" onPress={() => (closePanel(), router.push('/habilidades'))} />
+        <PanelRow emoji="⚙️" title="Opciones" subtitle="Agente, acceso, modelo y pensamiento" onPress={() => (closePanel(), setSettingsOpen(true))} />
+        <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={() => (closePanel(), setFinding(true))} />
+        <PanelRow emoji="🆕" title="Nueva conversación" onPress={() => (closePanel(), reset(path))} />
+      </SidePanel>
+      <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
       <Sheet open={settingsOpen} onClose={closeSettings}>
         <View style={{ gap: 10, paddingBottom: 8 }}>
           <T weight="semibold">Agente</T>
@@ -441,7 +531,8 @@ export default function WorkshopChat() {
               <T weight="semibold">Nivel de acceso</T>
               <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
               <T weight="semibold">Modelo</T>
-              <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
+              <Chips values={[{ id: '', label: 'El de Claude Code' }, ...(models.length ? models.map((m) => ({ id: m.value, label: m.name })) : MODELS.map((m) => ({ id: m, label: m })))]} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
+              {models.find((m) => m.value === options.model)?.hint ? <T size={11} tone="muted">{models.find((m) => m.value === options.model)!.hint}</T> : null}
               <T weight="semibold">Pensamiento</T>
               <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: e || undefined })} />
               <T size={12} tone="muted">El cambio vale desde el siguiente mensaje y la conversación sigue donde estaba.</T>
