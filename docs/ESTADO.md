@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-10 · Claude Sonnet 5.5 en and-code (arreglos del informe del móvil)
+**Última actualización:** 2026-12-10 · Claude Sonnet 5.5 en and-code (apartados nuevos y Kubuntu)
 
 ## Dónde estamos
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
@@ -30,7 +30,7 @@
   - **Claude en la nube:** se enviaba `temperature` y todos devolvían 400. **Orbe pequeño:** el Huawei lo componía a medias; ahora se dibuja como imagen.
   - **Modelos:** los GGUF están en `APK IA/GGUF/` y la app buscaba en `APK IA/`; se busca en ambos y en una carpeta a elegir (los desconocidos se leen de su cabecera).
   - Habilidades enteras (sin tope) y encendidas en todos los modos; avisos con el estilo de la app; 6 temas de color nuevos (también el orbe); Taller: botones en su fila; Idiomas en clases guiadas; Estudio explicado y con texto en vivo; Nubes con avance y registro; ANR con traza en el informe; «hoy» en hora local.
-  - **Por confirmar:** el ANR del 2026-12-09 23:56 (la traza saldrá en el próximo informe). **Sin programar:** transmitir como Castify (opciones en PLAN.md, final).
+  - **Por confirmar:** el ANR del 2026-12-09 23:56 (la traza saldrá en el próximo informe). Transmitir: programado después (abajo).
 
 ## Siguiente paso (orden)
 0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Hecho: recorte del historial por bloques (simulado: 4394 → 423 tokens
@@ -46,7 +46,13 @@
 - **2026-12-10, calendario (elegidas A y D):** `/calendario` (menú → Agenda): vista de mes, crear/cambiar/borrar en los calendarios de Android (series incluidas), aviso y repetición; interruptor «PyroHorns es mi calendario» (apagado): icono «Agenda», órdenes de otras apps y avisos (`PyroHornsCalendar.kt`, `plugins/with-calendar-alias.js`); acceso directo; `.ics` y enlaces siguen en `/events`. Arreglado: «crear nota» se declaraba con el prefijo duplicado. Sin probar en el móvil.
 - **2026-12-10, material por asignatura:** «Subir mi material» (PDF, Word, PowerPoint, texto, audio/video transcritos, fotos con OCR, .zip) → biblioteca de la asignatura, unido a sus temas por similitud; `.pkt`/`.pka` **sí se abren** (confirmado que se refería a Packet Tracer): `src/lib/packet-tracer.ts` (método de pka2xml, BSD-2) saca enunciado, equipos, cableado y configuración inicial; **no lee la red de respuesta** de las actividades. Probado aquí con 9 `.pka` del usuario; en el teléfono sin probar (≈ 5 s por archivo en Node sin JIT). Compartir un audio/video a la app lo transcribe y «Sacar los pasos» lo resume (sin medir). Rutina de inglés con 4/3/2. Sin probar.
 
+- **2026-12-10, apartados nuevos pedidos (compilan; sin probar en el móvil):** Transmitir (A, B DLNA y C Chromecast sin SDK de Google), Cuadernos (tipo NotebookLM, con resumen en audio; absorbe «Estudio»), Supervivencia (teléfonos, guías, mochila y Survival Manual sin internet), Finanzas (idea de Tally; correos del banco pegados, compartidos o `.eml`; base cifrada, esquema v16), Habilidades (catálogo, `src/data/skill-catalog.ts`), Artefactos, Conectores, Mi PC y Kubuntu (`kubuntu/`, APK x86_64 con el flujo «Android PC»).
+  - El lector de correos se hizo sin muestras reales de sus bancos: pedirle algunos (con números tapados) y ajustar.
+  - Kubuntu, `motor.sh`, `conectar.sh` y Waydroid: sin probar en un PC real. En el PC no hay terminal Linux ni imágenes (ARM).
+
 ## Pendiente de decisión del usuario
+- **Finanzas, traer correos solo:** A) leer las notificaciones del banco/correo (permiso de Android; sin claves; recomendado); B) Gmail por IMAP con contraseña de aplicación; C) dejarlo como está (compartir, pegar, importar). Hotmail/Outlook ya no admite contraseña simple.
+- **Kubuntu:** Waydroid (hecho, la misma app) o además una app de escritorio nativa (mucho más trabajo).
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux

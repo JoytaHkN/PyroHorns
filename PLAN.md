@@ -1564,3 +1564,8 @@ app GPL para F-Droid. Detectar videos dentro de páginas web, como hace Castify,
 
 **Google Drive (2026-12-10):** rclone anuncia que su identificador compartido de Drive se retira durante 2026, sin fecha
 (rclone.org/drive). Si deja de funcionar, habrá que pedir al usuario su propio identificador.
+
+**Apartados del 2026-12-10 (pedido del usuario, «quiero a, b y c» y menú propio para cada cosa):** Transmitir (A+B+C; C se hizo con el
+protocolo Cast propio, sin SDK de Google: corrige lo dicho arriba), Cuadernos, Supervivencia, Finanzas, Habilidades, Artefactos, Conectores y
+Mi PC. Variante para Kubuntu: el mismo código compilado para x86_64 y usado en Waydroid, con el motor del PC por ADB o SSH (127.0.0.1, sin
+abrir tráfico sin cifrar). No se integró código sin licencia (anthropics/claude-code, Offline-Survival-Project: solo enlace).
