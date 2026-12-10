@@ -52,7 +52,7 @@ export default function MaterialScreen() {
       setBusy('Preparando el cuaderno…');
       const report = await useLibrary.getState().run((done, stopped) => addFiles(files, m.label, done, stopped));
       if (!report) Alert.alert('Hay otra lectura en marcha', 'Los archivos ya están descargados; repite cuando termine.');
-      else Alert.alert(m.label, useLibrary.getState().last.join('\n'), [{ text: 'Cerrar', style: 'cancel' }, { text: 'Estudiar', onPress: () => router.push('/estudio') }]);
+      else Alert.alert(m.label, useLibrary.getState().last.join('\n'), [{ text: 'Cerrar', style: 'cancel' }, { text: 'Estudiar', onPress: () => router.push({ pathname: '/cuadernos', params: { c: m.label } }) }]);
     } catch (e) {
       Alert.alert('No se pudo traer', e instanceof Error ? e.message : errorSummary(e));
     } finally {

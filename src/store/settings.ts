@@ -94,6 +94,9 @@ interface SettingsState {
   setModePrompt: (mode: ModeId, text: string | null) => void;
   /** Bibliotecas donde buscar al preguntar (`null` = todas). */
   ragLibraries: string[] | null;
+  /** Lo que ya está en la mochila de emergencia. */
+  survivalKit: string[];
+  toggleSurvivalKit: (item: string) => void;
   setRagLibraries: (libraries: string[] | null) => void;
   /** Bimestre en que va el usuario en su carrera (Ciberseguridad). */
   ciberBimestre: number;
@@ -151,6 +154,8 @@ export const useSettings = create<SettingsState>()(
       ciberBimestre: 5,
       setCiberBimestre: (n) => set({ ciberBimestre: Math.max(1, Math.min(20, Math.round(n))) }),
       ragLibraries: null,
+      survivalKit: [],
+      toggleSurvivalKit: (item) => set((st) => ({ survivalKit: st.survivalKit.includes(item) ? st.survivalKit.filter((x) => x !== item) : [...st.survivalKit, item] })),
       setRagLibraries: (ragLibraries) => set({ ragLibraries }),
       skills: [],
       saveSkill: (skill) => set((s) => ({ skills: s.skills.some((x) => x.id === skill.id) ? s.skills.map((x) => (x.id === skill.id ? skill : x)) : [...s.skills, skill] })),

@@ -50,10 +50,16 @@ const GROUPS: { title: string; items: Section[] }[] = [
     title: 'Estudiar',
     items: [
       { emoji: '🌍', label: 'Idiomas', open: () => router.push('/idiomas') },
-      { emoji: '🎓', label: 'Estudio', open: () => router.push('/estudio') },
       { emoji: '🔐', label: 'Ciberseguridad', open: () => router.push('/ciberseguridad') },
-      { emoji: '📚', label: 'Bibliotecas', open: () => router.push('/documentos') },
-      { emoji: '➕', label: 'Crear biblioteca', open: () => router.push('/biblioteca-nueva') },
+    ],
+  },
+  {
+    title: 'Cuadernos',
+    items: [
+      { emoji: '📓', label: 'Cuadernos', open: () => router.push('/cuadernos') },
+      { emoji: '➕', label: 'Nuevo', open: () => router.push('/biblioteca-nueva') },
+      { emoji: '📚', label: 'Documentos', open: () => router.push('/documentos') },
+      { emoji: '🌐', label: 'Material', open: () => router.push('/material') },
     ],
   },
   {
@@ -67,6 +73,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '📺', label: 'Transmitir', open: () => router.push('/transmitir') },
     ],
   },
+  { title: 'Emergencias', items: [{ emoji: '🏕️', label: 'Supervivencia', open: () => router.push('/supervivencia') }] },
   { title: 'Sistema', items: [{ emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') }] },
 ];
 

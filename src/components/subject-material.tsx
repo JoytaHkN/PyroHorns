@@ -81,7 +81,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
         {mine.length ? (
           <>
             <Chip label="🔗 Ver por temas" soft onPress={() => (status || !ready() ? undefined : void join().catch(fail).finally(() => setStatus(null)))} />
-            <Chip label="📝 Resumen y tarjetas" soft onPress={() => router.push({ pathname: '/estudio', params: { library: subject.name } })} />
+            <Chip label="📝 Resumen y tarjetas" soft onPress={() => router.push({ pathname: '/cuadernos', params: { c: subject.name } })} />
             <Chip label="💬 Preguntarle" soft onPress={ask} />
           </>
         ) : null}

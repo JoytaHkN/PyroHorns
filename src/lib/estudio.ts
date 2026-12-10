@@ -3,7 +3,7 @@
  * escribe resúmenes, guías, preguntas, glosarios, cuestionarios, líneas de tiempo, esquemas y tarjetas. Puro: prompts y lectura de
  * lo que devuelve el modelo.
  */
-export type ArtifactId = 'resumen' | 'guia' | 'preguntas' | 'glosario' | 'cuestionario' | 'tiempo' | 'esquema' | 'tarjetas';
+export type ArtifactId = 'audio' | 'resumen' | 'guia' | 'preguntas' | 'glosario' | 'cuestionario' | 'tiempo' | 'esquema' | 'tarjetas';
 
 export interface ArtifactKind {
   id: ArtifactId;
@@ -17,6 +17,7 @@ export interface ArtifactKind {
 }
 
 export const ARTIFACTS: ArtifactKind[] = [
+  { id: 'audio', label: 'Resumen en audio', emoji: '🎧', what: 'Una explicación hablada para escuchar', ask: 'Explica el material como si se lo contaras en voz alta a un compañero de estudio: frases cortas, sin listas, títulos ni símbolos, entre 150 y 200 palabras.', maxTokens: 500 },
   { id: 'resumen', label: 'Resumen', emoji: '📝', what: 'Lo más importante en pocas líneas', ask: 'Escribe un resumen claro en 8 a 10 líneas con lo más importante.', maxTokens: 400 },
   { id: 'guia', label: 'Guía de estudio', emoji: '📖', what: 'Temas con sus puntos clave', ask: 'Escribe una guía de estudio: los temas principales como títulos y, debajo de cada uno, 2 a 4 puntos clave.', maxTokens: 600 },
   { id: 'preguntas', label: 'Preguntas frecuentes', emoji: '❓', what: '6 preguntas con respuesta', ask: 'Escribe 6 preguntas frecuentes con su respuesta breve. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },

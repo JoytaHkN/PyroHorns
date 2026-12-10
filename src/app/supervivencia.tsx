@@ -1,0 +1,166 @@
+import { File, Paths, Directory } from 'expo-file-system';
+import { router } from 'expo-router';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
+import { Glass } from '@/components/glass';
+import { Tile3D } from '@/components/icons';
+import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
+import { Markdown } from '@/components/markdown';
+import { Chip, Pill } from '@/components/premium';
+import { BackHeader, Screen } from '@/components/screen';
+import { T } from '@/components/text';
+import manual from '@/data/manual.json';
+import { EMERGENCY_PHONES, GUIDES, KIT, SURVIVAL_LINKS } from '@/data/supervivencia';
+import { addFiles, embedModelPath } from '@/lib/doc-index';
+import { longAnswer } from '@/lib/engine';
+import { cleanArtifact } from '@/lib/estudio';
+import { errorSummary } from '@/lib/log';
+import { splitSections } from '@/lib/sections';
+import { useLibrary } from '@/store/library';
+import { useSettings } from '@/store/settings';
+
+const NOTEBOOK = 'Manual de supervivencia';
+const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
+
+/** Emergencias: teléfonos, guías cortas, mochila y el manual completo. Todo sin internet. */
+export default function Supervivencia() {
+  const [open, setOpen] = useState<string | null>(null);
+  const [chapter, setChapter] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const kit = useSettings((s) => s.survivalKit);
+  const progress = useLibrary((s) => s.progress);
+  const current = manual.find((m) => m.id === chapter);
+
+  const ask = async () => {
+    if (busy) return;
+    if (!embedModelPath()) {
+      Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear el primer cuaderno.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Ir', onPress: () => router.push('/biblioteca-nueva') },
+      ]);
+      return;
+    }
+    setBusy(true);
+    try {
+      const folder = new Directory(Paths.document, 'material', 'supervivencia');
+      folder.create({ idempotent: true, intermediates: true });
+      const files = manual.map((m) => {
+        const file = new File(folder, `${m.title}.txt`);
+        if (!file.exists) file.write(m.text);
+        return { name: file.name, uri: file.uri, source: `manual:${m.id}`, stamp: `${m.text.length}` };
+      });
+      const report = await useLibrary.getState().run((done, stopped) => addFiles(files, NOTEBOOK, done, stopped));
+      if (report && !report.stopped) router.push({ pathname: '/cuadernos', params: { c: NOTEBOOK } });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (current) return <Chapter key={current.id} title={current.title} text={current.text} onClose={() => setChapter(null)} />;
+
+  return (
+    <Screen>
+      <BackHeader title="Supervivencia" subtitle="Emergencias sin internet" />
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {EMERGENCY_PHONES.map((p) => (
+            <Pressable key={p.number} onPress={() => void Linking.openURL(`tel:${p.number}`)} accessibilityRole="button" accessibilityLabel={`Llamar a ${p.label}, ${p.number}`} style={{ width: '48%', flexGrow: 1 }}>
+              <Glass raised style={{ borderRadius: 20, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                <Tile3D emoji={p.emoji} size={36} />
+                <View style={{ flex: 1 }}>
+                  <T weight="semibold" size={18}>{p.number}</T>
+                  <T size={11} tone="muted">{p.label}</T>
+                </View>
+              </Glass>
+            </Pressable>
+          ))}
+        </View>
+        <SectionLabel>Guías rápidas</SectionLabel>
+        {GUIDES.map((g) => (
+          <Collapsible key={g.id} title={`${g.emoji} ${g.title}`} detail={g.what} open={open === g.id} onToggle={() => setOpen(open === g.id ? null : g.id)}>
+            <Markdown text={g.text} />
+          </Collapsible>
+        ))}
+        <Collapsible title="🎒 Mochila de emergencia" detail={`${KIT.filter((k) => kit.includes(k)).length} de ${KIT.length} listas`} open={open === 'kit'} onToggle={() => setOpen(open === 'kit' ? null : 'kit')}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {KIT.map((k) => (
+              <Chip key={k} label={`${kit.includes(k) ? '✓ ' : ''}${k}`} soft={!kit.includes(k)} onPress={() => useSettings.getState().toggleSurvivalKit(k)} />
+            ))}
+          </View>
+        </Collapsible>
+        <SectionLabel>Manual completo</SectionLabel>
+        <Group>
+          <Item first icon="chat" title="Preguntarle al manual" subtitle={progress ? `Preparando: ${Math.floor(progress.done) + 1} de ${progress.total}` : 'Lo convierte en un cuaderno (la primera vez tarda) y respondes en español'} onPress={() => void ask()} />
+          {manual.map((m) => (
+            <Item key={m.id} icon="note" title={m.title} onPress={() => setChapter(m.id)} />
+          ))}
+        </Group>
+        <T size={11} tone="muted">Manual en inglés, de Survival Manual (basado en el manual de campo FM 21-76 del Ejército de EE. UU.). Cada parte se puede traducir con el modelo del teléfono.</T>
+        <SectionLabel>Más recursos</SectionLabel>
+        <Group>
+          {SURVIVAL_LINKS.map((l, i) => (
+            <Item key={l.url} first={i === 0} icon="globe" title={l.label} onPress={() => void Linking.openURL(l.url)} />
+          ))}
+        </Group>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+/** Un capítulo por partes; cada una se puede traducir. */
+function Chapter({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
+  const [parts] = useState(() => splitSections(text));
+  const [translated, setTranslated] = useState<Record<number, string>>({});
+  const [busy, setBusy] = useState<number | null>(null);
+  const [shown, setShown] = useState(6);
+  const stop = useRef<AbortController | null>(null);
+
+  const translate = async (i: number) => {
+    if (busy !== null) return;
+    setBusy(i);
+    const control = new AbortController();
+    stop.current = control;
+    try {
+      const raw = await longAnswer(`Traduce al español, sin añadir nada:\n\n${parts[i]}`, { maxChars: parts[i]!.length * 2, signal: control.signal, onText: (t) => setTranslated((all) => ({ ...all, [i]: cleanArtifact(t) })) });
+      if (raw === null) throw new Error('Esto necesita un modelo local: elige uno en el selector del chat.');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+  const close = () => {
+    stop.current?.abort();
+    onClose();
+  };
+
+  return (
+    <Screen>
+      <BackHeader title={title} />
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <Chip label="‹ Volver a Supervivencia" soft onPress={close} />
+        </View>
+        {parts.slice(0, shown).map((part, i) => (
+          <Glass key={i} style={{ borderRadius: 18, padding: 14, gap: 8 }}>
+            <Markdown text={translated[i] || part} />
+            <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+              {busy === i ? (
+                <>
+                  <ActivityIndicator />
+                  <Pill small label="Detener" onPress={() => stop.current?.abort()} />
+                </>
+              ) : (
+                <Chip label="Traducir al español" soft onPress={() => void translate(i)} />
+              )}
+            </View>
+          </Glass>
+        ))}
+        {shown < parts.length ? <Pill label={`Ver más (${parts.length - shown})`} onPress={() => setShown((n) => n + 6)} /> : null}
+      </ScrollView>
+    </Screen>
+  );
+}
