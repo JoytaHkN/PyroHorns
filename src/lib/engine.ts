@@ -103,11 +103,12 @@ export function currentAgent(): AgentSnapshot {
  * Respuesta corta del modelo local del modo, sin conversación (P91: las ideas del día en español). Null si el modelo es de la
  * nube o el motor no sabe completar; los errores los decide quien llama.
  */
-export async function shortAnswer(prompt: string, maxTokens = 80, modelId?: string): Promise<string | null> {
+export async function shortAnswer(prompt: string | { role: 'system' | 'user' | 'assistant'; content: string }[], maxTokens = 80, modelId?: string): Promise<string | null> {
   const agent = modelId ? { ...currentAgent(), modelId } : currentAgent();
   const model = modelById(agent.modelId);
   if (model.cloud || !provider.complete) return null;
-  return provider.complete([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), maxTokens });
+  const messages = typeof prompt === 'string' ? [{ role: 'user' as const, content: prompt }] : prompt;
+  return provider.complete(messages, { ...agent, deep: false, contextTokens: contextTokens(model, false), maxTokens });
 }
 
 function titleFrom(text: string) {

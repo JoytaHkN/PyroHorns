@@ -1,6 +1,7 @@
 /** Oír una frase y grabarte repitiéndola: te dice la nota y las palabras a corregir. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { languageById } from '@/data/idiomas';
 import { hear, sayIt, stopHearing, stopSaying } from '@/lib/idiomas-voz';
 import { scoreSpeech, type Scored, type SpeechLang } from '@/lib/pronounce';
 import { usePalette } from '@/theme/use-palette';
@@ -20,8 +21,12 @@ export function SayPanel({ lang, target }: { lang: SpeechLang; target: string })
   const [state, setState] = useState<'idle' | 'listening' | 'working'>('idle');
   const [result, setResult] = useState<(Scored & { heard: string }) | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const mic = useRef(false);
+  const audio = languageById(lang)?.listen !== false;
   useEffect(() => () => {
     stopHearing();
+    // Al cerrar la tarjeta no se deja el micrófono escuchando.
+    if (mic.current) void stopSaying();
   }, []);
   // Otra frase: se borra la nota de la anterior.
   useEffect(() => {
@@ -40,18 +45,26 @@ export function SayPanel({ lang, target }: { lang: SpeechLang; target: string })
     setProblem(null);
     setResult(null);
     setState('listening');
+    mic.current = true;
     sayIt(lang)
       .then((heard) => setResult({ ...scoreSpeech(target, heard, lang), heard }))
       .catch((e: unknown) => setProblem(e instanceof Error ? e.message : 'No se pudo escuchar.'))
-      .finally(() => setState('idle'));
+      .finally(() => {
+        mic.current = false;
+        setState('idle');
+      });
   };
 
   return (
     <View style={{ gap: 8 }}>
       <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-        <Pill label="🔊 Oír" onPress={() => play(false)} />
-        <Pill label="🐢 Más lento" onPress={() => play(true)} />
-        <Pill label={state === 'listening' ? '■ Terminar' : state === 'working' ? 'Calificando…' : '🎤 Repetir'} strong onPress={record} />
+        {audio ? (
+          <>
+            <Pill label="🔊 Oír" onPress={() => play(false)} />
+            <Pill label="🐢 Más lento" onPress={() => play(true)} />
+          </>
+        ) : null}
+        <Pill label={state === 'listening' ? '■ Terminar' : state === 'working' ? 'Calificando…' : audio ? '🎤 Repetir' : '🎤 Decirlo'} strong onPress={record} />
       </View>
       {problem ? <T size={12} tone="muted">{problem}</T> : null}
       {result ? (

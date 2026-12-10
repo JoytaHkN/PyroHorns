@@ -1,0 +1,23 @@
+import { LANGUAGES, languageById } from '@/data/idiomas';
+import { COGNATE_RULES, SITUATIONS } from '@/data/ingles';
+import { clock, correction, dictionaryUrl, firstLine, fixMessages, talkMessages } from '@/lib/rutina';
+import { check, done } from './helpers';
+
+const en = languageById('en')!;
+check(en.listen === false && LANGUAGES.filter((l) => l.id !== 'en').every((l) => l.listen !== false), 'solo el inglés va sin audios');
+check(en.sounds.every((s) => s.say?.includes('«')), 'cada sonido del inglés dice cómo leerse');
+check(en.phrases.every((p) => /[↘↗]$/.test(p.figurada ?? '')) && en.phrases.every((p) => !/[ðθ]/.test(p.figurada ?? '')), 'cada frase trae entonación y sin símbolos raros');
+check(en.sounds.every((s) => !s.pair || s.pair[0] !== s.pair[1]) && !en.sounds.some((s) => s.pair?.includes('dis')), 'pares con palabras reales y distintas');
+check(COGNATE_RULES.map((r) => r.to).join() === '-tion,-ity,-ous' && COGNATE_RULES.every((r) => r.examples.length >= 3 && r.examples.every((x) => x.en.endsWith(r.to.slice(1)))), 'las tres reglas y sus ejemplos terminan como dicen');
+check(SITUATIONS.every((s) => s.opener.endsWith('?')), 'cada situación abre con una pregunta');
+check(clock(600) === '10:00' && clock(65) === '1:05', 'reloj');
+const fix = fixMessages('I reach home');
+check(fix[0]!.role === 'system' && fix.at(-1)!.content === 'I reach home' && fix.filter((m) => m.role === 'assistant').length === 5, 'corregir: instrucción, ejemplos y la oración sola');
+check(correction('i want a coffee please', 'I want a coffee, please.') === null && correction('My brother have two dogs', '"My brother has two dogs."\nExplicación') === 'My brother has two dogs.', 'solo cuenta como corrección si cambian las palabras');
+check(correction('hello', '<think>\n\n</think>\n') === null && firstLine('<think>x</think>\nSure!\nMore') === 'Sure!', 'sin razonamiento y solo la primera línea');
+const turns = [1, 2, 3, 4, 5].map((n) => ({ me: `m${n}`, reply: `r${n}`, fixed: null }));
+const talk = talkMessages('a barista', 'Hi?', ['reach'], turns, 'hello');
+check(talk[0]!.content.includes('barista') && talk[0]!.content.includes('reach') && talk[1]!.content === 'Hi?' && talk.length === 9 && talk.at(-1)!.content === 'hello', 'las tres últimas vueltas');
+check(talk.slice(1).map((m) => m.role).join() === 'assistant,user,assistant,user,assistant,user,assistant,user', 'los turnos se alternan');
+check(dictionaryUrl(' give up ') === 'https://www.wordreference.com/es/translation.asp?tranword=give%20up', 'enlace al diccionario');
+done();

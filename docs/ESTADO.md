@@ -54,6 +54,8 @@
 
 - **2026-12-09 (noche), «si prosigue»:** (1) Estudio → **Material abierto** (`src/app/material.tsx`): cursos en español de commits fijos, se bajan al pedirlo y quedan como cuaderno; las 146 direcciones responden. (2) **Lecciones** de Conmutación de Redes (6) y TI (4) con preguntas al repaso (`src/data/lessons.ts`). Sin probar en el móvil. (3) **CalDAV, sin programar:** Google exige OAuth con un cliente registrado y Outlook no habla CalDAV; falta que el usuario elija vía (PLAN.md, final).
 
+- **2026-12-10, inglés según dos videos del usuario** (transcritos aquí; no van al repo): inglés **sin audios** (pronunciación escrita en español de Chile con ↘↗; el micrófono califica), pestañas **Reglas** (-ción/-tion, -dad/-ity, -oso/-ous) y **Rutina 30 min** (escuchar → oraciones → conversar hablando). Causa de «los dos primeros suenan igual»: el botón del ejemplo y el primero del par eran la misma palabra; arreglado en los otros idiomas. Órdenes probadas con Qwen3 1.7B (corrige 5 de 6; con dos errores puede dejar uno; los significados no eran fiables → enlace al diccionario). LFM3 sin probar. Sin probar en el móvil.
+
 ## Pendiente de decisión del usuario
 - **Calendario conectado:** A (recomendada) crear y editar en los calendarios que el teléfono ya sincroniza; B CalDAV solo para Nextcloud, iCloud o Fastmail; C Google por su API con un proyecto propio en Google Cloud; D dejarlo con `.ics` y enlace.
 - Auditoría: `docs/auditoria-2026-12-09.md`.

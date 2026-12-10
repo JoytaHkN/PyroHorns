@@ -21,12 +21,21 @@ export async function hear(text: string, lang: SpeechLang, slow = false): Promis
 
 export const stopHearing = () => Speech.stop();
 
+/** El micrófono es uno: dos tarjetas no pueden escuchar a la vez. */
+let listening = false;
+
 /** Whisper (multilingüe) con el idioma que se estudia; el grande si está instalado. Sin pista: así no se «ayuda» al reconocedor. */
 export async function sayIt(lang: SpeechLang): Promise<string> {
+  if (listening) throw new Error('Ya estoy escuchando otra: termina esa primero.');
   if (!voiceModelInstalled()) throw new Error('Falta la voz de dictado: instálala en Ajustes → Voz y asistente.');
   if (!(await requestMicrophonePermission())) throw new Error('Sin permiso de micrófono: concédelo en Ajustes del teléfono.');
   const model = voiceModelInstalled(LARGE_VOICE_MODEL) ? LARGE_VOICE_MODEL : VOICE_MODEL;
-  return listenOnce(voiceModelPath(model), 4, 15, 1.8, '', lang);
+  listening = true;
+  try {
+    return await listenOnce(voiceModelPath(model), 4, 15, 1.8, '', lang);
+  } finally {
+    listening = false;
+  }
 }
 
 export const stopSaying = () => stopMic();

@@ -16,8 +16,10 @@ export interface Sound {
   ipa: string;
   /** Cómo producirlo, desde el español de Chile. */
   tip: string;
-  /** Dos palabras que solo se distinguen por este sonido, para escuchar la diferencia. */
+  /** Dos palabras que solo se distinguen por este sonido. */
   pair?: [string, string];
+  /** Cómo leer las palabras de ejemplo con letras del español de Chile (en los idiomas sin audio). */
+  say?: string;
 }
 
 export interface Phrase {
@@ -40,6 +42,8 @@ export interface Language {
   native: string;
   /** Voz del teléfono (texto a voz). */
   locale: string;
+  /** false: sin audios; se lee la pronunciación escrita y el micrófono la califica (inglés, pedido del 2026-12-09). */
+  listen?: boolean;
   intro: string;
   /** Entonación y ritmo, comparados con el español de Chile. */
   prosody: string[];
@@ -52,7 +56,8 @@ const en: Language = {
   name: 'Inglés',
   native: 'English',
   locale: 'en-US',
-  intro: 'Inglés americano. Lo más difícil para un chileno: sonidos que no existen (th, v, sh), las vocales cortas y largas, y no «comerse» las eses finales.',
+  listen: false,
+  intro: 'Inglés americano. Lo más difícil para un chileno: sonidos que no existen (th, v, sh), las vocales cortas y largas, y no «comerse» las eses finales. Cómo leer: la sílaba con tilde va fuerte; ↘ baja la voz al final y ↗ la sube; «th» es soplar con la lengua entre los dientes; «dh» es la d suave de «nada»; «v» con los dientes de arriba en el labio; «j» es solo un soplo.',
   prosody: [
     'El inglés marca las sílabas fuertes y debilita las demás (ritmo por acentos); el español de Chile pronuncia todas las sílabas con tiempo parecido. Alarga y subraya la palabra importante y «aplasta» las pequeñas (to, the, a).',
     'Las afirmaciones y las preguntas con what, where, how bajan al final. Las preguntas de sí o no suben al final.',
@@ -60,34 +65,34 @@ const en: Language = {
     'Una palabra no empieza con «es»: school es /skuːl/, no «eschool».',
   ],
   sounds: [
-    { id: 'th1', symbol: 'th sorda', example: 'think', ipa: '/θ/', tip: 'El español de Chile no la tiene. Pon la punta de la lengua entre los dientes y sopla aire, sin voz. No es «s» ni «f».', pair: ['think', 'sink'] },
-    { id: 'th2', symbol: 'th sonora', example: 'this', ipa: '/ð/', tip: 'Igual que la anterior, pero haciendo vibrar la voz. Se parece a la «d» débil de «nada», con la lengua entre los dientes.', pair: ['this', 'dis'] },
-    { id: 'v', symbol: 'v', example: 'very', ipa: '/v/', tip: 'En Chile «b» y «v» son iguales. En inglés la v se hace apoyando los dientes de arriba en el labio de abajo y haciendo vibrar la voz.', pair: ['very', 'berry'] },
-    { id: 'sh', symbol: 'sh', example: 'ship', ipa: '/ʃ/', tip: 'Como pedir silencio: «shhh». Labios algo redondeados, sin la «t» de la «ch» chilena.', pair: ['ship', 'chip'] },
-    { id: 'ch', symbol: 'ch', example: 'chip', ipa: '/tʃ/', tip: 'Es tu «ch» de «chico». Lo distinto es la sh, no esta.' },
-    { id: 'i', symbol: 'i corta y larga', example: 'ship / sheep', ipa: '/ɪ/ · /iː/', tip: 'Tu «i» se parece a la larga. La corta es más relajada, entre «i» y «e», boca menos sonriente. La larga se alarga y se tensa.', pair: ['ship', 'sheep'] },
-    { id: 'ae', symbol: 'a de cat', example: 'cat', ipa: '/æ/', tip: 'Entre «a» y «e»: abre la boca como para «a» pero con la lengua adelante, como sonriendo.', pair: ['cat', 'cut'] },
-    { id: 'schwa', symbol: 'vocal débil (schwa)', example: 'banana', ipa: '/ə/', tip: 'Las vocales sin acento se reducen a un «a/e» muy flojo. En «banana» solo la sílaba del medio es fuerte: bə-NÆ-nə. En español no se reducen; aquí sí.' },
-    { id: 'r', symbol: 'r', example: 'red', ipa: '/ɹ/', tip: 'No se vibra. La lengua se curva hacia atrás sin tocar el paladar y los labios se redondean un poco. Nada de «rr».' },
-    { id: 'h', symbol: 'h', example: 'hat', ipa: '/h/', tip: 'Solo un soplo suave de aire, como empañar un vidrio. No es la «j» chilena, que es mucho más áspera.' },
-    { id: 'j', symbol: 'j / y', example: 'jet / yet', ipa: '/dʒ/ · /j/', tip: 'La j es una «ch» con voz (jam). La y es tu «y» suave de «yo». No las mezcles: jet y yet son palabras distintas.', pair: ['jet', 'yet'] },
-    { id: 'sfinal', symbol: 's final', example: 'cats, dogs', ipa: '/s/ · /z/', tip: 'En Chile la s final se aspira o se pierde («los amigos» → «loh amigoh»). En inglés es la señal del plural y de la tercera persona: pronúnciala siempre. Tras sonido con voz suena z (dogs).' },
+    { id: 'th1', symbol: 'th sorda', example: 'think', ipa: '/θ/', tip: 'El español de Chile no la tiene. Pon la punta de la lengua entre los dientes y sopla aire, sin voz. No es «s» ni «f».', pair: ['think', 'sink'], say: 'think → «think» (en «th» asoma la lengua y sopla) · sink → «sink» (s normal, como «sí»).' },
+    { id: 'th2', symbol: 'th sonora', example: 'they', ipa: '/ð/', tip: 'Igual que la anterior, pero haciendo vibrar la voz. Se parece a la «d» débil de «nada», con la lengua entre los dientes.', pair: ['they', 'day'], say: 'they → «dhéi» (d suave de «nada») · day → «déi» (d marcada de «dado»).' },
+    { id: 'v', symbol: 'v', example: 'very', ipa: '/v/', tip: 'En Chile «b» y «v» son iguales. En inglés la v se hace apoyando los dientes de arriba en el labio de abajo y haciendo vibrar la voz.', pair: ['very', 'berry'], say: 'very → «véri» (labio de abajo contra los dientes) · berry → «béri» (labios juntos).' },
+    { id: 'sh', symbol: 'sh', example: 'ship', ipa: '/ʃ/', tip: 'Como pedir silencio: «shhh». Labios algo redondeados, sin la «t» de la «ch» chilena.', pair: ['ship', 'chip'], say: 'ship → «ship» (como pedir silencio) · chip → «chip» (como «chico»).' },
+    { id: 'ch', symbol: 'ch', example: 'chip', ipa: '/tʃ/', tip: 'Es tu «ch» de «chico». Lo distinto es la sh, no esta.', say: 'chip → «chip», igual que en «chico».' },
+    { id: 'i', symbol: 'i corta y larga', example: 'ship / sheep', ipa: '/ɪ/ · /iː/', tip: 'Tu «i» se parece a la larga. La corta es más relajada, entre «i» y «e», boca menos sonriente. La larga se alarga y se tensa.', pair: ['ship', 'sheep'], say: 'ship → «ship», i corta y floja, casi «e» · sheep → «shiip», i larga y sonriendo.' },
+    { id: 'ae', symbol: 'a de cat', example: 'cat', ipa: '/æ/', tip: 'Entre «a» y «e»: abre la boca como para «a» pero con la lengua adelante, como sonriendo.', pair: ['cat', 'cut'], say: 'cat → «ket» abriendo la boca como para «a» · cut → «kat», con la a corta y floja.' },
+    { id: 'schwa', symbol: 'vocal débil (schwa)', example: 'banana', ipa: '/ə/', tip: 'Las vocales sin acento se reducen a un «a/e» muy flojo. En «banana» solo la sílaba del medio es fuerte: bə-NÆ-nə. En español no se reducen; aquí sí.', say: 'banana → «be-ná-ne»: solo la del medio suena clara.' },
+    { id: 'r', symbol: 'r', example: 'red', ipa: '/ɹ/', tip: 'No se vibra. La lengua se curva hacia atrás sin tocar el paladar y los labios se redondean un poco. Nada de «rr».', say: 'red → «red», sin vibrar: redondea los labios como para «u» y no toques el paladar.' },
+    { id: 'h', symbol: 'h', example: 'hat', ipa: '/h/', tip: 'Solo un soplo suave de aire, como empañar un vidrio. No es la «j» chilena, que es mucho más áspera.', say: 'hat → «jet» con la j apenas soplada y la boca abierta como para «a».' },
+    { id: 'j', symbol: 'j / y', example: 'jet / yet', ipa: '/dʒ/ · /j/', tip: 'La j es una «ch» con voz (jam). La y es tu «y» suave de «yo». No las mezcles: jet y yet son palabras distintas.', pair: ['jet', 'yet'], say: 'jet → «dyét», con un golpe de d delante · yet → «iét», suave como en «hielo».' },
+    { id: 'sfinal', symbol: 's final', example: 'cats, dogs', ipa: '/s/ · /z/', tip: 'En Chile la s final se aspira o se pierde («los amigos» → «loh amigoh»). En inglés es la señal del plural y de la tercera persona: pronúnciala siempre. Tras sonido con voz suena z (dogs).', say: 'cats → «kets» (s sorda) · dogs → «dogz» (s que zumba).' },
   ],
   phrases: [
-    { id: 'en-1', target: 'Hello', ipa: '/həˈloʊ/', figurada: 'jelóu (la j es solo un soplo suave)', es: 'Hola', note: 'La h es aire suave.' },
-    { id: 'en-2', target: 'Nice to meet you', ipa: '/naɪs tə miːt juː/', figurada: 'náis tu mít iú', es: 'Mucho gusto' },
-    { id: 'en-3', target: 'My name is Ana', ipa: '/maɪ neɪm ɪz ˈænə/', figurada: 'mái néim is ána', es: 'Me llamo Ana', note: 'Pronuncia la s final de «is» y de «name is».' },
-    { id: 'en-4', target: "I'm from Chile", ipa: '/aɪm frʌm ˈtʃɪli/', figurada: 'áim fram chíli', es: 'Soy de Chile', note: 'En «Chile» la i es corta /ɪ/, no «ii».' },
-    { id: 'en-5', target: 'How much is this?', ipa: '/haʊ mʌtʃ ɪz ðɪs/', figurada: 'jáu mach is ðis', es: '¿Cuánto cuesta esto?', note: 'ð: lengua entre los dientes.' },
-    { id: 'en-6', target: 'Where is the bathroom?', ipa: '/wɛr ɪz ðə ˈbæθruːm/', figurada: 'uér is ðe báθrum', es: '¿Dónde está el baño?', note: 'θ y ð: lengua entre los dientes. Baja el tono al final.' },
-    { id: 'en-7', target: "I don't understand", ipa: '/aɪ doʊnt ˌʌndərˈstænd/', figurada: 'ái dount anderstánd', es: 'No entiendo' },
-    { id: 'en-8', target: 'Could you speak more slowly, please?', ipa: '/kʊd juː spiːk mɔːr ˈsloʊli pliːz/', figurada: 'kud iú spík mor slóuli plíz', es: '¿Podría hablar más despacio, por favor?', note: 'Sube el tono al final; «speak» no lleva «e» delante.' },
-    { id: 'en-9', target: 'Thank you very much', ipa: '/θæŋk juː ˈvɛri mʌtʃ/', figurada: 'θank iú véri mach', es: 'Muchas gracias', note: 'θ con la lengua entre los dientes y v con el labio.' },
-    { id: 'en-10', target: 'I would like a coffee', ipa: '/aɪ wʊd laɪk ə ˈkɔfi/', figurada: 'ái wud láik e kófi', es: 'Quisiera un café' },
-    { id: 'en-11', target: 'What time is it?', ipa: '/wʌt taɪm ɪz ɪt/', figurada: 'uat táim is it', es: '¿Qué hora es?' },
-    { id: 'en-12', target: "I'm learning English", ipa: '/aɪm ˈlɜrnɪŋ ˈɪŋɡlɪʃ/', figurada: 'áim lérnin ínglish', es: 'Estoy aprendiendo inglés', note: '«English» termina en sh, no en ch.' },
-    { id: 'en-13', target: 'Excuse me', ipa: '/ɪkˈskjuːz miː/', figurada: 'ikskiús mi', es: 'Disculpe' },
-    { id: 'en-14', target: 'See you tomorrow', ipa: '/siː juː təˈmɑroʊ/', figurada: 'sí iú tumárou', es: 'Hasta mañana' },
+    { id: 'en-1', target: 'Hello', ipa: '/həˈloʊ/', figurada: 'jelóu ↘', es: 'Hola', note: 'La h es aire suave.' },
+    { id: 'en-2', target: 'Nice to meet you', ipa: '/naɪs tə miːt juː/', figurada: 'náis te mít iu ↘', es: 'Mucho gusto' },
+    { id: 'en-3', target: 'My name is Ana', ipa: '/maɪ neɪm ɪz ˈænə/', figurada: 'mai néim is Ána ↘', es: 'Me llamo Ana', note: 'Pronuncia la s final de «is» y de «name is».' },
+    { id: 'en-4', target: "I'm from Chile", ipa: '/aɪm frʌm ˈtʃɪli/', figurada: 'áim frem Chíli ↘', es: 'Soy de Chile', note: 'En «Chile» la i es corta /ɪ/, no «ii».' },
+    { id: 'en-5', target: 'How much is this?', ipa: '/haʊ mʌtʃ ɪz ðɪs/', figurada: 'jáu mach is dhis ↘', es: '¿Cuánto cuesta esto?', note: '«dh»: lengua entre los dientes.' },
+    { id: 'en-6', target: 'Where is the bathroom?', ipa: '/wɛr ɪz ðə ˈbæθruːm/', figurada: 'uér is dhe báth-rum ↘', es: '¿Dónde está el baño?', note: '«th» y «dh»: lengua entre los dientes. Baja el tono al final.' },
+    { id: 'en-7', target: "I don't understand", ipa: '/aɪ doʊnt ˌʌndərˈstænd/', figurada: 'ai dóunt an-der-sténd ↘', es: 'No entiendo' },
+    { id: 'en-8', target: 'Could you speak more slowly, please?', ipa: '/kʊd juː spiːk mɔːr ˈsloʊli pliːz/', figurada: 'kud iu spíik mor slóu-li, plíiz ↗', es: '¿Podría hablar más despacio, por favor?', note: 'Sube el tono al final; «speak» no lleva «e» delante.' },
+    { id: 'en-9', target: 'Thank you very much', ipa: '/θæŋk juː ˈvɛri mʌtʃ/', figurada: 'thénk iu véri mach ↘', es: 'Muchas gracias', note: '«th» con la lengua entre los dientes y «v» con el labio.' },
+    { id: 'en-10', target: 'I would like a coffee', ipa: '/aɪ wʊd laɪk ə ˈkɔfi/', figurada: 'ai uud láik e kófi ↘', es: 'Quisiera un café' },
+    { id: 'en-11', target: 'What time is it?', ipa: '/wʌt taɪm ɪz ɪt/', figurada: 'uát táim is it ↘', es: '¿Qué hora es?' },
+    { id: 'en-12', target: "I'm learning English", ipa: '/aɪm ˈlɜrnɪŋ ˈɪŋɡlɪʃ/', figurada: 'áim lér-ning íng-glish ↘', es: 'Estoy aprendiendo inglés', note: '«English» termina en sh, no en ch.' },
+    { id: 'en-13', target: 'Excuse me', ipa: '/ɪkˈskjuːz miː/', figurada: 'iks-kiúus mi ↗', es: 'Disculpe' },
+    { id: 'en-14', target: 'See you tomorrow', ipa: '/siː juː təˈmɑroʊ/', figurada: 'síi iu tu-márou ↘', es: 'Hasta mañana' },
   ],
 };
 
@@ -276,10 +281,10 @@ export const languageById = (id: string): Language | undefined => LANGUAGES.find
 export const METHODS: { title: string; how: string }[] = [
   { title: 'Repaso espaciado', how: 'Cada tarjeta vuelve justo antes de olvidarla: primero en 1 día, luego 3, luego más. Fallar la devuelve en 10 minutos. Es la forma más eficiente de memorizar vocabulario y frases.' },
   { title: 'Recuerdo activo', how: 'Antes de ver la respuesta, intenta decirla en voz alta. Recordar con esfuerzo fija más que releer.' },
-  { title: 'Escuchar, repetir, comparar (shadowing)', how: 'Escucha la frase con la voz del teléfono, repítela y compara; la app transcribe lo que dijiste y marca las palabras a corregir.' },
+  { title: 'Escuchar, repetir, comparar (shadowing)', how: 'En inglés lees cómo suena escrito en español de Chile, lo dices y la app marca las palabras a corregir. En los otros idiomas además puedes oírlo con la voz del teléfono.' },
   { title: 'Pares mínimos', how: 'Pares como ship/sheep o bà/pà que solo se diferencian por un sonido. Entrenan justo los sonidos que tu español no distingue.' },
   { title: 'Poco cada día', how: '10 a 15 minutos diarios rinden más que dos horas el fin de semana. El repaso del día aparece solo.' },
-  { title: 'Input comprensible', how: 'Conversa con el tutor de IA con frases cortas y pídele que corrija tu pronunciación comparándola con el español de Chile.' },
+  { title: 'Input comprensible', how: 'Conversa con el tutor de IA con frases cortas. En inglés, «Rutina 30 min» tiene situaciones para contestar hablando.' },
 ];
 
 /** Recursos de la comunidad: enlaces de las listas «awesome-language-learning» (MIT y CC0). Solo enlaces, no se copia su contenido. */

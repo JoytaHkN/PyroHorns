@@ -22,7 +22,7 @@ export default function Idiomas() {
       <BackHeader title="Idiomas" subtitle="Para hispanohablantes de Chile" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
         <T size={13} tone="muted">
-          Repaso espaciado, sonidos explicados desde tu forma de hablar, voz del teléfono y calificación de tu pronunciación. Hoy repasaste {days[today] ?? 0} tarjetas.
+          Repaso espaciado, sonidos explicados desde tu forma de hablar y calificación de tu pronunciación. En inglés la pronunciación va escrita; en los otros además se oye. Hoy repasaste {days[today] ?? 0} tarjetas.
         </T>
         <Group>
           {LANGUAGES.map((l, i) => {

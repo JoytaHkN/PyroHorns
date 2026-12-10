@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Glass } from '@/components/glass';
 import { Collapsible, Group, Item } from '@/components/list';
+import { EnglishRoutine, EnglishRules } from '@/components/english-routine';
 import { SayPanel } from '@/components/say-panel';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -13,12 +15,18 @@ import { useIdiomas } from '@/store/idiomas';
 import { useIncoming } from '@/store/incoming';
 import { usePalette } from '@/theme/use-palette';
 
-type Tab = 'hoy' | 'sonidos' | 'frases' | 'entonacion';
+type Tab = 'rutina' | 'reglas' | 'hoy' | 'sonidos' | 'frases' | 'entonacion';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'hoy', label: 'Hoy' },
   { id: 'sonidos', label: 'Sonidos' },
   { id: 'frases', label: 'Frases' },
   { id: 'entonacion', label: 'Entonación' },
+];
+
+/** Método de los videos que mandó el usuario (2026-12-09): solo en inglés. */
+const ENGLISH_TABS: { id: Tab; label: string }[] = [
+  { id: 'rutina', label: 'Rutina 30 min' },
+  { id: 'reglas', label: 'Reglas' },
 ];
 
 function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
@@ -81,12 +89,15 @@ export default function Idioma() {
     <Screen>
       <BackHeader title={language.name} subtitle={language.native} />
       <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingBottom: 6, flexWrap: 'wrap' }}>
-        {TABS.map((t) => (
+        {[...(language.id === 'en' ? ENGLISH_TABS : []), ...TABS].map((t) => (
           <Chip key={t.id} label={t.label} on={tab === t.id} onPress={() => setTab(t.id)} />
         ))}
       </View>
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
+      <KeyboardAwareScrollView bottomOffset={80} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 12, gap: 10 }}>
         <T size={13} tone="muted">{language.intro}</T>
+
+        {tab === 'rutina' && language.id === 'en' ? <EnglishRoutine /> : null}
+        {tab === 'reglas' && language.id === 'en' ? <EnglishRules /> : null}
 
         {tab === 'hoy' ? (
           session && current ? (
@@ -130,20 +141,36 @@ export default function Idioma() {
 
         {tab === 'sonidos' ? (
           <>
-            <T size={12} tone="muted">Cada sonido se explica desde cómo hablas tú. Toca para ver cómo producirlo y oír ejemplos.</T>
+            <T size={12} tone="muted">Cada sonido se explica desde cómo hablas tú. Toca para ver cómo producirlo y practicarlo.</T>
             {language.sounds.map((s) => (
               <Collapsible key={s.id} title={`${s.symbol}  ${s.ipa}`} detail={`Ejemplo: ${s.example}`} open={open === s.id} onToggle={() => setOpen(open === s.id ? null : s.id)}>
                 <T size={14}>{s.tip}</T>
-                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                  <Chip label={`🔊 ${s.example}`} onPress={() => void hear(s.example, language.id)} />
-                  {s.pair ? (
-                    <>
-                      <Chip label={`🔊 ${s.pair[0]}`} onPress={() => void hear(s.pair![0], language.id, true)} />
-                      <Chip label={`🔊 ${s.pair[1]}`} onPress={() => void hear(s.pair![1], language.id, true)} />
-                    </>
-                  ) : null}
-                </View>
-                {s.pair ? <T size={11} tone="muted">Escucha las dos palabras seguidas: tu oído tiene que aprender a notar la diferencia.</T> : null}
+                {language.listen === false ? (
+                  <>
+                    {s.say ? <T size={15} weight="semibold" selectable>{s.say}</T> : null}
+                    {(s.pair ?? [s.example]).map((word) => (
+                      <View key={word} style={{ gap: 4 }}>
+                        <T size={13} tone="muted">{word}</T>
+                        <SayPanel lang={language.id} target={word} />
+                      </View>
+                    ))}
+                    <T size={11} tone="muted">Con una sola palabra el reconocedor se equivoca más: si dudas, repítela o dila dentro de una frase.</T>
+                  </>
+                ) : (
+                  <>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                      {/* Si el ejemplo es la primera palabra del par, no se repite el botón (sonaban dos iguales). */}
+                      {s.example === s.pair?.[0] ? null : <Chip label={`🔊 ${s.example}`} onPress={() => void hear(s.example, language.id)} />}
+                      {s.pair ? (
+                        <>
+                          <Chip label={`🔊 ${s.pair[0]}`} onPress={() => void hear(s.pair![0], language.id, true)} />
+                          <Chip label={`🔊 ${s.pair[1]}`} onPress={() => void hear(s.pair![1], language.id, true)} />
+                        </>
+                      ) : null}
+                    </View>
+                    {s.pair ? <T size={11} tone="muted">Escucha las dos palabras seguidas: tu oído tiene que aprender a notar la diferencia.</T> : null}
+                  </>
+                )}
               </Collapsible>
             ))}
           </>
@@ -168,7 +195,7 @@ export default function Idioma() {
             ))}
           </Glass>
         ) : null}
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

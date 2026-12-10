@@ -1537,3 +1537,9 @@ para crear y editar eventos de esas cuentas, **espera elección**: A) escribir e
 el permiso y el asistente ya escribe ahí; recomendada; en Huawei sin servicios de Google depende de qué app sincronice la cuenta);
 B) CalDAV solo para Nextcloud, iCloud o Fastmail con contraseña de aplicación; C) API de Google Calendar con proyecto propio en Google
 Cloud; D) quedarse con importar, exportar y suscripción `.ics`.
+
+**Inglés según los videos del usuario (2026-12-10, pedido):** (1) sin voz sintética en inglés: se lee la pronunciación en letras del español
+de Chile y el micrófono solo califica; (2) reglas de terminaciones; (3) rutina diaria de 3×10 min: palabras de canciones que escucha fuera
+de la app (no se copian letras), oraciones corregidas y conversación por situaciones hablando. Se descartó pedir al modelo local que
+explique errores o traduzca palabras sueltas (probado: falla); la corrección y la respuesta van en llamadas separadas. Los otros cuatro
+idiomas conservan el audio.
