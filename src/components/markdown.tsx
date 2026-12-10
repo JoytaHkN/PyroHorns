@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { memo, useState } from 'react';
 import { Image, Linking, Pressable, Text, View } from 'react-native';
+import { isArtifact, saveArtifact } from '@/lib/artifacts';
 import { log } from '@/lib/log';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -153,6 +154,18 @@ const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: 
           >
             <T size={12} style={{ color: pal.termFg }}>
               Enviar a la terminal
+            </T>
+          </Pressable>
+        ) : null}
+        {isArtifact(lang, text) ? (
+          <Pressable
+            onPress={() => router.push({ pathname: '/artefactos', params: { file: saveArtifact(text) } })}
+            accessibilityRole="button"
+            accessibilityLabel="Ver como artefacto"
+            hitSlop={10}
+          >
+            <T size={12} weight="semibold" style={{ color: pal.termFg }}>
+              ▶ Ver
             </T>
           </Pressable>
         ) : null}

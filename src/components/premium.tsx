@@ -132,7 +132,7 @@ export function Chip({ label, icon, onPress, soft }: { label: string; icon?: Ico
   const glass = useGlass();
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} disabled={!onPress} hitSlop={7} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       <View
         style={{
           flexDirection: 'row',
