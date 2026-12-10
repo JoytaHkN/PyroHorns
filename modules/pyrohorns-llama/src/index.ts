@@ -424,8 +424,11 @@ export async function unloadModel(handle: number): Promise<void> {
 }
 
 /** Servicio en primer plano mientras hay trabajo (P41). */
-export function startWork(label: string): void {
-  Native.startWork(label);
+/** La conversación a la que lleva el aviso que se tocó (vacío si no hay). */
+export const takeRoute = (): string => Native.takeRoute();
+export const isMetered = (): boolean => Native.isMetered();
+export function startWork(label: string, route = ''): void {
+  Native.startWork(label, route);
 }
 
 export function stopWork(): void {

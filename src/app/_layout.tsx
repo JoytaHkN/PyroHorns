@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { takeNotices } from '@/lib/bank-sync';
+import { openNoticeRoute } from '@/lib/open-notice';
 import { setupDesktop } from '@/lib/desktop-setup';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
@@ -26,7 +27,7 @@ import { RestoreScreen } from '@/components/restore-screen';
 import { TransferBanner } from '@/components/transfer-banner';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
-import { openBackgroundSettings, requestContactsPermission, screenFrames, watchFrames, setLightBars, setOrbColors } from '@pyrohorns/llama';
+import { openBackgroundSettings, requestContactsPermission, takeRoute, screenFrames, watchFrames, setLightBars, setOrbColors } from '@pyrohorns/llama';
 import { diag } from '@/lib/diag-log';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
@@ -89,6 +90,18 @@ export default function RootLayout() {
     checkIncoming();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && checkIncoming());
     return () => sub.remove();
+  }, [boot]);
+
+  // Tocar el aviso «Preparando la respuesta» o «Claude Code trabajando» abre esa conversación.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || boot !== 'ready') return;
+    const go = () => openNoticeRoute(takeRoute());
+    const timer = setTimeout(go, 300);
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && setTimeout(go, 300));
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
   }, [boot]);
 
   // Finanzas: lo que avisó el banco mientras la app estaba cerrada o atrás.

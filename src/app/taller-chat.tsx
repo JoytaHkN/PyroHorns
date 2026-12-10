@@ -9,6 +9,7 @@ import { ActivityIndicator, BackHandler, FlatList, Pressable, TextInput, View } 
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { tapFeedback } from '@/lib/haptic';
 import { useFollow } from '@/lib/use-follow';
 import { ChatSearchBar } from '@/components/chat-search';
 import { Chips } from '@/components/chips';
@@ -92,8 +93,8 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
       ) : null}
       {item.status === 'ask' ? (
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label="Permitir" strong onPress={() => answer(path, item.id, true)} />
-          <Button label="No" onPress={() => answer(path, item.id, false)} />
+          <Button label="Permitir" strong onPress={() => (tapFeedback(), answer(path, item.id, true))} />
+          <Button label="No" onPress={() => (tapFeedback(), answer(path, item.id, false))} />
         </View>
       ) : null}
     </Glass>
@@ -334,6 +335,7 @@ export default function WorkshopChat() {
   const submit = () => {
     follow.resume();
     if ((!text.trim() && !attached.length) || !path) return;
+    tapFeedback();
     let names: string[] = [];
     try {
       names = store();
@@ -475,7 +477,7 @@ export default function WorkshopChat() {
             placeholder="Mensaje para Claude"
             placeholderTextColor={pal.muted}
             accessibilityLabel="Mensaje para Claude"
-            style={{ flex: 1, maxHeight: 130, borderRadius: 16, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingHorizontal: 14, paddingVertical: 10 }}
+            style={{ flex: 1, minWidth: 0, maxHeight: 130, borderRadius: 16, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingHorizontal: 14, paddingVertical: 10 }}
           />
           <Button label={rec === 'listening' ? '■ Terminar' : rec === 'transcribing' ? 'Pasando a texto…' : '🎤'} onPress={dictate} />
           {isClaude ? (

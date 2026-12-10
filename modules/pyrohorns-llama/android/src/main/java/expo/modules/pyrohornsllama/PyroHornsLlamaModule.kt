@@ -1057,6 +1057,13 @@ class PyroHornsLlamaModule : Module() {
     }
   }
 
+  private var openRoute: String? = null
+  private fun captureRoute(intent: Intent?) {
+    val route = intent?.getStringExtra(PyroHornsWorkService.EXTRA_ROUTE) ?: return
+    openRoute = route
+    intent.removeExtra(PyroHornsWorkService.EXTRA_ROUTE)
+  }
+
   override fun definition() = ModuleDefinition {
     Name("PyroHornsLlama")
 
@@ -1081,7 +1088,22 @@ class PyroHornsLlamaModule : Module() {
       incoming = null
       value
     }
-    OnNewIntent { intent -> captureIncoming(intent) }
+    OnNewIntent { intent ->
+      captureIncoming(intent)
+      captureRoute(intent)
+    }
+
+    // Tocar el aviso de trabajo lleva a la conversación que lo puso. Se entrega una sola vez.
+    Function("takeRoute") {
+      captureRoute(appContext.currentActivity?.intent)
+      val value = openRoute ?: ""
+      openRoute = null
+      value
+    }
+    // ¿La red cobra por uso (datos móviles o un punto de acceso)?
+    Function("isMetered") {
+      (appCtx().getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered
+    }
 
     // Otra app del teléfono por su nombre (Gestor de archivos +): {"package","label"} o vacío. Solo apps con icono de inicio.
     Function("findLauncherApp") { labels: List<String> ->
@@ -1192,7 +1214,7 @@ class PyroHornsLlamaModule : Module() {
     }
 
     // Trabajo en curso (P41): servicio en primer plano con aviso.
-    Function("startWork") { label: String -> PyroHornsWorkService.start(appCtx(), label) }
+    Function("startWork") { label: String, route: String -> PyroHornsWorkService.start(appCtx(), label, route) }
     Function("stopWork") { PyroHornsWorkService.stop(appCtx()) }
     Function("isWorking") { PyroHornsWorkService.running }
 

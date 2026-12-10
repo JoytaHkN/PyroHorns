@@ -395,7 +395,6 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
   return (
     <View style={{ gap: 4, alignSelf: 'stretch' }}>
       <Thinking m={m} />
-      {m.status === 'interrupted' && isLast ? <Interrupted m={m} convId={convId} /> : null}
       {live && showBody && !hasText ? (
         <T size={13} tone="muted">
           {hidden > 0 ? `Escribiendo… ${hidden} palabras` : 'Escribiendo…'}
@@ -412,6 +411,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
           No entendí una acción de la respuesta. Puedes pedirla otra vez, por ejemplo «anota la tarea…».
         </T>
       ) : null}
+      {m.status === 'interrupted' && isLast ? <Interrupted m={m} convId={convId} /> : null}
       <AssistantActions m={m} convId={convId} />
       {tappable ? <Choices options={options} convId={convId} /> : null}
       {live ? null : m.content ? (

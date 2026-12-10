@@ -87,5 +87,27 @@ async function run(fetcher: CloudFetch, key: string | null = 'clave-secreta', mo
   // P32-1: los modelos del teléfono copiaban el ejemplo; solo la nube recibe la instrucción.
   check(LOCAL_MODELS.every((m) => !systemPrompt(m.id).includes('Primera respuesta')), 'modelos del teléfono: sin ejemplo de opciones');
   check(systemPrompt(CLOUD_MODELS[0]!.id).includes('```opciones'), 'nube: conserva las opciones');
-  done();
+  // Se corta a mitad: se vuelve a pedir desde donde quedó, sin repetir.
+const broken = (first: string) =>
+  new ReadableStream<Uint8Array>({
+    pull(c) {
+      if (first) {
+        c.enqueue(new TextEncoder().encode(first));
+        first = '';
+      } else c.error(new Error('red'));
+    },
+  });
+const bodies: { messages: { role: string; content: string }[] }[] = [];
+const retried = createCloudProvider(
+  async (_url, init) => {
+    bodies.push(JSON.parse(init.body) as (typeof bodies)[number]);
+    return { ok: true, status: 200, body: bodies.length === 1 ? broken(delta({ content: 'Hola ' })) : sse([delta({ content: 'mundo' }), 'data: [DONE]\n\n']) };
+  },
+  async () => 'k',
+  async () => {},
+);
+let resumed = '';
+for await (const ev of retried.stream([{ role: 'user', content: 'saluda' }], opts)) if (ev.type === 'token') resumed += ev.text;
+check(resumed === 'Hola mundo' && bodies.length === 2 && bodies[1]!.messages.length === 3 && bodies[1]!.messages[1]!.content === 'Hola ', 'retoma la respuesta cortada');
+done();
 })();

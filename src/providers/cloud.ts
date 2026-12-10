@@ -40,7 +40,15 @@ interface Chunk {
   error?: unknown;
 }
 
-export function createCloudProvider(fetcher: CloudFetch, getKey: (p: CloudProviderId) => Promise<string | null>): ChatProvider {
+/** Cuántas veces se vuelve a intentar si se corta la conexión. */
+const RETRIES = 2;
+const CONTINUE = 'Se cortó la conexión. Continúa exactamente donde quedaste, sin repetir nada y sin comentarlo.';
+
+export function createCloudProvider(
+  fetcher: CloudFetch,
+  getKey: (p: CloudProviderId) => Promise<string | null>,
+  wait: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+): ChatProvider {
   return {
     id: 'cloud',
     async *stream(messages: ProviderMessage[], opts: StreamOptions): AsyncIterable<StreamEvent> {
@@ -53,88 +61,100 @@ export function createCloudProvider(fetcher: CloudFetch, getKey: (p: CloudProvid
 
       const abortError = () => Object.assign(new Error('Aborted'), { name: 'AbortError' });
       const started = Date.now();
-      let res;
-      try {
-        res = await fetcher(provider.chatUrl, {
-          method: 'POST',
-          headers: {
-            ...(key ? { Authorization: `Bearer ${key}` } : {}),
-            'Content-Type': 'application/json',
-            Accept: 'text/event-stream',
-          },
-          body: JSON.stringify({
-            model: cloud.apiModel,
-            messages: messages.map(({ role, content }) => ({ role, content })),
-            stream: true,
-            max_tokens: opts.maxTokens ?? MAX_ANSWER_TOKENS,
-            // Los Claude actuales responden con error 400 a cualquier temperatura que no sea la suya (documentación de Anthropic,
-            // 2026-12-10): con ella ninguno contestaba.
-            ...(cloud.provider === 'anthropic' ? {} : { temperature: 0.6 }),
-          }),
-          ...(opts.signal ? { signal: opts.signal } : {}),
-        });
-      } catch {
-        if (opts.signal?.aborted) throw abortError();
-        throw new CloudError(cloud.provider === MY_PC.id ? 'No hay motor en marcha: abre «Mi PC» y elige un modelo.' : `No se pudo conectar con ${provider.name}. Revisa la conexión.`);
-      }
-      if (!res.ok) throw new CloudError(statusMessage(res.status, provider.name));
-      if (!res.body) throw new CloudError(`${provider.name} no envió respuesta.`);
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
       const splitter = new ThinkSplitter();
-      let pending = '';
       let first = 0;
       let answer = '';
       let usage: Chunk['usage'] = null;
-      let finished = false;
       const parts = function* (text: string): Generator<StreamEvent> {
         for (const p of splitter.push(text)) {
           yield p.kind === 'thinking' ? { type: 'thinking_delta', text: p.text } : { type: 'token', text: p.text };
         }
       };
-      try {
-        while (!finished) {
-          const { value, done } = await reader.read();
-          if (opts.signal?.aborted) throw abortError();
-          pending += done ? '\n' : decoder.decode(value, { stream: true });
-          const lines = pending.split('\n');
-          pending = lines.pop() ?? '';
-          for (const line of lines) {
-            const data = line.startsWith('data:') ? line.slice(5).trim() : '';
-            if (!data) continue;
-            if (data === '[DONE]') {
-              finished = true;
-              break;
-            }
-            let chunk: Chunk;
-            try {
-              chunk = JSON.parse(data) as Chunk;
-            } catch {
-              continue;
-            }
-            if (chunk.error) throw new CloudError(`${provider.name} cortó la respuesta con un error.`);
-            if (chunk.usage) usage = chunk.usage;
-            const delta = chunk.choices?.[0]?.delta;
-            const reasoning = delta?.reasoning_content ?? delta?.reasoning;
-            if (reasoning) {
-              first ||= Date.now();
-              yield { type: 'thinking_delta', text: reasoning };
-            }
-            if (delta?.content) {
-              first ||= Date.now();
-              answer += delta.content;
-              yield* parts(delta.content);
-            }
-          }
-          if (done) break;
-        }
-      } catch (e) {
+      // El motor del propio PC no se reintenta: si no contesta, es que no está encendido.
+      const tries = cloud.provider === MY_PC.id ? 0 : RETRIES;
+      for (let attempt = 0; ; attempt++) {
+        if (attempt) await wait(1000 * attempt);
         if (opts.signal?.aborted) throw abortError();
-        if (e instanceof CloudError) throw e;
-        throw new CloudError(`Se cortó la conexión con ${provider.name}.`);
-      } finally {
-        reader.cancel().catch(() => {});
+        // Si ya había llegado parte de la respuesta, se pide seguir desde ahí.
+        const sent = answer
+          ? [...messages, { role: 'assistant' as const, content: answer }, { role: 'user' as const, content: CONTINUE }]
+          : messages;
+        let res;
+        try {
+          res = await fetcher(provider.chatUrl, {
+            method: 'POST',
+            headers: {
+              ...(key ? { Authorization: `Bearer ${key}` } : {}),
+              'Content-Type': 'application/json',
+              Accept: 'text/event-stream',
+            },
+            body: JSON.stringify({
+              model: cloud.apiModel,
+              messages: sent.map(({ role, content }) => ({ role, content })),
+              stream: true,
+              max_tokens: opts.maxTokens ?? MAX_ANSWER_TOKENS,
+              // Los Claude actuales responden con error 400 a cualquier temperatura que no sea la suya (documentación de
+              // Anthropic, 2026-12-10): con ella ninguno contestaba.
+              ...(cloud.provider === 'anthropic' ? {} : { temperature: 0.6 }),
+            }),
+            ...(opts.signal ? { signal: opts.signal } : {}),
+          });
+        } catch {
+          if (opts.signal?.aborted) throw abortError();
+          if (attempt < tries) continue;
+          throw new CloudError(cloud.provider === MY_PC.id ? 'No hay motor en marcha: abre «Mi PC» y elige un modelo.' : `No se pudo conectar con ${provider.name}. Revisa la conexión.`);
+        }
+        if (!res.ok) throw new CloudError(statusMessage(res.status, provider.name));
+        if (!res.body) throw new CloudError(`${provider.name} no envió respuesta.`);
+
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let pending = '';
+        let finished = false;
+        try {
+          while (!finished) {
+            const { value, done } = await reader.read();
+            if (opts.signal?.aborted) throw abortError();
+            pending += done ? '\n' : decoder.decode(value, { stream: true });
+            const lines = pending.split('\n');
+            pending = lines.pop() ?? '';
+            for (const line of lines) {
+              const data = line.startsWith('data:') ? line.slice(5).trim() : '';
+              if (!data) continue;
+              if (data === '[DONE]') {
+                finished = true;
+                break;
+              }
+              let chunk: Chunk;
+              try {
+                chunk = JSON.parse(data) as Chunk;
+              } catch {
+                continue;
+              }
+              if (chunk.error) throw new CloudError(`${provider.name} cortó la respuesta con un error.`);
+              if (chunk.usage) usage = chunk.usage;
+              const delta = chunk.choices?.[0]?.delta;
+              const reasoning = delta?.reasoning_content ?? delta?.reasoning;
+              if (reasoning) {
+                first ||= Date.now();
+                yield { type: 'thinking_delta', text: reasoning };
+              }
+              if (delta?.content) {
+                first ||= Date.now();
+                answer += delta.content;
+                yield* parts(delta.content);
+              }
+            }
+            if (done) break;
+          }
+          break;
+        } catch (e) {
+          if (opts.signal?.aborted) throw abortError();
+          if (e instanceof CloudError) throw e;
+          if (attempt >= tries) throw new CloudError(`Se cortó la conexión con ${provider.name}.`);
+        } finally {
+          reader.cancel().catch(() => {});
+        }
       }
       for (const p of splitter.flush()) {
         yield p.kind === 'thinking' ? { type: 'thinking_delta', text: p.text } : { type: 'token', text: p.text };

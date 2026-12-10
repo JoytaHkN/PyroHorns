@@ -1,0 +1,18 @@
+/** Abre la conversación del aviso. Solo lo que la app ya conoce: el aviso podría venir manipulado por otra app. */
+import { router } from 'expo-router';
+import { useChat } from '@/store/chat';
+import { useSettings } from '@/store/settings';
+import { visit } from '@/store/visits';
+import { parseRoute } from './notice-route';
+
+export function openNoticeRoute(raw: string): void {
+  const route = parseRoute(raw);
+  if (!route) return;
+  if (route.screen === 'chat') {
+    if (!useChat.getState().conversations.some((c) => c.id === route.id)) return;
+    visit(route.id);
+    router.navigate('/chat');
+  } else if (route.path in useSettings.getState().agentSessions) {
+    router.push({ pathname: '/taller-chat', params: { path: route.path, name: route.path.split('/').pop() ?? '' } });
+  }
+}

@@ -23,7 +23,7 @@ class PyroHornsWorkService : Service() {
 
   override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
     // Android exige mostrar el aviso al arrancar, también si la orden es parar.
-    startForeground(NOTIFICATION_ID, notification(intent?.getStringExtra(EXTRA_LABEL) ?: "Trabajando"))
+    startForeground(NOTIFICATION_ID, notification(intent?.getStringExtra(EXTRA_LABEL) ?: "Trabajando", intent?.getStringExtra(EXTRA_ROUTE) ?: ""))
     if (intent == null || intent.action == ACTION_STOP) {
       running = false
       stopForeground(STOP_FOREGROUND_REMOVE)
@@ -58,7 +58,7 @@ class PyroHornsWorkService : Service() {
     lock.acquire(WAKE_LIMIT_MS)
   }
 
-  private fun notification(label: String): Notification {
+  private fun notification(label: String, route: String): Notification {
     val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
       val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
       manager.createNotificationChannel(NotificationChannel(CHANNEL, "Trabajo en curso", NotificationManager.IMPORTANCE_LOW))
@@ -68,7 +68,9 @@ class PyroHornsWorkService : Service() {
       Notification.Builder(this)
     }
     packageManager.getLaunchIntentForPackage(packageName)?.let {
-      builder.setContentIntent(PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+      // Con la actividad por su nombre (y SINGLE_TOP) el aviso llega aunque la app ya esté abierta; así sabe a qué chat ir.
+      val open = Intent().setComponent(it.component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_ROUTE, route)
+      builder.setContentIntent(PendingIntent.getActivity(this, 41, open, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
     }
     // Android 12 retrasa hasta 10 s el aviso de un servicio si no se pide al momento.
     if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -84,6 +86,7 @@ class PyroHornsWorkService : Service() {
     private const val CHANNEL = "pyrohorns-trabajo"
     private const val NOTIFICATION_ID = 41
     private const val EXTRA_LABEL = "label"
+    const val EXTRA_ROUTE = "pyrohorns_route"
     private const val ACTION_STOP = "io.github.joytahkn.pyrohorns.STOP_WORK"
     // Una descarga de varios GB puede tardar horas.
     private const val WAKE_LIMIT_MS = 3 * 60 * 60 * 1000L
@@ -95,8 +98,8 @@ class PyroHornsWorkService : Service() {
     /** Se pidió arrancar y aún no se ha pedido parar. */
     @Volatile private var wanted = false
 
-    fun start(context: Context, label: String) {
-      val intent = Intent(context, PyroHornsWorkService::class.java).putExtra(EXTRA_LABEL, label)
+    fun start(context: Context, label: String, route: String = "") {
+      val intent = Intent(context, PyroHornsWorkService::class.java).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_ROUTE, route)
       try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
         wanted = true

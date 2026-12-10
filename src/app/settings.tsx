@@ -1,5 +1,6 @@
 import { a11yEnabled, openAccessibilitySettings, openBackgroundSettings } from '@pyrohorns/llama';
 import { router } from 'expo-router';
+import { MOBILE_DATA } from '@/lib/metered';
 import { ModelTile } from '@/components/model-tile';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
@@ -27,6 +28,13 @@ import { useTheme } from '@/theme/use-palette';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePalette } from '@/theme/use-palette';
 import { openAssistantSettings } from '@pyrohorns/llama';
+
+/** Qué hacer con los modelos grandes cuando la red cobra por uso: se toca para cambiar. */
+function MobileDataItem() {
+  const policy = useSettings((s) => s.mobileData);
+  const next = MOBILE_DATA[(MOBILE_DATA.findIndex((p) => p.id === policy) + 1) % MOBILE_DATA.length]!;
+  return <Item icon="down" title="Descargas grandes con datos móviles" subtitle={`${MOBILE_DATA.find((p) => p.id === policy)!.label} · toca para cambiar`} onPress={() => useSettings.getState().setMobileData(next.id)} />;
+}
 
 /** P56: confirma en el Reloj las alarmas que pides. Lo enciende el usuario en Accesibilidad. */
 function AlarmControl() {
@@ -367,6 +375,7 @@ function Settings() {
           />
           <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
           <Item icon="chip" title="Prueba de rendimiento" subtitle="Carga, primer token, tok/s y RAM (F1.5)" onPress={() => router.push('/benchmark')} />
+          <MobileDataItem />
         </Group>
         </Collapsible>
         <T size={12} tone="muted" style={{ textAlign: 'center', marginTop: 12 }}>

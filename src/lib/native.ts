@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { modelById, type LocalModel } from '@/data/models';
 import { mmprojCandidates } from '@/lib/vision';
 import { activateNativeLlama, setNativeLlamaModule } from '@/lib/engine';
@@ -24,6 +25,8 @@ const handles = new Map<string, number>();
 
 /** Las carpetas de modelos según los ajustes. */
 export const searchFolders = () => {
+  // Fuera de Android no hay carpetas del teléfono: preguntarlas dejaba la pantalla en blanco.
+  if (Platform.OS === 'web') return [];
   const { modelAccess, modelsFolder } = useSettings.getState();
   return modelSearchFolders(modelAccess, appModelsPath(), modelsFolder);
 };

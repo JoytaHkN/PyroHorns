@@ -1,4 +1,5 @@
 import { allowedRequests } from './automations';
+import { chatRoute } from './notice-route';
 import { MY_PC } from '@/data/my-pc';
 import { CLOUD_DEFAULT_ID, LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
 import { matchChoice } from './assistant/contacts';
@@ -936,7 +937,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
   const ctrl = new AbortController();
   controllers.set(convId_, ctrl);
   // P41: la respuesta (y su búsqueda) sigue aunque se bloquee el teléfono o se cambie de app.
-  const done = keepWorking('Preparando la respuesta…');
+  const done = keepWorking('Preparando la respuesta…', chatRoute(convId_));
   let firstToken = true;
   let firstTokenAt = 0;
   // Cada actualización redibuja el chat: costaba ≈ 55 ms por fragmento, casi lo que tarda en generarse. Se agrupan.

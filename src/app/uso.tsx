@@ -84,7 +84,7 @@ export default function Uso() {
         )}
         <SectionLabel>Chat del teléfono</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 14, gap: 10 }}>
-          <T size={13} tone="muted">{local.answers ? `${local.answers} respuestas${local.speed ? ` · ${local.speed.toFixed(1).replace('.', ',')} tok/s de media` : ''}` : 'Sin respuestas esta semana.'}</T>
+          <T size={13} tone="muted">{local.answers ? `${local.answers} ${local.answers === 1 ? 'respuesta' : 'respuestas'}${local.speed ? ` · ${local.speed.toFixed(1).replace('.', ',')} tok/s de media` : ''}` : 'Sin respuestas esta semana.'}</T>
           {local.byModel.slice(0, 5).map(([id, count]) => bar(id, Math.round((100 * count) / local.answers), modelById(id).name))}
         </Glass>
       </ScrollView>

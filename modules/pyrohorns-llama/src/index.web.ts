@@ -173,7 +173,7 @@ export async function cancel(): Promise<void> {}
 
 export async function unloadModel(): Promise<void> {}
 
-export function startWork(_label: string): void {}
+export function startWork(_label: string, _route = ''): void {}
 
 export function stopWork(): void {}
 
@@ -442,3 +442,5 @@ export async function bankImap(_host: string, _user: string, _password: string, 
 export async function shareFile(_path: string, _mime: string): Promise<void> {
   throw new Error('Solo en Android');
 }
+export const takeRoute = (): string => '';
+export const isMetered = (): boolean => false;

@@ -1,3 +1,4 @@
+import { tapFeedback } from '@/lib/haptic';
 import { desktop } from '@/lib/desktop';
 import { useChat } from '@/store/chat';
 import { router } from 'expo-router';
@@ -154,6 +155,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
       setSpoken(null);
       return;
     }
+    tapFeedback();
     onSend(text.trim(), web, cloud, spoken);
     setText('');
     setSpoken(null);

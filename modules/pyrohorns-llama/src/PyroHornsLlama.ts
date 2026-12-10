@@ -63,7 +63,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   deviceStatus(): string;
   resetPeakMemory(): boolean;
   keepScreenOn(on: boolean): void;
-  startWork(label: string): void;
+  startWork(label: string, route: string): void;
+  takeRoute(): string;
+  isMetered(): boolean;
   stopWork(): void;
   isWorking(): boolean;
   watchFrames(): void;
