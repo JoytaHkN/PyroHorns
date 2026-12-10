@@ -144,6 +144,11 @@ ipcMain.handle('engine-status', () => status());
 ipcMain.handle('download', (_e, url, file, sha256) => download(url, file, sha256));
 
 // ---- Ventana
+// Lo que el navegador dibuja por su cuenta y desentona con la app.
+const LOOK = `::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(140, 140, 150, 0.35); border-radius: 8px; }
+textarea { resize: none !important; }`;
 const openOutside = (url) => {
   if (/^(https?|tel|mailto):/i.test(url)) void shell.openExternal(url);
 };
@@ -158,6 +163,7 @@ function createWindow() {
     icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js') },
   });
+  window.webContents.on('dom-ready', () => void window.webContents.insertCSS(LOOK));
   window.webContents.setWindowOpenHandler(({ url }) => {
     openOutside(url);
     return { action: 'deny' };
