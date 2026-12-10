@@ -41,17 +41,6 @@
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
-  Revisión con floorplan (MIT, mapa en `APK IA/mockups/floorplan/`): sin hallazgos graves; `engine.ts` pasa de 1.100 líneas.
-
-
-
-
-
-
-
-
-
-
 - **2026-12-10, inglés según dos videos del usuario** (transcritos aquí; no van al repo): inglés **sin audios** (pronunciación escrita en español de Chile con ↘↗; el micrófono califica), pestañas **Reglas** (-ción/-tion, -dad/-ity, -oso/-ous) y **Rutina 30 min** (escuchar → oraciones → conversar hablando). Causa de «los dos primeros suenan igual»: el botón del ejemplo y el primero del par eran la misma palabra; arreglado en los otros idiomas. Órdenes probadas con Qwen3 1.7B (corrige 5 de 6; con dos errores puede dejar uno; los significados no eran fiables → enlace al diccionario). LFM3 sin probar. Sin probar en el móvil.
 
 - **2026-12-10, calendario (elegidas A y D):** `/calendario` (menú → Agenda): vista de mes, crear/cambiar/borrar en los calendarios de Android (series incluidas), aviso y repetición; interruptor «PyroHorns es mi calendario» (apagado): icono «Agenda», órdenes de otras apps y avisos (`PyroHornsCalendar.kt`, `plugins/with-calendar-alias.js`); acceso directo; `.ics` y enlaces siguen en `/events`. Arreglado: «crear nota» se declaraba con el prefijo duplicado. Sin probar en el móvil.
