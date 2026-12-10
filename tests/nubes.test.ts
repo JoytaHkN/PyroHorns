@@ -1,4 +1,4 @@
-import { RCLONE, connectedClouds, copyScript, joinPath, listScript, loginLink, loginScript, parentPath, parseList, statusScript } from '@/lib/nubes';
+import { RCLONE, connectedClouds, copyScript, joinPath, listScript, loginLink, loginScript, parentPath, parseList, statusScript, safeNotice } from '@/lib/nubes';
 import { check, done } from './helpers';
 
 const line = "2026/12/09 21:26:37 NOTICE: If your browser doesn't open automatically go to the following link: http://127.0.0.1:53682/auth?state=hNvoqJ-nyU8JsE27IXkgag";
@@ -14,4 +14,5 @@ check(list.map((e) => e.name).join() === 'Zeta,a.txt,b.pdf', 'carpetas primero')
 check(joinPath('', 'a') === 'a' && joinPath('a', 'b') === 'a/b' && parentPath('a/b') === 'a' && parentPath('a') === '', 'rutas');
 check(listScript('drive', "Mi carpeta/l'ano").includes("'drive:Mi carpeta/l'\\''ano'"), 'las rutas van citadas');
 check(copyScript('drive', 'Apuntes/b6.pdf', false).includes("'/workspace/nubes/drive/Apuntes'") && copyScript('drive', 'Apuntes', true).includes("rclone copy 'drive:Apuntes' '/workspace/nubes/drive/Apuntes'"), 'destino del archivo y de la carpeta');
+check(safeNotice(line) === "NOTICE: If your browser doesn't open automatically go to the following link: «enlace»" && safeNotice('2026/12/09 token ya29.a0AfH6SMBxxxxxxxxxxxxxxxxxxxxxxxx') === null && !safeNotice('ERROR : x ya29_a0AfH6SMBxxxxxxxxxxxxxxxxxxxxxxxx')!.includes('a0AfH'), 'al registro no van enlaces ni códigos');
 done();

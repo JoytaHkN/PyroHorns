@@ -899,6 +899,22 @@ class PyroHornsLlamaModule : Module() {
     }.getOrNull()
   }
 
+  /** Solo el bloque del hilo principal de la traza de un ANR (nombres de funciones, sin datos). */
+  private fun mainThread(reader: java.io.BufferedReader): String {
+    val out = StringBuilder()
+    var inside = false
+    var lines = 0
+    while (lines < 80) {
+      val line = reader.readLine() ?: break
+      if (!inside && line.startsWith("\"main\"")) inside = true
+      if (!inside) continue
+      if (line.isBlank()) break
+      out.appendLine(line.take(200))
+      lines++
+    }
+    return out.toString()
+  }
+
   private fun exitInfos(context: Context, max: Int = 6): JSONArray {
     val result = JSONArray()
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return result
@@ -916,6 +932,15 @@ class PyroHornsLlamaModule : Module() {
       if (info.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) {
         val trace = try {
           info.traceInputStream?.use { printableRuns(it.readBytes()) } ?: ""
+        } catch (e: Exception) {
+          ""
+        }
+        item.put("trace", trace)
+      }
+      // «La app dejó de responder»: la traza de Android dice en qué se quedó parado el hilo principal.
+      if (info.reason == android.app.ApplicationExitInfo.REASON_ANR) {
+        val trace = try {
+          info.traceInputStream?.use { mainThread(it.bufferedReader()) } ?: ""
         } catch (e: Exception) {
           ""
         }

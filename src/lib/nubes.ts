@@ -40,6 +40,10 @@ export function loginScript(cloud: CloudId, readOnly: boolean): string {
   return `${head} && ${install} && { timeout ${LOGIN_SECONDS} rclone config create ${cloud} ${cloud}${scope} >/dev/null || { rclone config delete ${cloud}; exit 1; }; }`;
 }
 
+/** Un aviso de rclone para el registro, sin direcciones ni códigos (S9). */
+export const safeNotice = (line: string) =>
+  /NOTICE|ERROR|Failed|error/.test(line) ? line.replace(/^[\d/ :]+/, '').replace(/https?:\/\/\S+/g, '«enlace»').replace(/[A-Za-z0-9_\-]{24,}/g, '«código»').slice(0, 160) : null;
+
 export const loginLink = (line: string) => /http:\/\/127\.0\.0\.1:53682\/auth\?state=[\w-]+/.exec(line)?.[0] ?? null;
 
 /** Escribe «CONECTADA id» por cada cuenta con sesión (rclone anota la cuenta antes de iniciar sesión: hay que mirar la llave). */

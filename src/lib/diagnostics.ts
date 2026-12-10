@@ -95,7 +95,7 @@ export function formatReport(d: Diagnostics, app?: string): string {
   if (d.exits.length === 0) lines.push('(ninguno o no disponible)');
   for (const e of d.exits) {
     lines.push(`${when(e.timestamp)} · ${exitReasonLabel(e.reason)}${e.description ? ` · «${e.description}»` : ''} · estado ${e.status} · RAM ${Math.round(e.rssKb / 1024)} MB`);
-    if (e.trace?.trim()) lines.push('  traza nativa:', ...e.trace.trim().split('\n').slice(0, 40).map((l) => `    ${l}`));
+    if (e.trace?.trim()) lines.push('  traza:', ...e.trace.trim().split('\n').slice(0, 40).map((l) => `    ${l}`));
   }
   return lines.join('\n');
 }

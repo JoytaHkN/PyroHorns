@@ -1,4 +1,5 @@
 import { linuxState } from '@pyrohorns/llama/src/terminal';
+import * as Clipboard from 'expo-clipboard';
 import { Directory, File } from 'expo-file-system';
 import { Switch } from 'heroui-native';
 import { router } from 'expo-router';
@@ -10,10 +11,11 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { addFiles, embedModelPath, type Picked } from '@/lib/doc-index';
 import { runJob } from '@/lib/linux-job';
+import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import {
   CLOUDS, LIST_FILE, connectedClouds, copyScript, downloadDir, joinPath, listScript, loginLink, loginScript, logoutScript, parentPath,
-  parseList, statusScript, type CloudEntry, type CloudId,
+  parseList, safeNotice, statusScript, type CloudEntry, type CloudId,
 } from '@/lib/nubes';
 import { useLibrary } from '@/store/library';
 import { Alert } from '@/components/dialog';
@@ -70,16 +72,23 @@ export default function Nubes() {
   const login = async (cloud: CloudId) => {
     let opened = false;
     setLink(null);
+    diag('nubes', 'inicio', { nube: cloud });
     try {
-      const done = await job('Esperando que inicies sesión en el navegador…', loginScript(cloud, readOnly), (line) => {
+      const done = await job('Preparando rclone (la primera vez se instala y puede tardar varios minutos)…', loginScript(cloud, readOnly), (line) => {
+        const notice = safeNotice(line);
+        if (notice) diag('nubes', 'rclone', { aviso: notice });
         const url = loginLink(line);
         if (!url || opened) return;
         opened = true;
         setLink(url);
+        setBusy('Autoriza en el navegador que se abrió y vuelve aquí…');
+        diag('nubes', 'enlace', { nube: cloud });
         void Linking.openURL(url);
       });
+      diag('nubes', 'fin', { nube: cloud, resultado: done === null ? 'cancelado' : 'ok' });
       if (done !== null) await refresh();
     } catch (e) {
+      diag('nubes', 'fallo', { nube: cloud, error: errorSummary(e) });
       fail(e);
     } finally {
       setLink(null);
@@ -139,9 +148,15 @@ export default function Nubes() {
                   <T size={13} style={{ flex: 1 }}>{busy}</T>
                 </View>
                 {link ? (
-                  <Pressable onPress={() => void Linking.openURL(link)} accessibilityRole="button">
-                    <T size={13} weight="semibold">Abrir otra vez la página de acceso</T>
-                  </Pressable>
+                  <>
+                    <T size={12} tone="muted">Si Google te pide confirmar en el teléfono y el aviso no llega, toca en esa página «Probar otra manera» (o «Try another way») y usa un código.</T>
+                    <Pressable onPress={() => void Linking.openURL(link)} accessibilityRole="button">
+                      <T size={13} weight="semibold">Abrir otra vez la página de acceso</T>
+                    </Pressable>
+                    <Pressable onPress={() => void Clipboard.setStringAsync(link)} accessibilityRole="button">
+                      <T size={13} weight="semibold">Copiar el enlace (para abrirlo en otro navegador)</T>
+                    </Pressable>
+                  </>
                 ) : null}
                 <Pressable onPress={() => cancel.current?.()} accessibilityRole="button">
                   <T size={13} weight="semibold">Cancelar</T>
