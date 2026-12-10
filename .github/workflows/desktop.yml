@@ -31,7 +31,7 @@ jobs:
           mkdir -p desktop/llama
           tar -xzf /tmp/llama.tar.gz -C desktop/llama --strip-components=1
           # Solo el servidor y sus bibliotecas.
-          find desktop/llama -maxdepth 1 -name 'llama*' ! -name 'llama-server' -delete
+          find desktop/llama -mindepth 1 -maxdepth 1 -name 'llama*' ! -name 'llama-server' -delete
           LD_LIBRARY_PATH=desktop/llama desktop/llama/llama-server --version
       - name: Paquete .deb
         working-directory: desktop
