@@ -2,6 +2,7 @@ import { File, Paths, Directory } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { TileGrid } from '@/components/tiles';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
@@ -22,6 +23,12 @@ import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 
 const NOTEBOOK = 'Manual de supervivencia';
+const CHAPTER_EMOJI: Record<string, string> = {
+  Introduction: '📘', Psychology: '🧠', Planning: '🗺️', Kits: '🎒', Medicine: '🩺', Shelter: '⛺', Water: '💧', Fire: '🔥', Food: '🍖', Plants: '🌿',
+  'Poisonous-Plants': '☠️', FishAndMollusks: '🐟', DangerousArthropods: '🦂', Animals: '🐺', Tools: '🪓', MultiTool: '🔧', RopesAndKnots: '🪢',
+  DirectionFinding: '🧭', Signaling: '🚩', Desert: '🏜️', Tropical: '🌴', Cold: '❄️', Sea: '🌊', WaterCrossing: '🛶', Camouflage: '🍃', People: '🤝',
+  HostileAreas: '⚠️', ManMadeHazards: '☢️', Weapons: '🏹', 'Self-defense': '🥋', Power: '🔋', BasicMechanicalSkills: '⚙️', CarRepair: '🚗', BlackoutDriving: '🌑',
+};
 const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
 
 /** Emergencias: teléfonos, guías cortas, mochila y el manual completo. Todo sin internet. */
@@ -73,7 +80,7 @@ export default function Supervivencia() {
                 <Tile3D emoji={p.emoji} size={36} />
                 <View style={{ flex: 1 }}>
                   <T weight="semibold" size={18}>{p.number}</T>
-                  <T size={11} tone="muted">{p.label}</T>
+                  <T size={11} tone="muted" numberOfLines={1}>{p.label}</T>
                 </View>
               </Glass>
             </Pressable>
@@ -95,10 +102,8 @@ export default function Supervivencia() {
         <SectionLabel>Manual completo</SectionLabel>
         <Group>
           <Item first icon="chat" title="Preguntarle al manual" subtitle={progress ? `Preparando: ${Math.floor(progress.done) + 1} de ${progress.total}` : 'Lo convierte en un cuaderno (la primera vez tarda) y respondes en español'} onPress={() => void ask()} />
-          {manual.map((m) => (
-            <Item key={m.id} icon="note" title={m.title} onPress={() => setChapter(m.id)} />
-          ))}
         </Group>
+        <TileGrid columns={3} items={manual.map((m) => ({ key: m.id, emoji: CHAPTER_EMOJI[m.id] ?? '📄', label: m.title, onPress: () => setChapter(m.id) }))} />
         <T size={11} tone="muted">Manual en inglés, de Survival Manual (basado en el manual de campo FM 21-76 del Ejército de EE. UU.). Cada parte se puede traducir con el modelo del teléfono.</T>
         <SectionLabel>Más recursos</SectionLabel>
         <Group>

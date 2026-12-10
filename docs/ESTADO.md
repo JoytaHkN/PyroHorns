@@ -56,6 +56,7 @@
 - **Cierres «señal 9»** (12-10, 3,0–3,5 GB, Qwen3 con 8192): el usuario eligió **memoria ligera 4096 por defecto**, alternable en el botón de modo (`shortContext`). Falta ver en el móvil si deja de cerrarse.
 
 - **2026-12-10, calendario:** el usuario quiere elegir entre sus cuentas de Gmail → selector «Todas / cuenta» en `/calendario` (guardado en `calendarAccount`; lo nuevo va a la cuenta elegida). Sin probar en el móvil. No quiere crear claves en Google Cloud: si falta una cuenta, DAVx5 (GPL-3.0) la sincroniza con Android sin claves. La conexión directa con la API de Google (opción A) queda descartada por ahora.
+- **2026-12-10, repaso de diseño (pedido):** menú en Crear / Aprender / Mi día / Sistema, todo visible; calendario (cuentas en una fila, color por evento, próximos días); cuadrículas en Cuaderno, Artefactos, Conectores y manual; habilidades en tarjetas. Arreglado: abrir el selector de modo en escritorio dejaba la app en blanco. Revisado con capturas de la versión web (Firefox sin pantalla en `/workspace/shot`); sin probar en el móvil.
 
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.

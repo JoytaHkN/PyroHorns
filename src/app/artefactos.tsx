@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { createElement, useEffect, useState, type ComponentType } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
+import { TileGrid } from '@/components/tiles';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
@@ -59,11 +60,8 @@ function Gallery() {
           </Glass>
         )}
         <SectionLabel>Crear uno</SectionLabel>
-        <Group>
-          {IDEAS.map((idea, i) => (
-            <Item key={idea.label} first={i === 0} icon="spark" tile={<Tile3D emoji={idea.emoji} size={34} />} title={idea.label} subtitle="Se abre el chat con el pedido listo para completar" onPress={() => start(idea.ask)} />
-          ))}
-        </Group>
+        <T size={12} tone="muted">Se abre el chat con el pedido listo para que lo completes.</T>
+        <TileGrid items={IDEAS.map((idea) => ({ key: idea.label, emoji: idea.emoji, label: idea.label, onPress: () => start(idea.ask) }))} />
         <T size={11} tone="muted">Los modelos del teléfono hacen páginas sencillas; para algo más elaborado usa un modelo de la nube o el Taller.</T>
       </ScrollView>
     </Screen>

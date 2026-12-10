@@ -1,6 +1,6 @@
 /** Guías de emergencia propias, cortas y en español, para Chile. Funcionan sin internet. */
 export const EMERGENCY_PHONES = [
-  { label: 'Ambulancia (SAMU)', number: '131', emoji: '🚑' },
+  { label: 'SAMU', number: '131', emoji: '🚑' },
   { label: 'Bomberos', number: '132', emoji: '🚒' },
   { label: 'Carabineros', number: '133', emoji: '🚓' },
   { label: 'PDI', number: '134', emoji: '🕵️' },

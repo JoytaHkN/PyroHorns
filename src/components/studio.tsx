@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
+import { TileGrid } from '@/components/tiles';
 import { DeckReview } from '@/components/deck-review';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
-import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { Markdown } from '@/components/markdown';
 import { Chip, Pill } from '@/components/premium';
@@ -129,11 +129,7 @@ export function Studio({ library }: { library: string }) {
       ) : (
         <>
           <SectionLabel>¿Qué quieres crear?</SectionLabel>
-          <Group>
-            {ARTIFACTS.map((a, i) => (
-              <Item key={a.id} first={i === 0} icon="spark" tile={<Tile3D emoji={a.emoji} size={34} />} title={a.label} subtitle={a.what} onPress={() => void make(a)} />
-            ))}
-          </Group>
+          <TileGrid items={ARTIFACTS.map((a) => ({ key: a.id, emoji: a.emoji, label: a.label, hint: a.what, onPress: () => void make(a) }))} />
           <T size={11} tone="muted">Tarda entre 1 y 2 minutos y lo escribe el modelo del teléfono: puede equivocarse, compruébalo con tu material.</T>
         </>
       )}

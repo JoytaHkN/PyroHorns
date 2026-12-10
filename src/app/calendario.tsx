@@ -5,7 +5,7 @@ import {
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PermissionsAndroid, Platform, Pressable, View } from 'react-native';
+import { PermissionsAndroid, Platform, Pressable, View, ScrollView } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -202,6 +202,11 @@ export default function Calendario() {
   const today = dayKey(new Date());
   const chosen = dayKey(selected);
   const list = days.get(chosen) ?? [];
+  // Lo de la semana que viene (según la cuenta elegida), para no ir día por día.
+  const upcoming = Array.from({ length: 7 }, (_, i) => new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate() + i + 1))
+    .flatMap((date) => (days.get(dayKey(date)) ?? []).map((event) => ({ date, event })))
+    .filter((x, i, all) => all.findIndex((y) => y.event.id === x.event.id && y.event.start === x.event.start) === i)
+    .slice(0, 6);
   const move = (step: number) => setSelected(new Date(year, month + step, 1));
 
   return (
@@ -266,12 +271,13 @@ export default function Calendario() {
         ) : (
           <>
             {accounts.length > 1 ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              // Una sola fila que se desliza: con varias cuentas ya no empuja el calendario hacia abajo.
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 <Chip label={`${account ? '' : '✓ '}Todas`} soft={!!account} onPress={() => useSettings.getState().setCalendarAccount(null)} />
                 {accounts.map((a) => (
                   <Chip key={a.id} label={`${account === a.id ? '✓ ' : ''}${a.label}`} soft={account !== a.id} onPress={() => useSettings.getState().setCalendarAccount(a.id)} />
                 ))}
-              </View>
+              </ScrollView>
             ) : null}
             {hidden ? <T size={12} tone="muted">Los calendarios de esta cuenta están ocultos o sin sincronizar en el teléfono.</T> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -321,6 +327,8 @@ export default function Calendario() {
                       key={`${e.id}-${e.start}`}
                       first={i === 0}
                       icon="calendar"
+                      // El color de su calendario, en vez del emoji 📅 (que enseña un «17» sea el día que sea).
+                      tile={<View style={{ width: 5, height: 38, borderRadius: 3, backgroundColor: e.color }} />}
                       title={e.title || 'Sin título'}
                       subtitle={[e.allDay ? 'Todo el día' : `${clock(range.start)} – ${clock(range.end)}`, e.location, e.id.startsWith('propio:') ? 'Agenda de PyroHorns' : calendars.find((c) => c.id === e.calendarId)?.name].filter(Boolean).join(' · ')}
                       onPress={() => void edit(e)}
@@ -331,6 +339,29 @@ export default function Calendario() {
             ) : (
               <T size={13} tone="muted">Nada este día.</T>
             )}
+            {chosen === today && upcoming.length ? (
+              <>
+                <SectionLabel>Próximos días</SectionLabel>
+                <Group>
+                  {upcoming.map(({ date, event }, i) => (
+                    <Item
+                      key={`${event.id}-${event.start}`}
+                      first={i === 0}
+                      icon="calendar"
+                      tile={
+                        <View style={{ width: 40, alignItems: 'center' }}>
+                          <T size={17} weight="bold" style={{ color: event.color }}>{String(date.getDate())}</T>
+                          <T size={10} tone="muted">{MONTHS[date.getMonth()]!.slice(0, 3)}</T>
+                        </View>
+                      }
+                      title={event.title || 'Sin título'}
+                      subtitle={event.allDay ? 'Todo el día' : clock(localRange(event).start)}
+                      onPress={() => void edit(event)}
+                    />
+                  ))}
+                </Group>
+              </>
+            ) : null}
             {problem ? <T size={13} tone="muted">{problem}</T> : null}
             {granted && !writable.length ? (
               <Group>

@@ -48,7 +48,9 @@ export default function Finanzas() {
   const stop = useRef<AbortController | null>(null);
   const today = new Date();
   const month = new Date(today.getFullYear(), today.getMonth() - back, 1);
-  const label = month.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+  const written = month.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+  // Solo la primera en mayúscula: «Diciembre de 2026», no «Diciembre De 2026».
+  const label = written.charAt(0).toUpperCase() + written.slice(1);
   const sum = summarize(list, month);
   const warnings = back === 0 ? alerts(records, today) : [];
   const shown = list.filter((m) => new Date(m.at).getMonth() === month.getMonth() && new Date(m.at).getFullYear() === month.getFullYear());
@@ -169,7 +171,7 @@ export default function Finanzas() {
         <Glass raised fire style={{ borderRadius: 26, padding: 18, gap: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Chip label="‹" soft onPress={() => (setBack((n) => n + 1), setAdvice(''))} />
-            <T weight="semibold" style={{ textTransform: 'capitalize' }}>{label}</T>
+            <T weight="semibold">{label}</T>
             <Chip label="›" soft onPress={back ? () => (setBack((n) => n - 1), setAdvice('')) : undefined} />
           </View>
           <T size={12} tone="muted">Gastado</T>
@@ -263,7 +265,7 @@ export default function Finanzas() {
                 icon="note"
                 tile={<Tile3D emoji={emojiFor(m.category)} size={36} />}
                 title={m.who || m.category}
-                subtitle={`${day(m.at)} · ${m.category}${m.account ? ` · ${m.account}` : ''}`}
+                subtitle={`${day(m.at)} · ${m.category}`}
                 end={<T weight="semibold" size={14}>{`${m.kind === 'gasto' ? '−' : '+'}${pesos(m.amount)}`}</T>}
                 onPress={() => setDraft({ ...m, amount: String(m.amount) })}
                 onLongPress={() => remove(m)}

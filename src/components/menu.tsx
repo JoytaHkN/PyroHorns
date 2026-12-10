@@ -37,50 +37,47 @@ const terminal = () =>
 /** El orden del menú (diseño A+): por lo que se quiere hacer, no por tipo de pantalla. */
 const GROUPS: { title: string; items: Section[] }[] = [
   {
-    title: 'Trabajar',
+    title: 'Crear',
     items: [
       { emoji: '🛠️', label: 'Taller', open: () => router.push('/taller') },
       { emoji: '📂', label: 'Proyectos', open: () => router.push('/projects') },
       { emoji: '⌨️', label: 'Terminal', open: terminal },
-      { emoji: '🛡️', label: 'Auditoría', open: () => router.push('/auditoria') },
       { emoji: '🧊', label: 'Modelo 3D', open: () => router.push('/modelo3d') },
-      { emoji: '✨', label: 'Habilidades', open: () => router.push('/habilidades') },
-      { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
-      { emoji: '🖥️', label: 'Mi PC', open: () => router.push('/mi-pc') },
       { emoji: '🧩', label: 'Artefactos', open: () => router.push('/artefactos') },
+      { emoji: '✨', label: 'Habilidades', open: () => router.push('/habilidades') },
       { emoji: '🔌', label: 'Conectores', open: () => router.push('/conectores') },
+      { emoji: '🛡️', label: 'Auditoría', open: () => router.push('/auditoria') },
     ],
   },
   {
-    title: 'Estudiar',
-    items: [
-      { emoji: '🌍', label: 'Idiomas', open: () => router.push('/idiomas') },
-      { emoji: '🔐', label: 'Ciberseguridad', open: () => router.push('/ciberseguridad') },
-    ],
-  },
-  {
-    title: 'Cuadernos',
+    title: 'Aprender',
     items: [
       { emoji: '📓', label: 'Cuadernos', open: () => router.push('/cuadernos') },
-      { emoji: '➕', label: 'Nuevo', open: () => router.push('/biblioteca-nueva') },
-      { emoji: '📚', label: 'Documentos', open: () => router.push('/documentos') },
-      { emoji: '🌐', label: 'Material', open: () => router.push('/material') },
+      { emoji: '🌍', label: 'Idiomas', open: () => router.push('/idiomas') },
+      { emoji: '🔐', label: 'Ciberseguridad', open: () => router.push('/ciberseguridad') },
+      { emoji: '🏕️', label: 'Supervivencia', open: () => router.push('/supervivencia') },
     ],
   },
   {
-    title: 'Organizar',
+    title: 'Mi día',
     items: [
       { emoji: '📝', label: 'Notas', open: () => router.push('/agenda') },
       { emoji: '📅', label: 'Agenda', open: () => router.push('/calendario') },
+      { emoji: '💰', label: 'Finanzas', open: () => router.push('/finanzas') },
       { emoji: '📁', label: 'Archivos', open: () => openFiles() },
       { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
       { emoji: '🎙️', label: 'Transcribir', open: () => router.push('/transcribir') },
       { emoji: '📺', label: 'Transmitir', open: () => router.push('/transmitir') },
     ],
   },
-  { title: 'Dinero', items: [{ emoji: '💰', label: 'Finanzas', open: () => router.push('/finanzas') }] },
-  { title: 'Emergencias', items: [{ emoji: '🏕️', label: 'Supervivencia', open: () => router.push('/supervivencia') }] },
-  { title: 'Sistema', items: [{ emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') }] },
+  {
+    title: 'Sistema',
+    items: [
+      { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
+      { emoji: '🖥️', label: 'Mi PC', open: () => router.push('/mi-pc') },
+      { emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') },
+    ],
+  },
 ];
 
 /** Lo que ya funciona en el paquete de escritorio; lo demás usa piezas de Android y se irá portando. */
@@ -160,7 +157,7 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 8, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
         />
       </View>
-      <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8, gap: 2 }}>
+      <ScrollView style={{ flex: 1, minHeight: 120 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8, gap: 2 }}>
         {recent.length === 0 ? (
           <T size={13} tone="muted" style={{ paddingHorizontal: 12 }}>
             {q ? 'Sin resultados' : 'Aún no hay conversaciones'}
@@ -189,7 +186,8 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           </T>
         )}
       </ScrollView>
-      <ScrollView style={{ maxHeight: '48%', borderTopWidth: 1, borderColor: look.border }} contentContainerStyle={{ paddingTop: 4 }}>
+      {/* Todos los apartados a la vista: antes quedaban en un recuadro de media pantalla y había que descubrirlos desplazando. */}
+      <ScrollView style={{ flexGrow: 0, flexShrink: 1, maxHeight: '76%', borderTopWidth: 1, borderColor: look.border }} contentContainerStyle={{ paddingTop: 4 }}>
         {SHOWN.map((g) => (
           <View key={g.title}>
             <T size={10} weight="semibold" tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 8, marginLeft: 4 }}>
@@ -206,9 +204,9 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={it.soon ? `${it.label}, próximamente` : it.label}
-                  style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 4, paddingVertical: 8, opacity: pressed ? 0.6 : it.soon ? 0.55 : 1 })}
+                  style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: 4, paddingVertical: 5, opacity: pressed ? 0.6 : it.soon ? 0.55 : 1 })}
                 >
-                  <Tile3D emoji={it.emoji} size={40} />
+                  <Tile3D emoji={it.emoji} size={38} />
                   <T size={10} numberOfLines={1}>
                     {it.label}
                   </T>

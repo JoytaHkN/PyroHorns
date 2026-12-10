@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
-import { Glass } from '@/components/glass';
+import { Glass, useGlass } from '@/components/glass';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -23,6 +23,7 @@ export default function Habilidades() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const installed = useSettings((s) => s.skills);
+  const look = useGlass();
 
   const toWorkshop = (list: CatalogSkill[], label: string) =>
     Alert.alert('Instalar en el Taller', `Se abre la terminal de Debian y descarga ${label} para Claude Code.`, [
@@ -80,13 +81,12 @@ export default function Habilidades() {
               </View>
             ) : null}
             {c.skills.map((k) => (
-              <View key={k.name} style={{ gap: 4 }}>
-                <T weight="semibold" size={14}>{k.name}</T>
-                <T size={13}>{k.what}</T>
-                <T size={11} tone="muted">{`${SOURCES[k.source].repo} · ${SOURCES[k.source].license}`}</T>
-                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                  {Platform.OS === 'android' ? <Chip label="Al Taller" soft onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}
-                  <Chip label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} soft onPress={() => void toChat(k)} />
+              <View key={k.name} style={{ gap: 6, borderRadius: 16, borderWidth: 1, borderColor: look.border, backgroundColor: look.chip, padding: 12 }}>
+                <T weight="semibold" size={14}>{k.what}</T>
+                <T size={11} tone="muted">{`${k.name} · ${SOURCES[k.source].license}`}</T>
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <Pill small primary={!installed.some((x) => x.id === k.name)} label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} onPress={() => void toChat(k)} />
+                  {Platform.OS === 'android' ? <Pill small label="Al Taller" onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}
                 </View>
               </View>
             ))}

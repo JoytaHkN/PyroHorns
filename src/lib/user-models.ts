@@ -3,6 +3,7 @@
  * selector del chat. Se vuelve a mirar al abrir esas pantallas.
  */
 import { Directory, File, FileMode } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { LOCAL_MODELS, type LocalModel } from '@/data/models';
 import { diag } from '@/lib/diag-log';
 import { PREFIX, readGgufInfo, userModel, type GgufInfo } from '@/lib/gguf';
@@ -36,6 +37,8 @@ function header(file: File): GgufInfo | null {
 
 /** Mira las carpetas y deja en la lista de modelos los que haya ahora. */
 export function scanUserModels(): number {
+  // Fuera de Android no hay carpetas del teléfono: pedirlas dejaba en blanco el selector de modo del escritorio.
+  if (Platform.OS === 'web') return 0;
   const found = new Map<string, LocalModel>();
   for (const folder of searchFolders()) {
     let entries: (Directory | File)[] = [];

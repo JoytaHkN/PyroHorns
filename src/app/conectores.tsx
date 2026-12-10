@@ -1,6 +1,7 @@
 import { terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
 import { ScrollView } from 'react-native';
+import { TileGrid } from '@/components/tiles';
 import { Alert } from '@/components/dialog';
 import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -46,11 +47,7 @@ export default function Conectores() {
           <Item first icon="term" title="Ver mis conectores" subtitle="Ejecuta «claude mcp list»" onPress={() => terminal('claude mcp list')} />
         </Group>
         <SectionLabel>Añadir al Taller</SectionLabel>
-        <Group>
-          {MCP_SERVERS.map((c, i) => (
-            <Item key={c.id} first={i === 0} icon="plus" tile={<Tile3D emoji={c.emoji} size={36} />} title={c.label} subtitle={c.url.replace('https://', '')} onPress={() => add(c)} />
-          ))}
-        </Group>
+        <TileGrid columns={3} items={MCP_SERVERS.map((c) => ({ key: c.id, emoji: c.emoji, label: c.label, onPress: () => add(c) }))} />
         <T size={11} tone="muted">Lo que un conector lee pasa por la nube del modelo (Claude), no se queda en el teléfono.</T>
       </ScrollView>
     </Screen>

@@ -72,6 +72,7 @@ function Shelf() {
         <Group>
           <Item first icon="plus" title="Nuevo cuaderno" subtitle="Con tus archivos" onPress={() => router.push('/biblioteca-nueva')} />
           <Item icon="globe" title="Material abierto" subtitle="Cursos libres listos para traer" onPress={() => router.push('/material')} />
+          <Item icon="folder" title="Documentos y copias" subtitle="Exportar, importar y buscar en ellos desde el chat" onPress={() => router.push('/documentos')} />
         </Group>
       </ScrollView>
     </Screen>
