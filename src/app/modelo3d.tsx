@@ -1,16 +1,18 @@
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, TextInput } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, TextInput } from 'react-native';
 import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { shortAnswer } from '@/lib/engine';
+import { longAnswer } from '@/lib/engine';
+import { cleanArtifact } from '@/lib/estudio';
 import { runJob } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
 import { extractScad, scadDir, scadName, scadPrompt, scadProblem, scadScript } from '@/lib/scad';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 export default function Modelo3D() {
   const pal = usePalette();
@@ -27,9 +29,9 @@ export default function Modelo3D() {
     setResult(null);
     try {
       setBusy('El modelo está escribiendo el diseño…');
-      const answer = await shortAnswer(scadPrompt(request), 900);
+      const answer = await longAnswer(scadPrompt(request), { maxChars: 6000, onText: (t) => setCode(extractScad(cleanArtifact(t))) });
       if (answer === null) throw new Error('Este modelo no puede escribir aquí: elige uno local en Modelos.');
-      const scad = extractScad(answer);
+      const scad = extractScad(cleanArtifact(answer));
       setCode(scad);
       const problem = scadProblem(scad);
       if (problem) throw new Error(problem);

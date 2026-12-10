@@ -29,6 +29,8 @@ export interface StreamOptions {
   signal?: AbortSignal;
   /** Tope de tokens de la respuesta de `complete` (por defecto 32; para la corrección del dictado, unos pocos más). */
   maxTokens?: number;
+  /** `complete` se detiene al terminar la primera línea (búsquedas, títulos). Sin esto devuelve el texto entero. */
+  singleLine?: boolean;
 }
 
 export type StreamEvent =

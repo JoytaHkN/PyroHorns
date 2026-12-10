@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Markdown } from '@/components/markdown';
@@ -13,6 +13,7 @@ import { noteTitle } from '@/lib/notes';
 import { uid, useChat } from '@/store/chat';
 import { useIncoming } from '@/store/incoming';
 import type { AgendaItem } from '@/types/chat';
+import { Alert } from '@/components/dialog';
 
 /** Una nota propia (F28-1): título, texto en Markdown y vista previa. Se guarda sola al salir. */
 export default function NoteScreen() {

@@ -71,7 +71,7 @@ function Sentence({ item }: { item: RoutineWord }) {
     setBusy(true);
     setProblem('');
     try {
-      const raw = await shortAnswer(fixMessages(item.sentence), 80);
+      const raw = await shortAnswer(fixMessages(item.sentence), 80, undefined, true);
       if (raw === null) return setProblem('Elige un modelo local en el chat para que revise.');
       useIdiomas.getState().setSentence(item.word, { fixed: correction(item.sentence, raw) });
     } catch (e) {
@@ -127,10 +127,10 @@ function Talk({ words }: { words: string[] }) {
       mic.current = false;
       if (!said) return setProblem('No se escuchó nada: acércate al micrófono.');
       setState('thinking');
-      const reply = await shortAnswer(talkMessages(place.role, place.opener, words, turns, said), 80);
+      const reply = await shortAnswer(talkMessages(place.role, place.opener, words, turns, said), 80, undefined, true);
       if (reply === null) return setProblem('Elige un modelo local en el chat para conversar.');
       // Dos llamadas cortas: un modelo pequeño no contesta y corrige bien a la vez.
-      const fixed = correction(said, (await shortAnswer(fixMessages(said), 80)) ?? '');
+      const fixed = correction(said, (await shortAnswer(fixMessages(said), 80, undefined, true)) ?? '');
       setTurns((list) => [...list, { me: said, reply: firstLine(reply), fixed }]);
     } catch (e) {
       setProblem(e instanceof Error ? e.message : errorSummary(e));

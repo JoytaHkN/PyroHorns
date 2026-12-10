@@ -1,0 +1,82 @@
+/**
+ * Avisos con el estilo de la app (pedido del 2026-12-10): reemplazan a los cuadros blancos de Android y siguen el tema, el color
+ * y el día o la noche. Se usa igual que el `Alert` de React Native, y no tiene el tope de tres botones de Android.
+ */
+import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { create } from 'zustand';
+import { useScheme } from '@/theme/use-palette';
+import { Sheen, useGlass } from './glass';
+import { Pill } from './premium';
+import { T } from './text';
+
+export interface DialogButton {
+  text?: string;
+  style?: 'default' | 'cancel' | 'destructive';
+  onPress?: () => void;
+}
+
+interface Dialog {
+  id: number;
+  title: string;
+  message?: string | undefined;
+  buttons: DialogButton[];
+  onDismiss?: (() => void) | undefined;
+}
+
+let next = 0;
+const useDialogs = create<{ queue: Dialog[] }>(() => ({ queue: [] }));
+const close = (id: number) => useDialogs.setState((s) => ({ queue: s.queue.filter((d) => d.id !== id) }));
+
+export const Alert = {
+  alert(title: string, message?: string, buttons?: DialogButton[], options?: { cancelable?: boolean; onDismiss?: () => void }) {
+    const dialog = { id: ++next, title, message, buttons: buttons?.length ? buttons : [{ text: 'Aceptar' }], onDismiss: options?.onDismiss };
+    useDialogs.setState((s) => ({ queue: [...s.queue, dialog] }));
+  },
+};
+
+/** Se pone una vez en la raíz: muestra los avisos de uno en uno. */
+export function DialogHost() {
+  const dialog = useDialogs((s) => s.queue[0]);
+  const look = useGlass();
+  const dark = useScheme() === 'dark';
+  if (!dialog) return null;
+  const press = (button?: DialogButton) => {
+    close(dialog.id);
+    button?.onPress?.();
+  };
+  // Tocar fuera o «atrás» equivale a cancelar; sin botón de cancelar y con varias opciones, hay que elegir.
+  const dismiss = () => {
+    const cancel = dialog.buttons.find((b) => b.style === 'cancel');
+    if (cancel || dialog.buttons.length === 1) return press(cancel);
+    if (dialog.onDismiss) {
+      close(dialog.id);
+      dialog.onDismiss();
+    }
+  };
+  const stacked = dialog.buttons.length > 2 || dialog.buttons.some((b) => (b.text?.length ?? 0) > 16);
+  const main = [...dialog.buttons].reverse().find((b) => b.style !== 'cancel' && b.style !== 'destructive');
+  return (
+    <Modal transparent visible animationType="fade" statusBarTranslucent onRequestClose={dismiss}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <Pressable onPress={dismiss} accessibilityLabel="Cerrar" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.55)' }} />
+        <View
+          accessibilityViewIsModal
+          style={{ width: '100%', maxWidth: 420, maxHeight: '86%', borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: look.border, borderTopColor: look.shine, backgroundColor: dark ? '#1B1B22' : '#FBF8FA', padding: 20, gap: 12 }}
+        >
+          <Sheen />
+          <T weight="bold" size={18} accessibilityRole="header">{dialog.title}</T>
+          {dialog.message ? (
+            <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>
+              <T size={14} tone="muted" selectable>{dialog.message}</T>
+            </ScrollView>
+          ) : null}
+          <View style={stacked ? { gap: 8 } : { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
+            {dialog.buttons.map((b, i) => (
+              <Pill key={i} small label={b.text ?? 'Aceptar'} primary={b === main} danger={b.style === 'destructive'} onPress={() => press(b)} />
+            ))}
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}

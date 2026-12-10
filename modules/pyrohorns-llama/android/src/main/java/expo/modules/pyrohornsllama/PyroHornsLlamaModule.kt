@@ -1823,9 +1823,9 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { native.warm(handle, roles.toTypedArray(), contents.toTypedArray(), threads) }
     }
 
-    AsyncFunction("complete") Coroutine { handle: Long, roles: List<String>, contents: List<String>, threads: Int, noThink: Boolean, maxTokens: Int ->
+    AsyncFunction("complete") Coroutine { handle: Long, roles: List<String>, contents: List<String>, threads: Int, noThink: Boolean, maxTokens: Int, singleLine: Boolean ->
       withContext(Dispatchers.IO) {
-        native.complete(handle, roles.toTypedArray(), contents.toTypedArray(), threads, noThink, maxTokens)
+        native.complete(handle, roles.toTypedArray(), contents.toTypedArray(), threads, noThink, maxTokens, singleLine)
       }
     }
 

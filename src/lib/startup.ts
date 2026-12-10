@@ -1,7 +1,7 @@
 /**
  * Lo que necesita la app para funcionar, la abra la pantalla principal o el orbe fuera de la app (P40). Se hace una sola vez.
  */
-import { Alert, AppState, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
 import { setWorkService } from '@/lib/background';
@@ -30,6 +30,7 @@ import { speakText } from '@/lib/voice/speak';
 import { flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, saveImageToGallery, startWork, stopWork } from '@pyrohorns/llama';
+import { Alert } from '@/components/dialog';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 

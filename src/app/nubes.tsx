@@ -3,7 +3,7 @@ import { Directory, File } from 'expo-file-system';
 import { Switch } from 'heroui-native';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -16,6 +16,7 @@ import {
   parseList, statusScript, type CloudEntry, type CloudId,
 } from '@/lib/nubes';
 import { useLibrary } from '@/store/library';
+import { Alert } from '@/components/dialog';
 
 /** Todo lo descargado dentro de una carpeta (sin las ocultas), listo para leerlo en una biblioteca. */
 function localFiles(root: Directory): Picked[] {

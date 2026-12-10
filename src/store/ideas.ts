@@ -56,7 +56,7 @@ export const useIdeas = create<IdeasState>()(
           const idea = get().ideas?.ideas[i];
           if (!idea || !idea.text.startsWith('Hoy en tecnología:')) continue;
           try {
-            const text = cleanIdea((await shortAnswer(rewritePrompt(idea.title), 70)) ?? '');
+            const text = cleanIdea((await shortAnswer(rewritePrompt(idea.title), 70, undefined, true)) ?? '');
             if (!text) continue;
             const now = get().ideas;
             if (!now || now.day !== current.day) return;

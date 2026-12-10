@@ -4,7 +4,7 @@ import { Directory, File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { Alert, BackHandler, FlatList, Pressable, TextInput, View } from 'react-native';
+import { BackHandler, FlatList, Pressable, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,6 +32,7 @@ import { dueNext, useQueue } from '@/store/queue';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
 

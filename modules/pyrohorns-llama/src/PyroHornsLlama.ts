@@ -128,7 +128,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   requestNotesRole(): void;
   generate(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean): Promise<void>;
   warm(handle: number, roles: string[], contents: string[], threads: number): Promise<void>;
-  complete(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean, maxTokens: number): Promise<string>;
+  complete(handle: number, roles: string[], contents: string[], threads: number, noThink: boolean, maxTokens: number, singleLine: boolean): Promise<string>;
   describeImage(handle: number, mmproj: string, image: string, prompt: string, threads: number, maxTokens: number): Promise<string>;
   unloadVision(handle: number): Promise<void>;
   requestMicrophonePermission(): Promise<{ granted: boolean }>;

@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { Button, useToast } from 'heroui-native';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, AppState, PermissionsAndroid, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { AppState, PermissionsAndroid, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Tile3D } from '@/components/icons';
 import { pickDocuments } from '@/lib/pick';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -26,6 +26,7 @@ import {
   type VpnScope,
   type VpnStatus,
 } from '@pyrohorns/llama';
+import { Alert } from '@/components/dialog';
 
 const SCOPES: { id: VpnScope; emoji: string; title: string; hint: string }[] = [
   { id: 'app', emoji: '🔥', title: 'Solo PyroHorns', hint: 'Solo el tráfico de esta app pasa por el túnel' },

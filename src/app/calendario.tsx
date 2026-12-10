@@ -5,7 +5,7 @@ import {
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, PermissionsAndroid, Platform, Pressable, View } from 'react-native';
+import { PermissionsAndroid, Platform, Pressable, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -17,6 +17,7 @@ import { eventFields, eventRange, formatDay } from '@/lib/events';
 import { errorSummary } from '@/lib/log';
 import { useChat } from '@/store/chat';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 interface Form {
   id?: string;

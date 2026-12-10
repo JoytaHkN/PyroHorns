@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Alert, BackHandler, Image, ScrollView, View } from 'react-native';
+import { BackHandler, Image, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Chip, EmptyState, Pill, SectionRow } from '@/components/premium';
@@ -16,6 +16,7 @@ import { copyMessage, fileKind, formatSize, type FileEntry } from '@/lib/files/m
 import { existsIn, listFolder, pickFolder, readText, transfer } from '@/lib/files/fs';
 import { errorSummary } from '@/lib/log';
 import { useSettings } from '@/store/settings';
+import { Alert } from '@/components/dialog';
 
 interface Place {
   uri: string;

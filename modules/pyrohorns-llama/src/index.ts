@@ -254,7 +254,8 @@ export async function complete(
   messages: { role: string; content: string }[],
   threads: number,
   noThink: boolean,
-  maxTokens: number
+  maxTokens: number,
+  singleLine = false
 ): Promise<string> {
   return Native.complete(
     handle,
@@ -262,7 +263,8 @@ export async function complete(
     messages.map((m) => m.content),
     threads,
     noThink,
-    maxTokens
+    maxTokens,
+    singleLine
   );
 }
 

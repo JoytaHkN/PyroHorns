@@ -103,12 +103,38 @@ export function currentAgent(): AgentSnapshot {
  * Respuesta corta del modelo local del modo, sin conversación (P91: las ideas del día en español). Null si el modelo es de la
  * nube o el motor no sabe completar; los errores los decide quien llama.
  */
-export async function shortAnswer(prompt: string | { role: 'system' | 'user' | 'assistant'; content: string }[], maxTokens = 80, modelId?: string): Promise<string | null> {
+export async function shortAnswer(prompt: string | { role: 'system' | 'user' | 'assistant'; content: string }[], maxTokens = 80, modelId?: string, singleLine = false): Promise<string | null> {
   const agent = modelId ? { ...currentAgent(), modelId } : currentAgent();
   const model = modelById(agent.modelId);
   if (model.cloud || !provider.complete) return null;
   const messages = typeof prompt === 'string' ? [{ role: 'user' as const, content: prompt }] : prompt;
-  return provider.complete(messages, { ...agent, deep: false, contextTokens: contextTokens(model, false), maxTokens });
+  return provider.complete(messages, { ...agent, deep: false, contextTokens: contextTokens(model, false), maxTokens, singleLine });
+}
+
+/**
+ * Respuesta larga del modelo local (Estudio, Modelo 3D, pasos de un video), con el texto llegando a medida que se escribe y
+ * posibilidad de detenerla. Null si el modelo del modo es de la nube: lo tuyo no sale del teléfono.
+ */
+export async function longAnswer(prompt: string, options: { maxChars?: number; onText?: (text: string) => void; signal?: AbortSignal } = {}): Promise<string | null> {
+  const agent = currentAgent();
+  const model = modelById(agent.modelId);
+  if (model.cloud) return null;
+  const cut = new AbortController();
+  options.signal?.addEventListener('abort', () => cut.abort(), { once: true });
+  let out = '';
+  try {
+    for await (const ev of provider.stream([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), signal: cut.signal })) {
+      if (ev.type === 'error') throw new Error(ev.message);
+      if (ev.type !== 'token') continue;
+      out += ev.text;
+      options.onText?.(out);
+      // Un modelo pequeño a veces no sabe parar.
+      if (options.maxChars && out.length >= options.maxChars) cut.abort();
+    }
+  } catch (e) {
+    if (!cut.signal.aborted) throw e;
+  }
+  return out;
 }
 
 function titleFrom(text: string) {
@@ -431,7 +457,7 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
   diagText('imagen_pedida', spanish);
   let translated: string | null = null;
   for (const id of new Set([...(modelById(modelId).cloud ? [] : [modelId]), ...TRANSLATORS])) {
-    const raw = await shortAnswer(englishPrompt(spanish), 80, id).catch((e: unknown) => (diag('imagen', 'traduccion_fallo', { modelo: id, error: errorSummary(e) }), null));
+    const raw = await shortAnswer(englishPrompt(spanish), 80, id, true).catch((e: unknown) => (diag('imagen', 'traduccion_fallo', { modelo: id, error: errorSummary(e) }), null));
     diagText('imagen_traduccion', `${id}: ${JSON.stringify(raw)}`);
     const clean = cleanPrompt(raw ?? '');
     const ok = !!clean && !looksSpanish(clean) && !isExampleEcho(spanish, clean);
@@ -1084,7 +1110,7 @@ async function searchQuery(before: Message[], text: string, opts: StreamOptions 
   const model = modelById(opts.modelId);
   if (model.cloud || model.noRewrite || !provider.complete || !needsRewrite(text, previous)) return text;
   try {
-    return cleanQuery(await provider.complete(queryMessages(text, previous), opts)) ?? text;
+    return cleanQuery(await provider.complete(queryMessages(text, previous), { ...opts, singleLine: true })) ?? text;
   } catch (e) {
     if (opts.signal.aborted) throw e;
     log.warn('web.query_failed'); // sin el mensaje ni la consulta (S9)

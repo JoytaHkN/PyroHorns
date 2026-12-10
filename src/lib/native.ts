@@ -95,7 +95,7 @@ export const nativeLlamaModule: NativeLlamaModule = {
   async complete(modelId, messages, options) {
     const handle = handles.get(modelId);
     if (handle === undefined) return '';
-    return nativeComplete(handle, messages, options.threads, options.noThink, options.maxTokens);
+    return nativeComplete(handle, messages, options.threads, options.noThink, options.maxTokens, options.singleLine);
   },
 
   async describeImage(modelId, mmprojPath, imagePath, prompt, options) {

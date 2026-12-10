@@ -9,20 +9,22 @@ export interface ArtifactKind {
   id: ArtifactId;
   label: string;
   emoji: string;
+  /** Qué entrega, para elegir sin adivinar. */
+  what: string;
   /** Instrucción para el modelo, en español. */
   ask: string;
   maxTokens: number;
 }
 
 export const ARTIFACTS: ArtifactKind[] = [
-  { id: 'resumen', label: 'Resumen', emoji: '📝', ask: 'Escribe un resumen claro en 8 a 10 líneas con lo más importante.', maxTokens: 400 },
-  { id: 'guia', label: 'Guía de estudio', emoji: '📖', ask: 'Escribe una guía de estudio: los temas principales como títulos y, debajo de cada uno, 2 a 4 puntos clave.', maxTokens: 600 },
-  { id: 'preguntas', label: 'Preguntas frecuentes', emoji: '❓', ask: 'Escribe 6 preguntas frecuentes con su respuesta breve. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
-  { id: 'glosario', label: 'Glosario', emoji: '🔤', ask: 'Escribe un glosario de 8 a 12 términos importantes, cada uno en una línea: «término: definición breve».', maxTokens: 500 },
-  { id: 'cuestionario', label: 'Cuestionario', emoji: '✅', ask: 'Escribe 6 preguntas de repaso con su respuesta correcta. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
-  { id: 'tiempo', label: 'Línea de tiempo', emoji: '🕒', ask: 'Ordena en una línea de tiempo los hechos o pasos importantes, uno por línea, con su fecha o número de paso si lo hay.', maxTokens: 400 },
-  { id: 'esquema', label: 'Esquema (mapa mental)', emoji: '🗺️', ask: 'Haz un esquema jerárquico: el tema central, sus ramas principales y sus sub-ideas, con sangría.', maxTokens: 400 },
-  { id: 'tarjetas', label: 'Tarjetas de repaso', emoji: '🃏', ask: 'Crea 10 tarjetas de repaso. Formato exacto, una por par de líneas: «P: pregunta» y «R: respuesta», breves.', maxTokens: 700 },
+  { id: 'resumen', label: 'Resumen', emoji: '📝', what: 'Lo más importante en pocas líneas', ask: 'Escribe un resumen claro en 8 a 10 líneas con lo más importante.', maxTokens: 400 },
+  { id: 'guia', label: 'Guía de estudio', emoji: '📖', what: 'Temas con sus puntos clave', ask: 'Escribe una guía de estudio: los temas principales como títulos y, debajo de cada uno, 2 a 4 puntos clave.', maxTokens: 600 },
+  { id: 'preguntas', label: 'Preguntas frecuentes', emoji: '❓', what: '6 preguntas con respuesta', ask: 'Escribe 6 preguntas frecuentes con su respuesta breve. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
+  { id: 'glosario', label: 'Glosario', emoji: '🔤', what: 'Palabras difíciles explicadas', ask: 'Escribe un glosario de 8 a 12 términos importantes, cada uno en una línea: «término: definición breve».', maxTokens: 500 },
+  { id: 'cuestionario', label: 'Cuestionario', emoji: '✅', what: 'Ponte a prueba: la respuesta sale tapada', ask: 'Escribe 6 preguntas de repaso con su respuesta correcta. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
+  { id: 'tiempo', label: 'Línea de tiempo', emoji: '🕒', what: 'Los hechos o pasos en orden', ask: 'Ordena en una línea de tiempo los hechos o pasos importantes, uno por línea, con su fecha o número de paso si lo hay.', maxTokens: 400 },
+  { id: 'esquema', label: 'Esquema (mapa mental)', emoji: '🗺️', what: 'El tema y sus ramas', ask: 'Haz un esquema jerárquico: el tema central, sus ramas principales y sus sub-ideas, con sangría.', maxTokens: 400 },
+  { id: 'tarjetas', label: 'Tarjetas de repaso', emoji: '🃏', what: '10 tarjetas para memorizar', ask: 'Crea 10 tarjetas de repaso. Formato exacto, una por par de líneas: «P: pregunta» y «R: respuesta», breves.', maxTokens: 700 },
 ];
 
 /** Tope de lo que se le da al modelo: más haría lenta la respuesta (el contexto es corto en el teléfono). */

@@ -3,7 +3,7 @@ import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { BarButton } from '@/components/bottom-bar';
 import { Chips } from '@/components/chips';
 import { Sheet } from '@/components/sheet';
@@ -34,6 +34,7 @@ import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
 import { ACCESS, EFFORTS, MODELS, sessionName } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 /** Apartado para programar, separado del chat general: Claude Code, Codex u OpenCode en el Debian de la app. */
 export default function Taller() {

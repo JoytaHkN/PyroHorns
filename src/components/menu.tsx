@@ -4,7 +4,7 @@
  */
 import { router, usePathname } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { openFiles } from '@/lib/files-app';
 import { stop } from '@/lib/engine';
 import { searchConversations, useChat } from '@/store/chat';
@@ -16,6 +16,7 @@ import { Icon, Tile3D } from './icons';
 import { PlasmaGradient } from './plasma';
 import { Sheet } from './sheet';
 import { T } from './text';
+import { Alert } from '@/components/dialog';
 
 interface Section {
   emoji: string;

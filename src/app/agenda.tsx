@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Directory, File } from 'expo-file-system';
 import { useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Group, Item, PlasmaTag } from '@/components/list';
 import { EmptyState, Pill, SearchBar, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -12,6 +12,7 @@ import { BOARD, TEMPLATES, boardTag, connections, dailyNote, fileName, fromMarkd
 import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 /** Notas y tareas (cifradas en el teléfono). Las notas se abren para editarlas y se buscan (F28-1). */
 function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {

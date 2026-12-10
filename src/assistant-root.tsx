@@ -27,6 +27,7 @@ import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { closeAssistant } from '@pyrohorns/llama';
+import { DialogHost } from '@/components/dialog';
 
 /** Conversación del último orbe de fuera, y cuánto tiempo se puede retomar. */
 let lastOutside: string | null = null;
@@ -166,6 +167,8 @@ export function AssistantRoot() {
             <Content />
           </View>
         </Pressable>
+        {/* Un aviso (por ejemplo, «el modelo no cabe») también puede salir desde aquí. */}
+        <DialogHost />
       </HeroUINativeProvider>
     </GestureHandlerRootView>
   );

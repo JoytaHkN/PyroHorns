@@ -3,7 +3,7 @@ import { Directory, File } from 'expo-file-system';
 import { useEffect } from 'react';
 import { Switch } from 'heroui-native';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { EmptyState, GlassInput, Pill, SectionRow } from '@/components/premium';
@@ -16,6 +16,7 @@ import { eventFields, eventRange, formatDay, formatEventTime, groupByDay } from 
 import { uid, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import type { AgendaEvent } from '@/types/chat';
+import { Alert } from '@/components/dialog';
 
 interface Form {
   id?: string;

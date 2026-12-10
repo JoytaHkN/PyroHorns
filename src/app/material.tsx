@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { Pill } from '@/components/premium';
@@ -13,6 +13,7 @@ import { addFiles, embedModelPath, type Picked } from '@/lib/doc-index';
 import { errorSummary } from '@/lib/log';
 import { localName, rawUrl, webUrl } from '@/lib/material';
 import { useLibrary } from '@/store/library';
+import { Alert } from '@/components/dialog';
 
 /** Material abierto de otros repositorios: se baja cuando lo pides y queda como cuaderno para estudiar. */
 export default function MaterialScreen() {

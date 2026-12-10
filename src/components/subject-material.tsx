@@ -2,7 +2,7 @@
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 import type { Subject } from '@/data/ciber';
 import { embedModelPath, matchTopics, type Found } from '@/lib/doc-index';
 import { errorSummary } from '@/lib/log';
@@ -14,6 +14,7 @@ import { useSettings } from '@/store/settings';
 import { Markdown } from './markdown';
 import { Chip } from './premium';
 import { T } from './text';
+import { Alert } from '@/components/dialog';
 
 export function SubjectMaterial({ subject }: { subject: Subject }) {
   const docs = useChat((s) => s.docs);

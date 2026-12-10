@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Pill } from '@/components/premium';
@@ -10,11 +10,12 @@ import { T } from '@/components/text';
 import { keepWorking } from '@/lib/background';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
-import { shortAnswer } from '@/lib/engine';
+import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
 import { duration } from '@/lib/transcribe';
 import { dictationReady, transcribeFile } from '@/lib/transcribe-file';
 import { uid, useChat } from '@/store/chat';
+import { Alert } from '@/components/dialog';
 
 /** Escoger un audio (también una nota de voz recibida) y pasarlo a texto sin que salga del teléfono. */
 export default function Transcribir() {
@@ -66,7 +67,7 @@ export default function Transcribir() {
   const method = async () => {
     setBusy('El modelo está sacando los pasos…');
     try {
-      const answer = await shortAnswer(`Esta es la transcripción de un video con consejos:\n"""\n${text.slice(0, 4000)}\n"""\n\nEscribe en español, como lista corta, solo los pasos o consejos que da. No inventes nada que no esté.`, 350);
+      const answer = await longAnswer(`Esta es la transcripción de un video con consejos:\n"""\n${text.slice(0, 4000)}\n"""\n\nEscribe en español, como lista corta, solo los pasos o consejos que da. No inventes nada que no esté.`, { maxChars: 2000, onText: (t) => setSteps(cleanArtifact(t)) });
       if (answer === null) throw new Error('Esto necesita un modelo local: elige uno en el selector del chat.');
       setSteps(cleanArtifact(answer));
     } catch (e) {

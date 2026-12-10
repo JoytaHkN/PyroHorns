@@ -1,6 +1,6 @@
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
-import { ActivityIndicator, Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Glass } from '@/components/glass';
@@ -15,6 +15,7 @@ import { router } from 'expo-router';
 import { uid, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 /** Auditoría: herramientas de revisión de seguridad y de estructura para usar sobre cualquier proyecto del Taller. */
 export default function Auditoria() {

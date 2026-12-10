@@ -26,7 +26,8 @@ class PyroHornsLlamaNative {
     contents: Array<String>,
     threads: Int,
     noThink: Boolean,
-    maxTokens: Int
+    maxTokens: Int,
+    singleLine: Boolean
   ): String
 
   external fun bench(handle: Long, nPrompt: Int, nGen: Int, threads: Int): String

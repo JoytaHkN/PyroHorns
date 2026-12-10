@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Switch, useToast } from 'heroui-native';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -14,6 +14,7 @@ import { downloadModel, useDownloads } from '@/store/downloads';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 function Action({ label, onPress }: { label: string; onPress: () => void }) {
   return (

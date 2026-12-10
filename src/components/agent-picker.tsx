@@ -1,6 +1,6 @@
 import { Button, Dialog, Switch } from 'heroui-native';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { MODES, modeById, modelForMode } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
@@ -13,6 +13,7 @@ import { Tile3D } from './icons';
 import { ModelTile } from './model-tile';
 import { Collapsible, SectionLabel } from './list';
 import { T } from './text';
+import { Alert } from '@/components/dialog';
 
 /** Emoji de cada modo (P91: mismas baldosas 3D que Ajustes). */
 export const MODE_EMOJI: Record<string, string> = {

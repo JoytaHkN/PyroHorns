@@ -692,7 +692,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
       const size_t first = (!turns.empty() && turns[0].role == "system") ? 1 : 0;
       if (turns.size() <= first + 1) {
         crumb("gen: el mensaje no cabe en el contexto");
-        emit(env, sink, "error", "El mensaje es demasiado largo para este modelo", "{}");
+        emit(env, sink, "error", "No cabe en el contexto de este modelo (instrucción, habilidades y mensaje). Apaga alguna habilidad, acorta el mensaje o activa Profundo.", "{}");
         return;
       }
       turns.erase(turns.begin() + static_cast<std::ptrdiff_t>(first));
@@ -857,7 +857,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_warm(
 extern "C" JNIEXPORT jstring JNICALL
 Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_complete(
     JNIEnv * env, jobject, jlong handle, jobjectArray jRoles, jobjectArray jContents, jint threads, jboolean noThink,
-    jint maxTokens) {
+    jint maxTokens, jboolean singleLine) {
   const std::shared_ptr<ModelState> state = getModel(handle);
   if (state == nullptr) return env->NewStringUTF("");
   try {
@@ -883,6 +883,10 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_complete(
       std::unique_ptr<llama_batch_ext, void (*)(llama_batch_ext *)> batch(llama_batch_ext_init(state->ctx), llama_batch_ext_free);
       std::unique_ptr<llama_sampler, void (*)(llama_sampler *)> greedy(
           llama_sampler_chain_init(llama_sampler_chain_default_params()), llama_sampler_free);
+      // En textos largos el muestreo voraz se queda dando vueltas: una penalización suave lo evita.
+      if (singleLine != JNI_TRUE) {
+        llama_sampler_chain_add(greedy.get(), llama_sampler_init_penalties(llama_vocab_n_tokens(vocab), 64, 1.1f, 0.0f, 0.0f));
+      }
       llama_sampler_chain_add(greedy.get(), llama_sampler_init_greedy());
       batchSetTokens(batch.get(), tokens.data(), static_cast<int32_t>(tokens.size()), 0);
       llama_pos pos = static_cast<llama_pos>(tokens.size());
@@ -893,8 +897,8 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_complete(
           if (llama_vocab_is_eog(vocab, next)) break;
           const int n = llama_token_to_piece(vocab, next, piece, sizeof(piece), 0, true);
           if (n > 0) out.append(piece, static_cast<size_t>(n));
-          // Se pide una sola línea.
-          if (out.find('\n') != std::string::npos && out.find_first_not_of(" \n") < out.rfind('\n')) break;
+          // Solo cuando se pide una línea (búsquedas, ideas): antes se cortaba siempre y los textos largos salían en una línea.
+          if (singleLine == JNI_TRUE && out.find('\n') != std::string::npos && out.find_first_not_of(" \n") < out.rfind('\n')) break;
           batchSetTokens(batch.get(), &next, 1, pos++);
           if (llama_process(state->ctx, LLAMA_PROCESS_TYPE_DECODE, batch.get()) != 0) break;
         }

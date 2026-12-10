@@ -16,7 +16,7 @@ import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
-import { Alert, AppState, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
@@ -28,6 +28,7 @@ import { openBackgroundSettings, requestContactsPermission, screenFrames, watchF
 import { diag } from '@/lib/diag-log';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
+import { Alert, DialogHost } from '@/components/dialog';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -153,6 +154,7 @@ export default function RootLayout() {
           <RestoreScreen />
         )}
         <TransferBanner />
+        <DialogHost />
       </HeroUINativeProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

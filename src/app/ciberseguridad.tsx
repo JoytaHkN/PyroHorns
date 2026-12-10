@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { DeckReview } from '@/components/deck-review';
 import { SubjectMaterial } from '@/components/subject-material';
@@ -15,6 +15,7 @@ import { useIncoming } from '@/store/incoming';
 import { useMazos } from '@/store/mazos';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const pal = usePalette();

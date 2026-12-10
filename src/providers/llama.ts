@@ -28,7 +28,7 @@ export interface NativeLlamaModule {
   complete?(
     modelId: string,
     messages: ProviderMessage[],
-    options: { threads: number; noThink: boolean; maxTokens: number },
+    options: { threads: number; noThink: boolean; maxTokens: number; singleLine: boolean },
   ): Promise<string>;
   /** Visión (P77): una pregunta sobre una imagen (ruta del teléfono) con el complemento mmproj. Rechaza con un mensaje corto. */
   describeImage?(
@@ -285,7 +285,7 @@ export const LlamaProvider: ChatProvider = {
       opts.signal?.addEventListener('abort', abort, { once: true });
       try {
         const noThink = LOCAL_MODELS.find((m) => m.id === opts.modelId)?.thinking ?? false;
-        return await native.complete(modelId, messages, { threads: threads(), noThink, maxTokens: opts.maxTokens ?? 32 });
+        return await native.complete(modelId, messages, { threads: threads(), noThink, maxTokens: opts.maxTokens ?? 32, singleLine: !!opts.singleLine });
       } finally {
         opts.signal?.removeEventListener('abort', abort);
       }

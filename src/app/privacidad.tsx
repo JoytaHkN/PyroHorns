@@ -2,7 +2,7 @@ import { appsAudit, apkAudit } from '@pyrohorns/llama';
 import { File } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -11,6 +11,7 @@ import { apkFindings, rateApps, type ApkInfo, type AppInfo, type Finding, type R
 import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
 import { usePalette } from '@/theme/use-palette';
+import { Alert } from '@/components/dialog';
 
 const LEVEL: Record<Finding['level'], string> = { alto: '🔴', medio: '🟠', info: 'ℹ️' };
 

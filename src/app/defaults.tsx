@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Button } from 'heroui-native';
 import { useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -9,6 +9,7 @@ import { replaceWarning, roleStatus } from '@/lib/defaults-text';
 import { findFileManager } from '@/lib/files-app';
 import { useSettings } from '@/store/settings';
 import { notesRoleState, openDefaultAppsSettings, requestNotesRole } from '@pyrohorns/llama';
+import { Alert } from '@/components/dialog';
 
 /** Apps predeterminadas (P28-F5): por categoría, la del teléfono o PyroHorns, con aviso de lo que se reemplaza. */
 export default function Defaults() {
