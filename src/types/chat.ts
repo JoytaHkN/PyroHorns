@@ -1,3 +1,4 @@
+import type { MoneyRecord } from '@/lib/finanzas';
 import type { ModeId } from '@/data/agents';
 import type { Automation } from '@/lib/automations';
 import type { Doc, DocChunk } from '@/lib/documents';
@@ -169,6 +170,7 @@ export interface ChatData {
   profile?: ProfileEntry[];
   docs?: Doc[];
   automations?: Automation[];
+  money?: MoneyRecord[];
   /** Solo el visor web: en Android los fragmentos viven en su tabla y se leen al preguntar. */
   docChunks?: DocChunk[];
 }

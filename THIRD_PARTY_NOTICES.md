@@ -159,3 +159,6 @@ NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVE
 
 ## Survival Manual
 Texto (sin imágenes) de la wiki de https://github.com/ligi/SurvivalManual (commit d20b022), GPL-3.0, basado en el manual FM 21-76 del Ejército de EE. UU. (dominio público). En `src/data/manual.json`.
+
+## Tally (idea de la sección Finanzas)
+Inspirada en https://github.com/IamAndelib/Tally-android (MIT). Hecha de nuevo en `src/lib/finanzas.ts` y `src/app/finanzas.tsx`; no se copió código.

@@ -73,6 +73,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '📺', label: 'Transmitir', open: () => router.push('/transmitir') },
     ],
   },
+  { title: 'Dinero', items: [{ emoji: '💰', label: 'Finanzas', open: () => router.push('/finanzas') }] },
   { title: 'Emergencias', items: [{ emoji: '🏕️', label: 'Supervivencia', open: () => router.push('/supervivencia') }] },
   { title: 'Sistema', items: [{ emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') }] },
 ];

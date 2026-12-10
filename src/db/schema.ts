@@ -142,6 +142,13 @@ const MIGRATIONS: string[] = [
   ALTER TABLE docs ADD COLUMN source TEXT;
   ALTER TABLE docs ADD COLUMN stamp TEXT;
   `,
+  // v16: finanzas (movimientos y presupuestos)
+  `
+  CREATE TABLE finance (
+    id TEXT PRIMARY KEY,
+    data TEXT NOT NULL
+  );
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

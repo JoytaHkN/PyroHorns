@@ -1,4 +1,5 @@
 import type { Automation } from '@/lib/automations';
+import type { MoneyRecord } from '@/lib/finanzas';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, LearnedPhrase, Message, Project, ProfileEntry } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
@@ -70,6 +71,7 @@ export class LocalChatRepo implements ChatRepo {
       learned: [...(this.data.learned ?? [])],
       docs: [...(this.data.docs ?? [])],
       automations: [...(this.data.automations ?? [])],
+      money: [...(this.data.money ?? [])],
     };
   }
 
@@ -176,6 +178,16 @@ export class LocalChatRepo implements ChatRepo {
   async activeChunks(): Promise<DocChunk[]> {
     const active = new Set((this.data.docs ?? []).filter((d) => d.active).map((d) => d.id));
     return (this.data.docChunks ?? []).filter((c) => active.has(c.docId));
+  }
+
+  async saveMoney(r: MoneyRecord): Promise<void> {
+    this.data.money = [...(this.data.money ?? []).filter((x) => x.id !== r.id), { ...r }];
+    this.save();
+  }
+
+  async deleteMoney(id: string): Promise<void> {
+    this.data.money = (this.data.money ?? []).filter((x) => x.id !== id);
+    this.save();
   }
 
   async saveAutomation(a: Automation): Promise<void> {

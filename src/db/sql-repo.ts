@@ -1,4 +1,5 @@
 import type { Automation } from '@/lib/automations';
+import type { MoneyRecord } from '@/lib/finanzas';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
 import type { ModeId } from '@/data/agents';
@@ -119,7 +120,9 @@ export class SqlChatRepo implements ChatRepo {
     );
     const docs = await this.db.all<{ id: string; name: string; active: number; chunks: number; created_at: number; library: string | null; source: string | null; stamp: string | null }>('SELECT * FROM docs ORDER BY created_at');
     const automations = await this.db.all<{ data: string }>('SELECT data FROM automations');
+    const finance = await this.db.all<{ data: string }>('SELECT data FROM finance');
     return {
+      money: finance.map((f) => JSON.parse(f.data) as MoneyRecord),
       automations: automations.map((a) => JSON.parse(a.data) as Automation).sort((a, b) => a.createdAt - b.createdAt),
       docs: docs.map((d) => ({ id: d.id, name: d.name, active: d.active === 1, chunks: d.chunks, createdAt: d.created_at, ...(d.library ? { library: d.library } : {}), ...(d.source ? { source: d.source } : {}), ...(d.stamp ? { stamp: d.stamp } : {}) })),
       learned: learned.map((l) => ({ id: l.id, heard: l.heard, meant: l.meant, confirmed: l.confirmed === 1, uses: l.uses, createdAt: l.created_at })),
@@ -291,6 +294,14 @@ export class SqlChatRepo implements ChatRepo {
       'SELECT c.* FROM doc_chunks c JOIN docs d ON d.id = c.doc_id WHERE d.active = 1',
     );
     return rows.map((r) => ({ docId: r.doc_id, pos: r.pos, text: r.text, vec: r.vec }));
+  }
+
+  async saveMoney(r: MoneyRecord): Promise<void> {
+    await this.db.run('INSERT INTO finance (id, data) VALUES (?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data', [r.id, JSON.stringify(r)]);
+  }
+
+  async deleteMoney(id: string): Promise<void> {
+    await this.db.run('DELETE FROM finance WHERE id = ?', [id]);
   }
 
   async saveAutomation(a: Automation): Promise<void> {

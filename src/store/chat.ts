@@ -1,4 +1,5 @@
 import type { Automation } from '@/lib/automations';
+import type { MoneyRecord } from '@/lib/finanzas';
 import type { Doc, DocChunk } from '@/lib/documents';
 import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
@@ -88,6 +89,9 @@ interface ChatState {
   removeLearned: (id: string) => void;
   docs: Doc[];
   automations: Automation[];
+  money: MoneyRecord[];
+  saveMoney: (r: MoneyRecord) => void;
+  removeMoney: (id: string) => void;
   saveAutomation: (a: Automation) => void;
   removeAutomation: (id: string) => void;
   saveDoc: (doc: Doc, chunks?: DocChunk[]) => void;
@@ -130,6 +134,15 @@ export const useChat = create<ChatState>()((set, get) => ({
   learned: [],
   docs: [],
   automations: [],
+  money: [],
+  saveMoney: (r) => {
+    set((s) => ({ money: [...s.money.filter((x) => x.id !== r.id), r] }));
+    enqueue((repo) => repo.saveMoney(r));
+  },
+  removeMoney: (id) => {
+    set((s) => ({ money: s.money.filter((x) => x.id !== id) }));
+    enqueue((repo) => repo.deleteMoney(id));
+  },
   saveAutomation: (a) => {
     set((s) => ({ automations: [...s.automations.filter((x) => x.id !== a.id), a].sort((x, y) => x.createdAt - y.createdAt) }));
     enqueue((r) => r.saveAutomation(a));
@@ -212,6 +225,7 @@ export const useChat = create<ChatState>()((set, get) => ({
       learned: data.learned ?? [],
       docs: data.docs ?? [],
       automations: data.automations ?? [],
+      money: data.money ?? [],
       conversations: [...data.conversations].sort((a, b) => b.updatedAt - a.updatedAt),
       projects: data.projects,
       activeId: null,

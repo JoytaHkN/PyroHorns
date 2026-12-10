@@ -1,4 +1,5 @@
 import type { Automation } from '@/lib/automations';
+import type { MoneyRecord } from '@/lib/finanzas';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase } from '@/types/chat';
 
@@ -30,6 +31,8 @@ export interface ChatRepo {
   deleteDoc(id: string): Promise<void>;
   saveAutomation(a: Automation): Promise<void>;
   deleteAutomation(id: string): Promise<void>;
+  saveMoney(record: MoneyRecord): Promise<void>;
+  deleteMoney(id: string): Promise<void>;
   /** Fragmentos de los documentos activos. */
   activeChunks(): Promise<DocChunk[]>;
   deleteProfile(id: string): Promise<void>;

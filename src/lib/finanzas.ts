@@ -1,0 +1,191 @@
+/**
+ * Finanzas (la idea de Tally: anotar con un toque y ver en qué se va), con los correos del banco como fuente. Puro: lectura de
+ * los correos, categorías, totales y avisos. Montos en pesos, sin decimales.
+ */
+export type MoneyKind = 'gasto' | 'ingreso';
+
+export interface Movement {
+  id: string;
+  type: 'mov';
+  kind: MoneyKind;
+  amount: number;
+  category: string;
+  /** Comercio o persona. */
+  who: string;
+  /** Banco o cuenta; vacío si se anotó a mano. */
+  account: string;
+  at: number;
+}
+
+export interface Budget {
+  id: string;
+  type: 'presupuesto';
+  category: string;
+  amount: number;
+}
+
+export type MoneyRecord = Movement | Budget;
+
+export const CATEGORIES: Record<MoneyKind, { id: string; emoji: string }[]> = {
+  gasto: [
+    { id: 'Supermercado', emoji: '🛒' }, { id: 'Comida fuera', emoji: '🍔' }, { id: 'Transporte', emoji: '🚌' }, { id: 'Cuentas del hogar', emoji: '💡' },
+    { id: 'Suscripciones', emoji: '🔁' }, { id: 'Salud', emoji: '💊' }, { id: 'Estudio', emoji: '🎓' }, { id: 'Compras', emoji: '🛍️' },
+    { id: 'Ocio', emoji: '🎮' }, { id: 'Transferencias', emoji: '↔️' }, { id: 'Efectivo', emoji: '💵' }, { id: 'Otros', emoji: '📦' },
+  ],
+  ingreso: [{ id: 'Sueldo', emoji: '💼' }, { id: 'Transferencias', emoji: '↔️' }, { id: 'Otros', emoji: '📦' }],
+};
+
+export const emojiFor = (category: string): string => [...CATEGORIES.gasto, ...CATEGORIES.ingreso].find((c) => c.id === category)?.emoji ?? '📦';
+
+const RULES: [string, RegExp][] = [
+  ['Supermercado', /lider|jumbo|unimarc|santa isabel|tottus|acuenta|mayorista|super ?mercado|minimarket|almacen/],
+  ['Comida fuera', /mcdonald|burger|kfc|pizza|sushi|restaur|cafe|starbucks|rappi|pedidos ?ya|uber ?eats|doggis|juan maestro/],
+  ['Transporte', /copec|shell|petrobras|aramco|uber|cabify|didi|metro|bip|autopista|peaje|estacionamiento|turbus|pullman/],
+  ['Cuentas del hogar', /enel|cge|chilquinta|aguas |essbio|esval|metrogas|lipigas|abastible|gasco|vtr|movistar|entel|wom|claro|mundo pacifico|gtd|arriendo/],
+  ['Suscripciones', /netflix|spotify|youtube|disney|hbo|\bmax\b|prime video|amazon prime|google one|icloud|openai|chatgpt|claude|anthropic/],
+  ['Salud', /farmacia|cruz verde|salcobrand|ahumada|clinica|hospital|dental|isapre|fonasa|optica/],
+  ['Estudio', /iplacex|universidad|instituto|colegio|libreria|udemy|coursera|platzi/],
+  ['Ocio', /steam|playstation|xbox|nintendo|cine|hoyts|cinemark|ticket/],
+  ['Compras', /falabella|paris|ripley|hites|abcdin|sodimac|easy|mercado ?libre|aliexpress|shein|temu|amazon|tienda/],
+  ['Efectivo', /giro|cajero|redbanc/],
+];
+
+const plain = (text: string) => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** La categoría de un comercio: primero lo que el usuario ya eligió para él; después, las reglas. */
+export function categorize(who: string, kind: MoneyKind, history: Movement[] = []): string {
+  const name = plain(who).trim();
+  const before = name ? [...history].reverse().find((m) => m.kind === kind && plain(m.who).trim() === name) : undefined;
+  if (before) return before.category;
+  if (kind === 'ingreso') return /sueldo|remuneracion|honorario/.test(name) ? 'Sueldo' : name ? 'Transferencias' : 'Otros';
+  return RULES.find(([, re]) => re.test(name))?.[0] ?? 'Otros';
+}
+
+const BANKS: [string, RegExp][] = [
+  ['BancoEstado', /banco ?estado|cuenta ?rut/], ['Banco de Chile', /banco de chile|bancochile|edwards/], ['Santander', /santander/], ['BCI', /\bbci\b|mach\b/],
+  ['Itaú', /\bitau\b/], ['Scotiabank', /scotiabank/], ['BICE', /\bbice\b/], ['Falabella', /banco falabella|\bcmr\b/], ['Ripley', /banco ripley/],
+  ['Tenpo', /tenpo/], ['Mercado Pago', /mercado ?pago/], ['Copec Pay', /copec ?pay/], ['Coopeuch', /coopeuch/],
+];
+
+/** Quita cabeceras, codificaciones y etiquetas de un .eml o de un correo en HTML. */
+export function emailText(raw: string): string {
+  let text = raw.replace(/\r/g, '');
+  const encodedBlocks = [...text.matchAll(/Content-Transfer-Encoding:\s*base64[^\n]*(?:\n[^\n]+)*\n\n([A-Za-z0-9+/=\n]+)/gi)];
+  for (const [, block] of encodedBlocks) {
+    try {
+      const bytes = atob(block!.replace(/\n/g, ''));
+      text = text.replace(block!, `\n${decodeURIComponent([...bytes].map((c) => `%${c.charCodeAt(0).toString(16).padStart(2, '0')}`).join(''))}\n`);
+    } catch {
+      // Un adjunto binario: se deja como está.
+    }
+  }
+  if (/quoted-printable/i.test(text)) {
+    text = text.replace(/=\n/g, '').replace(/(?:=[0-9A-F]{2})+/g, (run) => {
+      try {
+        return decodeURIComponent(run.replace(/=/g, '%'));
+      } catch {
+        return run;
+      }
+    });
+  }
+  return text
+    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<(br|\/p|\/tr|\/div|\/h\d)[^>]*>/gi, '\n')
+    .replace(/<[a-z/!][^>]*>/gi, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&aacute;/g, 'á').replace(/&eacute;/g, 'é').replace(/&iacute;/g, 'í').replace(/&oacute;/g, 'ó').replace(/&uacute;/g, 'ú').replace(/&ntilde;/g, 'ñ')
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n\s*\n+/g, '\n')
+    .trim();
+}
+
+export interface ParsedMail {
+  kind: MoneyKind;
+  amount: number;
+  who: string;
+  /** Vacío si no se reconoce el banco. */
+  account: string;
+  at: number | null;
+}
+
+/** Lo que se pueda sacar de un aviso del banco; null si no trae un monto. */
+export function parseBankMail(raw: string): ParsedMail | null {
+  const text = emailText(raw);
+  const flat = plain(text);
+  const money = (s: string) => Number(s.replace(/[.\s]/g, '').split(',')[0]);
+  // «Monto: $12.990» manda sobre cualquier otro peso del correo (saldos, publicidad).
+  const named = text.match(/(?:monto|valor|total)(?: de la [a-zá-ú]+)?\s*:?\s*\$\s?([\d.]+(?:,\d+)?)/i);
+  const any = [...text.matchAll(/(saldo[^\n$]{0,40})?\$\s?(\d[\d.]*(?:,\d+)?)/gi)].find((m) => !m[1]);
+  const amount = money(named?.[1] ?? any?.[2] ?? '');
+  if (!amount) return null;
+  const income = /has recibido|recibiste|te (ha )?transfiri|te (ha )?deposit|abono|deposito en tu|devolucion|reversa/.test(flat);
+  const who =
+    text.match(/(?:comercio|destinatario|beneficiario|nombre del destinatario|remitente|ordenante|enviado por)\s*:?\s*\n?\s*([^\n:$]{2,50})/i)?.[1] ??
+    text.match(/\b(?:en|a|de) ([A-ZÁÉÍÓÚÑ0-9][A-ZÁÉÍÓÚÑ0-9 .&*_-]{2,40}?)(?=\s+(?:el|por|con|a las)\b|\s*[,.\n]|$)/)?.[1] ??
+    '';
+  const date = flat.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d\d)(?:\D{0,10}(\d{1,2}):(\d\d))?/);
+  const at = date ? new Date(Number(date[3]), Number(date[2]) - 1, Number(date[1]), Number(date[4] ?? 12), Number(date[5] ?? 0)).getTime() : null;
+  return { kind: income ? 'ingreso' : 'gasto', amount, who: who.replace(/\s+/g, ' ').trim(), account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '', at };
+}
+
+export const pesos = (n: number): string => `${n < 0 ? '−' : ''}$${String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;
+
+export const movements = (records: MoneyRecord[]): Movement[] => records.filter((r): r is Movement => r.type === 'mov').sort((a, b) => b.at - a.at);
+export const budgets = (records: MoneyRecord[]): Budget[] => records.filter((r): r is Budget => r.type === 'presupuesto');
+
+const sameMonth = (at: number, month: Date) => new Date(at).getFullYear() === month.getFullYear() && new Date(at).getMonth() === month.getMonth();
+
+export interface Summary {
+  spent: number;
+  income: number;
+  /** De mayor a menor. */
+  byCategory: [string, number][];
+}
+
+export function summarize(list: Movement[], month: Date): Summary {
+  const of = list.filter((m) => sameMonth(m.at, month));
+  const map = new Map<string, number>();
+  for (const m of of) if (m.kind === 'gasto') map.set(m.category, (map.get(m.category) ?? 0) + m.amount);
+  const sum = (kind: MoneyKind) => of.reduce((n, m) => (m.kind === kind ? n + m.amount : n), 0);
+  return { spent: sum('gasto'), income: sum('ingreso'), byCategory: [...map].sort((a, b) => b[1] - a[1]) };
+}
+
+/** Avisos que salen de las cuentas, sin modelo. */
+export function alerts(records: MoneyRecord[], now: Date): string[] {
+  const list = movements(records);
+  const month = summarize(list, now);
+  const previous = summarize(list, new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const out: string[] = [];
+  for (const b of budgets(records)) {
+    const spent = month.byCategory.find(([c]) => c === b.category)?.[1] ?? 0;
+    if (spent > b.amount) out.push(`🔴 ${b.category}: pasaste el presupuesto por ${pesos(spent - b.amount)}.`);
+    else if (spent >= b.amount * 0.8) out.push(`🟠 ${b.category}: llevas ${pesos(spent)} de ${pesos(b.amount)}.`);
+  }
+  if (month.income && month.spent > month.income) out.push(`🔴 Este mes gastaste ${pesos(month.spent - month.income)} más de lo que entró.`);
+  for (const [category, spent] of month.byCategory) {
+    const before = previous.byCategory.find(([c]) => c === category)?.[1] ?? 0;
+    if (before && spent > before * 1.3 && spent - before >= 10000) out.push(`📈 ${category}: ${pesos(spent - before)} más que todo el mes pasado.`);
+  }
+  const seen = new Map<string, number>();
+  for (const m of list) {
+    if (m.kind !== 'gasto' || !m.who || !sameMonth(m.at, now)) continue;
+    const key = `${plain(m.who)}|${m.amount}|${new Date(m.at).toDateString()}`;
+    seen.set(key, (seen.get(key) ?? 0) + 1);
+    if (seen.get(key) === 2) out.push(`👀 Dos cargos iguales el mismo día: ${pesos(m.amount)} en ${m.who}. Revisa que no sea un cobro doble.`);
+  }
+  const subscriptions = month.byCategory.find(([c]) => c === 'Suscripciones')?.[1] ?? 0;
+  if (subscriptions) out.push(`🔁 Suscripciones del mes: ${pesos(subscriptions)} (${pesos(subscriptions * 12)} al año).`);
+  return out;
+}
+
+/** Lo que se le cuenta al modelo local: totales, no los correos. */
+export function advicePrompt(records: MoneyRecord[], month: Date, label: string): string {
+  const list = movements(records);
+  const now = summarize(list, month);
+  const lines = now.byCategory.map(([c, n]) => `- ${c}: ${pesos(n)}`).join('\n');
+  const limits = budgets(records).map((b) => `- ${b.category}: ${pesos(b.amount)}`).join('\n');
+  return (
+    `Mis cuentas de ${label} (pesos chilenos). Ingresos: ${pesos(now.income)}. Gastos: ${pesos(now.spent)}.\nGastos por categoría:\n${lines}\n` +
+    (limits ? `Presupuestos que me puse:\n${limits}\n` : '') +
+    'Como asesor de finanzas personales, dame 3 consejos concretos y breves para el próximo mes, usando solo estas cifras. Responde en español.'
+  );
+}

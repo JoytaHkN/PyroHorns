@@ -1,5 +1,6 @@
 /** Recoge lo que otras apps envían a PyroHorns (P28-F5): «Compartir → PyroHorns» y «crear nota». Va al editor, sin guardarse solo. */
 import { router } from 'expo-router';
+import { parseBankMail } from '@/lib/finanzas';
 import { parseIcs, toAgenda } from '@/lib/ics';
 import { useChat } from '@/store/chat';
 import { diag } from '@/lib/diag-log';
@@ -45,6 +46,14 @@ export function checkIncoming(): void {
     diag('entrante', 'imagen', {});
     useIncoming.getState().setImage({ path: incoming.text, name: incoming.text.split('/').pop() ?? 'imagen' });
     router.navigate('/chat');
+    return;
+  }
+  // Un aviso de un banco conocido va a Finanzas, donde se revisa antes de guardarlo (S11).
+  if (parseBankMail(incoming.text)?.account) {
+    diag('entrante', 'banco', {});
+    const target = { pathname: '/finanzas' as const, params: { correo: incoming.text, t: String(Date.now()) } };
+    if (useIncoming.getState().introDone) router.push(target);
+    else useIncoming.setState({ landing: target });
     return;
   }
   diag('entrante', incoming.kind, { caracteres: incoming.text.length });
