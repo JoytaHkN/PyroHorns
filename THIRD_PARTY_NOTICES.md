@@ -137,3 +137,22 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía 
 | Lecciones en español de `microsoft/generative-ai-for-beginners` y `microsoft/AI-For-Beginners` (commits fijados), descargadas por el usuario | MIT | Material de estudio. No se distribuye con la app |
 | `jwasham/coding-interview-university`, traducción al español (commit fijado), de John Washam y colaboradores, descargada por el usuario | CC-BY-SA-4.0 | Material de estudio. No se distribuye con la app |
 | `florinpop17/app-ideas` (commit fijado), descargado por el usuario | MIT | Ideas de proyectos. No se distribuye con la app |
+
+## pka2xml (BSD-2-Clause)
+
+`src/lib/packet-tracer.ts` abre archivos de Packet Tracer siguiendo el procedimiento documentado por
+[pka2xml](https://github.com/mircodz/pka2xml). El código de PyroHorns es propio.
+
+Copyright (c) 2020, Mirco De Zorzi. All rights reserved.
+
+Redistribution and use in source and binary forms, with or without modification, are permitted provided that the following
+conditions are met: (1) Redistributions of source code must retain the above copyright notice, this list of conditions and the
+following disclaimer. (2) Redistributions in binary form must reproduce the above copyright notice, this list of conditions and
+the following disclaimer in the documentation and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING,
+BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT
+SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.

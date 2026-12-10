@@ -1550,3 +1550,8 @@ de calendario es un interruptor, apagado de fábrica, para no duplicar iconos ni
 
 **Material por asignatura (2026-12-10):** todo queda en el teléfono; la «unión» con los temas es por similitud de significado (Granite),
 no texto inventado por un modelo. Formatos cifrados o antiguos se listan con la forma de convertirlos.
+
+**Packet Tracer (2026-12-10, pedido del usuario: «me refería a los .pkt»):** se abren en el teléfono para estudiar (solo lectura). Método
+documentado por pka2xml (BSD-2-Clause), código propio en TypeScript. De las actividades `.pka` se lee el enunciado y la primera red; la red
+de respuesta (con la que Packet Tracer califica) queda fuera: si el usuario la quiere, es una decisión aparte. Antes de publicar en tiendas,
+revisar la licencia de uso de Cisco (el formato es suyo).

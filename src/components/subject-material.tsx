@@ -1,15 +1,17 @@
 /** «Mi material» de una asignatura: subir lo que entrega la universidad y verlo unido a los temas. */
+import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, View } from 'react-native';
 import type { Subject } from '@/data/ciber';
 import { embedModelPath, matchTopics, type Found } from '@/lib/doc-index';
 import { errorSummary } from '@/lib/log';
-import { excerpt } from '@/lib/materia';
+import { excerpt, folderName } from '@/lib/materia';
 import { addMaterial } from '@/lib/materia-import';
 import { pickDocuments } from '@/lib/pick';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
+import { Markdown } from './markdown';
 import { Chip } from './premium';
 import { T } from './text';
 
@@ -21,6 +23,13 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
   const [matches, setMatches] = useState<Found[][] | null>(null);
   const [all, setAll] = useState(false);
   const stop = useRef(false);
+  const [reading, setReading] = useState<{ name: string; text: string } | null>(null);
+  /** Lo que se pasó a texto (Packet Tracer, audios, fotos) se puede leer aquí; los PDF y Word, en su app. */
+  const textFile = (name: string) => new File(Paths.document, 'materia', folderName(subject.name), name);
+  const open = (name: string) => {
+    if (reading?.name === name) return setReading(null);
+    void textFile(name).text().then((text) => setReading({ name, text }), fail);
+  };
   const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
 
   const ready = () => {
@@ -85,13 +94,26 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
       ) : null}
       {mine.length ? (
         <>
-          <T size={12} tone="muted">{`Mi material (${mine.length}): ${(all ? mine : mine.slice(0, 5)).map((d) => d.name).join(' · ')}`}</T>
+          <T size={12} tone="muted">{`Mi material (${mine.length})`}</T>
+          {(all ? mine : mine.slice(0, 5)).map((d) =>
+            textFile(d.name).exists ? (
+              <View key={d.id} style={{ gap: 6 }}>
+                <Chip label={`${reading?.name === d.name ? '▾' : '▸'} ${d.name}`} soft onPress={() => open(d.name)} />
+                {reading?.name === d.name ? <Markdown text={reading.text} /> : null}
+              </View>
+            ) : (
+              <T key={d.id} size={12} tone="muted">{`• ${d.name}`}</T>
+            ),
+          )}
           {mine.length > 5 ? <Chip label={all ? 'Ver menos' : 'Ver todo'} soft onPress={() => setAll((v) => !v)} /> : null}
         </>
       ) : (
-        <T size={12} tone="muted">PDF, Word, PowerPoint, texto, audios, videos, fotos de apuntes o un .zip con todo.</T>
+        <T size={12} tone="muted">PDF, Word, PowerPoint, Packet Tracer (.pkt/.pka), texto, audios, videos, fotos de apuntes o un .zip con todo.</T>
       )}
-      {unread?.length ? <T size={12} tone="muted">{`Sin leer (ábrelos con su programa): ${unread.join(' · ')}`}</T> : null}
+      {/* Los que antes no se podían leer y ya entraron (por ejemplo, un .pka) dejan de aparecer. */}
+      {unread?.some((n) => !mine.some((d) => d.name.startsWith(n))) ? (
+        <T size={12} tone="muted">{`Sin leer (ábrelos con su programa): ${unread.filter((n) => !mine.some((d) => d.name.startsWith(n))).join(' · ')}`}</T>
+      ) : null}
       {matches
         ? subject.topics.map((topic, i) => (
             <View key={topic} style={{ gap: 3 }}>
