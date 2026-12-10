@@ -2,6 +2,7 @@ import { Button, Dialog, Switch } from 'heroui-native';
 import { useState, type ReactNode, useEffect } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
+import { MY_PC } from '@/data/my-pc';
 import { MODES, modeById, modelForMode } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
@@ -98,7 +99,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const auto = modelForMode(s.mode);
   // Nube: primero las empresas sin clave, después las que la piden; cada una con sus modelos, por orden alfabético.
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'es');
-  const companies = CLOUD_COMPANIES.map((c) => ({ c, models: CLOUD_MODELS.filter((m) => m.cloud?.provider === c.id) })).filter(
+  const companies = [MY_PC, ...CLOUD_COMPANIES].map((c) => ({ c, models: CLOUD_MODELS.filter((m) => m.cloud?.provider === c.id) })).filter(
     (g) => g.models.length > 0,
   );
   const withoutKey = companies.filter((g) => g.c.keyless).sort((a, b) => byName(a.c, b.c));

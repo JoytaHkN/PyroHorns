@@ -1,4 +1,5 @@
 import { CLOUD_COMPANIES } from './cloud-catalog';
+import { MY_PC } from './my-pc';
 /** Modelos GGUF de la carpeta del proyecto. Ver PLAN.md → sección 3. */
 export interface LocalModel {
   id: string;
@@ -408,7 +409,7 @@ function libreOf(base: LocalModel, name: string, file: string, bytes: number): L
 }
 
 /** Agentes en la nube: uno por modelo de cada empresa del catálogo (cloud-catalog.ts, generado). */
-export const CLOUD_MODELS: LocalModel[] = CLOUD_COMPANIES.flatMap((c) =>
+export const CLOUD_MODELS: LocalModel[] = [...CLOUD_COMPANIES, MY_PC].flatMap((c) =>
   c.models.map((m) => ({
     id: `${c.id}:${m.apiModel}`,
     name: m.name,

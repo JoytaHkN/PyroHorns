@@ -4,6 +4,7 @@
  * Ni la clave ni el contenido se escriben en registros ni en mensajes de error (S9).
  */
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
+import { MY_PC } from '@/data/my-pc';
 import { modelById, type CloudProviderId } from '@/data/models';
 import { estimateTokens } from '@/lib/context';
 import { ThinkSplitter } from '@/lib/think-parser';
@@ -11,7 +12,7 @@ import type { ChatProvider, ProviderMessage, StreamEvent, StreamOptions } from '
 
 /** Ruta de chat, nombre y si necesita clave, por empresa. */
 export const CLOUD_PROVIDERS: Record<string, { name: string; chatUrl: string; keyPage: string; keyless: boolean }> = Object.fromEntries(
-  CLOUD_COMPANIES.map((c) => [c.id, { name: c.name, chatUrl: c.chatUrl, keyPage: c.keyPage, keyless: c.keyless }]),
+  [...CLOUD_COMPANIES, MY_PC].map((c) => [c.id, { name: c.name, chatUrl: c.chatUrl, keyPage: c.keyPage, keyless: c.keyless }]),
 );
 
 export class CloudError extends Error {

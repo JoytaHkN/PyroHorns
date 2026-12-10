@@ -1,4 +1,5 @@
 import { allowedRequests } from './automations';
+import { MY_PC } from '@/data/my-pc';
 import { CLOUD_DEFAULT_ID, LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
 import { matchChoice } from './assistant/contacts';
 import { diag, diagText } from './diag-log';
@@ -118,12 +119,13 @@ export async function shortAnswer(prompt: string | { role: 'system' | 'user' | '
 export async function longAnswer(prompt: string, options: { maxChars?: number; onText?: (text: string) => void; signal?: AbortSignal } = {}): Promise<string | null> {
   const agent = currentAgent();
   const model = modelById(agent.modelId);
-  if (model.cloud) return null;
+  // Tu propio PC sí puede: nada sale de tus equipos.
+  if (model.cloud && model.cloud.provider !== MY_PC.id) return null;
   const cut = new AbortController();
   options.signal?.addEventListener('abort', () => cut.abort(), { once: true });
   let out = '';
   try {
-    for await (const ev of provider.stream([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), signal: cut.signal })) {
+    for await (const ev of engineFor(model.id).stream([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), signal: cut.signal })) {
       if (ev.type === 'error') throw new Error(ev.message);
       if (ev.type !== 'token') continue;
       out += ev.text;

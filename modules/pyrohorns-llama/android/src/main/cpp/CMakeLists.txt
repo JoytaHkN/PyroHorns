@@ -52,6 +52,11 @@ include(ExternalProject)
 # configuradas a la vez chocaban y la compilación fallaba al azar ("configure_file: No such file or directory", 2026-12-04).
 # La segunda espera a la primera (DEPENDS_ON).
 function(pyrohorns_whisper NAME ARCH DEPENDS_ON)
+  set(ARCH_ARG "")
+  # La variante para PC (x86_64, Waydroid) no lleva banderas de ARM.
+  if(ANDROID_ABI STREQUAL "arm64-v8a")
+    set(ARCH_ARG "-DGGML_CPU_ARM_ARCH=${ARCH}")
+  endif()
   set(WAIT_FOR "")
   if(DEPENDS_ON)
     set(WAIT_FOR DEPENDS ${DEPENDS_ON})
@@ -85,7 +90,7 @@ function(pyrohorns_whisper NAME ARCH DEPENDS_ON)
       -DGGML_OPENMP=OFF
       -DGGML_BACKEND_DL=OFF
       -DGGML_CPU_ALL_VARIANTS=OFF
-      -DGGML_CPU_ARM_ARCH=${ARCH}
+      ${ARCH_ARG}
     BUILD_BYPRODUCTS ${LIBS}
     ${WAIT_FOR}
   )
@@ -112,6 +117,10 @@ if(NOT EXISTS "${SD_DIR}/CMakeLists.txt")
   message(FATAL_ERROR "Falta stable-diffusion.cpp en ${SD_DIR}. Ejecuta sh scripts/vendor-sd.sh")
 endif()
 set(SD_BIN "${CMAKE_CURRENT_BINARY_DIR}/sd-build")
+set(SD_ARCH_ARG "")
+if(ANDROID_ABI STREQUAL "arm64-v8a")
+  set(SD_ARCH_ARG "-DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16")
+endif()
 set(SD_LIBS
   "${SD_BIN}/lib/libstable-diffusion.a"
   "${SD_BIN}/lib/libggml.a"
@@ -142,7 +151,7 @@ ExternalProject_Add(sd_ext
     -DGGML_OPENMP=OFF
     -DGGML_BACKEND_DL=OFF
     -DGGML_CPU_ALL_VARIANTS=OFF
-    -DGGML_CPU_ARM_ARCH=armv8.2-a+dotprod+fp16
+    ${SD_ARCH_ARG}
   BUILD_BYPRODUCTS ${SD_LIBS}
   # Después de whisper: no llenar de compilaciones paralelas la máquina de la CI.
   DEPENDS whisper_ext_pyrohorns_whisper_fast

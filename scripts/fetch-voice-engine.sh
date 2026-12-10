@@ -15,9 +15,11 @@ fetch() { # url huella destino
 
 fetch "$BASE/v1.13.8/sherpa-onnx-v1.13.8-android-static-link-onnxruntime.tar.bz2" \
   7583ca385ae7d981e65468455c2ea2c9f2da383921dccfc5658d0dc19d309e6f "$TMP/engine.tar.bz2"
-tar -xjf "$TMP/engine.tar.bz2" -C "$TMP" ./jniLibs/arm64-v8a/libsherpa-onnx-jni.so
-mkdir -p "$MAIN/jniLibs/arm64-v8a" "$MAIN/assets/voices"
-cp "$TMP/jniLibs/arm64-v8a/libsherpa-onnx-jni.so" "$MAIN/jniLibs/arm64-v8a/"
+# El teléfono usa arm64-v8a; la variante para PC pide x86_64 con PYROHORNS_ABI.
+ABI=${PYROHORNS_ABI:-arm64-v8a}
+tar -xjf "$TMP/engine.tar.bz2" -C "$TMP" "./jniLibs/$ABI/libsherpa-onnx-jni.so"
+mkdir -p "$MAIN/jniLibs/$ABI" "$MAIN/assets/voices"
+cp "$TMP/jniLibs/$ABI/libsherpa-onnx-jni.so" "$MAIN/jniLibs/$ABI/"
 
 # La misma huella que «davefx» en src/data/voices.ts.
 fetch "$BASE/tts-models/vits-piper-es_ES-davefx-medium.tar.bz2" \

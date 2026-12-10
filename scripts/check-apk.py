@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Comprueba que el APK lleva lo que la app necesita (P31-M5). Uso: python3 -I scripts/check-apk.py app.apk [--sha SHA]
+"""Comprueba que el APK lleva lo que la app necesita (P31-M5). Uso: python3 -I scripts/check-apk.py app.apk [--sha SHA] [--abi ABI]
 
 La CI llegó a pasar en verde sin el módulo nativo, y R8 rompió una llamada JNI: ambos casos se detectan aquí.
 Si se añade o quita una biblioteca, un permiso o una clase JNI, actualizar estas listas.
@@ -52,10 +52,11 @@ def main():
     if not args:
         sys.exit(__doc__)
     sha = args[args.index('--sha') + 1] if '--sha' in args else None
+    abi = args[args.index('--abi') + 1] if '--abi' in args else 'arm64-v8a'
     problems = []
     with zipfile.ZipFile(args[0]) as z:
         names = set(z.namelist())
-        libs = {n.rsplit('/', 1)[1] for n in names if n.startswith('lib/arm64-v8a/')}
+        libs = {n.rsplit('/', 1)[1] for n in names if n.startswith(f'lib/{abi}/')}
         problems += [f'falta la biblioteca {lib}' for lib in LIBS if lib not in libs]
         problems += [f'falta el recurso {a}' for a in ASSETS if a not in names]
         variants = [lib for lib in libs if lib.startswith('libggml-cpu-')]
