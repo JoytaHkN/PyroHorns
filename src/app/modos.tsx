@@ -89,7 +89,7 @@ function Skills() {
   return (
     <>
       <SectionLabel>Habilidades (SKILL.md)</SectionLabel>
-      <T size={12} tone="muted">Se usan enteras. Quedan encendidas en todos los modos; toca para apagarlas donde no las quieras. Los guiones que mencione no se ejecutan solos: solo se leen sus instrucciones.</T>
+      <T size={12} tone="muted">Se usan enteras. Quedan encendidas en todos los modos; toca para apagarlas donde no las quieras. Para usar una solo en una conversación, tócala debajo del modo en el chat. Los guiones que mencione no se ejecutan solos: solo se leen sus instrucciones.</T>
       <Group>
         <Item first icon="plus" title="Añadir archivos SKILL.md" onPress={() => void add()} />
         <Item icon="spark" title="Catálogo por categorías" onPress={() => router.push('/habilidades')} />

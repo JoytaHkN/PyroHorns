@@ -25,10 +25,10 @@ export function parseSkill(fileName: string, text: string): Omit<Skill, 'modes'>
   return { id: name.toLowerCase(), name, description: (field('description') ?? '').replace(/^[>|]-?$/, '').slice(0, 200), body };
 }
 
-/** Las habilidades encendidas en el modo, enteras: no se recorta nada. Si no caben en el contexto, el motor lo dice. */
-export function skillsPrompt(skills: Skill[], mode: ModeId): string {
+/** Las habilidades encendidas en el modo y la elegida en la conversación, enteras: no se recorta nada. Si no caben en el contexto, el motor lo dice. */
+export function skillsPrompt(skills: Skill[], mode: ModeId, chosen?: string): string {
   return skills
-    .filter((s) => s.modes.includes(mode))
+    .filter((s) => s.modes.includes(mode) || s.id === chosen)
     .map((s) => `Habilidad «${s.name}»:\n${s.body}`)
     .join('\n');
 }

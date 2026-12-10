@@ -8,11 +8,12 @@ import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { CATALOG, installScript, skillUrl, SOURCES, type CatalogSkill } from '@/data/skill-catalog';
+import { CATALOG, installScript, SOURCES, type CatalogSkill } from '@/data/skill-catalog';
 import { estimateTokens } from '@/lib/context';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
-import { parseSkill, READ_TOKENS_PER_SECOND } from '@/lib/skills';
+import { installForChat } from '@/lib/skill-fetch';
+import { READ_TOKENS_PER_SECOND } from '@/lib/skills';
 import { useSettings } from '@/store/settings';
 
 const ALL = CATALOG.flatMap((c) => c.skills);
@@ -40,18 +41,12 @@ export default function Habilidades() {
     if (busy) return;
     setBusy(k.name);
     try {
-      const response = await fetch(skillUrl(k));
-      if (!response.ok) throw new Error(`GitHub respondió ${response.status}.`);
-      const skill = parseSkill(`${k.name}.md`, await response.text());
+      const skill = await installForChat(k);
       const tokens = estimateTokens(skill.body);
-      const old = useSettings.getState().skills.find((x) => x.id === skill.id);
-      // Entra apagada: las largas harían esperar en cada conversación.
-      useSettings.getState().saveSkill({ ...skill, modes: old?.modes ?? [] });
-      diag('habilidades', 'chat', { tokens });
       Alert.alert(
         'Añadida al chat',
-        `Está apagada. Al encenderla en un modo, el modelo lee ≈ ${tokens.toLocaleString('es-CL')} de 8.000 (unos ${Math.max(1, Math.round(tokens / READ_TOKENS_PER_SECOND))} s más). Está en inglés y pensada para modelos grandes.`,
-        [{ text: 'Cerrar', style: 'cancel' }, { text: 'Elegir modos', onPress: () => router.push('/modos') }],
+        `Elígela en el chat: botón de modo → debajo del modo. El modelo lee ≈ ${tokens.toLocaleString('es-CL')} de 8.000 (unos ${Math.max(1, Math.round(tokens / READ_TOKENS_PER_SECOND))} s más). Está en inglés y pensada para modelos grandes.`,
+        [{ text: 'Cerrar', style: 'cancel' }, { text: 'Encender siempre en un modo', onPress: () => router.push('/modos') }],
       );
     } catch (e) {
       Alert.alert('No se pudo añadir', e instanceof Error ? e.message : errorSummary(e));

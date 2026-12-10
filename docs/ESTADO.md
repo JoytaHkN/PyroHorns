@@ -52,6 +52,7 @@
 - **2026-12-10, Kubuntu:** el usuario no quiere Waydroid. Paquete `.deb` (`desktop/`, flujo «Escritorio»): la app web en Electron con llama.cpp. Probado aquí con jsdom y un motor real (arranca, chatea, anota gastos, Ajustes). Faltan voz, documentos, agenda, archivos, imágenes y Taller. Sin probar en un Kubuntu real.
 - **2026-12-10, arreglos tras usar p435 (sin probar en el móvil):** subir a leer mientras responde; traducción bajo el original; 3D sin «recomendados» (301 paquetes con systemd → 182), error visible y un reintento; artefactos ajustados a la pantalla; mapa mental visual.
   - Sin causa confirmada: la traducción que no salió (sin registro; ahora queda `texto_largo` en el informe).
+- **2026-12-10, pedido y aprobado («opción C»):** las habilidades se eligen debajo del modo y valen para esa conversación (`src/data/mode-skills.ts`; se descargan solas; etiqueta con ✕). El Taller enciende solo la vista previa (`src/store/preview.ts`; probada la orden con Python y npm aquí). Sin probar en el móvil.
 - **Cierres «señal 9» a las 08:06, 08:10 y 08:19** del 12-10 con 3,0–3,5 GB y la app a la vista (Qwen3, contexto 8192). Opciones por decidir: contexto 4096 (≈ 450 MB menos) o dejarlo.
 
 ## Pendiente de decisión del usuario

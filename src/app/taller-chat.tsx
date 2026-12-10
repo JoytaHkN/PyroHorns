@@ -4,7 +4,7 @@ import { Directory, File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { BackHandler, FlatList, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Pressable, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,6 +28,7 @@ import { ATTACH_DIR, attachName, hostPath, withAttachments } from '@/lib/attachm
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, EFFORTS, MODELS, claudeCommand, sessionName } from '@/lib/workshop';
+import { usePreview } from '@/store/preview';
 import { useAgent } from '@/store/agent';
 import { dueNext, useQueue } from '@/store/queue';
 import { useSettings } from '@/store/settings';
@@ -76,8 +77,11 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
 // Los tipos de la biblioteca son de React 18 y no encajan con los de React 19: se usa como un componente más.
 const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown> & { ref?: Ref<{ reload: () => void }> }>;
 
-/** Vista previa de lo que corre en el teléfono (el servidor de desarrollo del proyecto), dentro de la app. */
-function Preview({ initial, onClose }: { initial: number[]; onClose: () => void }) {
+/**
+ * Vista previa del proyecto, dentro de la app. Si no hay nada encendido, lo enciende ella (instalando lo que falte); si Claude
+ * ya dejó un servidor, usa ese.
+ */
+function Preview({ initial, path, share, onClose }: { initial: number[]; path: string; share: boolean; onClose: () => void }) {
   const pal = usePalette();
   const insets = useSafeAreaInsets();
   const [ports, setPorts] = useState<number[]>(initial);
@@ -85,14 +89,11 @@ function Preview({ initial, onClose }: { initial: number[]; onClose: () => void 
   const [shown, setShown] = useState<string | null>(initial[0] ? previewUrl(String(initial[0])) : null);
   const [looking, setLooking] = useState(false);
   const web = useRef<{ reload: () => void }>(null);
+  const own = usePreview((s) => s.byPath[path]);
   const look = () => {
     setLooking(true);
     void probePorts().then((p) => {
       setPorts(p);
-      if (!shown && p[0]) {
-        setInput(String(p[0]));
-        setShown(previewUrl(String(p[0])));
-      }
       setLooking(false);
     });
   };
@@ -103,7 +104,15 @@ function Preview({ initial, onClose }: { initial: number[]; onClose: () => void 
     });
     return () => sub.remove();
   }, [onClose]);
-  useEffect(look, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    look();
+    if (!initial.length) void usePreview.getState().start(path, share);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (initial.length || !own?.url) return;
+    setShown(own.url);
+    setInput(own.url);
+  }, [own?.url]); // eslint-disable-line react-hooks/exhaustive-deps
   const go = (value: string) => {
     const url = previewUrl(value);
     setInput(value);
@@ -127,15 +136,21 @@ function Preview({ initial, onClose }: { initial: number[]; onClose: () => void 
         <Button label="↻" onPress={() => web.current?.reload()} />
         <Button label="Cerrar" onPress={onClose} />
       </View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingBottom: 6 }}>
-        <T size={11} tone="muted">{looking ? 'Buscando servidores…' : ports.length ? 'Encontrados:' : 'No hay ningún servidor encendido. Pídele a Claude que levante uno.'}</T>
-        {ports.map((p) => <Button key={p} label={`:${p}`} onPress={() => go(String(p))} />)}
-        <Button label="Buscar" onPress={look} />
-      </View>
+      {ports.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, paddingHorizontal: 8, paddingBottom: 6 }}>
+          <T size={11} tone="muted">{looking ? 'Buscando servidores…' : 'Otros servidores:'}</T>
+          {ports.map((p) => <Button key={p} label={`:${p}`} onPress={() => go(String(p))} />)}
+          <Button label="Buscar" onPress={look} />
+        </View>
+      ) : null}
       {shown ? (
         <WebView ref={web} source={{ uri: shown }} style={{ flex: 1 }} originWhitelist={['http://127.0.0.1*', 'http://localhost*']} javaScriptEnabled domStorageEnabled setSupportMultipleWindows={false} />
       ) : (
-        <T tone="muted" style={{ padding: 16 }}>Escribe un puerto, o pídele a Claude: «levanta el proyecto y muéstrame la vista previa».</T>
+        <View style={{ padding: 16, gap: 12, alignItems: 'center' }}>
+          {own?.status ? <ActivityIndicator color={pal.text} /> : null}
+          <T tone="muted" style={{ textAlign: 'center' }}>{own?.status ?? own?.error ?? 'Preparando la vista previa…'}</T>
+          {own?.error ? <Button label="Probar otra vez" strong onPress={() => void usePreview.getState().start(path, share)} /> : null}
+        </View>
       )}
     </View>
   );
@@ -416,7 +431,7 @@ export default function WorkshopChat() {
           )}
         </View>
       </KeyboardAvoidingView>
-      {preview ? <Preview initial={preview} onClose={closePreview} /> : null}
+      {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
       <Sheet open={settingsOpen} onClose={closeSettings}>
         <View style={{ gap: 10, paddingBottom: 8 }}>
           <T weight="semibold">Agente</T>

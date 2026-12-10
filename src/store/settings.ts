@@ -104,6 +104,11 @@ interface SettingsState {
   skills: Skill[];
   saveSkill: (skill: Skill) => void;
   removeSkill: (id: string) => void;
+  /** La habilidad elegida en cada conversación ('' = la que aún no existe). */
+  chatSkills: Record<string, string>;
+  setChatSkill: (conversation: string, skill: string | null) => void;
+  /** La elegida antes de enviar el primer mensaje pasa a la conversación recién creada. */
+  claimChatSkill: (conversation: string, from?: string) => void;
   /** Herramientas del agente (etapa 2); apagadas por defecto para no frenar el chat. */
   tools: ToolPermission;
   setTools: (t: ToolPermission) => void;
@@ -160,6 +165,22 @@ export const useSettings = create<SettingsState>()(
       skills: [],
       saveSkill: (skill) => set((s) => ({ skills: s.skills.some((x) => x.id === skill.id) ? s.skills.map((x) => (x.id === skill.id ? skill : x)) : [...s.skills, skill] })),
       removeSkill: (id) => set((s) => ({ skills: s.skills.filter((x) => x.id !== id) })),
+      chatSkills: {},
+      setChatSkill: (conversation, skill) =>
+        set((s) => {
+          const chatSkills = { ...s.chatSkills };
+          if (skill) chatSkills[conversation] = skill;
+          else delete chatSkills[conversation];
+          return { chatSkills };
+        }),
+      claimChatSkill: (conversation, from = '') =>
+        set((s) => {
+          const skill = s.chatSkills[from];
+          if (!skill) return s;
+          const chatSkills = { ...s.chatSkills, [conversation]: skill };
+          if (from === '') delete chatSkills[''];
+          return { chatSkills };
+        }),
       tools: 'off',
       setTools: (tools) => set({ tools }),
       useDocs: false,

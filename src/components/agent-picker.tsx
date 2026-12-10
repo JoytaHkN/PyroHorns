@@ -11,6 +11,7 @@ import { isImageModel } from '@/lib/vision';
 import { activeModelId, useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Tile3D } from './icons';
+import { ModeSkills } from './mode-skills';
 import { ModelTile } from './model-tile';
 import { Collapsible, SectionLabel } from './list';
 import { T } from './text';
@@ -148,8 +149,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
               onToggle={() => flip('modo')}
             >
               {MODES.map((m) => (
+                <View key={m.id}>
                 <OptionRow
-                  key={m.id}
                   tile={<Tile3D emoji={MODE_EMOJI[m.id] ?? '💬'} size={30} />}
                   label={m.label}
                   hint={m.hint}
@@ -169,6 +170,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                     ]);
                   }}
                 />
+                {s.mode === m.id ? <ModeSkills mode={m.id} /> : null}
+                </View>
               ))}
             </Collapsible>
 

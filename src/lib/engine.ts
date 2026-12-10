@@ -172,7 +172,7 @@ export async function summarize(convId: string): Promise<void> {
   if (!conv || !provider.complete || modelById(conv.agent.modelId).cloud || isGenerating(convId)) return;
   const ctx = contextTokens(modelById(conv.agent.modelId), conv.agent.deep);
   const due = summaryDue(conv.messages, {
-    contextTokens: ctx - estimateTokens(instructionFor(conv.agent.modelId, conv.agent.mode, conv.agent.tools ?? 'off')),
+    contextTokens: ctx - estimateTokens(instructionFor(conv.agent.modelId, conv.agent.mode, conv.agent.tools ?? 'off', convId)),
     hide: (t) => hidePrivate(t, useChat.getState().profile),
     summaries: conv.summaries,
   });
@@ -207,7 +207,11 @@ export async function send(
   // Una tarea programada: solo sus herramientas (S2), sin preguntar entre ellas; sin ninguna, apagadas.
   const agent = opts.allow ? { ...base, tools: opts.allow.length ? ('full' as const) : undefined, allow: opts.allow } : base;
   let id = convId ?? null;
-  if (!id || !chat.conversations.some((c) => c.id === id)) id = chat.newConversation(agent);
+  if (!id || !chat.conversations.some((c) => c.id === id)) {
+    id = chat.newConversation(agent);
+    // Las tareas programadas no se llevan la habilidad que elegiste para tu próxima conversación.
+    if (!opts.allow) useSettings.getState().claimChatSkill(id);
+  }
   const convId_ = id;
   const conv = useChat.getState().conversations.find((c) => c.id === convId_)!;
   if (conv.messages.length === 0) chat.rename(convId_, titleFrom(text));
@@ -568,8 +572,19 @@ const environment = () => environmentText(new Date(), surroundings());
  * La instrucción del modelo. No cambia de un turno a otro (ni lleva la hora): el motor solo reutiliza lo ya leído si el
  * texto empieza igual; con la hora dentro releía toda la conversación en cada pregunta.
  */
-export const instructionFor = (modelId: string, mode: ModeId = useSettings.getState().mode, tools: ToolPermission = useSettings.getState().tools) =>
-  systemPrompt(modelId, environment(), [modePrompt(mode, useSettings.getState().modePrompts), skillsPrompt(useSettings.getState().skills, mode), toolInstructions(tools, !!toolHost?.linux?.())].filter(Boolean).join('\n'));
+export const instructionFor = (
+  modelId: string,
+  mode: ModeId = useSettings.getState().mode,
+  tools: ToolPermission = useSettings.getState().tools,
+  conversation: string = useChat.getState().activeId ?? '',
+) => {
+  const settings = useSettings.getState();
+  return systemPrompt(
+    modelId,
+    environment(),
+    [modePrompt(mode, settings.modePrompts), skillsPrompt(settings.skills, mode, settings.chatSkills[conversation]), toolInstructions(tools, !!toolHost?.linux?.())].filter(Boolean).join('\n'),
+  );
+};
 
 /** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
 let locator: (question: string) => Promise<string | null> = async () => null;
@@ -880,6 +895,7 @@ export function editMessage(convId: string, msgId: string): void {
   if (!conv || i < 0 || conv.messages[i]!.role !== 'user' || conv.messages[i]!.assist?.startsWith(TOOL_MARK) || isGenerating(convId)) return;
   const text = conv.messages[i]!.content;
   const id = i > 0 ? chat.branch(convId, conv.messages[i - 1]!.id) : chat.newConversation(conv.agent, conv.projectId);
+  if (id) useSettings.getState().claimChatSkill(id, convId);
   if (id) useEngine.getState().setDictated({ text });
 }
 
@@ -981,7 +997,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     }
     await searchIfAsked(convId_, aiId, { ...agent, contextTokens: ctx, signal: ctrl.signal });
     await searchDocuments(convId_, aiId);
-    const system = instructionFor(agent.modelId, agent.mode, agent.tools ?? 'off');
+    const system = instructionFor(agent.modelId, agent.mode, agent.tools ?? 'off', convId_);
     // La ubicación (si la pregunta la pide) vale para esta respuesta; no queda en el mensaje ni en el historial.
     const place = await placeProvider(question);
     const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;

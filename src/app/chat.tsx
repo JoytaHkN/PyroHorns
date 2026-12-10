@@ -121,9 +121,11 @@ export default function ChatScreen() {
   }, [loading, messages.length]);
 
   // Carga anticipada: al abrir el chat y al cambiar de modelo o de contexto.
+  const skillId = settings.chatSkills[conv?.id ?? ''];
+  const skill = settings.skills.find((s) => s.id === skillId);
   useEffect(() => {
     if (native && !model.cloud) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
-  }, [native, model.id, ctx, settings.mode, settings.tools]);
+  }, [native, model.id, ctx, settings.mode, settings.tools, conv?.id, skillId]);
 
   // La animación solo con un mensaje nuevo: mientras llega la respuesta (10 veces por segundo) se encadenaban y daban tirones.
   // Y se baja solo si estás abajo: si subiste a leer, la respuesta sigue escribiéndose sin moverte.
@@ -374,6 +376,12 @@ export default function ChatScreen() {
         {follow.away && messages.length ? (
           <View style={{ alignItems: 'center', paddingBottom: 4 }}>
             <Chip label="↓ Ir al final" onPress={toEnd} />
+          </View>
+        ) : null}
+
+        {skill ? (
+          <View style={{ alignItems: 'center', paddingBottom: 4 }}>
+            <Chip label={`✨ ${skill.name}  ✕`} onPress={() => useSettings.getState().setChatSkill(conv?.id ?? '', null)} />
           </View>
         ) : null}
 
