@@ -2,6 +2,7 @@ import { File } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import { BankSources } from '@/components/bank-sources';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
@@ -249,6 +250,8 @@ export default function Finanzas() {
             )}
           </View>
         </Glass>
+
+        <BankSources />
 
         <SectionLabel>Movimientos</SectionLabel>
         {shown.length ? (

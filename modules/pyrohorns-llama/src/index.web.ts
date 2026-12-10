@@ -433,3 +433,9 @@ export async function castPlay(_tv: Tv, _uri: string, _mime: string, _title: str
   throw new Error('Solo en Android');
 }
 export const castStop = async (): Promise<void> => {};
+export const bankAllowed = (): boolean => false;
+export const bankSettings = (): void => {};
+export const bankTake = (): { text: string; at: number }[] => [];
+export async function bankImap(_host: string, _user: string, _password: string, _after: number, _days: number, _terms: string[]): Promise<{ uid: number; date: number; raw: string }[]> {
+  throw new Error('Solo en Android');
+}

@@ -1216,6 +1216,13 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { PyroHornsCast.play(appCtx(), device, uri, mime, title) }
     }
     AsyncFunction("castStop") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.stop(appCtx()) } }
+    // Finanzas: avisos del banco por notificaciones o por IMAP.
+    Function("bankAllowed") { PyroHornsBank.allowed(appCtx()) }
+    Function("bankSettings") { PyroHornsBank.openSettings(appCtx()) }
+    Function("bankTake") { PyroHornsBank.take(appCtx()) }
+    AsyncFunction("bankImap") Coroutine { host: String, user: String, password: String, after: Double, days: Int, terms: List<String> ->
+      withContext(Dispatchers.IO) { PyroHornsBank.imap(host, user, password, after.toLong(), days, terms) }
+    }
     // PyroHorns como calendario (A): calendarios y eventos de Android, avisos, icono y acceso directo.
     AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }
     AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }

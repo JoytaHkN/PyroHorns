@@ -648,6 +648,12 @@ export function pdfPageTexts(uri: string): Promise<string[]> {
 export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };
 }
+/** Finanzas: avisos del banco leídos de las notificaciones o del correo. */
+export const bankAllowed = (): boolean => Native.bankAllowed();
+export const bankSettings = (): void => Native.bankSettings();
+export const bankTake = (): { text: string; at: number }[] => JSON.parse(Native.bankTake()) as { text: string; at: number }[];
+export const bankImap = async (host: string, user: string, password: string, after: number, days: number, terms: string[]): Promise<{ uid: number; date: number; raw: string }[]> =>
+  JSON.parse(await Native.bankImap(host, user, password, after, days, terms)) as { uid: number; date: number; raw: string }[];
 /** Un televisor encontrado en la wifi. */
 export interface Tv {
   type: 'dlna' | 'cast';

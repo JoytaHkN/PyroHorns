@@ -1,0 +1,73 @@
+/** Trae a Finanzas lo que avisó el banco: notificaciones guardadas y, si está configurado, el correo por IMAP. */
+import { bankImap, bankTake } from '@pyrohorns/llama';
+import * as SecureStore from 'expo-secure-store';
+import { diag } from '@/lib/diag-log';
+import { categorize, isMovementNotice, isRepeat, movements, parseBankMail } from '@/lib/finanzas';
+import { errorSummary } from '@/lib/log';
+import { uid, useChat } from '@/store/chat';
+
+const KEY = 'finanzas-correo';
+/** Dominios y nombres que se buscan en el correo (también si llega reenviado). */
+const TERMS = ['bancochile', 'bancoestado', 'santander', 'bci.cl', 'itau.cl', 'scotiabank', 'bancofalabella', 'bancoripley', 'bice.cl', 'tenpo', 'mercadopago', 'coopeuch', 'machbank'];
+
+export interface Mailbox {
+  host: string;
+  user: string;
+  password: string;
+  /** Último correo ya leído. */
+  last: number;
+}
+
+export async function readMailbox(): Promise<Mailbox | null> {
+  try {
+    const raw = await SecureStore.getItemAsync(KEY);
+    return raw ? (JSON.parse(raw) as Mailbox) : null;
+  } catch {
+    return null;
+  }
+}
+export const saveMailbox = (box: Mailbox) => SecureStore.setItemAsync(KEY, JSON.stringify(box));
+export const forgetMailbox = () => SecureStore.deleteItemAsync(KEY);
+
+/** Anota un aviso si es un movimiento y no estaba. Devuelve si entró. */
+function record(text: string, fallback: number): boolean {
+  const mail = isMovementNotice(text) ? parseBankMail(text) : null;
+  if (!mail) return false;
+  const list = movements(useChat.getState().money);
+  const at = mail.at ?? fallback;
+  if (isRepeat(list, { amount: mail.amount, kind: mail.kind, who: mail.who, at })) return false;
+  useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, category: categorize(mail.who, mail.kind, list), at });
+  return true;
+}
+
+/** Lo que dejaron las notificaciones. Llamar solo con la base ya abierta. */
+export function takeNotices(): number {
+  let added = 0;
+  for (const notice of bankTake()) if (record(notice.text, notice.at)) added++;
+  if (added) diag('banco', 'notificaciones', { nuevos: added });
+  return added;
+}
+
+let running: Promise<number> | null = null;
+
+/** Lee el correo configurado. 0 si no hay ninguno. */
+export function syncMail(): Promise<number> {
+  running ??= (async () => {
+    const box = await readMailbox();
+    if (!box) return 0;
+    try {
+      const mails = await bankImap(box.host, box.user, box.password, box.last, 45, TERMS);
+      let added = 0;
+      for (const m of mails) if (record(m.raw, m.date || Date.now())) added++;
+      await saveMailbox({ ...box, last: mails.reduce((n, m) => Math.max(n, m.uid), box.last) });
+      diag('banco', 'correo', { leidos: mails.length, nuevos: added });
+      return added;
+    } catch (e) {
+      diag('banco', 'correo_fallo', { error: errorSummary(e) });
+      throw e;
+    }
+  })().finally(() => {
+    running = null;
+  });
+  return running;
+}

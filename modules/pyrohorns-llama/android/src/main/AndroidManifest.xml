@@ -112,5 +112,15 @@
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>
     </receiver>
+    <!-- Finanzas: lee los avisos del banco solo si el usuario da el acceso a notificaciones. -->
+    <service
+      android:name=".PyroHornsNotificationService"
+      android:exported="false"
+      android:label="Finanzas de PyroHorns"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+      <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+      </intent-filter>
+    </service>
   </application>
 </manifest>

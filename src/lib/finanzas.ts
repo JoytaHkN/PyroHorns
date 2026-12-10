@@ -84,7 +84,8 @@ export function emailText(raw: string): string {
       try {
         return decodeURIComponent(run.replace(/=/g, '%'));
       } catch {
-        return run;
+        // Correos en latin-1: cada byte es su letra.
+        return run.replace(/=([0-9A-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)));
       }
     });
   }
@@ -125,6 +126,24 @@ export function parseBankMail(raw: string): ParsedMail | null {
   const date = flat.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d\d)(?:\D{0,10}(\d{1,2}):(\d\d))?/);
   const at = date ? new Date(Number(date[3]), Number(date[2]) - 1, Number(date[1]), Number(date[4] ?? 12), Number(date[5] ?? 0)).getTime() : null;
   return { kind: income ? 'ingreso' : 'gasto', amount, who: who.replace(/\s+/g, ' ').trim(), account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '', at };
+}
+
+/** ¿Habla de algo que pasó con tu plata, y no de una promoción? Para lo que entra solo. */
+export const isMovementNotice = (raw: string): boolean => {
+  const flat = plain(emailText(raw));
+  return /se ha realizado|has recibido|recibiste|realizaste|compra por|compraste|transferencia|cargo|abono|giro|pago (de|por|realizado)/.test(flat) && !/gana |ganate|sorteo|concursa|participa por/.test(flat);
+};
+
+/** El mismo movimiento llegado dos veces (notificación y correo). */
+export function isRepeat(list: Movement[], m: Pick<Movement, 'amount' | 'kind' | 'who' | 'at'>): boolean {
+  return list.some((x) => {
+    if (x.amount !== m.amount || x.kind !== m.kind) return false;
+    const gap = Math.abs(x.at - m.at);
+    const [a, b] = [plain(x.who), plain(m.who)];
+    // Un aviso recortado puede traer el comercio a medias o no traerlo, y su hora es la de llegada.
+    if (!a || !b) return gap < 30 * 60_000;
+    return (a.startsWith(b) || b.startsWith(a)) && gap < 5 * 60_000;
+  });
 }
 
 export const pesos = (n: number): string => `${n < 0 ? '−' : ''}$${String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.')}`;

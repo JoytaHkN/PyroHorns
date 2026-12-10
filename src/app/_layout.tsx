@@ -14,6 +14,7 @@ import { Stack, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
+import { takeNotices } from '@/lib/bank-sync';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
 import { AppState, Platform } from 'react-native';
@@ -85,6 +86,14 @@ export default function RootLayout() {
     if (Platform.OS !== 'android' || boot !== 'ready') return;
     checkIncoming();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && checkIncoming());
+    return () => sub.remove();
+  }, [boot]);
+
+  // Finanzas: lo que avisó el banco mientras la app estaba cerrada o atrás.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || boot !== 'ready') return;
+    takeNotices();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && takeNotices());
     return () => sub.remove();
   }, [boot]);
 
