@@ -317,6 +317,9 @@ export default function WorkshopChat() {
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
           <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
         </View>
+      </View>
+      {/* En fila aparte y con salto de línea: junto al título no cabían y los últimos quedaban fuera de la pantalla. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 10, paddingBottom: 6 }}>
         <Button label="🔍" onPress={() => setFinding((v) => !v)} />
         <Button label="Opciones" onPress={() => setSettingsOpen(true)} />
         <Button label="Vista previa" onPress={() => setPreview([])} />
