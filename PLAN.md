@@ -1574,3 +1574,8 @@ abrir tráfico sin cifrar). No se integró código sin licencia (anthropics/clau
 cabeceras DLNA; se prueban los nombres de formato que declara cada tele y, si no lo abre, MKV/TS/3GP se pasan a MP4 sin recomprimir
 (solo H.264/HEVC con AAC); pausa, salto y volumen; aviso en primer plano y wifi despierta; reconexión con Chromecast. Convertir audio
 AC3/DTS o video antiguo (ffmpeg en el Linux de la app) no está: se decide si hace falta.
+
+**Salud (2026-12-10, elegida A):** apartado `/salud` que lee el export automático de la base de Gadgetbridge (AGPL, app aparte: no se
+copia ni enlaza código, solo se leen los datos del usuario) desde una carpeta elegida: pasos, distancia, sueño y fases, pulso y SpO2 de
+relojes Huawei/Honor. La copia que se lee se borra al terminar; nada se guarda en la app ni pasa al chat. Los datos no llegan a Huawei
+Health y las dos apps no se conectan al reloj a la vez.

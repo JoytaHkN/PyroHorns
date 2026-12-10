@@ -1,0 +1,128 @@
+import { healthExport } from '@pyrohorns/llama';
+import { Directory } from 'expo-file-system';
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
+import { Glass } from '@/components/glass';
+import { ProgressBar, SectionLabel } from '@/components/list';
+import { Pill } from '@/components/premium';
+import { BackHeader, Screen } from '@/components/screen';
+import { T } from '@/components/text';
+import { diag } from '@/lib/diag-log';
+import { asleep, hours, type HealthDay, type Sleep } from '@/lib/health';
+import { loadHealth } from '@/lib/health-source';
+import { errorSummary } from '@/lib/log';
+import { useSettings } from '@/store/settings';
+
+const label = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
+const phases = (s: Sleep) => [`profundo ${hours(s.deep)}`, `ligero ${hours(s.light)}`, s.rem ? `REM ${hours(s.rem)}` : '', s.awake ? `despierto ${hours(s.awake)}` : ''].filter(Boolean).join(' · ');
+
+const STEPS = [
+  'Instala Gadgetbridge (gratis, en F-Droid) y empareja ahí el reloj.',
+  'Para no resetearlo, pon en Gadgetbridge tu «Account ID» de Huawei (ajustes del reloj → Autenticación). Antes quítale los permisos a Huawei Health, sin desvincular el reloj allí: las dos no se conectan a la vez.',
+  'En Gadgetbridge → Ajustes → Automatizaciones → «Exportar base de datos automáticamente»: actívalo y guarda el archivo en una carpeta, por ejemplo «Gadgetbridge».',
+  'Opcional, para pedir datos desde aquí: Ajustes → Intent API → «Permitir la exportación de bases de datos».',
+  'Vuelve y elige esa carpeta.',
+];
+
+/** Salud: pasos, sueño y pulso del reloj, leídos del export de Gadgetbridge. Nada sale del teléfono ni se guarda aquí. */
+export default function Salud() {
+  const folder = useSettings((s) => s.healthFolder);
+  const [data, setData] = useState<{ days: HealthDay[]; exported: number } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    if (!folder) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await loadHealth(folder);
+      setData(result);
+      diag('salud', 'leer', { dias: result.days.length });
+    } catch (e) {
+      diag('salud', 'fallo', { error: errorSummary(e) });
+      setError(e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setBusy(false);
+    }
+  }, [folder]);
+  useEffect(() => void load(), [load]);
+
+  const choose = async () => {
+    try {
+      useSettings.getState().setHealthFolder((await Directory.pickDirectoryAsync()).uri);
+    } catch {
+      // se cerró el selector
+    }
+  };
+  const ask = async () => {
+    if (!healthExport()) return Alert.alert('Gadgetbridge no está', 'No encuentro Gadgetbridge instalado.');
+    setBusy(true);
+    await new Promise((done) => setTimeout(done, 4000));
+    await load();
+  };
+
+  const today = data?.days[0];
+  const most = Math.max(1, ...(data?.days.slice(0, 14).map((d) => d.steps) ?? []));
+
+  return (
+    <Screen>
+      <BackHeader title="Salud" subtitle="Tu reloj, a través de Gadgetbridge" />
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
+        {Platform.OS === 'web' ? (
+          <T tone="muted">Este apartado solo funciona en el teléfono.</T>
+        ) : !folder ? (
+          <Glass style={{ borderRadius: 20, padding: 16, gap: 10 }}>
+            {STEPS.map((step, i) => (
+              <T key={step} size={13}>{`${i + 1}. ${step}`}</T>
+            ))}
+            <View style={{ flexDirection: 'row' }}>
+              <Pill primary label="Elegir la carpeta" onPress={() => void choose()} />
+            </View>
+          </Glass>
+        ) : (
+          <>
+            {busy ? <ActivityIndicator /> : null}
+            {error ? <T size={13} tone="muted">{error}</T> : null}
+            {today ? (
+              <Glass raised fire style={{ borderRadius: 22, padding: 16, gap: 8 }}>
+                <T tone="muted" size={12}>{label(today.date)}</T>
+                <T weight="bold" size={30}>{`${today.steps.toLocaleString('es-CL')} pasos`}</T>
+                <T size={13} tone="muted">{`${(today.meters / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} km`}</T>
+                {today.sleep ? (
+                  <>
+                    <T weight="semibold">{`Sueño ${hours(asleep(today.sleep))}${today.sleep.score ? ` · ${today.sleep.score}/100` : ''}`}</T>
+                    <T size={13} tone="muted">{phases(today.sleep)}</T>
+                  </>
+                ) : null}
+                {today.heart ? <T size={13}>{`Pulso ${today.heart.avg} (entre ${today.heart.min} y ${today.heart.max})${today.resting ? ` · en reposo ${today.resting}` : ''}`}</T> : null}
+                {today.spo ? <T size={13}>{`Oxígeno en sangre ${today.spo} %`}</T> : null}
+              </Glass>
+            ) : data && !busy ? (
+              <T size={13} tone="muted">El export no trae datos del último mes. Sincroniza el reloj en Gadgetbridge.</T>
+            ) : null}
+            {data && data.days.length > 1 ? (
+              <>
+                <SectionLabel>Últimos días</SectionLabel>
+                <Glass style={{ borderRadius: 20, padding: 16, gap: 12 }}>
+                  {data.days.slice(0, 14).map((d) => (
+                    <View key={d.date} style={{ gap: 4 }}>
+                      <T size={13}>{`${label(d.date)} · ${d.steps.toLocaleString('es-CL')} pasos${d.sleep ? ` · sueño ${hours(asleep(d.sleep))}` : ''}${d.heart ? ` · pulso ${d.heart.avg}` : ''}`}</T>
+                      <ProgressBar value={d.steps / most} />
+                    </View>
+                  ))}
+                </Glass>
+              </>
+            ) : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              <Pill small primary label="Pedir datos nuevos" onPress={() => void ask()} />
+              <Pill small label="Cambiar carpeta" onPress={() => void choose()} />
+            </View>
+            {data?.exported ? <T size={11} tone="muted">{`Export del ${new Date(data.exported).toLocaleString('es-CL')}.`}</T> : null}
+          </>
+        )}
+      </ScrollView>
+    </Screen>
+  );
+}

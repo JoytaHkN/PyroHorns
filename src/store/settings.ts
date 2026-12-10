@@ -99,6 +99,9 @@ interface SettingsState {
   survivalKit: string[];
   /** La cuenta que muestra el calendario; null, todas. */
   calendarAccount: string | null;
+  /** Salud: la carpeta donde Gadgetbridge deja su export. */
+  healthFolder: string | null;
+  setHealthFolder: (uri: string) => void;
   setCalendarAccount: (account: string | null) => void;
   toggleSurvivalKit: (item: string) => void;
   setRagLibraries: (libraries: string[] | null) => void;
@@ -175,6 +178,8 @@ export const useSettings = create<SettingsState>()(
       survivalKit: [],
       calendarAccount: null,
       setCalendarAccount: (calendarAccount) => set({ calendarAccount }),
+      healthFolder: null,
+      setHealthFolder: (healthFolder) => set({ healthFolder }),
       toggleSurvivalKit: (item) => set((st) => ({ survivalKit: st.survivalKit.includes(item) ? st.survivalKit.filter((x) => x !== item) : [...st.survivalKit, item] })),
       setRagLibraries: (ragLibraries) => set({ ragLibraries }),
       skills: [],

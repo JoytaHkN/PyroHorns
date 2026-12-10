@@ -658,6 +658,8 @@ export const bankSettings = (): void => Native.bankSettings();
 export const bankTake = (): { text: string; at: number }[] => JSON.parse(Native.bankTake()) as { text: string; at: number }[];
 export const bankImap = async (host: string, user: string, password: string, after: number, days: number, terms: string[]): Promise<{ uid: number; date: number; raw: string }[]> =>
   JSON.parse(await Native.bankImap(host, user, password, after, days, terms)) as { uid: number; date: number; raw: string }[];
+/** Salud: pide a Gadgetbridge un export nuevo; false si no está instalada. */
+export const healthExport = (): boolean => Native.healthExport();
 /** Un televisor encontrado en la wifi. */
 export interface Tv {
   type: 'dlna' | 'cast';

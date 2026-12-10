@@ -60,6 +60,7 @@
 - **2026-12-10, mejoras de and-code (aprobadas todas, A–F y 1–6; sin probar en el móvil):** Taller con anillo de uso (5 h y semana, de `rate_limit_event`), panel derecho, archivos del proyecto, modelos de la cuenta y subagentes en su tarjeta. Chat con panel derecho y anillo de memoria, aviso si la app se cerró a media respuesta, «Uso», archivar y bifurcar. Reintento en la nube, aviso con datos móviles, vibración y aviso que abre su chat.
 - **2026-12-10, pedido:** en el Taller, si se agota el cupo (5 h o semana), botón «Autorizar que siga solo»: alarma a la hora de vuelta y reanuda (`src/lib/quota-*.ts`, `PyroHornsResume`). Una autorización por parada. Formas tomadas del esquema de la CLI; sin probar con un cupo agotado real.
 - **2026-12-10, Transmitir más fiable (pedido; compila en CI, sin probar con ninguna tele):** detalle en `PLAN.md` (al final). Si falla: el informe trae las líneas `tele` (tipo, formato, error) y hace falta la marca de la tele. Roku/Apple TV sin DLNA: solo duplicar pantalla.
+- **2026-12-10, Salud (A, Gadgetbridge):** menú → Mi día → Salud. Esquema tomado del código de Gadgetbridge y probado con tablas de ejemplo; **sin probar con un export real ni con el reloj** (modelo aún sin saber).
 
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.

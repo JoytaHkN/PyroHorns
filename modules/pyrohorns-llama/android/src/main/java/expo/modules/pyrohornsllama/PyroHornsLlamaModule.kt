@@ -1242,6 +1242,16 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("castRemux") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsCast.remux(appCtx(), uri) } }
     AsyncFunction("castStatus") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.status() } }
     AsyncFunction("castControl") Coroutine { action: String, value: Int -> withContext(Dispatchers.IO) { PyroHornsCast.control(action, value) } }
+    // Salud: pide a Gadgetbridge que exporte ya (solo lo hace si el usuario lo permitió allí).
+    Function("healthExport") {
+      var found = false
+      for (app in listOf("nodomain.freeyourgadget.gadgetbridge", "nodomain.freeyourgadget.gadgetbridge.nightly")) {
+        if (appCtx().packageManager.getLaunchIntentForPackage(app) == null) continue
+        appCtx().sendBroadcast(Intent("nodomain.freeyourgadget.gadgetbridge.command.TRIGGER_DATABASE_EXPORT").setPackage(app))
+        found = true
+      }
+      found
+    }
     // Finanzas: avisos del banco por notificaciones o por IMAP.
     Function("bankAllowed") { PyroHornsBank.allowed(appCtx()) }
     Function("bankSettings") { PyroHornsBank.openSettings(appCtx()) }

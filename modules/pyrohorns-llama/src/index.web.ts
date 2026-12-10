@@ -429,6 +429,7 @@ export interface Tv {
   volume?: string;
   manager?: string;
 }
+export const healthExport = (): boolean => false;
 export const castMirror = (): boolean => false;
 export const castDiscover = async (): Promise<Tv[]> => [];
 export async function castPlay(_tv: Tv, _uri: string, _mime: string, _title: string): Promise<void> {

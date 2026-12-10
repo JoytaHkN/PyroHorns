@@ -66,6 +66,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '📝', label: 'Notas', open: () => router.push('/agenda') },
       { emoji: '📅', label: 'Agenda', open: () => router.push('/calendario') },
       { emoji: '💰', label: 'Finanzas', open: () => router.push('/finanzas') },
+      { emoji: '❤️', label: 'Salud', open: () => router.push('/salud') },
       { emoji: '📁', label: 'Archivos', open: () => openFiles() },
       { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
       { emoji: '🎙️', label: 'Transcribir', open: () => router.push('/transcribir') },
