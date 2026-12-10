@@ -625,6 +625,7 @@ export function imageCancel(): void {
 export function saveImageToGallery(path: string): Promise<string> {
   return Native.saveImageToGallery(path);
 }
+export const shareFile = (path: string, mime: string): Promise<void> => Native.shareFile(path, mime);
 export function shareImage(uri: string): void {
   Native.shareImage(uri);
 }

@@ -1307,6 +1307,22 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("saveImageToGallery") Coroutine { path: String ->
       withContext(Dispatchers.IO) { saveToGallery(appCtx(), File(path)) }
     }
+    // Compartir un archivo de un proyecto: se copia a la caché y sale por el proveedor de archivos de la app.
+    AsyncFunction("shareFile") { path: String, mime: String ->
+      val context = appCtx()
+      val source = java.io.File(path)
+      check(source.isFile) { "El archivo ya no está." }
+      val folder = java.io.File(context.cacheDir, "compartir").apply { deleteRecursively(); mkdirs() }
+      val copy = java.io.File(folder, source.name)
+      source.copyTo(copy, overwrite = true)
+      val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.FileSystemFileProvider", copy)
+      val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      send.clipData = ClipData.newRawUri(source.name, uri)
+      context.startActivity(
+        Intent.createChooser(send, "Compartir archivo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      )
+    }
     Function("shareImage") { uri: String ->
       val image = Uri.parse(uri)
       val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, image)

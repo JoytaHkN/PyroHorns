@@ -4,7 +4,11 @@
  */
 export type Access = 'plan' | 'ask' | 'edits' | 'full';
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
-export type ClaudeModel = 'opus' | 'sonnet' | 'haiku' | 'fable';
+/** Alias o identificador de modelo, como lo lista Claude Code. */
+export type ClaudeModel = string;
+
+/** El modelo en la orden: citado si trae algo que la shell interpretaría (p. ej. «[1m]»). */
+export const modelFlag = (model: string): string => `--model ${/^[\w.-]+$/.test(model) ? model : `'${model.replace(/'/g, `'\\''`)}'`}`;
 
 export const ACCESS: { id: Access; label: string }[] = [
   { id: 'plan', label: 'Solo plan' },
@@ -30,7 +34,7 @@ const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 export function claudeCommand(path: string, o: WorkshopOptions): string {
   const flags = [
     o.access === 'plan' ? '--permission-mode plan' : o.access === 'edits' ? '--permission-mode acceptEdits' : o.access === 'full' ? '--permission-mode bypassPermissions' : '',
-    o.model ? `--model ${o.model}` : '',
+    o.model ? modelFlag(o.model) : '',
     o.effort ? `--effort ${o.effort}` : '',
   ].filter(Boolean).join(' ');
   // Como en and-code: dentro de proot se cree administrador; sin IS_SANDBOX, «Acceso total» se niega a arrancar.

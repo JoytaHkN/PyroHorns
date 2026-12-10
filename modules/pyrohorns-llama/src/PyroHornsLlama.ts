@@ -121,6 +121,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   imageCancel(): void;
   saveImageToGallery(path: string): Promise<string>;
   shareImage(uri: string): void;
+  shareFile(path: string, mime: string): Promise<void>;
   vpnSaveConf(text: string): string;
   vpnHasConf(): boolean;
   vpnClear(): void;

@@ -146,4 +146,5 @@
 - **Compilación ≥435** (`1f8c816`, `…v0.3-p435-prueba.apk`, SHA-256 `758e2b7c…`, anterior): Transmitir, Cuadernos, Supervivencia, Finanzas, Habilidades, Artefactos, Conectores y Mi PC. Misma firma; sin probar. La variante x86_64 para Kubuntu (flujo «Android PC») compiló del mismo commit.
 - **Compilación ≥441** (`4742da1`, `…v0.3-p441-prueba.apk`, SHA-256 `72c559ce…`, anterior): Finanzas con avisos automáticos (notificaciones e IMAP); leer mientras responde; traducción bajo el original; 3D corregido; artefactos ajustados; mapa mental. Misma firma; sin probar.
 - **Compilación ≥445** (`b025f35`, `…v0.3-p445-prueba.apk`, SHA-256 `bb85599f…`, anterior): habilidades por conversación debajo del modo y vista previa automática del Taller. Misma firma; sin probar.
-- **Compilación ≥447** (`2accef5`, `…v0.3-p447-prueba.apk`, SHA-256 `5ce640a1…`, **vigente**): memoria de la conversación ligera (4.096, por defecto) o amplia. Misma firma; sin probar.
+- **Compilación ≥447** (`2accef5`, `…v0.3-p447-prueba.apk`, SHA-256 `5ce640a1…`, anterior): memoria de la conversación ligera (4.096, por defecto) o amplia. Misma firma; sin probar.
+- **Compilación ≥450** (`d4778f6`, `…v0.3-p450-prueba.apk`, SHA-256 `bea8942f…`, **vigente**): selector de cuentas del calendario y repaso de diseño. Misma firma; sin probar.

@@ -1,11 +1,13 @@
 /** «Taller»: las conversaciones abiertas con Claude Code, una por proyecto. El historial de verdad lo guarda la propia CLI. */
 import { addAgentListener, agentRunning, agentSend, agentStart, agentStop } from '@pyrohorns/llama/src/terminal';
 import { create } from 'zustand';
+import { initializeLine } from '@/lib/claude-usage';
 import { agentScript, applyLine, emptyAgent, permissionLine, userLine, type AgentState } from '@/lib/agent-chat';
 import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
+import { useClaude } from './claude';
 import { useSettings } from './settings';
 
 interface Store {
@@ -37,6 +39,14 @@ export const useAgent = create<Store>()((set, get) => {
       // Las órdenes sueltas (clonar, subir) no son conversaciones.
       if (e.id.startsWith(JOB_PREFIX)) return;
       if (e.line !== undefined) {
+        // Uso del plan, gasto y modelos de la cuenta (solo las líneas que los traen).
+        if (/"type":"(rate_limit_event|result|control_response)"/.test(e.line)) {
+          try {
+            useClaude.getState().take(e.id, JSON.parse(e.line) as Record<string, unknown>);
+          } catch {
+            // Línea a medias: se ignora.
+          }
+        }
         update(e.id, (s) => applyLine(s, e.line!));
         const s = get().chats[e.id]!;
         if (s.sessionId) useSettings.getState().setAgentSession(e.id, s.sessionId);
@@ -61,6 +71,8 @@ export const useAgent = create<Store>()((set, get) => {
           if (!agentRunning(path)) {
             const settings = useSettings.getState();
             await agentStart(path, agentScript(path, settings.workshop, settings.agentSessions[path]), share);
+            // Pide la lista de modelos de la cuenta; no gasta cuota.
+            agentSend(path, initializeLine);
           }
           if (!agentSend(path, userLine(text))) throw new Error('No se pudo enviar el mensaje.');
         } catch (e) {
@@ -88,6 +100,7 @@ export const useAgent = create<Store>()((set, get) => {
       agentStop(path);
       rest(path);
       useSettings.getState().setAgentSession(path, null);
+      useClaude.getState().forget(path);
       update(path, () => emptyAgent);
     },
   };

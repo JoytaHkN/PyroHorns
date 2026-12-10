@@ -2,12 +2,12 @@
  * «Taller», chat con Claude Code: convierte lo que emite `claude -p --output-format stream-json` en burbujas y tarjetas, y arma lo
  * que se le responde. Puro. Formas comprobadas con la CLI el 2026-12-08 (mensajes, `can_use_tool` y `control_response`).
  */
-import type { Access, WorkshopOptions } from './workshop';
+import { modelFlag, type Access, type WorkshopOptions } from './workshop';
 
 export type AgentItem =
   | { kind: 'user'; id: string; text: string }
   | { kind: 'text'; id: string; text: string }
-  | { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'ask' | 'done' | 'error' | 'denied'; output?: string; requestId?: string; input?: unknown }
+  | { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'ask' | 'done' | 'error' | 'denied'; output?: string; requestId?: string; input?: unknown; steps?: string[] }
   | { kind: 'note'; id: string; text: string };
 
 export interface AgentState {
@@ -26,7 +26,7 @@ export function agentScript(path: string, o: WorkshopOptions, sessionId?: string
   const flags = [
     '-p --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio',
     `--permission-mode ${MODE[o.access]}`,
-    o.model ? `--model ${o.model}` : '',
+    o.model ? modelFlag(o.model) : '',
     o.effort ? `--effort ${o.effort}` : '',
     sessionId && /^[\w-]+$/.test(sessionId) ? `--resume ${sessionId}` : '',
   ].filter(Boolean).join(' ');
@@ -65,7 +65,7 @@ const textOf = (content: unknown): string =>
 
 /** Aplica una línea de la salida. Lo que no se reconoce no cambia nada. */
 export function applyLine(state: AgentState, line: string): AgentState {
-  let m: { type?: string; subtype?: string; session_id?: string; request_id?: string; message?: { content?: Block[] }; request?: { subtype?: string; tool_name?: string; tool_use_id?: string; input?: unknown }; is_error?: boolean; result?: string };
+  let m: { parent_tool_use_id?: string | null; type?: string; subtype?: string; session_id?: string; request_id?: string; message?: { content?: Block[] }; request?: { subtype?: string; tool_name?: string; tool_use_id?: string; input?: unknown }; is_error?: boolean; result?: string };
   try {
     m = JSON.parse(line) as typeof m;
   } catch {
@@ -77,6 +77,15 @@ export function applyLine(state: AgentState, line: string): AgentState {
   const n = () => `n${state.items.length}`;
 
   if (m.type === 'system' && m.subtype === 'init') return { ...state, sessionId: m.session_id };
+  // Lo que hace un subagente se anota en su tarjeta: mezclado con la conversación no se entendía quién hablaba.
+  if (m.parent_tool_use_id && (m.type === 'assistant' || m.type === 'user')) {
+    const steps = (Array.isArray(m.message?.content) ? m.message.content : [])
+      .filter((b) => b.type === 'tool_use')
+      .map((b) => `${b.name ?? 'herramienta'} · ${toolDetail(b.input).split('\n')[0]!.slice(0, 120)}`);
+    if (!steps.length) return state;
+    const items = state.items.map((x) => (x.kind === 'tool' && x.id === m.parent_tool_use_id ? { ...x, steps: [...(x.steps ?? []), ...steps].slice(-30) } : x));
+    return { ...state, items };
+  }
   if (m.type === 'assistant' || m.type === 'user') {
     let items = state.items;
     for (const b of Array.isArray(m.message?.content) ? m.message.content : []) {
@@ -85,7 +94,7 @@ export function applyLine(state: AgentState, line: string): AgentState {
       if (b.type === 'tool_result' && b.tool_use_id) {
         const old = items.find((x) => x.kind === 'tool' && x.id === b.tool_use_id);
         const status = old?.kind === 'tool' && old.status === 'denied' ? 'denied' : b.is_error ? 'error' : 'done';
-        items = patch(items, b.tool_use_id, { status, output: textOf(b.content).slice(0, 600) });
+        items = patch(items, b.tool_use_id, { status, output: textOf(b.content).slice(0, 8000) });
       }
     }
     return { ...state, items };
