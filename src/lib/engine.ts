@@ -109,7 +109,7 @@ export async function shortAnswer(prompt: string | { role: 'system' | 'user' | '
   const model = modelById(agent.modelId);
   if (model.cloud || !provider.complete) return null;
   const messages = typeof prompt === 'string' ? [{ role: 'user' as const, content: prompt }] : prompt;
-  return provider.complete(messages, { ...agent, deep: false, contextTokens: contextTokens(model, false), maxTokens, singleLine });
+  return provider.complete(messages, { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), maxTokens, singleLine });
 }
 
 /**
@@ -130,7 +130,7 @@ export async function longAnswer(prompt: string, options: { maxChars?: number; o
     diag('texto_largo', result, { modelo: model.id, s: Math.round((Date.now() - started) / 1000), caracteres: out.length, ...extra });
   note('inicio', { pedido: prompt.length });
   try {
-    for await (const ev of engineFor(model.id).stream([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), signal: cut.signal })) {
+    for await (const ev of engineFor(model.id).stream([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: cut.signal })) {
       if (ev.type === 'error') throw new Error(ev.message);
       if (ev.type !== 'token') continue;
       out += ev.text;
@@ -170,7 +170,7 @@ function stopSummary(): void {
 export async function summarize(convId: string): Promise<void> {
   const conv = useChat.getState().conversations.find((c) => c.id === convId);
   if (!conv || !provider.complete || modelById(conv.agent.modelId).cloud || isGenerating(convId)) return;
-  const ctx = contextTokens(modelById(conv.agent.modelId), conv.agent.deep);
+  const ctx = contextTokens(modelById(conv.agent.modelId), conv.agent.deep, useSettings.getState().shortContext);
   const due = summaryDue(conv.messages, {
     contextTokens: ctx - estimateTokens(instructionFor(conv.agent.modelId, conv.agent.mode, conv.agent.tools ?? 'off', convId)),
     hide: (t) => hidePrivate(t, useChat.getState().profile),
@@ -649,7 +649,7 @@ export async function sendImage(
   controllers.set(cid, controller);
   try {
     const text = await describeWithLlama(
-      { modelId: model.id, contextTokens: contextTokens(model, agent.deep), signal: controller.signal },
+      { modelId: model.id, contextTokens: contextTokens(model, agent.deep, useSettings.getState().shortContext), signal: controller.signal },
       mmproj,
       imagePath,
       imageQuestion(typed, ocr),
@@ -931,7 +931,7 @@ const SCREEN_EVERY_MS = 100;
 async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRunActions = true): Promise<void> {
   const chat = useChat.getState();
   const started = Date.now();
-  const ctx = contextTokens(modelById(agent.modelId), agent.deep);
+  const ctx = contextTokens(modelById(agent.modelId), agent.deep, useSettings.getState().shortContext);
   const patch = (p: Parameters<typeof chat.patchMessage>[2]) => chat.patchMessage(convId_, aiId, p);
   const ctrl = new AbortController();
   controllers.set(convId_, ctrl);

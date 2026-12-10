@@ -98,7 +98,7 @@ export default function ChatScreen() {
     return () => t && clearTimeout(t);
   }, [busy, queued, conv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const used = conversationTokens(messages);
-  const ctx = contextTokens(model, settings.deep);
+  const ctx = contextTokens(model, settings.deep, settings.shortContext);
 
   // P9: ¿está el archivo del modelo del modo? (se mira al abrir y al cambiar de modelo).
   const [found, setFound] = useState(true);

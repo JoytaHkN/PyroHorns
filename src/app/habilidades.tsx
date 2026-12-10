@@ -45,7 +45,7 @@ export default function Habilidades() {
       const tokens = estimateTokens(skill.body);
       Alert.alert(
         'Añadida al chat',
-        `Elígela en el chat: botón de modo → debajo del modo. El modelo lee ≈ ${tokens.toLocaleString('es-CL')} de 8.000 (unos ${Math.max(1, Math.round(tokens / READ_TOKENS_PER_SECOND))} s más). Está en inglés y pensada para modelos grandes.`,
+        `Elígela en el chat: botón de modo → debajo del modo. El modelo lee ≈ ${tokens.toLocaleString('es-CL')} tokens (unos ${Math.max(1, Math.round(tokens / READ_TOKENS_PER_SECOND))} s más). Está en inglés y pensada para modelos grandes.`,
         [{ text: 'Cerrar', style: 'cancel' }, { text: 'Encender siempre en un modo', onPress: () => router.push('/modos') }],
       );
     } catch (e) {

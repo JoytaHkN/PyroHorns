@@ -51,7 +51,7 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
       const settings = useSettings.getState();
       const model = modelById(activeModelId(settings));
       const step = full ? STEP_MS : 120;
-      const ctx = contextTokens(model, settings.deep);
+      const ctx = contextTokens(model, settings.deep, settings.shortContext);
       if (!model.cloud && useEngine.getState().native) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
       add({ label: 'Abriendo la base cifrada…' });
       await wait(step);

@@ -692,7 +692,7 @@ Java_expo_modules_pyrohornsllama_PyroHornsLlamaNative_generate(
       const size_t first = (!turns.empty() && turns[0].role == "system") ? 1 : 0;
       if (turns.size() <= first + 1) {
         crumb("gen: el mensaje no cabe en el contexto");
-        emit(env, sink, "error", "No cabe en el contexto de este modelo (instrucción, habilidades y mensaje). Apaga alguna habilidad, acorta el mensaje o activa Profundo.", "{}");
+        emit(env, sink, "error", "No cabe en el contexto de este modelo (instrucción, habilidades y mensaje). Apaga alguna habilidad, acorta el mensaje, usa la memoria amplia o activa Profundo.", "{}");
         return;
       }
       turns.erase(turns.begin() + static_cast<std::ptrdiff_t>(first));

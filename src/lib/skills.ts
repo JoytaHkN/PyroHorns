@@ -25,6 +25,9 @@ export function parseSkill(fileName: string, text: string): Omit<Skill, 'modes'>
   return { id: name.toLowerCase(), name, description: (field('description') ?? '').replace(/^[>|]-?$/, '').slice(0, 200), body };
 }
 
+/** ¿Deja sitio para la conversación y la respuesta? Una habilidad puede ocupar como mucho tres cuartas partes de la memoria. */
+export const skillFits = (tokens: number, contextTokens: number): boolean => tokens <= contextTokens * 0.75;
+
 /** Las habilidades encendidas en el modo y la elegida en la conversación, enteras: no se recorta nada. Si no caben en el contexto, el motor lo dice. */
 export function skillsPrompt(skills: Skill[], mode: ModeId, chosen?: string): string {
   return skills

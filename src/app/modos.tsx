@@ -11,7 +11,8 @@ import { MODES } from '@/data/agents';
 import { MODE_PROMPTS } from '@/data/mode-prompts';
 import { pickDocuments } from '@/lib/pick';
 import { estimateTokens } from '@/lib/context';
-import { READ_TOKENS_PER_SECOND, parseSkill } from '@/lib/skills';
+import { SHORT_CONTEXT } from '@/data/models';
+import { READ_TOKENS_PER_SECOND, parseSkill, skillFits } from '@/lib/skills';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -64,8 +65,9 @@ function ModeCard({ id, label }: { id: ModeId; label: string }) {
 function weight(body: string): string {
   const tokens = estimateTokens(body);
   const seconds = Math.max(1, Math.round(tokens / READ_TOKENS_PER_SECOND));
-  const base = `≈ ${tokens.toLocaleString('es-CL')} de 8.000 · unos ${seconds} s más en la primera respuesta`;
-  return tokens > 6000 ? `${base} · no cabe en el contexto normal: activa Profundo o acórtala` : base;
+  const base = `≈ ${tokens.toLocaleString('es-CL')} tokens · unos ${seconds} s más en la primera respuesta`;
+  if (skillFits(tokens, SHORT_CONTEXT)) return base;
+  return skillFits(tokens, SHORT_CONTEXT * 2) ? `${base} · pide memoria amplia` : `${base} · demasiado larga para la memoria normal: activa Profundo`;
 }
 
 /** Habilidades `SKILL.md`: se añaden desde archivos y se encienden en los modos que quieras. */

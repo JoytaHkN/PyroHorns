@@ -437,7 +437,12 @@ export function modelById(id: string): LocalModel {
 /** Tamaño para mostrar, en GB decimales (como los muestra Android). */
 export const sizeGB = (m: LocalModel) => m.bytes / 1e9;
 
-export const contextTokens = (m: LocalModel, deep: boolean) => (deep ? m.deepCtx : m.defaultCtx);
+/** La memoria «ligera»: gasta menos RAM (con Qwen3 1.7B, unos 450 MB menos), a cambio de recordar menos de la conversación. */
+export const SHORT_CONTEXT = 4096;
+
+/** `short` (elegible en el chat) recorta los modelos del teléfono; Profundo pide más memoria a propósito y no se recorta. */
+export const contextTokens = (m: LocalModel, deep: boolean, short: boolean) =>
+  deep ? m.deepCtx : short && !m.cloud ? Math.min(m.defaultCtx, SHORT_CONTEXT) : m.defaultCtx;
 
 /** RAM estimada en GiB: pesos + contexto × KB por token + 0,4 GiB de buffers (PLAN, sección 3). */
 export function estimateRamGiB(m: LocalModel, ctx: number, vision = false): number {

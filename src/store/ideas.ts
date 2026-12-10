@@ -9,6 +9,7 @@ import { HN_FRONT, cleanIdea, dayKey, pickIdeas, rewritePrompt, type DailyIdeas 
 import { diag } from '@/lib/diag-log';
 import { currentAgent, shortAnswer } from '@/lib/engine';
 import { isLoadedLlama } from '@/providers/llama';
+import { useSettings } from './settings';
 import { persistStorage } from './storage';
 
 interface IdeasState {
@@ -49,7 +50,7 @@ export const useIdeas = create<IdeasState>()(
       translate: async () => {
         const agent = currentAgent();
         const model = modelById(agent.modelId);
-        if (model.cloud || !isLoadedLlama(model.id, contextTokens(model, agent.deep))) return;
+        if (model.cloud || !isLoadedLlama(model.id, contextTokens(model, agent.deep, useSettings.getState().shortContext))) return;
         const current = get().ideas;
         if (!current) return;
         for (let i = 0; i < current.ideas.length; i++) {

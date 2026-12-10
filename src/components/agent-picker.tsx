@@ -98,6 +98,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const s = useSettings();
   const current = modelById(activeModelId(s));
   const auto = modelForMode(s.mode);
+  // Lo que ahorra la memoria ligera con este modelo (0: no cambia).
+  const saved = current.cloud ? 0 : Math.round(((current.defaultCtx - contextTokens(current, false, true)) * current.kvKBPerToken) / 1024);
   // Nube: primero las empresas sin clave, después las que la piden; cada una con sus modelos, por orden alfabético.
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'es');
   const companies = [MY_PC, ...CLOUD_COMPANIES].map((c) => ({ c, models: CLOUD_MODELS.filter((m) => m.cloud?.provider === c.id) })).filter(
@@ -176,6 +178,20 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
             </Collapsible>
 
             <Collapsible
+              tile={<Tile3D emoji={s.shortContext ? '🪶' : '🐘'} size={40} />}
+              title="Memoria de la conversación"
+              detail={s.shortContext ? 'Ligera · 4.096' : 'Amplia · la del modelo (hasta 8.192)'}
+              open={openMain.includes('memoria')}
+              onToggle={() => flip('memoria')}
+            >
+              <OptionRow tile={<Tile3D emoji="🪶" size={30} />} label="Ligera · 4.096" hint={saved ? `Usa unos ${saved} MB menos de RAM con ${current.name}` : 'Gasta menos RAM'} on={s.shortContext} onPress={() => s.setShortContext(true)} />
+              <OptionRow tile={<Tile3D emoji="🐘" size={30} />} label="Amplia · hasta 8.192" hint="Recuerda más de la conversación y admite habilidades largas" on={!s.shortContext} onPress={() => s.setShortContext(false)} />
+              <T size={11} tone="muted" style={{ paddingHorizontal: 10 }}>
+                {saved ? 'Al cambiar, el modelo se vuelve a cargar.' : `Con ${current.name} no cambia nada: su memoria ya es corta o va en la nube.`}
+              </T>
+            </Collapsible>
+
+            <Collapsible
               tile={<Tile3D emoji="✨" size={40} on={s.deep} />}
               title="Profundo"
               detail={`Razonamiento y más contexto · ${s.deep ? 'encendido' : 'apagado'}`}
@@ -190,8 +206,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
               >
                 <T size={12} tone="muted" style={{ flex: 1 }}>
                   {current.thinking
-                    ? `${current.name} razona antes de responder · contexto ${formatTokens(contextTokens(current, true))}`
-                    : `${current.name} no razona; solo amplía el contexto a ${formatTokens(contextTokens(current, true))}`}
+                    ? `${current.name} razona antes de responder · contexto ${formatTokens(contextTokens(current, true, s.shortContext))}`
+                    : `${current.name} no razona; solo amplía el contexto a ${formatTokens(contextTokens(current, true, s.shortContext))}`}
                 </T>
                 <Switch isSelected={s.deep} onSelectedChange={s.setDeep} />
               </Pressable>

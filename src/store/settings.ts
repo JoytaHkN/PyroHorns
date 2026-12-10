@@ -104,6 +104,9 @@ interface SettingsState {
   skills: Skill[];
   saveSkill: (skill: Skill) => void;
   removeSkill: (id: string) => void;
+  /** Memoria de la conversación: ligera (4.096, por defecto) o amplia (la del modelo). */
+  shortContext: boolean;
+  setShortContext: (short: boolean) => void;
   /** La habilidad elegida en cada conversación ('' = la que aún no existe). */
   chatSkills: Record<string, string>;
   setChatSkill: (conversation: string, skill: string | null) => void;
@@ -165,6 +168,8 @@ export const useSettings = create<SettingsState>()(
       skills: [],
       saveSkill: (skill) => set((s) => ({ skills: s.skills.some((x) => x.id === skill.id) ? s.skills.map((x) => (x.id === skill.id ? skill : x)) : [...s.skills, skill] })),
       removeSkill: (id) => set((s) => ({ skills: s.skills.filter((x) => x.id !== id) })),
+      shortContext: true,
+      setShortContext: (shortContext) => set({ shortContext }),
       chatSkills: {},
       setChatSkill: (conversation, skill) =>
         set((s) => {
