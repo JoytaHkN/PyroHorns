@@ -1209,6 +1209,13 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("apkAudit") Coroutine { path: String -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apk(appCtx(), path) } }
     // Los colores del orbe siguen al tema elegido.
     Function("setOrbColors") { colors: List<String> -> OrbColors.set(appCtx(), colors) }
+    // Transmitir a la tele: pantalla del sistema, DLNA y Chromecast.
+    Function("castMirror") { PyroHornsCast.mirrorSettings(appCtx()) }
+    AsyncFunction("castDiscover") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.discover(appCtx()) } }
+    AsyncFunction("castPlay") Coroutine { device: String, uri: String, mime: String, title: String ->
+      withContext(Dispatchers.IO) { PyroHornsCast.play(appCtx(), device, uri, mime, title) }
+    }
+    AsyncFunction("castStop") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.stop(appCtx()) } }
     // PyroHorns como calendario (A): calendarios y eventos de Android, avisos, icono y acceso directo.
     AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }
     AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }

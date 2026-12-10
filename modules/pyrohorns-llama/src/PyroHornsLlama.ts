@@ -76,6 +76,10 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   ocrClose(): Promise<void>;
   appsAudit(): Promise<string>;
   setOrbColors(colors: string[]): void;
+  castMirror(): boolean;
+  castDiscover(): Promise<string>;
+  castPlay(device: string, uri: string, mime: string, title: string): Promise<void>;
+  castStop(): Promise<void>;
   calendarList(): Promise<string>;
   calendarEvents(start: number, end: number): Promise<string>;
   calendarReminder(id: string): Promise<number>;

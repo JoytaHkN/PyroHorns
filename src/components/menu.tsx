@@ -64,6 +64,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '📁', label: 'Archivos', open: () => openFiles() },
       { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
       { emoji: '🎙️', label: 'Transcribir', open: () => router.push('/transcribir') },
+      { emoji: '📺', label: 'Transmitir', open: () => router.push('/transmitir') },
     ],
   },
   { title: 'Sistema', items: [{ emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') }] },

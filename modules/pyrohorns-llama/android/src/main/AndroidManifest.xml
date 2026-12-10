@@ -5,6 +5,10 @@
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <!-- Voz (P25): dictado con whisper.cpp; el audio no sale del teléfono. -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- Transmitir: encontrar televisores en la wifi (SSDP y mDNS). -->
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
   <uses-permission android:name="android.permission.READ_CALENDAR" />
   <uses-permission android:name="android.permission.WRITE_CALENDAR" />
   <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />

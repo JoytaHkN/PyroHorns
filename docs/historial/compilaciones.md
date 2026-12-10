@@ -141,4 +141,5 @@
 - **Compilación ≥406** (`c383c01`, `…v0.3-p138-prueba.apk`, SHA-256 `5fa0c38d…`, anterior): auditoría de apps y APK, Modelo 3D, Nubes, tablero y subpáginas, tablets, transcribir audio y laboratorios. Misma firma; sin probar.
 - **Compilación ≥410** (`ec43fd6`, `…v0.3-p139-prueba.apk`, SHA-256 `71b0f629…`, anterior): material de estudio abierto y lecciones de Conmutación de Redes y TI. Misma firma; sin probar.
 - **Compilación ≥415** (`58c7141`, `…v0.3-p140-prueba.apk`, SHA-256 `d3eec562…`, anterior): inglés escrito y rutina de 30 min, calendario propio, material por asignatura y transcribir lo compartido. Misma firma; sin probar.
-- **Compilación ≥417** (`4228a89`, `…v0.3-p141-prueba.apk`, SHA-256 `bc66470a…`, **vigente**): abrir Packet Tracer (.pkt/.pka) en el material. Misma firma; sin probar.
+- **Compilación ≥417** (`4228a89`, `…v0.3-p141-prueba.apk`, SHA-256 `bc66470a…`, anterior): abrir Packet Tracer (.pkt/.pka) en el material. Misma firma; sin probar.
+- **Compilación ≥428** (`563be48`, `…v0.3-p142-prueba.apk`, SHA-256 `4ea9b7df…`, **vigente**): respuestas completas (Estudio, Modelo 3D, resúmenes), Claude en la nube, orbe pequeño, temas, carpeta de modelos, habilidades enteras, idiomas en clases. Misma firma; sin probar.

@@ -648,6 +648,18 @@ export function pdfPageTexts(uri: string): Promise<string[]> {
 export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };
 }
+/** Un televisor encontrado en la wifi. */
+export interface Tv {
+  type: 'dlna' | 'cast';
+  name: string;
+  host: string;
+  port: number;
+  control: string;
+}
+export const castMirror = (): boolean => Native.castMirror();
+export const castDiscover = async (): Promise<Tv[]> => JSON.parse(await Native.castDiscover()) as Tv[];
+export const castPlay = (tv: Tv, uri: string, mime: string, title: string): Promise<void> => Native.castPlay(JSON.stringify(tv), uri, mime, title);
+export const castStop = (): Promise<void> => Native.castStop();
 /** Los colores del orbe (cuatro, «#rrggbb»): siguen al tema elegido. */
 export const setOrbColors = (colors: readonly string[]): void => Native.setOrbColors([...colors]);
 /** PyroHorns como calendario: lo que hay en los calendarios de Android. */

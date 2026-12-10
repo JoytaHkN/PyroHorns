@@ -420,3 +420,16 @@ export async function ocrImage(_uri: string, _dataDir: string, _language: string
   throw new Error('Solo en Android');
 }
 export const setOrbColors = (_colors: readonly string[]): void => {};
+export interface Tv {
+  type: 'dlna' | 'cast';
+  name: string;
+  host: string;
+  port: number;
+  control: string;
+}
+export const castMirror = (): boolean => false;
+export const castDiscover = async (): Promise<Tv[]> => [];
+export async function castPlay(_tv: Tv, _uri: string, _mime: string, _title: string): Promise<void> {
+  throw new Error('Solo en Android');
+}
+export const castStop = async (): Promise<void> => {};
