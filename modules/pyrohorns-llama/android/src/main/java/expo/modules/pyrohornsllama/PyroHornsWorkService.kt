@@ -30,7 +30,8 @@ class PyroHornsWorkService : Service() {
       stopSelf()
     } else {
       running = true
-      holdCpu()
+      // Esperando a que vuelva el cupo no hace falta la CPU: de eso avisa una alarma.
+      if (intent.getBooleanExtra(EXTRA_AWAKE, true)) holdCpu() else releaseCpu()
     }
     return START_NOT_STICKY
   }
@@ -56,6 +57,10 @@ class PyroHornsWorkService : Service() {
         wakeLock = it
       }
     lock.acquire(WAKE_LIMIT_MS)
+  }
+
+  private fun releaseCpu() {
+    wakeLock?.takeIf { it.isHeld }?.release()
   }
 
   private fun notification(label: String, route: String): Notification {
@@ -87,6 +92,7 @@ class PyroHornsWorkService : Service() {
     private const val NOTIFICATION_ID = 41
     private const val EXTRA_LABEL = "label"
     const val EXTRA_ROUTE = "pyrohorns_route"
+    private const val EXTRA_AWAKE = "awake"
     private const val ACTION_STOP = "io.github.joytahkn.pyrohorns.STOP_WORK"
     // Una descarga de varios GB puede tardar horas.
     private const val WAKE_LIMIT_MS = 3 * 60 * 60 * 1000L
@@ -98,8 +104,8 @@ class PyroHornsWorkService : Service() {
     /** Se pidió arrancar y aún no se ha pedido parar. */
     @Volatile private var wanted = false
 
-    fun start(context: Context, label: String, route: String = "") {
-      val intent = Intent(context, PyroHornsWorkService::class.java).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_ROUTE, route)
+    fun start(context: Context, label: String, route: String = "", awake: Boolean = true) {
+      val intent = Intent(context, PyroHornsWorkService::class.java).putExtra(EXTRA_LABEL, label).putExtra(EXTRA_ROUTE, route).putExtra(EXTRA_AWAKE, awake)
       try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent) else context.startService(intent)
         wanted = true

@@ -9,6 +9,8 @@ import { ActivityIndicator, BackHandler, FlatList, Pressable, TextInput, View } 
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { endWait, startWait } from '@/lib/quota-wait';
+import { QuotaCard } from '@/components/quota-card';
 import { tapFeedback } from '@/lib/haptic';
 import { useFollow } from '@/lib/use-follow';
 import { ChatSearchBar } from '@/components/chat-search';
@@ -17,7 +19,7 @@ import { Chip } from '@/components/premium';
 import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
 import { UsageSheet } from '@/components/usage-sheet';
-import { current, thousands } from '@/lib/claude-usage';
+import { RESUME_MESSAGE, current, thousands } from '@/lib/claude-usage';
 import { runJob } from '@/lib/linux-job';
 import { scriptsOf } from '@/lib/project-actions';
 import { GH_ACTIONS, ghScript, publishScript } from '@/lib/projects';
@@ -219,6 +221,7 @@ export default function WorkshopChat() {
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
   const isClaude = (options.agent ?? 'claude') === 'claude';
+  const paused = useClaude((s) => s.paused[path]);
   // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
   const [restartAfter, setRestartAfter] = useState(false);
   const [rec, setRec] = useState<'idle' | 'listening' | 'transcribing'>('idle');
@@ -448,6 +451,16 @@ export default function WorkshopChat() {
           <View style={{ alignItems: 'center' }}>
             <Button label="↓ Ir al final" onPress={() => { follow.resume(); list.current?.scrollToEnd({ animated: true }); }} />
           </View>
+        ) : null}
+        {paused && !busy ? (
+          <QuotaCard
+            stop={paused}
+            authorized={paused.authorized}
+            asks={options.access === 'ask'}
+            onAuthorize={() => (tapFeedback(), startWait(path, share))}
+            onCancel={() => endWait(path)}
+            onNow={() => (queue_resume(), send(path, RESUME_MESSAGE, share))}
+          />
         ) : null}
         <View style={{ paddingHorizontal: 8 }}>
           <QueueList queueKey={queueKey} onEdit={(q) => { setEditing(q.id); setText(q.text); }} />

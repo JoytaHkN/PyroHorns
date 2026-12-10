@@ -1,6 +1,7 @@
 /** «Taller»: las conversaciones abiertas con Claude Code, una por proyecto. El historial de verdad lo guarda la propia CLI. */
 import { addAgentListener, agentRunning, agentSend, agentStart, agentStop } from '@pyrohorns/llama/src/terminal';
 import { create } from 'zustand';
+import { endWait } from '@/lib/quota-wait';
 import { tallerRoute } from '@/lib/notice-route';
 import { initializeLine } from '@/lib/claude-usage';
 import { agentScript, applyLine, emptyAgent, permissionLine, userLine, type AgentState } from '@/lib/agent-chat';
@@ -65,6 +66,8 @@ export const useAgent = create<Store>()((set, get) => {
     chats: {},
     send: (path, text, share) => {
       listen();
+      // Un mensaje nuevo (tuyo o el de la reanudación) deja sin efecto la espera anterior.
+      endWait(path);
       update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: `n${s.items.length}`, text }] }));
       if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
       void (async () => {
@@ -98,6 +101,7 @@ export const useAgent = create<Store>()((set, get) => {
       rest(path);
     },
     reset: (path) => {
+      endWait(path);
       agentStop(path);
       rest(path);
       useSettings.getState().setAgentSession(path, null);

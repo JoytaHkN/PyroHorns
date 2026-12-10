@@ -15,6 +15,8 @@
   <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
   <!-- P41: que el trabajo en curso no se frene al bloquear o cambiar de app. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <!-- Taller: seguir a la hora en que vuelve el cupo, si el usuario lo autoriza. -->
+  <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <!-- P94: VPN propia (WireGuard) en su propio proceso y en primer plano. -->

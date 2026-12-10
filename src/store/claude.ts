@@ -1,9 +1,12 @@
 /** Uso del Taller: límites del plan, gasto por proyecto, actividad por día y los modelos de la cuenta. Se conserva al cerrar. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { addResult, mergeLimits, modelsFrom, noSpent, type ClaudeModelInfo, type Limits, type Spent } from '@/lib/claude-usage';
+import { addResult, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, type ClaudeModelInfo, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
 import { dayKey } from '@/lib/calendar';
 import { persistStorage } from './storage';
+
+/** Lo anunciado como rechazado, hasta que la respuesta cierre. */
+const rejected = new Map<string, QuotaStop>();
 
 interface State {
   limits: Limits | null;
@@ -11,6 +14,10 @@ interface State {
   spent: Record<string, Spent>;
   /** Por día: respuestas y dólares. Se guardan las últimas semanas. */
   days: Record<string, { turns: number; cost: number }>;
+  /** Proyectos detenidos porque se agotó el cupo; `authorized`: sigue solo cuando vuelva. */
+  paused: Record<string, QuotaStop & { authorized: boolean; share: boolean }>;
+  authorize: (path: string, share: boolean) => void;
+  unpause: (path: string) => void;
   take: (path: string, line: Record<string, unknown>) => void;
   forget: (path: string) => void;
 }
@@ -22,12 +29,33 @@ export const useClaude = create<State>()(
       models: [],
       spent: {},
       days: {},
+      paused: {},
+      authorize: (path, share) => set((s) => (s.paused[path] ? { paused: { ...s.paused, [path]: { ...s.paused[path]!, authorized: true, share } } } : s)),
+      unpause: (path) =>
+        set((s) => {
+          const paused = { ...s.paused };
+          delete paused[path];
+          return { paused };
+        }),
       take: (path, line) => {
-        if (line.type === 'rate_limit_event') set((s) => ({ limits: mergeLimits(s.limits, line.rate_limit_info, Date.now()) }));
+        if (line.type === 'rate_limit_event') {
+          const stop = rejectedBy(line.rate_limit_info, Date.now());
+          if (stop) rejected.set(path, stop);
+          set((s) => ({ limits: mergeLimits(s.limits, line.rate_limit_info, Date.now()) }));
+        }
         else if (line.type === 'control_response') {
           const models = modelsFrom((line.response as { response?: { models?: unknown } } | undefined)?.response?.models);
           if (models.length) set({ models });
-        } else if (line.type === 'result')
+        } else if (line.type === 'result') {
+          set((s) => {
+            // ¿Se detuvo por el cupo? Si terminó bien, no queda nada pendiente.
+            const stop = quotaStop(line, rejected.get(path) ?? null, s.limits, Date.now());
+            rejected.delete(path);
+            const paused = { ...s.paused };
+            if (stop) paused[path] = { ...stop, authorized: false, share: false };
+            else delete paused[path];
+            return { paused };
+          });
           set((s) => {
             const before = s.spent[path] ?? noSpent;
             const after = addResult(before, line);
@@ -36,6 +64,7 @@ export const useClaude = create<State>()(
             const days = { ...s.days, [key]: { turns: day.turns + 1, cost: day.cost + after.cost - before.cost } };
             return { spent: { ...s.spent, [path]: after }, days: Object.fromEntries(Object.entries(days).sort().slice(-60)) };
           });
+        }
       },
       forget: (path) =>
         set((s) => {

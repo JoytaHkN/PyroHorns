@@ -16,6 +16,7 @@ import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { takeNotices } from '@/lib/bank-sync';
 import { openNoticeRoute } from '@/lib/open-notice';
+import { watchResumes } from '@/lib/quota-resume';
 import { setupDesktop } from '@/lib/desktop-setup';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
@@ -90,6 +91,12 @@ export default function RootLayout() {
     checkIncoming();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && checkIncoming());
     return () => sub.remove();
+  }, [boot]);
+
+  // Taller: si autorizaste seguir al volver el cupo, se hace al llegar la hora (alarma, o al abrir la app).
+  useEffect(() => {
+    if (Platform.OS !== 'android' || boot !== 'ready') return;
+    return watchResumes();
   }, [boot]);
 
   // Tocar el aviso «Preparando la respuesta» o «Claude Code trabajando» abre esa conversación.

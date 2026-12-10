@@ -93,10 +93,81 @@ object PyroHornsAutomations {
   }
 }
 
+/**
+ * El Taller se detuvo porque se agotó el cupo y el usuario autorizó seguir: una alarma a la hora en que vuelve. Con la app viva
+ * se le avisa y sigue sola; si Android la cerró, queda una notificación que al tocarla continúa.
+ */
+object PyroHornsResume {
+  const val ACTION = "pyrohorns.RESUME"
+  const val EXTRA_PATH = "pyrohorns_resume_path"
+  private const val PREFS = "pyrohorns-resume"
+  private const val CHANNEL = "pyrohorns-resume"
+  @Volatile var listener: (() -> Unit)? = null
+
+  private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+  private fun intent(context: Context, path: String) = PendingIntent.getBroadcast(
+    context, "resume:$path".hashCode(),
+    Intent(context, PyroHornsAutomationReceiver::class.java).setAction(ACTION).putExtra(EXTRA_PATH, path),
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+  )
+
+  private fun arm(context: Context, path: String, at: Long) {
+    val alarms = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+    if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent(context, path))
+    else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent(context, path))
+  }
+
+  fun schedule(context: Context, path: String, at: Long, route: String) {
+    prefs(context).edit().putString(path, JSONObject().put("at", at).put("route", route).toString()).apply()
+    arm(context, path, at)
+  }
+
+  fun cancel(context: Context, path: String) {
+    prefs(context).edit().remove(path).apply()
+    (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(intent(context, path))
+  }
+
+  /** Tras reiniciar el teléfono las alarmas se pierden. */
+  fun rearmAll(context: Context) {
+    for ((path, value) in prefs(context).all) {
+      if (value is String) arm(context, path, maxOf(JSONObject(value).getLong("at"), System.currentTimeMillis() + 5000))
+    }
+  }
+
+  fun fire(context: Context, path: String) {
+    val data = JSONObject(prefs(context).getString(path, null) ?: return)
+    prefs(context).edit().remove(path).apply()
+    listener?.let {
+      it()
+      return
+    }
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(CHANNEL, "Cupo de Claude", NotificationManager.IMPORTANCE_DEFAULT))
+    val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(PyroHornsWorkService.EXTRA_ROUTE, data.getString("route"))
+    val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
+    manager.notify(
+      "resume:$path".hashCode(),
+      builder.setSmallIcon(context.applicationInfo.icon)
+        .setContentTitle("Volvió tu cupo de Claude")
+        .setContentText("Toca para que siga donde quedó")
+        .setContentIntent(PendingIntent.getActivity(context, "resume:$path".hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        .setAutoCancel(true)
+        .build(),
+    )
+  }
+}
+
 class PyroHornsAutomationReceiver : BroadcastReceiver() {
   override fun onReceive(context: Context, intent: Intent) {
     if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
       PyroHornsAutomations.rearmAll(context)
+      PyroHornsResume.rearmAll(context)
+      return
+    }
+    if (intent.action == PyroHornsResume.ACTION) {
+      intent.getStringExtra(PyroHornsResume.EXTRA_PATH)?.let { PyroHornsResume.fire(context, it) }
       return
     }
     intent.getStringExtra(PyroHornsAutomations.EXTRA_ID)?.let { PyroHornsAutomations.fire(context, it) }
@@ -115,6 +186,11 @@ class PyroHornsAutomationsModule : Module() {
 
   override fun definition() = ModuleDefinition {
     Name("PyroHornsAutomations")
+    Events("onResume")
+    OnCreate { PyroHornsResume.listener = { sendEvent("onResume", mapOf<String, Any?>()) } }
+    OnDestroy { PyroHornsResume.listener = null }
+    Function("scheduleResume") { path: String, at: Double, route: String -> PyroHornsResume.schedule(ctx(), path, at.toLong(), route) }
+    Function("cancelResume") { path: String -> PyroHornsResume.cancel(ctx(), path) }
     OnNewIntent { intent -> read(intent) }
     Function("scheduleAutomation") { id: String, title: String, hour: Int, minute: Int, weekdays: Boolean ->
       PyroHornsAutomations.schedule(ctx(), id, title, hour, minute, weekdays)

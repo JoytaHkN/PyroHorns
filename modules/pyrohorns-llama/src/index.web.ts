@@ -173,7 +173,7 @@ export async function cancel(): Promise<void> {}
 
 export async function unloadModel(): Promise<void> {}
 
-export function startWork(_label: string, _route = ''): void {}
+export function startWork(_label: string, _route = '', _awake = true): void {}
 
 export function stopWork(): void {}
 

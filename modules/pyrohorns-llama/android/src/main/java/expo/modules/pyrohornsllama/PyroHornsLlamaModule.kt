@@ -1214,7 +1214,7 @@ class PyroHornsLlamaModule : Module() {
     }
 
     // Trabajo en curso (P41): servicio en primer plano con aviso.
-    Function("startWork") { label: String, route: String -> PyroHornsWorkService.start(appCtx(), label, route) }
+    Function("startWork") { label: String, route: String, awake: Boolean -> PyroHornsWorkService.start(appCtx(), label, route, awake) }
     Function("stopWork") { PyroHornsWorkService.stop(appCtx()) }
     Function("isWorking") { PyroHornsWorkService.running }
 

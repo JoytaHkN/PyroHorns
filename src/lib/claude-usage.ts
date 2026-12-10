@@ -101,3 +101,39 @@ export function resetText(resetsAt: number | null, now: number): string {
 }
 
 export const thousands = (n: number): string => (n < 1000 ? String(n) : `${Math.round(n / 100) / 10}`.replace('.', ',') + ' mil');
+
+/** El cupo del plan se agotó: cuándo vuelve y si es el de la semana. */
+export interface QuotaStop {
+  /** Segundos desde 1970. */
+  resetsAt: number;
+  weekly: boolean;
+}
+
+/** Lo que anuncia un `rate_limit_event` rechazado. El tope de gasto («overage») no vuelve por esperar. */
+export function rejectedBy(info: unknown, now: number): QuotaStop | null {
+  const raw = (info ?? {}) as { status?: string; resetsAt?: number; rateLimitType?: string; isUsingOverage?: boolean };
+  if (raw.status !== 'rejected' || raw.isUsingOverage || raw.rateLimitType === 'overage' || !raw.resetsAt || raw.resetsAt * 1000 <= now) return null;
+  return { resetsAt: raw.resetsAt, weekly: /seven|week/i.test(raw.rateLimitType ?? '') };
+}
+
+/**
+ * ¿La respuesta que acaba de cerrar (`result`) falló por el cupo? Con lo anunciado antes (`rejected`) o, si no llegó, con el texto
+ * del error y la ventana que esté llena. Sin saber cuándo vuelve no se ofrece nada: puede ser una espera de segundos.
+ */
+export function quotaStop(result: { is_error?: boolean; api_error_status?: unknown; result?: unknown }, rejected: QuotaStop | null, limits: Limits | null, now: number): QuotaStop | null {
+  if (!result.is_error) return null;
+  const text = typeof result.result === 'string' ? result.result : '';
+  if (/spend limit|usage credits|credit balance/i.test(text)) return null;
+  if (rejected) return rejected;
+  if (result.api_error_status !== 429 && !/hit your (session|weekly|usage|5-hour)? ?limit|usage limit reached/i.test(text)) return null;
+  const full = (w: LimitWindow | undefined) => (w && w.percent >= 95 && w.resetsAt !== null && w.resetsAt * 1000 > now ? w.resetsAt : null);
+  const week = full(limits?.week);
+  const five = full(limits?.fiveHour);
+  return week ? { resetsAt: week, weekly: true } : five ? { resetsAt: five, weekly: false } : null;
+}
+
+/** Lo que se le manda al volver el cupo. */
+export const RESUME_MESSAGE = 'Se había agotado el cupo y ya volvió. Continúa con lo que estabas haciendo; si no alcanzaste a empezar, atiende mi último pedido.';
+/** Margen tras la hora anunciada, para no llegar un instante antes. */
+export const RESUME_MARGIN = 45_000;
+export const resumeAt = (stop: QuotaStop): number => stop.resetsAt * 1000 + RESUME_MARGIN;
