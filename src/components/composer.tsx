@@ -1,3 +1,4 @@
+import { desktop } from '@/lib/desktop';
 import { useChat } from '@/store/chat';
 import { router } from 'expo-router';
 import { PERMISSIONS } from '@/lib/tools';
@@ -86,7 +87,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
   const [editing, setEditing] = useState<string | null>(null);
   const canSend = (text.trim().length > 0 || !!image) && !busy;
   const canQueue = busy && text.trim().length > 0 && !image;
-  const voiceEntry = !busy && !text.trim() && !image;
+  const voiceEntry = !desktop && !busy && !text.trim() && !image;
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
   const dictated = useEngine((s) => s.dictated);
   const transcribing = useEngine((s) => s.transcribing);
@@ -401,7 +402,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           </Pressable>
         ) : null}
         <View style={{ flex: 1 }} />
-        <Pressable
+        {desktop ? null : <Pressable
           accessibilityRole="button"
           accessibilityLabel={listening ? 'Terminar de dictar' : 'Dictar por voz'}
           accessibilityState={{ selected: listening }}
@@ -409,7 +410,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? look.chip : 'transparent' }}
         >
           {listening ? <Icon name="stop" size={20} plasma /> : <ColorTile name="mic" size={34} />}
-        </Pressable>
+        </Pressable>}
         <Pressable
           onPress={
             busy

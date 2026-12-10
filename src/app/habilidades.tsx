@@ -1,7 +1,7 @@
 import { terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
@@ -67,9 +67,11 @@ export default function Habilidades() {
         <Glass raised fire style={{ borderRadius: 24, padding: 16, gap: 8 }}>
           <T weight="semibold">{`${ALL.length} habilidades elegidas`}</T>
           <T size={13} tone="muted">En el Taller, Claude Code las usa enteras y solo cuando hacen falta: ahí rinden de verdad. En el chat del teléfono pesan en cada respuesta.</T>
-          <View style={{ flexDirection: 'row' }}>
-            <Pill primary label="Instalar todas en el Taller" icon="down" onPress={() => toWorkshop(ALL, 'todas')} />
-          </View>
+          {Platform.OS === 'android' ? (
+            <View style={{ flexDirection: 'row' }}>
+              <Pill primary label="Instalar todas en el Taller" icon="down" onPress={() => toWorkshop(ALL, 'todas')} />
+            </View>
+          ) : null}
         </Glass>
         <Group>
           <Item first icon="spark" title="Mis habilidades del chat" subtitle={installed.length ? `${installed.length} añadidas` : 'Ninguna todavía'} onPress={() => router.push('/modos')} />
@@ -77,16 +79,18 @@ export default function Habilidades() {
         <SectionLabel>Por categoría</SectionLabel>
         {CATALOG.map((c) => (
           <Collapsible key={c.label} title={`${c.emoji} ${c.label}`} detail={`${c.skills.length} habilidades`} open={open === c.label} onToggle={() => setOpen(open === c.label ? null : c.label)}>
-            <View style={{ flexDirection: 'row' }}>
-              <Chip label="Instalar la categoría en el Taller" onPress={() => toWorkshop(c.skills, `«${c.label}»`)} />
-            </View>
+            {Platform.OS === 'android' ? (
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Instalar la categoría en el Taller" onPress={() => toWorkshop(c.skills, `«${c.label}»`)} />
+              </View>
+            ) : null}
             {c.skills.map((k) => (
               <View key={k.name} style={{ gap: 4 }}>
                 <T weight="semibold" size={14}>{k.name}</T>
                 <T size={13}>{k.what}</T>
                 <T size={11} tone="muted">{`${SOURCES[k.source].repo} · ${SOURCES[k.source].license}`}</T>
                 <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                  <Chip label="Al Taller" soft onPress={() => toWorkshop([k], `«${k.name}»`)} />
+                  {Platform.OS === 'android' ? <Chip label="Al Taller" soft onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}
                   <Chip label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} soft onPress={() => void toChat(k)} />
                 </View>
               </View>

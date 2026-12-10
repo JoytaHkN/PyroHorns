@@ -165,3 +165,6 @@ Inspirada en https://github.com/IamAndelib/Tally-android (MIT). Hecha de nuevo e
 
 ## Catálogo de habilidades
 `src/data/skill-catalog.ts` solo guarda direcciones; los archivos se descargan al pedirlos desde: obra/superpowers (MIT), mattpocock/skills (MIT), nextlevelbuilder/ui-ux-pro-max-skill (MIT), anthropics/skills (Apache-2.0, solo las carpetas con esa licencia), coreyhaines31/marketingskills (MIT), wshobson/agents (MIT).
+
+## Paquete de escritorio
+Electron (MIT) y el motor llama.cpp b13132 (MIT, binarios oficiales de https://github.com/ggml-org/llama.cpp con huella fijada).

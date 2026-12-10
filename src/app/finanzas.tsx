@@ -1,7 +1,7 @@
 import { File } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, Platform, ScrollView, TextInput, View } from 'react-native';
 import { BankSources } from '@/components/bank-sources';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -182,7 +182,7 @@ export default function Finanzas() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Pill primary label="Anotar" icon="plus" onPress={() => setDraft(blank())} />
           <Pill label="Pegar correo" onPress={() => setPaste(paste === null ? '' : null)} />
-          <Pill label="Importar correos" onPress={() => void importFiles()} />
+          {Platform.OS === 'android' ? <Pill label="Importar correos" onPress={() => void importFiles()} /> : null}
         </View>
         {paste !== null ? (
           <Glass raised style={{ borderRadius: 20, padding: 12, gap: 10 }}>

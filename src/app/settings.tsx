@@ -10,7 +10,9 @@ import { Mascot } from '@/components/mascot';
 import { Tile3D } from '@/components/icons';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { DesktopSettings } from '@/components/desktop-settings';
 import { DictationSettings } from '@/components/dictation-settings';
+import { desktop } from '@/lib/desktop';
 import { ProfileSettings } from '@/components/profile-settings';
 import { VoiceSettings } from '@/components/voice-settings';
 import { APP_BUILD } from '@/lib/app-build';
@@ -138,7 +140,11 @@ const ASSISTANT_MODES = [
   { id: 'off', title: 'Apagado', subtitle: 'No anota ni agenda nada' },
 ] as const;
 
-export default function Settings() {
+export default function SettingsScreen() {
+  return desktop ? <DesktopSettings /> : <Settings />;
+}
+
+function Settings() {
   const pal = usePalette();
   const { toast } = useToast();
   const scheme = useSettings((s) => s.scheme);

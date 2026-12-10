@@ -2,6 +2,7 @@ import { terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
+import { DesktopEngine } from '@/components/desktop-engine';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -9,6 +10,7 @@ import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MY_PC_MODEL_ID, MY_PC_PORT, sshCommand, sshTarget } from '@/data/my-pc';
+import { desktop } from '@/lib/desktop';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -30,7 +32,11 @@ async function probe(): Promise<string | null> {
 }
 
 /** Usar la potencia de tu computador desde el teléfono. */
-export default function MiPc() {
+export default function MiPcScreen() {
+  return desktop ? <DesktopEngine /> : <MiPc />;
+}
+
+function MiPc() {
   const pal = usePalette();
   const [model, setModel] = useState<string | null | undefined>(undefined);
   const [target, setTarget] = useState('');
@@ -66,7 +72,7 @@ export default function MiPc() {
         </Glass>
         <SectionLabel>1 · En el PC (una vez)</SectionLabel>
         <Group>
-          <Item first icon="box" title="Arrancar el motor" subtitle="sh kubuntu/motor.sh ruta/al/modelo.gguf" />
+          <Item first icon="box" title="Abre PyroHorns en el PC y elige un modelo" subtitle="O sin la app: sh kubuntu/motor.sh ruta/al/modelo.gguf" />
         </Group>
         <SectionLabel>2 · Conectar</SectionLabel>
         <Group>

@@ -5,6 +5,7 @@
 import { router, usePathname } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { desktop } from '@/lib/desktop';
 import { openFiles } from '@/lib/files-app';
 import { stop } from '@/lib/engine';
 import { searchConversations, useChat } from '@/store/chat';
@@ -81,6 +82,10 @@ const GROUPS: { title: string; items: Section[] }[] = [
   { title: 'Emergencias', items: [{ emoji: '🏕️', label: 'Supervivencia', open: () => router.push('/supervivencia') }] },
   { title: 'Sistema', items: [{ emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') }] },
 ];
+
+/** Lo que ya funciona en el paquete de escritorio; lo demás usa piezas de Android y se irá portando. */
+const ON_DESKTOP = new Set(['Mi PC', 'Habilidades', 'Artefactos', 'Idiomas', 'Ciberseguridad', 'Notas', 'Finanzas', 'Supervivencia', 'Ajustes']);
+const SHOWN = desktop ? GROUPS.map((g) => ({ ...g, items: g.items.filter((i) => ON_DESKTOP.has(i.label)) })).filter((g) => g.items.length) : GROUPS;
 
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
@@ -185,7 +190,7 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
         )}
       </ScrollView>
       <ScrollView style={{ maxHeight: '48%', borderTopWidth: 1, borderColor: look.border }} contentContainerStyle={{ paddingTop: 4 }}>
-        {GROUPS.map((g) => (
+        {SHOWN.map((g) => (
           <View key={g.title}>
             <T size={10} weight="semibold" tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1.2, marginTop: 8, marginLeft: 4 }}>
               {g.title}

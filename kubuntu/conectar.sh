@@ -1,5 +1,5 @@
 #!/bin/sh
-# Deja el motor del PC visible en 127.0.0.1:8808 de cada Android conectado por ADB (teléfono, tablet o Waydroid).
+# Deja el motor del PC visible en 127.0.0.1:8808 de cada Android conectado por ADB (teléfono o tablet).
 # Cable: activa «Depuración USB». Sin cable: en el teléfono, «Depuración inalámbrica» → «Vincular», y aquí
 #   adb pair IP:PUERTO   y después   adb connect IP:PUERTO
 set -eu

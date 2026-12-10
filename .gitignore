@@ -18,3 +18,9 @@ modules/pyrohorns-llama/android/src/main/jniLibs/
 modules/pyrohorns-llama/android/src/main/assets/voices/
 # P55-E: localidades de GeoNames (CC BY 4.0), las prepara scripts/fetch-places.sh al compilar
 modules/pyrohorns-llama/android/src/main/assets/places/
+
+# Paquete de escritorio
+desktop/web/
+desktop/llama/
+desktop/dist/
+desktop/node_modules/

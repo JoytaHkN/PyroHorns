@@ -2,6 +2,7 @@
  * Almacenamiento del visor web (D4). Sin cifrado ni copias: eso aplica a Android (vault.native.ts).
  * Metro elige vault.native.ts en Android y este archivo en la web.
  */
+import { desktop } from '@/lib/desktop';
 import { LocalChatRepo, memoryStore, type KeyValueStore } from './local-repo';
 import type { ChatRepo } from './repo';
 import type { BootResult } from './vault-types';
@@ -9,6 +10,8 @@ import type { BootResult } from './vault-types';
 export const backupSupported = false;
 
 function browserStore(): KeyValueStore {
+  // En el escritorio los datos van a un archivo cifrado con el llavero del sistema (S7).
+  if (desktop) return { getItem: desktop.storeGet, setItem: desktop.storeSet };
   try {
     const ls = (globalThis as { localStorage?: KeyValueStore }).localStorage;
     if (ls) return ls;

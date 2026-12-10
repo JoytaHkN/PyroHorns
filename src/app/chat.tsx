@@ -3,6 +3,7 @@ import { useToast } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { desktop } from '@/lib/desktop';
 import { AgentPicker } from '@/components/agent-picker';
 import { useLayout } from '@/theme/use-layout';
 import { Composer } from '@/components/composer';
@@ -298,6 +299,7 @@ export default function ChatScreen() {
                   </Glass>
                 </Pressable>
               ))}
+              {desktop ? null : (
               <Pressable
                 onPress={() => void refreshIdeas(true)}
                 disabled={ideasBusy}
@@ -308,6 +310,7 @@ export default function ChatScreen() {
                   {ideasBusy ? 'Buscando lo nuevo de hoy…' : '🔄 Actualizar ideas'}
                 </T>
               </Pressable>
+              )}
             </View>
           </ScrollView>
         ) : (
@@ -338,7 +341,9 @@ export default function ChatScreen() {
                 <T size={12} tone="muted">
                   {searching
                     ? 'Buscando en internet…'
-                    : model.cloud
+                    : model.cloud?.provider === 'mipc'
+                      ? `${model.name}${busy ? ' generando…' : ''} · todo queda en tus equipos`
+                      : model.cloud
                       ? `${model.name}${busy ? ' generando…' : ''} · en la nube: los mensajes salen del teléfono`
                       : loading
                         ? `Cargando ${model.name}…`

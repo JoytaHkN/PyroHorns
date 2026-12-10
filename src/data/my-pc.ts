@@ -1,5 +1,5 @@
 /**
- * «Mi PC»: el motor de llama.cpp corriendo en tu computador (kubuntu/motor.sh), que se ve desde el teléfono en 127.0.0.1 con
+ * «Mi PC»: el motor de llama.cpp corriendo en tu computador (la app de escritorio o kubuntu/motor.sh), que se ve desde el teléfono en 127.0.0.1 con
  * `adb reverse` o un túnel SSH. Va cifrado o por cable, y nada sale de tus equipos.
  */
 import type { CloudCompany } from './cloud-catalog';

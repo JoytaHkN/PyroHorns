@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { takeNotices } from '@/lib/bank-sync';
+import { setupDesktop } from '@/lib/desktop-setup';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
 import { AppState, Platform } from 'react-native';
@@ -36,6 +37,7 @@ import { Alert, DialogHost } from '@/components/dialog';
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 setupDiagnostics();
+setupDesktop();
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({

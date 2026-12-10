@@ -1,0 +1,58 @@
+# El paquete de Kubuntu (.deb): la misma app compilada para escritorio, con el motor llama.cpp dentro.
+name: Escritorio
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'scripts/eval-*', 'scripts/fetch-apk.sh', '.github/dependabot.yml', 'LICENSE']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Interfaz para escritorio
+        run: npx expo export --platform web --output-dir desktop/web
+      - name: Motor llama.cpp (versión y huella fijadas, S12-C)
+        run: |
+          curl -fsSL -o /tmp/llama.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13132/llama-b13132-bin-ubuntu-vulkan-x64.tar.gz
+          echo "96e875d4870a1d0607132b4447a19ef01ea1551f51c25515e97ff4fbf6ad5b2f  /tmp/llama.tar.gz" | sha256sum -c -
+          mkdir -p desktop/llama
+          tar -xzf /tmp/llama.tar.gz -C desktop/llama --strip-components=1
+          # Solo el servidor y sus bibliotecas.
+          find desktop/llama -maxdepth 1 -name 'llama*' ! -name 'llama-server' -delete
+          LD_LIBRARY_PATH=desktop/llama desktop/llama/llama-server --version
+      - name: Paquete .deb
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm version "0.1.$(git rev-list --count HEAD)" --no-git-tag-version
+          npx electron-builder --linux deb --publish never
+      - name: Comprobar que se instala y arranca
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ./desktop/dist/*.deb xvfb >/dev/null
+          set +e
+          timeout 40 xvfb-run -a /opt/PyroHorns/pyrohorns --no-sandbox --enable-logging > /tmp/app.log 2>&1
+          code=$?
+          set -e
+          cat /tmp/app.log | tail -30
+          # 124 = seguía abierta cuando se la cerró: no se cayó.
+          [ $code -eq 124 ]
+          ! grep -E "Uncaught|TypeError|ReferenceError" /tmp/app.log
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pyrohorns-deb-${{ github.sha }}
+          path: desktop/dist/*.deb
+          if-no-files-found: error

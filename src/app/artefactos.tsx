@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState, type ComponentType } from 'react';
-import { Linking, ScrollView, View } from 'react-native';
+import { createElement, useEffect, useState, type ComponentType } from 'react';
+import { Linking, Platform, ScrollView, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -76,7 +76,10 @@ function Viewer({ file }: { file: string }) {
     <Screen>
       <BackHeader title={decodeURIComponent(file).replace(/\.html$/, '')} />
       <View style={{ flex: 1, margin: 8, borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' }}>
-        {html === null ? null : (
+        {html === null ? null : Platform.OS === 'web' ? (
+          // El marco aislado deja correr la página sin acceso a la app.
+          createElement('iframe', { srcDoc: html, sandbox: 'allow-scripts', style: { flex: 1, border: 0, width: '100%', height: '100%' } })
+        ) : (
           <WebView
             source={{ html: /<meta[^>]+viewport/i.test(html) ? html : `<meta name="viewport" content="width=device-width, initial-scale=1">${html}`, baseUrl: BASE }}
             originWhitelist={['*']}

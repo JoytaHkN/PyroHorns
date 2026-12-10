@@ -66,7 +66,7 @@ export function createCloudProvider(fetcher: CloudFetch, getKey: (p: CloudProvid
             model: cloud.apiModel,
             messages: messages.map(({ role, content }) => ({ role, content })),
             stream: true,
-            max_tokens: MAX_ANSWER_TOKENS,
+            max_tokens: opts.maxTokens ?? MAX_ANSWER_TOKENS,
             // Los Claude actuales responden con error 400 a cualquier temperatura que no sea la suya (documentación de Anthropic,
             // 2026-12-10): con ella ninguno contestaba.
             ...(cloud.provider === 'anthropic' ? {} : { temperature: 0.6 }),
@@ -75,7 +75,7 @@ export function createCloudProvider(fetcher: CloudFetch, getKey: (p: CloudProvid
         });
       } catch {
         if (opts.signal?.aborted) throw abortError();
-        throw new CloudError(`No se pudo conectar con ${provider.name}. Revisa la conexión.`);
+        throw new CloudError(cloud.provider === MY_PC.id ? 'No hay motor en marcha: abre «Mi PC» y elige un modelo.' : `No se pudo conectar con ${provider.name}. Revisa la conexión.`);
       }
       if (!res.ok) throw new CloudError(statusMessage(res.status, provider.name));
       if (!res.body) throw new CloudError(`${provider.name} no envió respuesta.`);

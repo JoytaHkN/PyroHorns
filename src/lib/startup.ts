@@ -63,6 +63,8 @@ export function setupDiagnostics(): void {
 export function registerPhone(): void {
   if (phoneReady) return;
   phoneReady = true;
+  // Fuera de Android nada de esto existe (archivos del teléfono, voz, orbe…); el escritorio se prepara en desktop-setup.
+  if (Platform.OS === 'web') return;
   // Registra el motor nativo (F1.5); si no está, el chat sigue con MockProvider.
   void registerNativeLlama();
   // Los modelos que haya en tus carpetas, en cuanto se sepa cuál elegiste.
