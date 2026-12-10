@@ -8,6 +8,7 @@ import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { fitPage } from '@/lib/artifact-fit';
 import { deleteArtifact, listArtifacts, readArtifact, type Artifact } from '@/lib/artifacts';
 import { useIncoming } from '@/store/incoming';
 
@@ -78,10 +79,10 @@ function Viewer({ file }: { file: string }) {
       <View style={{ flex: 1, margin: 8, borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' }}>
         {html === null ? null : Platform.OS === 'web' ? (
           // El marco aislado deja correr la página sin acceso a la app.
-          createElement('iframe', { srcDoc: html, sandbox: 'allow-scripts', style: { flex: 1, border: 0, width: '100%', height: '100%' } })
+          createElement('iframe', { srcDoc: fitPage(html), sandbox: 'allow-scripts', style: { flex: 1, border: 0, width: '100%', height: '100%' } })
         ) : (
           <WebView
-            source={{ html: /<meta[^>]+viewport/i.test(html) ? html : `<meta name="viewport" content="width=device-width, initial-scale=1">${html}`, baseUrl: BASE }}
+            source={{ html: fitPage(html), baseUrl: BASE }}
             originWhitelist={['*']}
             javaScriptEnabled
             domStorageEnabled

@@ -3,6 +3,8 @@ import { useToast } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, FlatList, Platform, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { Chip } from '@/components/premium';
+import { useFollow } from '@/lib/use-follow';
 import { desktop } from '@/lib/desktop';
 import { AgentPicker } from '@/components/agent-picker';
 import { useLayout } from '@/theme/use-layout';
@@ -124,12 +126,20 @@ export default function ChatScreen() {
   }, [native, model.id, ctx, settings.mode, settings.tools]);
 
   // La animación solo con un mensaje nuevo: mientras llega la respuesta (10 veces por segundo) se encadenaban y daban tirones.
-  const shownCount = useRef(0);
+  // Y se baja solo si estás abajo: si subiste a leer, la respuesta sigue escribiéndose sin moverte.
+  const shown = useRef({ id: '', count: 0 });
+  const follow = useFollow();
   useEffect(() => {
-    const animated = shownCount.current !== messages.length;
-    shownCount.current = messages.length;
-    if (messages.length) requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
-  }, [messages.length, last?.content.length]);
+    const animated = shown.current.id !== (conv?.id ?? '') || shown.current.count !== messages.length;
+    shown.current = { id: conv?.id ?? '', count: messages.length };
+    // Un mensaje nuevo (o cambiar de conversación) siempre lleva al final.
+    if (animated) follow.resume();
+    if (messages.length && follow.following.current) requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated }));
+  }, [conv?.id, messages.length, last?.content.length]);
+  const toEnd = () => {
+    follow.resume();
+    listRef.current?.scrollToEnd({ animated: true });
+  };
 
   // Voz: el micrófono dicta al cuadro de texto; el botón de ondas abre el modo de voz (P35: sin doble toque).
   const { toast } = useToast();
@@ -316,6 +326,7 @@ export default function ChatScreen() {
         ) : (
           <FlatList
             ref={listRef}
+            {...follow.scrollProps}
             data={messages}
             keyExtractor={(m) => m.id}
             renderItem={({ item, index }) =>
@@ -359,6 +370,12 @@ export default function ChatScreen() {
         )}
 
         </View>
+
+        {follow.away && messages.length ? (
+          <View style={{ alignItems: 'center', paddingBottom: 4 }}>
+            <Chip label="↓ Ir al final" onPress={toEnd} />
+          </View>
+        ) : null}
 
         {listening && !transcribing ? (
           <Pressable

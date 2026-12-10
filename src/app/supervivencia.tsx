@@ -19,6 +19,7 @@ import { errorSummary } from '@/lib/log';
 import { splitSections } from '@/lib/sections';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
+import { usePalette } from '@/theme/use-palette';
 
 const NOTEBOOK = 'Manual de supervivencia';
 const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
@@ -112,6 +113,7 @@ export default function Supervivencia() {
 
 /** Un capítulo por partes; cada una se puede traducir. */
 function Chapter({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
+  const pal = usePalette();
   const [parts] = useState(() => splitSections(text));
   const [translated, setTranslated] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState<number | null>(null);
@@ -126,6 +128,7 @@ function Chapter({ title, text, onClose }: { title: string; text: string; onClos
     try {
       const raw = await longAnswer(`Traduce al español, sin añadir nada:\n\n${parts[i]}`, { maxChars: parts[i]!.length * 2, signal: control.signal, onText: (t) => setTranslated((all) => ({ ...all, [i]: cleanArtifact(t) })) });
       if (raw === null) throw new Error('Esto necesita un modelo local: elige uno en el selector del chat.');
+      if (!cleanArtifact(raw) && !control.signal.aborted) throw new Error('El modelo no devolvió nada. Prueba otra vez o elige otro modelo.');
     } catch (e) {
       fail(e);
     } finally {
@@ -146,11 +149,19 @@ function Chapter({ title, text, onClose }: { title: string; text: string; onClos
         </View>
         {parts.slice(0, shown).map((part, i) => (
           <Glass key={i} style={{ borderRadius: 18, padding: 14, gap: 8 }}>
-            <Markdown text={translated[i] || part} />
+            <Markdown text={part} />
+            {/* La traducción va debajo: si reemplazara al original, la tarjeta encogería de golpe y se perdería de vista. */}
+            {translated[i] ? (
+              <View style={{ borderTopWidth: 1, borderColor: pal.line, paddingTop: 8, gap: 4 }}>
+                <T size={11} weight="semibold" tone="muted">En español</T>
+                <Markdown text={translated[i]!} />
+              </View>
+            ) : null}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               {busy === i ? (
                 <>
                   <ActivityIndicator />
+                  <T size={12} tone="muted" style={{ flex: 1 }}>{translated[i] ? 'Traduciendo…' : 'Leyendo el texto…'}</T>
                   <Pill small label="Detener" onPress={() => stop.current?.abort()} />
                 </>
               ) : (

@@ -124,6 +124,11 @@ export async function longAnswer(prompt: string, options: { maxChars?: number; o
   const cut = new AbortController();
   options.signal?.addEventListener('abort', () => cut.abort(), { once: true });
   let out = '';
+  const started = Date.now();
+  // Queda en el informe: estas funciones (traducir, estudio, 3D) no dejaban rastro cuando fallaban.
+  const note = (result: string, extra: Record<string, string | number> = {}) =>
+    diag('texto_largo', result, { modelo: model.id, s: Math.round((Date.now() - started) / 1000), caracteres: out.length, ...extra });
+  note('inicio', { pedido: prompt.length });
   try {
     for await (const ev of engineFor(model.id).stream([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false), signal: cut.signal })) {
       if (ev.type === 'error') throw new Error(ev.message);
@@ -134,8 +139,12 @@ export async function longAnswer(prompt: string, options: { maxChars?: number; o
       if (options.maxChars && out.length >= options.maxChars) cut.abort();
     }
   } catch (e) {
-    if (!cut.signal.aborted) throw e;
+    if (!cut.signal.aborted) {
+      note('fallo', { error: errorSummary(e) });
+      throw e;
+    }
   }
+  note('fin');
   return out;
 }
 

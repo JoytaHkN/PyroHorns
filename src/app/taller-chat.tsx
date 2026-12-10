@@ -8,6 +8,7 @@ import { BackHandler, FlatList, Pressable, TextInput, View } from 'react-native'
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFollow } from '@/lib/use-follow';
 import { ChatSearchBar } from '@/components/chat-search';
 import { Chips } from '@/components/chips';
 import { QueueList } from '@/components/queue-list';
@@ -172,6 +173,7 @@ export default function WorkshopChat() {
   const [rec, setRec] = useState<'idle' | 'listening' | 'transcribing'>('idle');
   const closePreview = useCallback(() => setPreview(null), []);
   const list = useRef<FlatList>(null);
+  const follow = useFollow();
   const items = chat?.items ?? [];
   const itemText = (x: AgentItem) => (x.kind === 'tool' ? `${x.name} ${x.detail} ${x.output ?? ''}` : x.text);
   const matches = useMemo(() => (finding ? findMatches(items.map(itemText), query) : []), [finding, items, query]);
@@ -280,6 +282,7 @@ export default function WorkshopChat() {
 
   const queue_resume = () => useQueue.getState().pause(queueKey, false);
   const submit = () => {
+    follow.resume();
     if ((!text.trim() && !attached.length) || !path) return;
     let names: string[] = [];
     try {
@@ -362,10 +365,16 @@ export default function WorkshopChat() {
             setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0.3 }), 120);
           }}
           contentContainerStyle={{ padding: 10, gap: 8 }}
-          onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+          {...follow.scrollProps}
+          onContentSizeChange={() => follow.following.current && list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={<T tone="muted">{resumes ? 'Se retoma la conversación anterior de este proyecto.' : 'Escribe lo que quieres hacer en este proyecto.'}</T>}
           ListFooterComponent={chat?.busy ? <T size={12} tone="muted">Claude está trabajando…</T> : undefined}
         />
+        {follow.away ? (
+          <View style={{ alignItems: 'center' }}>
+            <Button label="↓ Ir al final" onPress={() => { follow.resume(); list.current?.scrollToEnd({ animated: true }); }} />
+          </View>
+        ) : null}
         <View style={{ paddingHorizontal: 8 }}>
           <QueueList queueKey={queueKey} onEdit={(q) => { setEditing(q.id); setText(q.text); }} />
         </View>

@@ -24,7 +24,7 @@ export const ARTIFACTS: ArtifactKind[] = [
   { id: 'glosario', label: 'Glosario', emoji: '🔤', what: 'Palabras difíciles explicadas', ask: 'Escribe un glosario de 8 a 12 términos importantes, cada uno en una línea: «término: definición breve».', maxTokens: 500 },
   { id: 'cuestionario', label: 'Cuestionario', emoji: '✅', what: 'Ponte a prueba: la respuesta sale tapada', ask: 'Escribe 6 preguntas de repaso con su respuesta correcta. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
   { id: 'tiempo', label: 'Línea de tiempo', emoji: '🕒', what: 'Los hechos o pasos en orden', ask: 'Ordena en una línea de tiempo los hechos o pasos importantes, uno por línea, con su fecha o número de paso si lo hay.', maxTokens: 400 },
-  { id: 'esquema', label: 'Esquema (mapa mental)', emoji: '🗺️', what: 'El tema y sus ramas', ask: 'Haz un esquema jerárquico: el tema central, sus ramas principales y sus sub-ideas, con sangría.', maxTokens: 400 },
+  { id: 'esquema', label: 'Esquema (mapa mental)', emoji: '🗺️', what: 'El tema y sus ramas', ask: 'Organiza el material por temas para un mapa mental. Escribe de 3 a 4 secciones. Cada sección empieza con una línea "## " y un título de 1 a 4 palabras; debajo, de 2 a 3 puntos que empiecen con "- ", de menos de 10 palabras.', maxTokens: 400 },
   { id: 'tarjetas', label: 'Tarjetas de repaso', emoji: '🃏', what: '10 tarjetas para memorizar', ask: 'Crea 10 tarjetas de repaso. Formato exacto, una por par de líneas: «P: pregunta» y «R: respuesta», breves.', maxTokens: 700 },
 ];
 

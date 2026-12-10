@@ -1,4 +1,4 @@
-import { extractScad, scadName, scadPrompt, scadProblem, scadScript } from '@/lib/scad';
+import { extractScad, scadFailure, scadFixPrompt, scadName, scadPrompt, scadProblem, scadScript } from '@/lib/scad';
 import { check, done } from './helpers';
 
 check(extractScad('Aquí va:\n```openscad\ncube([10,10,10]);\n```\nlisto') === 'cube([10,10,10]);', 'saca el código del bloque');
@@ -10,5 +10,10 @@ check(scadProblem('texto sin formas') !== null && scadProblem('x') !== null, 'si
 check(scadName('Un jarrón con asa', 5) === 'un-jarron-con-asa-5' && scadName('¿¿??', 7) === 'modelo-7', 'nombre de archivo seguro');
 check(scadPrompt('un vaso').includes('Pedido: un vaso') && scadPrompt('x').includes('no uses include'), 'el pedido va con las reglas');
 const s = scadScript("cube(1); // l'a", 'a-1', '/workspace/3d');
-check(s.includes("'cube(1); // l'\\''a'") && s.includes('openscad -o') && s.includes('apt-get install -y openscad'), 'la orden cita bien el código');
+check(s.includes("'cube(1); // l'\\''a'") && s.includes('openscad -o') && s.includes('--no-install-recommends openscad'), 'la orden cita bien el código y no arrastra lo recomendado');
+const apt = scadFailure('@@paso instalar\nUnpacking uno\nE: Sub-process /usr/bin/dpkg returned an error code (1)\n@@fallo instalar');
+check(apt.step === 'instalar' && apt.detail.endsWith('error code (1)'), 'si falla apt se ve el final del registro');
+const bad = scadFailure('@@paso instalar\n@@paso generar\nERROR: Parser error: syntax error in file a.scad, line 3\nCan\'t parse file');
+check(bad.step === 'generar' && bad.detail.includes('line 3'), 'si falla el código se ve la línea');
+check(scadFixPrompt('un vaso', 'cube(', 'line 1').includes('cube(') && scadFixPrompt('un vaso', 'cube(', 'line 1').includes('line 1'), 'el segundo intento lleva código y error');
 done();

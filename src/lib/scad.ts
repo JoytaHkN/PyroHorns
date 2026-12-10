@@ -39,16 +39,39 @@ export function scadName(request: string, now: number): string {
   return `${slug}-${now}`;
 }
 
-/** Instala OpenSCAD si falta, guarda el código y genera el STL (y una vista previa si se puede, sin que falle el resto). */
+/**
+ * Instala OpenSCAD si falta, guarda el código y genera el STL (y una vista previa si se puede, sin que falle el resto). Sin los
+ * paquetes «recomendados»: arrastraban systemd y un escritorio entero (656 MB), que dentro de la app pueden no configurarse.
+ * Las marcas `@@` dicen en qué paso quedó.
+ */
 export function scadScript(code: string, name: string, folder: string): string {
   const dir = quote(folder);
   const base = `${folder}/${name}`;
+  const get = 'apt-get install -y --no-install-recommends';
+  const works = 'openscad --version >/dev/null 2>&1';
   return (
-    `exec 2>&1 </dev/null; export DEBIAN_FRONTEND=noninteractive; ` +
-    `command -v openscad >/dev/null || { apt-get update && apt-get install -y openscad xvfb; } && ` +
-    `mkdir -p ${dir} && printf '%s' ${quote(code)} > ${quote(`${base}.scad`)} && ` +
+    `exec 2>&1 </dev/null; export DEBIAN_FRONTEND=noninteractive; echo '@@paso instalar'; ` +
+    // Un intento anterior a medias se termina de configurar; lo que cuenta es que openscad funcione, no que apt acabe limpio.
+    `${works} || { dpkg --configure -a; apt-get update; ${get} openscad; ${get} xvfb xauth libgl1-mesa-dri; }; ` +
+    `${works} || { echo '@@fallo instalar'; exit 1; }; ` +
+    `echo '@@paso generar'; mkdir -p ${dir} && printf '%s' ${quote(code)} > ${quote(`${base}.scad`)} && ` +
     `timeout 300 openscad -o ${quote(`${base}.stl`)} ${quote(`${base}.scad`)} && ` +
     `{ command -v xvfb-run >/dev/null && timeout 120 xvfb-run -a openscad --autocenter --viewall --imgsize 640,480 -o ${quote(`${base}.png`)} ${quote(`${base}.scad`)} >/dev/null 2>&1; true; } && ` +
     `ls -l ${quote(`${base}.stl`)}`
   );
+}
+
+/** Qué falló y las últimas líneas: el error está al final del registro, no al principio. */
+export function scadFailure(output: string): { step: 'instalar' | 'generar'; detail: string } {
+  const lines = output.split('\n').filter((l) => l.trim() && !l.startsWith('@@'));
+  const at = output.lastIndexOf('@@paso generar');
+  if (at < 0) return { step: 'instalar', detail: lines.slice(-12).join('\n') };
+  const after = output.slice(at).split('\n').filter((l) => l.trim() && !l.startsWith('@@'));
+  const errors = after.filter((l) => /error|warning|syntax/i.test(l));
+  return { step: 'generar', detail: (errors.length ? errors : after).slice(-8).join('\n') };
+}
+
+/** Segundo intento: el modelo ve su código y el error de OpenSCAD. */
+export function scadFixPrompt(request: string, code: string, error: string): string {
+  return `${scadPrompt(request)}\n\nTu código anterior falló.\n\`\`\`openscad\n${code}\n\`\`\`\nError de OpenSCAD:\n${error}\nEscribe el código completo corregido.`;
 }

@@ -7,10 +7,12 @@ import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { Markdown } from '@/components/markdown';
 import { Chip, Pill } from '@/components/premium';
+import { MindMap } from '@/components/mindmap';
 import { T } from '@/components/text';
 import { longAnswer } from '@/lib/engine';
 import { ARTIFACTS, artifactPrompt, cleanArtifact, parseCards, pickContext, type ArtifactKind } from '@/lib/estudio';
 import { errorSummary } from '@/lib/log';
+import { parseOutline } from '@/lib/mindmap';
 import { speakText } from '@/lib/voice/speak';
 import { chunksOfDoc, uid, useChat } from '@/store/chat';
 import { useMazos } from '@/store/mazos';
@@ -105,12 +107,18 @@ export function Studio({ library }: { library: string }) {
             <T size={13} style={{ flex: 1 }}>{`${live ? 'Escribiendo' : 'Leyendo tu material'} «${busy.label}» · ${seconds} s`}</T>
             <Pill small label="Detener" onPress={() => stop.current?.abort()} />
           </View>
-          {live ? <Markdown text={live} /> : <T size={12} tone="muted">Antes de escribir, el modelo lee unas 4.500 letras del cuaderno. En el teléfono suele tardar medio minuto o más.</T>}
+          {live ? busy.id === 'esquema' ? <MindMap text={live} subject={name} /> : <Markdown text={live} /> : <T size={12} tone="muted">Antes de escribir, el modelo lee unas 4.500 letras del cuaderno. En el teléfono suele tardar medio minuto o más.</T>}
         </Glass>
       ) : result ? (
         <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
           <T weight="semibold">{`${result.kind.emoji} ${result.kind.label} · ${name}`}</T>
-          {cards.length ? <Quiz key={result.text} cards={cards} /> : <Markdown text={result.text} />}
+          {cards.length ? (
+            <Quiz key={result.text} cards={cards} />
+          ) : result.kind.id === 'esquema' && parseOutline(result.text, name).children.length ? (
+            <MindMap text={result.text} subject={name} />
+          ) : (
+            <Markdown text={result.text} />
+          )}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Chip label="Guardar como nota" onPress={saveNote} />
             {cards.length ? <Chip label="Memorizar (repaso)" onPress={addCards} /> : null}
