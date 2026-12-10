@@ -16,6 +16,9 @@ interface State {
   setSentence: (word: string, patch: Partial<RoutineWord>) => void;
   removeWord: (word: string) => void;
   toggleStep: (day: string, step: number) => void;
+  /** Clases terminadas: la mejor nota media de cada una (0–5). */
+  classes: Record<string, number>;
+  finishClass: (id: string, score: number) => void;
 }
 
 export interface RoutineWord {
@@ -34,6 +37,8 @@ export const useIdiomas = create<State>()(
       days: {},
       words: [],
       steps: {},
+      classes: {},
+      finishClass: (id, score) => set((s) => ({ classes: { ...s.classes, [id]: Math.max(score, s.classes[id] ?? 0) } })),
       addWord: (word) =>
         set((s) => (!word || s.words.some((w) => w.word.toLowerCase() === word.toLowerCase()) ? s : { words: [{ word, sentence: '' }, ...s.words] })),
       setSentence: (word, patch) => set((s) => ({ words: s.words.map((w) => (w.word === word ? { ...w, ...patch } : w)) })),

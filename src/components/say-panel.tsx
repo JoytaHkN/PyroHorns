@@ -17,7 +17,7 @@ function Pill({ label, onPress, strong }: { label: string; onPress: () => void; 
   );
 }
 
-export function SayPanel({ lang, target }: { lang: SpeechLang; target: string }) {
+export function SayPanel({ lang, target, onScore }: { lang: SpeechLang; target: string; onScore?: (grade: number) => void }) {
   const [state, setState] = useState<'idle' | 'listening' | 'working'>('idle');
   const [result, setResult] = useState<(Scored & { heard: string }) | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -47,7 +47,11 @@ export function SayPanel({ lang, target }: { lang: SpeechLang; target: string })
     setState('listening');
     mic.current = true;
     sayIt(lang)
-      .then((heard) => setResult({ ...scoreSpeech(target, heard, lang), heard }))
+      .then((heard) => {
+        const scored = scoreSpeech(target, heard, lang);
+        setResult({ ...scored, heard });
+        onScore?.(scored.grade);
+      })
       .catch((e: unknown) => setProblem(e instanceof Error ? e.message : 'No se pudo escuchar.'))
       .finally(() => {
         mic.current = false;
