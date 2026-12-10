@@ -31,6 +31,7 @@ import { flushWrites, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, saveImageToGallery, startWork, stopWork } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
+import { scanUserModels } from '@/lib/user-models';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -64,6 +65,9 @@ export function registerPhone(): void {
   phoneReady = true;
   // Registra el motor nativo (F1.5); si no está, el chat sigue con MockProvider.
   void registerNativeLlama();
+  // Los modelos que haya en tus carpetas, en cuanto se sepa cuál elegiste.
+  if (useSettings.persist.hasHydrated()) scanUserModels();
+  else useSettings.persist.onFinishHydration(() => void scanUserModels());
   if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
   registerCloud();
   registerWebSearch();

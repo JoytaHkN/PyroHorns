@@ -19,6 +19,10 @@ import { Pill } from '@/components/premium';
 import { downloadMmproj, downloadModel, mmprojDownloadId, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
 import { hasAllFilesAccess, requestAllFilesAccess } from '@pyrohorns/llama';
+import { Directory } from 'expo-file-system';
+import { Alert } from '@/components/dialog';
+import { treeUriToPath } from '@/lib/model-files';
+import { scanUserModels } from '@/lib/user-models';
 
 export default function Models() {
   const { toast } = useToast();
@@ -27,7 +31,35 @@ export default function Models() {
   const totalGB = LOCAL_MODELS.reduce((n, m) => n + sizeGB(m), 0);
   const [version, setVersion] = useState(0);
   const [importing, setImporting] = useState(false);
-  const refresh = useCallback(() => setVersion((v) => v + 1), []);
+  const refresh = useCallback(() => {
+    scanUserModels();
+    setVersion((v) => v + 1);
+  }, []);
+  useEffect(refresh, [refresh]);
+  /** Cualquier carpeta del teléfono: los .gguf que dejes ahí aparecen solos. */
+  const chooseFolder = async () => {
+    if (!hasAllFilesAccess()) {
+      Alert.alert('Falta un permiso', 'Para abrir modelos desde tu carpeta sin copiarlos, activa «Acceso a todos los archivos» y vuelve a tocar.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Conceder', onPress: () => requestAllFilesAccess() },
+      ]);
+      return;
+    }
+    let uri: string;
+    try {
+      uri = (await Directory.pickDirectoryAsync()).uri;
+    } catch {
+      return;
+    }
+    const path = treeUriToPath(uri);
+    if (!path) return Alert.alert('Esa carpeta no sirve', 'Elige una del almacenamiento del teléfono o de la tarjeta (no de la nube).');
+    useSettings.getState().setModelsFolder(path);
+    useSettings.getState().setModelAccess('all');
+    refresh();
+    const own = scanUserModels();
+    const known = LOCAL_MODELS.filter((m) => !m.id.startsWith('gguf:') && locateModel(m.file)?.startsWith(`${path}/`)).length;
+    Alert.alert('Carpeta elegida', `${path}\n\n${known + own} modelos encontrados ahí${own ? ` (${own} que no estaban en la lista)` : ''}.`);
+  };
   const granted = hasAllFilesAccess();
   const available = (file: string) => locateModel(file) !== null;
   void version; // fuerza a releer disponibilidad y permiso tras importar o volver de Ajustes del sistema
@@ -328,10 +360,26 @@ export default function Models() {
           <Item
             icon="folder"
             title="Todo el almacenamiento"
-            subtitle={`Abre los .gguf directo desde ${SHARED_MODELS_DIR}, sin copiarlos. Pide el permiso «Acceso a todos los archivos».`}
+            subtitle={`Abre los .gguf directo desde ${SHARED_MODELS_DIR} y su carpeta GGUF, sin copiarlos. Pide el permiso «Acceso a todos los archivos».`}
             onPress={() => settings.setModelAccess('all')}
             end={settings.modelAccess === 'all' ? <PlasmaTag>Elegido</PlasmaTag> : undefined}
           />
+          <Item
+            icon="folder"
+            title="Elegir mi carpeta de modelos"
+            subtitle={settings.modelsFolder ? `${settings.modelsFolder} · todo .gguf que dejes ahí aparece solo` : 'Cualquier carpeta del teléfono: todo .gguf que dejes ahí aparece solo, aunque lo hayas bajado fuera de la app.'}
+            onPress={() => void chooseFolder()}
+          />
+          {settings.modelsFolder ? (
+            <Item
+              icon="close"
+              title="Quitar mi carpeta"
+              onPress={() => {
+                settings.setModelsFolder(null);
+                refresh();
+              }}
+            />
+          ) : null}
           {settings.modelAccess === 'all' ? (
             <Item
               icon="check"

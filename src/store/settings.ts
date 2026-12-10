@@ -16,6 +16,9 @@ interface SettingsState {
   scheme: SchemePref;
   /** Color de la marca (ver `THEMES`). */
   themeId: string;
+  /** Carpeta de .gguf elegida por el usuario (ruta del teléfono). */
+  modelsFolder: string | null;
+  setModelsFolder: (path: string | null) => void;
   setThemeId: (id: string) => void;
   mode: ModeId;
   /** Interruptor Profundo: razonamiento (si el modelo lo admite) y más contexto. */
@@ -133,6 +136,8 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       scheme: 'dark',
       themeId: 'plasma',
+      modelsFolder: null,
+      setModelsFolder: (modelsFolder) => set({ modelsFolder }),
       setThemeId: (themeId) => set({ themeId }),
       mode: 'general',
       modePrompts: {},

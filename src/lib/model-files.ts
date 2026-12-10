@@ -17,10 +17,36 @@ export function plainPath(uriOrPath: string): string {
   return uriOrPath.replace(/^file:\/\//, '').replace(/\/+$/, '');
 }
 
-/** Carpetas donde buscar un modelo, por orden. La de la app siempre cuenta (ahí caen las importaciones). */
-export function modelSearchFolders(access: ModelAccess, appModelsDir: string): string[] {
+/**
+ * Carpetas donde buscar un modelo, por orden: la que elegiste, la del proyecto (y su subcarpeta GGUF) y la de la app, que
+ * siempre cuenta (ahí caen las importaciones).
+ */
+export function modelSearchFolders(access: ModelAccess, appModelsDir: string, chosen?: string | null): string[] {
   const own = plainPath(appModelsDir);
-  return access === 'all' ? [SHARED_MODELS_DIR, own] : [own];
+  if (access !== 'all') return [own];
+  return [...new Set([...(chosen ? [plainPath(chosen)] : []), `${SHARED_MODELS_DIR}/GGUF`, SHARED_MODELS_DIR, own])];
+}
+
+/** La carpeta que devuelve el selector de Android, como ruta normal; null si no es del almacenamiento del teléfono. */
+export function treeUriToPath(uri: string): string | null {
+  if (uri.startsWith('file://') || uri.startsWith('/')) return decodeURI(plainPath(uri));
+  const m = /^content:\/\/([^/]+)\/tree\/([^/]+)/.exec(uri);
+  if (!m) return null;
+  const [volume, ...rest] = decodeURIComponent(m[2]!).split(':');
+  const path = rest.join(':').replace(/\/+$/, '');
+  const root =
+    m[1] === 'com.android.providers.downloads.documents' && volume === 'downloads'
+      ? '/storage/emulated/0/Download'
+      : m[1] !== 'com.android.externalstorage.documents'
+        ? null
+        : volume === 'primary'
+          ? '/storage/emulated/0'
+          : volume === 'home'
+            ? '/storage/emulated/0/Documents'
+            : /^[0-9A-F]{4}-[0-9A-F]{4}$/i.test(volume!)
+              ? `/storage/${volume}`
+              : null;
+  return root === null ? null : path ? `${root}/${path}` : root;
 }
 
 /** Primera carpeta que contiene el archivo, o null. `exists` es la comprobación real (inyectada para poder probarla). */
@@ -63,7 +89,7 @@ export function missingModelMessage(file: string, access: ModelAccess, allFilesG
     return `No se puede leer ${file}: falta el permiso «Acceso a todos los archivos». Concédelo en Modelos → Acceso a los modelos.`;
   }
   if (access === 'all') {
-    return `No se encontró ${file} en ${SHARED_MODELS_DIR} ni en la carpeta de modelos de la app. Impórtalo desde Modelos.`;
+    return `No se encontró ${file} en tu carpeta de modelos, en ${SHARED_MODELS_DIR} (ni en su carpeta GGUF) ni en la de la app. Elige la carpeta en Modelos.`;
   }
   return `No se encontró ${file} en la carpeta de modelos de la app. Impórtalo desde Modelos → Importar archivo .gguf, o elige «Todo el almacenamiento».`;
 }

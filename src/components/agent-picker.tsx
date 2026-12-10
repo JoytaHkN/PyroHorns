@@ -1,5 +1,5 @@
 import { Button, Dialog, Switch } from 'heroui-native';
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, useEffect } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { MODES, modeById, modelForMode } from '@/data/agents';
@@ -14,6 +14,7 @@ import { ModelTile } from './model-tile';
 import { Collapsible, SectionLabel } from './list';
 import { T } from './text';
 import { Alert } from '@/components/dialog';
+import { scanUserModels } from '@/lib/user-models';
 
 /** Emoji de cada modo (P91: mismas baldosas 3D que Ajustes). */
 export const MODE_EMOJI: Record<string, string> = {
@@ -110,6 +111,13 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   // P91: Modo, Profundo, modelo e imágenes también se pliegan (para ahorrar espacio); Modo empieza abierto.
   const [openMain, setOpenMain] = useState<string[]>(['modo']);
   const flip = (key: string) => setOpenMain((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
+  // Al abrir se vuelve a mirar la carpeta: lo que dejaste ahí aparece sin reiniciar.
+  const [, setScanned] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    scanUserModels();
+    setScanned((n) => n + 1);
+  }, [open]);
   const vision = LOCAL_MODELS.find((m) => m.id === s.visionModelId);
   const toggle = (key: string) => setExpanded((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
   const sections = [

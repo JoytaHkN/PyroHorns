@@ -20,7 +20,7 @@ check(plainPath('/sdcard/IA/') === '/sdcard/IA', 'plainPath con ruta normal');
 const app = 'file:///data/user/0/app/files/models/';
 check(JSON.stringify(modelSearchFolders('app', app)) === JSON.stringify(['/data/user/0/app/files/models']), 'acceso «app»: solo la carpeta de la app');
 check(
-  JSON.stringify(modelSearchFolders('all', app)) === JSON.stringify([SHARED_MODELS_DIR, '/data/user/0/app/files/models']),
+  JSON.stringify(modelSearchFolders('all', app)) === JSON.stringify([`${SHARED_MODELS_DIR}/GGUF`, SHARED_MODELS_DIR, '/data/user/0/app/files/models']),
   'acceso «all»: /sdcard primero y luego la carpeta de la app',
 );
 

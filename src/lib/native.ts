@@ -22,15 +22,20 @@ import {
 
 const handles = new Map<string, number>();
 
+/** Las carpetas de modelos según los ajustes. */
+export const searchFolders = () => {
+  const { modelAccess, modelsFolder } = useSettings.getState();
+  return modelSearchFolders(modelAccess, appModelsPath(), modelsFolder);
+};
+
 /** Ruta real del GGUF según la vía elegida en Modelos (S3), o null si no está. */
 export function locateModel(file: string): string | null {
-  const folders = modelSearchFolders(useSettings.getState().modelAccess, appModelsPath());
-  return findModelPath(file, folders, (path) => fileSize(path) > 0);
+  return findModelPath(file, searchFolders(), (path) => fileSize(path) > 0);
 }
 
 /** Ruta real del complemento de visión de un modelo, o null si no está (mismas carpetas que los GGUF). */
 export function locateMmproj(model: LocalModel): string | null {
-  const folders = modelSearchFolders(useSettings.getState().modelAccess, appModelsPath());
+  const folders = searchFolders();
   for (const file of mmprojCandidates(model)) {
     const found = findModelPath(file, folders, (path) => fileSize(path) > 0);
     if (found) return found;
