@@ -2,8 +2,8 @@ import { LinearGradient as Gradient } from 'expo-linear-gradient';
 import { useId, type ReactNode } from 'react';
 import { Text, View, type ViewStyle } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
-import { plasma } from '@/theme/tokens';
-import { usePalette } from '@/theme/use-palette';
+import { STOPS } from '@/theme/tokens';
+import { usePalette, useTheme } from '@/theme/use-palette';
 
 /** Trazos del sistema de iconos (mockup): 24×24, trazo redondeado. */
 export const ICON_PATHS = {
@@ -100,6 +100,7 @@ interface IconProps {
 
 export function Icon({ name, size = 22, color, plasma: usePlasma, strokeWidth = 2, style }: IconProps) {
   const pal = usePalette();
+  const theme = useTheme();
   const gid = `g${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const stroke = usePlasma ? `url(#${gid})` : (color ?? pal.text);
   return (
@@ -108,8 +109,8 @@ export function Icon({ name, size = 22, color, plasma: usePlasma, strokeWidth = 
         {usePlasma && (
           <Defs>
             <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
-              {plasma.colors.map((c, i) => (
-                <Stop key={c} offset={plasma.stops[i]} stopColor={c} />
+              {theme.colors.map((c, i) => (
+                <Stop key={c} offset={STOPS[i]} stopColor={c} />
               ))}
             </LinearGradient>
           </Defs>
@@ -133,6 +134,7 @@ export function Icon({ name, size = 22, color, plasma: usePlasma, strokeWidth = 
  * `on`: anillo de fuego (interruptor encendido). `children`: contenido propio (p. ej., el logo de un modelo).
  */
 export function Tile3D({ emoji, icon, size = 36, on = false, children }: { emoji?: string; icon?: IconName; size?: number; on?: boolean; children?: ReactNode }) {
+  const ring = useTheme().colors[2];
   const pal = usePalette();
   const dark = pal.page === '#0E0E12';
   return (
@@ -148,7 +150,7 @@ export function Tile3D({ emoji, icon, size = 36, on = false, children }: { emoji
         justifyContent: 'center',
         overflow: 'hidden',
         borderWidth: on ? 2 : 1,
-        borderColor: on ? '#FFB01F' : dark ? 'rgba(255,255,255,0.16)' : '#ffffff',
+        borderColor: on ? ring : dark ? 'rgba(255,255,255,0.16)' : '#ffffff',
         boxShadow: on
           ? '0 0 12px rgba(255,106,26,0.85)'
           : dark

@@ -1182,6 +1182,8 @@ class PyroHornsLlamaModule : Module() {
     // Auditoría de privacidad en el teléfono: permisos de las apps con icono y contenido de un APK.
     AsyncFunction("appsAudit") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apps(appCtx()) } }
     AsyncFunction("apkAudit") Coroutine { path: String -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apk(appCtx(), path) } }
+    // Los colores del orbe siguen al tema elegido.
+    Function("setOrbColors") { colors: List<String> -> OrbColors.set(appCtx(), colors) }
     // PyroHorns como calendario (A): calendarios y eventos de Android, avisos, icono y acceso directo.
     AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }
     AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }

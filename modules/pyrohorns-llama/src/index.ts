@@ -648,6 +648,8 @@ export function pdfPageTexts(uri: string): Promise<string[]> {
 export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };
 }
+/** Los colores del orbe (cuatro, «#rrggbb»): siguen al tema elegido. */
+export const setOrbColors = (colors: readonly string[]): void => Native.setOrbColors([...colors]);
 /** PyroHorns como calendario: lo que hay en los calendarios de Android. */
 export const calendarList = async (): Promise<unknown[]> => JSON.parse(await Native.calendarList()) as unknown[];
 export const calendarEvents = async (start: number, end: number): Promise<unknown[]> => JSON.parse(await Native.calendarEvents(start, end)) as unknown[];

@@ -42,6 +42,7 @@ import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { visit, visitBack } from '@/store/visits';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
+import { useTheme } from '@/theme/use-palette';
 
 const SUGGESTIONS = [
   '¿Qué ecuaciones describen un sistema de tres cuerpos?',
@@ -50,6 +51,7 @@ const SUGGESTIONS = [
 ];
 
 export default function ChatScreen() {
+  const ring = useTheme().colors[1];
   const conv = useActiveConversation();
   const native = useEngine((s) => s.native);
   const loading = useEngine((s) => s.loading);
@@ -316,7 +318,7 @@ export default function ChatScreen() {
             renderItem={({ item, index }) =>
               matches.includes(index) ? (
                 // La coincidencia actual con borde de fuego; las demás, más suave.
-                <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? '#FF6A1A' : 'rgba(255,106,26,0.35)', padding: 2 }}>
+                <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? ring : `${ring}59`, padding: 2 }}>
                   <MessageBubble m={item} convId={conv!.id} isLast={item.id === last?.id} />
                 </View>
               ) : (

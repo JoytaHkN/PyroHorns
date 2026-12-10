@@ -5,7 +5,6 @@ import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, PlasmaTag } from '@/components/list';
-import { PlasmaGradient } from '@/components/plasma';
 import { Glass } from '@/components/glass';
 import { Mascot } from '@/components/mascot';
 import { Tile3D } from '@/components/icons';
@@ -21,7 +20,9 @@ import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { themePresets } from '@/theme/tokens';
+import { THEMES } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-palette';
+import { LinearGradient } from 'expo-linear-gradient';
 import { usePalette } from '@/theme/use-palette';
 import { openAssistantSettings } from '@pyrohorns/llama';
 
@@ -141,6 +142,8 @@ export default function Settings() {
   const pal = usePalette();
   const { toast } = useToast();
   const scheme = useSettings((s) => s.scheme);
+  const theme = useTheme();
+  const setThemeId = useSettings((s) => s.setThemeId);
   const modelIcons = useSettings((s) => s.modelIcons);
   const setModelIcons = useSettings((s) => s.setModelIcons);
   const toggleScheme = useSettings((s) => s.toggleScheme);
@@ -176,7 +179,6 @@ export default function Settings() {
   // Un grupo abierto a la vez: se dibuja solo lo que se mira.
   const [section, setSection] = useState<string | null>(null);
   const toggle = (key: string) => setSection((s) => (s === key ? null : key));
-  const soon = (what: string, phase: string) => () => toast.show({ label: what, description: `Llega en ${phase}.` });
 
   return (
     <Screen>
@@ -265,7 +267,7 @@ export default function Settings() {
             first
             icon={scheme === 'dark' ? 'moon' : 'sun'}
             title="Tema oscuro"
-            subtitle="Grafito con acentos Plasma"
+            subtitle={`Grafito con acentos ${theme.label}`}
             onPress={toggleScheme}
             end={<Switch isSelected={scheme === 'dark'} onSelectedChange={toggleScheme} />}
           />
@@ -277,25 +279,21 @@ export default function Settings() {
             onPress={() => setModelIcons(modelIcons === 'logos' ? 'initials' : 'logos')}
             end={<Switch isSelected={modelIcons === 'logos'} onSelectedChange={(v) => setModelIcons(v ? 'logos' : 'initials')} />}
           />
-          <Item icon="palette" title="Color del tema" subtitle="Plasma, vista previa en vivo" end={<PlasmaTag>Nuevo</PlasmaTag>}>
-            <View style={{ flexDirection: 'row', gap: 10, marginTop: 10 }}>
-              {themePresets.map((p, i) => (
+          <Item icon="palette" title="Color del tema" subtitle={`${theme.label} · toca otro para verlo en toda la app`}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+              {THEMES.map((p) => (
                 <Pressable
                   key={p.id}
-                  accessibilityLabel={p.label}
-                  onPress={i === 0 ? undefined : soon(`Tema ${p.label}`, 'una próxima versión')}
-                  style={{
-                    padding: 2,
-                    borderRadius: 999,
-                    borderWidth: 2,
-                    borderColor: i === 0 ? pal.ink : 'transparent',
-                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Tema ${p.label}`}
+                  accessibilityState={{ selected: p.id === theme.id }}
+                  onPress={() => setThemeId(p.id)}
+                  style={{ alignItems: 'center', gap: 3 }}
                 >
-                  {i === 0 ? (
-                    <PlasmaGradient style={{ width: 28, height: 28, borderRadius: 14 }} />
-                  ) : (
-                    <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: p.colors[0] }} />
-                  )}
+                  <View style={{ padding: 2, borderRadius: 999, borderWidth: 2, borderColor: p.id === theme.id ? pal.ink : 'transparent' }}>
+                    <LinearGradient colors={p.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 34, height: 34, borderRadius: 17 }} />
+                  </View>
+                  <T size={9} tone="muted">{p.label}</T>
                 </Pressable>
               ))}
             </View>

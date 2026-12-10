@@ -1,6 +1,9 @@
 package expo.modules.pyrohornsllama
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Rect
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -39,6 +42,38 @@ object OrbStatus {
   fun text(): String = lines.toSortedMap().values.joinToString("\n")
 }
 
+/** Los cuatro colores del orbe (los del tema elegido). Se guardan para que el asistente de fuera use los mismos. */
+object OrbColors {
+  private const val PREFS = "pyrohorns_orbe"
+  // Plasma, el de siempre.
+  @Volatile var values = floatArrayOf(1.00f, 0.20f, 0.40f, 1.00f, 0.60f, 0.00f, 1.00f, 0.80f, 0.00f, 1.00f, 0.36f, 0.16f)
+    private set
+
+  private fun parse(colors: List<String>) {
+    if (colors.size != 4) return
+    val out = FloatArray(12)
+    for ((i, hex) in colors.withIndex()) {
+      val v = android.graphics.Color.parseColor(hex)
+      out[i * 3] = android.graphics.Color.red(v) / 255f
+      out[i * 3 + 1] = android.graphics.Color.green(v) / 255f
+      out[i * 3 + 2] = android.graphics.Color.blue(v) / 255f
+    }
+    values = out
+  }
+
+  fun load(context: Context) {
+    val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("colores", null) ?: return
+    runCatching { parse(saved.split(",")) }
+  }
+
+  fun set(context: Context, colors: List<String>) {
+    runCatching {
+      parse(colors)
+      context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("colores", colors.joinToString(",")).apply()
+    }
+  }
+}
+
 /** Volumen del micrófono (0..1) mientras se escucha; el orbe lo lee sin pasar por JavaScript. */
 object OrbMic {
   @Volatile var level = 0f
@@ -51,7 +86,8 @@ object OrbMic {
 class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(context, appContext), TextureView.SurfaceTextureListener {
 
   private var renderer: OrbRenderer? = null
-  private val texture = TextureView(context)
+  private var texture: TextureView? = null
+  private var picture: OrbPicture? = null
 
   /** P64: franja en vez de esfera. Se fija antes de que exista la superficie. */
   var band = false
@@ -67,18 +103,70 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
   private var reported = 0L
 
   init {
-    texture.isOpaque = false
-    texture.surfaceTextureListener = this
-    addView(texture, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    OrbColors.load(context)
   }
 
-  // React Native coloca esta vista; la textura ocupa siempre todo su hueco. Con la colocación de Android el orbe salía
+  // React Native coloca esta vista; el dibujo ocupa siempre todo su hueco. Con la colocación de Android el orbe salía
   // desplazado o cortado cuando el resto de la pantalla cambiaba de tamaño.
   override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
     val width = right - left
     val height = bottom - top
-    texture.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
-    texture.layout(0, 0, width, height)
+    if (width <= 0 || height <= 0) return
+    // El orbe pequeño se pinta como una imagen normal: con TextureView, el Huawei lo componía a medias (solo una cuña)
+    // aunque se dibujaba bien. Los grandes y la franja siguen en TextureView, que copia menos.
+    val small = !band && min(width, height) <= SMALL_PX
+    if (small) {
+      val view = picture ?: OrbPicture(context).also {
+        picture = it
+        addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+      }
+      view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+      view.layout(0, 0, width, height)
+      startPicture(min(width, height))
+    } else {
+      val view = texture ?: TextureView(context).also {
+        texture = it
+        it.isOpaque = false
+        it.surfaceTextureListener = this
+        addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+      }
+      view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
+      view.layout(0, 0, width, height)
+    }
+  }
+
+  private fun startPicture(size: Int) {
+    renderer?.let {
+      it.resize(size)
+      return
+    }
+    OrbStatus.report(size, "creado $size px")
+    OrbStatus.log("imagen ${size}x$size estado=$state visible=${windowVisibility == View.VISIBLE}")
+    renderer = OrbRenderer(null, size, false) { frame ->
+      post {
+        picture?.show(frame)
+        counted(frame.width, frame.height)
+      }
+    }.also {
+      it.state = state
+      it.visible = windowVisibility == View.VISIBLE
+      it.start()
+    }
+  }
+
+  override fun onAttachedToWindow() {
+    super.onAttachedToWindow()
+    // Al volver a la pantalla (sin cambiar de tamaño) no hay onLayout que lo arranque.
+    val view = picture
+    if (view != null && renderer == null && view.width > 0) startPicture(min(view.width, view.height))
+  }
+
+  override fun onDetachedFromWindow() {
+    if (picture != null) {
+      renderer?.quit()
+      renderer = null
+    }
+    super.onDetachedFromWindow()
   }
 
   override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
@@ -86,7 +174,7 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
     val size = min(width, height).coerceAtLeast(1)
     OrbStatus.report(size, "creado $size px")
     OrbStatus.log("superficie ${width}x$height estado=$state visible=${windowVisibility == View.VISIBLE}")
-    renderer = OrbRenderer(surface, size, band).also {
+    renderer = OrbRenderer(surface, size, band, null).also {
       it.state = state
       it.visible = windowVisibility == View.VISIBLE
       it.start()
@@ -106,14 +194,16 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
     return false
   }
 
-  override fun onSurfaceTextureUpdated(surface: SurfaceTexture) {
+  override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = counted(width, height)
+
+  private fun counted(w: Int, h: Int) {
     shown++
     val now = SystemClock.elapsedRealtime()
     if (now - reported < 5000) return
     if (reported > 0) {
       val at = IntArray(2)
       getLocationOnScreen(at)
-      OrbStatus.log("visto ${width}x$height en ${at[0]},${at[1]} imagenes=$shown alfa=$alpha visible=${isShown} estado=$state")
+      OrbStatus.log("visto ${w}x$h en ${at[0]},${at[1]} imagenes=$shown alfa=$alpha visible=${isShown} estado=$state")
     }
     shown = 0
     reported = now
@@ -123,9 +213,42 @@ class PyroHornsOrbView(context: Context, appContext: AppContext) : ExpoView(cont
     super.onWindowVisibilityChanged(visibility)
     renderer?.visible = visibility == View.VISIBLE
   }
+
+  companion object {
+    private const val SMALL_PX = 420
+  }
 }
 
-private class OrbRenderer(private val surface: SurfaceTexture, private var size: Int, private val band: Boolean) : Choreographer.FrameCallback {
+/** Pinta el último fotograma del orbe. OpenGL entrega las filas de abajo arriba: se voltea al dibujar. */
+private class OrbPicture(context: Context) : View(context) {
+  private var frame: Bitmap? = null
+
+  fun show(bitmap: Bitmap) {
+    frame = bitmap
+    invalidate()
+  }
+
+  override fun onDraw(canvas: Canvas) {
+    val bitmap = frame ?: return
+    canvas.save()
+    canvas.scale(1f, -1f, width / 2f, height / 2f)
+    canvas.drawBitmap(bitmap, null, Rect(0, 0, width, height), null)
+    canvas.restore()
+  }
+}
+
+private class OrbRenderer(
+  /** Null: se dibuja fuera de pantalla y cada fotograma se entrega a `onFrame`. */
+  private val surface: SurfaceTexture?,
+  private var size: Int,
+  private val band: Boolean,
+  private val onFrame: ((Bitmap) -> Unit)?,
+) : Choreographer.FrameCallback {
+  // Dos imágenes que se turnan: mientras la pantalla pinta una, se llena la otra.
+  private val bitmaps = arrayOfNulls<Bitmap>(2)
+  private var turn = 0
+  private var pixels: ByteBuffer? = null
+  private var uColors = IntArray(4)
   private val thread = HandlerThread("pyrohorns-orb")
   private lateinit var handler: Handler
 
@@ -184,7 +307,22 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
   }
 
   fun resize(value: Int) {
-    handler.post { size = value }
+    handler.post {
+      if (size == value) return@post
+      size = value
+      // La superficie fuera de pantalla tiene tamaño fijo: se rehace.
+      if (surface == null && ready) {
+        release()
+        try {
+          setup()
+          frames = 0
+          checked = 0
+        } catch (e: Exception) {
+          ready = false
+          OrbStatus.report(size, "error $size px: ${e.message?.take(160)}")
+        }
+      }
+    }
   }
 
   fun quit() {
@@ -192,7 +330,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
       ready = false
       Choreographer.getInstance().removeFrameCallback(this)
       release()
-      surface.release()
+      surface?.release()
       thread.quitSafely()
     }
   }
@@ -252,6 +390,8 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
     GLES20.glUniform1f(uSpin, (spin % (2 * PI)).toFloat())
     GLES20.glUniform1f(uLevel, level.toFloat())
     GLES20.glUniform1f(uThink, think.toFloat())
+    val tones = OrbColors.values
+    for (i in 0 until 4) GLES20.glUniform3f(uColors[i], tones[i * 3], tones[i * 3 + 1], tones[i * 3 + 2])
     GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 3)
     // Una vez estable (y si cambia el tamaño): ¿hay dibujo en la mitad de arriba y en la de abajo?
     if (++frames >= 5 && checked != width * 10000 + height) {
@@ -262,6 +402,20 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
       OrbStatus.report(min(width, height), "${if (ok) "bien" else "mal"} ${width}x$height px · arriba $top · abajo $bottom")
       // Una imagen en blanco era el orbe «desaparecido»: se rehace el contexto y se vuelve a comprobar.
       if (!ok) return repair("en blanco ${width}x$height")
+    }
+    val deliver = onFrame
+    if (deliver != null) {
+      val buffer = pixels?.takeIf { it.capacity() == width * height * 4 }
+        ?: ByteBuffer.allocateDirect(width * height * 4).order(ByteOrder.nativeOrder()).also { pixels = it }
+      buffer.position(0)
+      GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, buffer)
+      turn = 1 - turn
+      val bitmap = bitmaps[turn]?.takeIf { it.width == width && it.height == height }
+        ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmaps[turn] = it }
+      buffer.position(0)
+      bitmap.copyPixelsFromBuffer(buffer)
+      deliver(bitmap)
+      return
     }
     if (!EGL14.eglSwapBuffers(display, window)) repair("no se pudo mostrar (EGL 0x${Integer.toHexString(EGL14.eglGetError())})")
   }
@@ -298,6 +452,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
     check(EGL14.eglInitialize(display, version, 0, version, 1)) { "eglInitialize" }
     val attributes = intArrayOf(
       EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES2_BIT,
+      EGL14.EGL_SURFACE_TYPE, if (surface == null) EGL14.EGL_PBUFFER_BIT else EGL14.EGL_WINDOW_BIT,
       EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8, EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
       EGL14.EGL_NONE,
     )
@@ -305,7 +460,11 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
     val count = IntArray(1)
     check(EGL14.eglChooseConfig(display, attributes, 0, configs, 0, 1, count, 0) && count[0] > 0) { "eglChooseConfig" }
     context = EGL14.eglCreateContext(display, configs[0], EGL14.EGL_NO_CONTEXT, intArrayOf(EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE), 0)
-    window = EGL14.eglCreateWindowSurface(display, configs[0], surface, intArrayOf(EGL14.EGL_NONE), 0)
+    window = if (surface == null) {
+      EGL14.eglCreatePbufferSurface(display, configs[0], intArrayOf(EGL14.EGL_WIDTH, size, EGL14.EGL_HEIGHT, size, EGL14.EGL_NONE), 0)
+    } else {
+      EGL14.eglCreateWindowSurface(display, configs[0], surface, intArrayOf(EGL14.EGL_NONE), 0)
+    }
     check(EGL14.eglMakeCurrent(display, window, window, context)) { "eglMakeCurrent" }
 
     val program = GLES20.glCreateProgram()
@@ -327,6 +486,7 @@ private class OrbRenderer(private val surface: SurfaceTexture, private var size:
     uSpin = GLES20.glGetUniformLocation(program, "spin")
     uLevel = GLES20.glGetUniformLocation(program, "level")
     uThink = GLES20.glGetUniformLocation(program, "think")
+    uColors = IntArray(4) { GLES20.glGetUniformLocation(program, "c${it + 1}") }
   }
 
   private fun compile(type: Int, source: String): Int {
@@ -356,7 +516,7 @@ private const val FRAGMENT = """
 precision highp float;
 uniform vec2 res;
 uniform float phase, spin, level, think;
-const vec3 c1 = vec3(1.00, 0.20, 0.40), c2 = vec3(1.00, 0.60, 0.00), c3 = vec3(1.00, 0.80, 0.00), c4 = vec3(1.00, 0.36, 0.16);
+uniform vec3 c1, c2, c3, c4;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 mat2 rot(float a) { return mat2(cos(a), -sin(a), sin(a), cos(a)); }
@@ -437,7 +597,7 @@ private const val BAND = """
 precision highp float;
 uniform vec2 res;
 uniform float phase, level, think;
-const vec3 c1 = vec3(1.00, 0.20, 0.40), c2 = vec3(1.00, 0.60, 0.00), c3 = vec3(1.00, 0.80, 0.00), c4 = vec3(1.00, 0.36, 0.16);
+uniform vec3 c1, c2, c3, c4;
 vec3 around(float k) {
   k = fract(k) * 4.0;
   return k < 1.0 ? mix(c1, c2, k) : k < 2.0 ? mix(c2, c3, k - 1.0) : k < 3.0 ? mix(c3, c4, k - 2.0) : mix(c4, c1, k - 3.0);

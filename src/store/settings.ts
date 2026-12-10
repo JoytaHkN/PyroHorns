@@ -14,6 +14,9 @@ export type SchemePref = 'dark' | 'light';
 
 interface SettingsState {
   scheme: SchemePref;
+  /** Color de la marca (ver `THEMES`). */
+  themeId: string;
+  setThemeId: (id: string) => void;
   mode: ModeId;
   /** Interruptor Profundo: razonamiento (si el modelo lo admite) y más contexto. */
   deep: boolean;
@@ -129,6 +132,8 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       scheme: 'dark',
+      themeId: 'plasma',
+      setThemeId: (themeId) => set({ themeId }),
       mode: 'general',
       modePrompts: {},
       setModePrompt: (mode, text) =>

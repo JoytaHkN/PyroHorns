@@ -33,6 +33,7 @@ import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
+import { useTheme } from '@/theme/use-palette';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
 
@@ -141,6 +142,7 @@ function Preview({ initial, onClose }: { initial: number[]; onClose: () => void 
 
 /** Chat del Taller: Claude Code en un proyecto, separado de las conversaciones generales. */
 export default function WorkshopChat() {
+  const ring = useTheme().colors[1];
   const { path = '', name = '' } = useLocalSearchParams<{ path: string; name?: string }>();
   const pal = usePalette();
   const insets = useSafeAreaInsets();
@@ -345,7 +347,7 @@ export default function WorkshopChat() {
           keyExtractor={(x, i) => `${i}-${x.id}`}
           renderItem={({ item, index }) =>
             matches.includes(index) ? (
-              <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? '#FF6A1A' : 'rgba(255,106,26,0.35)', padding: 2 }}>
+              <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? ring : `${ring}59`, padding: 2 }}>
                 <Row item={item} path={path} />
               </View>
             ) : (

@@ -14,7 +14,7 @@ import { useQueue } from '@/store/queue';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
-import { usePalette } from '@/theme/use-palette';
+import { usePalette, useTheme } from '@/theme/use-palette';
 import { QueueList } from './queue-list';
 import { Glass, useGlass } from './glass';
 import { ColorTile, Icon } from './icons';
@@ -55,6 +55,7 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage }: Props) {
+  const theme = useTheme();
   const pal = usePalette();
   const look = useGlass();
   const [text, setText] = useState('');
@@ -445,7 +446,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
                 boxShadow: `0 0 18px ${pal.glow}`,
               }}
             >
-              <Icon name={busy && !canQueue ? 'stop' : 'up'} size={20} color="#1A0B05" strokeWidth={2.4} />
+              <Icon name={busy && !canQueue ? 'stop' : 'up'} size={20} color={theme.onPlasma} strokeWidth={2.4} />
             </PlasmaGradient>
           )}
         </Pressable>

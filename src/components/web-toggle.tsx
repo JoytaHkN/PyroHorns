@@ -1,6 +1,6 @@
 /** Botón del globo de los orbes: lo que se diga busca en internet mientras esté encendido. */
 import { Pressable, View } from 'react-native';
-import { usePalette } from '@/theme/use-palette';
+import { usePalette, useTheme } from '@/theme/use-palette';
 import { useGlass } from './glass';
 import { Icon } from './icons';
 import { PlasmaGradient } from './plasma';
@@ -9,10 +9,11 @@ import { T } from './text';
 export function WebToggle({ on, onPress }: { on: boolean; onPress: () => void }) {
   const pal = usePalette();
   const look = useGlass();
+  const { onPlasma } = useTheme();
   const label = (
     <>
-      <Icon name="globe" size={20} color={on ? '#1A0B05' : pal.muted} />
-      <T size={13} weight="semibold" style={{ color: on ? '#1A0B05' : pal.muted }}>
+      <Icon name="globe" size={20} color={on ? onPlasma : pal.muted} />
+      <T size={13} weight="semibold" style={{ color: on ? onPlasma : pal.muted }}>
         {on ? 'Internet activado' : 'Internet'}
       </T>
     </>

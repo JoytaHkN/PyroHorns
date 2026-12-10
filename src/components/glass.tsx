@@ -7,8 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import { plasma } from '@/theme/tokens';
-import { useScheme } from '@/theme/use-palette';
+import { useScheme, useTheme } from '@/theme/use-palette';
 
 /**
  * Elegido por el usuario el 2026-12-03 (visor `mockups/vidrio/`): **B «satinado cálido»** en claro y **D «grafito satinado»** en
@@ -50,7 +49,13 @@ const GLASS = {
 } as const;
 
 export function useGlass() {
-  return GLASS[useScheme()];
+  const scheme = useScheme();
+  const theme = useTheme();
+  const glass = GLASS[scheme];
+  // La primera luz del fondo lleva el color del tema.
+  const [, strength] = glass.lights[0];
+  const first = [scheme === 'dark' ? theme.ember : theme.tint, strength] as const;
+  return { ...glass, lights: [first, glass.lights[1], glass.lights[2], glass.lights[3]] as const };
 }
 
 /** Manchas de luz del fondo: centro (x, y), radios y cuál de las cuatro luces. */
@@ -99,6 +104,7 @@ export function Sheen({ radius }: { radius?: number }) {
  */
 export function Glass({ children, style, fire, unclipped, raised }: { children: ReactNode; style?: StyleProp<ViewStyle>; fire?: boolean; unclipped?: boolean; raised?: boolean }) {
   const glass = useGlass();
+  const theme = useTheme();
   const flat = StyleSheet.flatten(style) ?? {};
   const { flex, flexGrow, flexShrink, alignSelf, width, margin, marginTop, marginBottom, marginHorizontal, marginVertical } = flat;
   // Con relieve, el tamaño y el sitio (flex, ancho, márgenes) pasan a la envoltura de la sombra y la tarjeta la llena.
@@ -109,7 +115,7 @@ export function Glass({ children, style, fire, unclipped, raised }: { children: 
     <View style={[{ borderRadius: 20, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden' }, style, fill]}>
       <Sheen radius={unclipped ? (flat.borderRadius as number) : undefined} />
       {fire ? (
-        <LinearGradient pointerEvents="none" colors={plasma.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.18 }]} />
+        <LinearGradient pointerEvents="none" colors={theme.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.18 }]} />
       ) : null}
       {children}
     </View>

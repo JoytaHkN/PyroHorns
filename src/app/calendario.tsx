@@ -16,7 +16,7 @@ import { REMINDERS, REPEATS, byDay, dayKey, localRange, monthGrid, parseOrder, t
 import { eventFields, eventRange, formatDay } from '@/lib/events';
 import { errorSummary } from '@/lib/log';
 import { useChat } from '@/store/chat';
-import { usePalette } from '@/theme/use-palette';
+import { usePalette, useTheme } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
 
 interface Form {
@@ -41,6 +41,7 @@ const clock = (ms: number) => new Date(ms).toLocaleTimeString('es-CL', { hour: '
 /** El calendario: el mes, los eventos del día y crear, cambiar o borrar en los calendarios que el teléfono sincroniza. */
 export default function Calendario() {
   const pal = usePalette();
+  const ring = useTheme().colors[1];
   const { orden, t } = useLocalSearchParams<{ orden?: string; t?: string }>();
   const own = useChat((s) => s.events);
   const [granted, setGranted] = useState<boolean | null>(null);
@@ -78,9 +79,9 @@ export default function Calendario() {
   const all = useMemo<CalEvent[]>(
     () => [
       ...events,
-      ...own.map((e) => ({ id: `propio:${e.id}`, title: e.title, start: e.allDay ? toUtcDay(e.start) : e.start, end: e.allDay ? toUtcDay(e.end) : e.end, allDay: !!e.allDay, location: '', notes: e.notes ?? '', calendarId: '', color: '#FF6A1A', repeats: false })),
+      ...own.map((e) => ({ id: `propio:${e.id}`, title: e.title, start: e.allDay ? toUtcDay(e.start) : e.start, end: e.allDay ? toUtcDay(e.end) : e.end, allDay: !!e.allDay, location: '', notes: e.notes ?? '', calendarId: '', color: ring, repeats: false })),
     ],
-    [events, own],
+    [events, own, ring],
   );
   const days = useMemo(() => byDay(all, grid), [all, grid]);
 
@@ -282,7 +283,7 @@ export default function Calendario() {
                         onPress={() => setSelected(date)}
                         accessibilityRole="button"
                         accessibilityLabel={`${date.getDate()} de ${MONTHS[date.getMonth()]}${marks.length ? `, ${marks.length} eventos` : ''}`}
-                        style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 12, gap: 2, backgroundColor: key === chosen ? pal.surface2 : 'transparent', borderWidth: 1, borderColor: key === today ? '#FF6A1A' : 'transparent' }}
+                        style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 12, gap: 2, backgroundColor: key === chosen ? pal.surface2 : 'transparent', borderWidth: 1, borderColor: key === today ? ring : 'transparent' }}
                       >
                         <T size={14} weight={key === today ? 'bold' : 'regular'} tone={date.getMonth() === month ? undefined : 'muted'}>{String(date.getDate())}</T>
                         <View style={{ flexDirection: 'row', gap: 2, height: 5 }}>

@@ -1,6 +1,6 @@
 import { Text, type TextProps } from 'react-native';
 import { fonts } from '@/theme/tokens';
-import { usePalette } from '@/theme/use-palette';
+import { usePalette, useTheme } from '@/theme/use-palette';
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold' | 'mono';
 const FAMILY: Record<Weight, string> = {
@@ -20,7 +20,8 @@ interface TProps extends TextProps {
 /** Texto con la tipografía Sora / JetBrains Mono y colores de la paleta. */
 export function T({ weight = 'regular', size = 15, tone = 'text', style, ...rest }: TProps) {
   const pal = usePalette();
-  const color = tone === 'onPlasma' ? '#1A0B05' : pal[tone];
+  const theme = useTheme();
+  const color = tone === 'onPlasma' ? theme.onPlasma : pal[tone];
   return (
     <Text
       {...rest}

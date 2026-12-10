@@ -28,6 +28,8 @@ import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { closeAssistant } from '@pyrohorns/llama';
 import { DialogHost } from '@/components/dialog';
+import { applyThemeVariables } from '@/theme/apply';
+import { useTheme } from '@/theme/use-palette';
 
 /** Conversación del último orbe de fuera, y cuánto tiempo se puede retomar. */
 let lastOutside: string | null = null;
@@ -155,6 +157,8 @@ export function AssistantRoot() {
   useEffect(() => {
     Uniwind.setTheme(scheme);
   }, [scheme]);
+  const theme = useTheme();
+  useEffect(() => applyThemeVariables(theme), [theme]);
 
   if (!fontsLoaded) return null;
   return (

@@ -419,3 +419,4 @@ export const unzipFiles = async (_uri: string): Promise<{ name: string; uri: str
 export async function ocrImage(_uri: string, _dataDir: string, _language: string): Promise<{ text: string; confidence: number }> {
   throw new Error('Solo en Android');
 }
+export const setOrbColors = (_colors: readonly string[]): void => {};

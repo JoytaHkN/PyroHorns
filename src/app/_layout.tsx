@@ -24,10 +24,12 @@ import { RestoreScreen } from '@/components/restore-screen';
 import { TransferBanner } from '@/components/transfer-banner';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
-import { openBackgroundSettings, requestContactsPermission, screenFrames, watchFrames, setLightBars } from '@pyrohorns/llama';
+import { openBackgroundSettings, requestContactsPermission, screenFrames, watchFrames, setLightBars, setOrbColors } from '@pyrohorns/llama';
 import { diag } from '@/lib/diag-log';
 import { useSettings } from '@/store/settings';
 import { palette } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-palette';
+import { applyThemeVariables } from '@/theme/apply';
 import { Alert, DialogHost } from '@/components/dialog';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -48,6 +50,12 @@ export default function RootLayout() {
   useEffect(() => {
     Uniwind.setTheme(scheme);
   }, [scheme]);
+  // El color elegido llega también a los componentes de HeroUI (interruptores, avisos) y al orbe.
+  const theme = useTheme();
+  useEffect(() => {
+    applyThemeVariables(theme);
+    setOrbColors(theme.orb);
+  }, [theme]);
 
   // Barras del sistema legibles en los dos temas; se repite al volver de otra app.
   useEffect(() => {

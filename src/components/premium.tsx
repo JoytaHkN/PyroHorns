@@ -9,8 +9,8 @@ import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { Glass, useGlass } from '@/components/glass';
 import { Icon, IconTile, type IconName } from '@/components/icons';
 import { T } from '@/components/text';
-import { fonts, plasma } from '@/theme/tokens';
-import { usePalette } from '@/theme/use-palette';
+import { fonts } from '@/theme/tokens';
+import { usePalette, useTheme } from '@/theme/use-palette';
 
 /** Botón en píldora: `primary` lleva el degradado fuego; los demás, vidrio. */
 export function Pill({
@@ -32,7 +32,8 @@ export function Pill({
 }) {
   const glass = useGlass();
   const pal = usePalette();
-  const color = primary ? plasma.onPlasma : danger ? '#E5484D' : pal.text;
+  const theme = useTheme();
+  const color = primary ? theme.onPlasma : danger ? '#E5484D' : pal.text;
   const pad = small ? { paddingVertical: 8, paddingHorizontal: 14 } : { paddingVertical: 12, paddingHorizontal: 20 };
   return (
     <Pressable
@@ -50,10 +51,10 @@ export function Pill({
           borderColor: primary ? 'rgba(255,255,255,0.35)' : glass.border,
           borderTopColor: primary ? 'rgba(255,255,255,0.6)' : glass.shine,
           backgroundColor: primary ? undefined : glass.chip,
-          boxShadow: primary ? '0 6px 18px rgba(255,90,60,0.35)' : '0 2px 8px rgba(0,0,0,0.12)',
+          boxShadow: primary ? `0 6px 18px ${pal.glow}` : '0 2px 8px rgba(0,0,0,0.12)',
         }}
       >
-        {primary ? <LinearGradient colors={plasma.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
+        {primary ? <LinearGradient colors={theme.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, ...pad }}>
           {icon ? <Icon name={icon} size={small ? 16 : 18} color={color} /> : null}
           <T weight="semibold" size={small ? 13 : 15} style={{ color }}>
@@ -72,6 +73,7 @@ export function GlassInput({
   minHeight,
   ...rest
 }: TextInputProps & { label?: string; big?: boolean; minHeight?: number }) {
+  const accent = useTheme().colors[1];
   const pal = usePalette();
   return (
     <View style={{ gap: 6 }}>
@@ -84,7 +86,7 @@ export function GlassInput({
         <TextInput
           {...rest}
           placeholderTextColor={pal.muted}
-          selectionColor={plasma.p2}
+          selectionColor={accent}
           style={[
             {
               color: pal.text,
@@ -105,6 +107,7 @@ export function GlassInput({
 
 /** Buscador: píldora de vidrio con lupa. */
 export function SearchBar({ value, onChangeText, placeholder }: { value: string; onChangeText: (t: string) => void; placeholder: string }) {
+  const accent = useTheme().colors[1];
   const pal = usePalette();
   return (
     <Glass raised style={{ borderRadius: 999, flex: 1 }}>
@@ -115,7 +118,7 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor={pal.muted}
-          selectionColor={plasma.p2}
+          selectionColor={accent}
           accessibilityLabel={placeholder}
           style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 12 }}
         />
