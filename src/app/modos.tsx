@@ -9,7 +9,8 @@ import { T } from '@/components/text';
 import { MODES } from '@/data/agents';
 import { MODE_PROMPTS } from '@/data/mode-prompts';
 import { pickDocuments } from '@/lib/pick';
-import { MAX_SKILL_CHARS, parseSkill } from '@/lib/skills';
+import { estimateTokens } from '@/lib/context';
+import { READ_TOKENS_PER_SECOND, parseSkill } from '@/lib/skills';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -58,6 +59,14 @@ function ModeCard({ id, label }: { id: ModeId; label: string }) {
   );
 }
 
+/** Lo que pesa una habilidad: cuánto del contexto ocupa y cuánto retrasa la primera respuesta. */
+function weight(body: string): string {
+  const tokens = estimateTokens(body);
+  const seconds = Math.max(1, Math.round(tokens / READ_TOKENS_PER_SECOND));
+  const base = `≈ ${tokens.toLocaleString('es-CL')} de 8.000 · unos ${seconds} s más en la primera respuesta`;
+  return tokens > 6000 ? `${base} · no cabe en el contexto normal: activa Profundo o acórtala` : base;
+}
+
 /** Habilidades `SKILL.md`: se añaden desde archivos y se encienden en los modos que quieras. */
 function Skills() {
   const pal = usePalette();
@@ -66,10 +75,11 @@ function Skills() {
   const add = async () => {
     for (const file of await pickDocuments({ multiple: true })) {
       try {
-        if (!/\.md$/i.test(file.name) || file.size > 200_000) throw new Error('Elige un SKILL.md.');
+        if (!/\.md$/i.test(file.name) || file.size > 2_000_000) throw new Error('Elige un SKILL.md.');
         const skill = parseSkill(file.name, await new File(file.uri).text());
         const old = useSettings.getState().skills.find((s) => s.id === skill.id);
-        useSettings.getState().saveSkill({ ...skill, modes: old?.modes ?? [] });
+        // Recién añadida queda encendida en todos los modos; se apaga donde no la quieras.
+        useSettings.getState().saveSkill({ ...skill, modes: old?.modes ?? MODES.map((m) => m.id) });
       } catch (e) {
         toast.show({ variant: 'danger', label: file.name, description: e instanceof Error ? e.message : 'No se pudo leer.' });
       }
@@ -78,7 +88,7 @@ function Skills() {
   return (
     <>
       <SectionLabel>Habilidades (SKILL.md)</SectionLabel>
-      <T size={12} tone="muted">Toca los modos donde quieras cada una. Cada habilidad encendida alarga lo que el modelo lee antes de responder.</T>
+      <T size={12} tone="muted">Se usan enteras. Quedan encendidas en todos los modos; toca para apagarlas donde no las quieras. Los guiones que mencione no se ejecutan solos: solo se leen sus instrucciones.</T>
       <Group>
         <Item first icon="plus" title="Añadir archivos SKILL.md" onPress={() => void add()} />
       </Group>
@@ -88,7 +98,7 @@ function Skills() {
             <View style={{ flex: 1 }}>
               <T weight="semibold">{skill.name}</T>
               {skill.description ? <T size={12} tone="muted">{skill.description}</T> : null}
-              {skill.body.length > MAX_SKILL_CHARS ? <T size={11} tone="muted">{`Se usan sus primeras ${MAX_SKILL_CHARS} letras.`}</T> : null}
+              <T size={11} tone="muted">{weight(skill.body)}</T>
             </View>
             <Pressable onPress={() => useSettings.getState().removeSkill(skill.id)} accessibilityRole="button" accessibilityLabel={`Quitar ${skill.name}`} hitSlop={8}>
               <T size={13} tone="muted">Quitar</T>

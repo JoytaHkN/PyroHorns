@@ -12,9 +12,8 @@ export interface Skill {
   modes: ModeId[];
 }
 
-/** Un modelo pequeño lee esto antes de la primera respuesta: más largo la frena. */
-export const MAX_SKILL_CHARS = 2000;
-export const MAX_SKILLS_CHARS = 4000;
+/** Medido en el teléfono: el modelo lee unas 50 palabras-token por segundo antes de empezar a responder. */
+export const READ_TOKENS_PER_SECOND = 50;
 
 export function parseSkill(fileName: string, text: string): Omit<Skill, 'modes'> {
   const clean = text.replace(/^﻿/, '').replace(/\r\n/g, '\n');
@@ -26,13 +25,10 @@ export function parseSkill(fileName: string, text: string): Omit<Skill, 'modes'>
   return { id: name.toLowerCase(), name, description: (field('description') ?? '').replace(/^[>|]-?$/, '').slice(0, 200), body };
 }
 
+/** Las habilidades encendidas en el modo, enteras: no se recorta nada. Si no caben en el contexto, el motor lo dice. */
 export function skillsPrompt(skills: Skill[], mode: ModeId): string {
-  let out = '';
-  for (const s of skills) {
-    if (!s.modes.includes(mode)) continue;
-    const piece = `Habilidad «${s.name}»:\n${s.body.slice(0, MAX_SKILL_CHARS)}`;
-    if (out.length + piece.length > MAX_SKILLS_CHARS) break;
-    out += `${out ? '\n' : ''}${piece}`;
-  }
-  return out;
+  return skills
+    .filter((s) => s.modes.includes(mode))
+    .map((s) => `Habilidad «${s.name}»:\n${s.body}`)
+    .join('\n');
 }

@@ -1,5 +1,5 @@
 import { isAppLink, linkText } from '@/lib/links';
-import { MAX_SKILLS_CHARS, parseSkill, skillsPrompt } from '@/lib/skills';
+import { parseSkill, skillsPrompt } from '@/lib/skills';
 import { check, done } from './helpers';
 
 check(linkText('pyrohorns://chat?texto=Hola%20mundo') === 'Hola mundo' && linkText('pyrohorns://x?a=1&q=uno+dos') === 'uno dos', 'texto del enlace');
@@ -17,5 +17,5 @@ try {
 check(failed, 'sin instrucciones no entra');
 const on = { ...skill, modes: ['code' as const] };
 check(skillsPrompt([on], 'code').includes('Busca errores.') && skillsPrompt([on], 'general') === '', 'solo en sus modos');
-check(skillsPrompt(Array.from({ length: 9 }, () => ({ ...on, body: 'x'.repeat(5000) })), 'code').length <= MAX_SKILLS_CHARS, 'con tope de tamaño');
+check(skillsPrompt(Array.from({ length: 3 }, () => ({ ...on, body: `${'x'.repeat(5000)}FIN` })), 'code').split('FIN').length === 4, 'enteras, sin recortar ninguna');
 done();
