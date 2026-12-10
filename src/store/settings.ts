@@ -96,6 +96,9 @@ interface SettingsState {
   ragLibraries: string[] | null;
   /** Lo que ya está en la mochila de emergencia. */
   survivalKit: string[];
+  /** La cuenta que muestra el calendario; null, todas. */
+  calendarAccount: string | null;
+  setCalendarAccount: (account: string | null) => void;
   toggleSurvivalKit: (item: string) => void;
   setRagLibraries: (libraries: string[] | null) => void;
   /** Bimestre en que va el usuario en su carrera (Ciberseguridad). */
@@ -163,6 +166,8 @@ export const useSettings = create<SettingsState>()(
       setCiberBimestre: (n) => set({ ciberBimestre: Math.max(1, Math.min(20, Math.round(n))) }),
       ragLibraries: null,
       survivalKit: [],
+      calendarAccount: null,
+      setCalendarAccount: (calendarAccount) => set({ calendarAccount }),
       toggleSurvivalKit: (item) => set((st) => ({ survivalKit: st.survivalKit.includes(item) ? st.survivalKit.filter((x) => x !== item) : [...st.survivalKit, item] })),
       setRagLibraries: (ragLibraries) => set({ ragLibraries }),
       skills: [],

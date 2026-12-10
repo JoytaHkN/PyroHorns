@@ -55,6 +55,8 @@
 - **2026-12-10, pedido y aprobado («opción C»):** las habilidades se eligen debajo del modo y valen para esa conversación (`src/data/mode-skills.ts`; se descargan solas; etiqueta con ✕). El Taller enciende solo la vista previa (`src/store/preview.ts`; probada la orden con Python y npm aquí). Sin probar en el móvil.
 - **Cierres «señal 9»** (12-10, 3,0–3,5 GB, Qwen3 con 8192): el usuario eligió **memoria ligera 4096 por defecto**, alternable en el botón de modo (`shortContext`). Falta ver en el móvil si deja de cerrarse.
 
+- **2026-12-10, calendario:** el usuario quiere elegir entre sus cuentas de Gmail → selector «Todas / cuenta» en `/calendario` (guardado en `calendarAccount`; lo nuevo va a la cuenta elegida). Sin probar en el móvil. No quiere crear claves en Google Cloud: si falta una cuenta, DAVx5 (GPL-3.0) la sincroniza con Android sin claves. La conexión directa con la API de Google (opción A) queda descartada por ahora.
+
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.

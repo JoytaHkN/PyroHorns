@@ -98,3 +98,28 @@ export function parseOrder(raw: string | undefined): CalendarOrder | null {
     return null;
   }
 }
+
+/** La cuenta de los calendarios y eventos propios de la app. */
+export const OWN_ACCOUNT = 'PyroHorns';
+
+/** Las cuentas que hay para elegir, con un nombre corto (sin «@gmail.com»); la propia, al final. */
+export function accountsOf(calendars: DeviceCalendar[], withOwn: boolean): { id: string; label: string }[] {
+  const names = new Set(calendars.map((c) => c.account).filter(Boolean));
+  if (withOwn) names.add(OWN_ACCOUNT);
+  return [...names]
+    .sort((a, b) => Number(a === OWN_ACCOUNT) - Number(b === OWN_ACCOUNT) || a.localeCompare(b))
+    .map((id) => ({ id, label: id.replace(/@gmail\.com$/i, '') }));
+}
+
+/** Los eventos de una cuenta; sin cuenta elegida, todos. Los de la agenda propia no traen calendario. */
+export function ofAccount(events: CalEvent[], calendars: DeviceCalendar[], account: string | null): CalEvent[] {
+  if (!account) return events;
+  const ids = new Set(calendars.filter((c) => c.account === account).map((c) => c.id));
+  return events.filter((e) => (e.calendarId ? ids.has(e.calendarId) : account === OWN_ACCOUNT));
+}
+
+/** Dónde se guarda un evento nuevo: en el principal de la cuenta elegida (o del teléfono, si se ven todas). */
+export function defaultCalendar(calendars: DeviceCalendar[], account: string | null): DeviceCalendar | undefined {
+  const writable = calendars.filter((c) => c.writable && (!account || c.account === account));
+  return writable.find((c) => c.primary && c.visible) ?? writable.find((c) => c.visible) ?? writable[0];
+}

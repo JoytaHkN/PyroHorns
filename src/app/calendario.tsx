@@ -12,10 +12,11 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { Chip, GlassInput, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { REMINDERS, REPEATS, byDay, dayKey, localRange, monthGrid, parseOrder, toUtcDay, type CalEvent, type DeviceCalendar } from '@/lib/calendar';
+import { REMINDERS, REPEATS, byDay, dayKey, localRange, monthGrid, parseOrder, toUtcDay, type CalEvent, type DeviceCalendar, accountsOf, defaultCalendar, ofAccount, OWN_ACCOUNT } from '@/lib/calendar';
 import { eventFields, eventRange, formatDay } from '@/lib/events';
 import { errorSummary } from '@/lib/log';
 import { useChat } from '@/store/chat';
+import { useSettings } from '@/store/settings';
 import { usePalette, useTheme } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
 
@@ -55,6 +56,11 @@ export default function Calendario() {
   const month = selected.getMonth();
   const grid = useMemo(() => monthGrid(year, month), [year, month]);
   const writable = calendars.filter((c) => c.writable);
+  const stored = useSettings((s) => s.calendarAccount);
+  const accounts = useMemo(() => accountsOf(calendars, own.length > 0), [calendars, own.length]);
+  // Si la cuenta elegida ya no está en el teléfono, se ven todas.
+  const account = accounts.some((a) => a.id === stored) ? stored : null;
+  const hidden = !!account && account !== OWN_ACCOUNT && !calendars.some((c) => c.account === account && c.visible);
   const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
 
   const load = useCallback(async () => {
@@ -83,11 +89,11 @@ export default function Calendario() {
     ],
     [events, own, ring],
   );
-  const days = useMemo(() => byDay(all, grid), [all, grid]);
+  const days = useMemo(() => byDay(ofAccount(all, calendars, account), grid), [all, calendars, account, grid]);
 
   const blank = (date: Date): Form => ({
     series: false,
-    calendarId: (writable.find((c) => c.primary && c.visible) ?? writable.find((c) => c.visible) ?? writable[0])?.id ?? '',
+    calendarId: defaultCalendar(calendars, account)?.id ?? '',
     title: '',
     ...eventFields({ id: '', title: '', start: date.getTime(), end: date.getTime() + 3_600_000, allDay: true, createdAt: 0 }),
     time: '09:00',
@@ -109,8 +115,7 @@ export default function Calendario() {
     const end = order.end && order.end > start ? order.end : start + 3_600_000;
     const fields = eventFields({ id: '', title: '', start, end, allDay: !!order.allDay, createdAt: 0 });
     void calendarList().then((list) => {
-      const target = (list as DeviceCalendar[]).filter((c) => c.writable);
-      setForm({ ...blank(date), ...fields, calendarId: (target.find((c) => c.primary) ?? target[0])?.id ?? '', title: order.title ?? '', location: order.location ?? '', notes: order.notes ?? '', allDay: !!order.allDay });
+      setForm({ ...blank(date), ...fields, calendarId: (defaultCalendar(list as DeviceCalendar[], account) ?? defaultCalendar(list as DeviceCalendar[], null))?.id ?? '', title: order.title ?? '', location: order.location ?? '', notes: order.notes ?? '', allDay: !!order.allDay });
     }, fail);
   }, [orden, t, granted]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -141,7 +146,7 @@ export default function Calendario() {
   const commit = async () => {
     if (!form) return;
     if (!form.title.trim()) return setProblem('Escribe el título.');
-    if (!form.calendarId) return setProblem('No hay un calendario donde guardar: créalo abajo.');
+    if (!form.calendarId) return setProblem(account ? 'Esa cuenta no tiene un calendario donde escribir: elige otro en «Guardar en».' : 'No hay un calendario donde guardar: créalo abajo.');
     const range = eventRange(form.day, form.time, form.minutes, form.allDay, new Date());
     if (!range) return setProblem('Revisa el día (dd/mm/aaaa) y la hora (hh:mm), o marca «Todo el día».');
     try {
@@ -260,6 +265,15 @@ export default function Calendario() {
           </View>
         ) : (
           <>
+            {accounts.length > 1 ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                <Chip label={`${account ? '' : '✓ '}Todas`} soft={!!account} onPress={() => useSettings.getState().setCalendarAccount(null)} />
+                {accounts.map((a) => (
+                  <Chip key={a.id} label={`${account === a.id ? '✓ ' : ''}${a.label}`} soft={account !== a.id} onPress={() => useSettings.getState().setCalendarAccount(a.id)} />
+                ))}
+              </View>
+            ) : null}
+            {hidden ? <T size={12} tone="muted">Los calendarios de esta cuenta están ocultos o sin sincronizar en el teléfono.</T> : null}
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Pill small label="‹" onPress={() => move(-1)} />
               <T weight="bold" size={18} style={{ flex: 1, textAlign: 'center' }}>{`${MONTHS[month]} ${year}`}</T>
