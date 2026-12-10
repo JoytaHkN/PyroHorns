@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { review, type CardState, type Grade } from '@/lib/srs';
 import { persistStorage } from './storage';
+import { dayTitle } from '@/lib/note-tools';
 
 interface State {
   cards: Record<string, CardState>;
@@ -28,7 +29,7 @@ export interface RoutineWord {
   fixed?: string | null;
 }
 
-const dayKey = (now: number) => new Date(now).toISOString().slice(0, 10);
+const dayKey = (now: number) => dayTitle(new Date(now));
 
 export const useIdiomas = create<State>()(
   persist(

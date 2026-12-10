@@ -16,6 +16,7 @@ import { uid, useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
+import { dayTitle } from '@/lib/note-tools';
 
 /** Auditoría: herramientas de revisión de seguridad y de estructura para usar sobre cualquier proyecto del Taller. */
 export default function Auditoria() {
@@ -39,7 +40,7 @@ export default function Auditoria() {
   const targetOf = (tool: AuditTool) => (tool.target === 'proyecto' ? path! : tool.target === 'red' ? host.trim() : '/');
   const saveNote = () => {
     if (!output) return;
-    useChat.getState().saveItem({ id: uid(), kind: 'note', title: `Auditoría ${output.tool} · ${new Date().toISOString().slice(0, 10)}`, text: `${output.text}\n\n#auditoria`, createdAt: Date.now(), updatedAt: Date.now() });
+    useChat.getState().saveItem({ id: uid(), kind: 'note', title: `Auditoría ${output.tool} · ${dayTitle(new Date())}`, text: `${output.text}\n\n#auditoria`, createdAt: Date.now(), updatedAt: Date.now() });
     Alert.alert('Guardado', 'El informe está en Notas, con la etiqueta #auditoria.');
   };
 

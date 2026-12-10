@@ -7,6 +7,7 @@ import { LANGUAGES, METHODS, RESOURCES } from '@/data/idiomas';
 import { studyQueue } from '@/lib/srs';
 import { useIdiomas } from '@/store/idiomas';
 import { useState } from 'react';
+import { dayTitle } from '@/lib/note-tools';
 
 const FLAGS: Record<string, string> = { en: '🇺🇸', zh: '🇨🇳', ru: '🇷🇺', de: '🇩🇪', fr: '🇫🇷' };
 
@@ -15,7 +16,7 @@ export default function Idiomas() {
   const cards = useIdiomas((s) => s.cards);
   const days = useIdiomas((s) => s.days);
   const [open, setOpen] = useState<string | null>(null);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = dayTitle(new Date());
   const now = Date.now();
   return (
     <Screen>

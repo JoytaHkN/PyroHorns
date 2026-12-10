@@ -11,6 +11,7 @@ import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { hasAllFilesAccess, writeTextFile } from '@pyrohorns/llama';
+import { dayTitle } from '@/lib/note-tools';
 
 const pct = (x: number) => `${x} %`;
 const row = (label: string, a: string, b: string) => `${label}: ${a} (semana anterior: ${b})`;
@@ -55,7 +56,7 @@ export default function Aprendizaje() {
       toast.show({ label: 'Falta «Todo el almacenamiento»', description: 'Actívalo en Modelos.' });
       return;
     }
-    const day = new Date().toISOString().slice(0, 10);
+    const day = dayTitle(new Date());
     const path = `${SHARED_MODELS_DIR}/datasets/frases-usuario/diario-${day}.json`;
     try {
       await writeTextFile(path, JSON.stringify({ exportado: new Date().toISOString(), ordenes: orderLog(conversations), aprendidas: learned }, null, 2));
