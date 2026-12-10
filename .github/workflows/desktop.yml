@@ -39,18 +39,26 @@ jobs:
           npm install --no-audit --no-fund
           npm version "0.1.$(git rev-list --count HEAD)" --no-git-tag-version
           npx electron-builder --linux deb --publish never
-      - name: Comprobar que se instala y arranca
+      - name: Comprobar que se instala y arranca (con captura de la ventana)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ./desktop/dist/*.deb xvfb >/dev/null
-          set +e
-          timeout 40 xvfb-run -a /opt/PyroHorns/pyrohorns --no-sandbox --enable-logging > /tmp/app.log 2>&1
-          code=$?
-          set -e
-          cat /tmp/app.log | tail -30
-          # 124 = seguía abierta cuando se la cerró: no se cayó.
-          [ $code -eq 124 ]
+          sudo apt-get install -y -qq ./desktop/dist/*.deb xvfb imagemagick >/dev/null
+          Xvfb :99 -screen 0 1200x820x24 >/dev/null 2>&1 &
+          export DISPLAY=:99
+          sleep 2
+          /opt/PyroHorns/pyrohorns --no-sandbox --enable-logging > /tmp/app.log 2>&1 &
+          app=$!
+          sleep 45
+          import -window root /tmp/pantalla.png
+          tail -30 /tmp/app.log
+          kill -0 $app  # seguía abierta: no se cayó
+          kill $app
           ! grep -E "Uncaught|TypeError|ReferenceError" /tmp/app.log
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pyrohorns-captura-${{ github.sha }}
+          path: /tmp/pantalla.png
       - uses: actions/upload-artifact@v7
         with:
           name: pyrohorns-deb-${{ github.sha }}

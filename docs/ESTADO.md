@@ -48,11 +48,13 @@
 
 - **2026-12-10, apartados nuevos pedidos (compilan; sin probar en el móvil):** Transmitir (A, B DLNA y C Chromecast sin SDK de Google), Cuadernos (tipo NotebookLM, con resumen en audio; absorbe «Estudio»), Supervivencia (teléfonos, guías, mochila y Survival Manual sin internet), Finanzas (idea de Tally; correos del banco pegados, compartidos o `.eml`; base cifrada, esquema v16), Habilidades (catálogo, `src/data/skill-catalog.ts`), Artefactos, Conectores, Mi PC y Kubuntu (`kubuntu/`, APK x86_64 con el flujo «Android PC»).
   - El lector de correos se hizo sin muestras reales de sus bancos: pedirle algunos (con números tapados) y ajustar.
-  - Kubuntu, `motor.sh`, `conectar.sh` y Waydroid: sin probar en un PC real. En el PC no hay terminal Linux ni imágenes (ARM).
+- **2026-12-10, Finanzas solo:** elegidas A (notificaciones) y B (IMAP, solo lectura). Compilado, sin probar. Los correos del banco del usuario llegan a Outlook: B es para Gmail (redirigir allí).
+- **2026-12-10, Kubuntu:** el usuario no quiere Waydroid. Paquete `.deb` (`desktop/`, flujo «Escritorio»): la app web en Electron con llama.cpp. Probado aquí con jsdom y un motor real (arranca, chatea, anota gastos, Ajustes). Faltan voz, documentos, agenda, archivos, imágenes y Taller. Sin probar en un Kubuntu real.
+- **2026-12-10, arreglos tras usar p435 (sin probar en el móvil):** subir a leer mientras responde; traducción bajo el original; 3D sin «recomendados» (301 paquetes con systemd → 182), error visible y un reintento; artefactos ajustados a la pantalla; mapa mental visual.
+  - Sin causa confirmada: la traducción que no salió (sin registro; ahora queda `texto_largo` en el informe).
+- **Cierres «señal 9» a las 08:06, 08:10 y 08:19** del 12-10 con 3,0–3,5 GB y la app a la vista (Qwen3, contexto 8192). Opciones por decidir: contexto 4096 (≈ 450 MB menos) o dejarlo.
 
 ## Pendiente de decisión del usuario
-- **Finanzas, traer correos solo:** A) leer las notificaciones del banco/correo (permiso de Android; sin claves; recomendado); B) Gmail por IMAP con contraseña de aplicación; C) dejarlo como está (compartir, pegar, importar). Hotmail/Outlook ya no admite contraseña simple.
-- **Kubuntu:** Waydroid (hecho, la misma app) o además una app de escritorio nativa (mucho más trabajo).
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
