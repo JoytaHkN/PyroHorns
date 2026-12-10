@@ -41,6 +41,12 @@ async function run(fetcher: CloudFetch, key: string | null = 'clave-secreta', mo
     seen!.url === 'https://integrate.api.nvidia.com/v1/chat/completions' && seen!.auth === 'Bearer clave-secreta' && seen!.body.model === modelById('nvidia:nvidia/nemotron-3-ultra-550b-a55b').cloud!.apiModel,
     'dirección, clave y modelo',
   );
+  let sent: Record<string, unknown> = {};
+  await run(async (_url, init) => {
+    sent = JSON.parse(init.body) as Record<string, unknown>;
+    return { ok: true, status: 200, body: sse(['data: [DONE]\n\n']) };
+  }, 'clave-secreta', 'anthropic:claude-haiku-5-5');
+  check(sent.model === 'claude-haiku-5-5' && !('temperature' in sent) && !('top_p' in sent), 'a Claude no se le manda temperatura (daba error 400)');
   const noKey = await run(async () => {
     throw new Error('no debe llamarse');
   }, null);

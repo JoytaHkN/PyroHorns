@@ -66,7 +66,9 @@ export function createCloudProvider(fetcher: CloudFetch, getKey: (p: CloudProvid
             messages: messages.map(({ role, content }) => ({ role, content })),
             stream: true,
             max_tokens: MAX_ANSWER_TOKENS,
-            temperature: 0.6,
+            // Los Claude actuales responden con error 400 a cualquier temperatura que no sea la suya (documentación de Anthropic,
+            // 2026-12-10): con ella ninguno contestaba.
+            ...(cloud.provider === 'anthropic' ? {} : { temperature: 0.6 }),
           }),
           ...(opts.signal ? { signal: opts.signal } : {}),
         });
