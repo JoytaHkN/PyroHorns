@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Intro } from '@/components/intro';
 import { Screen } from '@/components/screen';
 import { APP_BUILD } from '@/lib/app-build';
+import { useIncoming } from '@/store/incoming';
 import { useSettings } from '@/store/settings';
 
 /**
@@ -19,7 +20,11 @@ export default function Hero() {
   }, []);
   const done = useCallback(() => {
     useSettings.getState().setIntroBuild(APP_BUILD);
+    const landing = useIncoming.getState().landing;
+    useIncoming.setState({ introDone: true, landing: null });
     router.replace('/chat');
+    // Lo que se pidió desde fuera (calendario, audio compartido) queda encima del chat, para poder volver.
+    if (landing) router.push(landing);
   }, []);
   return <Screen bar={false} side={false}>{full === null ? null : <Intro full={full} onDone={done} />}</Screen>;
 }

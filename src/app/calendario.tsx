@@ -1,0 +1,346 @@
+import {
+  calendarCreateLocal, calendarEvents, calendarList, calendarReminder, calendarRemove, calendarSave, isCalendarApp, pinCalendarShortcut,
+  requestCalendarPermission, setCalendarApp,
+} from '@pyrohorns/llama';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Switch } from 'heroui-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, PermissionsAndroid, Platform, Pressable, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { Glass } from '@/components/glass';
+import { Group, Item, SectionLabel } from '@/components/list';
+import { Chip, GlassInput, Pill } from '@/components/premium';
+import { BackHeader, Screen } from '@/components/screen';
+import { T } from '@/components/text';
+import { REMINDERS, REPEATS, byDay, dayKey, localRange, monthGrid, parseOrder, toUtcDay, type CalEvent, type DeviceCalendar } from '@/lib/calendar';
+import { eventFields, eventRange, formatDay } from '@/lib/events';
+import { errorSummary } from '@/lib/log';
+import { useChat } from '@/store/chat';
+import { usePalette } from '@/theme/use-palette';
+
+interface Form {
+  id?: string;
+  instanceStart?: number;
+  series: boolean;
+  calendarId: string;
+  title: string;
+  day: string;
+  time: string;
+  minutes: string;
+  allDay: boolean;
+  location: string;
+  notes: string;
+  repeat: string;
+  reminder: number;
+}
+
+const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+const clock = (ms: number) => new Date(ms).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** El calendario: el mes, los eventos del día y crear, cambiar o borrar en los calendarios que el teléfono sincroniza. */
+export default function Calendario() {
+  const pal = usePalette();
+  const { orden, t } = useLocalSearchParams<{ orden?: string; t?: string }>();
+  const own = useChat((s) => s.events);
+  const [granted, setGranted] = useState<boolean | null>(null);
+  const [selected, setSelected] = useState(() => new Date());
+  const [calendars, setCalendars] = useState<DeviceCalendar[]>([]);
+  const [events, setEvents] = useState<CalEvent[]>([]);
+  const [form, setForm] = useState<Form | null>(null);
+  const [problem, setProblem] = useState('');
+  const [asApp, setAsApp] = useState(() => isCalendarApp());
+  const year = selected.getFullYear();
+  const month = selected.getMonth();
+  const grid = useMemo(() => monthGrid(year, month), [year, month]);
+  const writable = calendars.filter((c) => c.writable);
+  const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
+
+  const load = useCallback(async () => {
+    try {
+      const list = (await calendarList()) as DeviceCalendar[];
+      setCalendars(list);
+      setEvents((await calendarEvents(grid[0]!.getTime(), grid[41]!.getTime() + 86_400_000)) as CalEvent[]);
+    } catch (e) {
+      setProblem(e instanceof Error ? e.message : errorSummary(e));
+    }
+  }, [grid]);
+
+  useEffect(() => {
+    void requestCalendarPermission().then(setGranted, () => setGranted(false));
+  }, []);
+  // Al volver (de la app de una cuenta, de otro calendario) se releen los eventos.
+  useFocusEffect(useCallback(() => {
+    if (granted) void load();
+  }, [granted, load]));
+
+  // Los de la agenda propia de PyroHorns (importados, suscritos o creados antes) también se ven.
+  const all = useMemo<CalEvent[]>(
+    () => [
+      ...events,
+      ...own.map((e) => ({ id: `propio:${e.id}`, title: e.title, start: e.allDay ? toUtcDay(e.start) : e.start, end: e.allDay ? toUtcDay(e.end) : e.end, allDay: !!e.allDay, location: '', notes: e.notes ?? '', calendarId: '', color: '#FF6A1A', repeats: false })),
+    ],
+    [events, own],
+  );
+  const days = useMemo(() => byDay(all, grid), [all, grid]);
+
+  const blank = (date: Date): Form => ({
+    series: false,
+    calendarId: (writable.find((c) => c.primary && c.visible) ?? writable.find((c) => c.visible) ?? writable[0])?.id ?? '',
+    title: '',
+    ...eventFields({ id: '', title: '', start: date.getTime(), end: date.getTime() + 3_600_000, allDay: true, createdAt: 0 }),
+    time: '09:00',
+    allDay: false,
+    location: '',
+    notes: '',
+    repeat: '',
+    reminder: 10,
+  });
+
+  // Órdenes de fuera: abrir un día o crear un evento que pide otra app (se revisa y se guarda a mano).
+  useEffect(() => {
+    const order = parseOrder(orden);
+    if (!order || granted !== true) return;
+    const start = order.start && order.start > 0 ? order.start : Date.now();
+    const date = new Date(start);
+    setSelected(date);
+    if (order.open !== 'new') return setForm(null);
+    const end = order.end && order.end > start ? order.end : start + 3_600_000;
+    const fields = eventFields({ id: '', title: '', start, end, allDay: !!order.allDay, createdAt: 0 });
+    void calendarList().then((list) => {
+      const target = (list as DeviceCalendar[]).filter((c) => c.writable);
+      setForm({ ...blank(date), ...fields, calendarId: (target.find((c) => c.primary) ?? target[0])?.id ?? '', title: order.title ?? '', location: order.location ?? '', notes: order.notes ?? '', allDay: !!order.allDay });
+    }, fail);
+  }, [orden, t, granted]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const edit = async (e: CalEvent) => {
+    if (e.id.startsWith('propio:')) return router.push('/events');
+    try {
+      const range = localRange(e);
+      const reminder = await calendarReminder(e.id);
+      setProblem('');
+      setForm({
+        id: e.id,
+        instanceStart: e.start,
+        series: e.repeats,
+        calendarId: e.calendarId,
+        title: e.title,
+        ...eventFields({ id: '', title: '', start: range.start, end: range.end, allDay: e.allDay, createdAt: 0 }),
+        allDay: e.allDay,
+        location: e.location,
+        notes: e.notes,
+        repeat: 'keep',
+        reminder,
+      });
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const commit = async () => {
+    if (!form) return;
+    if (!form.title.trim()) return setProblem('Escribe el título.');
+    if (!form.calendarId) return setProblem('No hay un calendario donde guardar: créalo abajo.');
+    const range = eventRange(form.day, form.time, form.minutes, form.allDay, new Date());
+    if (!range) return setProblem('Revisa el día (dd/mm/aaaa) y la hora (hh:mm), o marca «Todo el día».');
+    try {
+      await calendarSave({
+        ...(form.id ? { id: form.id, instanceStart: form.instanceStart } : { calendarId: form.calendarId }),
+        title: form.title.trim(),
+        start: form.allDay ? toUtcDay(range.start) : range.start,
+        end: form.allDay ? toUtcDay(range.end) : range.end,
+        allDay: form.allDay,
+        location: form.location.trim(),
+        notes: form.notes.trim(),
+        repeat: form.repeat,
+        reminder: form.reminder,
+      });
+      setForm(null);
+      setProblem('');
+      setSelected(new Date(range.start));
+      await load();
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const remove = () => {
+    if (!form?.id) return;
+    const { id, instanceStart, series } = form;
+    const run = (only: number) => () =>
+      void calendarRemove(id, only).then(() => {
+        setForm(null);
+        return load();
+      }, fail);
+    Alert.alert('¿Borrar el evento?', series ? 'Es un evento que se repite.' : 'No se puede deshacer. Si el calendario es de una cuenta, se borra también allí.', [
+      { text: 'Cancelar', style: 'cancel' },
+      ...(series ? [{ text: 'Solo este', onPress: run(instanceStart!) }] : []),
+      { text: series ? 'Toda la serie' : 'Borrar', style: 'destructive' as const, onPress: run(0) },
+    ]);
+  };
+
+  const toggleApp = async (on: boolean) => {
+    try {
+      if (on && Platform.OS === 'android' && Number(Platform.Version) >= 33) await PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS!);
+      await setCalendarApp(on);
+      setAsApp(on);
+    } catch (e) {
+      fail(e);
+    }
+  };
+  const shortcut = () =>
+    void pinCalendarShortcut().then((ok) => {
+      if (!ok) Alert.alert('Acceso directo', 'Tu pantalla de inicio no permite que las apps lo añadan. Activa el interruptor y usa el icono «Agenda».');
+    }, fail);
+  const patch = (p: Partial<Form>) => setForm((f) => (f ? { ...f, ...p } : f));
+  const today = dayKey(new Date());
+  const chosen = dayKey(selected);
+  const list = days.get(chosen) ?? [];
+  const move = (step: number) => setSelected(new Date(year, month + step, 1));
+
+  return (
+    <Screen>
+      <BackHeader title="Calendario" subtitle="Tus calendarios del teléfono, en un solo lugar" />
+      <KeyboardAwareScrollView bottomOffset={80} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 12, gap: 10 }}>
+        {granted === false ? (
+          <T tone="muted">Falta el permiso de calendario: actívalo en Ajustes del teléfono → Apps → PyroHorns → Permisos.</T>
+        ) : null}
+        {form ? (
+          <View style={{ gap: 12 }}>
+            <GlassInput big value={form.title} onChangeText={(title) => patch({ title })} placeholder="Título del evento" accessibilityLabel="Título del evento" />
+            <GlassInput label="Día" value={form.day} onChangeText={(day) => patch({ day })} placeholder="dd/mm/aaaa" accessibilityLabel="Día" keyboardType="numbers-and-punctuation" />
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <T weight="semibold">Todo el día</T>
+              <Switch isSelected={form.allDay} onSelectedChange={(allDay) => patch({ allDay })} />
+            </View>
+            {form.allDay ? null : (
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <View style={{ flex: 1 }}>
+                  <GlassInput label="Hora" value={form.time} onChangeText={(time) => patch({ time })} placeholder="hh:mm" accessibilityLabel="Hora" keyboardType="numbers-and-punctuation" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <GlassInput label="Minutos" value={form.minutes} onChangeText={(minutes) => patch({ minutes })} placeholder="60" accessibilityLabel="Duración en minutos" keyboardType="number-pad" />
+                </View>
+              </View>
+            )}
+            <GlassInput label="Lugar" value={form.location} onChangeText={(location) => patch({ location })} placeholder="Opcional" accessibilityLabel="Lugar" />
+            <GlassInput label="Notas" value={form.notes} onChangeText={(notes) => patch({ notes })} placeholder="Opcional" accessibilityLabel="Notas del evento" multiline minHeight={80} />
+            <SectionLabel>Se repite</SectionLabel>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {form.id ? <Chip label={`${form.repeat === 'keep' ? '✓ ' : ''}Como está`} soft={form.repeat !== 'keep'} onPress={() => patch({ repeat: 'keep' })} /> : null}
+              {REPEATS.map((r) => (
+                <Chip key={r.id} label={`${form.repeat === r.id ? '✓ ' : ''}${r.label}`} soft={form.repeat !== r.id} onPress={() => patch({ repeat: r.id })} />
+              ))}
+            </View>
+            <SectionLabel>Aviso</SectionLabel>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {REMINDERS.map((r) => (
+                <Chip key={r.minutes} label={`${form.reminder === r.minutes ? '✓ ' : ''}${r.label}`} soft={form.reminder !== r.minutes} onPress={() => patch({ reminder: r.minutes })} />
+              ))}
+            </View>
+            {form.id ? (
+              <T size={12} tone="muted">{`Calendario: ${calendars.find((c) => c.id === form.calendarId)?.name ?? '—'}${form.series ? ' · los cambios valen para toda la serie' : ''}`}</T>
+            ) : (
+              <>
+                <SectionLabel>Guardar en</SectionLabel>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {writable.map((c) => (
+                    <Chip key={c.id} label={`${form.calendarId === c.id ? '✓ ' : ''}${c.name}${c.account && c.account !== c.name ? ` · ${c.account}` : ''}`} soft={form.calendarId !== c.id} onPress={() => patch({ calendarId: c.id })} />
+                  ))}
+                </View>
+              </>
+            )}
+            {problem ? <T size={13} style={{ color: '#E5484D' }}>{problem}</T> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <Pill primary label="Guardar" icon="check" onPress={() => void commit()} />
+              <Pill label="Cancelar" onPress={() => { setForm(null); setProblem(''); }} />
+              {form.id ? <Pill danger label="Borrar" icon="trash" onPress={remove} /> : null}
+            </View>
+          </View>
+        ) : (
+          <>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pill small label="‹" onPress={() => move(-1)} />
+              <T weight="bold" size={18} style={{ flex: 1, textAlign: 'center' }}>{`${MONTHS[month]} ${year}`}</T>
+              <Pill small label="›" onPress={() => move(1)} />
+              <Pill small label="Hoy" onPress={() => setSelected(new Date())} />
+            </View>
+            <Glass style={{ borderRadius: 18, padding: 6 }}>
+              <View style={{ flexDirection: 'row' }}>
+                {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d, i) => (
+                  <T key={i} size={11} tone="muted" style={{ flex: 1, textAlign: 'center' }}>{d}</T>
+                ))}
+              </View>
+              {[0, 1, 2, 3, 4, 5].map((week) => (
+                <View key={week} style={{ flexDirection: 'row' }}>
+                  {grid.slice(week * 7, week * 7 + 7).map((date) => {
+                    const key = dayKey(date);
+                    const marks = days.get(key) ?? [];
+                    return (
+                      <Pressable
+                        key={key}
+                        onPress={() => setSelected(date)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${date.getDate()} de ${MONTHS[date.getMonth()]}${marks.length ? `, ${marks.length} eventos` : ''}`}
+                        style={{ flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 12, gap: 2, backgroundColor: key === chosen ? pal.surface2 : 'transparent', borderWidth: 1, borderColor: key === today ? '#FF6A1A' : 'transparent' }}
+                      >
+                        <T size={14} weight={key === today ? 'bold' : 'regular'} tone={date.getMonth() === month ? undefined : 'muted'}>{String(date.getDate())}</T>
+                        <View style={{ flexDirection: 'row', gap: 2, height: 5 }}>
+                          {marks.slice(0, 3).map((e, i) => (
+                            <View key={i} style={{ width: 5, height: 5, borderRadius: 3, backgroundColor: e.color }} />
+                          ))}
+                        </View>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
+            </Glass>
+            <SectionLabel>{formatDay(selected.getTime(), new Date())}</SectionLabel>
+            {list.length ? (
+              <Group>
+                {list.map((e, i) => {
+                  const range = localRange(e);
+                  return (
+                    <Item
+                      key={`${e.id}-${e.start}`}
+                      first={i === 0}
+                      icon="calendar"
+                      title={e.title || 'Sin título'}
+                      subtitle={[e.allDay ? 'Todo el día' : `${clock(range.start)} – ${clock(range.end)}`, e.location, e.id.startsWith('propio:') ? 'Agenda de PyroHorns' : calendars.find((c) => c.id === e.calendarId)?.name].filter(Boolean).join(' · ')}
+                      onPress={() => void edit(e)}
+                    />
+                  );
+                })}
+              </Group>
+            ) : (
+              <T size={13} tone="muted">Nada este día.</T>
+            )}
+            {problem ? <T size={13} tone="muted">{problem}</T> : null}
+            {granted && !writable.length ? (
+              <Group>
+                <Item first icon="plus" title="Crear un calendario en este teléfono" subtitle="No hay ninguno donde escribir. Vive solo aquí, sin cuenta" onPress={() => void calendarCreateLocal('PyroHorns').then(load, fail)} />
+              </Group>
+            ) : (
+              <Pill primary label="Nuevo evento" icon="plus" onPress={() => { setProblem(''); setForm(blank(selected)); }} />
+            )}
+            <SectionLabel>Usarlo como tu calendario</SectionLabel>
+            <Glass style={{ borderRadius: 18, padding: 14, gap: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ flex: 1 }}>
+                  <T weight="semibold">PyroHorns es mi calendario</T>
+                  <T size={12} tone="muted">Pone el icono «Agenda», abre lo que otras apps manden al calendario y avisa de tus eventos.</T>
+                </View>
+                <Switch isSelected={asApp} onSelectedChange={(on) => void toggleApp(on)} />
+              </View>
+              <Pill small label="Poner acceso directo en el inicio" onPress={shortcut} />
+              <T size={12} tone="muted">Antes de desinstalar otros calendarios: la sincronización de Google u Outlook la hace su propia app. Si la quitas, esos eventos dejan de actualizarse. Prueba unos días con todo instalado (verás avisos repetidos) y revisa que sigan llegando.</T>
+            </Glass>
+            <Group>
+              <Item first icon="share" title="Importar, exportar y suscripciones (.ics)" subtitle="Archivos y enlaces de otros calendarios" onPress={() => router.push('/events')} />
+            </Group>
+          </>
+        )}
+      </KeyboardAwareScrollView>
+    </Screen>
+  );
+}

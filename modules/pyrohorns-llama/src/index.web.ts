@@ -402,3 +402,20 @@ export async function audioChunk(_index: number, _modelPath: string, _threads: n
   return '';
 }
 export async function audioClose(): Promise<void> {}
+export const calendarList = async (): Promise<unknown[]> => [];
+export const calendarEvents = async (_start: number, _end: number): Promise<unknown[]> => [];
+export const calendarReminder = async (_id: string): Promise<number> => -1;
+export async function calendarSave(_event: object): Promise<string> {
+  throw new Error('Solo en Android');
+}
+export const calendarRemove = async (_id: string, _instanceStart: number): Promise<boolean> => false;
+export async function calendarCreateLocal(_name: string): Promise<string> {
+  throw new Error('Solo en Android');
+}
+export const isCalendarApp = (): boolean => false;
+export const setCalendarApp = async (_on: boolean): Promise<void> => {};
+export const pinCalendarShortcut = async (): Promise<boolean> => false;
+export const unzipFiles = async (_uri: string): Promise<{ name: string; uri: string }[]> => [];
+export async function ocrImage(_uri: string, _dataDir: string, _language: string): Promise<{ text: string; confidence: number }> {
+  throw new Error('Solo en Android');
+}

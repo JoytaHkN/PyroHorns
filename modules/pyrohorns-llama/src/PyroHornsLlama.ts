@@ -75,6 +75,17 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<string>;
   ocrClose(): Promise<void>;
   appsAudit(): Promise<string>;
+  calendarList(): Promise<string>;
+  calendarEvents(start: number, end: number): Promise<string>;
+  calendarReminder(id: string): Promise<number>;
+  calendarSave(json: string): Promise<string>;
+  calendarRemove(id: string, instanceStart: number): Promise<boolean>;
+  calendarCreateLocal(name: string): Promise<string>;
+  isCalendarApp(): boolean;
+  setCalendarApp(on: boolean): Promise<void>;
+  pinCalendarShortcut(): Promise<boolean>;
+  unzipFiles(uri: string): Promise<string>;
+  ocrImage(uri: string, dataDir: string, language: string): Promise<string>;
   audioOpen(uri: string): Promise<{ chunks: number; seconds: number }>;
   audioChunk(index: number, modelPath: string, threads: number): Promise<string>;
   audioClose(): Promise<void>;

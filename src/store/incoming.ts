@@ -11,6 +11,10 @@ interface IncomingState {
   draft: string | null;
   setDraft: (draft: string | null) => void;
   setImage: (image: PickedImage | null) => void;
+  /** La intro ya pasó: se puede abrir una pantalla encima sin que el inicio la reemplace. */
+  introDone: boolean;
+  /** Pantalla pedida desde fuera mientras todavía se mostraba la intro. */
+  landing: { pathname: string; params?: Record<string, string> } | null;
   /** Lo devuelve una sola vez. */
   take: () => string | null;
 }
@@ -20,6 +24,8 @@ export const useIncoming = create<IncomingState>((set, get) => ({
   image: null,
   set: (text) => set({ text }),
   draft: null,
+  introDone: false,
+  landing: null,
   setDraft: (draft) => set({ draft }),
   setImage: (image) => set({ image }),
   take: () => {

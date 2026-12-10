@@ -12,6 +12,17 @@ import { takeIncoming } from '@pyrohorns/llama';
 export function checkIncoming(): void {
   const incoming = parseIncoming(takeIncoming());
   if (!incoming) return;
+  if (incoming.kind === 'calendar' || incoming.kind === 'media') {
+    diag('entrante', incoming.kind, {});
+    const target: { pathname: string; params: Record<string, string> } =
+      incoming.kind === 'media'
+        ? { pathname: '/transcribir', params: { uri: incoming.text, t: String(Date.now()) } }
+        : { pathname: '/calendario', params: { orden: incoming.text, t: String(Date.now()) } };
+    // Con la intro todavía en pantalla, el inicio la reemplazaría: se deja anotado y entra desde ahí.
+    if (useIncoming.getState().introDone) router.push(target);
+    else useIncoming.setState({ landing: target });
+    return;
+  }
   if (incoming.kind === 'ics') {
     // Un calendario que otra app abrió con PyroHorns: se pregunta antes de importar (S11).
     const events = toAgenda(parseIcs(incoming.text), `archivo:${incoming.text.length}`, Date.now());

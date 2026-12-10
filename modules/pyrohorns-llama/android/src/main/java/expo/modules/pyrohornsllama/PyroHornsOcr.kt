@@ -2,6 +2,7 @@ package expo.modules.pyrohornsllama
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
@@ -94,6 +95,32 @@ object PyroHornsOcr {
       bmp
     }
     try {
+      return read(bitmap, dataDir, language)
+    } finally {
+      bitmap.recycle()
+    }
+  }
+
+  /** El texto de una foto (apuntes, capturas, diapositivas). */
+  @Synchronized
+  fun recognizeImage(context: Context, uri: String, dataDir: String, language: String): String {
+    val size = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it, null, size) }
+    var sample = 1
+    while (maxOf(size.outWidth, size.outHeight) / sample > MAX_SIDE) sample *= 2
+    val options = BitmapFactory.Options().apply {
+      inSampleSize = sample
+      inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
+    val bitmap = context.contentResolver.openInputStream(Uri.parse(uri))?.use { BitmapFactory.decodeStream(it, null, options) } ?: error("No se pudo abrir la imagen.")
+    try {
+      return read(bitmap, dataDir, language)
+    } finally {
+      bitmap.recycle()
+    }
+  }
+
+  private fun read(bitmap: Bitmap, dataDir: String, language: String): String {
       val key = "$dataDir|$language"
       val api = if (tessKey == key && tess != null) tess!! else {
         tess?.recycle()
@@ -109,9 +136,6 @@ object PyroHornsOcr {
       val confidence = api.meanConfidence()
       api.clear()
       return JSONObject().put("text", text).put("confidence", confidence).toString()
-    } finally {
-      bitmap.recycle()
-    }
   }
 
   /** Libera el PDF copiado, el dibujante de páginas y el reconocedor. */

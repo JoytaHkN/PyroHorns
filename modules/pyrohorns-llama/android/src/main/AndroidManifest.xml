@@ -95,6 +95,13 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
+    <!-- Avisos de los eventos cuando PyroHorns hace de app de calendario. -->
+    <receiver android:name="expo.modules.pyrohornsllama.PyroHornsCalendarReceiver" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.EVENT_REMINDER" />
+        <data android:scheme="content" />
+      </intent-filter>
+    </receiver>
     <receiver android:name="expo.modules.pyrohornsllama.PyroHornsAutomationReceiver" android:exported="false">
       <intent-filter>
         <action android:name="android.intent.action.BOOT_COMPLETED" />

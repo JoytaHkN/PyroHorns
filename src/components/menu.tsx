@@ -59,7 +59,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
     title: 'Organizar',
     items: [
       { emoji: '📝', label: 'Notas', open: () => router.push('/agenda') },
-      { emoji: '📅', label: 'Agenda', open: () => router.push('/events') },
+      { emoji: '📅', label: 'Agenda', open: () => router.push('/calendario') },
       { emoji: '📁', label: 'Archivos', open: () => openFiles() },
       { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
       { emoji: '🎙️', label: 'Transcribir', open: () => router.push('/transcribir') },

@@ -8,6 +8,9 @@ import com.tom_roush.pdfbox.text.PDFTextStripper
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.util.zip.ZipInputStream
+import java.io.File
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * v1 etapa 3: el contenido de un documento elegido por el usuario. De PDF sale el texto; de DOCX y EPUB (que son zip) salen sus
@@ -37,18 +40,25 @@ object PyroHornsDocuments {
           PDFBoxResourceLoader.init(context.applicationContext)
           PDDocument.load(readLimited(input, MAX_FILE)).use { PDFTextStripper().getText(it).take(MAX_TEXT) }
         }
-        "docx", "epub" -> {
+        "docx", "epub", "pptx" -> {
           val parts = sortedMapOf<String, String>()
           var total = 0
           ZipInputStream(input).use { zip ->
             while (true) {
               val entry = zip.nextEntry ?: break
               val name = entry.name
-              val wanted = if (kind == "docx") name == "word/document.xml" else name.endsWith(".xhtml") || name.endsWith(".html") || name.endsWith(".htm")
+              val slide = if (kind == "pptx") Regex("^ppt/(slides|notesSlides)/(?:slide|notesSlide)(\\d+)\\.xml$").find(name) else null
+              val wanted = when (kind) {
+                "docx" -> name == "word/document.xml"
+                "pptx" -> slide != null
+                else -> name.endsWith(".xhtml") || name.endsWith(".html") || name.endsWith(".htm")
+              }
               if (!wanted) continue
               val bytes = readLimited(zip, MAX_FILE - total)
               total += bytes.size
-              parts[name] = String(bytes, Charsets.UTF_8)
+              // Las diapositivas en su orden (la 10 después de la 9) y cada nota tras su diapositiva.
+              val key = if (slide != null) slide.groupValues[2].padStart(5, '0') + (if (slide.groupValues[1] == "slides") "a" else "b") else name
+              parts[key] = String(bytes, Charsets.UTF_8)
             }
           }
           parts.values.joinToString("\n").take(MAX_TEXT * 3)
@@ -56,5 +66,34 @@ object PyroHornsDocuments {
         else -> String(readLimited(input, MAX_TEXT * 3), Charsets.UTF_8)
       }
     }
+  }
+
+  /** Descomprime un .zip en la caché (sin carpetas, con topes de tamaño y cantidad) y devuelve JSON [{name, uri}]. */
+  fun unzip(context: Context, uri: String): String {
+    val folder = File(context.cacheDir, "material-zip-${System.currentTimeMillis()}").apply { mkdirs() }
+    val stream = context.contentResolver.openInputStream(Uri.parse(uri)) ?: error("No se pudo abrir el archivo.")
+    val out = JSONArray()
+    var total = 0L
+    ZipInputStream(stream).use { zip ->
+      val buffer = ByteArray(256 * 1024)
+      while (out.length() < 300) {
+        val entry = zip.nextEntry ?: break
+        // Solo el nombre del archivo: una ruta dentro del zip no puede escribir fuera de la carpeta.
+        val name = entry.name.substringAfterLast('/')
+        if (entry.isDirectory || name.isEmpty() || name.startsWith(".")) continue
+        val target = File(folder, "${out.length()}-$name")
+        target.outputStream().use { file ->
+          while (true) {
+            val n = zip.read(buffer)
+            if (n < 0) break
+            total += n
+            require(total <= 600L * 1024 * 1024) { "El .zip pasa de 600 MB descomprimido." }
+            file.write(buffer, 0, n)
+          }
+        }
+        out.put(JSONObject().put("name", name).put("uri", Uri.fromFile(target).toString()))
+      }
+    }
+    return out.toString()
   }
 }

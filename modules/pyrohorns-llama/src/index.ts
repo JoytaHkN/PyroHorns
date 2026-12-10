@@ -646,6 +646,21 @@ export function pdfPageTexts(uri: string): Promise<string[]> {
 export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };
 }
+/** PyroHorns como calendario: lo que hay en los calendarios de Android. */
+export const calendarList = async (): Promise<unknown[]> => JSON.parse(await Native.calendarList()) as unknown[];
+export const calendarEvents = async (start: number, end: number): Promise<unknown[]> => JSON.parse(await Native.calendarEvents(start, end)) as unknown[];
+export const calendarReminder = (id: string): Promise<number> => Native.calendarReminder(id);
+export const calendarSave = (event: object): Promise<string> => Native.calendarSave(JSON.stringify(event));
+export const calendarRemove = (id: string, instanceStart: number): Promise<boolean> => Native.calendarRemove(id, instanceStart);
+export const calendarCreateLocal = (name: string): Promise<string> => Native.calendarCreateLocal(name);
+export const isCalendarApp = (): boolean => Native.isCalendarApp();
+export const setCalendarApp = (on: boolean): Promise<void> => Native.setCalendarApp(on);
+export const pinCalendarShortcut = (): Promise<boolean> => Native.pinCalendarShortcut();
+/** Los archivos de un .zip, copiados a la caché. */
+export const unzipFiles = async (uri: string): Promise<{ name: string; uri: string }[]> => JSON.parse(await Native.unzipFiles(uri)) as { name: string; uri: string }[];
+export async function ocrImage(uri: string, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
+  return JSON.parse(await Native.ocrImage(uri, dataDir, language)) as { text: string; confidence: number };
+}
 /** Abre un archivo de audio para transcribirlo: cuántos tramos tiene y cuánto dura. */
 export function audioOpen(uri: string): Promise<{ chunks: number; seconds: number }> {
   return Native.audioOpen(uri);

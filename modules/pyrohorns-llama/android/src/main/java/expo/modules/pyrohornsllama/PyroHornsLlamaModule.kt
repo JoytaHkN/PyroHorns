@@ -461,6 +461,27 @@ class PyroHornsLlamaModule : Module() {
       intent.data = null
       return
     }
+    // Una orden de calendario (icono «Agenda», acceso directo, aviso u otra app que pide crear o ver un evento).
+    PyroHornsCalendar.request(appCtx(), intent)?.let {
+      incoming = JSONObject().put("kind", "calendar").put("text", it.toString()).toString()
+      return
+    }
+    // Un audio o video compartido (por ejemplo, uno guardado de Instagram) se copia y se abre en «Transcribir».
+    val shared = intent.type
+    if (intent.action == Intent.ACTION_SEND && shared != null && (shared.startsWith("audio/") || shared.startsWith("video/"))) {
+      @Suppress("DEPRECATION")
+      val uri = intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM)
+      if (uri != null) {
+        runCatching {
+          val target = java.io.File(appCtx().cacheDir, "compartido-${System.currentTimeMillis()}")
+          appCtx().contentResolver.openInputStream(uri)?.use { input -> target.outputStream().use { input.copyTo(it) } }
+          if (target.length() > 0) incoming = JSONObject().put("kind", "media").put("text", android.net.Uri.fromFile(target).toString()).toString()
+        }
+        intent.action = Intent.ACTION_MAIN
+        intent.removeExtra(Intent.EXTRA_STREAM)
+      }
+      return
+    }
     // P77: una imagen compartida se copia a la caché (el motor abre archivos, no direcciones content://) y se entrega su ruta.
     if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("image/") == true) {
       @Suppress("DEPRECATION")
@@ -1161,6 +1182,21 @@ class PyroHornsLlamaModule : Module() {
     // Auditoría de privacidad en el teléfono: permisos de las apps con icono y contenido de un APK.
     AsyncFunction("appsAudit") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apps(appCtx()) } }
     AsyncFunction("apkAudit") Coroutine { path: String -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apk(appCtx(), path) } }
+    // PyroHorns como calendario (A): calendarios y eventos de Android, avisos, icono y acceso directo.
+    AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }
+    AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }
+    AsyncFunction("calendarReminder") { id: String -> PyroHornsCalendar.reminder(appCtx(), id.toLong()) }
+    AsyncFunction("calendarSave") { json: String -> PyroHornsCalendar.save(appCtx(), json) }
+    AsyncFunction("calendarRemove") { id: String, instanceStart: Double -> PyroHornsCalendar.remove(appCtx(), id.toLong(), instanceStart.toLong()) }
+    AsyncFunction("calendarCreateLocal") { name: String -> PyroHornsCalendar.createLocal(appCtx(), name) }
+    Function("isCalendarApp") { PyroHornsCalendar.isCalendarApp(appCtx()) }
+    AsyncFunction("setCalendarApp") { on: Boolean -> PyroHornsCalendar.setCalendarApp(appCtx(), on) }
+    AsyncFunction("pinCalendarShortcut") { PyroHornsCalendar.pinShortcut(appCtx()) }
+    // Material de una asignatura: descomprimir un .zip y reconocer el texto de una foto.
+    AsyncFunction("unzipFiles") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsDocuments.unzip(appCtx(), uri) } }
+    AsyncFunction("ocrImage") Coroutine { uri: String, dataDir: String, language: String ->
+      withContext(Dispatchers.IO) { PyroHornsOcr.recognizeImage(appCtx(), uri, dataDir, language) }
+    }
     // Transcribir un archivo de audio por tramos (el texto de cada uno, con el modelo de dictado elegido).
     AsyncFunction("audioOpen") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsAudioFile.open(appCtx(), uri) } }
     AsyncFunction("audioChunk") Coroutine { index: Int, modelPath: String, threads: Int ->

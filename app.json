@@ -27,11 +27,17 @@
             },
             {
               "mimeType": "image/*"
+            },
+            {
+              "mimeType": "audio/*"
+            },
+            {
+              "mimeType": "video/*"
             }
           ]
         },
         {
-          "action": "android.intent.action.CREATE_NOTE",
+          "action": "CREATE_NOTE",
           "category": [
             "DEFAULT"
           ],
@@ -78,6 +84,7 @@
       "./plugins/with-backup-rules",
       "./plugins/with-loopback-http",
       "./plugins/with-phone-portrait",
+      "./plugins/with-calendar-alias",
       "expo-font",
       [
         "expo-splash-screen",
