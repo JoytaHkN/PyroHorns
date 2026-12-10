@@ -1569,3 +1569,8 @@ app GPL para F-Droid. Detectar videos dentro de páginas web, como hace Castify,
 protocolo Cast propio, sin SDK de Google: corrige lo dicho arriba), Cuadernos, Supervivencia, Finanzas, Habilidades, Artefactos, Conectores y
 Mi PC. Variante para Kubuntu: el mismo código compilado para x86_64 y usado en Waydroid, con el motor del PC por ADB o SSH (127.0.0.1, sin
 abrir tráfico sin cifrar). No se integró código sin licencia (anthropics/claude-code, Offline-Survival-Project: solo enlace).
+
+**Transmitir, fiabilidad (2026-12-10, pedido):** el archivo se sirve sin copiarlo; trozos también desde el final (índice de los `.mkv`);
+cabeceras DLNA; se prueban los nombres de formato que declara cada tele y, si no lo abre, MKV/TS/3GP se pasan a MP4 sin recomprimir
+(solo H.264/HEVC con AAC); pausa, salto y volumen; aviso en primer plano y wifi despierta; reconexión con Chromecast. Convertir audio
+AC3/DTS o video antiguo (ffmpeg en el Linux de la app) no está: se decide si hace falta.

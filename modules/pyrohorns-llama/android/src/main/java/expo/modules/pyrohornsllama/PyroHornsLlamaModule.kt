@@ -1238,6 +1238,10 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { PyroHornsCast.play(appCtx(), device, uri, mime, title) }
     }
     AsyncFunction("castStop") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.stop(appCtx()) } }
+    AsyncFunction("castSink") Coroutine { device: String -> withContext(Dispatchers.IO) { PyroHornsCast.sink(appCtx(), device) } }
+    AsyncFunction("castRemux") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsCast.remux(appCtx(), uri) } }
+    AsyncFunction("castStatus") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.status() } }
+    AsyncFunction("castControl") Coroutine { action: String, value: Int -> withContext(Dispatchers.IO) { PyroHornsCast.control(action, value) } }
     // Finanzas: avisos del banco por notificaciones o por IMAP.
     Function("bankAllowed") { PyroHornsBank.allowed(appCtx()) }
     Function("bankSettings") { PyroHornsBank.openSettings(appCtx()) }

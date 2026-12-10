@@ -665,11 +665,19 @@ export interface Tv {
   host: string;
   port: number;
   control: string;
+  /** DLNA: rutas para el volumen y para preguntar los formatos. */
+  volume?: string;
+  manager?: string;
 }
 export const castMirror = (): boolean => Native.castMirror();
 export const castDiscover = async (): Promise<Tv[]> => JSON.parse(await Native.castDiscover()) as Tv[];
 export const castPlay = (tv: Tv, uri: string, mime: string, title: string): Promise<void> => Native.castPlay(JSON.stringify(tv), uri, mime, title);
 export const castStop = (): Promise<void> => Native.castStop();
+export const castSink = (tv: Tv): Promise<string> => Native.castSink(JSON.stringify(tv));
+/** El video pasado a MP4 sin recomprimir; devuelve su dirección. */
+export const castRemux = (uri: string): Promise<string> => Native.castRemux(uri);
+export const castStatus = async (): Promise<unknown> => JSON.parse(await Native.castStatus()) as unknown;
+export const castControl = (action: 'pause' | 'play' | 'seek' | 'volume', value = 0): Promise<void> => Native.castControl(action, value);
 /** Los colores del orbe (cuatro, «#rrggbb»): siguen al tema elegido. */
 export const setOrbColors = (colors: readonly string[]): void => Native.setOrbColors([...colors]);
 /** PyroHorns como calendario: lo que hay en los calendarios de Android. */

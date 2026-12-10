@@ -426,6 +426,8 @@ export interface Tv {
   host: string;
   port: number;
   control: string;
+  volume?: string;
+  manager?: string;
 }
 export const castMirror = (): boolean => false;
 export const castDiscover = async (): Promise<Tv[]> => [];
@@ -433,6 +435,12 @@ export async function castPlay(_tv: Tv, _uri: string, _mime: string, _title: str
   throw new Error('Solo en Android');
 }
 export const castStop = async (): Promise<void> => {};
+export const castSink = async (_tv: Tv): Promise<string> => '';
+export async function castRemux(_uri: string): Promise<string> {
+  throw new Error('Solo en Android');
+}
+export const castStatus = async (): Promise<unknown> => ({ state: 'stopped', position: 0, duration: 0, volume: -1, served: 0 });
+export const castControl = async (_action: 'pause' | 'play' | 'seek' | 'volume', _value = 0): Promise<void> => {};
 export const bankAllowed = (): boolean => false;
 export const bankSettings = (): void => {};
 export const bankTake = (): { text: string; at: number }[] => [];

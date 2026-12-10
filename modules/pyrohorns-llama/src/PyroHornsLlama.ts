@@ -86,6 +86,10 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   castDiscover(): Promise<string>;
   castPlay(device: string, uri: string, mime: string, title: string): Promise<void>;
   castStop(): Promise<void>;
+  castSink(device: string): Promise<string>;
+  castRemux(uri: string): Promise<string>;
+  castStatus(): Promise<string>;
+  castControl(action: string, value: number): Promise<void>;
   calendarList(): Promise<string>;
   calendarEvents(start: number, end: number): Promise<string>;
   calendarReminder(id: string): Promise<number>;

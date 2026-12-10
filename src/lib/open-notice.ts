@@ -12,6 +12,8 @@ export function openNoticeRoute(raw: string): void {
     if (!useChat.getState().conversations.some((c) => c.id === route.id)) return;
     visit(route.id);
     router.navigate('/chat');
+  } else if (route.screen === 'transmitir') {
+    router.navigate('/transmitir');
   } else if (route.path in useSettings.getState().agentSessions) {
     router.push({ pathname: '/taller-chat', params: { path: route.path, name: route.path.split('/').pop() ?? '' } });
   }
