@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-09 · Claude Sonnet 5.5 en and-code (auditoría de privacidad y más herramientas)
+**Última actualización:** 2026-12-10 · Claude Sonnet 5.5 en and-code (arreglos del informe del móvil)
 
 ## Dónde estamos
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
@@ -24,6 +24,14 @@
 
 - **Alias de contactos (2026-12-08, sin probar):** «mamá la tengo guardada como Ma» se aprende y «llama a mamá» busca «Ma».
 
+- **2026-12-09:** gesto atrás, PDF escaneados, Idiomas, auditoría, Modelo 3D, Nubes, notas, tablets, transcribir, laboratorios y material abierto: detalle en `docs/historial/bitacora-2026-12-09.md`.
+- **2026-12-10, arreglos pedidos tras usar el APK p141 (programados; sin probar en el móvil):**
+  - **Textos cortados en la primera línea** (`complete` nativo cortaba siempre): dejaba inservibles Estudio, Modelo 3D, «Sacar los pasos», tareas y resúmenes. Ahora solo corta si se pide `singleLine`; lo largo usa la generación en vivo (`longAnswer`).
+  - **Claude en la nube:** se enviaba `temperature` y todos devolvían 400. **Orbe pequeño:** el Huawei lo componía a medias; ahora se dibuja como imagen.
+  - **Modelos:** los GGUF están en `APK IA/GGUF/` y la app buscaba en `APK IA/`; se busca en ambos y en una carpeta a elegir (los desconocidos se leen de su cabecera).
+  - Habilidades enteras (sin tope) y encendidas en todos los modos; avisos con el estilo de la app; 6 temas de color nuevos (también el orbe); Taller: botones en su fila; Idiomas en clases guiadas; Estudio explicado y con texto en vivo; Nubes con avance y registro; ANR con traza en el informe; «hoy» en hora local.
+  - **Por confirmar:** el ANR del 2026-12-09 23:56 (la traza saldrá en el próximo informe). **Sin programar:** transmitir como Castify (opciones en PLAN.md, final).
+
 ## Siguiente paso (orden)
 0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Hecho: recorte del historial por bloques (simulado: 4394 → 423 tokens
    releídos por turno en 80 turnos; sin medir en el móvil) y 3,2 caracteres por token. Fórmulas legibles. Nombres largos: sin cambio (Canary, el
@@ -33,26 +41,16 @@
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
-- **2026-12-09:** gesto «atrás» (cierra lo abierto → conversación anterior → pantalla anterior; en el inicio no sale), sin probar.
   Revisión con floorplan (MIT, mapa en `APK IA/mockups/floorplan/`): sin hallazgos graves; `engine.ts` pasa de 1.100 líneas.
 
-- **2026-12-09:** PDF escaneados (reconocimiento de texto, español) y asistente «Crear biblioteca», sin probar en el móvil; falta un PDF real suyo para medir.
 
-- **2026-12-09:** progreso global de descargas, selector con Drive, adjuntos/cámara, vista previa, opciones sobre la marcha, dictado en el Taller y lupa, lista de espera, bibliotecas a elegir, auditoría y menú A+, Idiomas (inglés, chino, ruso, alemán y francés): programados, sin probar.
 
-- **2026-12-09 (noche):** Auditoría ampliada, sin probar en el móvil: «Privacidad de las apps» (permisos concedidos → qué datos ve cada una, nota de riesgo) y «Revisar un APK» (manifiesto, sin instalar), módulo nativo `PyroHornsAppAudit.kt` (idea de NOIR, MIT); herramientas nuevas OSV-Scanner (Apache-2.0, huella fijada), Lynis (GPL-3.0) y Nmap+Vulscan (`COPYING.TXT` GPL-3.0; GitHub no la detecta por una marca de fusión rota en el archivo), bajadas al Debian de la app, ninguna en el APK; informe → «Guardar como nota». Enlaces nuevos en Ciberseguridad.
 
-- **2026-12-09 (noche), decidido «según la recomendación»:** (1) imágenes: botón «Rápido: 4 pasos» en Modelos (apagado por defecto); (2) **Modelo 3D** (menú → Trabajar): el modelo escribe OpenSCAD, se rechaza código que lee archivos y Debian genera STL + vista previa (`src/lib/scad.ts`, `src/app/modelo3d.tsx`); sin probar en el móvil ni con OpenSCAD real; (3) Estudio, notas A y calendario ya estaban programados. **Fuera de lo aprobado:** Qwen4-35B descartado, Ghidra/radare2 y Manim sin plan.
 
-- **2026-12-09 (noche), «Nubes»** (menú → Trabajar): rclone 1.76.0 en Debian (huella fijada), Drive, OneDrive y Dropbox; inicio de sesión en el navegador del teléfono, ver carpetas y «traer a una biblioteca» (`src/lib/nubes.ts`, `src/app/nubes.tsx`). Órdenes probadas aquí con rclone real y una carpeta local; **sin probar con una cuenta ni en el móvil**. Solo lectura de Drive opcional (apagado). La llave queda sin cifrar dentro de Debian.
 
-- **2026-12-09 (noche), notas estilo Notion:** tablero Pendiente/Haciendo/Hecho (por etiqueta), subpáginas (título «Padre / Hija»; renombrar la padre no renombra las hijas) y tablas Markdown en vista previa y chat. Arreglado: «Plantillas» solo ofrecía 3 de 5 (Android admite 3 botones por aviso). Sin probar en el móvil.
 
-- **2026-12-09 (noche), tablets (pedido: MatePad 11.5 S y otras):** **solo giran las tablets** (lado corto ≥ 600 dp; teléfonos en vertical: `plugins/with-phone-portrait.js`, revisado con `expo prebuild`); desde 960 dp de ancho el menú queda fijo a la izquierda y el contenido se centra a 840 (terminal a todo el ancho); hojas de 640 como máximo. Reglas en `src/lib/layout.ts`. Arreglado el «Nubes pronto» duplicado del menú. **Sin ver en pantalla** (Chromium no arranca en este PRoot).
 
-- **2026-12-09 (noche), «prosigue con todo»:** (1) **Transcribir audio** (menú → Organizar): audio o video → texto por tramos de 28 s con el modelo de dictado, guardar como nota (`PyroHornsAudioFile.kt`, `src/app/transcribir.tsx`); sin probar en el móvil. (2) **9 laboratorios** de Ciberseguridad (`src/data/labs.ts`), ejecutados aquí en Alpine, no en el Debian de la app. Sin plan aprobado: radare2, Manim.
 
-- **2026-12-09 (noche), «si prosigue»:** (1) Estudio → **Material abierto** (`src/app/material.tsx`): cursos en español de commits fijos, se bajan al pedirlo y quedan como cuaderno; las 146 direcciones responden. (2) **Lecciones** de Conmutación de Redes (6) y TI (4) con preguntas al repaso (`src/data/lessons.ts`). Sin probar en el móvil. (3) **CalDAV, sin programar:** Google exige OAuth con un cliente registrado y Outlook no habla CalDAV; falta que el usuario elija vía (PLAN.md, final).
 
 - **2026-12-10, inglés según dos videos del usuario** (transcritos aquí; no van al repo): inglés **sin audios** (pronunciación escrita en español de Chile con ↘↗; el micrófono califica), pestañas **Reglas** (-ción/-tion, -dad/-ity, -oso/-ous) y **Rutina 30 min** (escuchar → oraciones → conversar hablando). Causa de «los dos primeros suenan igual»: el botón del ejemplo y el primero del par eran la misma palabra; arreglado en los otros idiomas. Órdenes probadas con Qwen3 1.7B (corrige 5 de 6; con dos errores puede dejar uno; los significados no eran fiables → enlace al diccionario). LFM3 sin probar. Sin probar en el móvil.
 

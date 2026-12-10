@@ -2,7 +2,7 @@
  * Los .gguf que dejas en tus carpetas y la app no trae en su lista: se leen sus cabeceras y aparecen solos en Modelos y en el
  * selector del chat. Se vuelve a mirar al abrir esas pantallas.
  */
-import { File, Directory } from 'expo-file-system';
+import { Directory, File, FileMode } from 'expo-file-system';
 import { LOCAL_MODELS, type LocalModel } from '@/data/models';
 import { diag } from '@/lib/diag-log';
 import { PREFIX, readGgufInfo, userModel, type GgufInfo } from '@/lib/gguf';
@@ -17,7 +17,7 @@ function header(file: File): GgufInfo | null {
   if (!read.has(key)) {
     let info: GgufInfo | null = null;
     try {
-      const handle = file.open();
+      const handle = file.open(FileMode.ReadOnly);
       try {
         info = readGgufInfo((offset, length) => {
           handle.offset = offset;

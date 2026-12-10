@@ -1555,3 +1555,12 @@ no texto inventado por un modelo. Formatos cifrados o antiguos se listan con la 
 documentado por pka2xml (BSD-2-Clause), código propio en TypeScript. De las actividades `.pka` se lee el enunciado y la primera red; la red
 de respuesta (con la que Packet Tracer califica) queda fuera: si el usuario la quiere, es una decisión aparte. Antes de publicar en tiendas,
 revisar la licencia de uso de Cisco (el formato es suyo).
+
+**Transmitir a la tele (2026-12-10, preguntado por el usuario, «como Castify»; espera elección):** A) botón que abre «Compartir pantalla
+inalámbrica» de Android (muestra toda la app; mínimo trabajo; recomendado para empezar); B) enviar un archivo (video, audio, foto o imagen
+generada) a una tele DLNA de la misma wifi, con código propio (descubrimiento SSDP, orden SOAP y un servidor local temporal; sin servicios de
+Google); C) Chromecast: pide el SDK de Google Cast, que es cerrado, necesita servicios de Google (no los hay en este Huawei) y no cabe en una
+app GPL para F-Droid. Detectar videos dentro de páginas web, como hace Castify, necesitaría además un navegador propio.
+
+**Google Drive (2026-12-10):** rclone anuncia que su identificador compartido de Drive se retira durante 2026, sin fecha
+(rclone.org/drive). Si deja de funcionar, habrá que pedir al usuario su propio identificador.
