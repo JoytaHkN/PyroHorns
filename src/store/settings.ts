@@ -48,6 +48,9 @@ interface SettingsState {
   setImageProfileId: (id: string | null) => void;
   /** Imágenes en 4 pasos en vez de 6: más rápidas, algo menos de calidad. */
   imageFast: boolean;
+  /** Por asignatura: archivos subidos que la app no puede leer (se recuerdan para no olvidarlos). */
+  unreadMaterial: Record<string, string[]>;
+  addUnreadMaterial: (subject: string, names: string[]) => void;
   setImageFast: (on: boolean) => void;
   filesApp: 'gestor' | 'pyrohorns';
   setFilesApp: (app: 'gestor' | 'pyrohorns') => void;
@@ -174,6 +177,9 @@ export const useSettings = create<SettingsState>()(
       imageProfileId: null,
       setImageProfileId: (imageProfileId) => set({ imageProfileId }),
       imageFast: false,
+      unreadMaterial: {},
+      addUnreadMaterial: (subject, names) =>
+        set((s) => ({ unreadMaterial: { ...s.unreadMaterial, [subject]: [...new Set([...(s.unreadMaterial[subject] ?? []), ...names])] } })),
       setImageFast: (imageFast) => set({ imageFast }),
       filesApp: 'gestor',
       setFilesApp: (filesApp) => set({ filesApp }),

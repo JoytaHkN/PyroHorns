@@ -6,7 +6,7 @@ import { shortAnswer } from '@/lib/engine';
 import { sayIt, stopSaying } from '@/lib/idiomas-voz';
 import { errorSummary } from '@/lib/log';
 import { dayTitle } from '@/lib/note-tools';
-import { STEPS, STEP_SECONDS, clock, correction, dictionaryUrl, firstLine, fixMessages, talkMessages, type Turn } from '@/lib/rutina';
+import { FOUR_THREE_TWO, STEPS, STEP_SECONDS, clock, correction, dictionaryUrl, firstLine, fixMessages, talkMessages, type Turn } from '@/lib/rutina';
 import { useIdiomas, type RoutineWord } from '@/store/idiomas';
 import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
@@ -39,9 +39,9 @@ function Field({ value, onChange, placeholder, onSubmit }: { value: string; onCh
 }
 
 /** Diez minutos por paso; al llegar a cero lo marca como hecho. */
-function Timer({ onDone }: { onDone: () => void }) {
+function Timer({ onDone, seconds = STEP_SECONDS }: { onDone?: () => void; seconds?: number }) {
   const [end, setEnd] = useState<number | null>(null);
-  const [left, setLeft] = useState(STEP_SECONDS);
+  const [left, setLeft] = useState(seconds);
   const done = useRef(onDone);
   done.current = onDone;
   useEffect(() => {
@@ -51,17 +51,17 @@ function Timer({ onDone }: { onDone: () => void }) {
       setLeft(rest);
       if (rest > 0) return;
       setEnd(null);
-      done.current();
+      done.current?.();
     }, 500);
     return () => clearInterval(t);
   }, [end]);
   const toggle = () => {
     if (end !== null) return setEnd(null);
-    const from = left || STEP_SECONDS;
+    const from = left || seconds;
     setLeft(from);
     setEnd(Date.now() + from * 1000);
   };
-  return <Button label={end !== null ? `⏸ ${clock(left)}` : left === STEP_SECONDS ? '⏱ Empezar 10 min' : left ? `▶ Seguir ${clock(left)}` : '↺ Otros 10 min'} on={end !== null} onPress={toggle} />;
+  return <Button label={end !== null ? `⏸ ${clock(left)}` : left === seconds ? `⏱ Empezar ${seconds / 60} min` : left ? `▶ Seguir ${clock(left)}` : `↺ Otros ${seconds / 60} min`} on={end !== null} onPress={toggle} />;
 }
 
 function Sentence({ item }: { item: RoutineWord }) {
@@ -208,6 +208,13 @@ export function EnglishRoutine() {
                   <SayPanel lang="en" target={w.sentence} />
                 </View>
               ))}
+              <T weight="semibold">Soltar la lengua (4/3/2)</T>
+              <T size={13}>Cuenta en voz alta algo de tu día, en inglés, en 4 minutos. Repítelo en 3 y después en 2, sin parar a corregirte.</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {FOUR_THREE_TWO.map((s) => (
+                  <Timer key={s} seconds={s} />
+                ))}
+              </View>
               <T weight="semibold">Conversación</T>
               <Talk words={words.map((w) => w.word)} />
               <T size={11} tone="muted">El modelo corrige la gramática de lo que el micrófono entendió; no oye tu voz. La pronunciación se califica en tus oraciones, arriba. Un modelo pequeño puede equivocarse.</T>

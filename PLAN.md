@@ -1543,3 +1543,10 @@ de Chile y el micrófono solo califica; (2) reglas de terminaciones; (3) rutina 
 de la app (no se copian letras), oraciones corregidas y conversación por situaciones hablando. Se descartó pedir al modelo local que
 explique errores o traduzca palabras sueltas (probado: falla); la corrección y la respuesta van en llamadas separadas. Los otros cuatro
 idiomas conservan el audio.
+
+**Calendario (2026-12-10, el usuario eligió A y D y quiere poder dejar solo este):** PyroHorns lee y escribe en el almacén de calendarios de
+Android; la sincronización con cada cuenta la sigue haciendo la app de esa cuenta (si se desinstala, deja de sincronizar). El papel de app
+de calendario es un interruptor, apagado de fábrica, para no duplicar iconos ni avisos sin pedirlo. No incluye invitados ni videollamadas.
+
+**Material por asignatura (2026-12-10):** todo queda en el teléfono; la «unión» con los temas es por similitud de significado (Granite),
+no texto inventado por un modelo. Formatos cifrados o antiguos se listan con la forma de convertirlos.

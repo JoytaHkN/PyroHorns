@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { DeckReview } from '@/components/deck-review';
+import { SubjectMaterial } from '@/components/subject-material';
 import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -102,9 +103,9 @@ export default function Ciberseguridad() {
                         ))}
                         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                           <Chip label="🧑‍🏫 Estudiar con el tutor" onPress={() => tutor(s)} />
-                          <Chip label="📚 Crear cuaderno" onPress={() => router.push({ pathname: '/biblioteca-nueva', params: { name: s.name } })} />
                           {DECKS[s.id] ? <Chip label={`🃏 Tarjetas (${DECKS[s.id]!.length})`} on onPress={() => startDeck(s)} /> : null}
                         </View>
+                        <SubjectMaterial subject={s} />
                         {lessonsFor(s.id).map((lesson) => {
                           const key = `${s.id}:${lesson.title}`;
                           return (

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, View } from 'react-native';
 import { DeckReview } from '@/components/deck-review';
@@ -34,7 +34,9 @@ export default function Estudio() {
   const [busy, setBusy] = useState<ArtifactKind | null>(null);
   const [result, setResult] = useState<{ kind: ArtifactKind; text: string } | null>(null);
   const [review, setReview] = useState<string | null>(null);
-  const current = library ?? libraries[0] ?? null;
+  // Desde una asignatura se llega con su cuaderno ya elegido.
+  const asked = useLocalSearchParams<{ library?: string }>().library;
+  const current = library ?? (asked !== undefined && libraries.includes(asked) ? asked : (libraries[0] ?? null));
   const name = current === '' ? 'Sueltos' : current;
   const deckId = `estudio:${current}`;
 

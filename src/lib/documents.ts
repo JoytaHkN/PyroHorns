@@ -2,7 +2,7 @@
  * v1 etapa 3: documentos. Puro: de qué tipo es, limpiar su texto, partirlo en fragmentos y encontrar los que significan algo
  * parecido a la pregunta. Los vectores los calcula el modelo Granite en el teléfono.
  */
-export type DocKind = 'txt' | 'html' | 'docx' | 'epub' | 'pdf';
+export type DocKind = 'txt' | 'html' | 'docx' | 'epub' | 'pdf' | 'pptx';
 
 export interface Doc {
   id: string;
@@ -39,7 +39,7 @@ export function kindOf(name: string): DocKind | null {
   const ext = name.toLowerCase().match(/\.([a-z0-9]+)$/)?.[1] ?? '';
   if (['txt', 'md', 'markdown', 'csv', 'json', 'log'].includes(ext)) return 'txt';
   if (ext === 'html' || ext === 'htm') return 'html';
-  return ext === 'docx' || ext === 'epub' || ext === 'pdf' ? ext : null;
+  return ext === 'docx' || ext === 'epub' || ext === 'pdf' || ext === 'pptx' ? ext : null;
 }
 
 const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -47,6 +47,7 @@ const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"'
 /** Texto legible de lo que entrega el lector: quita etiquetas de HTML, DOCX y EPUB y junta espacios. */
 export function cleanText(kind: DocKind, raw: string): string {
   let text = raw;
+  if (kind === 'pptx') text = text.replace(/<\/a:p>/g, '\n').replace(/<[^>]+>/g, ' ');
   if (kind === 'html' || kind === 'epub') text = text.replace(/<(script|style|head)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<\/(p|div|li|h[1-6]|tr)>|<br\s*\/?>/gi, '\n').replace(/<[^>]+>/g, ' ');
   if (kind === 'docx') text = text.replace(/<\/w:p>/g, '\n').replace(/<w:tab\/>/g, ' ').replace(/<[^>]+>/g, '');
   if (kind !== 'txt' && kind !== 'pdf') {
@@ -268,7 +269,7 @@ export function sourceSummary(files: Candidate[]): SourceSummary {
   return out;
 }
 
-export const KIND_LABEL: Record<DocKind, string> = { pdf: 'PDF', docx: 'Word', epub: 'EPUB', html: 'HTML', txt: 'texto' };
+export const KIND_LABEL: Record<DocKind, string> = { pptx: 'PowerPoint', pdf: 'PDF', docx: 'Word', epub: 'EPUB', html: 'HTML', txt: 'texto' };
 
 /** Qué documentos entran en la búsqueda: los encendidos de las bibliotecas elegidas (`null` = todas). «Sueltos» es la biblioteca vacía. */
 export function docsInScope(docs: Doc[], libraries: string[] | null): Doc[] {

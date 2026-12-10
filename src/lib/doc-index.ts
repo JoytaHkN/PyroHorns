@@ -234,6 +234,20 @@ export interface Found {
   score: number;
 }
 
+/** Para cada tema, los fragmentos de la biblioteca que lo tratan (solo si de verdad se parecen). */
+export async function matchTopics(library: string, topics: string[], top = 2): Promise<Found[][]> {
+  const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library);
+  const chunks: DocChunk[] = [];
+  for (const d of docs) chunks.push(...(await chunksOfDoc(d.id)));
+  if (!chunks.length) return topics.map(() => []);
+  try {
+    const vectors = await embed(topics);
+    return vectors.map((vector) => bestChunks(vector, chunks, top).map((c) => ({ doc: docs.find((d) => d.id === c.docId)?.name ?? 'documento', text: c.text, score: c.score })));
+  } finally {
+    void embedFree().catch(() => {});
+  }
+}
+
 /** Prueba de una biblioteca: los fragmentos que mejor responden a la pregunta, con su parecido (aunque no lleguen al mínimo). */
 export async function searchLibrary(library: string, question: string, top = 3): Promise<Found[]> {
   const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library);

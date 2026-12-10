@@ -7,6 +7,9 @@ export const STEPS = [
 
 export const STEP_SECONDS = 600;
 
+/** Técnica 4/3/2 (Paul Nation): contar lo mismo en 4, 3 y 2 minutos para soltar la lengua. */
+export const FOUR_THREE_TWO = [240, 180, 120] as const;
+
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
 type Message = { role: 'system' | 'user' | 'assistant'; content: string };

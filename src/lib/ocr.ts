@@ -6,7 +6,7 @@ import { plainPath } from './model-files';
 import { downloadWithProgress } from './transfer';
 
 /** Carpeta que contiene `tessdata/` (lo que pide Tesseract). */
-const dataDir = () => `${plainPath(Paths.document.uri)}/ocr`;
+export const dataDir = () => `${plainPath(Paths.document.uri)}/ocr`;
 const dataFile = () => new File(`file://${dataDir()}/tessdata/${OCR_LANGUAGE}.traineddata`);
 
 export const ocrInstalled = (): boolean => dataFile().exists && (dataFile().size ?? 0) === OCR_DATA.bytes;

@@ -1,7 +1,6 @@
-import { audioChunk, audioClose, audioOpen, fileSize } from '@pyrohorns/llama';
 import * as Clipboard from 'expo-clipboard';
-import { router } from 'expo-router';
-import { useRef, useState } from 'react';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
@@ -11,58 +10,74 @@ import { T } from '@/components/text';
 import { keepWorking } from '@/lib/background';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
-import { duration, joinChunks } from '@/lib/transcribe';
-import { dictationPath, voiceModelInstalled } from '@/lib/voice/model';
+import { shortAnswer } from '@/lib/engine';
+import { cleanArtifact } from '@/lib/estudio';
+import { duration } from '@/lib/transcribe';
+import { dictationReady, transcribeFile } from '@/lib/transcribe-file';
 import { uid, useChat } from '@/store/chat';
-
-const THREADS = 4;
 
 /** Escoger un audio (también una nota de voz recibida) y pasarlo a texto sin que salga del teléfono. */
 export default function Transcribir() {
   const [busy, setBusy] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [text, setText] = useState('');
+  const [steps, setSteps] = useState('');
+  const { uri: shared, t } = useLocalSearchParams<{ uri?: string; t?: string }>();
   const stop = useRef(false);
 
-  const run = async () => {
+  const transcribe = async (uri: string, label: string) => {
     if (busy) return;
-    const model = dictationPath();
-    // El modelo de dictado es un archivo (whisper) o una carpeta con sus pesos.
-    if (!voiceModelInstalled() && !(fileSize(`${model}/tokens.txt`) > 0) && !(fileSize(model) > 0)) {
+    if (!dictationReady()) {
       Alert.alert('Falta la voz de dictado', 'Descárgala en Modelos.', [
         { text: 'Cancelar', style: 'cancel' },
         { text: 'Ir', onPress: () => router.push('/models') },
       ]);
       return;
     }
-    let done: (() => void) | null = null;
+    stop.current = false;
+    setName(label);
+    setText('');
+    setSteps('');
+    setBusy('Leyendo el audio…');
+    const done = keepWorking('Transcribiendo…');
     try {
-      const [file] = await pickDocuments({ types: ['audio/*', 'video/*', 'application/ogg'] });
-      if (!file) return;
-      stop.current = false;
-      setName(file.name);
-      setText('');
-      setBusy('Leyendo el audio…');
-      done = keepWorking('Transcribiendo…');
-      const { chunks, seconds } = await audioOpen(file.uri);
-      const parts: string[] = [];
-      for (let i = 0; i < chunks && !stop.current; i++) {
-        setBusy(`Transcribiendo ${duration(seconds)} de audio: parte ${i + 1} de ${chunks}`);
-        parts.push(await audioChunk(i, model, THREADS));
-        setText(joinChunks(parts));
-      }
-      if (!stop.current && !joinChunks(parts)) Alert.alert('Sin texto', 'No se reconoció voz en ese audio.');
+      const result = await transcribeFile(uri, (i, total, seconds, partial) => {
+        setBusy(`Transcribiendo ${duration(seconds)} de audio: parte ${Math.min(i + 1, total)} de ${total}`);
+        setText(partial);
+      }, () => stop.current);
+      if (!stop.current && !result) Alert.alert('Sin texto', 'No se reconoció voz en ese audio.');
     } catch (e) {
       Alert.alert('No se pudo transcribir', e instanceof Error ? e.message : errorSummary(e));
     } finally {
-      await audioClose().catch(() => {});
-      done?.();
+      done();
+      setBusy(null);
+    }
+  };
+  const run = async () => {
+    const [file] = await pickDocuments({ types: ['audio/*', 'video/*', 'application/ogg'] });
+    if (file) await transcribe(file.uri, file.name);
+  };
+  // Un audio o video compartido desde otra app (galería, WhatsApp).
+  useEffect(() => {
+    if (shared) void transcribe(shared, 'Compartido');
+  }, [shared, t]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** De un video con consejos: los pasos que propone, en lista. */
+  const method = async () => {
+    setBusy('El modelo está sacando los pasos…');
+    try {
+      const answer = await shortAnswer(`Esta es la transcripción de un video con consejos:\n"""\n${text.slice(0, 4000)}\n"""\n\nEscribe en español, como lista corta, solo los pasos o consejos que da. No inventes nada que no esté.`, 350);
+      if (answer === null) throw new Error('Esto necesita un modelo local: elige uno en el selector del chat.');
+      setSteps(cleanArtifact(answer));
+    } catch (e) {
+      Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
       setBusy(null);
     }
   };
 
   const save = () => {
-    useChat.getState().saveItem({ id: uid(), kind: 'note', title: `Audio: ${name}`, text: `${text}\n\n#audio`, createdAt: Date.now(), updatedAt: Date.now() });
+    useChat.getState().saveItem({ id: uid(), kind: 'note', title: `Audio: ${name}`, text: `${steps ? `## Pasos\n${steps}\n\n## Transcripción\n` : ''}${text}\n\n#audio`, createdAt: Date.now(), updatedAt: Date.now() });
     Alert.alert('Guardada', 'Está en Notas, con la etiqueta #audio.');
   };
 
@@ -87,10 +102,12 @@ export default function Transcribir() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Pill small label="Copiar" onPress={() => void Clipboard.setStringAsync(text)} />
               <Pill small primary label="Guardar como nota" onPress={save} />
+              {busy ? null : <Pill small label="Sacar los pasos" onPress={() => void method()} />}
             </View>
+            {steps ? <T selectable>{steps}</T> : null}
           </Glass>
         ) : null}
-        <T size={11} tone="muted">Usa el modelo de dictado elegido en Modelos. Está pensado para español.</T>
+        <T size={11} tone="muted">Usa el modelo de dictado elegido en Modelos. Está pensado para español. También puedes compartirle a PyroHorns un video guardado.</T>
       </ScrollView>
     </Screen>
   );
