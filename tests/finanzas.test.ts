@@ -25,13 +25,13 @@ check(warned.includes('pasaste el presupuesto') && warned.includes('más de lo q
 check(pesos(1234567) === '$1.234.567' && pesos(-500) === '−$500', 'formato en pesos');
 check(advicePrompt(records, now, 'diciembre').includes('Compras: $180.000') && !advicePrompt(records, now, 'diciembre').includes('Paris'), 'al modelo van totales, no comercios');
 // El formato real del Banco de Chile (con datos inventados) y su notificación recortada.
-const real = 'Compra con Tarjeta de Crédito\nBanco de Chile\n\nAna Pérez:\n\nTe informamos que se ha realizado una compra por $7.086 con Tarjeta de Crédito ****1234 en UNIMARC VALDIVIA el 07/12/2026 12:54.\nRevisa Saldos y Movimientos en App Mi Banco o Banco en Línea.\n\nMás información 600 637 3737.\nSigue estos consejos para evitar fraudes';
+const real = 'Compra con Tarjeta de Crédito\nBanco de Chile\n\nAna Pérez:\n\nTe informamos que se ha realizado una compra por $4.321 con Tarjeta de Crédito ****1234 en MINIMARKET CENTRAL el 03/02/2026 10:15.\nRevisa Saldos y Movimientos en App Mi Banco o Banco en Línea.\n\nMás información 600 637 3737.\nSigue estos consejos para evitar fraudes';
 const chile = parseBankMail(real)!;
-check(chile.amount === 7086 && chile.who === 'UNIMARC VALDIVIA' && chile.account === 'Banco de Chile' && new Date(chile.at!).getMinutes() === 54 && isMovementNotice(real), `Banco de Chile ${JSON.stringify(chile)}`);
-const cut = parseBankMail('Banco de Chile\nCompra con Tarjeta de Crédito\nAna Pérez: Te informamos que se ha realizado una compra por $7.086 con Tarje')!;
-check(cut.amount === 7086 && cut.account === 'Banco de Chile', 'aviso recortado');
+check(chile.amount === 4321 && chile.who === 'MINIMARKET CENTRAL' && chile.account === 'Banco de Chile' && new Date(chile.at!).getMinutes() === 15 && isMovementNotice(real), `Banco de Chile ${JSON.stringify(chile)}`);
+const cut = parseBankMail('Banco de Chile\nCompra con Tarjeta de Crédito\nAna Pérez: Te informamos que se ha realizado una compra por $4.321 con Tarje')!;
+check(cut.amount === 4321 && cut.account === 'Banco de Chile', 'aviso recortado');
 check(!isMovementNotice('Santander: participa por $100.000 pagando con tu tarjeta') && !isMovementNotice('Banco: tu clave vence'), 'las promociones no entran solas');
-const first = mov({ amount: 7086, who: 'UNIMARC VALDIVIA', at: chile.at! });
-check(isRepeat([first], { amount: 7086, kind: 'gasto', who: '', at: chile.at! + 600_000 }) && isRepeat([first], { amount: 7086, kind: 'gasto', who: 'UNIMARC', at: chile.at! }), 'no se anota dos veces');
-check(!isRepeat([first], { amount: 7086, kind: 'gasto', who: 'COPEC', at: chile.at! }) && !isRepeat([first], { amount: 7086, kind: 'gasto', who: 'UNIMARC VALDIVIA', at: chile.at! + 3_600_000 }), 'otra compra sí');
+const first = mov({ amount: 4321, who: 'MINIMARKET CENTRAL', at: chile.at! });
+check(isRepeat([first], { amount: 4321, kind: 'gasto', who: '', at: chile.at! + 600_000 }) && isRepeat([first], { amount: 4321, kind: 'gasto', who: 'MINIMARKET', at: chile.at! }), 'no se anota dos veces');
+check(!isRepeat([first], { amount: 4321, kind: 'gasto', who: 'COPEC', at: chile.at! }) && !isRepeat([first], { amount: 4321, kind: 'gasto', who: 'MINIMARKET CENTRAL', at: chile.at! + 3_600_000 }), 'otra compra sí');
 done();
