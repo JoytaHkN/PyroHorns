@@ -65,6 +65,8 @@
   - Quedan de la auditoría (sin decidir): acciones de GitHub por huella, alertas de Dependabot, clave para el motor de Kubuntu, voz fuera del APK, botones pequeños, menú en tablet, nombres de las pantallas de agenda. Falta un informe nuevo para los cierres «señal 9».
 - **2026-12-11, imagen equivocada (avisado por el usuario; sin probar en el móvil):** la orden de traducción llevaba ejemplos y LFM3 copiaba «una casa azul junto al mar». Ahora va en inglés y sin ejemplos: 24/48 → 44/48 medido aquí con el motor de la app (LFM3 24/24). Detalle en `docs/mediciones.md`.
 
+- **2026-12-11, texto en inglés siempre en español (pedido; elegidas A y C):** el texto en inglés está en Supervivencia (manual de 34 capítulos, hasta ahora traducido con el modelo al tocar) y en «Ideas del día» (titulares de Hacker News). Manual: se traduce una vez y va en el repo (`docs/manual-es/<capítulo>.md` → `python3 -I scripts/build-manual-es.py` → `src/data/manual-es.json`; prueba `tests/manual-es.test.ts`). Hecho: infraestructura y 4 de 34 capítulos (Introduction, Planning, MultiTool, CarRepair); los que faltan siguen con el botón «Traducir». **Faltan 30 capítulos** (≈ 600 KB). Pendiente de aprobar: A (fuentes de noticias en español, a elegir, con licencia) y C (traductor pequeño sin conexión, Opus-MT en→es, Apache-2.0; la app no tiene dónde ejecutarlo: hay que añadir un motor, ver `PLAN.md`). Sin probar en el móvil.
+
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.

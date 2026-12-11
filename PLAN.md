@@ -1579,3 +1579,11 @@ AC3/DTS o video antiguo (ffmpeg en el Linux de la app) no está: se decide si ha
 copia ni enlaza código, solo se leen los datos del usuario) desde una carpeta elegida: pasos, distancia, sueño y fases, pulso y SpO2 de
 relojes Huawei/Honor. La copia que se lee se borra al terminar; nada se guarda en la app ni pasa al chat. Los datos no llegan a Huawei
 Health y las dos apps no se conectan al reloj a la vez.
+
+**Texto en inglés siempre en español (2026-12-11, pedido; el usuario eligió A y C):** (1) Manual de Supervivencia: traducción hecha una vez y
+guardada en el repo (sin modelo en el teléfono); el origen (ligi/SurvivalManual, GPL-3.0) no trae español. (2) A: «Ideas del día» desde
+fuentes ya en español (por elegir; revisar licencia y RSS de cada una). (3) C: traductor pequeño sin conexión para lo que quede en inglés:
+Opus-MT en→es (Helsinki-NLP, Apache-2.0, compatible con GPL-3.0). **Espera visto bueno del motor:** la app solo trae llama.cpp, whisper y
+sherpa-onnx (voz), ninguno decodifica Marian. Opciones: a) módulo nativo con ONNX Runtime + SentencePiece (modelo ≈ 100–300 MB convertido
+a ONNX; no se compila ni prueba en el móvil, solo en CI); b) CTranslate2 (más ligero, pero otra biblioteca nativa que empaquetar). Hay que
+convertir el modelo y medir calidad antes de elegir.

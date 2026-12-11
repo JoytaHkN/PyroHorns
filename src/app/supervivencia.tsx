@@ -11,7 +11,8 @@ import { Markdown } from '@/components/markdown';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import manual from '@/data/manual.json';
+import manualEn from '@/data/manual.json';
+import manualEs from '@/data/manual-es.json';
 import { EMERGENCY_PHONES, GUIDES, KIT, SURVIVAL_LINKS } from '@/data/supervivencia';
 import { addFiles, embedModelPath } from '@/lib/doc-index';
 import { longAnswer } from '@/lib/engine';
@@ -29,6 +30,9 @@ const CHAPTER_EMOJI: Record<string, string> = {
   DirectionFinding: '🧭', Signaling: '🚩', Desert: '🏜️', Tropical: '🌴', Cold: '❄️', Sea: '🌊', WaterCrossing: '🛶', Camouflage: '🍃', People: '🤝',
   HostileAreas: '⚠️', ManMadeHazards: '☢️', Weapons: '🏹', 'Self-defense': '🥋', Power: '🔋', BasicMechanicalSkills: '⚙️', CarRepair: '🚗', BlackoutDriving: '🌑',
 };
+const SPANISH = manualEs as Record<string, string>;
+/** El manual con el texto en español ya traducido (sin modelo); lo que aún no lo está queda en inglés y se traduce a pedido. */
+const manual = manualEn.map((m) => ({ ...m, text: SPANISH[m.id] ?? m.text, spanish: SPANISH[m.id] !== undefined }));
 const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
 
 /** Emergencias: teléfonos, guías cortas, mochila y el manual completo. Todo sin internet. */
@@ -55,7 +59,7 @@ export default function Supervivencia() {
       folder.create({ idempotent: true, intermediates: true });
       const files = manual.map((m) => {
         const file = new File(folder, `${m.title}.txt`);
-        if (!file.exists) file.writeSync(m.text);
+        if (!file.exists || file.textSync() !== m.text) file.writeSync(m.text);
         return { name: file.name, uri: file.uri, source: `manual:${m.id}`, stamp: `${m.text.length}` };
       });
       const report = await useLibrary.getState().run((done, stopped) => addFiles(files, NOTEBOOK, done, stopped));
@@ -67,7 +71,7 @@ export default function Supervivencia() {
     }
   };
 
-  if (current) return <Chapter key={current.id} title={current.title} text={current.text} onClose={() => setChapter(null)} />;
+  if (current) return <Chapter key={current.id} title={current.title} text={current.text} spanish={current.spanish} onClose={() => setChapter(null)} />;
 
   return (
     <Screen>
@@ -104,7 +108,7 @@ export default function Supervivencia() {
           <Item first icon="chat" title="Preguntarle al manual" subtitle={progress ? `Preparando: ${Math.floor(progress.done) + 1} de ${progress.total}` : 'Lo convierte en un cuaderno (la primera vez tarda) y respondes en español'} onPress={() => void ask()} />
         </Group>
         <TileGrid columns={3} items={manual.map((m) => ({ key: m.id, emoji: CHAPTER_EMOJI[m.id] ?? '📄', label: m.title, onPress: () => setChapter(m.id) }))} />
-        <T size={11} tone="muted">Manual en inglés, de Survival Manual (basado en el manual de campo FM 21-76 del Ejército de EE. UU.). Cada parte se puede traducir con el modelo del teléfono.</T>
+        <T size={11} tone="muted">Manual de Survival Manual, traducido al español (basado en el manual de campo FM 21-76 del Ejército de EE. UU.). Los capítulos que aún estén en inglés se pueden traducir con el modelo del teléfono.</T>
         <SectionLabel>Más recursos</SectionLabel>
         <Group>
           {SURVIVAL_LINKS.map((l, i) => (
@@ -117,7 +121,7 @@ export default function Supervivencia() {
 }
 
 /** Un capítulo por partes; cada una se puede traducir. */
-function Chapter({ title, text, onClose }: { title: string; text: string; onClose: () => void }) {
+function Chapter({ title, text, spanish, onClose }: { title: string; text: string; spanish: boolean; onClose: () => void }) {
   const pal = usePalette();
   const [parts] = useState(() => splitSections(text));
   const [translated, setTranslated] = useState<Record<number, string>>({});
@@ -163,7 +167,7 @@ function Chapter({ title, text, onClose }: { title: string; text: string; onClos
               </View>
             ) : null}
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-              {busy === i ? (
+              {spanish ? null : busy === i ? (
                 <>
                   <ActivityIndicator />
                   <T size={12} tone="muted" style={{ flex: 1 }}>{translated[i] ? 'Traduciendo…' : 'Leyendo el texto…'}</T>
