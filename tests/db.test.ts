@@ -1,6 +1,6 @@
 import { LocalChatRepo, memoryStore } from '@/db/local-repo';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
-import { SCHEMA_VERSION, backupBeforeMigrate, migrate } from '@/db/schema';
+import { SCHEMA_VERSION, backupBeforeMigrate, migrate, staleCopies } from '@/db/schema';
 import type { SqlDb } from '@/db/sql';
 import { SqlChatRepo, ftsQuery } from '@/db/sql-repo';
 import { check, done, nodeDb } from './helpers';
@@ -163,5 +163,7 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
   await r.deleteAutomation('t1');
   check((await r.loadAll()).automations?.length === 0, 'tarea borrada');
 }
+const stale = staleCopies(['p.db', 'p.db.copia-v9', 'p.db.copia-v15', 'p.db.copia-v2', 'p.db.ilegible-x'], 'p.db');
+check(stale.join() === 'p.db.copia-v9,p.db.copia-v2' && staleCopies(['p.db.copia-v3'], 'p.db').length === 0, 'de las copias de la base queda la última');
 done();
 })();

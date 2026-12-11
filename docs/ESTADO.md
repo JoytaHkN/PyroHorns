@@ -61,7 +61,8 @@
 - **2026-12-10, pedido:** en el Taller, si se agota el cupo (5 h o semana), botón «Autorizar que siga solo»: alarma a la hora de vuelta y reanuda (`src/lib/quota-*.ts`, `PyroHornsResume`). Una autorización por parada. Formas tomadas del esquema de la CLI; sin probar con un cupo agotado real.
 - **2026-12-10, Transmitir más fiable (pedido; compila en CI, sin probar con ninguna tele):** detalle en `PLAN.md` (al final). Si falla: el informe trae las líneas `tele` (tipo, formato, error) y hace falta la marca de la tele. Roku/Apple TV sin DLNA: solo duplicar pantalla.
 - **2026-12-10, Salud (A, Gadgetbridge):** menú → Mi día → Salud. Esquema tomado del código de Gadgetbridge y probado con tablas de ejemplo; **sin probar con un export real ni con el reloj**. Reloj: **Huawei Watch Fit 4** (Gadgetbridge lo da por «Mostly supported», se empareja sin la app de Huawei). Teles: quiere que valga para todas las marcas.
-- **2026-12-11, auditoría completa (pedida):** `docs/auditoria-2026-12-11.md`. Sin cambios en la app (solo datos de prueba inventados). ANR del 12-09 explicado (el selector copia en el hilo principal). Pendiente: qué arreglar y opción de copias A/B/C.
+- **2026-12-11, auditoría completa (pedida):** `docs/auditoria-2026-12-11.md`. Arreglados los puntos 1–6 y los códigos internos (elegido: B para las copias, «Deshacer»). Sin probar en el móvil: elegir/compartir archivos grandes, deshacer, abrir un `.ics`.
+  - Quedan de la auditoría (sin decidir): acciones de GitHub por huella, alertas de Dependabot, clave para el motor de Kubuntu, voz fuera del APK, botones pequeños, menú en tablet, nombres de las pantallas de agenda. Falta un informe nuevo para los cierres «señal 9».
 
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.

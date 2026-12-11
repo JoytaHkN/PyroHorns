@@ -322,7 +322,7 @@ export default function WorkshopChat() {
     dir.create({ intermediates: true, idempotent: true });
     return attached.map((a, i) => {
       const name = attachName(a.name, Date.now() + i);
-      new File(a.uri).copy(new File(dir, name));
+      new File(a.uri).copySync(new File(dir, name));
       return name;
     });
   };

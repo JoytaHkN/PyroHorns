@@ -21,3 +21,12 @@ export function linkText(url: string): string | null {
 }
 
 export const isAppLink = (url: string) => /^pyrohorns:/i.test(url);
+
+/**
+ * S11: nada de fuera elige pantalla ni le pasa datos. Otra app puede mandar cualquier dirección y el router la seguiría; los
+ * archivos y órdenes de calendario que sí se admiten los recoge `incoming.ts` por su lado. `go` vacío: no moverse.
+ */
+export function systemLink(url: string, initial: boolean): { go: string; draft: string | null } {
+  const own = isAppLink(url);
+  return { go: initial ? '/' : own ? '/chat' : '', draft: own ? linkText(url) : null };
+}

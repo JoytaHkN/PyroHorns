@@ -80,7 +80,7 @@ Solo se aplican estas medidas. Ninguna otra.
 | S5 | **B** | Claves de API en el almacén seguro de Android (expo-secure-store) | F6 |
 | S6 | **C** | PWA: casilla "recordar en este navegador" | F6 |
 | S7 | **B** | Conversaciones en una base de datos cifrada (SQLCipher), con la clave en el almacén seguro | F1.1 |
-| S8 | **A** + contraseña de copia | Las copias de seguridad de Android incluyen todo. Para que se puedan restaurar, la clave de la base de datos viaja protegida con tu contraseña de copia (ver abajo) | F1.1 |
+| S8 | **B** (2026-12-11, antes A) + contraseña de copia | Las copias de Android dejan fuera Linux (sesiones de Claude, Codex y GitHub, y proyectos del Taller), material descargado, OCR, copias de la base y avisos del banco pendientes; además de modelos, voz en la nube e imágenes. Para que se puedan restaurar, la clave de la base de datos viaja protegida con tu contraseña de copia (ver abajo) | F1.1 |
 | S9 | **B** | Registros técnicos sin conversaciones ni claves; sin telemetría. Excepción elegida el 2026-11-29 (versiones de prueba): interruptor «Incluir textos» en Diagnóstico, apagado por defecto; guarda lo dictado, los mensajes y las respuestas fuera de las copias de seguridad y los borra al apagarlo. Sin lista de contactos ni resultados de acciones | F1.1 / P36 |
 | S10 | **B** | Imágenes remotas solo al tocarlas; enlaces directos; el HTML se muestra como texto. Los enlaces `javascript:` y `data:` también se muestran como texto (confirmado el 2026-11-23) | F1.1 |
 | S11 | **B** | Lo que llega desde otras apps o por enlaces `pyrohorns://` aparece en el cuadro de texto y tú pulsas enviar | F3 |

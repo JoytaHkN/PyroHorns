@@ -106,7 +106,7 @@ export default function Benchmark() {
 
         <T size={13} tone="muted">
           Mide cuánto tarda en cargar cada modelo, el primer token (TTFT), la velocidad de prefill y de generación (128 tokens) y la RAM pico, con
-          3 repeticiones por prueba. La pantalla se mantiene encendida mientras dura. Objetivos de F1.5: TTFT &lt; 1,5 s con un prompt de 1K y ≥ 10 tok/s.
+          3 repeticiones por prueba. La pantalla se mantiene encendida mientras dura. Objetivo: primer token en menos de 1,5 s con un prompt de 1K, y 10 tok/s o más.
         </T>
         <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12, gap: 6 }}>
           <T size={13}>Ahora: {describeDevice(now)}</T>

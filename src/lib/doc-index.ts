@@ -224,7 +224,7 @@ export async function saveLibrary(name: string, docs: Doc[]): Promise<string | n
   const full = [];
   for (const d of docs) full.push({ name: d.name, chunks: (await chunksOfDoc(d.id)).map((c) => ({ text: c.text, vec: c.vec })) });
   const fileName = `${name.replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'biblioteca'}.pyro.json`;
-  folder.createFile(fileName, 'application/json').write(exportLibrary(name, full));
+  await folder.createFile(fileName, 'application/json').write(exportLibrary(name, full));
   return fileName;
 }
 

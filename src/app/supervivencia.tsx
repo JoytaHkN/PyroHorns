@@ -55,7 +55,7 @@ export default function Supervivencia() {
       folder.create({ idempotent: true, intermediates: true });
       const files = manual.map((m) => {
         const file = new File(folder, `${m.title}.txt`);
-        if (!file.exists) file.write(m.text);
+        if (!file.exists) file.writeSync(m.text);
         return { name: file.name, uri: file.uri, source: `manual:${m.id}`, stamp: `${m.text.length}` };
       });
       const report = await useLibrary.getState().run((done, stopped) => addFiles(files, NOTEBOOK, done, stopped));

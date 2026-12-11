@@ -470,9 +470,9 @@ export function launchApp(packageName: string): boolean {
 }
 
 /** Texto compartido desde otra app o «crear nota» del sistema (JSON), una sola vez; vacío si no hay (P28-F5). */
-export function takeIncoming(): string {
+export async function takeIncoming(): Promise<string> {
   try {
-    return Native.takeIncoming();
+    return await Native.takeIncoming();
   } catch {
     return '';
   }

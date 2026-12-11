@@ -16,7 +16,7 @@ import { deleteDatabaseAsync, openDatabaseAsync, type SQLiteDatabase } from 'exp
 import { errorSummary, log } from '@/lib/log';
 import type { ChatRepo } from './repo';
 import { diag } from '@/lib/diag-log';
-import { backupBeforeMigrate, migrate } from './schema';
+import { backupBeforeMigrate, migrate, staleCopies } from './schema';
 import type { SqlDb, SqlValue } from './sql';
 import { SqlChatRepo } from './sql-repo';
 import { WrongPasswordError, type BootResult } from './vault-types';
@@ -81,18 +81,39 @@ async function probe(name: string): Promise<'new' | 'encrypted'> {
   }
 }
 
+/** Aparte, para que las copias de Android las dejen fuera (`plugins/with-backup-rules.js`). */
+function copiesDir(): Directory {
+  const dir = new Directory(Paths.document, 'SQLite', 'copias');
+  dir.create({ idempotent: true, intermediates: true });
+  return dir;
+}
+
+async function tidyCopies(): Promise<void> {
+  try {
+    const kept = copiesDir();
+    // Las de versiones anteriores quedaron junto a la base.
+    for (const f of new Directory(Paths.document, 'SQLite').list()) {
+      if (f instanceof File && (f.name.startsWith(`${MAIN_DB}.copia-v`) || f.name.includes('.ilegible-'))) await f.move(new File(kept, f.name), { overwrite: true });
+    }
+    for (const name of staleCopies(kept.list().map((f) => f.name), MAIN_DB)) new File(kept, name).delete();
+  } catch {
+    diag('base', 'copias_sin_ordenar', {});
+  }
+}
+
 async function openMain(hexKey: string): Promise<ChatRepo> {
   const db = await openKeyed(MAIN_DB, rawKeyPragma(hexKey));
   const sql = adapter(db);
   // M7: antes de cambiar el formato, se guarda una copia cifrada de la base (se conserva).
   const from = await backupBeforeMigrate(sql, async (version) => {
-    const copy = new File(Paths.document, 'SQLite', `${MAIN_DB}.copia-v${version}`);
+    const copy = new File(copiesDir(), `${MAIN_DB}.copia-v${version}`);
     if (copy.exists) copy.delete();
     await new File(Paths.document, 'SQLite', MAIN_DB).copy(copy);
   });
   if (from !== null) diag('base', 'copia_antes_de_migrar', { desde: from });
   const { fts } = await migrate(sql);
   if (!fts) log.warn('db.fts_unavailable');
+  await tidyCopies();
   mainDb = db;
   return new SqlChatRepo(sql, fts);
 }
@@ -149,7 +170,7 @@ export async function startFresh(): Promise<BootResult> {
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   for (const name of [MAIN_DB, ENVELOPE_DB]) {
     const f = new File(Paths.document, 'SQLite', name);
-    if (f.exists) f.move(new File(Paths.document, 'SQLite', `${name}.ilegible-${stamp}`));
+    if (f.exists) await f.move(new File(Paths.document, 'SQLite', `${name}.ilegible-${stamp}`));
   }
   await SecureStore.deleteItemAsync(KEY_NAME);
   return bootStorage();
@@ -186,7 +207,6 @@ export async function checkDatabase(): Promise<{ version: number; integrity: str
   if (!mainDb) throw new Error('La base no está abierta');
   const version = (await mainDb.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))?.user_version ?? 0;
   const integrity = (await mainDb.getFirstAsync<{ integrity_check: string }>('PRAGMA integrity_check'))?.integrity_check ?? '?';
-  const dir = new Directory(Paths.document, 'SQLite');
-  const copies = dir.list().map((f) => f.name).filter((n) => n.startsWith(`${MAIN_DB}.copia-`));
+  const copies = copiesDir().list().map((f) => f.name).filter((n) => n.startsWith(`${MAIN_DB}.copia-`));
   return { version, integrity, copies };
 }

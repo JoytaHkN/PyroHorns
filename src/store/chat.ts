@@ -86,7 +86,8 @@ interface ChatState {
   /** P96 (A2): formas de decir aprendidas. */
   learned: LearnedPhrase[];
   saveLearned: (entry: LearnedPhrase) => void;
-  removeLearned: (id: string) => void;
+  /** Los cuatro borrados devuelven cómo deshacerlos. */
+  removeLearned: (id: string) => () => void;
   docs: Doc[];
   automations: Automation[];
   money: MoneyRecord[];
@@ -99,13 +100,13 @@ interface ChatState {
   saveEvent: (event: AgendaEvent) => void;
   removeEvent: (id: string) => void;
   saveItem: (item: AgendaItem) => void;
-  removeItem: (id: string) => void;
+  removeItem: (id: string) => () => void;
   /** Lo que el usuario sabe de sí mismo y quiere que el asistente tenga en cuenta (P55-A). */
   profile: ProfileEntry[];
   addProfile: (text: string) => void;
   /** Pone o cambia un campo del formulario; texto vacío lo quita. */
   setProfileField: (field: string, text: string) => void;
-  removeProfile: (id: string) => void;
+  removeProfile: (id: string) => () => void;
   hydrate: (data: ChatData) => void;
   newConversation: (agent: AgentSnapshot, projectId?: string | null) => string;
   select: (id: string | null) => void;
@@ -120,7 +121,7 @@ interface ChatState {
   patchMessage: (convId: string, msgId: string, patch: Partial<Message> | ((m: Message) => Partial<Message>)) => void;
   setAgent: (convId: string, agent: AgentSnapshot) => void;
   addProject: (name: string) => string;
-  removeProject: (id: string) => void;
+  removeProject: (id: string) => () => void;
 }
 
 const touch = (c: Conversation, patch: Partial<Conversation>): Conversation => ({ ...c, ...patch, updatedAt: Date.now() });
@@ -164,8 +165,10 @@ export const useChat = create<ChatState>()((set, get) => ({
     enqueue((r) => r.saveLearned(entry));
   },
   removeLearned: (id) => {
+    const old = get().learned.find((l) => l.id === id);
     set((s) => ({ learned: s.learned.filter((l) => l.id !== id) }));
     enqueue((r) => r.deleteLearned(id));
+    return () => void (old && get().saveLearned(old));
   },
 
   saveEvent: (event) => {
@@ -188,8 +191,10 @@ export const useChat = create<ChatState>()((set, get) => ({
   },
 
   removeItem: (id) => {
+    const old = get().items.find((i) => i.id === id);
     set((s) => ({ items: s.items.filter((i) => i.id !== id) }));
     enqueue((r) => r.deleteItem(id));
+    return () => void (old && get().saveItem(old));
   },
 
   profile: [],
@@ -213,8 +218,14 @@ export const useChat = create<ChatState>()((set, get) => ({
     enqueue((r) => r.saveProfile(entry));
   },
   removeProfile: (id) => {
+    const old = get().profile.find((p) => p.id === id);
     set((s) => ({ profile: s.profile.filter((p) => p.id !== id) }));
     enqueue((r) => r.deleteProfile(id));
+    return () => {
+      if (!old) return;
+      set((s) => ({ profile: [...s.profile, old] }));
+      enqueue((r) => r.saveProfile(old));
+    };
   },
 
   hydrate: (data) =>
@@ -320,11 +331,22 @@ export const useChat = create<ChatState>()((set, get) => ({
   },
 
   removeProject: (id) => {
+    const project = get().projects.find((p) => p.id === id);
+    const members = new Set(get().conversations.filter((c) => c.projectId === id).map((c) => c.id));
     set((s) => ({
       projects: s.projects.filter((p) => p.id !== id),
       conversations: s.conversations.map((c) => (c.projectId === id ? { ...c, projectId: null } : c)),
     }));
     enqueue((r) => r.deleteProject(id));
+    return () => {
+      if (!project) return;
+      set((s) => ({
+        projects: [...s.projects, project],
+        conversations: s.conversations.map((c) => (members.has(c.id) ? { ...c, projectId: id } : c)),
+      }));
+      enqueue((r) => r.saveProject(project));
+      for (const c of get().conversations) if (members.has(c.id)) enqueue((r) => r.saveConversation(metaOf(c)));
+    };
   },
 }));
 

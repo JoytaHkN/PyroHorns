@@ -6,6 +6,12 @@ Código en `ef1994f`, APK p458. Pedida por el usuario: seguridad, vista, rendimi
 (además, angosto, oscuro y tablet); búsqueda de claves en el historial; `npm audit`; informe técnico del teléfono del 10-12 (compilación 435).
 **No cubierto:** pruebas en el teléfono, C++ de terceros, prueba de penetración. Las capturas son de la web, no de Android.
 
+## Arreglado el 2026-12-11 (elegido: sí, B y «Deshacer»; sin probar en el móvil)
+1 (elegir y compartir archivos copian fuera del hilo principal), 2 (opción B), 3 (nada de fuera elige pantalla), 4 («Deshacer»
+en notas, tareas, proyectos, formas aprendidas y datos del perfil), 5 (queda la última copia), 6 y los códigos internos a la vista.
+Hallado al arreglar: varias escrituras, copias y movimientos de archivos no se esperaban (exportar notas y agenda, importar un modelo,
+la copia que lee Salud); corregido. La tabla describe el estado anterior.
+
 ## Primero (propuesto)
 | # | Hallazgo | Gravedad | Estado | Arreglo propuesto |
 |---|---|---|---|---|

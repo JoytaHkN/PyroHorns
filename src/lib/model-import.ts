@@ -37,6 +37,6 @@ export async function importGguf(): Promise<ImportResult> {
     done();
   }
   if (target.exists) target.delete();
-  part.move(target);
+  await part.move(target);
   return { status: 'done', name: model.file, bytes: target.size };
 }

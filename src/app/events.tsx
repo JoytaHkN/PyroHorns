@@ -104,7 +104,7 @@ export default function Events() {
   const exportIcs = async () => {
     try {
       const folder = await Directory.pickDirectoryAsync();
-      folder.createFile('pyrohorns-agenda.ics', 'text/calendar').write(toIcs(events, Date.now()));
+      await folder.createFile('pyrohorns-agenda.ics', 'text/calendar').write(toIcs(events, Date.now()));
       setNote(`Guardado «pyrohorns-agenda.ics» en «${folder.name}». Ábrelo desde Google Calendar, Outlook o cualquier calendario.`);
     } catch (e) {
       if (!/cancel/i.test(String(e))) setNote(e instanceof Error ? e.message : 'No se pudo exportar.');

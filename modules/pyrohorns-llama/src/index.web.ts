@@ -197,7 +197,7 @@ export function launchApp(_packageName: string): boolean {
   return false;
 }
 
-export function takeIncoming(): string {
+export async function takeIncoming(): Promise<string> {
   return '';
 }
 

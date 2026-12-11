@@ -19,8 +19,8 @@ export async function loadHealth(folder: string, days = 30): Promise<{ days: Hea
   const dir = new Directory(Paths.document, 'SQLite');
   dir.create({ intermediates: true, idempotent: true });
   const copy = new File(dir, COPY);
-  copy.create({ overwrite: true });
-  copy.write(await found.file.bytes());
+  // Copia nativa: una base grande no pasa por la memoria de la app.
+  await found.file.copy(copy, { overwrite: true });
   try {
     const db = await openDatabaseAsync(COPY, { useNewConnection: true });
     try {

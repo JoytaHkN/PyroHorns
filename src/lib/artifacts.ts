@@ -31,7 +31,7 @@ export function saveArtifact(code: string): string {
   for (let n = 1; ; n++) {
     const file = new File(dir, `${base}${n > 1 ? ` ${n}` : ''}.html`);
     if (file.exists && file.textSync() !== code) continue;
-    if (!file.exists) file.write(code);
+    if (!file.exists) file.writeSync(code);
     return file.name;
   }
 }

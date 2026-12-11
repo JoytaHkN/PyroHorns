@@ -183,6 +183,13 @@ export async function backupBeforeMigrate(db: SqlDb, copy: (fromVersion: number)
   return current;
 }
 
+/** De las copias de antes de actualizar solo se guarda la última: las viejas conservaban lo ya borrado. */
+export function staleCopies(names: string[], main: string): string[] {
+  const prefix = `${main}.copia-v`;
+  const version = (name: string) => Number(name.slice(prefix.length));
+  return names.filter((n) => n.startsWith(prefix)).sort((a, b) => version(b) - version(a)).slice(1);
+}
+
 /** Aplica las migraciones pendientes (hasta `target`, para las pruebas). Devuelve si la búsqueda FTS5 está disponible. */
 export async function migrate(db: SqlDb, target = MIGRATIONS.length): Promise<{ fts: boolean }> {
   await db.exec('PRAGMA foreign_keys = ON;');

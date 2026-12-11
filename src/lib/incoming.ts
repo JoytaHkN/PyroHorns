@@ -10,8 +10,8 @@ import { takeIncoming } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
 
 /** Si hay algo pendiente, abre una nota nueva con ello (S11: el usuario decide si la guarda). Los registros no llevan el texto (S9). */
-export function checkIncoming(): void {
-  const incoming = parseIncoming(takeIncoming());
+export async function checkIncoming(): Promise<void> {
+  const incoming = parseIncoming(await takeIncoming());
   if (!incoming) return;
   if (incoming.kind === 'calendar' || incoming.kind === 'media') {
     diag('entrante', incoming.kind, {});

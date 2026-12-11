@@ -374,7 +374,7 @@ function Settings() {
             onPress={() => openBackgroundSettings('battery')}
           />
           <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
-          <Item icon="chip" title="Prueba de rendimiento" subtitle="Carga, primer token, tok/s y RAM (F1.5)" onPress={() => router.push('/benchmark')} />
+          <Item icon="chip" title="Prueba de rendimiento" subtitle="Carga, primer token, tok/s y RAM" onPress={() => router.push('/benchmark')} />
           <MobileDataItem />
         </Group>
         </Collapsible>

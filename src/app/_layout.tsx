@@ -88,8 +88,8 @@ export default function RootLayout() {
   // P28-F5: lo que otras apps envían (Compartir → PyroHorns, «crear nota») abre una nota nueva, sin guardarla sola (S11).
   useEffect(() => {
     if (Platform.OS !== 'android' || boot !== 'ready') return;
-    checkIncoming();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && checkIncoming());
+    void checkIncoming();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && void checkIncoming());
     return () => sub.remove();
   }, [boot]);
 

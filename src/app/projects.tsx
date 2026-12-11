@@ -6,6 +6,7 @@ import { IconTile, Icon } from '@/components/icons';
 import { Card } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { useUndo } from '@/components/use-undo';
 import { currentAgent } from '@/lib/engine';
 import { useChat } from '@/store/chat';
 
@@ -14,6 +15,7 @@ export default function Projects() {
   const conversations = useChat((s) => s.conversations);
   const addProject = useChat((s) => s.addProject);
   const removeProject = useChat((s) => s.removeProject);
+  const undo = useUndo();
   const newConversation = useChat((s) => s.newConversation);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
@@ -35,7 +37,7 @@ export default function Projects() {
       <BackHeader title="Proyectos" />
       <View style={{ padding: 16, gap: 10 }}>
         {projects.length === 0 && (
-          <T tone="muted">Agrupa conversaciones y archivos por tema. Los archivos llegan en F4 (RAG).</T>
+          <T tone="muted">Agrupa conversaciones por tema. Para tus archivos están los Cuadernos.</T>
         )}
         {projects.map((p) => {
           const n = conversations.filter((c) => c.projectId === p.id).length;
@@ -48,7 +50,7 @@ export default function Projects() {
                   {n} {n === 1 ? 'conversación' : 'conversaciones'} · toca para abrir una nueva
                 </T>
               </View>
-              <Button variant="ghost" size="sm" isIconOnly onPress={() => removeProject(p.id)} accessibilityLabel={`Borrar ${p.name}`}>
+              <Button variant="ghost" size="sm" isIconOnly onPress={() => undo('Proyecto borrado', removeProject(p.id))} accessibilityLabel={`Borrar ${p.name}`}>
                 <Icon name="trash" size={18} />
               </Button>
             </Card>

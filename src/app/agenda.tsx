@@ -6,6 +6,7 @@ import { Group, Item, PlasmaTag } from '@/components/list';
 import { EmptyState, Pill, SearchBar, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { useUndo } from '@/components/use-undo';
 import { when } from '@/lib/assistant/actions';
 import { noteSnippet, noteTitle, searchNotes } from '@/lib/notes';
 import { BOARD, TEMPLATES, boardTag, connections, dailyNote, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag, type TableSort } from '@/lib/note-tools';
@@ -28,6 +29,7 @@ export default function Agenda() {
   const items = useChat((s) => s.items);
   const save = useChat((s) => s.saveItem);
   const remove = useChat((s) => s.removeItem);
+  const undo = useUndo();
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'lista' | 'tabla' | 'tablero' | 'mapa'>('lista');
   const [tag, setTag] = useState<string | null>(null);
@@ -74,7 +76,7 @@ export default function Agenda() {
         let name = fileName(note);
         while (used.has(name.toLowerCase())) name = name.replace(/\.md$/, ` (${++n}).md`);
         used.add(name.toLowerCase());
-        folder.createFile(name, 'text/markdown').write(toMarkdown(note));
+        await folder.createFile(name, 'text/markdown').write(toMarkdown(note));
       }
       Alert.alert('Exportadas', `${used.size} notas en «${folder.name}». Ábrelas con Obsidian como una bóveda.`);
     } catch (e) {
@@ -196,7 +198,7 @@ export default function Agenda() {
                 title={noteTitle(n) || 'Sin título'}
                 subtitle={`${when(n.updatedAt ?? n.createdAt)}${noteSnippet(n, search) ? ` · ${noteSnippet(n, search)}` : ''}`}
                 onPress={() => router.push({ pathname: '/note', params: { id: n.id } })}
-                onLongPress={() => remove(n.id)}
+                onLongPress={() => undo('Nota borrada', remove(n.id))}
               />
             ))}
           </Group>
@@ -217,7 +219,7 @@ export default function Agenda() {
                 title={i.text}
                 subtitle={i.due ? when(i.due) : when(i.createdAt)}
                 onPress={() => save({ ...i, done: !i.done })}
-                onLongPress={() => remove(i.id)}
+                onLongPress={() => undo('Tarea borrada', remove(i.id))}
                 end={i.done ? <PlasmaTag>Hecha</PlasmaTag> : undefined}
               />
             ))}

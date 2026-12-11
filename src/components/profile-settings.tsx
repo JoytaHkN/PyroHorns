@@ -1,3 +1,4 @@
+import { useUndo } from '@/components/use-undo';
 import { pickDocuments } from '@/lib/pick';
 /**
  * «Lo que el asistente sabe de ti» (P55-A): un formulario con los datos típicos de un registro, una foto y notas libres.
@@ -118,6 +119,7 @@ export function ProfileSettings() {
   const [note, setNote] = useState('');
   const [photoError, setPhotoError] = useState<string | null>(null);
   const profile = useChat((s) => s.profile);
+  const undo = useUndo();
   const { addProfile, removeProfile, setProfileField } = useChat.getState();
   const value = (key: string) => profile.find((p) => p.field === key)?.text ?? '';
   const filled = PROFILE_FIELDS.filter((f) => value(f.key)).length;
@@ -132,7 +134,7 @@ export function ProfileSettings() {
       const target = PHOTO();
       if (target.exists) target.delete();
       target.parentDirectory.create({ idempotent: true, intermediates: true });
-      new File(picked.uri).copy(target);
+      await new File(picked.uri).copy(target);
       setProfileField('foto', 'foto.jpg');
     } catch (e) {
       setPhotoError(errorSummary(e));
@@ -177,7 +179,7 @@ export function ProfileSettings() {
           <Button.Label>Guardar nota</Button.Label>
         </Button>
         {notes.map((p) => (
-          <Row key={p.id} title={p.text} detail="Mantén pulsado para borrarla" chosen={false} onPress={() => undefined} onLongPress={() => removeProfile(p.id)} />
+          <Row key={p.id} title={p.text} detail="Mantén pulsado para borrarla" chosen={false} onPress={() => undefined} onLongPress={() => undo('Dato borrado', removeProfile(p.id))} />
         ))}
         <T size={11} tone="muted">
           Se guarda cifrado en este teléfono y no sale de él. El asistente lo lee en cada respuesta, y no guarda nada que no escribas tú. La

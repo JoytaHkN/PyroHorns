@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Switch, useToast } from 'heroui-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -31,6 +31,16 @@ const confirmRemove = (what: string, onYes: () => void) =>
 
 /** «Mis documentos»: se leen en el teléfono y se guardan cifrados con las conversaciones. */
 export default function Documentos() {
+  if (Platform.OS !== 'web') return <Documents />;
+  return (
+    <Screen>
+      <BackHeader title="Documentos" />
+      <T tone="muted" style={{ padding: 12 }}>Este apartado solo funciona en el teléfono.</T>
+    </Screen>
+  );
+}
+
+function Documents() {
   const { toast } = useToast();
   const pal = usePalette();
   const docs = useChat((s) => s.docs);

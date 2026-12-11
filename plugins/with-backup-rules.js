@@ -6,6 +6,8 @@
 //   se vuelven a descargar);
 // - en la copia en la nube se dejan fuera también los modelos de voz (`files/voice/`, cientos de MB): con ellos se pasaría
 //   del límite de 25 MB y Android no haría ninguna copia. En el paso directo a otro teléfono sí van.
+// Opción B (elegida por el usuario el 2026-12-11): fuera también Linux (lleva las sesiones de Claude, Codex y GitHub y los
+// proyectos del Taller), el material descargado, el OCR, las copias de la base y los avisos del banco por revisar.
 const fs = require('fs');
 const path = require('path');
 const { withDangerousMod } = require('expo/config-plugins');
@@ -16,6 +18,11 @@ const VOICE = '<exclude domain="file" path="voice/"/>';
 // P85: imágenes generadas (cientos de KB cada una): con unas 60 se pasaría del límite de 25 MB y no habría ninguna copia.
 const IMAGES = '<exclude domain="file" path="imagenes/"/>';
 
+const REST = [
+  ...['linux/', 'material/', 'materia/', 'ocr/', 'SQLite/copias/'].map((p) => `<exclude domain="file" path="${p}"/>`),
+  '<exclude domain="sharedpref" path="pyrohorns-banco.xml"/>',
+];
+
 const BACKUP = `<?xml version="1.0" encoding="utf-8"?>
 <!-- Android 11 y anteriores (P84) -->
 <full-backup-content>
@@ -23,6 +30,7 @@ const BACKUP = `<?xml version="1.0" encoding="utf-8"?>
   ${MODELS}
   ${VOICE}
   ${IMAGES}
+  ${REST.join('\n  ')}
 </full-backup-content>
 `;
 
@@ -34,10 +42,12 @@ const EXTRACTION = `<?xml version="1.0" encoding="utf-8"?>
     ${MODELS}
     ${VOICE}
     ${IMAGES}
+    ${REST.join('\n    ')}
   </cloud-backup>
   <device-transfer>
     ${SECURE}
     ${MODELS}
+    ${REST.join('\n    ')}
   </device-transfer>
 </data-extraction-rules>
 `;

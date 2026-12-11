@@ -407,6 +407,9 @@ class PyroHornsLlamaModule : Module() {
   // Estado térmico de Android (0 normal … 6 apagado); -1 si no se conoce.
   // P28-F5: lo que llegó por «Compartir» o «crear nota», hasta que la app lo recoge.
   private var incoming: String? = null
+  /** El intent que llegó con la app abierta, a la espera de que la pida. */
+  @Volatile private var arrived: Intent? = null
+  private val intake = Any()
 
   /** Copia reducida (lado mayor ≤ 896 px), enderezada y en JPEG de una imagen, o null si Android no la puede leer. */
   private fun visionCopy(path: String): java.io.File? {
@@ -1082,14 +1085,20 @@ class PyroHornsLlamaModule : Module() {
 
     // P28-F5: texto que llega de otras apps («Compartir → PyroHorns») o la acción «crear nota» del sistema. Va al editor de notas y
     // el usuario decide si lo guarda (S11). JSON {"kind":"share"|"create","text":"…"} o vacío; se entrega una sola vez.
-    Function("takeIncoming") {
-      if (incoming == null) captureIncoming(appContext.currentActivity?.intent)
-      val value = incoming ?: ""
-      incoming = null
-      value
+    // Copiar un video compartido tarda: se hace aquí, fuera del hilo principal (en OnNewIntent congelaba la app).
+    AsyncFunction("takeIncoming") Coroutine { ->
+      withContext(Dispatchers.IO) {
+        synchronized(intake) {
+          if (incoming == null) captureIncoming(arrived ?: appContext.currentActivity?.intent)
+          arrived = null
+          val value = incoming ?: ""
+          incoming = null
+          value
+        }
+      }
     }
     OnNewIntent { intent ->
-      captureIncoming(intent)
+      arrived = intent
       captureRoute(intent)
     }
 

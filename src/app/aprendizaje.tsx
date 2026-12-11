@@ -5,6 +5,7 @@ import { Pressable, ScrollView, View } from 'react-native';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { useUndo } from '@/components/use-undo';
 import { orderLog, suggestions, weeklyReport, type Suggestion, type WeekStats } from '@/lib/learning';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
@@ -39,6 +40,7 @@ export default function Aprendizaje() {
   const conversations = useChat((s) => s.conversations);
   const learned = useChat((s) => s.learned);
   const removeLearned = useChat((s) => s.removeLearned);
+  const undo = useUndo();
   const deep = useSettings((s) => s.deep);
   const manual = useSettings((s) => s.modelOverride !== null);
   const report = useMemo(() => weeklyReport(conversations, Date.now()), [conversations]);
@@ -109,7 +111,7 @@ export default function Aprendizaje() {
                 title={isAlias(l) ? `«${aliasSaid(l)}» es el contacto «${l.meant}»` : `«${l.heard}» → «${l.meant}»`}
                 subtitle={`${l.confirmed ? 'Confirmada' : 'Sin confirmar'} · usada ${l.uses} ${l.uses === 1 ? 'vez' : 'veces'}`}
                 end={
-                  <Pressable onPress={() => removeLearned(l.id)} accessibilityRole="button" accessibilityLabel="Olvidar" style={{ padding: 6 }}>
+                  <Pressable onPress={() => undo('Forma olvidada', removeLearned(l.id))} accessibilityRole="button" accessibilityLabel="Olvidar" style={{ padding: 6 }}>
                     <T size={13} tone="muted">Olvidar</T>
                   </Pressable>
                 }
@@ -121,7 +123,7 @@ export default function Aprendizaje() {
         <SectionLabel>Reentrenar el modelo</SectionLabel>
         <View style={{ gap: 6 }}>
           <T size={12} tone="muted">
-            Guarda el diario de órdenes (qué dijiste y si salió bien) en APK IA/datasets/frases-usuario/ para enseñar al modelo (P95-b).
+            Guarda el diario de órdenes (qué dijiste y si salió bien) en APK IA/datasets/frases-usuario/ para enseñar al modelo.
             Queda en el teléfono; no se sube a ningún sitio.
           </T>
           <Button onPress={() => void exportLog()}>

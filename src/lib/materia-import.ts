@@ -29,7 +29,7 @@ export async function addMaterial(library: string, picked: Picked[], status: (te
   const keep = (file: Picked, suffix: string, text: string) => {
     if (!text.trim()) return void report.failed.push(`${file.name}: no encontré texto`);
     const out = new File(folder, `${file.name} (${suffix}).txt`.replace(/[\\/:*?"<>|]+/g, ' '));
-    out.write(text);
+    out.writeSync(text);
     ready.push({ name: out.name, uri: out.uri, source: `materia:${file.name}`, stamp: file.stamp });
   };
 
