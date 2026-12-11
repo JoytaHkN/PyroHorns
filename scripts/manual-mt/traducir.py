@@ -4,8 +4,14 @@ import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from traductor import translate
 
-CACHE_FILE = os.environ.get('MT_CACHE', '/workspace/mt/cache-%d.json' % os.getpid())
+CACHE_FILE = os.environ.get('MT_CACHE', '/workspace/mt/cache.jsonl')
 cache = {}
+# Cada frase traducida se guarda al momento (una línea JSON): si el proceso se corta, al repetir no se pierde nada.
+if os.path.exists(CACHE_FILE):
+    for l in open(CACHE_FILE, encoding='utf-8'):
+        try: k, v = json.loads(l); cache[k] = v
+        except ValueError: pass
+_log = open(CACHE_FILE, 'a', encoding='utf-8')
 # Español de Chile: lo que el modelo escribe «de España».
 FIX = [(r'\bcoches?\b', lambda m: 'auto' + ('s' if m.group(0).endswith('s') else '')), (r'\bordenador(es)?\b', lambda m: 'computador' + (m.group(1) or '')),
        (r'\bmóvil(es)?\b', lambda m: 'celular' + ('es' if m.group(1) else '')), (r'\bzumo\b', 'jugo'), (r'\bcoge\b', 'toma'), (r'\bcoger\b', 'tomar')]
@@ -23,6 +29,7 @@ def sentence(s):
     out = translate(s.lower().capitalize() if caps else s)
     out = fix(out.upper() if caps else out)
     cache[s] = out
+    _log.write(json.dumps([s, out], ensure_ascii=False) + '\n'); _log.flush()
     return out
 
 def text(seg):

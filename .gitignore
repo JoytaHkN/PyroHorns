@@ -24,3 +24,4 @@ desktop/web/
 desktop/llama/
 desktop/dist/
 desktop/node_modules/
+__pycache__/

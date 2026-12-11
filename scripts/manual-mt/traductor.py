@@ -6,7 +6,7 @@ sys.path.insert(0, os.environ.get('MT_LIB', '/workspace/mt/pylib'))
 import onnxruntime as ort
 from tokenizers import Tokenizer
 D = os.environ.get('MT_DIR', '/workspace/mt/models/Xenova/opus-mt-en-es/')
-opts = ort.SessionOptions(); opts.log_severity_level = 3
+opts = ort.SessionOptions(); opts.log_severity_level = 3; opts.intra_op_num_threads = int(os.environ.get('MT_THREADS', '2'))
 enc = ort.InferenceSession(D + 'onnx/encoder_model_quantized.onnx', opts)
 dec = ort.InferenceSession(D + 'onnx/decoder_model_quantized.onnx', opts)
 tok = Tokenizer.from_file(D + 'tokenizer.json')
@@ -16,7 +16,7 @@ def _logsoftmax(x):
     x = x - x.max(-1, keepdims=True)
     return x - np.log(np.exp(x).sum(-1, keepdims=True))
 
-def translate(text, beams=4, maxlen=256):
+def translate(text, beams=int(os.environ.get('MT_BEAMS', '4')), maxlen=256):
     ids = tok.encode(text).ids[:512]
     if ids and ids[-1] != EOS: ids = ids + [EOS]
     inp = np.array([ids], dtype=np.int64); mask = np.ones_like(inp)

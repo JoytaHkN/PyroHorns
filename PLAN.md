@@ -1587,3 +1587,14 @@ Opus-MT en→es (Helsinki-NLP, Apache-2.0, compatible con GPL-3.0). **Espera vis
 sherpa-onnx (voz), ninguno decodifica Marian. Opciones: a) módulo nativo con ONNX Runtime + SentencePiece (modelo ≈ 100–300 MB convertido
 a ONNX; no se compila ni prueba en el móvil, solo en CI); b) CTranslate2 (más ligero, pero otra biblioteca nativa que empaquetar). Hay que
 convertir el modelo y medir calidad antes de elegir.
+
+**Idiomas: método «escuchar y luego hablar» con escenas (2026-12-11, pedido del usuario a partir de tres capturas de un video: Krashen
+—entrada comprensible— y una app de escenas con un personaje 3D que habla y sugiere respuestas). PROPUESTA, espera visto bueno.** Al usuario le
+sirve aprender practicando y viviéndolo, replicar lo que ve, competir y lo que le interesa. Ya existe: rutina de 30 min, situaciones para
+conversar (`src/data/ingles.ts`), corrección por turno (`src/lib/rutina.ts`). Falta: (1) **Escenas**: la conversación como una escena
+(café, aeropuerto, entrevista…) con personaje que habla en voz alta (voz de la app), primero **escuchar** y luego responder hablando; botones
+«Sugerencias» (2 frases posibles), «Traducir» y «Repetir lento»; (2) **Retos y competencia**: puntos por escena, racha diaria, nivel y
+metas semanales; el reto contra «tu récord» (sin cuentas ni internet); marcador solo en el teléfono; (3) **Intereses**: elegir temas (tecnología,
+música, viajes) para que las escenas y las palabras sean de lo que le gusta; (4) **Misiones** con objetivo («pide una hamburguesa vegetariana
+sin papas»), que se cumplen o no. Personaje: ilustración 2D animada con el orbe (un avatar 3D como el del video pesa y necesita motor propio;
+no se propone ahora). Orden sugerido: 1 → 2 → 4 → 3. Medir antes con el modelo local si mantiene el hilo y la misión.
