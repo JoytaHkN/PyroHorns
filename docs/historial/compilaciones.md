@@ -148,4 +148,5 @@
 - **Compilación ≥445** (`b025f35`, `…v0.3-p445-prueba.apk`, SHA-256 `bb85599f…`, anterior): habilidades por conversación debajo del modo y vista previa automática del Taller. Misma firma; sin probar.
 - **Compilación ≥447** (`2accef5`, `…v0.3-p447-prueba.apk`, SHA-256 `5ce640a1…`, anterior): memoria de la conversación ligera (4.096, por defecto) o amplia. Misma firma; sin probar.
 - **Compilación ≥450** (`d4778f6`, `…v0.3-p450-prueba.apk`, SHA-256 `bea8942f…`, anterior): selector de cuentas del calendario y repaso de diseño. Misma firma; sin probar.
-- **Compilación ≥455** (`d7469a4`, `…v0.3-p455-prueba.apk`, SHA-256 `51ba1111…`, **vigente**): mejoras de and-code (A–F, 1–6) y reanudación del Taller al volver el cupo. Misma firma; sin probar.
+- **Compilación ≥455** (`d7469a4`, `…v0.3-p455-prueba.apk`, SHA-256 `51ba1111…`, anterior): mejoras de and-code (A–F, 1–6) y reanudación del Taller al volver el cupo. Misma firma; sin probar.
+- **Compilación ≥458** (`0dbc1b2`, `…v0.3-p458-prueba.apk`, SHA-256 `d1e79a30…`, **vigente**): Transmitir mejorado y apartado Salud (Gadgetbridge). Misma firma; sin probar.
