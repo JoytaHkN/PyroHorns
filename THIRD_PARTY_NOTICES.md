@@ -102,8 +102,8 @@ respaldo. Decisión del titular del proyecto (2026-12-04). Los modelos sin logo 
 
 ## Ideas del día (P91)
 
-La pantalla inicial del chat lee la portada pública de Hacker News mediante la API de Algolia (`hn.algolia.com`) una vez al día o al
-tocar «Actualizar ideas». Solo se descargan titulares y enlaces; no se envía nada del usuario.
+La pantalla inicial del chat lee el RSS público de Xataka (`www.xataka.com/feedburner.xml`) una vez al día o al
+tocar «Actualizar ideas». Solo se descargan titulares y enlaces (los titulares son de Xataka/Webedia; se muestran con su enlace); no se envía nada del usuario.
 
 ## VPN (P94)
 

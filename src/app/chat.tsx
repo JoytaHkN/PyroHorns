@@ -117,16 +117,13 @@ export default function ChatScreen() {
   const missing = native && !model.cloud && !found;
   const downloading = useDownloads((st) => (st.active?.id === model.id ? st.active : null));
 
-  // P91: ideas del día (una vez al día al abrir; «Actualizar ideas» las vuelve a pedir). En español cuando el modelo está listo.
+  // P91: ideas del día (una vez al día al abrir; «Actualizar ideas» las vuelve a pedir).
   const ideas = useIdeas((st) => st.ideas);
   const ideasBusy = useIdeas((st) => st.busy);
   const refreshIdeas = useIdeas((st) => st.refresh);
   useEffect(() => {
     if (Platform.OS !== 'web') void refreshIdeas();
   }, [refreshIdeas]);
-  useEffect(() => {
-    if (!loading && messages.length === 0) void useIdeas.getState().translate();
-  }, [loading, messages.length]);
 
   // Carga anticipada: al abrir el chat y al cambiar de modelo o de contexto.
   const skillId = settings.chatSkills[conv?.id ?? ''];
