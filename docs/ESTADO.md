@@ -63,6 +63,7 @@
 - **2026-12-10, Salud (A, Gadgetbridge):** menú → Mi día → Salud. Esquema tomado del código de Gadgetbridge y probado con tablas de ejemplo; **sin probar con un export real ni con el reloj**. Reloj: **Huawei Watch Fit 4** (Gadgetbridge lo da por «Mostly supported», se empareja sin la app de Huawei). Teles: quiere que valga para todas las marcas.
 - **2026-12-11, auditoría completa (pedida):** `docs/auditoria-2026-12-11.md`. Arreglados los puntos 1–6 y los códigos internos (elegido: B para las copias, «Deshacer»). Sin probar en el móvil: elegir/compartir archivos grandes, deshacer, abrir un `.ics`.
   - Quedan de la auditoría (sin decidir): acciones de GitHub por huella, alertas de Dependabot, clave para el motor de Kubuntu, voz fuera del APK, botones pequeños, menú en tablet, nombres de las pantallas de agenda. Falta un informe nuevo para los cierres «señal 9».
+- **2026-12-11, imagen equivocada (avisado por el usuario; sin probar en el móvil):** la orden de traducción llevaba ejemplos y LFM3 copiaba «una casa azul junto al mar». Ahora va en inglés y sin ejemplos: 24/48 → 44/48 medido aquí con el motor de la app (LFM3 24/24). Detalle en `docs/mediciones.md`.
 
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.

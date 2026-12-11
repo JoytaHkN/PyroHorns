@@ -129,3 +129,11 @@ Evaluador: `scripts/eval-ordenes.ts` (mismo orden que el motor). Criterio fijado
 - DreamShaper 8 LCM, 6 pasos, CFG 1,5, chat: **442 s** (térmico 2 al empezar, 4 desde el minuto 1; ≈ 1,5 min de decodificación final).
 - SD 1.5 Q4_0, 20 pasos, CFG 7 (Prueba de imágenes): **853 s** (42,6 s/paso) y **1597 s** (79,8 s/paso) según el calor.
 - Con CFG 1 + TAESD (compilación 307, DreamShaper): **137 s** (térmico 2→3, 6 núcleos) y **177 s** (térmico 3→4, 3 núcleos); memoria estable en ≈ 2,3 GB (antes subía a 3,5 al final).
+
+## Traducción para generar imágenes (2026-12-11, motor de la app compilado en el PRoot, 12 frases)
+| Modelo | Con ejemplos (antes) | En inglés sin ejemplos (ahora) |
+|---|---|---|
+| LFM3 1.7B | 3/12 | 12/12 |
+| LFM3 1.7B sin restricciones | 3/12 | 12/12 |
+| Qwen3 1.7B | 9/12 | 10/12 |
+| Qwen3 1.7B sin restricciones | 9/12 | 10/12 |

@@ -37,7 +37,7 @@ import { modePrompt } from '@/data/mode-prompts';
 import { skillsPrompt } from './skills';
 import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
-import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, isExampleEcho, looksSpanish, refusedImage } from './imagegen';
+import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, looksSpanish, refusedImage } from './imagegen';
 import { fetchPage, pageContext, pageFollowUp, wantsPage } from './search/page';
 import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
@@ -476,7 +476,7 @@ async function paint(convId: string, modelId: string, spanish: string, voice?: b
     const raw = await shortAnswer(englishPrompt(spanish), 80, id, true).catch((e: unknown) => (diag('imagen', 'traduccion_fallo', { modelo: id, error: errorSummary(e) }), null));
     diagText('imagen_traduccion', `${id}: ${JSON.stringify(raw)}`);
     const clean = cleanPrompt(raw ?? '');
-    const ok = !!clean && !looksSpanish(clean) && !isExampleEcho(spanish, clean);
+    const ok = !!clean && !looksSpanish(clean);
     diag('imagen', 'traducida', { modelo: id, ok });
     if (ok) {
       translated = clean;

@@ -31,19 +31,17 @@ export function imageRequest(text: string): string | null {
 export const NEGATIVE = 'blurry, low quality, deformed, watermark, text, extra fingers, bad anatomy';
 export const IMAGE_DEFAULTS = { width: 512, height: 512, steps: 20, cfg: 7 };
 
-/** Orden al modelo del chat para traducir la descripción: literal, sin añadir nada (el usuario quiere justo lo que pide). */
+/**
+ * Orden al modelo para traducir la descripción. En inglés y **sin ejemplos**: los copiaba («una tortuga…» salió como una casa
+ * azul junto al mar, visto en el móvil). Medido el 2026-12-11 con el motor de la app, 12 frases × 4 modelos: con ejemplos
+ * acertaba 24 de 48; así, 44 (LFM3: 24 de 24).
+ */
 export function englishPrompt(spanish: string): string {
-  return (
-    'Traduce al inglés de forma literal. No añadas, quites ni cambies nada: ni estilo, ni detalles, ni personas. ' +
-    'Responde solo con la traducción, en una línea.\n' +
-    'una casa azul junto al mar = a blue house by the sea\n' +
-    'un cachorro dormido = a sleeping puppy\n' +
-    `${spanish} =`
-  );
+  return `Translate this Spanish text into English. Reply with the translation only.\n\n${spanish}`;
 }
 
-/** Traducen si el del chat no puede (p. ej. no cabe en memoria). Pequeños; Qwen3 primero porque está comprobado que traduce. */
-export const TRANSLATORS = ['qwen3-1.7b', 'lfm3-1.7b'];
+/** Traducen si el del chat no puede (p. ej. no cabe en memoria). Pequeños; LFM3 primero porque es el que mejor tradujo. */
+export const TRANSLATORS = ['lfm3-1.7b', 'qwen3-1.7b'];
 
 /** El generador no entiende español: con la frase sin traducir dibuja su valor por defecto (una mujer, visto en el móvil). */
 export const looksSpanish = (text: string) =>
@@ -138,10 +136,6 @@ export const availableProfiles = (installed: (modelId: string) => boolean) =>
 /** El perfil elegido si se puede usar; si no (o en «Automático»), el mejor de lo instalado. */
 export const chosenProfile = (available: ImageProfile[], preferredId: string | null | undefined): ImageProfile | undefined =>
   available.find((p) => p.id === preferredId) ?? available[0];
-
-/** El traductor a veces devuelve uno de sus ejemplos («naruto» salió como «una casa azul junto al mar»). */
-export const isExampleEcho = (spanish: string, english: string) =>
-  (/^a blue house by the sea$/i.test(english) && !/casa/i.test(spanish)) || (/^a sleeping puppy$/i.test(english) && !/cachorr|perr/i.test(spanish));
 
 const SEXUAL = /(?<![\p{L}])(?:desnud\p{L}*|sex\p{L}*|er[oó]tic\p{L}*|porn\p{L}*|nsfw|hentai|lencer[ií]a|tetas|pechos|nude|naked|nudity|erotic|lingerie|topless|breasts?)(?![\p{L}])/iu;
 const YOUNG = /(?<![\p{L}])(?:ni[nñ][oa]s?|menor(?:es)?|beb[eé]s?|infantil|colegial\p{L}*|escolar|adolescentes?|lolis?|lolita|shotas?|child(?:ren)?|kids?|teen\p{L}*|schoolgirl|schoolboy|little (?:girl|boy)|young (?:girl|boy)|underage)(?![\p{L}])/iu;

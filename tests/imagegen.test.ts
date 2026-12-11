@@ -1,5 +1,5 @@
 // P85: detectar cuándo se pide una imagen.
-import { stepsFor, isExampleEcho, refusedImage, IMAGE_PROFILES, availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
+import { stepsFor, refusedImage, IMAGE_PROFILES, availableProfiles, chosenProfile, cleanPrompt, looksSpanish, englishPrompt, imagePrompt, imageRequest } from '@/lib/imagegen';
 import { DOWNLOADS } from '@/data/downloads';
 import { LOCAL_MODELS } from '@/data/models';
 import { check, done } from './helpers';
@@ -28,10 +28,10 @@ check(imagePrompt('un gato con botas', 'a cat with boots') === 'a cat with boots
 check(imagePrompt('un perro en la playa', 'the beach').startsWith('a dog, the beach'), 'el animal no se pierde');
 check(imagePrompt('una niña con su gato', 'a girl with her cat').startsWith('a girl with her cat'), 'si se pide una persona, se respeta');
 check(imagePrompt('un perro y un gato', 'a dog and a cat').startsWith('a dog and a cat'), 'dos animales');
-check(cleanPrompt('un gato = a cat.') === 'a cat' && englishPrompt('un gato').endsWith('un gato =') && !englishPrompt('x').includes('estilo y detalles visuales'), 'traducción literal');
+check(cleanPrompt('un gato = a cat.') === 'a cat' && englishPrompt('un gato').endsWith('only.\n\nun gato'), 'limpia la respuesta y pide solo la traducción');
 check(imageRequest('@dibuja una imagen de la 1ra guerra mundial') === 'la 1ra guerra mundial', '@dibuja sin «una imagen de»');
 check(looksSpanish('una imagen de la 1ra guerra mundial') && looksSpanish('un niño') && !looksSpanish('an image of the first world war') && !looksSpanish('a cat with boots in the rain'), 'reconoce lo que quedó sin traducir');
-check(isExampleEcho('naruto', 'a blue house by the sea') && !isExampleEcho('una casa azul junto al mar', 'a blue house by the sea'), 'el ejemplo copiado no vale');
+check(!englishPrompt('una tortuga').includes('casa') && !englishPrompt('una tortuga').includes(' = '), 'la orden no lleva ejemplos que el modelo pueda copiar');
 check(refusedImage(['una niña desnuda']) && refusedImage(['sexy girl'], 'anime') && !refusedImage(['una niña en el parque']) && !refusedImage(['un paisaje'], 'anime'), 'sin imágenes sexuales de menores');
 check(stepsFor(IMAGE_PROFILES[0]!, true) === 4 && stepsFor(IMAGE_PROFILES[0]!, false) === 6 && stepsFor(IMAGE_PROFILES.find((p) => p.id === 'sdxs')!, true) === 1, 'modo rápido: 4 pasos como máximo');
 done();
