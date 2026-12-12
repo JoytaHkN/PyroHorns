@@ -8,6 +8,7 @@
  * entre los dientes. La flecha final es la entonación: ↗ sube (preguntas de sí o no), ↘ baja (afirmaciones y preguntas con what,
  * where, how…). Una palabra entre [corchetes] es libre (tu nombre): se muestra pero no se exige al calificar.
  */
+import { EXTRA_SCENES } from './escenas-extra';
 import { MORE_SCENES } from './escenas-mas';
 
 export type Topic = 'tecnologia' | 'musica' | 'viajes' | 'comida' | 'deporte' | 'trabajo' | 'salud' | 'compras' | 'ciudad' | 'ocio' | 'estudio';
@@ -321,7 +322,7 @@ const CORE_SCENES: Scene[] = [
   },
 ];
 
-/** Todas las escenas: las primeras seis y las de `escenas-mas.ts`. */
-export const SCENES: Scene[] = [...CORE_SCENES, ...MORE_SCENES];
+/** Todas las escenas: las primeras seis y las de `escenas-mas.ts` y `escenas-extra.ts`. */
+export const SCENES: Scene[] = [...CORE_SCENES, ...MORE_SCENES, ...EXTRA_SCENES];
 
 export const sceneById = (id: string) => SCENES.find((s) => s.id === id);

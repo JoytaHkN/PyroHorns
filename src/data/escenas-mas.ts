@@ -5,10 +5,10 @@
  */
 import type { Line, Scene, Step, Topic } from './escenas';
 
-type L = [text: string, es: string, say: string];
-const line = ([text, es, say]: L): Line => ({ text, es, say });
-const step = (npc: L, answers: [L, L, L]): Step => ({ npc: line(npc), answers: answers.map(line) });
-const scene = (
+export type L = [text: string, es: string, say: string];
+export const line = ([text, es, say]: L): Line => ({ text, es, say });
+export const step = (npc: L, answers: [L, L, L]): Step => ({ npc: line(npc), answers: answers.map(line) });
+export const scene = (
   id: string,
   title: string,
   emoji: string,
