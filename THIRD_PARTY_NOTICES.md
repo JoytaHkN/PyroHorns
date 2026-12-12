@@ -173,3 +173,7 @@ Electron (MIT) y el motor llama.cpp b13132 (MIT, binarios oficiales de https://g
 La sección Cuadernos toma ideas de funciones de https://github.com/MODSetter/SurfSense (Apache-2.0), https://github.com/lfnovo/open-notebook (MIT),
 https://github.com/better-vault/better-vault (MIT) y https://github.com/theaiautomators/insights-lm-public (MIT), y de Google NotebookLM (cerrado: solo ideas).
 Todo está hecho de nuevo en TypeScript (`src/lib/cuaderno.ts`, `src/components/cuaderno/`); no se copió código.
+
+## Transmitir (ideas de proyectos abiertos)
+Transmitir toma ideas de funciones de https://github.com/playbridgeapp/playbridge (MPL-2.0) y https://github.com/nova-video-player/aos-AVP (Apache-2.0).
+Usa protocolos estándar (DLNA/UPnP y Cast) con código propio en `PyroHornsCast.kt` y TypeScript; no se copió código.

@@ -9,22 +9,38 @@ import { attempts, verdict, type CastStatus } from '@/lib/cast-plan';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { castRoute } from '@/lib/notice-route';
+import { nextIndex, previousIndex, resumeFrom, type QueueItem, type Repeat } from '@/lib/stream';
+import { useCastLibrary } from './cast-library';
 
-export interface CastFile {
-  uri: string;
-  name: string;
-  mime: string;
-}
+export type CastFile = QueueItem;
 
 interface Store {
   tvs: Tv[] | null;
-  file: CastFile | null;
+  /** La tele a la que se envía lo de la cola. */
+  device: Tv | null;
+  queue: QueueItem[];
+  /** Cuál de la cola está sonando o se eligió. */
+  at: number;
+  repeat: Repeat;
+  shuffle: boolean;
+  /** Segundos que se muestra cada foto. */
+  hold: number;
   busy: string | null;
-  playing: { tv: Tv; title: string; image: boolean; /** La tele aún no ha pedido el archivo. */ silent: boolean } | null;
+  playing: { tv: Tv; item: QueueItem; title: string; image: boolean; /** La tele aún no ha pedido el archivo. */ silent: boolean; since: number } | null;
   status: CastStatus | null;
-  setFile: (file: CastFile) => void;
+  setDevice: (tv: Tv) => void;
+  add: (items: QueueItem[]) => void;
+  remove: (id: string) => void;
+  move: (id: string, by: -1 | 1) => void;
+  clear: () => void;
+  setRepeat: (repeat: Repeat) => void;
+  setShuffle: (shuffle: boolean) => void;
+  setHold: (hold: number) => void;
   search: () => Promise<void>;
-  play: (tv: Tv) => Promise<void>;
+  /** Reproduce el de la cola en esa posición (o el actual) en la tele elegida. */
+  playAt: (index?: number) => Promise<void>;
+  next: () => Promise<void>;
+  previous: () => Promise<void>;
   stop: () => Promise<void>;
   refresh: () => Promise<void>;
   control: (action: 'pause' | 'play' | 'seek' | 'volume', value?: number) => Promise<void>;
@@ -42,29 +58,69 @@ const letGo = () => {
   release = null;
 };
 
+/** Mientras algo suena, se mira cómo va cada 3 s (también con otra pantalla abierta): así la cola avanza sola. */
+let poll: ReturnType<typeof setInterval> | null = null;
+const startPolling = (refresh: () => Promise<void>) => {
+  if (poll) return;
+  poll = setInterval(() => void refresh().catch(() => {}), 3000);
+};
+const stopPolling = () => {
+  if (poll) clearInterval(poll);
+  poll = null;
+};
+
 export const useCast = create<Store>((set, get) => ({
   tvs: null,
-  file: null,
+  device: null,
+  queue: [],
+  at: 0,
+  repeat: 'no',
+  shuffle: false,
+  hold: 6,
   busy: null,
   playing: null,
   status: null,
-  setFile: (file) => set({ file }),
+  setDevice: (device) => set({ device }),
+  add: (items) => set((s) => ({ queue: [...s.queue, ...items.filter((i) => !s.queue.some((q) => q.uri === i.uri))] })),
+  remove: (id) =>
+    set((s) => {
+      const index = s.queue.findIndex((q) => q.id === id);
+      if (index < 0) return s;
+      return { queue: s.queue.filter((q) => q.id !== id), at: index < s.at ? s.at - 1 : s.at };
+    }),
+  move: (id, by) =>
+    set((s) => {
+      const i = s.queue.findIndex((q) => q.id === id);
+      const j = i + by;
+      if (i < 0 || j < 0 || j >= s.queue.length) return s;
+      const queue = [...s.queue];
+      [queue[i], queue[j]] = [queue[j]!, queue[i]!];
+      return { queue, at: s.at === i ? j : s.at === j ? i : s.at };
+    }),
+  clear: () => set({ queue: [], at: 0 }),
+  setRepeat: (repeat) => set({ repeat }),
+  setShuffle: (shuffle) => set({ shuffle }),
+  setHold: (hold) => set({ hold }),
   search: async () => {
     set({ busy: 'Buscando televisores en tu wifi…' });
     try {
       const tvs = await castDiscover();
-      set({ tvs });
+      set({ tvs, device: get().device && tvs.some((t) => t.host === get().device!.host && t.type === get().device!.type) ? get().device : tvs[0] ?? null });
       diag('tele', 'buscar', { dlna: tvs.filter((t) => t.type === 'dlna').length, cast: tvs.filter((t) => t.type === 'cast').length });
     } finally {
       set({ busy: null });
     }
   },
-  play: async (tv) => {
-    const { file } = get();
-    if (!file) return;
+  playAt: async (index) => {
+    const tv = get().device;
+    const at = index ?? get().at;
+    const item = get().queue[at];
+    if (!tv) throw new Error('Primero busca y elige una tele.');
+    if (!item) return;
+    set({ at });
     const mine = ++run;
     const current = () => mine === run;
-    const image = file.mime.startsWith('image/');
+    const image = item.mime.startsWith('image/');
     letGo();
     release = keepWorking(`Transmitiendo a ${tv.name}`, castRoute);
     set({ busy: `Enviando a ${tv.name}…`, playing: null, status: null });
@@ -73,13 +129,13 @@ export const useCast = create<Store>((set, get) => ({
     try {
       const sink = tv.type === 'dlna' ? await castSink(tv).catch(() => '') : '';
       let converted: string | null = null;
-      for (const attempt of attempts(tv.type, file.mime, sink)) {
+      for (const attempt of attempts(tv.type, item.mime, sink)) {
         if (!current()) return;
         try {
           if (attempt.remux && !converted) {
             set({ busy: 'Preparando el video para esta tele (sin perder calidad)…' });
             try {
-              converted = await castRemux(file.uri);
+              converted = await castRemux(item.uri);
             } catch (e) {
               remuxFailure = e;
               throw e;
@@ -87,7 +143,7 @@ export const useCast = create<Store>((set, get) => ({
           }
           if (!current()) return;
           set({ busy: `Enviando a ${tv.name}…` });
-          await castPlay(tv, attempt.remux ? converted! : file.uri, attempt.mime, file.name);
+          await castPlay(tv, attempt.remux ? converted! : item.uri, attempt.mime, item.name);
           const start = Date.now();
           let result: ReturnType<typeof verdict> = 'wait';
           while (result === 'wait' && current()) {
@@ -97,8 +153,14 @@ export const useCast = create<Store>((set, get) => ({
           if (!current()) return;
           if (result === 'fail') throw new Error('La tele no pudo reproducir ese formato.');
           stopped = 0;
-          set({ playing: { tv, title: file.name, image, silent: result === 'silent' } });
-          diag('tele', 'reproducir', { tipo: tv.type, formato: attempt.mime, mp4: attempt.remux ? 1 : 0, sin_pedir: result === 'silent' ? 1 : 0 });
+          set({ playing: { tv, item, title: item.name, image, silent: result === 'silent', since: Date.now() } });
+          const library = useCastLibrary.getState();
+          library.seen(item);
+          // Seguir donde quedaste (no con fotos ni en directo).
+          const from = image ? 0 : resumeFrom(library.history.find((h) => h.uri === item.uri));
+          if (from > 0) setTimeout(() => void castControl('seek', from).catch(() => {}), 2500);
+          startPolling(get().refresh);
+          diag('tele', 'reproducir', { tipo: tv.type, formato: attempt.mime, mp4: attempt.remux ? 1 : 0, sin_pedir: result === 'silent' ? 1 : 0, enlace: item.uri.startsWith('https://') ? 1 : 0, cola: get().queue.length });
           return;
         } catch (e) {
           failure = e;
@@ -119,9 +181,20 @@ export const useCast = create<Store>((set, get) => ({
       if (current()) set({ busy: null });
     }
   },
+  next: async () => {
+    const { queue, at, repeat, shuffle } = get();
+    const n = nextIndex(queue.length, at, repeat === 'una' ? 'lista' : repeat, shuffle);
+    if (n === null) return get().stop();
+    await get().playAt(n);
+  },
+  previous: async () => {
+    const n = previousIndex(get().queue.length, get().at);
+    if (n !== null) await get().playAt(n);
+  },
   stop: async () => {
     run++;
     letGo();
+    stopPolling();
     set({ playing: null, status: null, busy: null });
     await castStop();
   },
@@ -132,9 +205,21 @@ export const useCast = create<Store>((set, get) => ({
     const status = await readStatus();
     if (mine !== run) return;
     set({ status, playing: playing.silent && status.served > 0 ? { ...playing, silent: false } : playing });
+    if (status.duration > 0 && !playing.image) useCastLibrary.getState().progress(playing.item.uri, status.position, status.duration);
+    // Una foto pasa a la siguiente cuando termina su tiempo.
+    if (playing.image) {
+      if (get().queue.length > 1 && Date.now() - playing.since >= get().hold * 1000) await get().next();
+      return;
+    }
     // Terminó (o se paró con el mando): tres veces seguidas, porque al adelantar algunas teles dicen «parada» un instante.
-    stopped = status.state === 'stopped' && status.served > 0 && !playing.image ? stopped + 1 : 0;
-    if (stopped >= 3) await get().stop();
+    stopped = status.state === 'stopped' && status.served > 0 ? stopped + 1 : 0;
+    if (stopped >= 3) {
+      stopped = 0;
+      const { queue, at, repeat, shuffle } = get();
+      const n = nextIndex(queue.length, at, repeat, shuffle);
+      if (n === null) await get().stop();
+      else await get().playAt(n);
+    }
   },
   control: async (action, value) => {
     await castControl(action, value);

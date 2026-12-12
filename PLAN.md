@@ -1637,3 +1637,11 @@ múltiple** con pista, explicación y puntaje, **tabla** con descarga CSV, **pre
 (buscar y elegir páginas) y **modo Web** en el chat; (insights-lm) estante con tarjetas, título y descripción del cuaderno, citas que saltan a
 la fuente y barra de escribir fija abajo. **No se hace:** infografía por modelo de imágenes en la nube, pizarra, editar tus archivos Word/Excel,
 conectores MCP, API REST, varios idiomas de la interfaz.
+
+**Transmitir como PlayBridge y Nova (2026-12-12, pedido «video e imagen»).** Licencias: playbridge **MPL-2.0** (compatible con GPL-3.0; solo ideas
+y protocolo estándar, código propio), aos-AVP/Nova **Apache-2.0**. Se hace: cola con varios archivos, fotos con pase automático, enlaces https y
+listas M3U, calidades HLS, navegador con detección, historial con reanudar y favoritos. **No se hace:** las apps receptoras (Android TV, Apple TV,
+escritorio) con emparejamiento por PIN, mando táctil, subtítulos externos, descargar HLS a MP4 (necesita ffmpeg), el reproductor propio de Nova
+(códecs con ffmpeg) y examinar servidores SMB/UPnP. **Video en Cuadernos:** NotebookLM crea un video con imágenes generadas en la nube; aquí la
+presentación se lee en voz alta y avanza sola. Un archivo de video (imágenes de cada diapositiva + voz unidas con ffmpeg en Debian) queda como opción
+si se quiere, con voz propia y sin audio sincronizado por tiempo exacto.

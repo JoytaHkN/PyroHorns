@@ -332,14 +332,24 @@ object PyroHornsCast {
     release(context)
     val tv = JSONObject(device)
     val address = lanAddress(context) ?: error("No encuentro la red wifi: conéctate a la misma que la tele.")
-    val source = source(context, uri)
-    val token = SecureRandom().let { r -> (1..16).map { "abcdefghijklmnopqrstuvwxyz0123456789"[r.nextInt(36)] }.joinToString("") }
-    val extension = if (mime == "video/mp4") "mp4" else title.substringAfterLast('.', "bin").lowercase().filter { it.isLetterOrDigit() }.take(5)
-    val path = "/$token.$extension"
-    val socket = ServerSocket(0)
-    server = socket
-    served.set(0)
-    serve(socket, source, path, mime)
+    // Un enlace de internet (https) lo baja la tele por su cuenta: no pasa por el teléfono ni abre servidor local.
+    val direct = uri.startsWith("https://")
+    var url = uri
+    var size = -1L
+    if (direct) {
+      served.set(1)
+    } else {
+      val source = source(context, uri)
+      size = source.size
+      val token = SecureRandom().let { r -> (1..16).map { "abcdefghijklmnopqrstuvwxyz0123456789"[r.nextInt(36)] }.joinToString("") }
+      val extension = if (mime == "video/mp4") "mp4" else title.substringAfterLast('.', "bin").lowercase().filter { it.isLetterOrDigit() }.take(5)
+      val path = "/$token.$extension"
+      val socket = ServerSocket(0)
+      server = socket
+      served.set(0)
+      serve(socket, source, path, mime)
+      url = "http://$address:${socket.localPort}$path"
+    }
     // Sin esto la wifi baja de potencia con la pantalla apagada y la tele se queda esperando.
     @Suppress("DEPRECATION")
     wifiLock = (context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
@@ -348,15 +358,14 @@ object PyroHornsCast {
         acquire()
       }
     current = tv
-    val url = "http://$address:${socket.localPort}$path"
     if (tv.getString("type") == "dlna") {
       val kind = if (mime.startsWith("video/")) "videoItem" else if (mime.startsWith("audio/")) "audioItem.musicTrack" else "imageItem.photo"
       val meta = "<DIDL-Lite xmlns=\"urn:schemas-upnp-org:metadata-1-0/DIDL-Lite/\" xmlns:dc=\"http://purl.org/dc/elements/1.1/\" " +
         "xmlns:upnp=\"urn:schemas-upnp-org:metadata-1-0/upnp/\"><item id=\"0\" parentID=\"-1\" restricted=\"1\"><dc:title>${escape(title)}</dc:title>" +
-        "<upnp:class>object.item.$kind</upnp:class><res protocolInfo=\"http-get:*:$mime:${features(mime)}\" size=\"${source.size}\">$url</res></item></DIDL-Lite>"
+        "<upnp:class>object.item.$kind</upnp:class><res protocolInfo=\"http-get:*:$mime:${features(mime)}\"${if (size > 0) " size=\"$size\"" else ""}>${escape(url)}</res></item></DIDL-Lite>"
       // Si estaba reproduciendo otra cosa, algunas teles rechazan la nueva.
       runCatching { soap(tv, TRANSPORT, "Stop", "") }
-      soap(tv, TRANSPORT, "SetAVTransportURI", "<CurrentURI>$url</CurrentURI><CurrentURIMetaData>${escape(meta)}</CurrentURIMetaData>")
+      soap(tv, TRANSPORT, "SetAVTransportURI", "<CurrentURI>${escape(url)}</CurrentURI><CurrentURIMetaData>${escape(meta)}</CurrentURIMetaData>")
       try {
         soap(tv, TRANSPORT, "Play", "<Speed>1</Speed>")
       } catch (_: Exception) {
