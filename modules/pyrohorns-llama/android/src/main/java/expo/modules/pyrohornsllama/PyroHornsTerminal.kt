@@ -7,6 +7,7 @@ import android.graphics.Typeface
 import android.util.Log
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.inputmethod.InputMethodManager
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
@@ -118,6 +119,23 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
     terminal.isFocusableInTouchMode = true
     terminal.keepScreenOn = true
     addView(terminal, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+    // Con el teclado abierto la terminal cambia de alto: se vuelve a medir y se avisa a la sesión de cuántas filas caben, para que las
+    // últimas líneas (la barra de estado de Claude Code, por ejemplo) queden dentro de lo que se ve.
+    addOnLayoutChangeListener { _, l, t, r, b, _, _, _, _ ->
+      val w = r - l
+      val h = b - t
+      if (w > 0 && h > 0) {
+        terminal.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        terminal.layout(0, 0, w, h)
+        terminal.post { terminal.updateSize() }
+      }
+    }
+  }
+
+  /** Tamaño de la letra en sp: más chica caben más filas y columnas. */
+  fun applyTextSize(sp: Int) {
+    fontSize = (sp.coerceIn(6, 28) * context.resources.displayMetrics.scaledDensity).toInt()
+    terminal.setTextSize(fontSize)
   }
 
   /** Se abre cuando ya se sabe qué puede ver (llega como propiedad). */
@@ -137,7 +155,7 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
 
   override fun onScale(scale: Float): Float {
     if (scale < 0.9f || scale > 1.1f) {
-      fontSize = (fontSize + if (scale > 1f) 2 else -2).coerceIn(18, 72)
+      fontSize = (fontSize + if (scale > 1f) 2 else -2).coerceIn(14, 72)
       terminal.setTextSize(fontSize)
       return 1.0f
     }
@@ -199,6 +217,7 @@ class PyroHornsTerminalModule : Module() {
     View(PyroHornsTerminalView::class) {
       Prop("distro") { view: PyroHornsTerminalView, distro: String -> view.distro = distro }
       Prop("shareStorage") { view: PyroHornsTerminalView, share: Boolean -> view.shareStorage = share }
+      Prop("textSize") { view: PyroHornsTerminalView, sp: Int -> view.applyTextSize(sp) }
       OnViewDidUpdateProps { view: PyroHornsTerminalView -> view.start() }
     }
   }

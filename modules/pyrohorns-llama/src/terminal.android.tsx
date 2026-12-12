@@ -44,4 +44,4 @@ export const addAgentListener = (listener: (event: AgentEvent) => void) => nativ
 export const terminalQueue = (key: string, text: string) => native.terminalQueue(key, text);
 export const terminalFloat = (distro: string, shareStorage: boolean) => native.terminalFloat(distro, shareStorage);
 export const terminalUnfloat = () => native.terminalUnfloat();
-export const TerminalView = requireNativeView<ViewProps & { distro: string; shareStorage: boolean }>('PyroHornsTerminal');
+export const TerminalView = requireNativeView<ViewProps & { distro: string; shareStorage: boolean; textSize?: number }>('PyroHornsTerminal');

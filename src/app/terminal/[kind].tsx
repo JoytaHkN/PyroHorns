@@ -2,8 +2,8 @@ import { fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
 import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
 import { File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon } from '@/components/icons';
@@ -20,6 +20,7 @@ import { plainPath } from '@/lib/model-files';
 import { ANDCODE_SCRIPT } from '@/lib/projects';
 import { downloadWithProgress } from '@/lib/transfer';
 import { useSettings } from '@/store/settings';
+import { TEXT_MAX, TEXT_MIN, useTerminalUi } from '@/store/terminal-ui';
 import { usePalette } from '@/theme/use-palette';
 
 const REPOS_SCRIPT_URI = `file://${encodeURI(ANDCODE_SCRIPT)}`;
@@ -74,6 +75,53 @@ function Key({ label, onPress, mono, on }: { label: string; onPress: () => void;
   );
 }
 
+/**
+ * Intro y tamaño de letra (pedido del usuario): un grupo de botones sobre la terminal, abajo a la derecha, que se arrastra a donde estorbe
+ * menos (el lugar queda guardado). Tocar escribe Intro; arrastrar lo mueve.
+ */
+function Floating() {
+  const pal = usePalette();
+  const ui = useTerminalUi();
+  const start = useRef({ dx: ui.dx, dy: ui.dy });
+  const [drag, setDrag] = useState<{ dx: number; dy: number } | null>(null);
+  const at = drag ?? { dx: ui.dx, dy: ui.dy };
+  const pan = useMemo(
+    () =>
+      PanResponder.create({
+        // Solo se arrastra si el dedo se movió: un toque simple llega a los botones.
+        onMoveShouldSetPanResponder: (_, g) => Math.abs(g.dx) + Math.abs(g.dy) > 8,
+        onPanResponderGrant: () => {
+          start.current = { dx: useTerminalUi.getState().dx, dy: useTerminalUi.getState().dy };
+        },
+        // La esquina es fija: moverse a la derecha o abajo es restar.
+        onPanResponderMove: (_, g) => setDrag({ dx: start.current.dx - g.dx, dy: start.current.dy - g.dy }),
+        onPanResponderRelease: (_, g) => {
+          useTerminalUi.getState().set({ dx: Math.max(0, start.current.dx - g.dx), dy: Math.max(0, start.current.dy - g.dy) });
+          setDrag(null);
+        },
+        onPanResponderTerminate: () => setDrag(null),
+      }),
+    [],
+  );
+  if (!ui.enter) return null;
+  const small = { width: 44, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.surface } as const;
+  return (
+    <View {...pan.panHandlers} style={{ position: 'absolute', right: 10 + Math.max(0, at.dx), bottom: 10 + Math.max(0, at.dy), gap: 6, alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        <Pressable onPress={() => ui.set({ textSize: Math.max(TEXT_MIN, ui.textSize - 1) })} accessibilityRole="button" accessibilityLabel="Letra más chica" style={small}>
+          <T size={13} weight="semibold">A−</T>
+        </Pressable>
+        <Pressable onPress={() => ui.set({ textSize: Math.min(TEXT_MAX, ui.textSize + 1) })} accessibilityRole="button" accessibilityLabel="Letra más grande" style={small}>
+          <T size={15} weight="semibold">A+</T>
+        </Pressable>
+      </View>
+      <Pressable onPress={() => terminalWrite('\r')} accessibilityRole="button" accessibilityLabel="Intro" style={{ width: 62, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.ink }}>
+        <T size={20} weight="bold" style={{ color: pal.bg }}>⏎</T>
+      </Pressable>
+    </View>
+  );
+}
+
 function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const distro = DISTROS.find((d) => d.id === id)!;
   const pal = usePalette();
@@ -105,6 +153,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const repos = share && new File(REPOS_SCRIPT_URI).exists;
   const kit = id === 'debian';
   const [showTools, setShowTools] = useState(false);
+  const textSize = useTerminalUi((u) => u.textSize);
   const press = (label: string, send: string) => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)));
 
   return (
@@ -157,7 +206,8 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
           ) : null}
           {/* La terminal solo se oculta: así conserva su sesión mientras se elige. */}
           <View style={{ display: showTools ? 'none' : 'flex', flex: 1, marginHorizontal: 2, padding: 3, backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' }}>
-            <TerminalView key={session} distro={sessionKey} shareStorage={share} style={{ flex: 1 }} />
+            <TerminalView key={session} distro={sessionKey} shareStorage={share} textSize={textSize} style={{ flex: 1 }} />
+            {showTools ? null : <Floating />}
           </View>
           {/* Dos filas fijas que se reparten el ancho: sin deslizar. */}
           <View style={{ paddingHorizontal: 3, paddingTop: 3, paddingBottom: Math.max(3, insets.bottom), gap: 3 }}>
