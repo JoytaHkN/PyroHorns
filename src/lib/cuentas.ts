@@ -1,0 +1,202 @@
+/**
+ * Finanzas como Tally (pedido del 2026-12-12; Tally es MIT y se hizo de nuevo, sin copiar su código): cuentas con saldo, transferencias,
+ * ajustes de saldo, préstamos por persona y patrimonio. Puro: todo se calcula desde los registros guardados, solo en pesos chilenos.
+ * El saldo de una cuenta no se guarda: es su saldo inicial más todo lo que se anotó en ella.
+ */
+import type { Movement, MoneyRecord } from './finanzas';
+
+export type AccountKind = 'banco' | 'billetera' | 'efectivo' | 'credito' | 'ahorro' | 'otra';
+
+export const ACCOUNT_KINDS: { id: AccountKind; label: string; emoji: string }[] = [
+  { id: 'banco', label: 'Cuenta de banco', emoji: '🏦' },
+  { id: 'billetera', label: 'Billetera digital', emoji: '📱' },
+  { id: 'efectivo', label: 'Efectivo', emoji: '💵' },
+  { id: 'credito', label: 'Tarjeta de crédito', emoji: '💳' },
+  { id: 'ahorro', label: 'Ahorro', emoji: '🐷' },
+  { id: 'otra', label: 'Otra', emoji: '👛' },
+];
+
+export interface Account {
+  id: string;
+  type: 'cuenta';
+  name: string;
+  kind: AccountKind;
+  /** Lo que tenía al crearla (en una tarjeta de crédito, lo que debe va en negativo). */
+  start: number;
+  order: number;
+  archived?: boolean;
+}
+
+/** Entre cuentas propias: nunca cuenta como gasto. El cargo (comisión del cajero, por ejemplo) sale de la cuenta de origen y sí es gasto. */
+export interface Transfer {
+  id: string;
+  type: 'transfer';
+  from: string;
+  to: string;
+  amount: number;
+  charge?: number;
+  at: number;
+  archived?: boolean;
+}
+
+/** «Mi cuenta no coincide»: se escribe lo que de verdad hay y se guarda la diferencia. */
+export interface Adjust {
+  id: string;
+  type: 'ajuste';
+  account: string;
+  diff: number;
+  at: number;
+  archived?: boolean;
+}
+
+export interface LoanDraw {
+  id: string;
+  amount: number;
+  at: number;
+  /** Fecha en que debe devolverse. */
+  due?: number;
+  /** La cuenta por donde entró (si lo pediste) o salió (si lo prestaste). */
+  account?: string;
+}
+
+export interface LoanPayment {
+  id: string;
+  amount: number;
+  at: number;
+  account?: string;
+}
+
+/** `debo`: te prestaron a ti. `me-deben`: tú prestaste. */
+export interface Loan {
+  id: string;
+  type: 'prestamo';
+  person: string;
+  direction: 'debo' | 'me-deben';
+  draws: LoanDraw[];
+  payments: LoanPayment[];
+  /** Cerrado: `pagado` (se devolvió todo) o `perdonado` (se dio por perdido lo que faltaba). */
+  closed?: 'pagado' | 'perdonado';
+  at: number;
+}
+
+/** Algo que tienes y vale plata, fuera de las cuentas (un computador, oro…). */
+export interface Asset {
+  id: string;
+  type: 'activo';
+  name: string;
+  value: number;
+  emoji: string;
+  archived?: boolean;
+}
+
+export const accounts = (records: MoneyRecord[], withArchived = false): Account[] =>
+  records.filter((r): r is Account => r.type === 'cuenta' && (withArchived || !r.archived)).sort((a, b) => a.order - b.order);
+export const transfers = (records: MoneyRecord[]): Transfer[] => records.filter((r): r is Transfer => r.type === 'transfer');
+export const adjustments = (records: MoneyRecord[]): Adjust[] => records.filter((r): r is Adjust => r.type === 'ajuste');
+export const loans = (records: MoneyRecord[]): Loan[] => records.filter((r): r is Loan => r.type === 'prestamo').sort((a, b) => b.at - a.at);
+export const assets = (records: MoneyRecord[], withArchived = false): Asset[] => records.filter((r): r is Asset => r.type === 'activo' && (withArchived || !r.archived));
+
+/** Lo que un movimiento suma o resta a su cuenta: el gasto lleva su cargo. */
+export const movementDelta = (m: Movement): number => (m.kind === 'ingreso' ? m.amount : -(m.amount + (m.extra ?? 0)));
+
+/** Lo que los préstamos suman o restan a una cuenta. */
+function loanDelta(id: string, list: Loan[]): number {
+  let n = 0;
+  for (const l of list) {
+    const sign = l.direction === 'debo' ? 1 : -1;
+    for (const d of l.draws) if (d.account === id) n += sign * d.amount;
+    for (const p of l.payments) if (p.account === id) n -= sign * p.amount;
+  }
+  return n;
+}
+
+/** Saldo actual de una cuenta. */
+export function balance(id: string, records: MoneyRecord[]): number {
+  const account = records.find((r): r is Account => r.type === 'cuenta' && r.id === id);
+  if (!account) return 0;
+  let n = account.start;
+  for (const r of records) {
+    if (r.type === 'mov' && r.accountId === id) n += movementDelta(r);
+    else if (r.type === 'transfer') {
+      if (r.from === id) n -= r.amount + (r.charge ?? 0);
+      if (r.to === id) n += r.amount;
+    } else if (r.type === 'ajuste' && r.account === id) n += r.diff;
+  }
+  return n + loanDelta(id, loans(records));
+}
+
+/** Lo que hay que anotar para que la cuenta quede en `real`: la diferencia con lo que figura. */
+export const adjustmentFor = (id: string, real: number, records: MoneyRecord[]): number => real - balance(id, records);
+
+/** ¿Este cambio deja la cuenta bajo cero? (Las tarjetas de crédito pueden deber.) */
+export function overdraws(id: string, delta: number, records: MoneyRecord[]): boolean {
+  const account = records.find((r): r is Account => r.type === 'cuenta' && r.id === id);
+  if (!account || account.kind === 'credito' || delta >= 0) return false;
+  return balance(id, records) + delta < 0;
+}
+
+export function emojiOfAccount(a: Pick<Account, 'kind'>): string {
+  return ACCOUNT_KINDS.find((k) => k.id === a.kind)?.emoji ?? '👛';
+}
+
+/** La cuenta cuyo nombre es (o empieza como) el banco que dice un aviso: así lo que llega solo cae en su cuenta. */
+export function accountFor(records: MoneyRecord[], bank: string): Account | undefined {
+  const norm = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+  const name = norm(bank);
+  if (!name) return undefined;
+  return accounts(records).find((a) => norm(a.name) === name) ?? accounts(records).find((a) => norm(a.name).startsWith(name) || name.startsWith(norm(a.name)));
+}
+
+/** Cuánto queda por devolver en un préstamo (0 si está cerrado). */
+export function remaining(loan: Loan): number {
+  if (loan.closed) return 0;
+  return Math.max(0, loan.draws.reduce((n, d) => n + d.amount, 0) - loan.payments.reduce((n, p) => n + p.amount, 0));
+}
+
+/** Lo que pagaste de más (hay que decidir qué hacer con eso). */
+export const overpaid = (loan: Loan): number => Math.max(0, loan.payments.reduce((n, p) => n + p.amount, 0) - loan.draws.reduce((n, d) => n + d.amount, 0));
+
+export interface DrawLeft {
+  draw: LoanDraw;
+  left: number;
+}
+
+/** Cada entrega con lo que falta de ella: los pagos se aplican primero a la que vence antes. */
+export function drawsLeft(loan: Loan): DrawLeft[] {
+  const order = [...loan.draws].sort((a, b) => (a.due ?? Infinity) - (b.due ?? Infinity) || a.at - b.at);
+  let paid = loan.payments.reduce((n, p) => n + p.amount, 0);
+  return order.map((draw) => {
+    const used = Math.min(draw.amount, paid);
+    paid -= used;
+    return { draw, left: loan.closed ? 0 : draw.amount - used };
+  });
+}
+
+/** La próxima fecha de pago de lo que falta (la de la entrega no pagada que vence antes). */
+export function nextDue(loan: Loan): number | undefined {
+  return drawsLeft(loan).find((d) => d.left > 0 && d.draw.due !== undefined)?.draw.due;
+}
+
+export interface NetWorth {
+  accounts: number;
+  assets: number;
+  /** Lo que te deben. */
+  owedToMe: number;
+  /** Lo que debes (préstamos y tarjetas de crédito en rojo). */
+  iOwe: number;
+  total: number;
+}
+
+export function netWorth(records: MoneyRecord[]): NetWorth {
+  let cash = 0;
+  let cards = 0;
+  for (const a of accounts(records)) {
+    const b = balance(a.id, records);
+    if (a.kind === 'credito' && b < 0) cards += -b;
+    else cash += b;
+  }
+  const things = assets(records).reduce((n, a) => n + a.value, 0);
+  const owedToMe = loans(records).filter((l) => l.direction === 'me-deben').reduce((n, l) => n + remaining(l), 0);
+  const iOwe = loans(records).filter((l) => l.direction === 'debo').reduce((n, l) => n + remaining(l), 0) + cards;
+  return { accounts: cash, assets: things, owedToMe, iOwe, total: cash + things + owedToMe - iOwe };
+}

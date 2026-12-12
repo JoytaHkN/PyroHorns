@@ -15,6 +15,12 @@ export interface Movement {
   /** Banco o cuenta; vacío si se anotó a mano. */
   account: string;
   at: number;
+  /** La cuenta (de «Cuentas») de donde sale o a donde entra. Sin ella, el movimiento no toca ningún saldo. */
+  accountId?: string;
+  /** Cargo sobre un gasto (IVA, propina, comisión): sale de la misma cuenta y cuenta como gasto de la misma categoría. */
+  extra?: number;
+  /** Archivado: sale de la lista del historial pero sigue contando en saldos y totales. */
+  archived?: boolean;
 }
 
 export interface Budget {
@@ -24,13 +30,13 @@ export interface Budget {
   amount: number;
 }
 
-export type MoneyRecord = Movement | Budget;
+export type MoneyRecord = Movement | Budget | import('./cuentas').Account | import('./cuentas').Transfer | import('./cuentas').Adjust | import('./cuentas').Loan | import('./cuentas').Asset;
 
 export const CATEGORIES: Record<MoneyKind, { id: string; emoji: string }[]> = {
   gasto: [
     { id: 'Supermercado', emoji: '🛒' }, { id: 'Comida fuera', emoji: '🍔' }, { id: 'Transporte', emoji: '🚌' }, { id: 'Cuentas del hogar', emoji: '💡' },
     { id: 'Suscripciones', emoji: '🔁' }, { id: 'Salud', emoji: '💊' }, { id: 'Estudio', emoji: '🎓' }, { id: 'Compras', emoji: '🛍️' },
-    { id: 'Ocio', emoji: '🎮' }, { id: 'Transferencias', emoji: '↔️' }, { id: 'Efectivo', emoji: '💵' }, { id: 'Otros', emoji: '📦' },
+    { id: 'Ocio', emoji: '🎮' }, { id: 'Transferencias', emoji: '↔️' }, { id: 'Efectivo', emoji: '💵' }, { id: 'Cargos', emoji: '🧾' }, { id: 'Otros', emoji: '📦' },
   ],
   ingreso: [{ id: 'Sueldo', emoji: '💼' }, { id: 'Transferencias', emoji: '↔️' }, { id: 'Otros', emoji: '📦' }],
 };
@@ -163,8 +169,8 @@ export interface Summary {
 export function summarize(list: Movement[], month: Date): Summary {
   const of = list.filter((m) => sameMonth(m.at, month));
   const map = new Map<string, number>();
-  for (const m of of) if (m.kind === 'gasto') map.set(m.category, (map.get(m.category) ?? 0) + m.amount);
-  const sum = (kind: MoneyKind) => of.reduce((n, m) => (m.kind === kind ? n + m.amount : n), 0);
+  for (const m of of) if (m.kind === 'gasto') map.set(m.category, (map.get(m.category) ?? 0) + m.amount + (m.extra ?? 0));
+  const sum = (kind: MoneyKind) => of.reduce((n, m) => (m.kind === kind ? n + m.amount + (kind === 'gasto' ? (m.extra ?? 0) : 0) : n), 0);
   return { spent: sum('gasto'), income: sum('ingreso'), byCategory: [...map].sort((a, b) => b[1] - a[1]) };
 }
 
