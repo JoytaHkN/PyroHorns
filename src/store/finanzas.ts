@@ -1,0 +1,51 @@
+/** Ajustes de Finanzas (se guardan sin cifrar: no llevan plata ni nombres). */
+import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import { persistStorage } from './storage';
+
+interface State {
+  /** Mostrar puntos en lugar de saldos y totales. */
+  hide: boolean;
+  setHide: (hide: boolean) => void;
+  /** Aviso a la hora elegida si ese día no anotaste nada. */
+  eveningNudge: boolean;
+  nudgeTime: string;
+  /** Aviso diario para revisar que los saldos coinciden. */
+  balanceCheck: boolean;
+  checkTime: string;
+  /** Avisos de los vencimientos de préstamos. */
+  dueReminders: boolean;
+  /** Última vez que se confirmó la revisión de saldos (AAAA-MM-DD). */
+  lastCheck: string;
+  /** Copia diaria en una carpeta elegida. */
+  autoBackup: boolean;
+  backupFolder: string;
+  lastBackup: string;
+  /** Categorías que agregaste tú. */
+  customCategories: { gasto: string[]; ingreso: string[] };
+  /** Con qué período se abre el resumen. */
+  homeSpan: 'dia' | 'mes' | 'anio';
+  set: (patch: Partial<Omit<State, 'set' | 'setHide'>>) => void;
+}
+
+export const useFinanzas = create<State>()(
+  persist(
+    (set) => ({
+      hide: false,
+      setHide: (hide) => set({ hide }),
+      eveningNudge: false,
+      nudgeTime: '21:00',
+      balanceCheck: true,
+      checkTime: '09:00',
+      dueReminders: true,
+      lastCheck: '',
+      autoBackup: false,
+      backupFolder: '',
+      lastBackup: '',
+      customCategories: { gasto: [], ingreso: [] },
+      homeSpan: 'mes',
+      set: (patch) => set(patch),
+    }),
+    { name: 'pyrohorns-finanzas', storage: persistStorage, version: 1 },
+  ),
+);

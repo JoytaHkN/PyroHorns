@@ -55,4 +55,17 @@ check(sp.spent === 11000 + 800 + 300 && sp.income === 50000 && sp.byCategory[0]!
 const b = bars(records, 'mes', new Date(2026, 11, 9));
 check(b.length === 8 && b[7]!.current && bars(records, 'anio', new Date(2026, 11, 9)).length === 12 && bars(records, 'dia', new Date(2026, 11, 9)).length === 7, 'barras: 8 semanas, 12 meses o 7 días');
 check(change(150, 100) === 50 && change(50, 100) === -50 && change(10, 0) === null, 'comparación con el período anterior');
+// Respaldo y CSV.
+import { parseBackup, summary, toBackup, toCsv } from '@/lib/respaldo';
+const saved = toBackup(records, { gasto: ['Mascotas'], ingreso: [] }, 123);
+const back = parseBackup(saved)!;
+check(back.records.length === records.length && back.at === 123 && back.categories?.gasto[0] === 'Mascotas', 'el respaldo se guarda y se lee igual');
+check(parseBackup('no es json') === null && parseBackup('{"app":"otra","version":1,"records":[]}') === null && parseBackup('{"app":"pyrohorns-finanzas","version":99,"records":[]}') === null, 'un archivo que no es de Finanzas se rechaza');
+check(parseBackup('{"app":"pyrohorns-finanzas","version":1,"records":[{"id":"x","type":"mov"},{"type":"mov"},{"id":"y","type":"raro"},5]}')!.records.length === 1, 'se descartan registros sin forma');
+check(summary(back).accounts === 2 && summary(back).loans === 1, 'resumen del respaldo');
+const csv = toCsv(records);
+const lines = csv.trim().split('\r\n');
+check(csv.startsWith('\uFEFFFecha,Tipo') && lines.length === 1 + 8 + 2, `CSV: encabezado, 8 entradas y 2 cargos (${lines.length} líneas)`);
+check(lines.some((l) => l.includes(',cargo,-1000,Supermercado')) && lines.some((l) => l.includes(',cargo,-300,Cargos')), 'el cargo va en su propia línea');
+check(toCsv([mov('z', { who: '=HYPERLINK("x")', amount: 5 })]).includes("\"'=HYPERLINK(\"\"x\"\")\""), 'una celda que parece fórmula se neutraliza');
 done();

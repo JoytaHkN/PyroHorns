@@ -1,6 +1,7 @@
 /** Trae a Finanzas lo que avisó el banco: notificaciones guardadas y, si está configurado, el correo por IMAP. */
 import { bankImap, bankTake } from '@pyrohorns/llama';
 import * as SecureStore from 'expo-secure-store';
+import { accountFor } from '@/lib/cuentas';
 import { diag } from '@/lib/diag-log';
 import { categorize, isMovementNotice, isRepeat, movements, parseBankMail } from '@/lib/finanzas';
 import { errorSummary } from '@/lib/log';
@@ -36,7 +37,7 @@ function record(text: string, fallback: number): boolean {
   const list = movements(useChat.getState().money);
   const at = mail.at ?? fallback;
   if (isRepeat(list, { amount: mail.amount, kind: mail.kind, who: mail.who, at })) return false;
-  useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, category: categorize(mail.who, mail.kind, list), at });
+  useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(accountFor(useChat.getState().money, mail.account) ? { accountId: accountFor(useChat.getState().money, mail.account)!.id } : {}), category: categorize(mail.who, mail.kind, list), at });
   return true;
 }
 
