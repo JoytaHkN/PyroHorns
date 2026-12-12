@@ -7,6 +7,9 @@ const native = requireNativeModule<{
   takeAutomation(): string | null;
   scheduleResume(path: string, at: number, route: string): void;
   cancelResume(path: string): void;
+  scheduleNotice(id: string, title: string, text: string, at: number, repeatDaily: boolean, route: string): void;
+  cancelNotice(id: string): void;
+  setFinanceWidget(spent: string, balance: string, day: string): void;
   addListener(event: 'onResume', listener: () => void): { remove(): void };
 }>('PyroHornsAutomations');
 
@@ -16,4 +19,7 @@ export const cancelAutomation = (id: string) => native.cancelAutomation(id);
 export const takeAutomation = () => native.takeAutomation();
 export const scheduleResume = (path: string, at: number, route: string) => native.scheduleResume(path, at, route);
 export const cancelResume = (path: string) => native.cancelResume(path);
+export const scheduleNotice = (id: string, title: string, text: string, at: number, repeatDaily: boolean, route: string) => native.scheduleNotice(id, title, text, at, repeatDaily, route);
+export const cancelNotice = (id: string) => native.cancelNotice(id);
+export const setFinanceWidget = (spent: string, balance: string, day: string) => native.setFinanceWidget(spent, balance, day);
 export const addResumeListener = (listener: () => void) => native.addListener('onResume', listener);

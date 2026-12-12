@@ -164,6 +164,11 @@ class PyroHornsAutomationReceiver : BroadcastReceiver() {
     if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
       PyroHornsAutomations.rearmAll(context)
       PyroHornsResume.rearmAll(context)
+      PyroHornsNotices.rearmAll(context)
+      return
+    }
+    if (intent.action == PyroHornsNotices.ACTION) {
+      intent.getStringExtra(PyroHornsNotices.EXTRA_ID)?.let { PyroHornsNotices.fire(context, it) }
       return
     }
     if (intent.action == PyroHornsResume.ACTION) {
@@ -191,6 +196,11 @@ class PyroHornsAutomationsModule : Module() {
     OnDestroy { PyroHornsResume.listener = null }
     Function("scheduleResume") { path: String, at: Double, route: String -> PyroHornsResume.schedule(ctx(), path, at.toLong(), route) }
     Function("cancelResume") { path: String -> PyroHornsResume.cancel(ctx(), path) }
+    Function("scheduleNotice") { id: String, title: String, text: String, at: Double, repeatDaily: Boolean, route: String ->
+      PyroHornsNotices.schedule(ctx(), id, title, text, at.toLong(), repeatDaily, route)
+    }
+    Function("cancelNotice") { id: String -> PyroHornsNotices.cancel(ctx(), id) }
+    Function("setFinanceWidget") { spent: String, balance: String, day: String -> PyroHornsFinanceWidget.save(ctx(), spent, balance, day) }
     OnNewIntent { intent -> read(intent) }
     Function("scheduleAutomation") { id: String, title: String, hour: Int, minute: Int, weekdays: Boolean ->
       PyroHornsAutomations.schedule(ctx(), id, title, hour, minute, weekdays)

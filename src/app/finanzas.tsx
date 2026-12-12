@@ -12,7 +12,10 @@ import type { Form } from '@/components/finanzas/tipos';
 import { Tabs } from '@/components/finanzas/ui';
 import { BackHeader, Screen } from '@/components/screen';
 import type { Filter } from '@/lib/historial';
+import { syncNotices, syncWidget } from '@/lib/finanzas-avisos';
 import { runAutoBackup } from '@/lib/respaldo-auto';
+import { useChat } from '@/store/chat';
+import { useFinanzas } from '@/store/finanzas';
 
 type Tab = 'inicio' | 'historial' | 'resumen' | 'patrimonio' | 'mas';
 const TABS: { id: Tab; label: string }[] = [
@@ -30,7 +33,14 @@ export default function Finanzas() {
   const [form, setForm] = useState<Form | null>(null);
   const [seed, setSeed] = useState<{ filter: Filter; n: number }>({ filter: {}, n: 0 });
 
+  const records = useChat((s) => s.money);
+  const hide = useFinanzas((s) => s.hide);
   useEffect(() => void runAutoBackup(), []);
+  // Avisos y widget siguen a lo que anotas (y a «ocultar saldos»).
+  useEffect(() => {
+    syncNotices();
+    syncWidget();
+  }, [records, hide]);
   // Un correo compartido desde la app de correo se lee en «Más».
   useEffect(() => {
     if (shared.correo) setTab('mas');

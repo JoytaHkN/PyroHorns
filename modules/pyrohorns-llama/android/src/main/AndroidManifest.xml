@@ -115,6 +115,13 @@
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
       </intent-filter>
     </receiver>
+    <!-- Finanzas: widget con lo gastado hoy y un botón para anotar. -->
+    <receiver android:name="expo.modules.pyrohornsllama.PyroHornsFinanceWidget" android:exported="false" android:label="Finanzas de PyroHorns">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/pyrohorns_finance_widget" />
+    </receiver>
     <!-- Finanzas: lee los avisos del banco solo si el usuario da el acceso a notificaciones. -->
     <service
       android:name=".PyroHornsNotificationService"

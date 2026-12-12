@@ -15,6 +15,8 @@ interface State {
   checkTime: string;
   /** Avisos de los vencimientos de préstamos. */
   dueReminders: boolean;
+  /** Avisos programados por Finanzas, para quitar los que ya no corresponden. */
+  noticeIds: string[];
   /** Última vez que se confirmó la revisión de saldos (AAAA-MM-DD). */
   lastCheck: string;
   /** Copia diaria en una carpeta elegida. */
@@ -38,6 +40,7 @@ export const useFinanzas = create<State>()(
       balanceCheck: true,
       checkTime: '09:00',
       dueReminders: true,
+      noticeIds: [],
       lastCheck: '',
       autoBackup: false,
       backupFolder: '',

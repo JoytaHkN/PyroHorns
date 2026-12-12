@@ -19,6 +19,7 @@ import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
 import { useFinanzas } from '@/store/finanzas';
+import { Avisos } from './avisos';
 import { Respaldo } from './respaldo';
 import type { Go } from './tipos';
 import { AmountField, TextField } from './ui';
@@ -166,6 +167,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
       <View style={{ flexDirection: 'row' }}>
         <Chip label={hide ? '🙈 Saldos ocultos: tocar para mostrar' : '👁 Ocultar saldos y totales'} soft={!hide} onPress={() => useFinanzas.getState().setHide(!hide)} />
       </View>
+      <Avisos />
       <Respaldo />
     </View>
   );
