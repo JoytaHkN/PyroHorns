@@ -1,7 +1,7 @@
 /** Lo que cada cuaderno recuerda: su resumen, la guía de cada fuente, la conversación y cómo quiere las respuestas. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { Length, Overview, Passage, Style } from '@/lib/cuaderno';
+import type { Length, Level, Overview, Passage, Style } from '@/lib/cuaderno';
 import { persistStorage } from './storage';
 
 export interface Msg {
@@ -13,7 +13,33 @@ export interface Msg {
   at: number;
 }
 
+/** Algo que creó el Estudio y se queda guardado (como la lista de resultados de NotebookLM y better-vault). */
+export interface StudioItem {
+  id: string;
+  /** El tipo del `ARTIFACTS` (resumen, cuestionario, tabla…). */
+  kind: string;
+  title: string;
+  text: string;
+  /** Las fuentes que se leyeron para crearlo. */
+  sources: string[];
+  at: number;
+}
+
+/** Lo que una transformación sacó de una fuente (una «idea» en open-notebook). */
+export interface Insight {
+  id: string;
+  label: string;
+  text: string;
+  at: number;
+}
+
 export interface Book {
+  studio: StudioItem[];
+  insights: Record<string, Insight[]>;
+  /** Cuánto de cada fuente usa el chat; sin valor, completa (si está encendida). */
+  levels: Record<string, Level>;
+  /** El chat también busca en internet y cita las páginas. */
+  web: boolean;
   overview?: Overview & { at: number; key: string };
   guides: Record<string, Overview & { at: number }>;
   chat: Msg[];
@@ -21,7 +47,7 @@ export interface Book {
   length: Length;
 }
 
-const fresh = (): Book => ({ guides: {}, chat: [], style: 'normal', length: 'normal' });
+const fresh = (): Book => ({ studio: [], insights: {}, levels: {}, web: false, guides: {}, chat: [], style: 'normal', length: 'normal' });
 /** Tope de mensajes guardados por cuaderno. */
 export const MAX_CHAT = 60;
 
@@ -37,15 +63,16 @@ export const useCuadernos = create<State>()(
       books: {},
       patch: (library, change) =>
         set((s) => {
-          const book = s.books[library] ?? fresh();
+          const book = { ...fresh(), ...(s.books[library] ?? {}) };
           const next = { ...book, ...change(book) };
           if (next.chat.length > MAX_CHAT) next.chat = next.chat.slice(-MAX_CHAT);
           return { books: { ...s.books, [library]: next } };
         }),
-      clearChat: (library) => set((s) => ({ books: { ...s.books, [library]: { ...(s.books[library] ?? fresh()), chat: [] } } })),
+      clearChat: (library) => set((s) => ({ books: { ...s.books, [library]: { ...fresh(), ...(s.books[library] ?? {}), chat: [] } } })),
     }),
     { name: 'pyrohorns-cuadernos', storage: persistStorage, version: 1 },
   ),
 );
 
-export const bookOf = (books: Record<string, Book>, library: string): Book => books[library] ?? fresh();
+/** Un cuaderno con todo lo que debe tener, aunque lo guardado sea de una versión anterior. */
+export const bookOf = (books: Record<string, Book>, library: string): Book => ({ ...fresh(), ...(books[library] ?? {}) });

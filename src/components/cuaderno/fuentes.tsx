@@ -7,7 +7,8 @@ import { TextField } from '@/components/finanzas/ui';
 import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
-import { guidePrompt, isWebUrl, parseOverview, webText } from '@/lib/cuaderno';
+import { guidePrompt, isWebUrl, parseOverview, TRANSFORMS, transformPrompt, webText } from '@/lib/cuaderno';
+import { searchDuckDuckGo, type SearchResult } from '@/lib/web-search';
 import { embedModelPath } from '@/lib/doc-index';
 import type { Doc } from '@/lib/documents';
 import { longAnswer } from '@/lib/engine';
@@ -21,7 +22,10 @@ const safe = (t: string) => t.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' '
 
 /** Añadir un texto pegado o una página web como fuente. */
 export function AddText({ library }: { library: string }) {
-  const [mode, setMode] = useState<'texto' | 'enlace' | null>(null);
+  const [mode, setMode] = useState<'texto' | 'enlace' | 'buscar' | null>(null);
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState<SearchResult[] | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
@@ -64,12 +68,58 @@ export function AddText({ library }: { library: string }) {
     await add(safe(page.title || new URL(url.trim()).hostname), `${page.title}\n${url.trim()}\n\n${page.text}`.slice(0, 200_000), `web:${url.trim()}`);
   });
 
+  const find = () => run(async () => {
+    if (query.trim().length < 3) return void Alert.alert('Falta qué buscar', 'Escribe unas palabras.');
+    setChosen([]);
+    setResults(await searchDuckDuckGo(query));
+  });
+  const addChosen = () => run(async () => {
+    let added = 0;
+    const failed: string[] = [];
+    for (const link of chosen) {
+      try {
+        const res = await fetch(link);
+        if (!res.ok) throw new Error(String(res.status));
+        const page = webText(await res.text());
+        if (page.text.length < 200) throw new Error('sin texto');
+        const file = new File(Paths.cache, `fuente-${Date.now()}-${added}.txt`);
+        file.write(`${page.title}\n${link}\n\n${page.text}`.slice(0, 200_000));
+        const report = await addMaterial(library, [{ name: `${safe(page.title || new URL(link).hostname)}.txt`, uri: file.uri, source: `web:${link}`, stamp: String(page.text.length) }], () => {}, () => false);
+        added += report.added;
+      } catch {
+        failed.push(new URL(link).hostname);
+      }
+    }
+    Alert.alert('Desde la web', `${added} páginas añadidas${failed.length ? `. No se pudieron traer: ${failed.join(', ')}` : ''}.`);
+    if (added) {
+      setResults(null);
+      setChosen([]);
+      setMode(null);
+    }
+  });
+
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ flexDirection: 'row', gap: 8 }}>
+      <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+        <Chip label="🔎 Buscar en la web" soft={mode !== 'buscar'} onPress={() => setMode(mode === 'buscar' ? null : 'buscar')} />
         <Chip label="📋 Pegar texto" soft={mode !== 'texto'} onPress={() => setMode(mode === 'texto' ? null : 'texto')} />
         <Chip label="🔗 Enlace web" soft={mode !== 'enlace'} onPress={() => setMode(mode === 'enlace' ? null : 'enlace')} />
       </View>
+      {mode === 'buscar' ? (
+        <Glass raised style={{ borderRadius: 20, padding: 12, gap: 10 }}>
+          <TextField value={query} onChange={setQuery} label="Qué buscar" placeholder="Por ejemplo: fotosíntesis etapas" />
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Pill small primary label="Buscar" onPress={() => void find()} />
+            {busy ? <ActivityIndicator /> : null}
+          </View>
+          {results?.map((r) => (
+            <Chip key={r.url} label={`${chosen.includes(r.url) ? '✓ ' : ''}${r.title}`} soft={!chosen.includes(r.url)} onPress={() => setChosen((c) => (c.includes(r.url) ? c.filter((u) => u !== r.url) : [...c, r.url]))} />
+          ))}
+          {results?.length ? <T size={11} tone="muted">Toca las páginas que quieras usar como fuentes.</T> : null}
+          {chosen.length ? <View style={{ flexDirection: 'row' }}><Pill small primary label={`Añadir ${chosen.length}`} onPress={() => void addChosen()} /></View> : null}
+          <T size={11} tone="muted">Solo sale la búsqueda (DuckDuckGo); las páginas se bajan una vez para leerlas.</T>
+        </Glass>
+      ) : null}
       {mode === 'texto' ? (
         <Glass raised style={{ borderRadius: 20, padding: 12, gap: 10 }}>
           <TextField value={title} onChange={setTitle} label="Título (opcional)" placeholder="Apuntes de la clase 3" />
@@ -116,5 +166,25 @@ export function useGuide(library: string) {
       setBusy(null);
     }
   };
-  return { guides, busy, make };
+  const [working, setWorking] = useState<string | null>(null);
+  /** Aplica una transformación a una fuente y guarda el resultado como «idea» de esa fuente. */
+  const transform = async (doc: Doc, id: string) => {
+    const t = TRANSFORMS.find((x) => x.id === id);
+    if (!t || working) return;
+    setWorking(`${doc.id}:${id}`);
+    try {
+      const texts = (await chunksOfDoc(doc.id)).map((c) => c.text);
+      if (!texts.length) throw new Error('Esa fuente no tiene texto.');
+      const raw = await longAnswer(transformPrompt(doc.name, pickContext(texts, 3500), t.ask), { maxChars: 1200 });
+      if (raw === null) throw new Error('Esto lo escribe un modelo local: elige uno en el selector del chat.');
+      const text = cleanArtifact(raw);
+      if (!text) throw new Error('El modelo no devolvió nada. Prueba otra vez.');
+      useCuadernos.getState().patch(library, (b) => ({ insights: { ...b.insights, [doc.id]: [{ id: `${id}-${Date.now()}`, label: t.label, text, at: Date.now() }, ...(b.insights[doc.id] ?? [])].slice(0, 12) } }));
+    } catch (e) {
+      Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setWorking(null);
+    }
+  };
+  return { guides, busy, make, transform, working };
 }

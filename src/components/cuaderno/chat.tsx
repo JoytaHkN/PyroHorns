@@ -1,12 +1,15 @@
 /** Chat de un cuaderno (como el de NotebookLM): responde solo con tus fuentes, cita [1] [2] y deja ver el fragmento de cada cita. */
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { TextField } from '@/components/finanzas/ui';
-import { chatPrompt, followUpPrompt, LENGTHS, overviewPrompt, parseOverview, parseQuestions, pieces, STYLES, answered, type Length, type Passage, type Style } from '@/lib/cuaderno';
+import { chatPrompt, followUpPrompt, LENGTHS, overviewPrompt, parseOverview, parseQuestions, pieces, STYLES, answered, webPassages, type Length, type Passage, type Style } from '@/lib/cuaderno';
+import { searchDuckDuckGo } from '@/lib/web-search';
 import { embedModelPath, searchLibrary } from '@/lib/doc-index';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact, pickContext } from '@/lib/estudio';
@@ -19,7 +22,9 @@ import { router } from 'expo-router';
 /** Marca del conjunto de fuentes encendidas: si cambia, el resumen guardado ya no es de lo que hay ahora. */
 const keyOf = (docs: { id: string; chunks: number }[]) => docs.map((d) => `${d.id}:${d.chunks}`).sort().join('|');
 
-export function NotebookChat({ library, name }: { library: string; name: string }) {
+export function NotebookChat({ library, name, extra }: { library: string; name: string; extra?: React.ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const docs = useChat((s) => s.docs);
   const books = useCuadernos((s) => s.books);
   const book = bookOf(books, library);
@@ -53,8 +58,23 @@ export function NotebookChat({ library, name }: { library: string; name: string 
     const history = book.chat.slice(-4).map((m) => ({ role: m.role, content: m.text.slice(0, 600) }));
     put({ id: uid(), role: 'user', text: q, at: Date.now() });
     try {
-      const found = await searchLibrary(library, q, 5, true);
+      // Las fuentes en «solo la guía» no se buscan: entran con su resumen y las ideas que se les sacó.
+      const guided = active.filter((d) => book.levels[d.id] === 'guia');
+      const found = await searchLibrary(library, q, 5, true, new Set(guided.map((d) => d.id)));
       const passages: Passage[] = found.map((f) => ({ doc: f.doc, text: f.text }));
+      for (const d of guided) {
+        const g = book.guides[d.id];
+        const ideas = (book.insights[d.id] ?? []).map((i) => i.text).join(' ');
+        if (g || ideas) passages.push({ doc: `${d.name} (guía)`, text: [g?.summary, g?.topics.length ? `Temas: ${g.topics.join(', ')}.` : '', ideas].filter(Boolean).join(' ') });
+      }
+      // Modo Web: también se busca en internet y se cita la página.
+      if (book.web) {
+        try {
+          passages.push(...webPassages(await searchDuckDuckGo(q, control.signal)).slice(0, 3));
+        } catch (e) {
+          Alert.alert('Sin internet', `${e instanceof Error ? e.message : 'No se pudo buscar en la web'} Respondo solo con tus fuentes.`);
+        }
+      }
       if (!passages.length) {
         put({ id: uid(), role: 'assistant', text: 'Las fuentes encendidas no tienen texto para buscar.', at: Date.now() });
         return;
@@ -119,7 +139,8 @@ export function NotebookChat({ library, name }: { library: string; name: string 
   const stale = overview && overview.key !== key;
 
   return (
-    <View style={{ gap: 10 }}>
+    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+    <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => busy === 'chat' && scroll.current?.scrollToEnd({ animated: true })}>
       <Glass raised style={{ borderRadius: 22, padding: 14, gap: 8 }}>
         <T weight="semibold">Resumen del cuaderno</T>
         {busy === 'overview' ? (
@@ -156,6 +177,9 @@ export function NotebookChat({ library, name }: { library: string; name: string 
 
       <View style={{ gap: 6 }}>
         <T size={12} tone="muted">Cómo responde</T>
+        <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+          <Chip label={book.web ? '🌐 Con la web' : '🌐 Solo mis fuentes'} soft={!book.web} onPress={() => useCuadernos.getState().patch(library, (b) => ({ web: !b.web }))} />
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {STYLES.map((s) => (
             <Chip key={s.id} label={s.label} soft={book.style !== s.id} onPress={() => useCuadernos.getState().patch(library, () => ({ style: s.id as Style }))} />
@@ -209,13 +233,20 @@ export function NotebookChat({ library, name }: { library: string; name: string 
           {live ? <T size={14}>{live}</T> : null}
         </Glass>
       ) : null}
-
-      <TextField value={question} onChange={setQuestion} placeholder="Pregunta algo sobre tus fuentes" label={active.length ? `${active.length} ${active.length === 1 ? 'fuente encendida' : 'fuentes encendidas'}` : 'Sin fuentes encendidas'} />
-      <View style={{ flexDirection: 'row', gap: 8 }}>
-        <Pill primary label="Preguntar" icon="chat" onPress={() => void send(question)} />
-        {book.chat.length ? <Pill label="Borrar la conversación" onPress={() => Alert.alert('¿Borrar la conversación?', 'Tus notas guardadas se quedan.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => useCuadernos.getState().clearChat(library) }])} /> : null}
+      {extra}
+    </ScrollView>
+    <View style={{ gap: 6, paddingHorizontal: 12, paddingTop: 6, paddingBottom: Math.max(8, insets.bottom) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <View style={{ flex: 1 }}>
+          <TextField value={question} onChange={setQuestion} placeholder={active.length ? 'Pregunta algo sobre tus fuentes' : 'Enciende una fuente para preguntar'} />
+        </View>
+        <Pill primary label={busy === 'chat' ? '…' : 'Enviar'} icon="chat" onPress={() => void send(question)} />
       </View>
-      <T size={11} tone="muted">Responde solo con tus fuentes y muestra de dónde sale cada dato: toca [1] para ver el fragmento. Un modelo pequeño puede equivocarse: compruébalo.</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T size={11} tone="muted">{`${active.length} ${active.length === 1 ? 'fuente' : 'fuentes'}${book.web ? ' + la web' : ''} · responde solo con ellas`}</T>
+        {book.chat.length ? <Chip label="Borrar la conversación" soft onPress={() => Alert.alert('¿Borrar la conversación?', 'Tus notas guardadas se quedan.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => useCuadernos.getState().clearChat(library) }])} /> : null}
+      </View>
     </View>
+    </KeyboardAvoidingView>
   );
 }

@@ -131,32 +131,39 @@ export const DUO_LENGTHS: { id: DuoLength; label: string; turns: string }[] = [
   { id: 'largo', label: 'Largo', turns: '16 intervenciones' },
 ];
 
-/** Un diálogo entre dos presentadores (como el «Resumen en audio» de NotebookLM). */
-export function duoPrompt(context: string, name: string, length: DuoLength, focus: string): string {
+/** Los presentadores posibles (como en open-notebook, de 1 a 4); cada uno puede tener una personalidad. */
+export const HOSTS = ['Ana', 'Luis', 'Marta', 'Pedro'] as const;
+
+/** Un diálogo entre presentadores de un podcast (como el «Resumen en audio» de NotebookLM y los podcasts de open-notebook). */
+export function duoPrompt(context: string, name: string, length: DuoLength, focus: string, hosts: readonly string[] = HOSTS.slice(0, 2), profiles: Record<string, string> = {}): string {
   const turns = DUO_LENGTHS.find((l) => l.id === length)!.turns;
+  const who = hosts.length === 1 ? `una presentadora, ${hosts[0]}, que explica` : `${hosts.length} presentadores de un podcast (${hosts.join(', ')}), que conversan y explican`;
+  const people = hosts.map((h) => (profiles[h]?.trim() ? `${h}: ${profiles[h]!.trim()}.` : '')).filter(Boolean).join(' ');
   return (
     `Material del cuaderno «${name}»:\n"""\n${context}\n"""\n\n` +
-    `Escribe un diálogo en español entre dos presentadores de un podcast, Ana y Luis, que explican este material de forma amena. ${turns} cortas, de una o dos frases. ` +
-    `${focus.trim() ? `Enfócate en: ${focus.trim()}. ` : ''}` +
-    'Formato exacto, una intervención por línea: «Ana: …» o «Luis: …». Sin títulos, sin acotaciones y sin símbolos. Usa solo el material.'
+    `Escribe en español ${hosts.length === 1 ? 'un monólogo de' : 'un diálogo entre'} ${who} este material de forma amena. ${turns} cortas, de una o dos frases. ` +
+    `${people ? `Personalidades: ${people} ` : ''}${focus.trim() ? `Enfócate en: ${focus.trim()}. ` : ''}` +
+    `Formato exacto, una intervención por línea: ${hosts.map((h) => `«${h}: …»`).join(' o ')}. Sin títulos, sin acotaciones y sin símbolos. Usa solo el material.`
   );
 }
 
 export interface Turn {
-  /** 0 = Ana, 1 = Luis. */
-  host: 0 | 1;
+  /** Posición del presentador en la lista de nombres (0 = el primero). */
+  host: number;
   text: string;
 }
 
-/** Lee «Ana: …» / «Luis: …» (con negritas o viñetas). Si el modelo no usó nombres, alterna. */
-export function parseDuo(raw: string): Turn[] {
+/** Lee «Ana: …» / «Luis: …» (con negritas o viñetas). Si el modelo no usó nombres, alterna entre los presentadores. */
+export function parseDuo(raw: string, hosts: readonly string[] = HOSTS.slice(0, 2)): Turn[] {
   const out: Turn[] = [];
+  const names = hosts.map((h) => h.toLowerCase());
+  const pattern = new RegExp(`^(${hosts.join('|')})\\s*[:：]\\s*(.+)$`, 'i');
   for (const line of raw.replace(/<think>[\s\S]*?<\/think>/g, '').split('\n')) {
-    const m = line.replace(/^[\s\-*\d.)]+/, '').replace(/\*\*/g, '').match(/^(Ana|Luis)\s*[:：]\s*(.+)$/i);
-    if (m) out.push({ host: m[1]!.toLowerCase() === 'ana' ? 0 : 1, text: m[2]!.trim() });
+    const m = line.replace(/^[\s\-*\d.)]+/, '').replace(/\*\*/g, '').match(pattern);
+    if (m) out.push({ host: Math.max(0, names.indexOf(m[1]!.toLowerCase())), text: m[2]!.trim() });
   }
   if (out.length) return out;
-  return raw.split('\n').map((l) => l.trim()).filter((l) => l.length > 3).map((text, i) => ({ host: (i % 2) as 0 | 1, text }));
+  return raw.split('\n').map((l) => l.trim()).filter((l) => l.length > 3).map((text, i) => ({ host: i % Math.max(1, hosts.length), text }));
 }
 
 /** El texto de una página web: sin scripts, estilos ni etiquetas, con las entidades más comunes. Puro. */
@@ -184,3 +191,142 @@ export function webText(html: string): { title: string; text: string } {
 
 /** ¿Es una dirección web que se puede traer? Solo https (y http a 127.0.0.1 no: el cuaderno es para internet). */
 export const isWebUrl = (text: string): boolean => /^https:\/\/[^\s/$.?#][^\s]*$/i.test(text.trim());
+
+// ---- Cuestionario de opción múltiple (como el de better-vault: pista, explicación y puntaje) ----
+
+export interface Question {
+  q: string;
+  options: string[];
+  /** Posición de la correcta. */
+  answer: number;
+  hint: string;
+  why: string;
+}
+
+export const QUIZ_ASK =
+  'Escribe 6 preguntas de opción múltiple. Formato exacto, cada pregunta así:\n' +
+  'P: la pregunta\nA) opción\nB) opción\nC) opción\nD) opción\nCorrecta: una letra (A, B, C o D)\nPista: una pista breve sin dar la respuesta\nExplicación: por qué es la correcta, en una frase.\n' +
+  'Una sola opción es correcta; las otras deben ser creíbles.';
+
+/** Lee el cuestionario; descarta preguntas incompletas (sin opciones suficientes o sin letra correcta). */
+export function parseQuiz(text: string): Question[] {
+  const out: Question[] = [];
+  let cur: Partial<Question> & { options: string[]; letter?: number } | null = null;
+  const close = () => {
+    if (cur?.q && cur.options.length >= 3 && cur.letter !== undefined && cur.letter < cur.options.length) out.push({ q: cur.q, options: cur.options, answer: cur.letter, hint: cur.hint ?? '', why: cur.why ?? '' });
+    cur = null;
+  };
+  for (const raw of text.replace(/<think>[\s\S]*?<\/think>/g, '').split('\n')) {
+    const line = raw.replace(/^[\s\-*\d.]+(?=P\s*:|Pregunta)/i, '').replace(/\*\*/g, '').trim();
+    let m: RegExpMatchArray | null;
+    if ((m = line.match(/^(?:P|Pregunta)\s*\d*\s*[:.)-]\s*(.+)$/i))) {
+      close();
+      cur = { q: m[1]!.trim(), options: [] };
+    } else if (cur && (m = line.match(/^([A-D])\s*[).:-]\s*(.+)$/))) {
+      if (m[1] === 'ABCD'[cur.options.length]) cur.options.push(m[2]!.trim());
+    } else if (cur && (m = line.match(/^Correcta\s*[:.-]\s*\(?([A-D])/i))) cur.letter = 'ABCD'.indexOf(m[1]!.toUpperCase());
+    else if (cur && (m = line.match(/^Pista\s*[:.-]\s*(.+)$/i))) cur.hint = m[1]!.trim();
+    else if (cur && (m = line.match(/^Explicaci[oó]n\s*[:.-]\s*(.+)$/i))) cur.why = m[1]!.trim();
+  }
+  close();
+  return out;
+}
+
+// ---- Tabla de datos (CSV) ----
+
+export interface Table {
+  headers: string[];
+  rows: string[][];
+}
+
+/** La primera tabla Markdown del texto, o null. */
+export function parseTable(text: string): Table | null {
+  const lines = text.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('|'));
+  if (lines.length < 3 || !/^\|?[\s:|-]+\|?$/.test(lines[1]!)) return null;
+  const cells = (l: string) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.replace(/\*\*/g, '').trim());
+  const headers = cells(lines[0]!);
+  return { headers, rows: lines.slice(2).map(cells).map((r) => headers.map((_, i) => r[i] ?? '')) };
+}
+
+const csvCell = (v: string) => {
+  const safe = /^[=+\-@]/.test(v) && Number.isNaN(Number(v)) ? `'${v}` : v;
+  return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+};
+export const tableCsv = (t: Table): string => `\uFEFF${[t.headers, ...t.rows].map((r) => r.map(csvCell).join(',')).join('\r\n')}\r\n`;
+
+// ---- Presentación ----
+
+export interface Slide {
+  title: string;
+  points: string[];
+  notes: string;
+}
+
+export const SLIDES_ASK =
+  'Escribe una presentación de 6 a 8 diapositivas. Cada una así:\n## Diapositiva N: título\n- punto corto\n- punto corto\n- punto corto\nNotas: lo que diría el presentador, en una o dos frases.\nTermina con una diapositiva de conclusiones.';
+
+export function parseSlides(text: string): Slide[] {
+  const slides: Slide[] = [];
+  let cur: Slide | null = null;
+  for (const raw of text.replace(/<think>[\s\S]*?<\/think>/g, '').split('\n')) {
+    const line = raw.replace(/\*\*/g, '').trim();
+    const head = line.match(/^#{1,3}\s*(?:Diapositiva\s*\d+\s*[:.-]\s*)?(.+)$/i);
+    if (head) {
+      cur = { title: head[1]!.trim(), points: [], notes: '' };
+      slides.push(cur);
+    } else if (cur && /^Notas?\s*[:.-]/i.test(line)) cur.notes = line.replace(/^Notas?\s*[:.-]\s*/i, '');
+    else if (cur && /^[-*•]\s+/.test(line)) cur.points.push(line.replace(/^[-*•]\s+/, ''));
+  }
+  return slides.filter((s) => s.title);
+}
+
+// ---- Transformaciones por fuente (como las de open-notebook) y nivel de contexto ----
+
+export type Level = 'completa' | 'guia' | 'apagada';
+export const LEVELS: { id: Level; label: string; hint: string }[] = [
+  { id: 'completa', label: 'Completa', hint: 'El chat busca en todo el texto' },
+  { id: 'guia', label: 'Solo la guía', hint: 'Usa solo su resumen (más rápido y breve)' },
+  { id: 'apagada', label: 'Apagada', hint: 'No se usa' },
+];
+
+export interface Transform {
+  id: string;
+  label: string;
+  ask: string;
+}
+
+export const TRANSFORMS: Transform[] = [
+  { id: 'denso', label: 'Resumen denso', ask: 'Escribe un resumen denso y fiel de esta fuente en 6 a 8 frases, con las cifras y los nombres importantes.' },
+  { id: 'ideas', label: 'Ideas clave', ask: 'Extrae las 6 ideas clave de esta fuente, una por línea, con «- ».' },
+  { id: 'citas', label: 'Frases destacadas', ask: 'Copia textualmente de 4 a 6 frases importantes de esta fuente, una por línea, entre comillas.' },
+  { id: 'preguntas', label: 'Preguntas que responde', ask: 'Escribe 5 preguntas que esta fuente responde, una por línea, entre ¿?.' },
+  { id: 'critica', label: 'Mirada crítica', ask: 'Señala los supuestos, límites o vacíos de esta fuente en 4 puntos con «- ».' },
+];
+
+export function transformPrompt(docName: string, context: string, ask: string): string {
+  return `Fuente «${docName}»:\n"""\n${context}\n"""\n\n${ask} Usa solo esa fuente, no inventes nada. Responde en español, sin introducción.`;
+}
+
+/** El texto de un modo Web como fragmentos citables (como el modo Web de better-vault y SurfSense). */
+export function webPassages(results: { title: string; url: string; snippet: string }[]): Passage[] {
+  return results.filter((r) => r.snippet).map((r) => ({ doc: `Web: ${r.title}`, text: `${r.snippet} (${r.url})` }));
+}
+
+// ---- Exportar el cuaderno ----
+
+export interface ExportInput {
+  name: string;
+  overview?: Overview | undefined;
+  notes: { title: string; text: string }[];
+  results: { label: string; text: string }[];
+  sources: string[];
+}
+
+export function notebookMarkdown(i: ExportInput): string {
+  const parts = [`# ${i.name}`];
+  if (i.overview?.summary) parts.push(`## Resumen\n\n${i.overview.summary}`, ...(i.overview.topics.length ? [`**Temas:** ${i.overview.topics.join(', ')}`] : []));
+  if (i.sources.length) parts.push(`## Fuentes\n\n${i.sources.map((s) => `- ${s}`).join('\n')}`);
+  for (const n of i.notes) parts.push(`## ${n.title}\n\n${n.text}`);
+  for (const r of i.results) parts.push(`## ${r.label}\n\n${r.text}`);
+  return `${parts.join('\n\n')}\n`;
+}

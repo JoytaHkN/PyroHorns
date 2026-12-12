@@ -1,3 +1,5 @@
+import { QUIZ_ASK, SLIDES_ASK } from './cuaderno';
+
 /**
  * «Estudio» (la idea de NotebookLM, notex y NotebookLM-Lite, hecha dentro del teléfono): a partir de una biblioteca, el modelo local
  * escribe resúmenes, guías, preguntas, glosarios, cuestionarios, líneas de tiempo, esquemas y tarjetas. Puro: prompts y lectura de
@@ -23,12 +25,12 @@ export const ARTIFACTS: ArtifactKind[] = [
   { id: 'informe', label: 'Informe ejecutivo', emoji: '📋', what: 'Ideas clave, hallazgos y conclusiones', ask: 'Escribe un informe ejecutivo con estos títulos: «## Idea central», «## Hallazgos clave» (4 a 6 puntos), «## Conclusiones» y «## Qué hacer ahora» (3 puntos).', maxTokens: 700 },
   { id: 'blog', label: 'Artículo', emoji: '✍️', what: 'Un texto para leer, con título y subtítulos', ask: 'Escribe un artículo divulgativo con un título atractivo (línea «# »), una introducción, 3 secciones con subtítulo («## ») y un cierre. Tono cercano.', maxTokens: 800 },
   { id: 'tabla', label: 'Tabla de datos', emoji: '📊', what: 'Lo comparable ordenado en filas y columnas', ask: 'Organiza los datos, conceptos o comparaciones del material en una tabla Markdown (3 a 5 columnas, hasta 8 filas) con encabezados claros. Debajo, una frase que explique cómo leerla.', maxTokens: 700 },
-  { id: 'presentacion', label: 'Presentación', emoji: '🖼️', what: 'Diapositivas con título y puntos', ask: 'Escribe una presentación de 6 a 8 diapositivas. Cada una empieza con «## Diapositiva N: título» y tiene 3 a 4 puntos cortos con «- ». Termina con una diapositiva de conclusiones.', maxTokens: 800 },
+  { id: 'presentacion', label: 'Presentación', emoji: '🖼️', what: 'Diapositivas con notas para presentar', ask: SLIDES_ASK, maxTokens: 1000 },
   { id: 'libre', label: 'Pídele lo que quieras', emoji: '💬', what: 'Escribe tú la petición', ask: '', maxTokens: 800 },
   { id: 'guia', label: 'Guía de estudio', emoji: '📖', what: 'Temas con sus puntos clave', ask: 'Escribe una guía de estudio: los temas principales como títulos y, debajo de cada uno, 2 a 4 puntos clave.', maxTokens: 600 },
   { id: 'preguntas', label: 'Preguntas frecuentes', emoji: '❓', what: '6 preguntas con respuesta', ask: 'Escribe 6 preguntas frecuentes con su respuesta breve. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
   { id: 'glosario', label: 'Glosario', emoji: '🔤', what: 'Palabras difíciles explicadas', ask: 'Escribe un glosario de 8 a 12 términos importantes, cada uno en una línea: «término: definición breve».', maxTokens: 500 },
-  { id: 'cuestionario', label: 'Cuestionario', emoji: '✅', what: 'Ponte a prueba: la respuesta sale tapada', ask: 'Escribe 6 preguntas de repaso con su respuesta correcta. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
+  { id: 'cuestionario', label: 'Cuestionario', emoji: '✅', what: 'Opción múltiple con pista, explicación y puntaje', ask: QUIZ_ASK, maxTokens: 1000 },
   { id: 'tiempo', label: 'Línea de tiempo', emoji: '🕒', what: 'Los hechos o pasos en orden', ask: 'Ordena en una línea de tiempo los hechos o pasos importantes, uno por línea, con su fecha o número de paso si lo hay.', maxTokens: 400 },
   { id: 'esquema', label: 'Esquema (mapa mental)', emoji: '🗺️', what: 'El tema y sus ramas', ask: 'Organiza el material por temas para un mapa mental. Escribe de 3 a 4 secciones. Cada sección empieza con una línea "## " y un título de 1 a 4 palabras; debajo, de 2 a 3 puntos que empiecen con "- ", de menos de 10 palabras.', maxTokens: 400 },
   { id: 'tarjetas', label: 'Tarjetas de repaso', emoji: '🃏', what: '10 tarjetas para memorizar', ask: 'Crea 10 tarjetas de repaso. Formato exacto, una por par de líneas: «P: pregunta» y «R: respuesta», breves.', maxTokens: 700 },

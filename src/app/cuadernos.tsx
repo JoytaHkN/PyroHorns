@@ -8,6 +8,12 @@ import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { NotebookChat } from '@/components/cuaderno/chat';
 import { AddText, useGuide } from '@/components/cuaderno/fuentes';
+import { LEVELS, TRANSFORMS, type Level } from '@/lib/cuaderno';
+import { bookOf, useCuadernos } from '@/store/cuadernos';
+import { Markdown } from '@/components/markdown';
+import { Directory } from 'expo-file-system';
+import { notebookMarkdown } from '@/lib/cuaderno';
+import { writeInFolder } from '@/lib/respaldo-auto';
 import { NotebookNotes, notesOf } from '@/components/cuaderno/notas';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -44,37 +50,51 @@ function byLibrary(docs: Doc[]): [string, Doc[]][] {
 function Shelf() {
   const docs = useChat((s) => s.docs);
   const decks = useMazos((s) => s.decks);
+  const books = useCuadernos((s) => s.books);
   const notebooks = useMemo(() => byLibrary(docs), [docs]);
+  const when = (list: Doc[]) => new Date(Math.max(...list.map((d) => d.createdAt))).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+  const open = (library: string) => router.push({ pathname: '/cuadernos', params: { c: library || LOOSE } });
   return (
     <Screen>
       <BackHeader title="Cuadernos" subtitle="Pregunta a tus fuentes y estudia con ellas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
-        {notebooks.length ? (
-          <Group>
-            {notebooks.map(([library, list], i) => {
-              const cards = decks[`estudio:${library}`]?.cards.length;
-              return (
-                <Item
-                  key={library}
-                  first={i === 0}
-                  icon="note"
-                  tile={<Tile3D emoji={cover(library || LOOSE)} size={40} />}
-                  title={library || LOOSE}
-                  subtitle={`${list.length} ${list.length === 1 ? 'fuente' : 'fuentes'}${cards ? ` · ${cards} tarjetas` : ''}`}
-                  onPress={() => router.push({ pathname: '/cuadernos', params: { c: library || LOOSE } })}
-                />
-              );
-            })}
-          </Group>
-        ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 }}>
+          <View style={{ width: '50%', paddingHorizontal: 4 }}>
+            <Pressable onPress={() => router.push('/biblioteca-nueva')} accessibilityRole="button" accessibilityLabel="Nuevo cuaderno" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+              <Glass raised fire style={{ borderRadius: 22, padding: 14, minHeight: 150, justifyContent: 'center', alignItems: 'center', gap: 8 }}>
+                <T size={34}>＋</T>
+                <T weight="semibold">Nuevo cuaderno</T>
+              </Glass>
+            </Pressable>
+          </View>
+          {notebooks.map(([library, list]) => {
+            const cards = decks[`estudio:${library}`]?.cards.length;
+            const book = books[library];
+            const about = book?.overview?.summary;
+            const made = book?.studio?.length;
+            return (
+              <View key={library} style={{ width: '50%', paddingHorizontal: 4 }}>
+                <Pressable onPress={() => open(library)} accessibilityRole="button" accessibilityLabel={`${library || LOOSE}, ${list.length} fuentes`} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+                  <Glass raised style={{ borderRadius: 22, padding: 14, minHeight: 150, gap: 6 }}>
+                    <Tile3D emoji={cover(library || LOOSE)} size={40} />
+                    <T weight="semibold" numberOfLines={2}>{library || LOOSE}</T>
+                    {about ? <T size={11} tone="muted" numberOfLines={3}>{about}</T> : null}
+                    <View style={{ flex: 1 }} />
+                    <T size={11} tone="muted">{`${when(list)} · ${list.length} ${list.length === 1 ? 'fuente' : 'fuentes'}${made ? ` · ${made} materiales` : ''}${cards ? ` · ${cards} tarjetas` : ''}`}</T>
+                  </Glass>
+                </Pressable>
+              </View>
+            );
+          })}
+        </View>
+        {!notebooks.length ? (
           <Glass raised style={{ borderRadius: 22, padding: 16, gap: 8 }}>
             <T weight="semibold">Tu primer cuaderno</T>
-            <T size={13} tone="muted">Junta apuntes, PDF, audios o libros de un tema. Después le preguntas y te arma resúmenes, cuestionarios, tarjetas y un resumen en audio.</T>
+            <T size={13} tone="muted">Junta apuntes, PDF, audios, páginas web o libros de un tema. Después le preguntas, y te arma resúmenes, cuestionarios, tarjetas, presentaciones y un audio con presentadores.</T>
           </Glass>
-        )}
+        ) : null}
         <Group>
-          <Item first icon="plus" title="Nuevo cuaderno" subtitle="Con tus archivos" onPress={() => router.push('/biblioteca-nueva')} />
-          <Item icon="globe" title="Material abierto" subtitle="Cursos libres listos para traer" onPress={() => router.push('/material')} />
+          <Item first icon="globe" title="Material abierto" subtitle="Cursos libres listos para traer" onPress={() => router.push('/material')} />
           <Item icon="folder" title="Documentos y copias" subtitle="Exportar, importar y buscar en ellos desde el chat" onPress={() => router.push('/documentos')} />
         </Group>
       </ScrollView>
@@ -98,7 +118,13 @@ function Notebook({ library }: { library: string }) {
   const [searching, setSearching] = useState(false);
   const [guideOpen, setGuideOpen] = useState<string | null>(null);
   const stop = useRef(false);
-  const { guides, busy: guiding, make: makeGuide } = useGuide(library);
+  const { guides, busy: guiding, make: makeGuide, transform, working } = useGuide(library);
+  const book = bookOf(useCuadernos((s) => s.books), library);
+  const levelOf = (d: Doc): Level => (!d.active ? 'apagada' : book.levels[d.id] ?? 'completa');
+  const setLevel = (d: Doc, level: Level) => {
+    useChat.getState().saveDoc({ ...d, active: level !== 'apagada' });
+    useCuadernos.getState().patch(library, (b) => ({ levels: { ...b.levels, [d.id]: level } }));
+  };
 
   const ready = () => {
     if (embedModelPath()) return true;
@@ -143,11 +169,55 @@ function Notebook({ library }: { library: string }) {
     useSettings.getState().setUseDocs(true);
     router.push('/chat');
   };
+  const exportAll = async () => {
+    try {
+      const notes = notesOf(useChat.getState().items, name).map((n) => ({ title: (n.title ?? '').slice(name.length + 2), text: n.text.replace(/\n\n#(cuaderno|estudio)\s*$/, '') }));
+      const results = book.studio.map((r) => ({ label: r.title, text: r.text }));
+      const text = notebookMarkdown({ name, overview: book.overview, notes, results, sources: mine.map((d) => d.name) });
+      const folder = await Directory.pickDirectoryAsync();
+      const file = `${name}.md`.replace(/[\\/:*?"<>|]+/g, ' ');
+      await writeInFolder(folder.uri, file, text, 'text/markdown');
+      Alert.alert('Exportado', `«${file}» en «${folder.name}»: resumen, fuentes, notas y lo que creaste.`);
+    } catch (e) {
+      if (!/cancel/i.test(String(e))) fail(e);
+    }
+  };
   const remove = (d: Doc) =>
     Alert.alert(`¿Quitar ${d.name}?`, 'Se borra de la app; tu archivo no se toca.', [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Quitar', style: 'destructive', onPress: () => useChat.getState().removeDoc(d.id) },
     ]);
+
+  const searchBlock = (
+    <>
+            <SectionLabel>Buscar en las fuentes (sin modelo)</SectionLabel>
+            <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+              <TextInput
+                value={question}
+                onChangeText={setQuestion}
+                onSubmitEditing={() => void search()}
+                placeholder="¿Qué quieres encontrar?"
+                accessibilityLabel="Buscar en las fuentes"
+                placeholderTextColor={pal.muted}
+                style={{ color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 6 }}
+              />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pill small label={searching ? 'Buscando…' : 'Buscar'} icon="search" onPress={() => void search()} />
+                <Pill small label="Abrir en el chat general" onPress={generalChat} />
+              </View>
+            </Glass>
+            {found?.map((f, i) => (
+              <Pressable key={i} onPress={() => Alert.alert(f.doc, f.text)} accessibilityRole="button">
+                <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
+                  <T size={13}>{`«${excerpt(f.text)}»`}</T>
+                  <T size={11} tone="muted">{f.doc}</T>
+                </Glass>
+              </Pressable>
+            ))}
+            {found && !found.length ? <T size={13} tone="muted">Este cuaderno no tiene fragmentos para buscar.</T> : null}
+
+    </>
+  );
 
   return (
     <Screen>
@@ -156,7 +226,11 @@ function Notebook({ library }: { library: string }) {
         {(['Fuentes', 'Chat', 'Notas', 'Estudio'] as Tab[]).map((t) => (
           <Chip key={t} label={`${t === tab ? '● ' : ''}${t}${t === 'Notas' && notes ? ` (${notes})` : ''}`} soft={t !== tab} onPress={() => setTab(t)} />
         ))}
+        <Chip label="⬆ Exportar" soft onPress={() => void exportAll()} />
       </View>
+      {tab === 'Chat' ? (
+        <NotebookChat library={library} name={name} extra={searchBlock} />
+      ) : (
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         {tab === 'Fuentes' ? (
           <>
@@ -184,14 +258,34 @@ function Notebook({ library }: { library: string }) {
                       subtitle={guiding === d.id ? 'Leyendo la fuente…' : `${d.chunks} fragmentos · toca para ver su guía · mantén pulsado para quitar`}
                       onPress={() => (guide ? setGuideOpen(guideOpen === d.id ? null : d.id) : void makeGuide(d).then(() => setGuideOpen(d.id)))}
                       onLongPress={() => remove(d)}
-                      end={<Switch isSelected={d.active} onSelectedChange={(v) => useChat.getState().saveDoc({ ...d, active: v })} />}
+                      end={<Switch isSelected={d.active} onSelectedChange={(v) => setLevel(d, v ? 'completa' : 'apagada')} />}
                     >
                       {guide && guideOpen === d.id ? (
-                        <View style={{ gap: 4, marginTop: 4 }}>
+                        <View style={{ gap: 6, marginTop: 4 }}>
                           <T size={13}>{guide.summary}</T>
                           {guide.topics.length ? <T size={12} tone="muted">{`Temas: ${guide.topics.join(' · ')}`}</T> : null}
                           {guide.questions.map((q) => (
                             <T key={q} size={12} tone="ink">{q}</T>
+                          ))}
+                          <T size={12} tone="muted">Cuánto usa el chat de esta fuente</T>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                            {LEVELS.map((l) => (
+                              <Chip key={l.id} label={l.label} soft={levelOf(d) !== l.id} onPress={() => setLevel(d, l.id)} />
+                            ))}
+                          </View>
+                          <T size={11} tone="muted">{LEVELS.find((l) => l.id === levelOf(d))!.hint}</T>
+                          <T size={12} tone="muted">Sacarle ideas</T>
+                          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                            {TRANSFORMS.map((t) => (
+                              <Chip key={t.id} label={working === `${d.id}:${t.id}` ? `${t.label}…` : t.label} soft onPress={() => void transform(d, t.id)} />
+                            ))}
+                          </View>
+                          {(book.insights[d.id] ?? []).map((ins) => (
+                            <Glass key={ins.id} style={{ borderRadius: 14, padding: 10, gap: 4 }}>
+                              <T size={12} weight="semibold">{ins.label}</T>
+                              <Markdown text={ins.text} />
+                              <Chip label="Quitar" soft onPress={() => useCuadernos.getState().patch(library, (b) => ({ insights: { ...b.insights, [d.id]: (b.insights[d.id] ?? []).filter((x) => x.id !== ins.id) } }))} />
+                            </Glass>
                           ))}
                         </View>
                       ) : null}
@@ -203,42 +297,13 @@ function Notebook({ library }: { library: string }) {
             <T size={11} tone="muted">El interruptor enciende o apaga la fuente: el chat y el estudio solo usan las encendidas.</T>
           </>
         ) : null}
-        {tab === 'Chat' ? (
-          <>
-            <NotebookChat library={library} name={name} />
-            <SectionLabel>Buscar en las fuentes (sin modelo)</SectionLabel>
-            <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
-              <TextInput
-                value={question}
-                onChangeText={setQuestion}
-                onSubmitEditing={() => void search()}
-                placeholder="¿Qué quieres encontrar?"
-                accessibilityLabel="Buscar en las fuentes"
-                placeholderTextColor={pal.muted}
-                style={{ color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 6 }}
-              />
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <Pill small label={searching ? 'Buscando…' : 'Buscar'} icon="search" onPress={() => void search()} />
-                <Pill small label="Abrir en el chat general" onPress={generalChat} />
-              </View>
-            </Glass>
-            {found?.map((f, i) => (
-              <Pressable key={i} onPress={() => Alert.alert(f.doc, f.text)} accessibilityRole="button">
-                <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
-                  <T size={13}>{`«${excerpt(f.text)}»`}</T>
-                  <T size={11} tone="muted">{f.doc}</T>
-                </Glass>
-              </Pressable>
-            ))}
-            {found && !found.length ? <T size={13} tone="muted">Este cuaderno no tiene fragmentos para buscar.</T> : null}
-          </>
-        ) : null}
         {tab === 'Notas' ? <NotebookNotes library={library} name={name} /> : null}
         {/* Sigue montado al cambiar de pestaña para no cortar lo que está escribiendo. */}
         <View style={{ display: tab === 'Estudio' ? 'flex' : 'none' }}>
           <Studio library={library} />
         </View>
       </ScrollView>
+      )}
     </Screen>
   );
 }

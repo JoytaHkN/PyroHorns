@@ -13,13 +13,13 @@ export function stopDuo(): void {
 }
 
 /** Lee el diálogo en orden; `onTurn` avisa cuál suena y `onEnd` cuando termina o se corta. */
-export async function speakDuo(turns: Turn[], onTurn?: (index: number) => void, onEnd?: () => void): Promise<void> {
+export async function speakDuo(turns: Turn[], onTurn?: (index: number) => void, onEnd?: () => void, hostCount = 2): Promise<void> {
   stopSpeaking();
   const mine = ++epoch;
   const voices = (await Speech.getAvailableVoicesAsync().catch(() => [])).filter((v) => (v.language ?? '').toLowerCase().startsWith('es'));
-  const first = voices[0]?.identifier;
-  const second = voices.find((v) => v.identifier !== first)?.identifier ?? first;
-  const distinct = first !== second;
+  // Una voz del teléfono por presentador mientras alcancen; si faltan, se reparten y cambia el tono.
+  const picks = Array.from({ length: Math.max(1, hostCount) }, (_, i) => voices[i]?.identifier);
+  const pitches = [1.2, 0.8, 1.0, 0.65];
   const rate = useSettings.getState().speechRate;
   let i = 0;
   const next = () => {
@@ -30,8 +30,9 @@ export async function speakDuo(turns: Turn[], onTurn?: (index: number) => void, 
     i++;
     const text = toSpeech(turn.text);
     if (!text) return next();
-    const voice = turn.host === 0 ? first : second;
-    Speech.speak(text, { language: 'es', rate, pitch: distinct ? 1 : turn.host === 0 ? 1.2 : 0.8, ...(voice ? { voice } : {}), onDone: next, onError: next });
+    const voice = picks[turn.host] ?? voices[0]?.identifier;
+    const own = !!picks[turn.host];
+    Speech.speak(text, { language: 'es', rate, pitch: own && voices.length >= hostCount ? 1 : (pitches[turn.host] ?? 1), ...(voice ? { voice } : {}), onDone: next, onError: next });
   };
   next();
 }
