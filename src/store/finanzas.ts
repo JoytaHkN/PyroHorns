@@ -25,8 +25,13 @@ interface State {
   lastBackup: string;
   /** Categorías que agregaste tú. */
   customCategories: { gasto: string[]; ingreso: string[] };
-  /** Con qué período se abre el resumen. */
+  /** Con qué período se abre el inicio. */
   homeSpan: 'dia' | 'mes' | 'anio';
+  /** Qué se ve en el centro de la dona. */
+  donutCenter: 'gastado' | 'queda' | 'entro';
+  /** Vibración corta al guardar y al tocar una categoría. */
+  haptics: boolean;
+  hapticStrength: 'suave' | 'normal' | 'fuerte';
   set: (patch: Partial<Omit<State, 'set' | 'setHide'>>) => void;
 }
 
@@ -47,6 +52,9 @@ export const useFinanzas = create<State>()(
       lastBackup: '',
       customCategories: { gasto: [], ingreso: [] },
       homeSpan: 'mes',
+      donutCenter: 'gastado',
+      haptics: true,
+      hapticStrength: 'normal',
       set: (patch) => set(patch),
     }),
     { name: 'pyrohorns-finanzas', storage: persistStorage, version: 1 },

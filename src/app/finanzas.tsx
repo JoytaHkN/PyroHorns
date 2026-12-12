@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, View } from 'react-native';
+import { BackHandler, ScrollView, View, useWindowDimensions } from 'react-native';
 import { AccountForm, AdjustForm, EntryForm, TransferForm } from '@/components/finanzas/formularios';
 import { Historial } from '@/components/finanzas/historial';
 import { Inicio } from '@/components/finanzas/inicio';
@@ -33,6 +33,9 @@ export default function Finanzas() {
   const [form, setForm] = useState<Form | null>(null);
   const [seed, setSeed] = useState<{ filter: Filter; n: number }>({ filter: {}, n: 0 });
 
+  const { width } = useWindowDimensions();
+  // En una pantalla ancha (tablet, apaisado) el inicio y el historial van lado a lado, como en Tally.
+  const wide = width >= 1180 || (width >= 720 && width < 960);
   const records = useChat((s) => s.money);
   const hide = useFinanzas((s) => s.hide);
   useEffect(() => void runAutoBackup(), []);
@@ -69,7 +72,13 @@ export default function Finanzas() {
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Tabs items={TABS} value={tab} onChange={setTab} />
         <View>
-          {tab === 'inicio' ? <Inicio go={setForm} /> : null}
+          {tab === 'inicio' && wide ? (
+            <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
+              <View style={{ flex: 1 }}><Inicio go={setForm} /></View>
+              <View style={{ flex: 1 }}><Historial key={seed.n} go={setForm} seed={seed.filter} /></View>
+            </View>
+          ) : null}
+          {tab === 'inicio' && !wide ? <Inicio go={setForm} /> : null}
           {tab === 'historial' ? <Historial key={seed.n} go={setForm} seed={seed.filter} /> : null}
           {tab === 'resumen' ? <Resumen onShowHistory={(category) => (setSeed({ filter: { category }, n: seed.n + 1 }), setTab('historial'))} /> : null}
           {tab === 'patrimonio' ? <Patrimonio go={setForm} /> : null}

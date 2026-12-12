@@ -5,6 +5,7 @@ import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { accounts, balance } from '@/lib/cuentas';
+import { finTap } from '@/lib/finanzas-haptic';
 import { alerts, CATEGORIES, emojiFor, pesos } from '@/lib/finanzas';
 import { PERIODS, rangeOf, shift, spendingIn, type Period } from '@/lib/resumen';
 import { useChat } from '@/store/chat';
@@ -21,6 +22,7 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
   const check = useFinanzas((s) => s.balanceCheck);
   const lastCheck = useFinanzas((s) => s.lastCheck);
   const hide = useFinanzas((s) => s.hide);
+  const center = useFinanzas((s) => s.donutCenter);
   const [eye, setEye] = useState(false);
   const [period, setPeriod] = useState<Period>(useFinanzas.getState().homeSpan);
   const [back, setBack] = useState(0);
@@ -73,9 +75,9 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
           <Chip label="›" soft onPress={back ? () => setBack((n) => n - 1) : undefined} />
         </View>
         <Donut data={sp.byCategory}>
-          <T size={11} tone="muted">Gastado</T>
-          <Money value={sp.spent} size={22} weight="bold" revealed={eye} />
-          <T size={11} tone="muted">{`Entró ${hide && !eye ? '••••' : pesos(sp.income)}`}</T>
+          <T size={11} tone="muted">{center === 'queda' ? 'Queda' : center === 'entro' ? 'Entró' : 'Gastado'}</T>
+          <Money value={center === 'queda' ? sp.income - sp.spent : center === 'entro' ? sp.income : sp.spent} size={22} weight="bold" revealed={eye} />
+          <T size={11} tone="muted">{center === 'gastado' ? `Entró ${hide && !eye ? '••••' : pesos(sp.income)}` : `Gastado ${hide && !eye ? '••••' : pesos(sp.spent)}`}</T>
         </Donut>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
           {sp.byCategory.slice(0, 5).map(([c, v]) => (
@@ -96,7 +98,7 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
       <T size={12} tone="muted">Un toque por gasto: elige la categoría y escribe el monto.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         {cats.map((c) => (
-          <Chip key={c} label={`${emojiFor(c)} ${c}`} soft onPress={() => go({ t: 'mov', initial: { kind: 'gasto', category: c } })} />
+          <Chip key={c} label={`${emojiFor(c)} ${c}`} soft onPress={() => (finTap(), go({ t: 'mov', initial: { kind: 'gasto', category: c } }))} />
         ))}
       </View>
 

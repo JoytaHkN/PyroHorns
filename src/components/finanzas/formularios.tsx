@@ -8,6 +8,7 @@ import { T } from '@/components/text';
 import { amountOf, calculate } from '@/lib/calc';
 import { ACCOUNT_KINDS, accounts, adjustmentFor, balance, movementDelta, overdraws, type Account, type AccountKind, type Transfer } from '@/lib/cuentas';
 import { CATEGORIES, categorize, emojiFor, movements, pesos, type MoneyKind, type Movement } from '@/lib/finanzas';
+import { finTap } from '@/lib/finanzas-haptic';
 import { uid, useChat } from '@/store/chat';
 import { useFinanzas } from '@/store/finanzas';
 import { Card, AmountField, Choice, TextField, colorOf } from './ui';
@@ -30,7 +31,7 @@ export function DayField({ at, onChange }: { at: number; onChange: (at: number) 
   );
 }
 
-const save = (r: Parameters<ReturnType<typeof useChat.getState>['saveMoney']>[0]) => useChat.getState().saveMoney(r);
+const save = (r: Parameters<ReturnType<typeof useChat.getState>['saveMoney']>[0]) => (finTap(), useChat.getState().saveMoney(r));
 const accountChoices = (records: ReturnType<typeof useChat.getState>['money']) => accounts(records).map((a, i) => ({ id: a.id, label: a.name, color: colorOf(i) }));
 
 /** Un gasto o un ingreso (nuevo o para corregir). */
