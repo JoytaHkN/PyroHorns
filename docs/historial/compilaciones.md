@@ -154,4 +154,5 @@
 - **Compilación ≥463** (`d3a3883`, `…v0.3-p463-prueba.apk`, SHA-256 `89b4f08b…`, anterior): la traducción para imágenes ya no copia ejemplos. Misma firma; sin probar.
 - **Compilación ≥468** (`23bc8f8`, `…v0.3-p468-prueba.apk`, SHA-256 `29c0131a…`, anterior): Escenas con misiones de inglés (6), Ideas del día de Xataka y 4 capítulos del manual en español. Misma firma; sin probar.
 - **Compilación ≥470** (`8ee08d5`, `…v0.3-p470-prueba.apk`, SHA-256 `bac941de…`, anterior): 28 escenas de inglés. Misma firma; sin probar.
-- **Compilación ≥471** (`1fc7b1c`, `…v0.3-p471-prueba.apk`, SHA-256 `84cddf80…`, **vigente**): 42 escenas de inglés y 11 temas. Misma firma; sin probar.
+- **Compilación ≥471** (`1fc7b1c`, `…v0.3-p471-prueba.apk`, SHA-256 `84cddf80…`, anterior): 42 escenas de inglés y 11 temas. Misma firma; sin probar.
+- **Compilación ≥472** (`6810fd8`, `…v0.3-p472-prueba.apk`, SHA-256 `7f7da4a2…`, **vigente**): Taller sin el error de adjuntos y compositor rehecho; incluye las 42 escenas. Misma firma; sin probar.
