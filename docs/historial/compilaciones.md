@@ -156,4 +156,5 @@
 - **Compilación ≥470** (`8ee08d5`, `…v0.3-p470-prueba.apk`, SHA-256 `bac941de…`, anterior): 28 escenas de inglés. Misma firma; sin probar.
 - **Compilación ≥471** (`1fc7b1c`, `…v0.3-p471-prueba.apk`, SHA-256 `84cddf80…`, anterior): 42 escenas de inglés y 11 temas. Misma firma; sin probar.
 - **Compilación ≥472** (`6810fd8`, `…v0.3-p472-prueba.apk`, SHA-256 `7f7da4a2…`, anterior): Taller sin el error de adjuntos y compositor rehecho; incluye las 42 escenas. Misma firma; sin probar.
-- **Compilación ≥479** (`5471b16`, `…v0.3-p479-prueba.apk`, SHA-256 `552c2d38…`, **vigente**): Finanzas como Tally (cuentas, historial, resumen, préstamos, patrimonio, respaldos, avisos y widget), Taller sin error de adjuntos. Misma firma; sin probar.
+- **Compilación ≥479** (`5471b16`, `…v0.3-p479-prueba.apk`, SHA-256 `552c2d38…`, anterior): Finanzas como Tally (cuentas, historial, resumen, préstamos, patrimonio, respaldos, avisos y widget), Taller sin error de adjuntos. Misma firma; sin probar.
+- **Compilación ≥486** (`05fceeb`, `…v0.3-p486-prueba.apk`, SHA-256 `bbd4f7cc…`, **vigente**): Finanzas como Tally, Cuadernos como NotebookLM y sus modelos, Transmitir como PlayBridge, terminal con Intro flotante. Misma firma; sin probar.
