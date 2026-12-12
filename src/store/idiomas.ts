@@ -4,6 +4,8 @@ import { persist } from 'zustand/middleware';
 import { review, type CardState, type Grade } from '@/lib/srs';
 import { persistStorage } from './storage';
 import { dayTitle } from '@/lib/note-tools';
+import type { Topic } from '@/data/escenas';
+import type { Activity, SceneRecord, SceneResult } from '@/lib/escenas';
 
 interface State {
   cards: Record<string, CardState>;
@@ -20,6 +22,13 @@ interface State {
   /** Clases terminadas: la mejor nota media de cada una (0–5). */
   classes: Record<string, number>;
   finishClass: (id: string, score: number) => void;
+  /** Escenas de inglés: puntos, actividad por día (racha y meta semanal), récord de cada escena y temas elegidos. */
+  xp: number;
+  activity: Record<string, Activity>;
+  scenes: Record<string, SceneRecord>;
+  interests: Topic[];
+  finishScene: (id: string, result: SceneResult) => void;
+  toggleInterest: (topic: Topic) => void;
 }
 
 export interface RoutineWord {
@@ -39,6 +48,22 @@ export const useIdiomas = create<State>()(
       words: [],
       steps: {},
       classes: {},
+      xp: 0,
+      activity: {},
+      scenes: {},
+      interests: [],
+      finishScene: (id, result) =>
+        set((s) => {
+          const day = dayKey(Date.now());
+          const before = s.activity[day] ?? { xp: 0, scenes: 0 };
+          const record = s.scenes[id] ?? { best: 0, stars: 0, plays: 0 };
+          return {
+            xp: s.xp + result.xp,
+            activity: { ...s.activity, [day]: { xp: before.xp + result.xp, scenes: before.scenes + (result.mission ? 1 : 0) } },
+            scenes: { ...s.scenes, [id]: { best: Math.max(record.best, result.xp), stars: Math.max(record.stars, result.stars), plays: record.plays + 1 } },
+          };
+        }),
+      toggleInterest: (topic) => set((s) => ({ interests: s.interests.includes(topic) ? s.interests.filter((t) => t !== topic) : [...s.interests, topic] })),
       finishClass: (id, score) => set((s) => ({ classes: { ...s.classes, [id]: Math.max(score, s.classes[id] ?? 0) } })),
       addWord: (word) =>
         set((s) => (!word || s.words.some((w) => w.word.toLowerCase() === word.toLowerCase()) ? s : { words: [{ word, sentence: '' }, ...s.words] })),

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { BackHandler, Pressable, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { EnglishRoutine, EnglishRules } from '@/components/english-routine';
+import { EnglishScenes } from '@/components/english-scenes';
 import { Glass } from '@/components/glass';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { LanguageClass } from '@/components/language-class';
@@ -18,8 +19,8 @@ import { useIdiomas } from '@/store/idiomas';
 import { useIncoming } from '@/store/incoming';
 import { usePalette } from '@/theme/use-palette';
 
-type View_ = 'inicio' | 'clase' | 'repaso' | 'rutina' | 'reglas' | 'sonidos' | 'frases' | 'entonacion';
-const TITLES: Partial<Record<View_, string>> = { repaso: 'Repaso de hoy', rutina: 'Rutina de 30 minutos', reglas: 'Reglas para sacar palabras', sonidos: 'Sonidos', frases: 'Frases', entonacion: 'Entonación y ritmo' };
+type View_ = 'inicio' | 'clase' | 'repaso' | 'escenas' | 'rutina' | 'reglas' | 'sonidos' | 'frases' | 'entonacion';
+const TITLES: Partial<Record<View_, string>> = { escenas: 'Escenas con misiones', repaso: 'Repaso de hoy', rutina: 'Rutina de 30 minutos', reglas: 'Reglas para sacar palabras', sonidos: 'Sonidos', frases: 'Frases', entonacion: 'Entonación y ritmo' };
 
 function PhraseBody({ phrase }: { phrase: Phrase }) {
   return (
@@ -126,6 +127,7 @@ export default function Idioma() {
             <SectionLabel>Practicar</SectionLabel>
             <Group>
               <Item first icon="refresh" title={due.length ? `Repaso de hoy (${due.length})` : 'Repaso al día'} subtitle="Las frases de tus clases, justo antes de olvidarlas" {...(due.length ? { onPress: startReview } : {})} />
+              {english ? <Item icon="chat" title="Escenas con misiones" subtitle="Escuchas al personaje, contestas hablando y subes de nivel" onPress={() => setView('escenas')} /> : null}
               {english ? <Item icon="tasks" title="Rutina de 30 minutos" subtitle="Escuchar, escribir y conversar" onPress={() => setView('rutina')} /> : null}
               {english ? <Item icon="branch" title="Reglas: palabras que ya sabes" subtitle="-ción, -dad, -oso" onPress={() => setView('reglas')} /> : null}
               <Item icon="chat" title="Conversar con el tutor de IA" subtitle="Con correcciones pensadas para un chileno" onPress={talk} />
@@ -141,6 +143,7 @@ export default function Idioma() {
         ) : null}
 
         {view === 'clase' ? <LanguageClass key={lessons[lessonAt]!.id} language={language} lesson={lessons[lessonAt]!} number={lessonAt + 1} onClose={() => setView('inicio')} /> : null}
+        {view === 'escenas' && english ? <EnglishScenes /> : null}
         {view === 'rutina' && english ? <EnglishRoutine /> : null}
         {view === 'reglas' && english ? <EnglishRules /> : null}
 
