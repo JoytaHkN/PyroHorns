@@ -8,7 +8,9 @@
  * entre los dientes. La flecha final es la entonación: ↗ sube (preguntas de sí o no), ↘ baja (afirmaciones y preguntas con what,
  * where, how…). Una palabra entre [corchetes] es libre (tu nombre): se muestra pero no se exige al calificar.
  */
-export type Topic = 'tecnologia' | 'musica' | 'viajes' | 'comida' | 'deporte' | 'trabajo';
+import { MORE_SCENES } from './escenas-mas';
+
+export type Topic = 'tecnologia' | 'musica' | 'viajes' | 'comida' | 'deporte' | 'trabajo' | 'salud' | 'compras' | 'ciudad' | 'ocio' | 'estudio';
 
 export const TOPICS: { id: Topic; label: string; emoji: string }[] = [
   { id: 'tecnologia', label: 'Tecnología', emoji: '💻' },
@@ -17,6 +19,11 @@ export const TOPICS: { id: Topic; label: string; emoji: string }[] = [
   { id: 'comida', label: 'Comida', emoji: '🍰' },
   { id: 'deporte', label: 'Deporte', emoji: '💪' },
   { id: 'trabajo', label: 'Trabajo', emoji: '💼' },
+  { id: 'salud', label: 'Salud', emoji: '🩺' },
+  { id: 'compras', label: 'Compras', emoji: '🛍️' },
+  { id: 'ciudad', label: 'Ciudad', emoji: '🏙️' },
+  { id: 'ocio', label: 'Ocio', emoji: '🎬' },
+  { id: 'estudio', label: 'Estudio', emoji: '📚' },
 ];
 
 export interface Line {
@@ -51,7 +58,7 @@ export interface Scene {
   closing: { text: string; es: string };
 }
 
-export const SCENES: Scene[] = [
+const CORE_SCENES: Scene[] = [
   {
     id: 'cafe',
     title: 'En un café',
@@ -313,5 +320,8 @@ export const SCENES: Scene[] = [
     closing: { text: 'Perfect. Let us start your first class today!', es: 'Perfecto. ¡Empecemos tu primera clase hoy!' },
   },
 ];
+
+/** Todas las escenas: las primeras seis y las de `escenas-mas.ts`. */
+export const SCENES: Scene[] = [...CORE_SCENES, ...MORE_SCENES];
 
 export const sceneById = (id: string) => SCENES.find((s) => s.id === id);

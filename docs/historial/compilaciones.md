@@ -151,4 +151,5 @@
 - **Compilación ≥455** (`d7469a4`, `…v0.3-p455-prueba.apk`, SHA-256 `51ba1111…`, anterior): mejoras de and-code (A–F, 1–6) y reanudación del Taller al volver el cupo. Misma firma; sin probar.
 - **Compilación ≥458** (`0dbc1b2`, `…v0.3-p458-prueba.apk`, SHA-256 `d1e79a30…`, anterior): Transmitir mejorado y apartado Salud (Gadgetbridge). Misma firma; sin probar.
 - **Compilación ≥461** (`4989002`, `…v0.3-p461-prueba.apk`, SHA-256 `3d26d5fa…`, anterior): arreglos de la auditoría (archivos sin congelar, enlaces, copias, Deshacer). Misma firma; sin probar.
-- **Compilación ≥463** (`d3a3883`, `…v0.3-p463-prueba.apk`, SHA-256 `89b4f08b…`, **vigente**): la traducción para imágenes ya no copia ejemplos. Misma firma; sin probar.
+- **Compilación ≥463** (`d3a3883`, `…v0.3-p463-prueba.apk`, SHA-256 `89b4f08b…`, anterior): la traducción para imágenes ya no copia ejemplos. Misma firma; sin probar.
+- **Compilación ≥468** (`23bc8f8`, `…v0.3-p468-prueba.apk`, SHA-256 `29c0131a…`, **vigente**): Escenas con misiones de inglés (6), Ideas del día de Xataka y 4 capítulos del manual en español. Misma firma; sin probar.
