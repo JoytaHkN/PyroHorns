@@ -168,3 +168,8 @@ Inspirada en https://github.com/IamAndelib/Tally-android (MIT). Hecha de nuevo e
 
 ## Paquete de escritorio
 Electron (MIT) y el motor llama.cpp b13132 (MIT, binarios oficiales de https://github.com/ggml-org/llama.cpp con huella fijada).
+
+## Cuadernos (ideas de proyectos abiertos)
+La sección Cuadernos toma ideas de funciones de https://github.com/MODSetter/SurfSense (Apache-2.0), https://github.com/lfnovo/open-notebook (MIT),
+https://github.com/better-vault/better-vault (MIT) y https://github.com/theaiautomators/insights-lm-public (MIT), y de Google NotebookLM (cerrado: solo ideas).
+Todo está hecho de nuevo en TypeScript (`src/lib/cuaderno.ts`, `src/components/cuaderno/`); no se copió código.

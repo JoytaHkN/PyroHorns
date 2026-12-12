@@ -1625,3 +1625,15 @@ configurables, historial y «guardar en notas»; (2) **resumen del cuaderno** co
 (5) **informes** (informe ejecutivo, artículo, tabla de datos, presentación), «pídele lo que quieras» y **audio a dos voces** (un diálogo
 de dos presentadores, con enfoque y largo a elegir). **No se hace:** descubrir fuentes en la web, video, infografía, compartir el cuaderno,
 unirse al audio en vivo y YouTube (necesitan nube o servicios cerrados).
+
+**Cuadernos como SurfSense, open-notebook, better-vault e insights-lm (2026-12-12, pedido: estética y funcionamiento).** Licencias revisadas
+(`gh api` y LICENSE): SurfSense **Apache-2.0**, open-notebook **MIT**, better-vault **MIT** (GitHub lo marca «NOASSERTION» por el formato del
+archivo; el texto es MIT), insights-lm **MIT**: todas compatibles con GPL-3.0. Son aplicaciones web con servidor: no corren dentro del teléfono;
+se rehace en TypeScript lo que sirve (ideas, flujos y textos de órdenes propios; si se copia texto, con aviso).
+**Lo que aportan y se hace:** (better-vault) Estudio con opciones y **resultados guardados**, informe con fuentes, **cuestionario de opción
+múltiple** con pista, explicación y puntaje, **tabla** con descarga CSV, **presentación** a pantalla completa con notas, exportar el cuaderno;
+(open-notebook) **transformaciones** por fuente (resumen denso, ideas clave, citas…) guardadas como «ideas», **nivel de contexto por fuente**
+(apagada / guía / completa), **podcast de 1 a 4 voces con perfiles**, citas que incluyen notas e ideas; (SurfSense) **añadir desde la web**
+(buscar y elegir páginas) y **modo Web** en el chat; (insights-lm) estante con tarjetas, título y descripción del cuaderno, citas que saltan a
+la fuente y barra de escribir fija abajo. **No se hace:** infografía por modelo de imágenes en la nube, pizarra, editar tus archivos Word/Excel,
+conectores MCP, API REST, varios idiomas de la interfaz.
