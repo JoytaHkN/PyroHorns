@@ -3,7 +3,7 @@
  * escribe resúmenes, guías, preguntas, glosarios, cuestionarios, líneas de tiempo, esquemas y tarjetas. Puro: prompts y lectura de
  * lo que devuelve el modelo.
  */
-export type ArtifactId = 'audio' | 'resumen' | 'guia' | 'preguntas' | 'glosario' | 'cuestionario' | 'tiempo' | 'esquema' | 'tarjetas';
+export type ArtifactId = 'audio' | 'duo' | 'resumen' | 'informe' | 'blog' | 'tabla' | 'presentacion' | 'libre' | 'guia' | 'preguntas' | 'glosario' | 'cuestionario' | 'tiempo' | 'esquema' | 'tarjetas';
 
 export interface ArtifactKind {
   id: ArtifactId;
@@ -18,7 +18,13 @@ export interface ArtifactKind {
 
 export const ARTIFACTS: ArtifactKind[] = [
   { id: 'audio', label: 'Resumen en audio', emoji: '🎧', what: 'Una explicación hablada para escuchar', ask: 'Explica el material como si se lo contaras en voz alta a un compañero de estudio: frases cortas, sin listas, títulos ni símbolos, entre 150 y 200 palabras.', maxTokens: 500 },
+  { id: 'duo', label: 'Audio a dos voces', emoji: '🎙️', what: 'Dos presentadores conversan sobre tus fuentes', ask: '', maxTokens: 900 },
   { id: 'resumen', label: 'Resumen', emoji: '📝', what: 'Lo más importante en pocas líneas', ask: 'Escribe un resumen claro en 8 a 10 líneas con lo más importante.', maxTokens: 400 },
+  { id: 'informe', label: 'Informe ejecutivo', emoji: '📋', what: 'Ideas clave, hallazgos y conclusiones', ask: 'Escribe un informe ejecutivo con estos títulos: «## Idea central», «## Hallazgos clave» (4 a 6 puntos), «## Conclusiones» y «## Qué hacer ahora» (3 puntos).', maxTokens: 700 },
+  { id: 'blog', label: 'Artículo', emoji: '✍️', what: 'Un texto para leer, con título y subtítulos', ask: 'Escribe un artículo divulgativo con un título atractivo (línea «# »), una introducción, 3 secciones con subtítulo («## ») y un cierre. Tono cercano.', maxTokens: 800 },
+  { id: 'tabla', label: 'Tabla de datos', emoji: '📊', what: 'Lo comparable ordenado en filas y columnas', ask: 'Organiza los datos, conceptos o comparaciones del material en una tabla Markdown (3 a 5 columnas, hasta 8 filas) con encabezados claros. Debajo, una frase que explique cómo leerla.', maxTokens: 700 },
+  { id: 'presentacion', label: 'Presentación', emoji: '🖼️', what: 'Diapositivas con título y puntos', ask: 'Escribe una presentación de 6 a 8 diapositivas. Cada una empieza con «## Diapositiva N: título» y tiene 3 a 4 puntos cortos con «- ». Termina con una diapositiva de conclusiones.', maxTokens: 800 },
+  { id: 'libre', label: 'Pídele lo que quieras', emoji: '💬', what: 'Escribe tú la petición', ask: '', maxTokens: 800 },
   { id: 'guia', label: 'Guía de estudio', emoji: '📖', what: 'Temas con sus puntos clave', ask: 'Escribe una guía de estudio: los temas principales como títulos y, debajo de cada uno, 2 a 4 puntos clave.', maxTokens: 600 },
   { id: 'preguntas', label: 'Preguntas frecuentes', emoji: '❓', what: '6 preguntas con respuesta', ask: 'Escribe 6 preguntas frecuentes con su respuesta breve. Formato: «P: pregunta» y debajo «R: respuesta».', maxTokens: 600 },
   { id: 'glosario', label: 'Glosario', emoji: '🔤', what: 'Palabras difíciles explicadas', ask: 'Escribe un glosario de 8 a 12 términos importantes, cada uno en una línea: «término: definición breve».', maxTokens: 500 },

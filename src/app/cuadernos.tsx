@@ -6,6 +6,9 @@ import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
+import { NotebookChat } from '@/components/cuaderno/chat';
+import { AddText, useGuide } from '@/components/cuaderno/fuentes';
+import { NotebookNotes, notesOf } from '@/components/cuaderno/notas';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { Studio } from '@/components/studio';
@@ -79,18 +82,23 @@ function Shelf() {
   );
 }
 
-type Tab = 'Fuentes' | 'Preguntar' | 'Estudio';
+type Tab = 'Fuentes' | 'Chat' | 'Notas' | 'Estudio';
 
 function Notebook({ library }: { library: string }) {
   const pal = usePalette();
   const docs = useChat((s) => s.docs);
+  const items = useChat((s) => s.items);
+  const name = library || LOOSE;
   const mine = useMemo(() => docs.filter((d) => (d.library ?? '') === library), [docs, library]);
-  const [tab, setTab] = useState<Tab>(mine.length ? 'Estudio' : 'Fuentes');
+  const notes = notesOf(items, name).length;
+  const [tab, setTab] = useState<Tab>(mine.length ? 'Chat' : 'Fuentes');
   const [status, setStatus] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
   const [found, setFound] = useState<Found[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const [guideOpen, setGuideOpen] = useState<string | null>(null);
   const stop = useRef(false);
+  const { guides, busy: guiding, make: makeGuide } = useGuide(library);
 
   const ready = () => {
     if (embedModelPath()) return true;
@@ -130,7 +138,7 @@ function Notebook({ library }: { library: string }) {
       setSearching(false);
     }
   };
-  const chat = () => {
+  const generalChat = () => {
     useSettings.getState().setRagLibraries([library]);
     useSettings.getState().setUseDocs(true);
     router.push('/chat');
@@ -143,18 +151,19 @@ function Notebook({ library }: { library: string }) {
 
   return (
     <Screen>
-      <BackHeader title={library || LOOSE} subtitle={`${mine.length} ${mine.length === 1 ? 'fuente' : 'fuentes'}`} />
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 4 }}>
-        {(['Fuentes', 'Preguntar', 'Estudio'] as Tab[]).map((t) => (
-          <Chip key={t} label={`${t === tab ? '● ' : ''}${t}`} soft={t !== tab} onPress={() => setTab(t)} />
+      <BackHeader title={name} subtitle={`${mine.length} ${mine.length === 1 ? 'fuente' : 'fuentes'}`} />
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingHorizontal: 12, paddingTop: 4, flexWrap: 'wrap' }}>
+        {(['Fuentes', 'Chat', 'Notas', 'Estudio'] as Tab[]).map((t) => (
+          <Chip key={t} label={`${t === tab ? '● ' : ''}${t}${t === 'Notas' && notes ? ` (${notes})` : ''}`} soft={t !== tab} onPress={() => setTab(t)} />
         ))}
       </View>
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         {tab === 'Fuentes' ? (
           <>
             <Group>
-              <Item first icon="plus" title="Añadir fuentes" subtitle="PDF, Word, PowerPoint, texto, audios, videos, fotos, .pkt o .zip" onPress={() => void upload()} />
+              <Item first icon="plus" title="Añadir archivos" subtitle="PDF, Word, PowerPoint, texto, audios, videos, fotos, .pkt o .zip" onPress={() => void upload()} />
             </Group>
+            <AddText library={library} />
             {status ? (
               <Glass style={{ borderRadius: 18, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
                 <ActivityIndicator />
@@ -164,27 +173,40 @@ function Notebook({ library }: { library: string }) {
             ) : null}
             {mine.length ? (
               <Group>
-                {mine.map((d, i) => (
-                  <Item
-                    key={d.id}
-                    first={i === 0}
-                    icon="note"
-                    title={d.name}
-                    subtitle={`${d.chunks} fragmentos · mantén pulsado para quitar`}
-                    onLongPress={() => remove(d)}
-                    end={<Switch isSelected={d.active} onSelectedChange={(v) => useChat.getState().saveDoc({ ...d, active: v })} />}
-                  />
-                ))}
+                {mine.map((d, i) => {
+                  const guide = guides[d.id];
+                  return (
+                    <Item
+                      key={d.id}
+                      first={i === 0}
+                      icon="note"
+                      title={d.name}
+                      subtitle={guiding === d.id ? 'Leyendo la fuente…' : `${d.chunks} fragmentos · toca para ver su guía · mantén pulsado para quitar`}
+                      onPress={() => (guide ? setGuideOpen(guideOpen === d.id ? null : d.id) : void makeGuide(d).then(() => setGuideOpen(d.id)))}
+                      onLongPress={() => remove(d)}
+                      end={<Switch isSelected={d.active} onSelectedChange={(v) => useChat.getState().saveDoc({ ...d, active: v })} />}
+                    >
+                      {guide && guideOpen === d.id ? (
+                        <View style={{ gap: 4, marginTop: 4 }}>
+                          <T size={13}>{guide.summary}</T>
+                          {guide.topics.length ? <T size={12} tone="muted">{`Temas: ${guide.topics.join(' · ')}`}</T> : null}
+                          {guide.questions.map((q) => (
+                            <T key={q} size={12} tone="ink">{q}</T>
+                          ))}
+                        </View>
+                      ) : null}
+                    </Item>
+                  );
+                })}
               </Group>
             ) : null}
+            <T size={11} tone="muted">El interruptor enciende o apaga la fuente: el chat y el estudio solo usan las encendidas.</T>
           </>
         ) : null}
-        {tab === 'Preguntar' ? (
+        {tab === 'Chat' ? (
           <>
-            <Group>
-              <Item first icon="chat" title="Conversar con el cuaderno" subtitle="El chat responde buscando solo aquí y muestra de dónde sacó cada cosa" onPress={chat} />
-            </Group>
-            <SectionLabel>Buscar en las fuentes</SectionLabel>
+            <NotebookChat library={library} name={name} />
+            <SectionLabel>Buscar en las fuentes (sin modelo)</SectionLabel>
             <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
               <TextInput
                 value={question}
@@ -195,8 +217,9 @@ function Notebook({ library }: { library: string }) {
                 placeholderTextColor={pal.muted}
                 style={{ color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 6 }}
               />
-              <View style={{ flexDirection: 'row' }}>
-                <Pill small primary label={searching ? 'Buscando…' : 'Buscar'} icon="search" onPress={() => void search()} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Pill small label={searching ? 'Buscando…' : 'Buscar'} icon="search" onPress={() => void search()} />
+                <Pill small label="Abrir en el chat general" onPress={generalChat} />
               </View>
             </Glass>
             {found?.map((f, i) => (
@@ -210,6 +233,7 @@ function Notebook({ library }: { library: string }) {
             {found && !found.length ? <T size={13} tone="muted">Este cuaderno no tiene fragmentos para buscar.</T> : null}
           </>
         ) : null}
+        {tab === 'Notas' ? <NotebookNotes library={library} name={name} /> : null}
         {/* Sigue montado al cambiar de pestaña para no cortar lo que está escribiendo. */}
         <View style={{ display: tab === 'Estudio' ? 'flex' : 'none' }}>
           <Studio library={library} />

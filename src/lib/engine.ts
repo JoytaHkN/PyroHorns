@@ -117,7 +117,7 @@ export async function shortAnswer(prompt: string | { role: 'system' | 'user' | '
  * Respuesta larga del modelo local (Estudio, Modelo 3D, pasos de un video), con el texto llegando a medida que se escribe y
  * posibilidad de detenerla. Null si el modelo del modo es de la nube: lo tuyo no sale del teléfono.
  */
-export async function longAnswer(prompt: string, options: { maxChars?: number; onText?: (text: string) => void; signal?: AbortSignal } = {}): Promise<string | null> {
+export async function longAnswer(prompt: string, options: { maxChars?: number; onText?: (text: string) => void; signal?: AbortSignal; history?: { role: 'user' | 'assistant'; content: string }[] } = {}): Promise<string | null> {
   const agent = currentAgent();
   const model = modelById(agent.modelId);
   // Tu propio PC sí puede: nada sale de tus equipos.
@@ -131,7 +131,7 @@ export async function longAnswer(prompt: string, options: { maxChars?: number; o
     diag('texto_largo', result, { modelo: model.id, s: Math.round((Date.now() - started) / 1000), caracteres: out.length, ...extra });
   note('inicio', { pedido: prompt.length });
   try {
-    for await (const ev of engineFor(model.id).stream([{ role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: cut.signal })) {
+    for await (const ev of engineFor(model.id).stream([...(options.history ?? []), { role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: cut.signal })) {
       if (ev.type === 'error') throw new Error(ev.message);
       if (ev.type !== 'token') continue;
       out += ev.text;

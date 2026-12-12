@@ -249,8 +249,8 @@ export async function matchTopics(library: string, topics: string[], top = 2): P
 }
 
 /** Prueba de una biblioteca: los fragmentos que mejor responden a la pregunta, con su parecido (aunque no lleguen al mínimo). */
-export async function searchLibrary(library: string, question: string, top = 3): Promise<Found[]> {
-  const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library);
+export async function searchLibrary(library: string, question: string, top = 3, onlyActive = false): Promise<Found[]> {
+  const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library && (!onlyActive || d.active));
   const chunks: DocChunk[] = [];
   for (const d of docs) chunks.push(...(await chunksOfDoc(d.id)));
   if (!chunks.length) return [];

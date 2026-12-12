@@ -1616,3 +1616,12 @@ E recordatorios+respaldos+CSV → F widget y detalles. **Decisiones que pide:** 
 **Las demás apps:** misma regla, una por una y cada una con su lista de faltantes y su licencia: Cuadernos (NotebookLM, cerrado: solo ideas),
 Transmitir (Castify, cerrado), Salud (Gadgetbridge, AGPL: solo leer datos), Supervivencia (Survival Manual, GPL-3.0), Idiomas/escenas
 (app de escenas con personaje del video). Para cada una hace falta confirmar cuál es la app original exacta antes de listar funciones.
+
+**Cuadernos = NotebookLM (2026-12-12, pedido «empieza con los cuadernos»; NotebookLM es de Google y cerrado: solo se toman ideas, sin código).**
+Hoy: fuentes (añadir, encender/apagar, quitar), búsqueda con citas, 9 materiales de estudio, mazo de repaso, audio de un solo locutor.
+**Falta de NotebookLM y se hace:** (1) **chat propio del cuaderno** con citas numeradas [1] que abren el fragmento, estilo y largo de la respuesta
+configurables, historial y «guardar en notas»; (2) **resumen del cuaderno** con temas y preguntas sugeridas, y **guía de cada fuente**;
+(3) **Notas del cuaderno** (guardar respuestas, convertir una nota en fuente); (4) **fuentes** nuevas: texto pegado y enlace web;
+(5) **informes** (informe ejecutivo, artículo, tabla de datos, presentación), «pídele lo que quieras» y **audio a dos voces** (un diálogo
+de dos presentadores, con enfoque y largo a elegir). **No se hace:** descubrir fuentes en la web, video, infografía, compartir el cuaderno,
+unirse al audio en vivo y YouTube (necesitan nube o servicios cerrados).
