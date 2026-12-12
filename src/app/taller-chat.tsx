@@ -52,10 +52,10 @@ import { useTheme } from '@/theme/use-palette';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
 
-function Button({ label, onPress, strong }: { label: string; onPress: () => void; strong?: boolean }) {
+function Button({ label, onPress, strong, name }: { label: string; onPress: () => void; strong?: boolean; name?: string }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={{ borderRadius: 999, paddingHorizontal: 16, paddingVertical: 7, backgroundColor: strong ? pal.ink : pal.surface2 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name ?? label} style={{ borderRadius: 999, paddingHorizontal: 16, paddingVertical: 7, backgroundColor: strong ? pal.ink : pal.surface2 }}>
       <T size={13} weight="semibold" style={strong ? { color: pal.bg } : undefined}>{label}</T>
     </Pressable>
   );
@@ -317,6 +317,8 @@ export default function WorkshopChat() {
 
   /** Copia los adjuntos al proyecto y devuelve sus nombres allí. */
   const store = (): string[] => {
+    // Sin adjuntos no se crea nada: antes se intentaba crear la carpeta en cada mensaje y fallaba en proyectos sin permiso de escritura.
+    if (!attached.length) return [];
     const root = hostPath(path, linuxState('debian').workspace);
     const dir = new Directory(`file://${root}/${ATTACH_DIR}`);
     dir.create({ intermediates: true, idempotent: true });
@@ -343,7 +345,13 @@ export default function WorkshopChat() {
     try {
       names = store();
     } catch (e) {
-      Alert.alert('No se pudieron guardar los adjuntos', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+      const reason = e instanceof Error ? e.message : '';
+      Alert.alert(
+        'No se pudieron guardar los adjuntos',
+        /permission|WRITE|EACCES|EPERM/i.test(reason)
+          ? 'La app no tiene permiso de escritura en la carpeta de este proyecto. Dale «Acceso a todos los archivos» en Ajustes del teléfono → Aplicaciones → PyroHorns → Permisos, o clona el proyecto en el almacenamiento interno de la app. Tu mensaje no se envió.'
+          : reason || 'Inténtalo otra vez.',
+      );
       return;
     }
     const message = withAttachments(text, names);
@@ -472,17 +480,16 @@ export default function WorkshopChat() {
             <Button label="✕" onPress={() => setOffer(null)} />
           </View>
         ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8 }}>
-          <Button label="📎 Archivo" onPress={() => void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name })))} />
-          <Button label="🖼 Imagen" onPress={() => void attach(async () => (await pickDocuments({ multiple: true, types: ['image/*'] })).map((d) => ({ uri: d.uri, name: d.name })))} />
-          <Button label="📷 Foto" onPress={() => void takePhoto()} />
-          {attached.map((a, i) => (
-            <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ borderRadius: 999, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 10, paddingVertical: 6 }}>
-              <T size={12} numberOfLines={1} style={{ maxWidth: 160 }}>{`${a.name} ✕`}</T>
-            </Pressable>
-          ))}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, padding: 8, paddingBottom: Math.max(8, insets.bottom) }}>
+        {attached.length ? (
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 4 }}>
+            {attached.map((a, i) => (
+              <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ borderRadius: 999, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 10, paddingVertical: 6 }}>
+                <T size={12} numberOfLines={1} style={{ maxWidth: 160 }}>{`${a.name} ✕`}</T>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        <View style={{ paddingHorizontal: 8, paddingTop: 4, paddingBottom: Math.max(8, insets.bottom), gap: 8 }}>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -490,22 +497,28 @@ export default function WorkshopChat() {
             placeholder="Mensaje para Claude"
             placeholderTextColor={pal.muted}
             accessibilityLabel="Mensaje para Claude"
-            style={{ flex: 1, minWidth: 0, maxHeight: 130, borderRadius: 16, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingHorizontal: 14, paddingVertical: 10 }}
+            style={{ minHeight: 48, maxHeight: 140, borderRadius: 18, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, lineHeight: 21, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' }}
           />
-          <Button label={rec === 'listening' ? '■ Terminar' : rec === 'transcribing' ? 'Pasando a texto…' : '🎤'} onPress={dictate} />
-          {isClaude ? (
-            <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8} style={{ alignSelf: 'center' }}>
-              <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
-            </Pressable>
-          ) : null}
-          {chat?.busy ? (
-            <>
-              {text.trim() || attached.length ? <Button label="A la lista" strong onPress={submit} /> : null}
-              <Button label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
-            </>
-          ) : (
-            <Button label="Enviar" strong onPress={submit} />
-          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Button label="📎" name="Adjuntar archivo" onPress={() => void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name })))} />
+            <Button label="🖼" name="Adjuntar imagen" onPress={() => void attach(async () => (await pickDocuments({ multiple: true, types: ['image/*'] })).map((d) => ({ uri: d.uri, name: d.name })))} />
+            <Button label="📷" name="Tomar una foto" onPress={() => void takePhoto()} />
+            <View style={{ flex: 1 }} />
+            <Button label={rec === 'listening' ? '■ Terminar' : rec === 'transcribing' ? 'Pasando a texto…' : '🎤'} name="Dictar" onPress={dictate} />
+            {isClaude ? (
+              <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8}>
+                <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
+              </Pressable>
+            ) : null}
+            {chat?.busy ? (
+              <>
+                {text.trim() || attached.length ? <Button label="A la lista" strong onPress={submit} /> : null}
+                <Button label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
+              </>
+            ) : (
+              <Button label="Enviar" strong onPress={submit} />
+            )}
+          </View>
         </View>
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
