@@ -72,6 +72,8 @@
 
 - **2026-12-12, Taller (avisado por el usuario; sin probar en el móvil):** (1) «No se pudieron guardar los adjuntos / Missing WRITE permission» salía en **cada** mensaje, aun sin adjuntos, porque `store()` creaba la carpeta de adjuntos siempre; ahora solo con adjuntos y, si falta permiso, el aviso explica qué conceder. (2) Compositor rehecho: cuadro de texto a todo el ancho y debajo los botones (📎 🖼 📷 a la izquierda; 🎤, anillo de uso y Enviar a la derecha).
 
+- **2026-12-12, pedido «todo lo que tiene la app original» (Finanzas = Tally, y así con las demás):** propuesta con lista de faltantes y orden A–F al final de `PLAN.md`; espera visto bueno y 3 decisiones (monedas, widget, migración).
+
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.

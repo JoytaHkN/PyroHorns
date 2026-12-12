@@ -1598,3 +1598,21 @@ metas semanales; el reto contra «tu récord» (sin cuentas ni internet); marcad
 música, viajes) para que las escenas y las palabras sean de lo que le gusta; (4) **Misiones** con objetivo («pide una hamburguesa vegetariana
 sin papas»), que se cumplen o no. Personaje: ilustración 2D animada con el orbe (un avatar 3D como el del video pesa y necesita motor propio;
 no se propone ahora). Orden sugerido: 1 → 2 → 4 → 3. Medir antes con el modelo local si mantiene el hilo y la misión.
+
+**Apartados «como la app original» (2026-12-12, pedido del usuario; PROPUESTA, espera visto bueno).** El usuario quiere que cada apartado
+inspirado en una app tenga **todo lo que tiene la original** y se parezca mucho a ella. Primero **Finanzas = Tally**
+(`IamAndelib/Tally-android`, **MIT**: se puede reutilizar su código citando la licencia y el aviso; compatible con GPL-3.0; es una app web
+dentro de un WebView, así que su lógica en JS se puede adaptar casi directa). Hoy Finanzas tiene: anotar gasto/ingreso, categorías,
+presupuestos por categoría, resumen del mes, correos del banco, asesor. **Falta de Tally:** (1) **cuentas** (banco, billetera, efectivo,
+tarjeta de crédito…) cada una con saldo y moneda; (2) **transferencias** entre cuentas y **ajuste de saldo**; (3) **«pagado a / recibido de»**
+con autocompletar y **cargos extra** (IVA, propina, comisión); (4) **historial** con filtros, búsqueda, archivar y selección múltiple;
+(5) **resumen** por día, semana, mes y año con comparación y dona; (6) **préstamos y deudas** por persona (cuotas, vencimientos, pagos, perdonar);
+(7) **patrimonio** (activos y pasivos por moneda); (8) **calculadora** en los montos, **ocultar saldos**, aviso de sobregiro, **deshacer**;
+(9) **recordatorios** (revisión de saldos, anotar al final del día, vencimientos); (10) **respaldo JSON, CSV y copia automática diaria**;
+(11) **widget** de la pantalla de inicio (módulo nativo; solo compila en CI); (12) tema por colores, tablet, vibración y varias monedas.
+**Orden propuesto:** A cuentas+transferencias+ajustes → B historial/búsqueda/archivar → C resumen y dona → D préstamos y patrimonio →
+E recordatorios+respaldos+CSV → F widget y detalles. **Decisiones que pide:** ¿varias monedas o solo pesos chilenos?; ¿el widget entra?;
+¿se migran los movimientos actuales a una cuenta «Sin asignar»?
+**Las demás apps:** misma regla, una por una y cada una con su lista de faltantes y su licencia: Cuadernos (NotebookLM, cerrado: solo ideas),
+Transmitir (Castify, cerrado), Salud (Gadgetbridge, AGPL: solo leer datos), Supervivencia (Survival Manual, GPL-3.0), Idiomas/escenas
+(app de escenas con personaje del video). Para cada una hace falta confirmar cuál es la app original exacta antes de listar funciones.
