@@ -13,7 +13,7 @@ import { Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
-import { TOOL_GROUPS, installCommand } from '@/data/linux-tools';
+import { PC_GROUPS, PHONE_GROUPS, installCommand } from '@/data/linux-tools';
 import { DISTROS, type Distro, type DistroId } from '@/data/linux';
 import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
@@ -181,7 +181,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
                 Toca un grupo: la orden queda escrita en la terminal y la ejecutas con Intro. Úsalas solo en sistemas tuyos o con permiso.
               </T>
               <Group>
-                {TOOL_GROUPS.map((g, i) => (
+                {PHONE_GROUPS.map((g, i) => (
                   <Item
                     key={g.label}
                     first={i === 0}
@@ -196,10 +196,38 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
                 ))}
                 <Item
                   icon="box"
-                  title="Todas"
+                  title="Todas las del teléfono"
                   subtitle="Descarga grande: varios cientos de MB"
                   onPress={() => {
-                    terminalWrite(installCommand([...new Set(TOOL_GROUPS.flatMap((g) => g.debian))]));
+                    terminalWrite(installCommand([...new Set(PHONE_GROUPS.flatMap((g) => g.debian))]));
+                    setShowTools(false);
+                  }}
+                />
+              </Group>
+              <T weight="semibold" style={{ marginTop: 8 }}>🖥️ Solo para PC</T>
+              <T size={12} tone="muted">
+                Necesitan root real, la tarjeta de red o el hardware del equipo: en el teléfono se pueden instalar pero no funcionan. Úsalas en la edición de PC (Debian o Kubuntu), en equipos tuyos o con permiso.
+              </T>
+              <Group>
+                {PC_GROUPS.map((g, i) => (
+                  <Item
+                    key={g.label}
+                    first={i === 0}
+                    icon="down"
+                    title={`${g.label} · para PC`}
+                    subtitle={g.debian.join(', ')}
+                    onPress={() => {
+                      terminalWrite(installCommand(g.debian));
+                      setShowTools(false);
+                    }}
+                  />
+                ))}
+                <Item
+                  icon="box"
+                  title="Todas las de PC"
+                  subtitle="Descarga grande; solo en un PC"
+                  onPress={() => {
+                    terminalWrite(installCommand([...new Set(PC_GROUPS.flatMap((g) => g.debian))]));
                     setShowTools(false);
                   }}
                 />

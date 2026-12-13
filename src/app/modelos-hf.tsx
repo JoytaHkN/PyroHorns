@@ -7,16 +7,15 @@ import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { CATEGORIES, collect, estimateGB, gigabytes, order, paramsText, pickFiles, searchUrls, treeUrl, type Category, type Found, type HubFile, type Order, type Variant } from '@/lib/hf';
+import { CATEGORIES, collect, makeHub, estimateGB, gigabytes, order, paramsText, pickFiles, searchUrls, treeUrl, type Category, type Found, type HubFile, type Order, type Variant } from '@/lib/hf';
+import { getCloudKey } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
 import { scanUserModels } from '@/lib/user-models';
 import { downloadFromHub, stopDownload, useDownloads } from '@/store/downloads';
 
-const get = async (url: string, signal?: AbortSignal): Promise<unknown> => {
-  const res = await fetch(url, signal ? { signal } : {});
-  if (!res.ok) throw new Error(`Hugging Face respondió ${res.status}.`);
-  return res.json();
-};
+/** Una consulta a la vez, con reintentos si Hugging Face pide esperar (429) y con lo ya visto guardado. Si hay llave de Hugging Face guardada, se usa: sube el límite. */
+const hub = makeHub((url, init) => fetch(url, init), undefined, () => getCloudKey('huggingface'));
+const get = (url: string, signal?: AbortSignal) => hub.get(url, signal);
 
 interface Detail {
   id: string;
@@ -48,8 +47,9 @@ export default function ModelosHf() {
     ctrl.current?.abort();
     ctrl.current = new AbortController();
     try {
-      const responses = await Promise.all(searchUrls(category, variant, query, n).map((u) => get(u, ctrl.current!.signal).catch(() => null)));
-      if (responses.every((r) => r === null)) throw new Error('No se pudo conectar con Hugging Face. Revisa tu conexión.');
+      let first: unknown = null;
+      const responses = await Promise.all(searchUrls(category, variant, query, n).map((u) => get(u, ctrl.current!.signal).catch((e: unknown) => ((first ??= e), null))));
+      if (responses.every((r) => r === null)) throw first instanceof Error && first.name === 'HubError' ? first : new Error('No se pudo conectar con Hugging Face. Revisa tu conexión.');
       setList(collect(responses, variant));
     } catch (e) {
       Alert.alert('No se pudo buscar', e instanceof Error ? e.message : errorSummary(e));

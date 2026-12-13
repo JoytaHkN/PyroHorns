@@ -129,3 +129,67 @@ export function pickFiles(tree: unknown, wantMmproj: boolean): { model: HubFile;
 }
 
 export const gigabytes = (bytes: number) => `${(bytes / 1e9).toFixed(bytes >= 1e10 ? 0 : 1).replace('.', ',')} GB`;
+
+// ---- Consultas a Hugging Face sin pasarse del límite (error 429) ----
+
+/** Cuántos segundos esperar: lo que pide el servidor (`Retry-After`) o 2, 4 y 8 si no dice. Puro. */
+export function waitSeconds(retryAfter: string | null | undefined, attempt: number): number {
+  const asked = Number(retryAfter);
+  if (Number.isFinite(asked) && asked > 0) return Math.min(30, Math.ceil(asked));
+  return Math.min(30, 2 ** (attempt + 1));
+}
+
+export class HubError extends Error {
+  override name = 'HubError';
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/** Lo que se le dice al usuario según el error. */
+export function hubMessage(status: number): string {
+  if (status === 429) return 'Hugging Face pidió esperar un momento: hay un límite de consultas por minuto. Espera unos 30 segundos y toca de nuevo, o guarda tu llave de Hugging Face en Ajustes → Nube para que el límite sea mayor.';
+  if (status === 401 || status === 403) return 'Hugging Face no deja ver ese modelo (necesita aceptar condiciones o iniciar sesión).';
+  if (status === 404) return 'Ese modelo ya no existe en Hugging Face.';
+  return `Hugging Face respondió ${status}.`;
+}
+
+type Fetcher = (url: string, init: { signal?: AbortSignal; headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number; headers: { get(name: string): string | null }; json(): Promise<unknown> }>;
+
+/**
+ * Pide un JSON a Hugging Face: de a una consulta por vez, con reintentos si contesta 429 o 5xx, y recordando lo ya pedido
+ * (el mismo repositorio no se vuelve a consultar). `token` es opcional y solo sube el límite.
+ */
+export function makeHub(fetcher: Fetcher, sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)), token?: () => Promise<string | null>) {
+  const cache = new Map<string, unknown>();
+  let chain: Promise<unknown> = Promise.resolve();
+  const run = async (url: string, signal?: AbortSignal): Promise<unknown> => {
+    if (cache.has(url)) return cache.get(url);
+    const key = await token?.().catch(() => null);
+    for (let attempt = 0; ; attempt++) {
+      const res = await fetcher(url, { ...(signal ? { signal } : {}), headers: key ? { Authorization: `Bearer ${key}` } : {} });
+      if (res.ok) {
+        const data = await res.json();
+        cache.set(url, data);
+        return data;
+      }
+      if ((res.status === 429 || res.status >= 500) && attempt < 3) {
+        await sleep(waitSeconds(res.headers.get('retry-after'), attempt) * 1000);
+        continue;
+      }
+      throw new HubError(hubMessage(res.status), res.status);
+    }
+  };
+  return {
+    /** Una a la vez: varias pantallas o toques seguidos no disparan 429. */
+    get: (url: string, signal?: AbortSignal): Promise<unknown> => {
+      const next = chain.then(() => run(url, signal));
+      chain = next.catch(() => undefined);
+      return next;
+    },
+    clear: () => cache.clear(),
+  };
+}
