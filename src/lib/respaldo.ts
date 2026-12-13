@@ -47,11 +47,11 @@ const date = (at: number) => {
 /** Cada entrada en una línea; el cargo de un gasto o de una transferencia, en su propia línea justo después (como en Tally). */
 export function toCsv(records: MoneyRecord[]): string {
   const names = new Map(accounts(records, true).map((a) => [a.id, a.name]));
-  const rows = [['Fecha', 'Tipo', 'Monto', 'Categoría', 'Persona', 'Cuenta', 'Archivado']];
+  const rows = [['Fecha', 'Tipo', 'Monto', 'Categoría', 'Persona', 'Cuenta', 'Archivado', 'Comuna', 'Detalle']];
   for (const e of ledger(records).slice().reverse()) {
     const account = e.accountIds.map((id) => names.get(id) ?? '').join(' → ');
-    rows.push([date(e.at), e.kind, String(e.sign < 0 ? -e.amount : e.amount), e.category, e.person, account, e.archived ? 'sí' : '']);
-    if (e.extra) rows.push([date(e.at), 'cargo', String(-e.extra), e.kind === 'transfer' ? 'Cargos' : e.category, e.person, names.get(e.accountIds[0] ?? '') ?? '', e.archived ? 'sí' : '']);
+    rows.push([date(e.at), e.kind, String(e.sign < 0 ? -e.amount : e.amount), e.category, e.person, account, e.archived ? 'sí' : '', e.place, e.detail]);
+    if (e.extra) rows.push([date(e.at), 'cargo', String(-e.extra), e.kind === 'transfer' ? 'Cargos' : e.category, e.person, names.get(e.accountIds[0] ?? '') ?? '', e.archived ? 'sí' : '', e.place, '']);
   }
   return `﻿${rows.map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 }

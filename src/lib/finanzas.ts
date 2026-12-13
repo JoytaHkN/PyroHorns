@@ -19,6 +19,10 @@ export interface Movement {
   accountId?: string;
   /** Cargo sobre un gasto (IVA, propina, comisión): sale de la misma cuenta y cuenta como gasto de la misma categoría. */
   extra?: number;
+  /** Comuna o ciudad donde se compró. */
+  place?: string;
+  /** Qué se compró (productos, boleta). */
+  detail?: string;
   /** Archivado: sale de la lista del historial pero sigue contando en saldos y totales. */
   archived?: boolean;
 }

@@ -22,6 +22,9 @@ export interface Entry {
   accountIds: string[];
   person: string;
   archived: boolean;
+  /** Comuna y detalle de la compra, si se anotaron. */
+  place: string;
+  detail: string;
   /** Si suma (+), resta (−) o no mueve plata (0, una transferencia entre cuentas propias). */
   sign: 1 | -1 | 0;
 }
@@ -31,17 +34,17 @@ export function ledger(records: MoneyRecord[]): Entry[] {
   const out: Entry[] = [];
   for (const r of records) {
     if (r.type === 'mov') {
-      out.push({ id: r.id, key: r.id, at: r.at, kind: r.kind, amount: r.amount, extra: r.extra ?? 0, title: r.who || r.category, category: r.category, accountIds: r.accountId ? [r.accountId] : [], person: r.who, archived: !!r.archived, sign: r.kind === 'ingreso' ? 1 : -1 });
+      out.push({ id: r.id, key: r.id, at: r.at, kind: r.kind, amount: r.amount, extra: r.extra ?? 0, title: r.who || r.category, category: r.category, accountIds: r.accountId ? [r.accountId] : [], person: r.who, archived: !!r.archived, place: r.place ?? '', detail: r.detail ?? '', sign: r.kind === 'ingreso' ? 1 : -1 });
     } else if (r.type === 'transfer') {
-      out.push({ id: r.id, key: r.id, at: r.at, kind: 'transfer', amount: r.amount, extra: r.charge ?? 0, title: 'Transferencia', category: 'Transferencias', accountIds: [r.from, r.to], person: '', archived: !!r.archived, sign: 0 });
+      out.push({ id: r.id, key: r.id, at: r.at, kind: 'transfer', amount: r.amount, extra: r.charge ?? 0, title: 'Transferencia', category: 'Transferencias', accountIds: [r.from, r.to], person: '', archived: !!r.archived, place: '', detail: '', sign: 0 });
     } else if (r.type === 'ajuste') {
-      out.push({ id: r.id, key: r.id, at: r.at, kind: 'ajuste', amount: Math.abs(r.diff), extra: 0, title: 'Ajuste de saldo', category: 'Ajustes', accountIds: [r.account], person: '', archived: !!r.archived, sign: r.diff >= 0 ? 1 : -1 });
+      out.push({ id: r.id, key: r.id, at: r.at, kind: 'ajuste', amount: Math.abs(r.diff), extra: 0, title: 'Ajuste de saldo', category: 'Ajustes', accountIds: [r.account], person: '', archived: !!r.archived, place: '', detail: '', sign: r.diff >= 0 ? 1 : -1 });
     }
   }
   for (const l of loans(records)) {
     const borrowed = l.direction === 'debo';
-    for (const d of l.draws) out.push({ id: l.id, key: `${l.id}:${d.id}`, at: d.at, kind: 'prestamo', amount: d.amount, extra: 0, title: `${borrowed ? 'Préstamo de' : 'Préstamo a'} ${l.person}`, category: 'Préstamos', accountIds: d.account ? [d.account] : [], person: l.person, archived: false, sign: d.account ? (borrowed ? 1 : -1) : 0 });
-    for (const p of l.payments) out.push({ id: l.id, key: `${l.id}:${p.id}`, at: p.at, kind: 'pago', amount: p.amount, extra: 0, title: `${borrowed ? 'Pago a' : 'Pago de'} ${l.person}`, category: 'Préstamos', accountIds: p.account ? [p.account] : [], person: l.person, archived: false, sign: p.account ? (borrowed ? -1 : 1) : 0 });
+    for (const d of l.draws) out.push({ id: l.id, key: `${l.id}:${d.id}`, at: d.at, kind: 'prestamo', amount: d.amount, extra: 0, title: `${borrowed ? 'Préstamo de' : 'Préstamo a'} ${l.person}`, category: 'Préstamos', accountIds: d.account ? [d.account] : [], person: l.person, archived: false, place: '', detail: '', sign: d.account ? (borrowed ? 1 : -1) : 0 });
+    for (const p of l.payments) out.push({ id: l.id, key: `${l.id}:${p.id}`, at: p.at, kind: 'pago', amount: p.amount, extra: 0, title: `${borrowed ? 'Pago a' : 'Pago de'} ${l.person}`, category: 'Préstamos', accountIds: p.account ? [p.account] : [], person: l.person, archived: false, place: '', detail: '', sign: p.account ? (borrowed ? -1 : 1) : 0 });
   }
   return out.sort((a, b) => b.at - a.at);
 }
@@ -64,7 +67,7 @@ const MONTHS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 /** Texto donde busca la búsqueda: título, categoría, personas, cuentas, monto (con y sin puntos), tipo y mes. */
 export function haystack(e: Entry, names: Map<string, string>): string {
   const d = new Date(e.at);
-  return plain([e.title, e.category, e.person, ...e.accountIds.map((id) => names.get(id) ?? ''), String(e.amount), pesos(e.amount), KIND_LABEL[e.kind], MONTHS[d.getMonth()]!, String(d.getFullYear())].join(' '));
+  return plain([e.title, e.category, e.person, e.place, e.detail, ...e.accountIds.map((id) => names.get(id) ?? ''), String(e.amount), pesos(e.amount), KIND_LABEL[e.kind], MONTHS[d.getMonth()]!, String(d.getFullYear())].join(' '));
 }
 
 export function filterEntries(list: Entry[], f: Filter, accountList: Account[]): Entry[] {

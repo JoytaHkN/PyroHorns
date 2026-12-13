@@ -5,6 +5,7 @@ import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { accounts, balance } from '@/lib/cuentas';
+import { ledger } from '@/lib/historial';
 import { finTap } from '@/lib/finanzas-haptic';
 import { alerts, CATEGORIES, emojiFor, pesos } from '@/lib/finanzas';
 import { PERIODS, rangeOf, shift, spendingIn, type Period } from '@/lib/resumen';
@@ -31,6 +32,7 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
   const range = rangeOf(period, anchor);
   const sp = useMemo(() => spendingIn(records, range.from, range.to), [records, range.from, range.to]);
   const todayKey = new Date().toISOString().slice(0, 10);
+  const day = useMemo(() => ledger(records).filter((e) => !e.archived && (e.kind === 'gasto' || e.kind === 'ingreso') && e.at >= range.from && e.at <= range.to).slice(0, 12), [records, range.from, range.to]);
   const warnings = back === 0 ? alerts(records, new Date()) : [];
   const cats = [...CATEGORIES.gasto.map((c) => c.id).filter((c) => c !== 'Cargos'), ...custom.gasto];
 
@@ -102,6 +104,26 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
         ))}
       </View>
 
+      {day.length ? (
+        <View style={{ gap: 6 }}>
+          <T weight="semibold">{period === 'dia' ? 'Movimientos del día' : 'Últimos movimientos del período'}</T>
+          {day.map((e) => (
+            <Pressable key={e.key} onPress={() => {
+                const m = records.find((r) => r.id === e.id);
+                if (m?.type === 'mov') go({ t: 'mov', initial: m });
+              }} accessibilityRole="button" accessibilityLabel={`${e.title}, ${pesos(e.amount)}`}>
+              <Glass style={{ borderRadius: 16, padding: 12, gap: 2 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                  <T weight="semibold" size={14} numberOfLines={1} style={{ flex: 1 }}>{e.title}</T>
+                  <Money value={e.sign * e.amount} size={14} weight="semibold" revealed={eye} />
+                </View>
+                <T size={12} tone="muted" numberOfLines={1}>{`${new Date(e.at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' })} · ${new Date(e.at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false })}${e.place ? ` · ${e.place}` : ''} · ${e.category}`}</T>
+                {e.detail ? <T size={12} numberOfLines={3}>{e.detail}</T> : null}
+              </Glass>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {warnings.length ? (
         <Glass style={{ borderRadius: 20, padding: 14, gap: 8 }}>
           <T weight="semibold">Avisos</T>

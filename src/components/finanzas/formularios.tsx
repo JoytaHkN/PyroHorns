@@ -45,6 +45,8 @@ export function EntryForm({ initial, onDone }: { initial: Partial<Movement> & { 
   const [category, setCategory] = useState(initial.category ?? 'Otros');
   const [accountId, setAccountId] = useState(initial.accountId ?? '');
   const [at, setAt] = useState(initial.at ?? Date.now());
+  const [place, setPlace] = useState(initial.place ?? '');
+  const [detail, setDetail] = useState(initial.detail ?? '');
   const [adding, setAdding] = useState<string | null>(null);
   const list = useMemo(() => movements(records), [records]);
   const names = useMemo(() => [...new Set(list.filter((m) => m.kind === kind && m.who).map((m) => m.who))], [list, kind]);
@@ -59,7 +61,7 @@ export function EntryForm({ initial, onDone }: { initial: Partial<Movement> & { 
     const value = amountOf(amount);
     if (!value) return Alert.alert('Falta el monto', 'Escribe cuánto fue (puedes usar una cuenta: 12000+4500).');
     const charge = kind === 'gasto' ? (amountOf(extra) ?? 0) : 0;
-    const m: Movement = { id: initial.id ?? uid(), type: 'mov', kind, amount: value, category, who: who.trim(), account: initial.account ?? '', at, ...(accountId ? { accountId } : {}), ...(charge ? { extra: charge } : {}), ...(initial.archived ? { archived: true } : {}) };
+    const m: Movement = { id: initial.id ?? uid(), type: 'mov', kind, amount: value, category, who: who.trim(), account: initial.account ?? '', at, ...(accountId ? { accountId } : {}), ...(place.trim() ? { place: place.trim() } : {}), ...(detail.trim() ? { detail: detail.trim() } : {}), ...(charge ? { extra: charge } : {}), ...(initial.archived ? { archived: true } : {}) };
     // Sin la versión vieja de este movimiento, el aviso de sobregiro cuenta lo que ya estaba descontado.
     const others = records.filter((r) => r.id !== m.id);
     if (accountId && kind === 'gasto' && overdraws(accountId, movementDelta(m), others)) {
@@ -119,6 +121,8 @@ export function EntryForm({ initial, onDone }: { initial: Partial<Movement> & { 
         ) : null}
         {kind === 'gasto' ? <AmountField value={extra} onChange={setExtra} label="Cargo aparte (IVA, propina, comisión)" placeholder="Opcional" /> : null}
         <DayField at={at} onChange={setAt} />
+        <TextField value={place} onChange={setPlace} label="Comuna o ciudad (opcional)" placeholder="Ñuñoa" />
+        <TextField value={detail} onChange={setDetail} multiline label="Detalle de la compra (opcional)" placeholder="Qué compraste" />
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pill primary label="Guardar" onPress={commit} />
           <Pill label="Cancelar" onPress={onDone} />

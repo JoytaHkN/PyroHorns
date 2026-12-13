@@ -16,6 +16,7 @@ import { usePalette } from '@/theme/use-palette';
 import type { Go } from './tipos';
 import { Dot, Money, TextField, colorOf } from './ui';
 
+const hour = (at: number) => new Date(at).toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit', hour12: false });
 const dayName = (at: number) => new Date(at).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
 const emojiOf = (e: Entry) => (e.kind === 'transfer' ? '↔️' : e.kind === 'ajuste' ? '⚖️' : e.kind === 'prestamo' || e.kind === 'pago' ? '🤝' : emojiFor(e.category));
 
@@ -149,13 +150,14 @@ export function Historial({ go, seed }: { go: Go; seed?: Filter }) {
                               {e.accountIds.map((id) => (
                                 <Dot key={id} color={colorFor(id)} size={8} />
                               ))}
-                              <T size={12} tone="muted" numberOfLines={1}>{`${e.kind === 'gasto' || e.kind === 'ingreso' ? e.category : KIND_LABEL[e.kind]}${e.accountIds.length ? ` · ${e.accountIds.map(name).join(' → ')}` : ''}`}</T>
+                              <T size={12} tone="muted" numberOfLines={1}>{`${hour(e.at)}${e.place ? ` · ${e.place}` : ''} · ${e.kind === 'gasto' || e.kind === 'ingreso' ? e.category : KIND_LABEL[e.kind]}${e.accountIds.length ? ` · ${e.accountIds.map(name).join(' → ')}` : ''}`}</T>
                             </View>
                           </View>
                           <Money value={e.sign === 0 ? e.amount : e.sign * e.amount} size={14} weight="semibold" />
                         </View>
                         {expanded ? (
                           <View style={{ gap: 6, paddingLeft: 42 }}>
+                            {e.detail ? <T size={13}>{e.detail}</T> : null}
                             {e.extra ? <T size={12} tone="muted">{`Incluye un cargo de ${pesos(e.extra)}`}</T> : null}
                             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                               <Pill small label="Abrir" onPress={() => edit(e)} />

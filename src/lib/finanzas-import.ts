@@ -11,13 +11,50 @@ export interface Incoming {
   who: string;
   category: string;
   account: string;
+  place: string;
+  detail: string;
 }
 
-/** La orden que se le da a Claude en la terminal. */
+const FIELDS =
+  'Cada movimiento: {"fecha":"AAAA-MM-DD","hora":"HH:MM","tipo":"gasto" o "ingreso","monto":número entero en pesos,"comercio":"nombre del local","comuna":"comuna o ciudad si la sabes","detalle":"qué se compró, si hay boleta o detalle (lista corta)","categoria":"opcional","cuenta":"banco"}. ' +
+  'Una compra con tarjeta es gasto; una transferencia que me llegó es ingreso. Incluye la hora exacta de cada compra. No incluyas publicidad, sorteos ni avisos sin monto, y no repitas el mismo movimiento.';
+
+/** La orden para un agente con acceso a archivos (Claude Code, Codex): escribe el archivo. */
 export const CLAUDE_ORDER =
-  'Revisa mis correos del banco de este mes y escribe el archivo /workspace/finanzas/movimientos.json con un arreglo JSON. ' +
-  'Cada movimiento: {"fecha":"AAAA-MM-DD","hora":"HH:MM" (opcional),"tipo":"gasto" o "ingreso","monto":número entero en pesos,"comercio":"nombre","categoria":"opcional","cuenta":"banco, opcional"}. ' +
-  'Una compra con tarjeta es gasto; una transferencia que me llegó es ingreso. No incluyas publicidad, sorteos ni avisos sin monto, y no repitas el mismo movimiento. Solo escribe el archivo y dime cuántos movimientos hay.';
+  'Revisa mis correos del banco (y las boletas electrónicas de las tiendas, si hay) de este mes y escribe el archivo /workspace/finanzas/movimientos.json con un arreglo JSON. ' +
+  `${FIELDS} Solo escribe el archivo y dime cuántos movimientos hay.`;
+
+/** La orden para la aplicación de ChatGPT, Gemini o cualquier chat: contesta con el JSON, que se copia y se importa. */
+export const CHAT_ORDER =
+  'Revisa mis correos del banco (y las boletas electrónicas de las tiendas, si hay) de este mes y contéstame SOLO con un arreglo JSON dentro de un bloque de código, sin explicaciones. ' +
+  FIELDS;
+
+/** Saca el arreglo JSON de lo que contestó un chat (con o sin bloque de código y texto alrededor). */
+export function extractJson(text: string): string | null {
+  const fenced = /```(?:json)?\s*([\s\S]*?)```/i.exec(text)?.[1] ?? text;
+  const from = fenced.indexOf('[');
+  const to = fenced.lastIndexOf(']');
+  if (from < 0 || to <= from) return null;
+  const body = fenced.slice(from, to + 1);
+  try {
+    return Array.isArray(JSON.parse(body)) ? body : null;
+  } catch {
+    return null;
+  }
+}
+
+const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+export type Agent = 'claude' | 'codex';
+
+/** La orden de terminal que lo hace todo sin preguntar: crea la carpeta, corre el agente y deja el archivo. */
+export function agentCommand(agent: Agent): string {
+  const run =
+    agent === 'claude'
+      ? `claude -p ${quote(CLAUDE_ORDER)} --permission-mode acceptEdits --allowedTools Write Read "Bash(mkdir:*)" mcp__claude_ai_Microsoft_365 mcp__claude_ai_Gmail mcp__claude_ai_Google_Calendar`
+      : `codex exec --skip-git-repo-check -s workspace-write ${quote(CLAUDE_ORDER)}`;
+  return `command -v ${agent} >/dev/null || { echo "FALTA ${agent}"; exit 3; }; mkdir -p /workspace/finanzas && cd /workspace && ${run} 2>&1 | tail -n 40`;
+}
 
 const plain = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
 
@@ -66,7 +103,9 @@ function build(raw: Record<string, unknown>, history: Movement[]): Incoming | nu
   const kind = toKind(get('tipo', 'kind', 'movimiento', 'type')) ?? (Number(get('monto', 'importe', 'amount')) < 0 ? 'gasto' : null);
   if (!amount || at === null || !kind) return null;
   const category = String(get('categoria', 'category') ?? '').trim();
-  return { at, kind, amount, who, category: category || categorize(who, kind, history), account: String(get('cuenta', 'banco', 'account') ?? '').trim() };
+  const items = get('detalle', 'items', 'productos', 'compra', 'detail', 'articulos');
+  const detail = (Array.isArray(items) ? items.map((i) => (typeof i === 'object' && i ? Object.values(i as Record<string, unknown>).join(' ') : String(i))).join('; ') : String(items ?? '')).trim().slice(0, 600);
+  return { at, kind, amount, who, category: category || categorize(who, kind, history), account: String(get('cuenta', 'banco', 'account') ?? '').trim(), place: String(get('comuna', 'ciudad', 'lugar', 'sucursal', 'place') ?? '').trim().slice(0, 60), detail };
 }
 
 /** Lee un arreglo JSON (o {movimientos:[…]}) o un CSV con encabezados. Devuelve los válidos y cuántas filas no se entendieron. */

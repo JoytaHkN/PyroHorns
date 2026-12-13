@@ -1,5 +1,6 @@
 /** «Más» de Finanzas: presupuestos, correos del banco, asesor y ajustes. */
-import { linuxState } from '@pyrohorns/llama/src/terminal';
+import { hasAllFilesAccess } from '@pyrohorns/llama';
+import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
 import { Directory, File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
@@ -16,11 +17,13 @@ import { amountOf } from '@/lib/calc';
 import { accountFor } from '@/lib/cuentas';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
-import { CLAUDE_ORDER, dedupe, parseIncoming } from '@/lib/finanzas-import';
+import { CHAT_ORDER, CLAUDE_ORDER, agentCommand, dedupe, extractJson, parseIncoming, type Agent } from '@/lib/finanzas-import';
 import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, pesos, summarize } from '@/lib/finanzas';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
+import { keepWorking } from '@/lib/background';
+import { useSettings } from '@/store/settings';
 import { useFinanzas } from '@/store/finanzas';
 import { Ajustes } from './ajustes';
 import { Avisos } from './avisos';
@@ -89,15 +92,42 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     const { fresh, repeated } = dedupe(items, movements(now));
     for (const it of fresh) {
       const account = accountFor(now, it.account);
-      useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: it.kind, amount: it.amount, who: it.who, account: it.account, ...(account ? { accountId: account.id } : {}), category: it.category, at: it.at });
+      useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: it.kind, amount: it.amount, who: it.who, account: it.account, ...(account ? { accountId: account.id } : {}), category: it.category, at: it.at, ...(it.place ? { place: it.place } : {}), ...(it.detail ? { detail: it.detail } : {}) });
     }
     Alert.alert('Desde Claude', `«${name}»: ${fresh.length} movimientos nuevos${repeated ? `, ${repeated} ya estaban` : ''}${skipped ? `, ${skipped} filas sin entender (falta fecha, tipo o monto)` : ''}. Revísalos en el historial.`);
   };
-  const fromWorkspace = () => {
+  const [agentBusy, setAgentBusy] = useState<Agent | null>(null);
+  /** Un toque: Claude Code o Codex, dentro del Linux de la app, leen los correos y dejan el archivo; después se importa solo. */
+  const runAgent = async (agent: Agent) => {
+    if (agentBusy) return;
+    setAgentBusy(agent);
+    const done = keepWorking('Buscando tus movimientos…');
+    try {
+      const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
+      const out = await linuxRun(agentCommand(agent), share, 900);
+      if (out.includes('FALTA')) return Alert.alert(agent === 'claude' ? 'Falta Claude Code' : 'Falta Codex', 'Instálalo y entra a tu cuenta desde la terminal (Terminal Debian → «Claude») y vuelve a probar.');
+      const before = movements(useChat.getState().money).length;
+      fromWorkspace(true);
+      if (movements(useChat.getState().money).length === before) Alert.alert('No llegaron movimientos', `Esto contestó ${agent === 'claude' ? 'Claude' : 'Codex'}:\n\n${out.split('\n').slice(-12).join('\n').slice(-700)}`);
+    } catch (e) {
+      Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      done();
+      setAgentBusy(null);
+    }
+  };
+  /** Lo que contestó ChatGPT, Gemini o cualquier chat, copiado: se saca el JSON y se importa. */
+  const fromClipboard = async () => {
+    const text = await Clipboard.getStringAsync();
+    const json = extractJson(text);
+    if (!json) return Alert.alert('No encontré la lista', 'Copia la respuesta completa del chat (la que trae los corchetes [ ] con los movimientos) y vuelve a tocar.');
+    importText(json, 'portapapeles');
+  };
+  const fromWorkspace = (quiet = false) => {
     try {
       const folder = new Directory(`file://${linuxState('debian').workspace}/finanzas`);
       const files = folder.exists ? folder.list().filter((f): f is File => f instanceof File && /\.(json|csv)$/i.test(f.name)) : [];
-      if (!files.length) return Alert.alert('No hay archivo', 'Claude aún no escribió /workspace/finanzas/movimientos.json. Copia la orden, pégala en Claude (terminal) y vuelve.');
+      if (!files.length) return quiet ? undefined : Alert.alert('No hay archivo', 'Claude aún no escribió /workspace/finanzas/movimientos.json. Copia la orden, pégala en Claude (terminal) y vuelve.');
       for (const f of files) importText(f.textSync(), f.name);
     } catch (e) {
       Alert.alert('No se pudo leer', e instanceof Error ? e.message : errorSummary(e));
@@ -184,9 +214,20 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
 
       <SectionLabel>Desde Claude o la terminal</SectionLabel>
       <T size={12} tone="muted">Claude Code, con su conector de correo, lee tus avisos del banco y escribe un archivo en el espacio de trabajo; aquí lo importas, sin repetir lo que ya anotaste. Funciona con cualquier correo (también Outlook).</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        <Pill small primary label={agentBusy === 'claude' ? 'Claude trabajando…' : '⚡ Obtener con Claude'} onPress={() => void runAgent('claude')} />
+        <Pill small primary label={agentBusy === 'codex' ? 'Codex trabajando…' : '⚡ Obtener con Codex'} onPress={() => void runAgent('codex')} />
+        {agentBusy ? <ActivityIndicator /> : null}
+      </View>
+      <T size={11} tone="muted">«Obtener» lo hace todo con un toque (tarda unos minutos): el agente lee tus correos con su conector, deja el archivo y se importa solo. Necesita haber entrado a tu cuenta una vez en la terminal.</T>
+      <T size={12} tone="muted">Con la aplicación de ChatGPT o Gemini (con su acceso a Gmail): copia la orden, pégala allá, copia la respuesta y toca «Importar la respuesta copiada».</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Pill small label="Copiar la orden para ChatGPT o Gemini" onPress={() => (void Clipboard.setStringAsync(CHAT_ORDER), Alert.alert('Copiada', 'Pégala en ChatGPT o Gemini. Cuando conteste, copia su respuesta y vuelve aquí.'))} />
+        <Pill small label="Importar la respuesta copiada" onPress={() => void fromClipboard()} />
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Pill small label="Copiar la orden para Claude" onPress={() => (void Clipboard.setStringAsync(CLAUDE_ORDER), Alert.alert('Copiada', 'Abre la terminal, escribe «claude», pega la orden y pulsa Intro. Cuando termine, vuelve aquí.'))} />
-        <Pill small primary label="Importar lo que escribió" onPress={fromWorkspace} />
+        <Pill small primary label="Importar lo que escribió" onPress={() => fromWorkspace()} />
         <Pill small label="Elegir un archivo" onPress={() => void fromFile()} />
       </View>
 

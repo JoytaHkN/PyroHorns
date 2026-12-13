@@ -1,5 +1,5 @@
 // Finanzas alimentada desde Claude o la terminal: JSON y CSV, montos y fechas, sin repetir.
-import { dedupe, parseIncoming, toAmount, toTime, CLAUDE_ORDER } from '@/lib/finanzas-import';
+import { CHAT_ORDER, CLAUDE_ORDER, agentCommand, dedupe, extractJson, parseIncoming, toAmount, toTime } from '@/lib/finanzas-import';
 import type { Movement } from '@/lib/finanzas';
 import { check, done } from './helpers';
 
@@ -24,4 +24,9 @@ const d = dedupe(a.items, existing);
 check(d.fresh.length === 2 && d.repeated === 1, 'lo que ya estaba no se repite');
 check(dedupe([a.items[1]!, a.items[1]!], []).fresh.length === 1, 'repetido dentro del mismo archivo');
 check(CLAUDE_ORDER.includes('/workspace/finanzas/movimientos.json') && CLAUDE_ORDER.includes('"tipo"'), 'la orden para Claude dice dónde y cómo escribir');
+const det = parseIncoming(JSON.stringify([{ fecha: '2026-12-07', hora: '19:42', tipo: 'gasto', monto: 24990, comercio: 'Farmacia Cruz Verde', comuna: 'Ñuñoa', detalle: ['Paracetamol', { nombre: 'Jarabe', precio: 5990 }] }]));
+check(det.items[0]!.place === 'Ñuñoa' && det.items[0]!.detail === 'Paracetamol; Jarabe 5990' && new Date(det.items[0]!.at).getHours() === 19, 'comuna, hora y detalle de la compra');
+check(CHAT_ORDER.includes('comuna') && CHAT_ORDER.includes('detalle') && CLAUDE_ORDER.includes('hora exacta'), 'las órdenes piden local, comuna, hora y detalle');
+check(extractJson('Claro:\n```json\n[{"a":1}]\n```\nListo') === '[{"a":1}]' && extractJson('texto [1, 2] fin') === '[1, 2]' && extractJson('nada') === null && extractJson('[roto') === null, 'saca el JSON de la respuesta de un chat');
+check(agentCommand('claude').includes("claude -p '") && agentCommand('claude').includes('--allowedTools') && agentCommand('codex').includes('codex exec') && agentCommand('codex').includes('mkdir -p /workspace/finanzas') && !agentCommand('claude').includes('--dangerously'), 'orden de terminal para Claude y Codex, sin saltarse los permisos');
 done();
