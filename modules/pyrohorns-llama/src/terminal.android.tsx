@@ -24,6 +24,7 @@ interface Native {
   linuxInstall(distro: string, archive: string): Promise<void>;
   terminalWrite(text: string): void;
   terminalCtrl(): boolean;
+  terminalLinks(): string;
   terminalClose(distro: string): void;
 }
 
@@ -33,6 +34,14 @@ export const linuxState = (distro = 'alpine') => native.linuxState(distro);
 export const linuxInstall = (distro: string, archive: string) => native.linuxInstall(distro, archive);
 export const terminalWrite = (text: string) => native.terminalWrite(text);
 export const terminalCtrl = () => native.terminalCtrl();
+/** Las direcciones web que se ven en la terminal (la más reciente al final). */
+export const terminalLinks = (): string[] => {
+  try {
+    return JSON.parse(native.terminalLinks()) as string[];
+  } catch {
+    return [];
+  }
+};
 export const terminalClose = (distro: string) => native.terminalClose(distro);
 export const linuxRun = (script: string, shareStorage: boolean, seconds: number) => native.linuxRun(script, shareStorage, seconds);
 export const terminalPaste = (text: string) => native.terminalPaste(text);

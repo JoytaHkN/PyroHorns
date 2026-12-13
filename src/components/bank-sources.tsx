@@ -84,8 +84,8 @@ export function BankSources() {
       ) : null}
       {form ? (
         <Glass raised style={{ borderRadius: 20, padding: 12, gap: 10 }}>
-          <TextInput value={form.user} onChangeText={(user) => setForm({ ...form, user })} autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="tu.correo@gmail.com" accessibilityLabel="Correo" placeholderTextColor={pal.muted} style={input} />
-          <TextInput value={form.password} onChangeText={(password) => setForm({ ...form, password })} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="Contraseña de aplicación" accessibilityLabel="Contraseña de aplicación" placeholderTextColor={pal.muted} style={input} />
+          <TextInput value={form.user} onChangeText={(user) => setForm({ ...form, user })} autoComplete="email" textContentType="username" importantForAutofill="yes" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" placeholder="tu.correo@gmail.com" accessibilityLabel="Correo" placeholderTextColor={pal.muted} style={input} />
+          <TextInput value={form.password} onChangeText={(password) => setForm({ ...form, password })} secureTextEntry autoComplete="password" textContentType="password" importantForAutofill="yes" autoCapitalize="none" autoCorrect={false} placeholder="Contraseña de aplicación" accessibilityLabel="Contraseña de aplicación" placeholderTextColor={pal.muted} style={input} />
           <TextInput value={form.host} onChangeText={(host) => setForm({ ...form, host })} autoCapitalize="none" autoCorrect={false} placeholder="Servidor IMAP" accessibilityLabel="Servidor IMAP" placeholderTextColor={pal.muted} style={input} />
           <View style={{ flexDirection: 'row' }}>
             <Pill small primary label="Conectar" onPress={() => void connect()} />

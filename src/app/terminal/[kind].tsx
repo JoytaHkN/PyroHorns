@@ -1,11 +1,13 @@
 import { fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
-import { TerminalView, linuxInstall, linuxState, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
+import { TerminalView, linuxInstall, terminalLinks, linuxState, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
 import { File, Paths } from 'expo-file-system';
+import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, View } from 'react-native';
+import { Linking, PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert } from '@/components/dialog';
 import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
@@ -106,7 +108,7 @@ function Floating() {
   if (!ui.enter) return null;
   const small = { width: 44, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.surface } as const;
   return (
-    <View {...pan.panHandlers} style={{ position: 'absolute', right: 10 + Math.max(0, at.dx), bottom: 10 + Math.max(0, at.dy), gap: 6, alignItems: 'center' }}>
+    <View {...pan.panHandlers} style={{ position: 'absolute', right: 10 + Math.max(0, at.dx), bottom: 10 + Math.max(0, at.dy), gap: 6, alignItems: 'center', opacity: 0.6 }}>
       <View style={{ flexDirection: 'row', gap: 6 }}>
         <Pressable onPress={() => ui.set({ textSize: Math.max(TEXT_MIN, ui.textSize - 1) })} accessibilityRole="button" accessibilityLabel="Letra más chica" style={small}>
           <T size={13} weight="semibold">A−</T>
@@ -225,6 +227,19 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
               {/* Queda escrito: se revisa y se pulsa Intro. */}
               {claude ? <Key label="Claude" onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)} /> : null}
               {kit ? <Key label="Kit" on={showTools} onPress={() => setShowTools((v) => !v)} /> : null}
+              <Key
+                label="Enlace"
+                onPress={() => {
+                  const links = terminalLinks();
+                  const url = links[links.length - 1];
+                  if (!url) return Alert.alert('Sin enlaces', 'No veo ninguna dirección web en la terminal.');
+                  void Clipboard.setStringAsync(url);
+                  Alert.alert('Enlace copiado', `${url.length > 90 ? `${url.slice(0, 90)}…` : url}\n\nYa está en el portapapeles: pégalo donde lo necesites.`, [
+                    { text: 'Abrir en el navegador', onPress: () => void Linking.openURL(url) },
+                    { text: 'Listo', style: 'cancel' },
+                  ]);
+                }}
+              />
               {repos ? <Key label="Repos" onPress={() => terminalWrite(REPOS_COMMAND)} /> : null}
               <Key
                 label="Reiniciar"

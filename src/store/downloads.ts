@@ -98,3 +98,9 @@ export async function downloadMmproj(m: LocalModel): Promise<void> {
 export function stopDownload(): void {
   if (destination) cancelDownload(destination);
 }
+
+/** Baja un archivo cualquiera de un repositorio de Hugging Face (Explorar): la huella la da el propio repositorio (S12-B). */
+export async function downloadFromHub(repo: string, path: string, bytes: number, sha256: string): Promise<void> {
+  const name = path.split('/').pop()!;
+  await fetchFile(`hf:${repo}/${name}`, `https://huggingface.co/${repo}/resolve/main/${path.split('/').map(encodeURIComponent).join('/')}`, name, bytes, sha256);
+}

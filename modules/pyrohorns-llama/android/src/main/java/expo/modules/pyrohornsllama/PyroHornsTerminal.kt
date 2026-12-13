@@ -20,6 +20,7 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.views.ExpoView
 import java.lang.ref.WeakReference
+import org.json.JSONArray
 
 private const val TAG = "PyroHornsTerminal"
 
@@ -36,6 +37,13 @@ object PyroHornsShell : TerminalSessionClient {
   @Volatile var ctrl = false
   /** Lo que se escribirá en una sesión cuando se abra (clave «sistema» o «sistema#proyecto»). */
   private val queued = mutableMapOf<String, String>()
+
+  /** Las direcciones web que se ven en la terminal, con las líneas partidas ya unidas (las últimas 8). */
+  fun links(): String {
+    val text = session?.emulator?.screen?.transcriptText ?: return "[]"
+    val found = Regex("https?://[^\\s\"'<>)\\]]+").findAll(text).map { it.value.trimEnd('.', ',', ';') }.toList().takeLast(8)
+    return JSONArray(found).toString()
+  }
 
   fun queue(key: String, text: String) {
     if (sessions[key]?.isRunning != true) queued[key] = text
@@ -209,6 +217,7 @@ class PyroHornsTerminalModule : Module() {
     Function("terminalQueue") { key: String, text: String -> PyroHornsShell.queue(key, text) }
     AsyncFunction("linuxInstall") { distro: String, archive: String -> PyroHornsLinux.install(ctx(), distro, archive) }
     Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
+    Function("terminalLinks") { PyroHornsShell.links() }
     Function("terminalCtrl") { PyroHornsShell.ctrl = !PyroHornsShell.ctrl; PyroHornsShell.ctrl }
     Function("terminalClose") { distro: String -> PyroHornsShell.close(distro) }
     AsyncFunction("terminalFloat") { distro: String, share: Boolean -> PyroHornsFloating.show(ctx(), distro, share) }.runOnQueue(Queues.MAIN)

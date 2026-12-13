@@ -1,5 +1,7 @@
 /** «Más» de Finanzas: presupuestos, correos del banco, asesor y ajustes. */
-import { File } from 'expo-file-system';
+import { linuxState } from '@pyrohorns/llama/src/terminal';
+import * as Clipboard from 'expo-clipboard';
+import { Directory, File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { BankSources } from '@/components/bank-sources';
@@ -14,6 +16,7 @@ import { amountOf } from '@/lib/calc';
 import { accountFor } from '@/lib/cuentas';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
+import { CLAUDE_ORDER, dedupe, parseIncoming } from '@/lib/finanzas-import';
 import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, pesos, summarize } from '@/lib/finanzas';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
@@ -74,6 +77,36 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
         added++;
       }
       Alert.alert('Correos', [`${added} movimientos nuevos${repeated ? `, ${repeated} ya estaban` : ''}. Revísalos en el historial.`, ...(unread.length ? [`Sin monto: ${unread.slice(0, 5).join(', ')}`] : [])].join('\n'));
+    } catch (e) {
+      Alert.alert('No se pudo leer', e instanceof Error ? e.message : errorSummary(e));
+    }
+  };
+
+  /** Mete lo que escribió Claude (o cualquiera) en un archivo: JSON o CSV, sin repetir lo que ya está. */
+  const importText = (text: string, name: string) => {
+    const now = useChat.getState().money;
+    const { items, skipped } = parseIncoming(text, movements(now));
+    const { fresh, repeated } = dedupe(items, movements(now));
+    for (const it of fresh) {
+      const account = accountFor(now, it.account);
+      useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: it.kind, amount: it.amount, who: it.who, account: it.account, ...(account ? { accountId: account.id } : {}), category: it.category, at: it.at });
+    }
+    Alert.alert('Desde Claude', `«${name}»: ${fresh.length} movimientos nuevos${repeated ? `, ${repeated} ya estaban` : ''}${skipped ? `, ${skipped} filas sin entender (falta fecha, tipo o monto)` : ''}. Revísalos en el historial.`);
+  };
+  const fromWorkspace = () => {
+    try {
+      const folder = new Directory(`file://${linuxState('debian').workspace}/finanzas`);
+      const files = folder.exists ? folder.list().filter((f): f is File => f instanceof File && /\.(json|csv)$/i.test(f.name)) : [];
+      if (!files.length) return Alert.alert('No hay archivo', 'Claude aún no escribió /workspace/finanzas/movimientos.json. Copia la orden, pégala en Claude (terminal) y vuelve.');
+      for (const f of files) importText(f.textSync(), f.name);
+    } catch (e) {
+      Alert.alert('No se pudo leer', e instanceof Error ? e.message : errorSummary(e));
+    }
+  };
+  const fromFile = async () => {
+    try {
+      const [doc] = await pickDocuments({ types: ['application/json', 'text/csv', 'text/plain', '*/*'] });
+      if (doc) importText(await new File(doc.uri).text(), doc.name);
     } catch (e) {
       Alert.alert('No se pudo leer', e instanceof Error ? e.message : errorSummary(e));
     }
@@ -148,6 +181,14 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
         </Glass>
       ) : null}
       <BankSources />
+
+      <SectionLabel>Desde Claude o la terminal</SectionLabel>
+      <T size={12} tone="muted">Claude Code, con su conector de correo, lee tus avisos del banco y escribe un archivo en el espacio de trabajo; aquí lo importas, sin repetir lo que ya anotaste. Funciona con cualquier correo (también Outlook).</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Pill small label="Copiar la orden para Claude" onPress={() => (void Clipboard.setStringAsync(CLAUDE_ORDER), Alert.alert('Copiada', 'Abre la terminal, escribe «claude», pega la orden y pulsa Intro. Cuando termine, vuelve aquí.'))} />
+        <Pill small primary label="Importar lo que escribió" onPress={fromWorkspace} />
+        <Pill small label="Elegir un archivo" onPress={() => void fromFile()} />
+      </View>
 
       <SectionLabel>Asesor</SectionLabel>
       <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>

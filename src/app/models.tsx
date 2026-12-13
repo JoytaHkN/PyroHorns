@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
@@ -332,6 +333,9 @@ export default function Models() {
         <T size={12} tone="muted">
           Las descargas vienen de Hugging Face, una a la vez, y siguen con la pantalla apagada.
         </T>
+        <Group>
+          <Item first icon="globe" title="Explorar Hugging Face" subtitle="Todos los modelos GGUF por categoría, originales o sin restricciones, del más rápido al más lento (Q4_K_M)" onPress={() => router.push('/modelos-hf')} />
+        </Group>
         {SECTIONS.map((section) => (
           <View key={section.title} style={{ gap: 8 }}>
             <SectionLabel>{section.title}</SectionLabel>

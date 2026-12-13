@@ -118,7 +118,11 @@ object PyroHornsBank {
           }
           if (read.startsWith("$tag ")) {
             // El mensaje del servidor puede repetir la orden: no se incluye (llevaría la contraseña).
-            check(read.startsWith("$tag OK")) { if (text.startsWith("LOGIN")) "El correo rechazó el usuario o la contraseña de aplicación." else "El correo rechazó la petición." }
+            check(read.startsWith("$tag OK")) {
+              // Lo que contestó el servidor ayuda a saber el motivo («Application-specific password required», «Invalid credentials»…); nunca si trae la contraseña.
+              val said = read.removePrefix("$tag ").take(160).takeIf { !text.startsWith("LOGIN") || (password.isNotEmpty() && !it.contains(password)) }.orEmpty()
+              (if (text.startsWith("LOGIN")) "El correo rechazó el usuario o la contraseña de aplicación." else "El correo rechazó la petición.") + (if (said.isNotBlank()) " Respuesta del servidor: $said" else "")
+            }
             return lines
           }
           lines.add(read)

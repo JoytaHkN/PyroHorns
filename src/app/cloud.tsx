@@ -40,6 +40,8 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
         value={key}
         onChangeText={setKey}
         secureTextEntry
+        autoComplete="password"
+        importantForAutofill="yes"
         autoCapitalize="none"
         autoCorrect={false}
         accessibilityLabel={`Clave de ${provider.name}`}
