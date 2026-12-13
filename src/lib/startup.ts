@@ -1,6 +1,7 @@
 /**
  * Lo que necesita la app para funcionar, la abra la pantalla principal o el orbe fuera de la app (P40). Se hace una sola vez.
  */
+import { useLiveModels } from '@/store/live-models';
 import { AppState, Platform } from 'react-native';
 import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
@@ -72,6 +73,8 @@ export function registerPhone(): void {
   else useSettings.persist.onFinishHydration(() => void scanUserModels());
   if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
   registerCloud();
+  // Los modelos que cada proveedor dijo tener se suman solos al selector (se leen al crear el almacén).
+  void useLiveModels.persist.rehydrate();
   registerWebSearch();
   registerDevice();
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));

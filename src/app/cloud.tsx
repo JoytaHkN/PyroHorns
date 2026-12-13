@@ -7,6 +7,8 @@ import { T } from '@/components/text';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import type { CloudProviderId } from '@/data/models';
 import { cloudAvailable, deleteCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
+import { modelsUrl, newOnes, parseLive } from '@/lib/cloud-models';
+import { useLiveModels } from '@/store/live-models';
 import { errorSummary } from '@/lib/log';
 import { CLOUD_PROVIDERS } from '@/providers/cloud';
 
@@ -17,6 +19,27 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
   const { toast } = useToast();
   const [saved, setSaved] = useState(false);
   const [key, setKey] = useState('');
+  const live = useLiveModels((l) => l.byProvider[id]);
+  const [loading, setLoading] = useState(false);
+  /** Le pregunta al proveedor qué modelos tiene hoy y los suma al selector. */
+  const updateModels = async () => {
+    setLoading(true);
+    try {
+      const k = await getCloudKey(id);
+      if (!k) throw new Error('Guarda primero tu clave.');
+      const res = await fetch(modelsUrl(provider.chatUrl), { headers: { Authorization: `Bearer ${k}` } });
+      if (res.status === 401 || res.status === 403) throw new Error('El proveedor rechazó la clave. Revisa que esté completa y vigente.');
+      if (!res.ok) throw new Error(`El proveedor respondió ${res.status}.`);
+      const models = parseLive(id, await res.json());
+      if (!models.length) throw new Error('No devolvió modelos de chat.');
+      useLiveModels.getState().set(id, models);
+      toast.show({ variant: 'success', label: `${models.length} modelos`, description: `${newOnes(id, models).length} nuevos en el selector del chat.` });
+    } catch (e) {
+      toast.show({ variant: 'danger', label: 'No se pudo actualizar', description: errorSummary(e) });
+    } finally {
+      setLoading(false);
+    }
+  };
   const refresh = useCallback(() => {
     if (cloudAvailable) void getCloudKey(id).then((k) => setSaved(!!k));
   }, [id]);
@@ -54,13 +77,18 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
           <Button.Label>Conseguir clave</Button.Label>
         </Button>
         {saved ? (
+          <Button variant="ghost" isDisabled={loading} onPress={() => void updateModels()}>
+            <Button.Label>{loading ? 'Consultando…' : 'Actualizar modelos'}</Button.Label>
+          </Button>
+        ) : null}
+        {saved ? (
           <Button variant="ghost" onPress={() => void run(() => deleteCloudKey(id), 'Clave borrada')}>
             <Button.Label>Quitar</Button.Label>
           </Button>
         ) : null}
       </View>
       <T size={12} tone="muted">
-        {note}
+        {note}{live ? ` · ${live.models.length} modelos al ${new Date(live.at).toLocaleDateString('es-CL')}` : ''}
       </T>
     </Collapsible>
   );

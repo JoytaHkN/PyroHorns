@@ -101,7 +101,7 @@
   la app. Pasa a M6.
 - Qwen3 respondió en portugués con Profundo apagado; LFM3 mezcla a veces su razonamiento en la respuesta.
 - ≈ 11 s de la carga de Nemotron que no son lectura.
-- NVIDIA bloqueó el acceso a la API de la cuenta; alternativa: OpenRouter.
+- NVIDIA bloqueó la cuenta (verificación del teléfono en build.nvidia.com); el usuario escribió a help@build.nvidia.com el 2026-12-13 y espera. Gemini (Google), OpenRouter y NVIDIA ya están en Ajustes → Agente en la nube: pegar la llave y tocar «Actualizar modelos» (`src/lib/cloud-models.ts`, `src/store/live-models.ts`) trae los que el proveedor ofrece hoy al selector.
 - Dory (parche propio) sin probar en el móvil.
 - Compilación 152: Android cerró la app estando visible (19:35, PSS 3,2 GB). Entra en la regla de memoria de M6.
 - 44 con voz sintética sigue fallando (falta saber qué oye; a mano sí funcionó con otras frases).
