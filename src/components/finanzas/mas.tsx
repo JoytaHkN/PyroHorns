@@ -17,11 +17,12 @@ import { amountOf } from '@/lib/calc';
 import { accountFor } from '@/lib/cuentas';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
-import { CHAT_ORDER, CLAUDE_ORDER, agentCommand, dedupe, extractJson, parseIncoming, type Agent } from '@/lib/finanzas-import';
-import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, pesos, summarize } from '@/lib/finanzas';
+import { agentCommand, chatOrder, claudeOrder, dedupe, extractJson, parseIncoming, periodText, type Agent } from '@/lib/finanzas-import';
+import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, pesos, summarizeRange } from '@/lib/finanzas';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
+import { payMonth } from '@/lib/resumen';
 import { keepWorking } from '@/lib/background';
 import { useSettings } from '@/store/settings';
 import { useFinanzas } from '@/store/finanzas';
@@ -39,9 +40,19 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
   const [advice, setAdvice] = useState('');
   const [thinking, setThinking] = useState(false);
   const stop = useRef<AbortController | null>(null);
-  const month = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  const payDay = useFinanzas((f) => f.payDay);
+  const fetchSpan = useFinanzas((f) => f.fetchSpan);
+  const period = payMonth(new Date(), payDay);
+  /** Qué períodos busca «Obtener»: según lo elegido, el actual (hasta hoy), el anterior o los dos juntos. */
+  const fetchText = () => {
+    const prev = payMonth(new Date(period.from - 86_400_000), payDay);
+    const today = Date.now();
+    if (fetchSpan === 'anterior') return periodText(prev.from, prev.to);
+    if (fetchSpan === 'ambos') return periodText(prev.from, Math.min(period.to, today));
+    return periodText(period.from, Math.min(period.to, today));
+  };
   const list = movements(records);
-  const sum = summarize(list, month);
+  const sum = summarizeRange(list, period.from, period.to);
   useEffect(() => () => stop.current?.abort(), []);
 
   const fromMail = (text: string) => {
@@ -104,7 +115,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     const done = keepWorking('Buscando tus movimientos…');
     try {
       const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
-      const out = await linuxRun(agentCommand(agent), share, 900);
+      const out = await linuxRun(agentCommand(agent, fetchText()), share, 900);
       if (out.includes('FALTA')) return Alert.alert(agent === 'claude' ? 'Falta Claude Code' : 'Falta Codex', 'Instálalo y entra a tu cuenta desde la terminal (Terminal Debian → «Claude») y vuelve a probar.');
       const before = movements(useChat.getState().money).length;
       fromWorkspace(true);
@@ -158,8 +169,8 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     const control = new AbortController();
     stop.current = control;
     try {
-      const label = month.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
-      const raw = await longAnswer(advicePrompt(records, month, label), { maxChars: 1500, signal: control.signal, onText: (t) => setAdvice(cleanArtifact(t)) });
+      const label = period.label;
+      const raw = await longAnswer(advicePrompt(records, period, label), { maxChars: 1500, signal: control.signal, onText: (t) => setAdvice(cleanArtifact(t)) });
       // Los datos de dinero no salen del teléfono: solo con un modelo local.
       if (raw === null) throw new Error('Los consejos los da el modelo del teléfono: elige uno local en el selector del chat.');
     } catch (e) {
@@ -222,11 +233,11 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
       <T size={11} tone="muted">«Obtener» lo hace todo con un toque (tarda unos minutos): el agente lee tus correos con su conector, deja el archivo y se importa solo. Necesita haber entrado a tu cuenta una vez en la terminal.</T>
       <T size={12} tone="muted">Con la aplicación de ChatGPT o Gemini (con su acceso a Gmail): copia la orden, pégala allá, copia la respuesta y toca «Importar la respuesta copiada».</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Pill small label="Copiar la orden para ChatGPT o Gemini" onPress={() => (void Clipboard.setStringAsync(CHAT_ORDER), Alert.alert('Copiada', 'Pégala en ChatGPT o Gemini. Cuando conteste, copia su respuesta y vuelve aquí.'))} />
+        <Pill small label="Copiar la orden para ChatGPT o Gemini" onPress={() => (void Clipboard.setStringAsync(chatOrder(fetchText())), Alert.alert('Copiada', 'Pégala en ChatGPT o Gemini. Cuando conteste, copia su respuesta y vuelve aquí.'))} />
         <Pill small label="Importar la respuesta copiada" onPress={() => void fromClipboard()} />
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Pill small label="Copiar la orden para Claude" onPress={() => (void Clipboard.setStringAsync(CLAUDE_ORDER), Alert.alert('Copiada', 'Abre la terminal, escribe «claude», pega la orden y pulsa Intro. Cuando termine, vuelve aquí.'))} />
+        <Pill small label="Copiar la orden para Claude" onPress={() => (void Clipboard.setStringAsync(claudeOrder(fetchText())), Alert.alert('Copiada', 'Abre la terminal, escribe «claude», pega la orden y pulsa Intro. Cuando termine, vuelve aquí.'))} />
         <Pill small primary label="Importar lo que escribió" onPress={() => fromWorkspace()} />
         <Pill small label="Elegir un archivo" onPress={() => void fromFile()} />
       </View>

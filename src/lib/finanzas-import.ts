@@ -19,15 +19,20 @@ const FIELDS =
   'Cada movimiento: {"fecha":"AAAA-MM-DD","hora":"HH:MM","tipo":"gasto" o "ingreso","monto":número entero en pesos,"comercio":"nombre del local","comuna":"comuna o ciudad si la sabes","detalle":"qué se compró, si hay boleta o detalle (lista corta)","categoria":"opcional","cuenta":"banco"}. ' +
   'Una compra con tarjeta es gasto; una transferencia que me llegó es ingreso. Incluye la hora exacta de cada compra. No incluyas publicidad, sorteos ni avisos sin monto, y no repitas el mismo movimiento.';
 
+/** «del 25 de noviembre al 24 de diciembre de 2026» a partir de dos fechas (milisegundos). */
+export function periodText(from: number, to: number): string {
+  const day = (t: number) => new Date(t).toLocaleDateString('es-CL', { day: 'numeric', month: 'long' });
+  return `del ${day(from)} al ${day(to)} de ${new Date(to).getFullYear()}`;
+}
+
 /** La orden para un agente con acceso a archivos (Claude Code, Codex): escribe el archivo. */
-export const CLAUDE_ORDER =
-  'Revisa mis correos del banco (y las boletas electrónicas de las tiendas, si hay) de este mes y escribe el archivo /workspace/finanzas/movimientos.json con un arreglo JSON. ' +
+export const claudeOrder = (period: string): string =>
+  `Revisa mis correos del banco (y las boletas electrónicas de las tiendas, si hay) ${period} y escribe el archivo /workspace/finanzas/movimientos.json con un arreglo JSON. ` +
   `${FIELDS} Solo escribe el archivo y dime cuántos movimientos hay.`;
 
 /** La orden para la aplicación de ChatGPT, Gemini o cualquier chat: contesta con el JSON, que se copia y se importa. */
-export const CHAT_ORDER =
-  'Revisa mis correos del banco (y las boletas electrónicas de las tiendas, si hay) de este mes y contéstame SOLO con un arreglo JSON dentro de un bloque de código, sin explicaciones. ' +
-  FIELDS;
+export const chatOrder = (period: string): string =>
+  `Revisa mis correos del banco (y las boletas electrónicas de las tiendas, si hay) ${period} y contéstame SOLO con un arreglo JSON dentro de un bloque de código, sin explicaciones. ${FIELDS}`;
 
 /** Saca el arreglo JSON de lo que contestó un chat (con o sin bloque de código y texto alrededor). */
 export function extractJson(text: string): string | null {
@@ -48,11 +53,11 @@ const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 export type Agent = 'claude' | 'codex';
 
 /** La orden de terminal que lo hace todo sin preguntar: crea la carpeta, corre el agente y deja el archivo. */
-export function agentCommand(agent: Agent): string {
+export function agentCommand(agent: Agent, period = 'de este mes'): string {
   const run =
     agent === 'claude'
-      ? `claude -p ${quote(CLAUDE_ORDER)} --permission-mode acceptEdits --allowedTools Write Read "Bash(mkdir:*)" mcp__claude_ai_Microsoft_365 mcp__claude_ai_Gmail mcp__claude_ai_Google_Calendar`
-      : `codex exec --skip-git-repo-check -s workspace-write ${quote(CLAUDE_ORDER)}`;
+      ? `claude -p ${quote(claudeOrder(period))} --permission-mode acceptEdits --allowedTools Write Read "Bash(mkdir:*)" mcp__claude_ai_Microsoft_365 mcp__claude_ai_Gmail mcp__claude_ai_Google_Calendar`
+      : `codex exec --skip-git-repo-check -s workspace-write ${quote(claudeOrder(period))}`;
   return `command -v ${agent} >/dev/null || { echo "FALTA ${agent}"; exit 3; }; mkdir -p /workspace/finanzas && cd /workspace && ${run} 2>&1 | tail -n 40`;
 }
 

@@ -1,5 +1,5 @@
 // Finanzas alimentada desde Claude o la terminal: JSON y CSV, montos y fechas, sin repetir.
-import { CHAT_ORDER, CLAUDE_ORDER, agentCommand, dedupe, extractJson, parseIncoming, toAmount, toTime } from '@/lib/finanzas-import';
+import { agentCommand, chatOrder, claudeOrder, periodText, dedupe, extractJson, parseIncoming, toAmount, toTime } from '@/lib/finanzas-import';
 import type { Movement } from '@/lib/finanzas';
 import { check, done } from './helpers';
 
@@ -23,10 +23,11 @@ const existing: Movement[] = [{ id: 'm', type: 'mov', kind: 'gasto', amount: 473
 const d = dedupe(a.items, existing);
 check(d.fresh.length === 2 && d.repeated === 1, 'lo que ya estaba no se repite');
 check(dedupe([a.items[1]!, a.items[1]!], []).fresh.length === 1, 'repetido dentro del mismo archivo');
-check(CLAUDE_ORDER.includes('/workspace/finanzas/movimientos.json') && CLAUDE_ORDER.includes('"tipo"'), 'la orden para Claude dice dónde y cómo escribir');
+check(claudeOrder('x').includes('/workspace/finanzas/movimientos.json') && claudeOrder('x').includes('"tipo"'), 'la orden para Claude dice dónde y cómo escribir');
 const det = parseIncoming(JSON.stringify([{ fecha: '2026-12-07', hora: '19:42', tipo: 'gasto', monto: 24990, comercio: 'Farmacia Cruz Verde', comuna: 'Ñuñoa', detalle: ['Paracetamol', { nombre: 'Jarabe', precio: 5990 }] }]));
 check(det.items[0]!.place === 'Ñuñoa' && det.items[0]!.detail === 'Paracetamol; Jarabe 5990' && new Date(det.items[0]!.at).getHours() === 19, 'comuna, hora y detalle de la compra');
-check(CHAT_ORDER.includes('comuna') && CHAT_ORDER.includes('detalle') && CLAUDE_ORDER.includes('hora exacta'), 'las órdenes piden local, comuna, hora y detalle');
+check(chatOrder('x').includes('comuna') && chatOrder('x').includes('detalle') && claudeOrder('x').includes('hora exacta'), 'las órdenes piden local, comuna, hora y detalle');
+check(periodText(new Date(2026, 10, 25).getTime(), new Date(2026, 11, 24, 23, 59).getTime()) === 'del 25 de noviembre al 24 de diciembre de 2026' && claudeOrder('del 25 de noviembre al 24 de diciembre de 2026').includes('del 25 de noviembre') && agentCommand('claude', 'del 1 al 5').includes('del 1 al 5'), 'la orden lleva el período elegido');
 check(extractJson('Claro:\n```json\n[{"a":1}]\n```\nListo') === '[{"a":1}]' && extractJson('texto [1, 2] fin') === '[1, 2]' && extractJson('nada') === null && extractJson('[roto') === null, 'saca el JSON de la respuesta de un chat');
 check(agentCommand('claude').includes("claude -p '") && agentCommand('claude').includes('--allowedTools') && agentCommand('codex').includes('codex exec') && agentCommand('codex').includes('mkdir -p /workspace/finanzas') && !agentCommand('claude').includes('--dangerously'), 'orden de terminal para Claude y Codex, sin saltarse los permisos');
 done();

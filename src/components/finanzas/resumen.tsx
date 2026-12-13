@@ -18,9 +18,10 @@ export function Resumen({ onShowHistory }: { onShowHistory: (category: string) =
   const [period, setPeriod] = useState<Period>('mes');
   const [back, setBack] = useState(0);
   const [open, setOpen] = useState<string | null>(null);
-  const anchor = shift(period, new Date(), -back);
-  const range = rangeOf(period, anchor);
-  const before = rangeOf(period, shift(period, anchor, -1));
+  const payDay = useFinanzas((f) => f.payDay);
+  const anchor = shift(period, new Date(), -back, payDay);
+  const range = rangeOf(period, anchor, payDay);
+  const before = rangeOf(period, shift(period, anchor, -1, payDay), payDay);
   const now = useMemo(() => spendingIn(records, range.from, range.to), [records, range.from, range.to]);
   const prev = useMemo(() => spendingIn(records, before.from, before.to), [records, before.from, before.to]);
   const chart = useMemo(() => bars(records, period, anchor), [records, period, anchor.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps

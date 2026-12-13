@@ -21,7 +21,7 @@ const now = new Date(2026, 11, 10);
 const s = summarize(records.filter((r): r is Movement => r.type === 'mov'), now);
 check(s.spent === 180000 && s.income === 100000 && s.byCategory[0]![0] === 'Compras', 'resumen del mes');
 const warned = alerts(records, now).join('\n');
-check(warned.includes('pasaste el presupuesto') && warned.includes('más de lo que entró') && warned.includes('más que todo el mes') && warned.includes('cobro doble'), `avisos ${warned}`);
+check(warned.includes('pasaste el presupuesto') && warned.includes('más de lo que entró') && warned.includes('más que todo el período anterior') && warned.includes('cobro doble'), `avisos ${warned}`);
 check(pesos(1234567) === '$1.234.567' && pesos(-500) === '−$500', 'formato en pesos');
 check(advicePrompt(records, now, 'diciembre').includes('Compras: $180.000') && !advicePrompt(records, now, 'diciembre').includes('Paris'), 'al modelo van totales, no comercios');
 // El formato real del Banco de Chile (con datos inventados) y su notificación recortada.

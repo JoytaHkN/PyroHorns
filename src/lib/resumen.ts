@@ -21,8 +21,27 @@ export interface Range {
   label: string;
 }
 
-/** El período que contiene `anchor`. Las semanas empiezan el lunes. */
-export function rangeOf(period: Period, anchor: Date): Range {
+/** El día `day` de ese mes; si el mes no llega (30 o 31 en febrero), su último día. */
+const clampDay = (year: number, month: number, day: number): Date => {
+  const base = new Date(year, month, 1);
+  return new Date(base.getFullYear(), base.getMonth(), Math.min(day, new Date(base.getFullYear(), base.getMonth() + 1, 0).getDate()));
+};
+
+const THREE = (m: number) => MONTHS[m]!.slice(0, 3);
+
+/** Tu «mes»: empieza el día de pago (`start`) y llega hasta la víspera del siguiente. Con `start` 1 es el mes del calendario. */
+export function payMonth(anchor: Date, start: number): Range {
+  const d = startOfDay(anchor);
+  let from = clampDay(d.getFullYear(), d.getMonth(), start);
+  if (d < from) from = clampDay(d.getFullYear(), d.getMonth() - 1, start);
+  const next = clampDay(from.getFullYear(), from.getMonth() + 1, start);
+  const last = new Date(next.getFullYear(), next.getMonth(), next.getDate() - 1);
+  const label = start <= 1 ? cap(`${MONTHS[from.getMonth()]} de ${from.getFullYear()}`) : `${from.getDate()} ${THREE(from.getMonth())} – ${last.getDate()} ${THREE(last.getMonth())} ${last.getFullYear()}`;
+  return { from: from.getTime(), to: next.getTime() - 1, label };
+}
+
+/** El período que contiene `anchor`. Las semanas empiezan el lunes; el mes, el día de pago (`start`). */
+export function rangeOf(period: Period, anchor: Date, start = 1): Range {
   const d = startOfDay(anchor);
   if (period === 'dia') {
     return { from: d.getTime(), to: new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime() - 1, label: `${d.getDate()} de ${MONTHS[d.getMonth()]} de ${d.getFullYear()}` };
@@ -32,18 +51,19 @@ export function rangeOf(period: Period, anchor: Date): Range {
     const sunday = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + 6);
     return { from: monday.getTime(), to: new Date(sunday.getFullYear(), sunday.getMonth(), sunday.getDate() + 1).getTime() - 1, label: `${monday.getDate()} ${MONTHS[monday.getMonth()]!.slice(0, 3)} – ${sunday.getDate()} ${MONTHS[sunday.getMonth()]!.slice(0, 3)}` };
   }
-  if (period === 'mes') {
-    return { from: new Date(d.getFullYear(), d.getMonth(), 1).getTime(), to: new Date(d.getFullYear(), d.getMonth() + 1, 1).getTime() - 1, label: cap(`${MONTHS[d.getMonth()]} de ${d.getFullYear()}`) };
-  }
+  if (period === 'mes') return payMonth(d, start);
   return { from: new Date(d.getFullYear(), 0, 1).getTime(), to: new Date(d.getFullYear() + 1, 0, 1).getTime() - 1, label: String(d.getFullYear()) };
 }
 
 /** Mueve `n` períodos hacia adelante (o atrás si es negativo). */
-export function shift(period: Period, anchor: Date, n: number): Date {
+export function shift(period: Period, anchor: Date, n: number, start = 1): Date {
   const d = startOfDay(anchor);
   if (period === 'dia') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   if (period === 'semana') return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7 * n);
-  if (period === 'mes') return new Date(d.getFullYear(), d.getMonth() + n, 1);
+  if (period === 'mes') {
+    const from = new Date(payMonth(d, start).from);
+    return clampDay(from.getFullYear(), from.getMonth() + n, start);
+  }
   return new Date(d.getFullYear() + n, 0, 1);
 }
 

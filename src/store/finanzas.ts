@@ -27,6 +27,10 @@ interface State {
   customCategories: { gasto: string[]; ingreso: string[] };
   /** Con qué período se abre el inicio. */
   homeSpan: 'dia' | 'mes' | 'anio';
+  /** Día del mes en que empieza tu período (el día de pago): 1 = el mes del calendario. */
+  payDay: number;
+  /** Qué períodos busca «Obtener»: el actual, el anterior o los dos. */
+  fetchSpan: 'actual' | 'anterior' | 'ambos';
   /** Qué se ve en el centro de la dona. */
   donutCenter: 'gastado' | 'queda' | 'entro';
   /** Vibración corta al guardar y al tocar una categoría. */
@@ -52,6 +56,8 @@ export const useFinanzas = create<State>()(
       lastBackup: '',
       customCategories: { gasto: [], ingreso: [] },
       homeSpan: 'mes',
+      payDay: 1,
+      fetchSpan: 'actual',
       donutCenter: 'gastado',
       haptics: true,
       hapticStrength: 'normal',

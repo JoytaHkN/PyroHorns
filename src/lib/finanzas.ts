@@ -1,3 +1,5 @@
+import { payMonth } from './resumen';
+
 /**
  * Finanzas (la idea de Tally: anotar con un toque y ver en qué se va), con los correos del banco como fuente. Puro: lectura de
  * los correos, categorías, totales y avisos. Montos en pesos, sin decimales.
@@ -161,8 +163,6 @@ export const pesos = (n: number): string => `${n < 0 ? '−' : ''}$${String(Math
 export const movements = (records: MoneyRecord[]): Movement[] => records.filter((r): r is Movement => r.type === 'mov').sort((a, b) => b.at - a.at);
 export const budgets = (records: MoneyRecord[]): Budget[] => records.filter((r): r is Budget => r.type === 'presupuesto');
 
-const sameMonth = (at: number, month: Date) => new Date(at).getFullYear() === month.getFullYear() && new Date(at).getMonth() === month.getMonth();
-
 export interface Summary {
   spent: number;
   income: number;
@@ -171,7 +171,12 @@ export interface Summary {
 }
 
 export function summarize(list: Movement[], month: Date): Summary {
-  const of = list.filter((m) => sameMonth(m.at, month));
+  return summarizeRange(list, new Date(month.getFullYear(), month.getMonth(), 1).getTime(), new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime() - 1);
+}
+
+/** Lo mismo para cualquier período (por ejemplo, de tu día de pago al siguiente). */
+export function summarizeRange(list: Movement[], from: number, to: number): Summary {
+  const of = list.filter((m) => m.at >= from && m.at <= to);
   const map = new Map<string, number>();
   for (const m of of) if (m.kind === 'gasto') map.set(m.category, (map.get(m.category) ?? 0) + m.amount + (m.extra ?? 0));
   const sum = (kind: MoneyKind) => of.reduce((n, m) => (m.kind === kind ? n + m.amount + (kind === 'gasto' ? (m.extra ?? 0) : 0) : n), 0);
@@ -179,37 +184,39 @@ export function summarize(list: Movement[], month: Date): Summary {
 }
 
 /** Avisos que salen de las cuentas, sin modelo. */
-export function alerts(records: MoneyRecord[], now: Date): string[] {
+export function alerts(records: MoneyRecord[], now: Date, startDay = 1): string[] {
   const list = movements(records);
-  const month = summarize(list, now);
-  const previous = summarize(list, new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const cur = payMonth(now, startDay);
+  const before = payMonth(new Date(cur.from - 86_400_000), startDay);
+  const month = summarizeRange(list, cur.from, cur.to);
+  const previous = summarizeRange(list, before.from, before.to);
   const out: string[] = [];
   for (const b of budgets(records)) {
     const spent = month.byCategory.find(([c]) => c === b.category)?.[1] ?? 0;
     if (spent > b.amount) out.push(`🔴 ${b.category}: pasaste el presupuesto por ${pesos(spent - b.amount)}.`);
     else if (spent >= b.amount * 0.8) out.push(`🟠 ${b.category}: llevas ${pesos(spent)} de ${pesos(b.amount)}.`);
   }
-  if (month.income && month.spent > month.income) out.push(`🔴 Este mes gastaste ${pesos(month.spent - month.income)} más de lo que entró.`);
+  if (month.income && month.spent > month.income) out.push(`🔴 En este período gastaste ${pesos(month.spent - month.income)} más de lo que entró.`);
   for (const [category, spent] of month.byCategory) {
-    const before = previous.byCategory.find(([c]) => c === category)?.[1] ?? 0;
-    if (before && spent > before * 1.3 && spent - before >= 10000) out.push(`📈 ${category}: ${pesos(spent - before)} más que todo el mes pasado.`);
+    const was = previous.byCategory.find(([c]) => c === category)?.[1] ?? 0;
+    if (was && spent > was * 1.3 && spent - was >= 10000) out.push(`📈 ${category}: ${pesos(spent - was)} más que todo el período anterior.`);
   }
   const seen = new Map<string, number>();
   for (const m of list) {
-    if (m.kind !== 'gasto' || !m.who || !sameMonth(m.at, now)) continue;
+    if (m.kind !== 'gasto' || !m.who || m.at < cur.from || m.at > cur.to) continue;
     const key = `${plain(m.who)}|${m.amount}|${new Date(m.at).toDateString()}`;
     seen.set(key, (seen.get(key) ?? 0) + 1);
     if (seen.get(key) === 2) out.push(`👀 Dos cargos iguales el mismo día: ${pesos(m.amount)} en ${m.who}. Revisa que no sea un cobro doble.`);
   }
   const subscriptions = month.byCategory.find(([c]) => c === 'Suscripciones')?.[1] ?? 0;
-  if (subscriptions) out.push(`🔁 Suscripciones del mes: ${pesos(subscriptions)} (${pesos(subscriptions * 12)} al año).`);
+  if (subscriptions) out.push(`🔁 Suscripciones del período: ${pesos(subscriptions)} (${pesos(subscriptions * 12)} al año).`);
   return out;
 }
 
 /** Lo que se le cuenta al modelo local: totales, no los correos. */
-export function advicePrompt(records: MoneyRecord[], month: Date, label: string): string {
+export function advicePrompt(records: MoneyRecord[], month: Date | { from: number; to: number }, label: string): string {
   const list = movements(records);
-  const now = summarize(list, month);
+  const now = month instanceof Date ? summarize(list, month) : summarizeRange(list, month.from, month.to);
   const lines = now.byCategory.map(([c, n]) => `- ${c}: ${pesos(n)}`).join('\n');
   const limits = budgets(records).map((b) => `- ${b.category}: ${pesos(b.amount)}`).join('\n');
   return (

@@ -83,4 +83,13 @@ check(dueNotice(lender, new Date(2026, 11, 21)) === null && dueNotice({ ...lende
 check(planned(records, { ...prefs, eveningNudge: false, balanceCheck: false, dueReminders: false }, noon).length === 0 && planned([], prefs, noon).every((n) => n.id !== 'fin-saldos'), 'apagados no se programan; sin cuentas no hay revisión de saldos');
 const w = widgetTexts(records, false, new Date(2026, 11, 5, 20));
 check(w.spent === '$11.000' && w.balance.startsWith('Saldo ') && widgetTexts(records, true, noon).spent === '••••••', 'widget: gastado hoy y saldo; en puntos si se ocultan');
+// Período de pago: «mi mes» empieza el día que me pagan.
+import { payMonth } from '@/lib/resumen';
+const p25 = payMonth(new Date(2026, 11, 13), 25);
+check(new Date(p25.from).getMonth() === 10 && new Date(p25.from).getDate() === 25 && new Date(p25.to).getMonth() === 11 && new Date(p25.to).getDate() === 24 && p25.label === '25 nov – 24 dic 2026', `día de pago 25: ${p25.label}`);
+const p25b = payMonth(new Date(2026, 11, 25), 25);
+check(new Date(p25b.from).getMonth() === 11 && new Date(p25b.to).getFullYear() === 2027 && p25b.label === '25 dic – 24 ene 2027', 'justo el día de pago empieza el período nuevo');
+check(payMonth(new Date(2026, 1, 20), 31).label === '31 ene – 27 feb 2026' && new Date(payMonth(new Date(2026, 2, 5), 31).from).getDate() === 28, 'día 31: en meses cortos se usa el último día');
+check(payMonth(new Date(2026, 11, 13), 1).label === 'Diciembre de 2026' && rangeOf('mes', new Date(2026, 11, 13)).label === 'Diciembre de 2026', 'día 1 = mes del calendario');
+check(new Date(shift('mes', new Date(2026, 11, 13), -1, 25)).getMonth() === 9 && rangeOf('mes', shift('mes', new Date(2026, 11, 13), -1, 25), 25).label === '25 oct – 24 nov 2026' && rangeOf('mes', shift('mes', new Date(2026, 11, 13), 1, 25), 25).label === '25 dic – 24 ene 2027', 'moverse entre períodos de pago');
 done();

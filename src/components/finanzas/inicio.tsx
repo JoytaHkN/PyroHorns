@@ -28,12 +28,13 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
   const [period, setPeriod] = useState<Period>(useFinanzas.getState().homeSpan);
   const [back, setBack] = useState(0);
   const list = accounts(records);
-  const anchor = shift(period, new Date(), -back);
-  const range = rangeOf(period, anchor);
+  const payDay = useFinanzas((f) => f.payDay);
+  const anchor = shift(period, new Date(), -back, payDay);
+  const range = rangeOf(period, anchor, payDay);
   const sp = useMemo(() => spendingIn(records, range.from, range.to), [records, range.from, range.to]);
   const todayKey = new Date().toISOString().slice(0, 10);
   const day = useMemo(() => ledger(records).filter((e) => !e.archived && (e.kind === 'gasto' || e.kind === 'ingreso') && e.at >= range.from && e.at <= range.to).slice(0, 12), [records, range.from, range.to]);
-  const warnings = back === 0 ? alerts(records, new Date()) : [];
+  const warnings = back === 0 ? alerts(records, new Date(), payDay) : [];
   const cats = [...CATEGORIES.gasto.map((c) => c.id).filter((c) => c !== 'Cargos'), ...custom.gasto];
 
   return (
