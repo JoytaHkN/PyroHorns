@@ -72,7 +72,7 @@ function RemoteImage({ alt, url }: { alt: string; url: string }) {
 }
 
 // memo: mientras llega una respuesta larga solo cambia el último bloque; los anteriores no se vuelven a dibujar.
-const Paragraph = memo(function Paragraph({ text, heading }: { text: string; heading?: number }) {
+const Paragraph = memo(function Paragraph({ text, heading, selectable }: { text: string; heading?: number; selectable?: boolean }) {
   const pal = usePalette();
   const parts = parseInline(text);
   const images = parts.filter((p): p is Extract<Inline, { kind: 'image' }> => p.kind === 'image');
@@ -80,6 +80,7 @@ const Paragraph = memo(function Paragraph({ text, heading }: { text: string; hea
     <View style={{ gap: 8 }}>
       <T
         {...(heading ? { weight: 'bold' as const, size: heading <= 2 ? 18 : 16, accessibilityRole: 'header' as const } : {})}
+        {...(selectable ? { selectable: true } : {})}
         style={{ lineHeight: heading ? 24 : 22 }}
       >
         {parts.map((p, i) => {
@@ -206,7 +207,8 @@ const Table = memo(function Table({ rows }: { rows: string[][] }) {
   );
 });
 
-export function Markdown({ text }: { text: string }) {
+/** `selectable`: se puede mantener pulsado para seleccionar y copiar parte de cada párrafo (el Taller lo usa). */
+export function Markdown({ text, selectable }: { text: string; selectable?: boolean }) {
   return (
     <View style={{ gap: 6 }}>
       {parseBlocks(text).map((b, i) =>
@@ -215,7 +217,7 @@ export function Markdown({ text }: { text: string }) {
         ) : b.kind === 'table' ? (
           <Table key={i} rows={b.rows} />
         ) : (
-          <Paragraph key={i} text={b.text} {...(b.kind === 'heading' ? { heading: b.level } : {})} />
+          <Paragraph key={i} text={b.text} {...(selectable ? { selectable: true } : {})} {...(b.kind === 'heading' ? { heading: b.level } : {})} />
         ),
       )}
     </View>

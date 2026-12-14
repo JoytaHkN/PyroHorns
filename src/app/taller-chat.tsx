@@ -5,7 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, BackHandler, FlatList, Pressable, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,6 +34,7 @@ import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
 import { findMatches, stepMatch } from '@/lib/chat-search';
 import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
+import { asksForPreview } from '@/lib/preview-ask';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { cleanTranscript } from '@/lib/voice/text';
@@ -71,6 +72,44 @@ function Round({ label, name, onPress, dim }: { label: string; name: string; onP
   );
 }
 
+/** Una respuesta del modelo: se puede seleccionar parte de cada párrafo, copiar todo o abrir el texto entero para elegir un trozo. */
+function Answer({ text }: { text: string }) {
+  const pal = usePalette();
+  const insets = useSafeAreaInsets();
+  const [copied, setCopied] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const copy = () => {
+    void Clipboard.setStringAsync(text);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <View style={{ gap: 2 }}>
+      <Markdown text={text} selectable />
+      <View style={{ flexDirection: 'row', gap: 14, paddingVertical: 2 }}>
+        <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel="Copiar la respuesta" hitSlop={8}>
+          <T size={12} tone="muted">{copied ? '✓ Copiado' : '📋 Copiar'}</T>
+        </Pressable>
+        <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel="Seleccionar texto de la respuesta" hitSlop={8}>
+          <T size={12} tone="muted">✂ Seleccionar</T>
+        </Pressable>
+      </View>
+      <Modal visible={picking} animationType="slide" onRequestClose={() => setPicking(false)} transparent={false}>
+        <View style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 8, paddingBottom: Math.max(12, insets.bottom) }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 8 }}>
+            <T weight="semibold" style={{ flex: 1 }}>Mantén pulsado para elegir un trozo</T>
+            <Button label={copied ? '✓ Copiado' : 'Copiar todo'} onPress={copy} />
+            <Button label="Cerrar" strong onPress={() => setPicking(false)} />
+          </View>
+          <ScrollView contentContainerStyle={{ padding: 14 }}>
+            <T selectable size={15} style={{ lineHeight: 23 }}>{text}</T>
+          </ScrollView>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
 function Row({ item, path }: { item: AgentItem; path: string }) {
   const pal = usePalette();
   const answer = useAgent((s) => s.answer);
@@ -81,7 +120,7 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
         <T selectable>{item.text}</T>
       </Glass>
     );
-  if (item.kind === 'text') return <Markdown text={item.text} />;
+  if (item.kind === 'text') return <Answer text={item.text} />;
   if (item.kind === 'note') return <T size={13} tone="muted" selectable>{item.text}</T>;
   return (
     <Glass style={{ borderRadius: 14, padding: 10, gap: 6 }}>
@@ -211,6 +250,8 @@ export default function WorkshopChat() {
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
   const [preview, setPreview] = useState<number[] | null>(null);
   const [offer, setOffer] = useState<number | null>(null);
+  // La pestañita de vista previa solo aparece cuando el último mensaje la pidió, y se va al tocarla o cerrarla.
+  const [previewDone, setPreviewDone] = useState<string | null>(null);
   const seen = useRef<number[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Lista de espera: lo que se escribe mientras trabaja sale solo, en orden, cuando queda libre.
@@ -236,6 +277,10 @@ export default function WorkshopChat() {
   const [restartAfter, setRestartAfter] = useState(false);
   const [rec, setRec] = useState<'idle' | 'listening' | 'transcribing'>('idle');
   const closePreview = useCallback(() => setPreview(null), []);
+  const lastAsk = useMemo(() => {
+    const last = [...(chat?.items ?? [])].reverse().find((i) => i.kind === 'user');
+    return last && last.kind === 'user' && asksForPreview(last.text) ? last : null;
+  }, [chat?.items]);
   const list = useRef<FlatList>(null);
   const follow = useFollow();
   const items = chat?.items ?? [];
@@ -483,7 +528,22 @@ export default function WorkshopChat() {
         <View style={{ paddingHorizontal: 8 }}>
           <QueueList queueKey={queueKey} onEdit={(q) => { setEditing(q.id); setText(q.text); }} />
         </View>
-        {offer ? (
+        {lastAsk && previewDone !== lastAsk.id ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 6 }}>
+            <Pressable
+              onPress={() => (setPreview(offer ? [offer] : []), setPreviewDone(lastAsk.id), setOffer(null))}
+              accessibilityRole="button"
+              accessibilityLabel="Abrir la vista previa"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, borderWidth: 1, borderColor: pal.line, backgroundColor: pal.surface, paddingHorizontal: 14, paddingVertical: 9 }}
+            >
+              <T size={14}>🌐</T>
+              <T size={13} weight="semibold">Vista previa</T>
+            </Pressable>
+            <View style={{ flex: 1 }} />
+            <Button label="✕" onPress={() => setPreviewDone(lastAsk.id)} />
+          </View>
+        ) : null}
+        {offer && !(lastAsk && previewDone !== lastAsk.id) ? (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 4 }}>
             <T size={12} tone="muted" style={{ flex: 1 }}>{`Hay algo corriendo en el puerto ${offer}.`}</T>
             <Button label="Ver vista previa" strong onPress={() => { setPreview([offer]); setOffer(null); }} />
