@@ -43,6 +43,7 @@ import { environmentText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
 import { noteQuery } from './assistant/notes-query';
 import { notesAnswer } from './notes';
+import { LOCKED_MESSAGE, notesForAssistant } from './notes-access';
 import { engineName, type SearchEngine, type WebAnswer } from './search/engines';
 import { searchResults } from './search/sources';
 import { SearchError, datedQuery, webContext, withoutRepeats } from './web-search';
@@ -372,7 +373,8 @@ export async function send(
   const noteAsk = mode !== 'off' && !web && !opts.cloud ? noteQuery(text) : null;
   if (noteAsk !== null) {
     diag('chat', 'envio', { ruta: 'notas', voz: !!opts.voice });
-    return answerNow(convId_, agent.modelId, notesAnswer(noteAsk, useChat.getState().items), opts.voice, true); // S9: las notas no van al diagnóstico
+    const readable = notesForAssistant(useChat.getState().items);
+    return answerNow(convId_, agent.modelId, readable ? notesAnswer(noteAsk, readable) : LOCKED_MESSAGE, opts.voice, true); // S9: las notas no van al diagnóstico
   }
 
   // «¿Qué tengo mañana?»: lo lee la app del calendario, sin el modelo (P52).
@@ -795,7 +797,10 @@ async function useTool(request: ToolCallRequest, signal: AbortSignal, permission
       return { text: await toolHost.run(request.command, sharesStorage(permission)) };
     }
     case 'notas':
-      return { text: notesAnswer(request.query, useChat.getState().items) };
+      return { text: (() => {
+        const readable = notesForAssistant(useChat.getState().items);
+        return readable ? notesAnswer(request.query, readable) : LOCKED_MESSAGE;
+      })() };
     case 'agenda': {
       const range = agendaQuery(`qué tengo ${request.query}`, new Date()) ?? agendaQuery('qué tengo esta semana', new Date())!;
       return { text: await readAgenda(range) };

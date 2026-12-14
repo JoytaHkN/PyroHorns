@@ -92,7 +92,8 @@ function AgendaInner() {
     ]);
   const tick = (n: (typeof items)[number], itemId: string) => {
     const list = settle(toggle(keepOf(n).list ?? [], itemId));
-    const next = { ...withKeep(n, { list }), text: checklistText(list) };
+    // Marcar una casilla no sube la nota al principio: conserva su fecha.
+    const next = { ...withKeep(n, { list }, n.updatedAt ?? n.createdAt), text: checklistText(list) };
     save(next);
   };
   const newNote = (asList: boolean) => router.push({ pathname: '/note', params: asList ? { lista: '1' } : {} });

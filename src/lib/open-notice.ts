@@ -14,6 +14,13 @@ export function openNoticeRoute(raw: string): void {
     router.navigate('/chat');
   } else if (route.screen === 'transmitir') {
     router.navigate('/transmitir');
+  } else if (route.screen === 'finanzas') {
+    router.navigate('/finanzas');
+  } else if (route.screen === 'nota') {
+    // Solo si la nota existe: un aviso viejo de una nota borrada no abre una pantalla vacía.
+    if (useChat.getState().items.some((i) => i.id === route.id)) router.push({ pathname: '/note', params: { id: route.id } });
+  } else if (route.screen === 'materia') {
+    router.push({ pathname: '/materia-drive', params: route.auto ? { auto: '1' } : {} });
   } else if (route.path in useSettings.getState().agentSessions) {
     router.push({ pathname: '/taller-chat', params: { path: route.path, name: route.path.split('/').pop() ?? '' } });
   }

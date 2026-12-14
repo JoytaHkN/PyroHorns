@@ -21,6 +21,8 @@ const IMAGES = '<exclude domain="file" path="imagenes/"/>';
 const REST = [
   ...['linux/', 'material/', 'materia/', 'ocr/', 'SQLite/copias/'].map((p) => `<exclude domain="file" path="${p}"/>`),
   '<exclude domain="sharedpref" path="pyrohorns-banco.xml"/>',
+  // Los avisos programados llevan títulos de notas y textos de Finanzas.
+  '<exclude domain="sharedpref" path="pyrohorns-notices.xml"/>',
 ];
 
 const BACKUP = `<?xml version="1.0" encoding="utf-8"?>

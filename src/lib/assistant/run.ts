@@ -1,3 +1,4 @@
+import { LOCKED_MESSAGE, notesForAssistant } from '@/lib/notes-access';
 /** Ejecuta las acciones del asistente. El acceso al teléfono se inyecta para poder probarlo. */
 import { uid, useChat } from '@/store/chat';
 import type { AgendaItem } from '@/types/chat';
@@ -121,7 +122,9 @@ export async function runAction(a: Action): Promise<Outcome> {
       return { result: `Hecha: ${found.text}`, ref: found.id };
     }
     case 'list': {
-      const items = useChat.getState().items.filter((i) => (a.what === 'notes' ? i.kind === 'note' : i.kind === 'task' && !i.done));
+      const readable = notesForAssistant(useChat.getState().items);
+      if (a.what === 'notes' && !readable) return { result: LOCKED_MESSAGE };
+      const items = (readable ?? []).filter((i) => (a.what === 'notes' ? i.kind === 'note' : i.kind === 'task' && !i.done));
       if (!items.length) return { result: a.what === 'notes' ? 'No tienes notas.' : 'No tienes tareas pendientes.' };
       return { result: items.map((i) => `• ${i.text}${i.due ? ` (${when(i.due)})` : ''}`).join('\n') };
     }

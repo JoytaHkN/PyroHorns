@@ -1,5 +1,11 @@
 /** Adónde lleva tocar el aviso de trabajo. Puro: se escribe al empezar el trabajo y se lee al volver. */
-export type NoticeRoute = { screen: 'chat'; id: string } | { screen: 'taller'; path: string } | { screen: 'transmitir' };
+export type NoticeRoute =
+  | { screen: 'chat'; id: string }
+  | { screen: 'taller'; path: string }
+  | { screen: 'transmitir' }
+  | { screen: 'finanzas' }
+  | { screen: 'nota'; id: string }
+  | { screen: 'materia'; auto: boolean };
 
 export const chatRoute = (id: string): string => JSON.stringify({ screen: 'chat', id });
 export const tallerRoute = (path: string): string => JSON.stringify({ screen: 'taller', path });
@@ -7,6 +13,14 @@ export const tallerRoute = (path: string): string => JSON.stringify({ screen: 't
 export const castRoute = JSON.stringify({ screen: 'transmitir' });
 
 export function parseRoute(raw: string): NoticeRoute | null {
+  // Los avisos de Finanzas, de notas con recordatorio y de la materia de Drive guardan una ruta simple; solo se aceptan estas.
+  if (raw.startsWith('/')) {
+    if (raw === '/finanzas') return { screen: 'finanzas' };
+    const note = /^\/note\?id=([\w-]{1,64})$/.exec(raw);
+    if (note) return { screen: 'nota', id: note[1]! };
+    if (raw === '/materia-drive' || raw === '/materia-drive?auto=1') return { screen: 'materia', auto: raw.endsWith('auto=1') };
+    return null;
+  }
   try {
     const r = JSON.parse(raw) as { screen?: unknown; id?: unknown; path?: unknown };
     if (r.screen === 'chat' && typeof r.id === 'string') return { screen: 'chat', id: r.id };

@@ -55,7 +55,12 @@ export default function Torrents() {
   };
 
   useEffect(() => {
-    if (enlace) addText(enlace);
+    // Lo que llega de otra app no se baja solo: se muestra y lo confirmas tú (como las notas compartidas, S11).
+    if (enlace)
+      Alert.alert('Llegó de otra app', `${enlace.startsWith('/') ? 'Un archivo .torrent' : enlace.slice(0, 160)}\n\n¿Agregarlo a la lista de descargas? Usa solo material que tengas derecho a bajar.`, [
+        { text: 'Descartar', style: 'cancel' },
+        { text: 'Agregar', onPress: () => addText(enlace) },
+      ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enlace]);
 

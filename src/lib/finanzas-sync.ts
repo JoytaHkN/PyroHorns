@@ -156,11 +156,15 @@ export function parserFromSettings(): ModelParse | null {
 }
 
 let reading = false;
+let lastRead = 0;
+/** El correo no se vuelve a leer más seguido que esto cuando lo pide la apertura de la app (cada vez que vuelves a ella). */
+const MAIL_GAP_MS = 5 * 60_000;
 
 /** Lo que llegó por notificaciones y por correo (IMAP), con reglas y, si hace falta, un modelo. Se anota en el registro si trajo algo o falló. */
 export async function readMailAndNotices(auto: boolean): Promise<number> {
-  if (reading) return 0;
+  if (reading || (auto && Date.now() - lastRead < MAIL_GAP_MS)) return 0;
   reading = true;
+  lastRead = Date.now();
   const base = { at: Date.now(), from: useFinanzas.getState().lastTry || Date.now(), to: Date.now(), agent: 'correo' as const, auto };
   try {
     const added = takeNotices() + (await syncMail(parserFromSettings() ?? undefined));

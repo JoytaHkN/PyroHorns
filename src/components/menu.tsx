@@ -55,6 +55,7 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '🌍', label: 'Idiomas', open: () => router.push('/idiomas') },
       { emoji: '🔐', label: 'Ciberseguridad', open: () => router.push('/ciberseguridad') },
       { emoji: '🏕️', label: 'Supervivencia', open: () => router.push('/supervivencia') },
+      { emoji: '☁️', label: 'Materia Drive', open: () => router.push('/materia-drive') },
     ],
   },
   {
