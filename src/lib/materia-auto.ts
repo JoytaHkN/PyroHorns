@@ -5,6 +5,7 @@ import { diag } from './diag-log';
 import { errorSummary } from './log';
 import { syncLink, syncing } from './materia-sync';
 import { useMateriaNube } from '@/store/materia-nube';
+import { whenReady } from './ready';
 
 export const EVERY_MS = 12 * 3600 * 1000;
 const NOTICE = 'materia-drive';
@@ -18,7 +19,7 @@ export function conditions(): { ok: boolean; why: string } {
 
 /** Revisa las carpetas que lo piden y llevan más de 12 horas. Devuelve cuántas revisó. */
 export async function maybeAutoSync(force = false): Promise<number> {
-  if (syncing()) return 0;
+  if (syncing() || !(await whenReady([useMateriaNube]))) return 0;
   const due = useMateriaNube.getState().links.filter((l) => l.auto && (force || Date.now() - l.last > EVERY_MS));
   if (!due.length || !conditions().ok) return 0;
   const control = new AbortController();

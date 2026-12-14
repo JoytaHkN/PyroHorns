@@ -1,0 +1,143 @@
+/**
+ * Pide los movimientos a Claude Code o Codex (dentro del Debian de la app) y los importa sin repetir. Lo usan el botón de «Más» y la
+ * actualización automática al abrir la app. La lógica de qué ventana pedir está en `finanzas-auto.ts`.
+ */
+import { hasAllFilesAccess } from '@pyrohorns/llama';
+import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
+import { Directory, File } from 'expo-file-system';
+import { Platform } from 'react-native';
+import { uid, useChat } from '@/store/chat';
+import { useFinanzas } from '@/store/finanzas';
+import { useSettings } from '@/store/settings';
+import { keepWorking } from './background';
+import { diag } from './diag-log';
+import { accountFor } from './cuentas';
+import { movements } from './finanzas';
+import { after, nextWindow, windowText, type AutoAgent, type Entry, type Window } from './finanzas-auto';
+import { agentCommand, dedupe, parseIncoming } from './finanzas-import';
+import { errorSummary } from './log';
+import { whenReady } from './ready';
+
+export interface Imported {
+  added: number;
+  repeated: number;
+  skipped: number;
+}
+
+/** Mete los movimientos de un JSON o CSV, sin repetir lo que ya está. */
+export function importMovements(text: string): Imported {
+  const now = useChat.getState().money;
+  const { items, skipped } = parseIncoming(text, movements(now));
+  const { fresh, repeated } = dedupe(items, movements(now));
+  for (const it of fresh) {
+    const account = accountFor(now, it.account);
+    useChat.getState().saveMoney({
+      id: uid(),
+      type: 'mov',
+      kind: it.kind,
+      amount: it.amount,
+      who: it.who,
+      account: it.account,
+      ...(account ? { accountId: account.id } : {}),
+      category: it.category,
+      at: it.at,
+      ...(it.place ? { place: it.place } : {}),
+      ...(it.detail ? { detail: it.detail } : {}),
+    });
+  }
+  return { added: fresh.length, repeated, skipped };
+}
+
+const folder = () => new Directory(`file://${linuxState('debian').workspace}/finanzas`);
+const dataFiles = (): File[] => {
+  const dir = folder();
+  return dir.exists ? dir.list().filter((f): f is File => f instanceof File && /\.(json|csv)$/i.test(f.name)) : [];
+};
+
+/** Lo que dejó el agente en `/workspace/finanzas`. Devuelve null si no hay archivos. */
+export function importWorkspace(): (Imported & { files: number }) | null {
+  const files = dataFiles();
+  if (!files.length) return null;
+  const total = { added: 0, repeated: 0, skipped: 0, files: files.length };
+  for (const f of files) {
+    const r = importMovements(f.textSync());
+    total.added += r.added;
+    total.repeated += r.repeated;
+    total.skipped += r.skipped;
+  }
+  return total;
+}
+
+/** Quita lo que quedó de una vez anterior: si el agente falla, no se vuelve a importar lo viejo como si fuera nuevo. */
+export function clearWorkspace(): void {
+  for (const f of dataFiles()) f.delete();
+}
+
+let running = false;
+let cancelled = false;
+export const fetching = () => running;
+export const cancelFetch = () => {
+  cancelled = true;
+};
+
+/** Una petición: corre el agente con la ventana, importa y devuelve cómo fue. */
+async function ask(agent: Exclude<AutoAgent, 'off'>, w: Window, auto: boolean): Promise<Entry> {
+  const base = { at: Date.now(), from: w.from, to: w.to, agent, auto };
+  try {
+    clearWorkspace();
+    const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
+    // El año completo se pide de a un mes: 15 minutos alcanzan; si no, se corta y se reintenta.
+    const out = await linuxRun(agentCommand(agent, windowText(w.from, w.to)), share, 900);
+    if (out.includes('FALTA')) {
+      useFinanzas.getState().set({ autoFetch: 'off' });
+      return { ...base, added: 0, ok: false, note: agent === 'claude' ? 'falta Claude Code' : 'falta Codex' };
+    }
+    const got = importWorkspace();
+    if (!got) return { ...base, added: 0, ok: false, note: out.split('\n').filter(Boolean).pop()?.slice(0, 90) ?? 'sin respuesta' };
+    return { ...base, added: got.added, ok: true };
+  } catch (e) {
+    return { ...base, added: 0, ok: false, note: errorSummary(e).slice(0, 90) };
+  }
+}
+
+/**
+ * Pide lo que falta, de a una ventana, anotando cada petición. `full` vuelve a pedir el año completo. Devuelve lo anotado.
+ */
+export async function syncFinanzas(agent: Exclude<AutoAgent, 'off'>, options: { force?: boolean; full?: boolean; auto?: boolean } = {}): Promise<Entry[]> {
+  if (running || Platform.OS !== 'android' || !linuxState('debian').installed) return [];
+  running = true;
+  cancelled = false;
+  const done = keepWorking('Actualizando tus finanzas…', '/finanzas');
+  const out: Entry[] = [];
+  try {
+    if (options.full) useFinanzas.getState().set({ coveredUntil: 0 });
+    for (let guard = 0; guard < 16 && !cancelled; guard++) {
+      const f = useFinanzas.getState();
+      const progress = { coveredUntil: f.coveredUntil, lastTry: f.lastTry, failures: f.failures };
+      // Solo la primera ventana puede saltarse la espera mínima: las siguientes del año ya la cumplen porque se piden seguidas.
+      const w = nextWindow(progress, Date.now(), options.force || guard > 0);
+      if (!w) break;
+      const entry = await ask(agent, w, !!options.auto);
+      out.push(entry);
+      useFinanzas.getState().note(entry);
+      const next = after(progress, w, entry.ok, Date.now());
+      useFinanzas.getState().set({ coveredUntil: next.coveredUntil, lastTry: next.lastTry, failures: next.failures });
+      diag('finanzas_auto', entry.ok ? 'ok' : 'fallo', { agente: agent, nuevos: entry.added, nota: entry.note ?? '' });
+      if (!entry.ok || !w.more) break;
+    }
+  } finally {
+    running = false;
+    done();
+  }
+  return out;
+}
+
+/** Al abrir la app: si está activada y toca, pide lo que falta. No molesta si no hay Debian ni agente. */
+export async function maybeAutoFinanzas(): Promise<void> {
+  if (Platform.OS !== 'android' || running) return;
+  // Sin esto, al arrancar se vería «nada pedido todavía» y se pediría el año entero otra vez.
+  if (!(await whenReady([useFinanzas]))) return;
+  const { autoFetch } = useFinanzas.getState();
+  if (autoFetch === 'off') return;
+  await syncFinanzas(autoFetch, { auto: true });
+}

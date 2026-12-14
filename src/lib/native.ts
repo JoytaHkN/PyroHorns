@@ -2,11 +2,10 @@ import { Platform } from 'react-native';
 import { modelById, type LocalModel } from '@/data/models';
 import { mmprojCandidates } from '@/lib/vision';
 import { activateNativeLlama, setNativeLlamaModule } from '@/lib/engine';
-import { findModelPath, missingModelMessage, modelSearchFolders } from '@/lib/model-files';
+import { findModelPath, plainPath } from '@/lib/model-files';
 import { appModelsPath } from '@/lib/model-import';
 import type { NativeLlamaModule } from '@/providers/llama';
 import { useEngine } from '@/store/engine';
-import { useSettings } from '@/store/settings';
 import type { Usage } from '@/types/chat';
 import {
   cancel as nativeCancel,
@@ -14,7 +13,6 @@ import {
   describeImage as nativeDescribeImage,
   fileSize,
   generate as nativeGenerate,
-  hasAllFilesAccess,
   isLlamaNativeAvailable,
   loadModel as nativeLoadModel,
   unloadModel as nativeUnloadModel,
@@ -23,12 +21,11 @@ import {
 
 const handles = new Map<string, number>();
 
-/** Las carpetas de modelos según los ajustes. */
+/** Modelos: solo la carpeta de la app (lo que bajaste aquí). Los GGUF sueltos en otras carpetas del teléfono ya no se usan. */
 export const searchFolders = () => {
   // Fuera de Android no hay carpetas del teléfono: preguntarlas dejaba la pantalla en blanco.
   if (Platform.OS === 'web') return [];
-  const { modelAccess, modelsFolder } = useSettings.getState();
-  return modelSearchFolders(modelAccess, appModelsPath(), modelsFolder);
+  return [plainPath(appModelsPath())];
 };
 
 /** Ruta real del GGUF según la vía elegida en Modelos (S3), o null si no está. */
@@ -57,7 +54,7 @@ async function resolveModelPath(modelId: string): Promise<string> {
   const file = modelById(modelId).file;
   const found = locateModel(file);
   if (found) return found;
-  throw new Error(missingModelMessage(file, useSettings.getState().modelAccess, hasAllFilesAccess()));
+  throw new Error(`No está descargado: ${file}. Bájalo en Modelos (solo se usan los modelos descargados desde la app).`);
 }
 
 export const nativeLlamaModule: NativeLlamaModule = {

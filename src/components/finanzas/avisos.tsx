@@ -1,6 +1,5 @@
 /** Avisos de Finanzas: anotar al final del día, revisar saldos y vencimientos de préstamos. */
 import { View } from 'react-native';
-import { SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { parseTime } from '@/lib/automations';
@@ -24,7 +23,6 @@ export function Avisos() {
   };
   return (
     <View style={{ gap: 10 }}>
-      <SectionLabel>Avisos</SectionLabel>
       <T size={12} tone="muted">Cada aviso se actualiza solo cuando anotas algo, y desaparece si ya no hace falta.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip label={f.eveningNudge ? '✓ Anotar al final del día' : 'Anotar al final del día'} soft={!f.eveningNudge} onPress={() => change({ eveningNudge: !f.eveningNudge })} />

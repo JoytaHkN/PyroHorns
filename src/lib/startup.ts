@@ -34,6 +34,7 @@ import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable
 import { Alert } from '@/components/dialog';
 import { scanUserModels } from '@/lib/user-models';
 import { maybeAutoSync, refreshNotice } from '@/lib/materia-auto';
+import { maybeAutoFinanzas } from '@/lib/finanzas-sync';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -170,10 +171,15 @@ export function registerPhone(): void {
     diag('app', 'estado', { valor: s });
     if (s !== 'active') void flushWrites();
     // La materia de Drive se actualiza sola al abrir la app cargando y con wifi (si la pediste).
-    else if (Platform.OS === 'android') void maybeAutoSync().catch((e) => diag('materia_drive', 'auto_fallo', { error: errorSummary(e) }));
+    else if (Platform.OS === 'android') {
+      void maybeAutoSync().catch((e) => diag('materia_drive', 'auto_fallo', { error: errorSummary(e) }));
+      void maybeAutoFinanzas().catch((e) => diag('finanzas_auto', 'fallo', { error: errorSummary(e) }));
+    }
   });
   if (Platform.OS === 'android') {
     refreshNotice();
     void maybeAutoSync().catch(() => {});
+    // Finanzas: al abrir la app se piden los movimientos que faltan (si está activado y hay Claude Code o Codex).
+    void maybeAutoFinanzas().catch((e) => diag('finanzas_auto', 'fallo', { error: errorSummary(e) }));
   }
 }

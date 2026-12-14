@@ -2,7 +2,6 @@
 import { Directory, File } from 'expo-file-system';
 import { View } from 'react-native';
 import { Alert } from '@/components/dialog';
-import { SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { errorSummary } from '@/lib/log';
@@ -77,7 +76,6 @@ export function Respaldo() {
 
   return (
     <View style={{ gap: 10 }}>
-      <SectionLabel>Tus datos</SectionLabel>
       <T size={12} tone="muted">Todo queda en el teléfono, cifrado. Las copias que guardas aquí van sin cifrar a la carpeta que elijas.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Pill label="Guardar copia" onPress={() => void save()} />

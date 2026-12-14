@@ -1,18 +1,13 @@
 import { router } from 'expo-router';
-import { useToast } from 'heroui-native';
 import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
-import { Icon } from '@/components/icons';
-import { Card, Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
+import { Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MODES } from '@/data/agents';
 import { DOWNLOADS } from '@/data/downloads';
 import { LOCAL_MODELS, canChat, estimateRamGiB, sizeGB, sizeText, type LocalModel } from '@/data/models';
-import { errorSummary } from '@/lib/log';
-import { SHARED_MODELS_DIR } from '@/lib/model-files';
-import { importGguf } from '@/lib/model-import';
 import { TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateMmproj, locateModel } from '@/lib/native';
 import { isImageModel } from '@/lib/vision';
@@ -20,47 +15,17 @@ import { Pill } from '@/components/premium';
 import { downloadMmproj, downloadModel, mmprojDownloadId, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
 import { hasAllFilesAccess, requestAllFilesAccess } from '@pyrohorns/llama';
-import { Directory } from 'expo-file-system';
-import { Alert } from '@/components/dialog';
-import { treeUriToPath } from '@/lib/model-files';
 import { scanUserModels } from '@/lib/user-models';
 
 export default function Models() {
-  const { toast } = useToast();
   const settings = useSettings();
   const active = activeModelId(settings);
-  const totalGB = LOCAL_MODELS.reduce((n, m) => n + sizeGB(m), 0);
   const [version, setVersion] = useState(0);
-  const [importing, setImporting] = useState(false);
   const refresh = useCallback(() => {
     scanUserModels();
     setVersion((v) => v + 1);
   }, []);
   useEffect(refresh, [refresh]);
-  /** Cualquier carpeta del teléfono: los .gguf que dejes ahí aparecen solos. */
-  const chooseFolder = async () => {
-    if (!hasAllFilesAccess()) {
-      Alert.alert('Falta un permiso', 'Para abrir modelos desde tu carpeta sin copiarlos, activa «Acceso a todos los archivos» y vuelve a tocar.', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Conceder', onPress: () => requestAllFilesAccess() },
-      ]);
-      return;
-    }
-    let uri: string;
-    try {
-      uri = (await Directory.pickDirectoryAsync()).uri;
-    } catch {
-      return;
-    }
-    const path = treeUriToPath(uri);
-    if (!path) return Alert.alert('Esa carpeta no sirve', 'Elige una del almacenamiento del teléfono o de la tarjeta (no de la nube).');
-    useSettings.getState().setModelsFolder(path);
-    useSettings.getState().setModelAccess('all');
-    refresh();
-    const own = scanUserModels();
-    const known = LOCAL_MODELS.filter((m) => !m.id.startsWith('gguf:') && locateModel(m.file)?.startsWith(`${path}/`)).length;
-    Alert.alert('Carpeta elegida', `${path}\n\n${known + own} modelos encontrados ahí${own ? ` (${own} que no estaban en la lista)` : ''}.`);
-  };
   const granted = hasAllFilesAccess();
   const available = (file: string) => locateModel(file) !== null;
   void version; // fuerza a releer disponibilidad y permiso tras importar o volver de Ajustes del sistema
@@ -72,28 +37,6 @@ export default function Models() {
     });
     return () => sub.remove();
   }, [refresh]);
-
-  const runImport = async () => {
-    if (importing) return;
-    setImporting(true);
-    try {
-      const r = await importGguf();
-      if (r.status === 'done') {
-        toast.show({ variant: 'success', label: 'Modelo importado', description: `${r.name} · ${(r.bytes / 1e9).toFixed(2)} GB` });
-      } else if (r.status === 'unknown') {
-        toast.show({
-          variant: 'danger',
-          label: 'No es un modelo conocido',
-          description: `«${r.name}» no coincide con ningún GGUF de la lista (ni por nombre ni por tamaño).`,
-        });
-      }
-    } catch (e) {
-      toast.show({ variant: 'danger', label: 'No se pudo importar', description: errorSummary(e) });
-    } finally {
-      setImporting(false);
-      refresh();
-    }
-  };
 
   const modesOf = (id: string) => MODES.filter((m) => m.modelId === id).map((m) => m.label);
 
@@ -233,12 +176,13 @@ export default function Models() {
   const drawers = availableProfiles((id) => available(LOCAL_MODELS.find((m) => m.id === id)!.file));
   const drawer = chosenProfile(drawers, settings.imageProfileId);
   const taesd = LOCAL_MODELS.find((m) => m.id === TAESD_ID)!;
-  const SECTIONS: { title: string; note?: string; models: LocalModel[]; extra?: ReactNode }[] = [
-    { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m)) },
+  const SECTIONS: { title: string; note?: string; models: LocalModel[]; extra?: ReactNode; has: (m: LocalModel) => boolean }[] = [
+    { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m)), has: (m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m) },
     {
       title: 'Imágenes',
       note: 'Miran las fotos que adjuntas (botón de imagen del chat, Archivos o «Compartir»); el chat sigue con su modelo. Cada uno necesita su complemento de visión (mmproj) junto al modelo. Los modelos de este tipo se ponen aquí solos.',
       models: imageModels,
+      has: (m) => isImageModel(m) && m.kind !== 'aux',
       extra: (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           <Pill small label="Automático" primary={settings.visionModelId === null} onPress={() => settings.setVisionModelId(null)} />
@@ -252,6 +196,7 @@ export default function Models() {
       title: 'Generar imágenes',
       note: 'Crean una imagen a partir de una descripción («@dibuja…», «genera una imagen de…»). Tardan minutos y calientan el teléfono.',
       models: listed.filter((m) => m.kind === 'imagegen'),
+      has: (m) => m.kind === 'imagegen',
       extra: drawers.length ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {drawers.map((p) => (
@@ -274,10 +219,11 @@ export default function Models() {
       title: 'Complementos (no se usan solos)',
       note: 'Ayudantes de otros modelos; no conversan ni generan imágenes.',
       models: listed.filter((m) => m.kind === 'aux'),
+      has: (m) => m.kind === 'aux',
     },
   ];
 
-  const row = (m: LocalModel, i: number) => {
+  const row = (m: LocalModel, i: number, mine = false) => {
     const modes = modesOf(m.id);
     const usable = canChat(m);
     return (
@@ -310,107 +256,87 @@ export default function Models() {
             <PlasmaTag>Activo</PlasmaTag>
           ) : (
             <T size={13} tone="muted">
-              {available(m.file) ? 'Disponible' : m.optional ? 'Opcional · falta' : 'Falta'}
+              {mine ? 'Tocar para usar' : m.optional ? 'Opcional' : 'Se descarga aquí'}
             </T>
           )
         }
       >
         {mmproj(m)}
-        {versions(m)}
+        {mine ? null : versions(m)}
       </Item>
     );
   };
 
+  /** Lo que está en la carpeta de la app (lo que bajaste aquí) y, de cada modelo, a qué sección pertenece. */
+  const installed = LOCAL_MODELS.filter((m) => available(m.file));
+  /** Del catálogo, lo que todavía falta bajar: un modelo se queda mientras alguna de sus versiones no esté. */
+  const pending = (m: LocalModel) => [m, LOCAL_MODELS.find((x) => x.id === `${m.id}-libre`)].some((v) => v && DOWNLOADS[v.id] && !available(v.file));
+  const totalGB = installed.reduce((n, m) => n + sizeGB(m), 0);
+
   return (
     <Screen>
-      <BackHeader title="Modelos GGUF" />
+      <BackHeader title="Modelos GGUF" subtitle={`${installed.length} en tu teléfono · ${totalGB.toFixed(1)} GB`} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
         {downloads.error ? (
           <T size={13} tone="muted">
             No se pudo descargar: {downloads.error} Tócala otra vez para continuar donde iba.
           </T>
         ) : null}
+        <SectionLabel>Mis modelos</SectionLabel>
         <T size={12} tone="muted">
-          Las descargas vienen de Hugging Face, una a la vez, y siguen con la pantalla apagada.
+          Solo los que bajaste con la app. Toca uno para usarlo; tócalo otra vez para volver al automático del modo.
+        </T>
+        {installed.length === 0 ? <T size={13}>Todavía no hay ninguno. Descárgalos más abajo o en «Explorar Hugging Face».</T> : null}
+        {SECTIONS.map((section) => {
+          const mine = installed.filter(section.has);
+          return mine.length ? (
+            <View key={`mine-${section.title}`} style={{ gap: 8 }}>
+              <T size={13} weight="semibold" style={{ marginTop: 6 }}>{section.title}</T>
+              {section.extra}
+              <Group>{mine.map((m, i) => row(m, i, true))}</Group>
+            </View>
+          ) : null;
+        })}
+
+        <SectionLabel>Descargar</SectionLabel>
+        <T size={12} tone="muted">
+          Las descargas vienen de Hugging Face, una a la vez, y siguen con la pantalla apagada. Cada modelo tiene su versión original y su versión sin restricciones.
         </T>
         <Group>
           <Item first icon="globe" title="Explorar Hugging Face" subtitle="Todos los modelos GGUF por categoría, originales o sin restricciones, del más rápido al más lento (Q4_K_M)" onPress={() => router.push('/modelos-hf')} />
         </Group>
-        {SECTIONS.map((section) => (
-          <View key={section.title} style={{ gap: 8 }}>
-            <SectionLabel>{section.title}</SectionLabel>
-            {section.note ? (
-              <T size={12} tone="muted">
-                {section.note}
-              </T>
-            ) : null}
-            {section.extra}
-            <Group>{section.models.map(row)}</Group>
-          </View>
-        ))}
-        <T size={12} tone="muted">
-          Tocar un modelo lo fija a mano (Avanzado); tocar el activo vuelve al modelo automático del modo.
-        </T>
-        <SectionLabel>Acceso a los modelos</SectionLabel>
+        {SECTIONS.map((section) => {
+          const missing = section.models.filter(pending);
+          return missing.length ? (
+            <View key={section.title} style={{ gap: 8 }}>
+              <T size={13} weight="semibold" style={{ marginTop: 6 }}>{section.title}</T>
+              {section.note ? (
+                <T size={12} tone="muted">
+                  {section.note}
+                </T>
+              ) : null}
+              <Group>{missing.map((m, i) => row(m, i))}</Group>
+            </View>
+          ) : null;
+        })}
+
+        <SectionLabel>Archivos del teléfono</SectionLabel>
         <Group>
           <Item
             first
-            icon="lock"
-            title="Carpeta de la app"
-            subtitle="Sin permisos. Importas cada .gguf con el selector y se copia a la app (ocupa ese espacio otra vez)."
-            onPress={() => settings.setModelAccess('app')}
-            end={settings.modelAccess === 'app' ? <PlasmaTag>Elegido</PlasmaTag> : undefined}
-          />
-          <Item
             icon="folder"
-            title="Todo el almacenamiento"
-            subtitle={`Abre los .gguf directo desde ${SHARED_MODELS_DIR} y su carpeta GGUF, sin copiarlos. Pide el permiso «Acceso a todos los archivos».`}
-            onPress={() => settings.setModelAccess('all')}
-            end={settings.modelAccess === 'all' ? <PlasmaTag>Elegido</PlasmaTag> : undefined}
+            title={settings.modelAccess === 'all' ? 'Acceso a todos los archivos: sí' : 'Acceso a todos los archivos: no'}
+            subtitle="No cambia qué modelos se usan (solo los bajados aquí). Sirve para que la terminal, Torrents y Finanzas vean tus carpetas, como Descargas."
+            onPress={() => {
+              if (settings.modelAccess === 'all') settings.setModelAccess('app');
+              else {
+                settings.setModelAccess('all');
+                if (!granted) requestAllFilesAccess();
+              }
+            }}
+            end={settings.modelAccess === 'all' ? <PlasmaTag>{granted ? 'Activo' : 'Falta el permiso'}</PlasmaTag> : undefined}
           />
-          <Item
-            icon="folder"
-            title="Elegir mi carpeta de modelos"
-            subtitle={settings.modelsFolder ? `${settings.modelsFolder} · todo .gguf que dejes ahí aparece solo` : 'Cualquier carpeta del teléfono: todo .gguf que dejes ahí aparece solo, aunque lo hayas bajado fuera de la app.'}
-            onPress={() => void chooseFolder()}
-          />
-          {settings.modelsFolder ? (
-            <Item
-              icon="close"
-              title="Quitar mi carpeta"
-              onPress={() => {
-                settings.setModelsFolder(null);
-                refresh();
-              }}
-            />
-          ) : null}
-          {settings.modelAccess === 'all' ? (
-            <Item
-              icon="check"
-              title={granted ? 'Permiso concedido' : 'Conceder acceso a todos los archivos'}
-              subtitle={granted ? 'La app puede leer la carpeta del proyecto.' : 'Se abre la pantalla de Android: activa «Permitir acceso para administrar todos los archivos».'}
-              onPress={granted ? undefined : () => requestAllFilesAccess()}
-            />
-          ) : null}
         </Group>
-        <T size={12} tone="muted">
-          Por defecto, la carpeta de la app (sin permisos). Con «Todo el almacenamiento» también se leen los modelos importados.
-        </T>
-        <SectionLabel>Almacenamiento</SectionLabel>
-        <Group>
-          <Item icon="sliders" first title="Espacio en modelos" subtitle={`${totalGB.toFixed(1)} GB en ${LOCAL_MODELS.length} archivos`}>
-            <ProgressBar value={totalGB / 60} />
-          </Item>
-        </Group>
-        <T size={12} tone="muted">
-          El total cuenta todos los modelos de la lista, estén descargados o no.
-        </T>
-        <Card center onPress={() => void runImport()}>
-          <Icon name="plus" plasma />
-          <T weight="semibold" tone="ink">
-            {importing ? 'Copiando… no cierres la app' : 'Importar archivo .gguf'}
-          </T>
-        </Card>
       </ScrollView>
     </Screen>
   );

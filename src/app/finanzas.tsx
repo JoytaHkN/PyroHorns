@@ -13,6 +13,7 @@ import { Tabs } from '@/components/finanzas/ui';
 import { BackHeader, Screen } from '@/components/screen';
 import type { Filter } from '@/lib/historial';
 import { syncNotices, syncWidget } from '@/lib/finanzas-avisos';
+import { lastText } from '@/lib/finanzas-auto';
 import { runAutoBackup } from '@/lib/respaldo-auto';
 import { useChat } from '@/store/chat';
 import { useFinanzas } from '@/store/finanzas';
@@ -38,6 +39,7 @@ export default function Finanzas() {
   const wide = width >= 1180 || (width >= 720 && width < 960);
   const records = useChat((s) => s.money);
   const hide = useFinanzas((s) => s.hide);
+  const log = useFinanzas((s) => s.fetchLog);
   useEffect(() => void runAutoBackup(), []);
   // Avisos y widget siguen a lo que anotas (y a «ocultar saldos»).
   useEffect(() => {
@@ -68,9 +70,9 @@ export default function Finanzas() {
 
   return (
     <Screen>
-      <BackHeader title="Finanzas" subtitle="Cifrado en tu teléfono" />
+      <BackHeader title="Finanzas" subtitle={lastText(log, Date.now()) || 'Cifrado en tu teléfono'} />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Tabs items={TABS} value={tab} onChange={setTab} />
+        <Tabs scroll items={TABS} value={tab} onChange={setTab} />
         <View>
           {tab === 'inicio' && wide ? (
             <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>

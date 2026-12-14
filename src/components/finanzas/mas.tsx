@@ -1,15 +1,15 @@
 /** «Más» de Finanzas: presupuestos, correos del banco, asesor y ajustes. */
 import { hasAllFilesAccess } from '@pyrohorns/llama';
-import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
+import { linuxRun } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
-import { Directory, File } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
 import { BankSources } from '@/components/bank-sources';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
-import { Group, Item, ProgressBar, SectionLabel } from '@/components/list';
+import { Group, Item, ProgressBar } from '@/components/list';
 import { Markdown } from '@/components/markdown';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
@@ -17,7 +17,9 @@ import { amountOf } from '@/lib/calc';
 import { accountFor } from '@/lib/cuentas';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
-import { agentCommand, chatOrder, claudeOrder, dedupe, extractJson, parseIncoming, periodText, type Agent } from '@/lib/finanzas-import';
+import { lastText } from '@/lib/finanzas-auto';
+import { agentCommand, chatOrder, claudeOrder, extractJson, periodText, type Agent } from '@/lib/finanzas-import';
+import { clearWorkspace, importMovements, importWorkspace } from '@/lib/finanzas-sync';
 import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, pesos, summarizeRange } from '@/lib/finanzas';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
@@ -27,10 +29,11 @@ import { keepWorking } from '@/lib/background';
 import { useSettings } from '@/store/settings';
 import { useFinanzas } from '@/store/finanzas';
 import { Ajustes } from './ajustes';
+import { Automatica } from './auto';
 import { Avisos } from './avisos';
 import { Respaldo } from './respaldo';
 import type { Go } from './tipos';
-import { AmountField, TextField } from './ui';
+import { AmountField, Fold, TextField } from './ui';
 
 export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
   const records = useChat((s) => s.money);
@@ -98,14 +101,8 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
 
   /** Mete lo que escribió Claude (o cualquiera) en un archivo: JSON o CSV, sin repetir lo que ya está. */
   const importText = (text: string, name: string) => {
-    const now = useChat.getState().money;
-    const { items, skipped } = parseIncoming(text, movements(now));
-    const { fresh, repeated } = dedupe(items, movements(now));
-    for (const it of fresh) {
-      const account = accountFor(now, it.account);
-      useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: it.kind, amount: it.amount, who: it.who, account: it.account, ...(account ? { accountId: account.id } : {}), category: it.category, at: it.at, ...(it.place ? { place: it.place } : {}), ...(it.detail ? { detail: it.detail } : {}) });
-    }
-    Alert.alert('Desde Claude', `«${name}»: ${fresh.length} movimientos nuevos${repeated ? `, ${repeated} ya estaban` : ''}${skipped ? `, ${skipped} filas sin entender (falta fecha, tipo o monto)` : ''}. Revísalos en el historial.`);
+    const { added, repeated, skipped } = importMovements(text);
+    Alert.alert('Desde Claude', `«${name}»: ${added} movimientos nuevos${repeated ? `, ${repeated} ya estaban` : ''}${skipped ? `, ${skipped} filas sin entender (falta fecha, tipo o monto)` : ''}. Revísalos en el historial.`);
   };
   const [agentBusy, setAgentBusy] = useState<Agent | null>(null);
   /** Un toque: Claude Code o Codex, dentro del Linux de la app, leen los correos y dejan el archivo; después se importa solo. */
@@ -115,6 +112,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     const done = keepWorking('Buscando tus movimientos…');
     try {
       const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
+      clearWorkspace();
       const out = await linuxRun(agentCommand(agent, fetchText()), share, 900);
       if (out.includes('FALTA')) return Alert.alert(agent === 'claude' ? 'Falta Claude Code' : 'Falta Codex', 'Instálalo y entra a tu cuenta desde la terminal (Terminal Debian → «Claude») y vuelve a probar.');
       const before = movements(useChat.getState().money).length;
@@ -136,10 +134,9 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
   };
   const fromWorkspace = (quiet = false) => {
     try {
-      const folder = new Directory(`file://${linuxState('debian').workspace}/finanzas`);
-      const files = folder.exists ? folder.list().filter((f): f is File => f instanceof File && /\.(json|csv)$/i.test(f.name)) : [];
-      if (!files.length) return quiet ? undefined : Alert.alert('No hay archivo', 'Claude aún no escribió /workspace/finanzas/movimientos.json. Copia la orden, pégala en Claude (terminal) y vuelve.');
-      for (const f of files) importText(f.textSync(), f.name);
+      const got = importWorkspace();
+      if (!got) return quiet ? undefined : Alert.alert('No hay archivo', 'Claude aún no escribió /workspace/finanzas/movimientos.json. Copia la orden, pégala en Claude (terminal) y vuelve.');
+      Alert.alert('Desde Claude', `${got.added} movimientos nuevos${got.repeated ? `, ${got.repeated} ya estaban` : ''}${got.skipped ? `, ${got.skipped} filas sin entender` : ''}. Revísalos en el historial.`);
     } catch (e) {
       Alert.alert('No se pudo leer', e instanceof Error ? e.message : errorSummary(e));
     }
@@ -180,9 +177,14 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     }
   };
 
+  const auto = useFinanzas((f) => f.autoFetch);
+  const log = useFinanzas((f) => f.fetchLog);
   return (
     <View style={{ gap: 10 }}>
-      <SectionLabel>Presupuestos de este mes</SectionLabel>
+      <Fold emoji="🔄" title="Actualización automática" summary={auto === 'off' ? 'Apagada' : `${lastText(log, Date.now()) || 'Al abrir la app'} · con ${auto === 'claude' ? 'Claude Code' : 'Codex'}`}>
+        <Automatica />
+      </Fold>
+      <Fold emoji="🎯" title="Presupuestos de este mes" summary={sum.byCategory.length ? `${sum.byCategory.length} categorías con gasto` : 'Aún sin gastos este mes'}>
       {sum.byCategory.length ? (
         <Group>
           {sum.byCategory.map(([category, spent], i) => {
@@ -208,7 +210,8 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
         </Glass>
       ) : null}
 
-      <SectionLabel>Correos del banco</SectionLabel>
+      </Fold>
+      <Fold emoji="✉️" title="Correos del banco" summary="Pegar un correo, importar archivos y que entren solos">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Pill label="Pegar correo" onPress={() => setPaste(paste === null ? '' : null)} />
         {Platform.OS === 'android' ? <Pill label="Importar correos" onPress={() => void importFiles()} /> : null}
@@ -223,7 +226,8 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
       ) : null}
       <BankSources />
 
-      <SectionLabel>Desde Claude o la terminal</SectionLabel>
+      </Fold>
+      <Fold emoji="⚡" title="Obtener a mano" summary="Claude, Codex, ChatGPT o Gemini (un toque o con la orden copiada)">
       <T size={12} tone="muted">Claude Code, con su conector de correo, lee tus avisos del banco y escribe un archivo en el espacio de trabajo; aquí lo importas, sin repetir lo que ya anotaste. Funciona con cualquier correo (también Outlook).</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <Pill small primary label={agentBusy === 'claude' ? 'Claude trabajando…' : '⚡ Obtener con Claude'} onPress={() => void runAgent('claude')} />
@@ -242,7 +246,8 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
         <Pill small label="Elegir un archivo" onPress={() => void fromFile()} />
       </View>
 
-      <SectionLabel>Asesor</SectionLabel>
+      </Fold>
+      <Fold emoji="💡" title="Asesor" summary="Consejos del modelo del teléfono sobre tu mes">
       <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
         {advice ? <Markdown text={advice} /> : <T size={13} tone="muted">El modelo del teléfono mira los totales del mes y te da consejos. Puede equivocarse con los números.</T>}
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
@@ -257,13 +262,21 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
         </View>
       </Glass>
 
-      <SectionLabel>Privacidad</SectionLabel>
+      </Fold>
+      <Fold emoji="⚙️" title="Ajustes" summary="Mi mes, inicio y gráfico, vibración">
+        <Ajustes />
+      </Fold>
+      <Fold emoji="🔔" title="Avisos" summary="Anotar, revisar saldos y vencimientos">
+        <Avisos />
+      </Fold>
+      <Fold emoji="💾" title="Tus datos" summary="Respaldo, restaurar y exportar">
+        <Respaldo />
+      </Fold>
+      <Fold emoji="🙈" title="Privacidad" summary={hide ? 'Saldos ocultos' : 'Saldos visibles'}>
       <View style={{ flexDirection: 'row' }}>
         <Chip label={hide ? '🙈 Saldos ocultos: tocar para mostrar' : '👁 Ocultar saldos y totales'} soft={!hide} onPress={() => useFinanzas.getState().setHide(!hide)} />
       </View>
-      <Ajustes />
-      <Avisos />
-      <Respaldo />
+      </Fold>
     </View>
   );
 }

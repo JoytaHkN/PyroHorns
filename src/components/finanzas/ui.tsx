@@ -1,6 +1,6 @@
 /** Piezas comunes de Finanzas: monto con «ocultar saldos», campo de monto con calculadora, pestañas y el punto de color de cada cuenta. */
 import { useState, type ReactNode } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Chip } from '@/components/premium';
 import { T } from '@/components/text';
@@ -24,8 +24,17 @@ export function Money({ value, revealed, ...rest }: { value: number; revealed?: 
   return <T {...rest}>{hide ? '••••••' : pesos(value)}</T>;
 }
 
-/** Pestañas de arriba: una fila de píldoras. */
-export function Tabs<K extends string>({ items, value, onChange }: { items: { id: K; label: string }[]; value: K; onChange: (id: K) => void }) {
+/** Pestañas de arriba: una fila de píldoras. Con `scroll` cada una toma el ancho de su texto (se lee completo) y la fila se desliza. */
+export function Tabs<K extends string>({ items, value, onChange, scroll = false }: { items: { id: K; label: string }[]; value: K; onChange: (id: K) => void; scroll?: boolean }) {
+  if (scroll) {
+    return (
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+        {items.map((t) => (
+          <Chip key={t.id} label={t.label} soft={value !== t.id} onPress={() => onChange(t.id)} />
+        ))}
+      </ScrollView>
+    );
+  }
   return (
     <View style={{ flexDirection: 'row', gap: 6 }}>
       {items.map((t) => (
@@ -34,6 +43,25 @@ export function Tabs<K extends string>({ items, value, onChange }: { items: { id
         </View>
       ))}
     </View>
+  );
+}
+
+/** Una sección que se abre y se cierra: su título con emoji y, cerrada, lo que está elegido (para no tener que abrirla). */
+export function Fold({ emoji, title, summary, children, open: initial = false }: { emoji: string; title: string; summary?: string | undefined; children: ReactNode; open?: boolean }) {
+  const [open, setOpen] = useState(initial);
+  const pal = usePalette();
+  return (
+    <Glass raised style={{ borderRadius: 20, padding: 0, overflow: 'hidden' }}>
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityLabel={title} accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 }}>
+        <T size={22}>{emoji}</T>
+        <View style={{ flex: 1 }}>
+          <T weight="semibold">{title}</T>
+          {summary && !open ? <T size={12} tone="muted" numberOfLines={2}>{summary}</T> : null}
+        </View>
+        <T size={14} style={{ color: pal.muted }}>{open ? '▾' : '▸'}</T>
+      </Pressable>
+      {open ? <View style={{ gap: 10, paddingHorizontal: 14, paddingBottom: 14 }}>{children}</View> : null}
+    </Glass>
   );
 }
 
