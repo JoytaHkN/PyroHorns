@@ -14,7 +14,12 @@ import { diag } from './diag-log';
 import { accountFor } from './cuentas';
 import { movements } from './finanzas';
 import { after, nextWindow, windowText, type AutoAgent, type Entry, type Window } from './finanzas-auto';
-import { agentCommand, dedupe, parseIncoming } from './finanzas-import';
+import { agentCommand, dedupe, extractJson, parseIncoming } from './finanzas-import';
+import { modelPrompt } from './finanzas-modelo';
+import { longAnswer } from './engine';
+import { cleanArtifact } from './estudio';
+import { modelById } from '@/data/models';
+import { syncMail, takeNotices, type ModelParse } from './bank-sync';
 import { errorSummary } from './log';
 import { whenReady } from './ready';
 
@@ -132,11 +137,44 @@ export async function syncFinanzas(agent: Exclude<AutoAgent, 'off'>, options: { 
   return out;
 }
 
-/** Al abrir la app: si está activada y toca, pide lo que falta. No molesta si no hay Debian ni agente. */
+/** El modelo de respaldo para los avisos que las reglas no entienden; null si está apagado. */
+export function parserFromSettings(): ModelParse | null {
+  const { modelParser, parserModel } = useFinanzas.getState();
+  if (!modelParser) return null;
+  const cloud = parserModel ? !!modelById(parserModel).cloud : false;
+  return async (raw, at) => {
+    const answer = await longAnswer(modelPrompt(raw, at), { maxChars: 1200, ...(parserModel ? { modelId: parserModel } : {}), allowCloud: cloud });
+    if (answer === null) throw new Error('El modelo del chat es de la nube: elige uno del teléfono o uno de la nube para leer los avisos.');
+    const json = extractJson(cleanArtifact(answer));
+    return json ? importMovements(json).added : 0;
+  };
+}
+
+let reading = false;
+
+/** Lo que llegó por notificaciones y por correo (IMAP), con reglas y, si hace falta, un modelo. Se anota en el registro si trajo algo o falló. */
+export async function readMailAndNotices(auto: boolean): Promise<number> {
+  if (reading) return 0;
+  reading = true;
+  const base = { at: Date.now(), from: useFinanzas.getState().lastTry || Date.now(), to: Date.now(), agent: 'correo' as const, auto };
+  try {
+    const added = takeNotices() + (await syncMail(parserFromSettings() ?? undefined));
+    if (added) useFinanzas.getState().note({ ...base, added, ok: true });
+    return added;
+  } catch (e) {
+    useFinanzas.getState().note({ ...base, added: 0, ok: false, note: errorSummary(e).slice(0, 90) });
+    return 0;
+  } finally {
+    reading = false;
+  }
+}
+
+/** Al abrir la app: primero lo que avisan el banco y el correo (sin agente), y si está activado, lo que falta con Claude Code o Codex. */
 export async function maybeAutoFinanzas(): Promise<void> {
   if (Platform.OS !== 'android' || running) return;
   // Sin esto, al arrancar se vería «nada pedido todavía» y se pediría el año entero otra vez.
   if (!(await whenReady([useFinanzas]))) return;
+  await readMailAndNotices(true);
   const { autoFetch } = useFinanzas.getState();
   if (autoFetch === 'off') return;
   await syncFinanzas(autoFetch, { auto: true });

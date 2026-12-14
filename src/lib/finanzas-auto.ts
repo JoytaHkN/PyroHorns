@@ -12,7 +12,8 @@ export interface Entry {
   /** La ventana pedida. */
   from: number;
   to: number;
-  agent: Exclude<AutoAgent, 'off'>;
+  /** Quién lo pidió: un agente, o `correo` (notificaciones y correo leídos por la app, con reglas y un modelo de respaldo). */
+  agent: Exclude<AutoAgent, 'off'> | 'correo';
   /** Movimientos nuevos que entraron (los repetidos no cuentan). */
   added: number;
   ok: boolean;

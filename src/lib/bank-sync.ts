@@ -4,6 +4,7 @@ import * as SecureStore from 'expo-secure-store';
 import { accountFor } from '@/lib/cuentas';
 import { diag } from '@/lib/diag-log';
 import { categorize, isMovementNotice, isRepeat, movements, parseBankMail } from '@/lib/finanzas';
+import { needsModel } from '@/lib/finanzas-modelo';
 import { errorSummary } from '@/lib/log';
 import { uid, useChat } from '@/store/chat';
 
@@ -51,17 +52,37 @@ export function takeNotices(): number {
 
 let running: Promise<number> | null = null;
 
-/** Lee el correo configurado. 0 si no hay ninguno. */
-export function syncMail(): Promise<number> {
+/** Lo que hace un modelo con un aviso que las reglas no entendieron: devuelve cuántos movimientos anotó; lanza si no pudo. */
+export type ModelParse = (raw: string, at: number) => Promise<number>;
+
+/** Lee el correo configurado. 0 si no hay ninguno. Con `modelParse`, los avisos que las reglas no entienden se le pasan a un modelo. */
+export function syncMail(modelParse?: ModelParse): Promise<number> {
   running ??= (async () => {
     const box = await readMailbox();
     if (!box) return 0;
     try {
       const mails = await bankImap(box.host, box.user, box.password, box.last, 45, TERMS);
       let added = 0;
-      for (const m of mails) if (record(m.raw, m.date || Date.now())) added++;
-      await saveMailbox({ ...box, last: mails.reduce((n, m) => Math.max(n, m.uid), box.last) });
-      diag('banco', 'correo', { leidos: mails.length, nuevos: added });
+      let last = box.last;
+      let byModel = 0;
+      // En orden: si el modelo falla en uno, se guarda hasta el anterior y el resto se vuelve a leer la próxima vez.
+      for (const m of [...mails].sort((a, b) => a.uid - b.uid)) {
+        const at = m.date || Date.now();
+        if (record(m.raw, at)) added++;
+        else if (modelParse && needsModel(m.raw)) {
+          try {
+            const n = await modelParse(m.raw, at);
+            added += n;
+            byModel += n;
+          } catch (e) {
+            diag('banco', 'modelo_fallo', { error: errorSummary(e) });
+            break;
+          }
+        }
+        last = Math.max(last, m.uid);
+      }
+      await saveMailbox({ ...box, last });
+      diag('banco', 'correo', { leidos: mails.length, nuevos: added, porModelo: byModel });
       return added;
     } catch (e) {
       diag('banco', 'correo_fallo', { error: errorSummary(e) });

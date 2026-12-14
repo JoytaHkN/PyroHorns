@@ -5,7 +5,8 @@ import { Alert } from '@/components/dialog';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { logLine, windowText, type AutoAgent } from '@/lib/finanzas-auto';
-import { cancelFetch, fetching, syncFinanzas } from '@/lib/finanzas-sync';
+import { cancelFetch, fetching, readMailAndNotices, syncFinanzas } from '@/lib/finanzas-sync';
+import { ModeloPicker } from '@/components/materia-drive/modelo';
 import { useFinanzas } from '@/store/finanzas';
 import { errorSummary } from '@/lib/log';
 
@@ -54,6 +55,22 @@ export function Automatica() {
           </>
         ) : null}
       </View>
+      <T weight="semibold" size={13} style={{ marginTop: 6 }}>Sin Claude ni Codex: notificaciones y correo</T>
+      <T size={12} tone="muted">Al abrir la app también se leen las notificaciones del banco y el correo (Más → Correos del banco → «Que entren solos»), con reglas, sin gastar ningún cupo. Si un aviso no lo entienden las reglas, se lo pasa a un modelo.</T>
+      <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+        <Chip label={f.modelParser ? '✓ Modelo de respaldo: sí' : 'Modelo de respaldo: no'} soft={!f.modelParser} onPress={() => f.set({ modelParser: !f.modelParser })} />
+        <Chip
+          label="Leer ahora"
+          soft
+          onPress={() =>
+            void readMailAndNotices(false).then(
+              (n) => Alert.alert('Finanzas', n ? `${n} movimientos nuevos.` : 'No hay nada nuevo (¿activaste las notificaciones o conectaste el correo?).'),
+              (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e)),
+            )
+          }
+        />
+      </View>
+      {f.modelParser ? <ModeloPicker value={f.parserModel} onChange={(id) => f.set({ parserModel: id })} /> : null}
       {f.fetchLog.length ? (
         <View style={{ gap: 2 }}>
           <T size={12} tone="muted">Últimas peticiones</T>

@@ -46,6 +46,10 @@ interface State {
   failures: number;
   /** Las últimas peticiones, de la más nueva a la más vieja. */
   fetchLog: Entry[];
+  /** Si las reglas no entienden un aviso del correo, un modelo lo lee. */
+  modelParser: boolean;
+  /** Qué modelo: vacío = el del chat (si es del teléfono); si no, el elegido (puede ser de la nube). */
+  parserModel: string;
   note: (entry: Entry) => void;
   set: (patch: Partial<Omit<State, 'set' | 'setHide' | 'note'>>) => void;
 }
@@ -77,6 +81,8 @@ export const useFinanzas = create<State>()(
       lastTry: 0,
       failures: 0,
       fetchLog: [],
+      modelParser: true,
+      parserModel: '',
       note: (entry) => set((s) => ({ fetchLog: [entry, ...s.fetchLog].slice(0, LOG_MAX) })),
       set: (patch) => set(patch),
     }),
