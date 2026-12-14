@@ -15,3 +15,17 @@ Supervivencia y Ajustes. Faltan por portar las partes que usan piezas de Android
 archivos, imágenes, terminal, Taller). Los datos del PC y los del teléfono son independientes.
 
 **Sin probar en un Kubuntu real.**
+
+## Asegurar el SSH del PC (túnel de «Mi PC»)
+
+La app abre el túnel con una llave propia (`~/.ssh/pyrohorns_mipc` dentro de su Debian), solo en 127.0.0.1 del teléfono, con latido cada 30 s y sin terminal en el PC. En «Mi PC → 3 · Cerrar la conexión» la app muestra su llave pública y estos pasos con la llave ya puesta (con tu usuario):
+
+1. **Instalar la llave, restringida a ese túnel** (en `~/.ssh/authorized_keys` del PC):
+   `restrict,port-forwarding,permitopen="127.0.0.1:8808",command="echo solo tunel" ssh-ed25519 AAAA… pyrohorns-mipc`
+2. **Comprobar** que el túnel entra sin pedir contraseña. No sigas si la pide.
+3. **Cerrar sshd** (`/etc/ssh/sshd_config.d/pyrohorns.conf`): `PasswordAuthentication no`, `KbdInteractiveAuthentication no`, `PermitRootLogin no`, `PubkeyAuthentication yes`, `AllowUsers TU_USUARIO`, `MaxAuthTries 3`, `LoginGraceTime 20`, `X11Forwarding no`; luego `sudo sshd -t && sudo systemctl reload ssh`.
+4. **Cortafuegos**: `sudo ufw default deny incoming && sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp && sudo ufw enable` (ajusta tu red).
+5. **Fail2ban** (opcional): `sudo apt-get install -y fail2ban`.
+6. **Huella del PC**: `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`; compárala con la que muestra el teléfono la primera vez, antes de contestar «yes».
+
+El motor ya solo escucha en 127.0.0.1:8808 (`--host 127.0.0.1`). Una llave de API en llama-server (`--api-key`) no está aplicada: haría falta que la app la envíe.

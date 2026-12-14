@@ -1,4 +1,5 @@
 import { terminalQueue } from '@pyrohorns/llama/src/terminal';
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
@@ -6,10 +7,11 @@ import { DesktopEngine } from '@/components/desktop-engine';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
-import { Pill } from '@/components/premium';
+import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { MY_PC_MODEL_ID, MY_PC_PORT, sshCommand, sshTarget } from '@/data/my-pc';
+import { MY_PC_MODEL_ID, MY_PC_PORT, pcSteps, publicKeyFrom, publicKeyScript, sshCommand, sshTarget } from '@/data/my-pc';
+import { runJob } from '@/lib/linux-job';
 import { desktop } from '@/lib/desktop';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
@@ -40,6 +42,8 @@ function MiPc() {
   const pal = usePalette();
   const [model, setModel] = useState<string | null | undefined>(undefined);
   const [target, setTarget] = useState('');
+  const [pub, setPub] = useState<string | null>(null);
+  const [making, setMaking] = useState(false);
   const chosen = useSettings((s) => s.modelOverride) === MY_PC_MODEL_ID;
   const check = () => {
     setModel(undefined);
@@ -57,6 +61,24 @@ function MiPc() {
     terminalQueue('debian#mipc', `${sshCommand(t)}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: 'mipc' } });
   };
+
+  /** Crea la llave del túnel (si falta) dentro del Debian de la app y la muestra. */
+  const makeKey = async () => {
+    if (making) return;
+    setMaking(true);
+    try {
+      const { code, output } = await runJob(publicKeyScript(), false, 'Preparando la llave…');
+      const key = publicKeyFrom(output);
+      if (code !== 0 || !key) return Alert.alert('No se pudo crear la llave', 'Hace falta Debian instalado (menú → Terminal). ' + output.split('\n').slice(-3).join(' ').slice(0, 160));
+      setPub(key);
+    } catch (e) {
+      Alert.alert('No se pudo', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+    } finally {
+      setMaking(false);
+    }
+  };
+  const user = sshTarget(target)?.split('@')[0] ?? 'USUARIO';
+  const copy = (text: string) => void Clipboard.setStringAsync(text).then(() => Alert.alert('Copiado', 'Pégalo en una terminal del PC.'));
 
   return (
     <Screen>
@@ -85,6 +107,28 @@ function MiPc() {
             <Pill small label="Abrir el túnel" onPress={tunnel} />
           </View>
           <T size={11} tone="muted">La contraseña la escribes tú en la terminal. Deja esa sesión abierta mientras uses Mi PC.</T>
+        </Glass>
+        <SectionLabel>3 · Cerrar la conexión (recomendado)</SectionLabel>
+        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+          <T size={13}>El túnel ya sale con una llave propia, solo por 127.0.0.1, con latido y sin terminal en el PC. Para que además entre sin contraseña y el PC quede cerrado, instala la llave del teléfono allí:</T>
+          <View style={{ flexDirection: 'row' }}>
+            <Pill small primary label={making ? 'Preparando…' : pub ? 'Mostrar de nuevo' : 'Crear mi llave y ver los pasos'} onPress={() => void makeKey()} />
+          </View>
+          {pub ? (
+            <View style={{ gap: 12 }}>
+              {pcSteps(pub, user).map((step) => (
+                <View key={step.title} style={{ gap: 4 }}>
+                  <T size={13} weight="semibold">{step.title}</T>
+                  <T size={12} tone="muted">{step.note}</T>
+                  <T size={11} selectable style={{ fontFamily: fonts.mono }}>{step.command}</T>
+                  <View style={{ flexDirection: 'row' }}>
+                    <Chip label="Copiar" soft onPress={() => copy(step.command)} />
+                  </View>
+                </View>
+              ))}
+              <T size={11} tone="muted">La llave del teléfono vive solo dentro del Debian de la app. Si algún día pierdes el teléfono, borra su línea de ~/.ssh/authorized_keys en el PC.</T>
+            </View>
+          ) : null}
         </Glass>
       </ScrollView>
     </Screen>
