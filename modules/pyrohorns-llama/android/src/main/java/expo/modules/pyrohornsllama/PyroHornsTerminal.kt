@@ -35,6 +35,8 @@ object PyroHornsShell : TerminalSessionClient {
   /** La de la ventana flotante, si está abierta. */
   var floating = WeakReference<TerminalView>(null)
   @Volatile var ctrl = false
+  /** ALT pegajoso, como CTRL: vale para la siguiente tecla del teclado. */
+  @Volatile var alt = false
   /** Lo que se escribirá en una sesión cuando se abra (clave «sistema» o «sistema#proyecto»). */
   private val queued = mutableMapOf<String, String>()
 
@@ -182,7 +184,7 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
   override fun onKeyUp(keyCode: Int, e: KeyEvent?) = false
   override fun onLongPress(event: MotionEvent?) = false
   override fun readControlKey(): Boolean = PyroHornsShell.ctrl.also { PyroHornsShell.ctrl = false }
-  override fun readAltKey() = false
+  override fun readAltKey(): Boolean = PyroHornsShell.alt.also { PyroHornsShell.alt = false }
   override fun readShiftKey() = false
   override fun readFnKey() = false
   override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?) = false
@@ -221,6 +223,7 @@ class PyroHornsTerminalModule : Module() {
     AsyncFunction("linuxInstall") { distro: String, archive: String -> PyroHornsLinux.install(ctx(), distro, archive) }
     Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
     Function("terminalLinks") { PyroHornsShell.links() }
+    Function("terminalAlt") { PyroHornsShell.alt = !PyroHornsShell.alt; PyroHornsShell.alt }
     Function("terminalCtrl") { PyroHornsShell.ctrl = !PyroHornsShell.ctrl; PyroHornsShell.ctrl }
     Function("terminalClose") { distro: String -> PyroHornsShell.close(distro) }
     AsyncFunction("terminalFloat") { distro: String, share: Boolean -> PyroHornsFloating.show(ctx(), distro, share) }.runOnQueue(Queues.MAIN)

@@ -173,7 +173,7 @@ object PyroHornsFloating : TerminalViewClient {
   override fun onKeyUp(keyCode: Int, e: KeyEvent?) = false
   override fun onLongPress(event: MotionEvent?) = false
   override fun readControlKey(): Boolean = PyroHornsShell.ctrl.also { PyroHornsShell.ctrl = false }
-  override fun readAltKey() = false
+  override fun readAltKey(): Boolean = PyroHornsShell.alt.also { PyroHornsShell.alt = false }
   override fun readShiftKey() = false
   override fun readFnKey() = false
   override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession?) = false

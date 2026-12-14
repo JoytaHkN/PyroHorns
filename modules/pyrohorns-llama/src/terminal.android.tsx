@@ -24,6 +24,7 @@ interface Native {
   linuxInstall(distro: string, archive: string): Promise<void>;
   terminalWrite(text: string): void;
   terminalCtrl(): boolean;
+  terminalAlt(): boolean;
   terminalLinks(): string;
   terminalClose(distro: string): void;
 }
@@ -34,6 +35,7 @@ export const linuxState = (distro = 'debian') => native.linuxState(distro);
 export const linuxInstall = (distro: string, archive: string) => native.linuxInstall(distro, archive);
 export const terminalWrite = (text: string) => native.terminalWrite(text);
 export const terminalCtrl = () => native.terminalCtrl();
+export const terminalAlt = () => native.terminalAlt();
 /** Las direcciones web que se ven en la terminal (la más reciente al final). */
 export const terminalLinks = (): string[] => {
   try {

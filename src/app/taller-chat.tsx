@@ -61,6 +61,16 @@ function Button({ label, onPress, strong, name }: { label: string; onPress: () =
   );
 }
 
+/** Botón redondo junto al cuadro de escribir (enviar, dejar en la lista o detener). */
+function Round({ label, name, onPress, dim }: { label: string; name: string; onPress: () => void; dim?: boolean }) {
+  const pal = usePalette();
+  return (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.ink, opacity: dim ? 0.45 : 1 }}>
+      <T size={20} weight="bold" style={{ color: pal.bg }}>{label}</T>
+    </Pressable>
+  );
+}
+
 function Row({ item, path }: { item: AgentItem; path: string }) {
   const pal = usePalette();
   const answer = useAgent((s) => s.answer);
@@ -490,15 +500,26 @@ export default function WorkshopChat() {
           </View>
         ) : null}
         <View style={{ paddingHorizontal: 8, paddingTop: 4, paddingBottom: Math.max(8, insets.bottom), gap: 8 }}>
-          <TextInput
-            value={text}
-            onChangeText={setText}
-            multiline
-            placeholder="Mensaje para Claude"
-            placeholderTextColor={pal.muted}
-            accessibilityLabel="Mensaje para Claude"
-            style={{ minHeight: 48, maxHeight: 140, borderRadius: 18, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, lineHeight: 21, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' }}
-          />
+          {/* El botón de enviar va junto al cuadro: se ve y se toca con el teclado abierto. */}
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <TextInput
+              value={text}
+              onChangeText={setText}
+              multiline
+              placeholder="Mensaje para Claude"
+              placeholderTextColor={pal.muted}
+              accessibilityLabel="Mensaje para Claude"
+              style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: 18, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, lineHeight: 21, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' }}
+            />
+            {chat?.busy ? (
+              <>
+                {text.trim() || attached.length ? <Round label="＋" name="Dejar en la lista de espera" onPress={submit} /> : null}
+                <Round label="■" name="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
+              </>
+            ) : (
+              <Round label="➤" name="Enviar" onPress={submit} dim={!text.trim() && !attached.length} />
+            )}
+          </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <Button label="📎" name="Adjuntar archivo" onPress={() => void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name })))} />
             <Button label="🖼" name="Adjuntar imagen" onPress={() => void attach(async () => (await pickDocuments({ multiple: true, types: ['image/*'] })).map((d) => ({ uri: d.uri, name: d.name })))} />
@@ -510,14 +531,6 @@ export default function WorkshopChat() {
                 <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
               </Pressable>
             ) : null}
-            {chat?.busy ? (
-              <>
-                {text.trim() || attached.length ? <Button label="A la lista" strong onPress={submit} /> : null}
-                <Button label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
-              </>
-            ) : (
-              <Button label="Enviar" strong onPress={submit} />
-            )}
           </View>
         </View>
       </KeyboardAvoidingView>

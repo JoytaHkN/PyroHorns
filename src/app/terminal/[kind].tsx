@@ -1,5 +1,5 @@
 import { fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
-import { TerminalView, linuxInstall, terminalLinks, linuxState, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
+import { TerminalView, linuxInstall, terminalLinks, linuxState, terminalAlt, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
 import { File, Paths } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -29,7 +29,12 @@ import { usePalette } from '@/theme/use-palette';
 const REPOS_SCRIPT_URI = `file://${encodeURI(ANDCODE_SCRIPT)}`;
 const REPOS_COMMAND = `sh "${ANDCODE_SCRIPT}" && cd /workspace/repos && ls`;
 const ESC = '\u001b';
-const KEYS: [string, string][] = [['ESC', ESC], ['TAB', '\t'], ['CTRL', ''], ['↑', `${ESC}[A`], ['↓', `${ESC}[B`], ['←', `${ESC}[D`], ['→', `${ESC}[C`], ['/', '/'], ['-', '-'], ['|', '|']];
+/** Las dos filas de Termux, de a 7 teclas. Mantener pulsada «/» escribe «|» y «-» escribe «_». */
+const ROWS: [string, string][][] = [
+  [['ESC', ESC], ['/', '/'], ['-', '-'], ['HOME', `${ESC}[H`], ['↑', `${ESC}[A`], ['END', `${ESC}[F`], ['PGUP', `${ESC}[5~`]],
+  [['TAB', '\t'], ['CTRL', ''], ['ALT', ''], ['←', `${ESC}[D`], ['↓', `${ESC}[B`], ['→', `${ESC}[C`], ['PGDN', `${ESC}[6~`]],
+];
+const LONG: Record<string, string> = { '/': '|', '-': '_' };
 
 /** Descarga el sistema, comprueba la huella (S12-C) y lo instala. */
 async function install_(distro: Distro, step: (text: string) => void): Promise<void> {
@@ -62,14 +67,15 @@ export default function Terminal() {
 }
 
 /** Botón de la barra: reparte el ancho con los demás de su fila. */
-function Key({ label, onPress, mono, on }: { label: string; onPress: () => void; mono?: boolean; on?: boolean }) {
+function Key({ label, onPress, onLongPress, mono, on, wide }: { label: string; onPress: () => void; onLongPress?: () => void; mono?: boolean; on?: boolean; wide?: boolean }) {
   const pal = usePalette();
   return (
     <Pressable
       onPress={onPress}
+      {...(onLongPress ? { onLongPress, delayLongPress: 350 } : {})}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ flex: 1, alignItems: 'center', justifyContent: 'center', height: 34, borderRadius: 7, backgroundColor: on ? pal.ink : pressed ? pal.surface2 : pal.surface })}
+      style={({ pressed }) => ({ ...(wide ? { paddingHorizontal: 11 } : { flex: 1 }), alignItems: 'center', justifyContent: 'center', height: wide ? 30 : 38, borderRadius: 7, backgroundColor: on ? pal.ink : pressed ? pal.surface2 : pal.surface })}
     >
       <T size={mono ? 12 : 13} weight={mono ? 'mono' : 'regular'} numberOfLines={1} style={on ? { color: pal.bg } : undefined}>
         {label}
@@ -134,6 +140,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const [step, setStep] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ctrl, setCtrl] = useState(false);
+  const [alt, setAlt] = useState(false);
   // Cambiar la llave vuelve a crear la terminal (sesión nueva).
   const [session, setSession] = useState(0);
   // Abrir la pantalla recoge la ventana flotante: la sesión se ve en un solo sitio.
@@ -161,7 +168,17 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const tabbed = sessionKey === id;
   const tabs = useTerminalTabs((t) => t.byDistro[id]) ?? { ids: [1], active: 1, next: 2 };
   const liveKey = tabbed ? tabKey(id, tabs.active) : sessionKey;
-  const press = (label: string, send: string) => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)));
+  const press = (label: string, send: string) => {
+    if (label === 'CTRL') return setCtrl(terminalCtrl());
+    if (label === 'ALT') return setAlt(terminalAlt());
+    // Con ALT puesto, la tecla va precedida de ESC (así lo entienden las terminales).
+    if (alt) {
+      terminalAlt();
+      setAlt(false);
+      terminalWrite(`${ESC}${send}`);
+    } else terminalWrite(send);
+    setCtrl(false);
+  };
 
   return (
     <Screen bar={false} side={false} fill>
@@ -176,7 +193,48 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
         >
           <Icon name="back" size={20} color={pal.text} />
         </Pressable>
-        <T weight="semibold" size={15}>{sessionKey === id ? `Terminal ${distro.label}` : 'Taller'}</T>
+        <T weight="semibold" size={15}>{sessionKey === id ? distro.label : 'Taller'}</T>
+        {state.installed ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flex: 1 }} contentContainerStyle={{ gap: 4, alignItems: 'center', paddingRight: 8 }}>
+              <Key
+                wide
+                label="Flotar"
+                // La primera vez Android pide el permiso: al volver, se toca otra vez.
+                onPress={() =>
+                  void terminalFloat(liveKey, share).then(
+                    (result) => result === 'ok' && router.back(),
+                    (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
+                  )
+                }
+              />
+              {/* Queda escrito: se revisa y se pulsa Intro. */}
+              {claude ? <Key wide label="Claude" onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)} /> : null}
+              {kit ? <Key wide label="Kit" on={showTools} onPress={() => setShowTools((v) => !v)} /> : null}
+              <Key
+                wide
+                label="Enlace"
+                onPress={() => {
+                  const links = terminalLinks();
+                  const url = links[links.length - 1];
+                  if (!url) return Alert.alert('Sin enlaces', 'No veo ninguna dirección web en la terminal.');
+                  void Clipboard.setStringAsync(url);
+                  Alert.alert('Enlace copiado', `${url.length > 90 ? `${url.slice(0, 90)}…` : url}\n\nYa está en el portapapeles: pégalo donde lo necesites.`, [
+                    { text: 'Abrir en el navegador', onPress: () => void Linking.openURL(url) },
+                    { text: 'Listo', style: 'cancel' },
+                  ]);
+                }}
+              />
+              {repos ? <Key wide label="Repos" onPress={() => terminalWrite(REPOS_COMMAND)} /> : null}
+              <Key
+                wide
+                label="Reiniciar"
+                onPress={() => {
+                  terminalClose(liveKey);
+                  setSession((n) => n + 1);
+                }}
+              />
+          </ScrollView>
+        ) : null}
       </View>
       {state.installed && tabbed ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingBottom: 4 }}>
@@ -267,49 +325,15 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
             <TerminalView key={`${liveKey}-${session}`} distro={liveKey} shareStorage={share} textSize={textSize} style={{ flex: 1 }} />
             {showTools ? null : <Floating />}
           </View>
-          {/* Dos filas fijas que se reparten el ancho: sin deslizar. */}
+          {/* Las dos filas de Termux, pegadas al teclado. */}
           <View style={{ paddingHorizontal: 3, paddingTop: 3, paddingBottom: Math.max(3, insets.bottom), gap: 3 }}>
-            <View style={{ flexDirection: 'row', gap: 3 }}>
-              <Key
-                label="Flotar"
-                // La primera vez Android pide el permiso: al volver, se toca otra vez.
-                onPress={() =>
-                  void terminalFloat(liveKey, share).then(
-                    (result) => result === 'ok' && router.back(),
-                    (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
-                  )
-                }
-              />
-              {/* Queda escrito: se revisa y se pulsa Intro. */}
-              {claude ? <Key label="Claude" onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)} /> : null}
-              {kit ? <Key label="Kit" on={showTools} onPress={() => setShowTools((v) => !v)} /> : null}
-              <Key
-                label="Enlace"
-                onPress={() => {
-                  const links = terminalLinks();
-                  const url = links[links.length - 1];
-                  if (!url) return Alert.alert('Sin enlaces', 'No veo ninguna dirección web en la terminal.');
-                  void Clipboard.setStringAsync(url);
-                  Alert.alert('Enlace copiado', `${url.length > 90 ? `${url.slice(0, 90)}…` : url}\n\nYa está en el portapapeles: pégalo donde lo necesites.`, [
-                    { text: 'Abrir en el navegador', onPress: () => void Linking.openURL(url) },
-                    { text: 'Listo', style: 'cancel' },
-                  ]);
-                }}
-              />
-              {repos ? <Key label="Repos" onPress={() => terminalWrite(REPOS_COMMAND)} /> : null}
-              <Key
-                label="Reiniciar"
-                onPress={() => {
-                  terminalClose(liveKey);
-                  setSession((n) => n + 1);
-                }}
-              />
-            </View>
-            <View style={{ flexDirection: 'row', gap: 3 }}>
-              {KEYS.map(([label, send]) => (
-                <Key key={label} label={label} mono on={label === 'CTRL' && ctrl} onPress={() => press(label, send)} />
-              ))}
-            </View>
+            {ROWS.map((row, i) => (
+              <View key={i} style={{ flexDirection: 'row', gap: 3 }}>
+                {row.map(([label, send]) => (
+                  <Key key={label} label={label} mono on={(label === 'CTRL' && ctrl) || (label === 'ALT' && alt)} onPress={() => press(label, send)} {...(LONG[label] ? { onLongPress: () => terminalWrite(LONG[label]!) } : {})} />
+                ))}
+              </View>
+            ))}
           </View>
         </KeyboardAvoidingView>
       ) : (

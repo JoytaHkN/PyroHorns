@@ -27,6 +27,7 @@ export const linuxInstall = async (_distro: string, _archive: string): Promise<v
 };
 export const terminalWrite = (_text: string) => {};
 export const terminalCtrl = () => false;
+export const terminalAlt = () => false;
 export const terminalLinks = (): string[] => [];
 export const terminalClose = (_distro: string) => {};
 export const TerminalView = (_props: ViewProps & { distro: string; shareStorage: boolean; textSize?: number }) => null;
