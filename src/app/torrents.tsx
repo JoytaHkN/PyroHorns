@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Directory, File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
@@ -11,7 +11,9 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { runJob } from '@/lib/linux-job';
 import { pickDocuments } from '@/lib/pick';
-import { downloadCommand, failureReason, findInPage, fromIncoming, isMagnet, isTorrentUrl, magnetName, nextToDownload, parseProgress, type Source } from '@/lib/torrents';
+import { downloadCommand, downloadedFiles, failureReason, findInPage, phoneUri, fromIncoming, isMagnet, isTorrentUrl, magnetName, nextToDownload, parseProgress, type Source } from '@/lib/torrents';
+import { mimeOfUrl } from '@/lib/stream';
+import { useCast } from '@/store/cast';
 import { useTorrents } from '@/store/torrents';
 
 const MAX_PAGES = 15;
@@ -64,7 +66,7 @@ export default function Torrents() {
     patch(next.id, { state: 'bajando', info: 'Preparando (la primera vez instala aria2)…' });
     void runJob(
       downloadCommand(next),
-      false,
+      true,
       'Descargando torrent…',
       (line) => {
         const p = parseProgress(line);
@@ -74,13 +76,22 @@ export default function Torrents() {
         cancel.current = c;
       },
     )
-      .then((r) => patch(next.id, r.code === 0 ? { state: 'listo', percent: 100, info: 'En /workspace/descargas' } : r.code === 130 ? { state: 'error', error: 'Detenido.' } : { state: 'error', error: failureReason(r.output) }))
+      .then((r) => patch(next.id, r.code === 0 ? { state: 'listo', percent: 100, info: 'En la carpeta Descargas del teléfono', files: downloadedFiles(r.output.split('\n')) } : r.code === 130 ? { state: 'error', error: 'Detenido.' } : { state: 'error', error: failureReason(r.output) }))
       .catch((e: unknown) => patch(next.id, { state: 'error', error: String(e) }))
       .finally(() => {
         running.current = false;
         cancel.current = null;
       });
   }, [next, patch]);
+
+  /** Los videos bajados pasan a la cola de Transmitir (y, con `go`, se abre esa pantalla). */
+  const toCast = (files: string[], go = false) => {
+    useCast.getState().add(
+      files.map((f, n) => ({ id: `torrent-${Date.now()}-${n}`, name: f.split('/').pop()!.replace(/\.[^.]+$/, ''), uri: phoneUri(f), mime: mimeOfUrl(f) ?? 'video/*' })),
+    );
+    if (go) router.push('/transmitir');
+    else Alert.alert('Torrents', `Agregué ${files.length} a la lista de Transmitir.`);
+  };
 
   const pickFiles = async () => {
     const docs = await pickDocuments({ multiple: true, types: ['application/x-bittorrent', '*/*'], copy: false });
@@ -154,7 +165,7 @@ export default function Torrents() {
         </Card>
 
         <Card title={`Lista (${items.length})`}>
-          {items.length === 0 ? <T tone="muted" size={13}>Todavía no hay nada. Se bajan de a uno a /workspace/descargas (visible en Archivos del Linux y en el Taller).</T> : null}
+          {items.length === 0 ? <T tone="muted" size={13}>Todavía no hay nada. Se bajan de a uno a la carpeta Descargas del teléfono (necesita «Todo el almacenamiento»).</T> : null}
           {items.map((i) => (
             <Glass key={i.id} style={{ borderRadius: 16, padding: 10, gap: 4 }}>
               <T weight="semibold" size={14} numberOfLines={2}>{i.name || magnetName(i.uri)}</T>
@@ -162,6 +173,8 @@ export default function Torrents() {
                 {i.state === 'espera' ? 'En espera' : i.state === 'bajando' ? `Bajando ${i.percent}% · ${i.info}` : i.state === 'listo' ? `✅ ${i.info}` : `⚠️ ${i.error ?? ''}`}
               </T>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {i.files?.length ? <Chip label={`A la lista de reproducción (${i.files.length})`} onPress={() => toCast(i.files ?? [])} /> : null}
+                {i.files?.length ? <Chip label="Transmitir" soft onPress={() => toCast(i.files ?? [], true)} /> : null}
                 {i.state === 'bajando' ? <Chip label="Detener" soft onPress={() => cancel.current?.()} /> : null}
                 {i.state === 'error' ? <Chip label="Reintentar" soft onPress={() => patch(i.id, { state: 'espera', error: '' })} /> : null}
                 {i.state !== 'bajando' ? <Chip label="Quitar" soft onPress={() => remove(i.id)} /> : null}

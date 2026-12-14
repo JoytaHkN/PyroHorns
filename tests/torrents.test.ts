@@ -1,5 +1,5 @@
 // Torrents: magnets, archivos .torrent, buscar en una página, orden de aria2 y avance.
-import { downloadCommand, failureReason, findInPage, fromIncoming, isMagnet, isTorrentUrl, magnetName, nextToDownload, parseProgress, type Item } from '@/lib/torrents';
+import { downloadCommand, downloadedFiles, phoneUri, failureReason, findInPage, fromIncoming, isMagnet, isTorrentUrl, magnetName, nextToDownload, parseProgress, type Item } from '@/lib/torrents';
 import { check, done } from './helpers';
 
 const hash = 'a'.repeat(40);
@@ -16,7 +16,7 @@ check(found.magnets.length === 2 && found.magnets[0]!.name === 'Video 3' && foun
 check(found.pages.join() === 'https://u.cl/curso/semana2' && !found.pages.some((p) => p.includes('logo') || p.includes('otro.com')), 'subpáginas del mismo sitio para seguir buscando; sin imágenes ni otros sitios');
 
 const cmd = downloadCommand({ uri: `magnet:?xt=urn:btih:${hash}&dn=It's`, name: 'x' });
-check(cmd.includes("command -v aria2c") && cmd.includes('--seed-time=0') && cmd.includes("-d '/workspace/descargas'") && cmd.includes("'\\''") && !cmd.includes("dn=It's'"), 'la orden instala aria2, no se queda subiendo y protege las comillas');
+check(cmd.includes("command -v aria2c") && cmd.includes('--seed-time=0') && cmd.includes("-d '/sdcard/Download'") && cmd.includes("'\\''") && !cmd.includes("dn=It's'"), 'la orden instala aria2, no se queda subiendo y protege las comillas');
 const p = parseProgress('[#2089b0 400KiB/100MiB(0%) CN:1 SD:2 DL:20KiB ETA:1h2m]');
 check(p?.percent === 0 && p.done === '400KiB' && p.total === '100MiB' && p.speed === '20KiB' && p.eta === '1h2m' && p.peers === 1, 'avance de aria2');
 check(parseProgress('[#a 1.5GiB/2GiB(75%) CN:12 SD:5 DL:3.2MiB]')?.percent === 75 && parseProgress('[#a 1GiB/2GiB(50%)]')?.eta === '—' && parseProgress('hola') === null, 'avance sin ETA y líneas ajenas');
@@ -24,4 +24,8 @@ check(failureReason('Could not fetch').includes('conexión') && failureReason('E
 const mk = (id: string, state: Item['state']): Item => ({ id, uri: id, name: id, state, percent: 0, info: '', at: 0 });
 check(nextToDownload([mk('a', 'listo'), mk('b', 'espera'), mk('c', 'espera')])?.id === 'b' && nextToDownload([mk('a', 'bajando'), mk('b', 'espera')]) === undefined && nextToDownload([]) === undefined, 'uno a la vez, en orden');
 check(fromIncoming(`magnet:?xt=urn:btih:${hash}&dn=Algo`)?.name === 'Algo' && fromIncoming('https://u.cl/x/Clase.torrent')?.name === 'Clase' && fromIncoming('hola') === null, 'lo que llega de otra app');
+check(downloadCommand({ uri: 'x', name: 'x' }).includes('@@ARCHIVOS') && downloadCommand({ uri: 'x', name: 'x' }).includes('exit $code'), 'la orden lista lo bajado y conserva el código de salida');
+const out = ['[#a 1/2(50%)]', '@@ARCHIVOS', '/sdcard/Download/Curso/clase 1.mp4', '/sdcard/Download/Curso/apuntes.pdf', '/sdcard/Download/Curso/audio.MP3', ''];
+check(downloadedFiles(out).join('|') === '/sdcard/Download/Curso/clase 1.mp4|/sdcard/Download/Curso/audio.MP3' && downloadedFiles(['nada']).length === 0, 'solo videos y audios de lo bajado');
+check(phoneUri('/sdcard/Download/a b.mp4') === 'file:///storage/emulated/0/Download/a b.mp4', 'ruta del teléfono');
 done();

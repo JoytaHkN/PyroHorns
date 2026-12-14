@@ -63,11 +63,31 @@ export function findInPage(html: string, base: string): { torrents: Source[]; ma
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
-/** La orden que baja una fuente con aria2 (la instala si falta). Sin quedarse subiendo al terminar. */
-export function downloadCommand(source: Source, dest = '/workspace/descargas'): string {
+/** Donde quedan las descargas: la carpeta «Descargas» del teléfono (el Linux de la app la ve en /sdcard con «Todo el almacenamiento»). */
+export const DOWNLOADS = '/sdcard/Download';
+export const FILES_MARK = '@@ARCHIVOS';
+
+/**
+ * La orden que baja una fuente con aria2 (la instala si falta). Sin quedarse subiendo al terminar. Al final imprime `@@ARCHIVOS` y las
+ * rutas de lo que se bajó (lo que cambió desde que empezó), para poder añadir los videos a Transmitir.
+ */
+export function downloadCommand(source: Source, dest = DOWNLOADS): string {
   const get = `command -v aria2c >/dev/null || { apt update && apt install -y aria2; }`;
-  return `${get} && mkdir -p ${quote(dest)} && aria2c --seed-time=0 --summary-interval=3 --console-log-level=warn --file-allocation=none --bt-save-metadata=false -d ${quote(dest)} ${quote(source.uri)}`;
+  const run = `aria2c --seed-time=0 --summary-interval=3 --console-log-level=warn --file-allocation=none --bt-save-metadata=false -d ${quote(dest)} ${quote(source.uri)}`;
+  return `${get} && mkdir -p ${quote(dest)} && touch /tmp/torrent-inicio && { ${run}; code=$?; echo ${FILES_MARK}; find ${quote(dest)} -type f -newer /tmp/torrent-inicio ! -name '*.aria2' 2>/dev/null; exit $code; }`;
 }
+
+const PLAYABLE = /\.(mp4|m4v|webm|mkv|mov|avi|ts|mp3|m4a|aac|ogg|flac|wav)$/i;
+
+/** De las líneas de salida, los archivos que se bajaron (tras la marca) y se pueden reproducir. */
+export function downloadedFiles(lines: string[]): string[] {
+  const at = lines.lastIndexOf(FILES_MARK);
+  if (at < 0) return [];
+  return lines.slice(at + 1).map((l) => l.trim()).filter((l) => l.startsWith('/') && PLAYABLE.test(l));
+}
+
+/** La ruta de Linux (`/sdcard/…`) como dirección de archivo del teléfono. */
+export const phoneUri = (guestPath: string): string => `file://${guestPath.replace(/^\/sdcard\//, '/storage/emulated/0/')}`;
 
 export interface Progress {
   done: string;
@@ -103,6 +123,8 @@ export interface Item extends Source {
   percent: number;
   info: string;
   error?: string;
+  /** Videos y audios que se bajaron (rutas de Linux). */
+  files?: string[];
   at: number;
 }
 
