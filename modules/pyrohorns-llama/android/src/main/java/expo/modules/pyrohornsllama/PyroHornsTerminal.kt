@@ -69,8 +69,10 @@ object PyroHornsShell : TerminalSessionClient {
     } else {
       clean
     }
-    val running = sessions["debian"]?.takeIf { it.isRunning }
-    if (running != null) running.write(line) else queued["debian"] = line
+    // Va a la pestaña de Debian que se estaba viendo.
+    val target = if (current.startsWith("debian")) current else "debian"
+    val running = sessions[target]?.takeIf { it.isRunning }
+    if (running != null) running.write(line) else queued[target] = line
   }
 
   /** La terminal ya tiene tamaño: se escribe lo que esperaba. */

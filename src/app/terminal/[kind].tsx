@@ -22,6 +22,7 @@ import { plainPath } from '@/lib/model-files';
 import { ANDCODE_SCRIPT } from '@/lib/projects';
 import { downloadWithProgress } from '@/lib/transfer';
 import { useSettings } from '@/store/settings';
+import { MAX_TABS, tabKey, useTerminalTabs } from '@/store/terminal-tabs';
 import { TEXT_MAX, TEXT_MIN, useTerminalUi } from '@/store/terminal-ui';
 import { usePalette } from '@/theme/use-palette';
 
@@ -156,6 +157,10 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const kit = id === 'debian';
   const [showTools, setShowTools] = useState(false);
   const textSize = useTerminalUi((u) => u.textSize);
+  // Pestañas solo en la terminal «de siempre» (no en la sesión de un proyecto del Taller).
+  const tabbed = sessionKey === id;
+  const tabs = useTerminalTabs((t) => t.byDistro[id]) ?? { ids: [1], active: 1, next: 2 };
+  const liveKey = tabbed ? tabKey(id, tabs.active) : sessionKey;
   const press = (label: string, send: string) => (label === 'CTRL' ? setCtrl(terminalCtrl()) : (terminalWrite(send), setCtrl(false)));
 
   return (
@@ -173,6 +178,34 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
         </Pressable>
         <T weight="semibold" size={15}>{sessionKey === id ? `Terminal ${distro.label}` : 'Taller'}</T>
       </View>
+      {state.installed && tabbed ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingBottom: 4 }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }} style={{ flexGrow: 0, flexShrink: 1 }}>
+            {tabs.ids.map((n) => (
+              <View key={n} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 10, backgroundColor: n === tabs.active ? pal.ink : pal.line }}>
+                <Pressable onPress={() => useTerminalTabs.getState().select(id, n)} accessibilityRole="button" accessibilityLabel={`Pestaña ${n}`} style={{ paddingLeft: 12, paddingRight: tabs.ids.length > 1 ? 4 : 12, paddingVertical: 6 }}>
+                  <T size={13} weight="semibold" style={{ color: n === tabs.active ? pal.bg : pal.text }}>{`${n}`}</T>
+                </Pressable>
+                {tabs.ids.length > 1 ? (
+                  <Pressable onPress={() => terminalClose(useTerminalTabs.getState().close(id, n))} accessibilityRole="button" accessibilityLabel={`Cerrar pestaña ${n}`} hitSlop={6} style={{ paddingRight: 10, paddingLeft: 2, paddingVertical: 6 }}>
+                    <T size={13} style={{ color: n === tabs.active ? pal.bg : pal.text }}>✕</T>
+                  </Pressable>
+                ) : null}
+              </View>
+            ))}
+          </ScrollView>
+          {tabs.ids.length < MAX_TABS ? (
+            <Pressable onPress={() => useTerminalTabs.getState().open(id)} accessibilityRole="button" accessibilityLabel="Nueva pestaña" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: pal.line }}>
+              <T size={13} weight="semibold">＋</T>
+            </Pressable>
+          ) : null}
+          {id === 'debian' ? (
+            <Pressable onPress={() => router.push('/terminal/alpine')} accessibilityRole="button" accessibilityLabel="Alpine (opcional)" hitSlop={6} style={{ marginLeft: 'auto', paddingHorizontal: 8, paddingVertical: 6 }}>
+              <T size={12} tone="muted">Alpine</T>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       {state.installed ? (
         <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
           {showTools && kit ? (
@@ -236,7 +269,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
           ) : null}
           {/* La terminal solo se oculta: así conserva su sesión mientras se elige. */}
           <View style={{ display: showTools ? 'none' : 'flex', flex: 1, marginHorizontal: 2, padding: 3, backgroundColor: '#000', borderRadius: 8, overflow: 'hidden' }}>
-            <TerminalView key={session} distro={sessionKey} shareStorage={share} textSize={textSize} style={{ flex: 1 }} />
+            <TerminalView key={`${liveKey}-${session}`} distro={liveKey} shareStorage={share} textSize={textSize} style={{ flex: 1 }} />
             {showTools ? null : <Floating />}
           </View>
           {/* Dos filas fijas que se reparten el ancho: sin deslizar. */}
@@ -246,7 +279,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
                 label="Flotar"
                 // La primera vez Android pide el permiso: al volver, se toca otra vez.
                 onPress={() =>
-                  void terminalFloat(sessionKey, share).then(
+                  void terminalFloat(liveKey, share).then(
                     (result) => result === 'ok' && router.back(),
                     (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
                   )
@@ -272,7 +305,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
               <Key
                 label="Reiniciar"
                 onPress={() => {
-                  terminalClose(sessionKey);
+                  terminalClose(liveKey);
                   setSession((n) => n + 1);
                 }}
               />
