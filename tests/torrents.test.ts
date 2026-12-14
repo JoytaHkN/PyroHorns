@@ -1,5 +1,5 @@
 // Torrents: magnets, archivos .torrent, buscar en una página, orden de aria2 y avance.
-import { downloadCommand, downloadedFiles, phoneUri, failureReason, findInPage, fromIncoming, isMagnet, isTorrentUrl, magnetName, nextToDownload, parseProgress, type Item } from '@/lib/torrents';
+import { fetchScript, grabScript, parsePageMessage, downloadCommand, downloadedFiles, phoneUri, failureReason, findInPage, fromIncoming, isMagnet, isTorrentUrl, magnetName, nextToDownload, parseProgress, type Item } from '@/lib/torrents';
 import { check, done } from './helpers';
 
 const hash = 'a'.repeat(40);
@@ -28,4 +28,9 @@ check(downloadCommand({ uri: 'x', name: 'x' }).includes('@@ARCHIVOS') && downloa
 const out = ['[#a 1/2(50%)]', '@@ARCHIVOS', '/sdcard/Download/Curso/clase 1.mp4', '/sdcard/Download/Curso/apuntes.pdf', '/sdcard/Download/Curso/audio.MP3', ''];
 check(downloadedFiles(out).join('|') === '/sdcard/Download/Curso/clase 1.mp4|/sdcard/Download/Curso/audio.MP3' && downloadedFiles(['nada']).length === 0, 'solo videos y audios de lo bajado');
 check(phoneUri('/sdcard/Download/a b.mp4') === 'file:///storage/emulated/0/Download/a b.mp4', 'ruta del teléfono');
+const msg = JSON.stringify({ type: 'grab', pages: [{ url: 'https://campus.cl/curso/1', html: '<a href="/f/a.torrent">a</a><a href="magnet:?xt=urn:btih:' + hash + '&dn=V">m</a>' }, { url: 'https://campus.cl/curso/2', html: '<a href="/f/a.torrent">a</a><a href="/f/b.torrent">b</a>' }, { url: 3, html: 'x' }] });
+const pm = parsePageMessage(msg);
+check(pm?.type === 'grab' && pm.torrents.length === 2 && pm.magnets.length === 1, 'junta lo de varias páginas sin repetir');
+check(parsePageMessage(JSON.stringify({ type: 'files', files: [{ url: 'u', b64: 'QQ==' }, { url: 1 }] }))?.type === 'files' && parsePageMessage('no json') === null && parsePageMessage('{"type":"otro"}') === null, 'mensajes de archivos y basura');
+check(grabScript(true).includes('fetch(h,{credentials') && grabScript(false).includes('if(false)') && fetchScript(['https://a/b.torrent']).includes('"https://a/b.torrent"'), 'scripts de la página');
 done();

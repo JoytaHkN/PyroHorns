@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, View } from 'react-native';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Card, TextField } from '@/components/finanzas/ui';
+import { NavegadorTorrents } from '@/components/torrents/navegador';
 import { Glass } from '@/components/glass';
 import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -150,7 +151,7 @@ export default function Torrents() {
           <T size={12} tone="muted">También se abren desde otras apps: tocar un enlace magnet o un archivo .torrent te ofrece PyroHorns. Usa solo material que tengas derecho a bajar.</T>
         </Card>
 
-        <Card title="Buscar en una página">
+        <Card title="Buscar en una página abierta al público">
           <TextField value={page} onChange={setPage} placeholder="https://campus.tu-instituto.cl/curso" />
           <Chip label={scan.busy ? 'Buscando…' : 'Buscar torrents'} onPress={() => (scan.busy ? undefined : void search())} />
           {scan.note ? <T size={12} tone="muted">{scan.note}</T> : null}
@@ -162,6 +163,10 @@ export default function Torrents() {
               <Chip label={`Agregar los ${scan.found.length}`} onPress={() => Alert.alert('Torrents', `Se agregaron ${add(scan.found)}.`)} />
             </>
           ) : null}
+        </Card>
+
+        <Card title="Buscar con mi sesión (campus, aula virtual)">
+          <NavegadorTorrents />
         </Card>
 
         <Card title={`Lista (${items.length})`}>

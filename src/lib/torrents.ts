@@ -138,3 +138,52 @@ export function fromIncoming(text: string): Source | null {
   if (isTorrentUrl(t)) return { uri: t, name: decodeURIComponent(new URL(t).pathname.split('/').pop() ?? 'torrent').replace(/\.torrent$/i, '') };
   return null;
 }
+
+/**
+ * Para páginas con sesión (un campus, por ejemplo): se ejecuta DENTRO de la página abierta en el navegador de la app, así usa tu sesión.
+ * Manda el HTML de la página y, si se pide, el de hasta `limit` páginas enlazadas del mismo sitio.
+ */
+export const grabScript = (withLinks: boolean, limit = 12): string => `(async()=>{
+const out=[{url:location.href,html:document.documentElement.outerHTML}];
+if(${withLinks}){
+const bad=/\\.(png|jpe?g|gif|svg|css|js|ico|woff2?|pdf|zip|mp4|mkv|mp3)(\\?|$)/i;
+const links=[...new Set([...document.querySelectorAll('a[href]')].map(a=>a.href.split('#')[0]).filter(h=>h.startsWith(location.origin)&&!bad.test(h)&&h!==location.href))].slice(0,${limit});
+for(const h of links){try{const r=await fetch(h,{credentials:'include'});out.push({url:h,html:await r.text()});}catch(e){}}
+}
+window.ReactNativeWebView.postMessage(JSON.stringify({type:'grab',pages:out}));
+})();true;`;
+
+/** Baja desde la página (con tu sesión) los .torrent y los devuelve en base64: el Linux de la app no tiene tu sesión. */
+export const fetchScript = (urls: string[]): string => `(async()=>{
+const out=[];
+for(const u of ${JSON.stringify(urls)}){try{const r=await fetch(u,{credentials:'include'});const b=new Uint8Array(await r.arrayBuffer());if(r.ok&&b.length>0&&b.length<5000000){let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));out.push({url:u,b64:btoa(s)});}}catch(e){}}
+window.ReactNativeWebView.postMessage(JSON.stringify({type:'files',files:out}));
+})();true;`;
+
+export type PageMessage =
+  | { type: 'grab'; torrents: Source[]; magnets: Source[] }
+  | { type: 'files'; files: { url: string; b64: string }[] };
+
+/** Lo que manda la página: de las páginas leídas saca torrents y magnets (sin repetir); null si el mensaje no es de esto. */
+export function parsePageMessage(raw: string): PageMessage | null {
+  try {
+    const d = JSON.parse(raw) as { type?: string; pages?: { url?: unknown; html?: unknown }[]; files?: { url?: unknown; b64?: unknown }[] };
+    if (d.type === 'grab' && Array.isArray(d.pages)) {
+      const torrents = new Map<string, Source>();
+      const magnets = new Map<string, Source>();
+      for (const p of d.pages) {
+        if (typeof p.url !== 'string' || typeof p.html !== 'string') continue;
+        const r = findInPage(p.html, p.url);
+        for (const t of r.torrents) torrents.set(t.uri, t);
+        for (const m of r.magnets) magnets.set(m.uri, m);
+      }
+      return { type: 'grab', torrents: [...torrents.values()], magnets: [...magnets.values()] };
+    }
+    if (d.type === 'files' && Array.isArray(d.files)) {
+      return { type: 'files', files: d.files.filter((f): f is { url: string; b64: string } => typeof f.url === 'string' && typeof f.b64 === 'string') };
+    }
+  } catch {
+    // no era de esto
+  }
+  return null;
+}
