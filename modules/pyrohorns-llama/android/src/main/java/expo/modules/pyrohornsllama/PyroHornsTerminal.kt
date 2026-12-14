@@ -212,6 +212,7 @@ class PyroHornsTerminalModule : Module() {
     Function("agentStop") { id: String -> PyroHornsAgent.stop(id) }
 
     Function("linuxState") { distro: String ->
+      PyroHornsLinux.removeAlpine(ctx())
       mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx(), distro), "workspace" to PyroHornsLinux.workspace(ctx()).path)
     }
     AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }

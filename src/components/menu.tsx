@@ -29,7 +29,7 @@ interface Section {
   soon?: boolean;
 }
 
-/** Todo lo que pide la app (chat, Taller, Torrents…) corre en Debian; Alpine ya no se ofrece. */
+/** Todo lo que pide la app (chat, Taller, Torrents…) corre en Debian (Alpine se eliminó). */
 const terminal = () => router.push('/terminal/debian');
 
 /** El orden del menú (diseño A+): por lo que se quiere hacer, no por tipo de pantalla. */

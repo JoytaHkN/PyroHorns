@@ -10,11 +10,11 @@ import org.apache.commons.compress.archivers.tar.TarArchiveEntry
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 
 /**
- * v1 etapa 4a: Alpine Linux dentro de la app, con proot (GPL-2.0, de Termux; se ejecuta como programa aparte). El sistema vive en
+ * v1 etapa 4a: Debian Linux dentro de la app, con proot (GPL-2.0, de Termux; se ejecuta como programa aparte). El sistema vive en
  * la carpeta privada de la app y solo ve su carpeta de trabajo y, con «Todo el almacenamiento» (S3), /sdcard.
  */
 object PyroHornsLinux {
-  private val DISTROS = setOf("alpine", "debian")
+  private val DISTROS = setOf("debian")
 
   private fun base(context: Context) = File(context.filesDir, "linux")
 
@@ -25,10 +25,15 @@ object PyroHornsLinux {
 
   fun workspace(context: Context) = File(base(context), "workspace").apply { mkdirs() }
 
-  fun installed(context: Context, distro: String) = File(
-    rootfs(context, distro),
-    if (distro == "alpine") "etc/alpine-release" else "etc/debian_version",
-  ).exists()
+  fun installed(context: Context, distro: String) = File(rootfs(context, distro), "etc/debian_version").exists()
+
+  /** Alpine se eliminó de la app (2026-12-14): si había uno instalado, se borra su sistema (solo el sistema; el espacio de trabajo no se toca). */
+  fun removeAlpine(context: Context) {
+    for (name in listOf("alpine", "alpine.tmp")) {
+      val old = File(base(context), name)
+      if (old.exists()) deleteTree(old)
+    }
+  }
 
   private fun proot(context: Context) = File(context.applicationInfo.nativeLibraryDir, "libproot.so")
 
@@ -171,7 +176,7 @@ object PyroHornsLinux {
       "-b", "/dev", "-b", "/proc", "-b", "/sys", "-b", "${workspace(context).path}:/workspace",
     )
     if (shareStorage) args += listOf("-b", "/storage/emulated/0:/sdcard")
-    args += listOf("-w", "/workspace", if (distro == "alpine") "/bin/sh" else "/bin/bash", "-l")
+    args += listOf("-w", "/workspace", "/bin/bash", "-l")
     val env = arrayOf(
       "PROOT_LOADER=$libs/libproot_loader.so",
       "PROOT_TMP_DIR=${tmp.path}",

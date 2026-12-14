@@ -193,7 +193,6 @@ export const COLOR_TILES = {
   new: ['➕', '#ff8a3d', '#e8452a'],
   projects: ['📁', '#ffc94d', '#f59a1b'],
   models: ['🧠', '#c18bff', '#7b4dff'],
-  alpine: ['🖥️', '#5c6b80', '#2c3546'],
   termux: ['⌨️', '#3ddc84', '#169c58'],
   notes: ['📝', '#ffe27a', '#f2b705'],
   settings: ['⚙️', '#9aa6b8', '#5d6878'],

@@ -1,5 +1,5 @@
-/** v1 etapa 4: los sistemas que se pueden instalar, fijados por huella (S12-C): si no coincide, no se instalan. */
-export type DistroId = 'alpine' | 'debian';
+/** El Linux de la app es Debian, fijado por huella (S12-C): si la descarga no coincide, no se instala. */
+export type DistroId = 'debian';
 
 export interface Distro {
   id: DistroId;
@@ -12,15 +12,6 @@ export interface Distro {
 }
 
 export const DISTROS: Distro[] = [
-  {
-    id: 'alpine',
-    label: 'Alpine',
-    version: '3.25.0',
-    url: 'https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/aarch64/alpine-minirootfs-3.25.0-aarch64.tar.gz',
-    sha256: 'd5b86450b26f7c28fd3a9384615e5b7054d1fb16addcabd8444478598dfb7672',
-    megabytes: 4,
-    hint: 'Ligero: instala con «apk add». La app ya no lo usa (todo va en Debian).',
-  },
   {
     id: 'debian',
     label: 'Debian',

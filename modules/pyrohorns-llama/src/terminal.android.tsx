@@ -1,4 +1,4 @@
-/** v1 etapa 4a: Linux (Alpine con proot) y la terminal de Termux. Módulo nativo aparte del motor. */
+/** v1 etapa 4a: Linux (Debian con proot) y la terminal de Termux. Módulo nativo aparte del motor. */
 import { requireNativeModule, requireNativeView } from 'expo';
 import type { ViewProps } from 'react-native';
 

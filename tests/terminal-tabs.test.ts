@@ -18,5 +18,5 @@ useTerminalTabs.getState().close('debian', 1);
 check(tabsOf('debian').ids.join() === '1', 'la última pestaña no se quita');
 for (let i = 0; i < 10; i++) useTerminalTabs.getState().open('debian');
 check(tabsOf('debian').ids.length === MAX_TABS, 'tope de pestañas');
-check(tabsOf('alpine').ids.join() === '1', 'cada sistema tiene las suyas');
+check(tabsOf('otro').ids.join() === '1', 'cada sistema tiene las suyas');
 done();

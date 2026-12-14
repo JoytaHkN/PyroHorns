@@ -55,10 +55,10 @@ async function install_(distro: Distro, step: (text: string) => void): Promise<v
 }
 
 export default function Terminal() {
-  const { kind, session } = useLocalSearchParams<{ kind: string; session?: string }>();
+  // `kind` se conserva en la dirección por compatibilidad: todo es Debian.
+  const { session } = useLocalSearchParams<{ kind: string; session?: string }>();
   // Debian puede traer la sesión de un proyecto del «Taller». La dirección solo elige la sesión; nunca trae órdenes.
-  if (kind === 'debian') return <Shell id="debian" sessionKey={session ? `debian#${session.replace(/#/g, '')}` : 'debian'} />;
-  return <Shell id="alpine" />;
+  return <Shell id="debian" sessionKey={session ? `debian#${session.replace(/#/g, '')}` : 'debian'} />;
 }
 
 /** Botón de la barra: reparte el ancho con los demás de su fila. */
@@ -197,11 +197,6 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
           {tabs.ids.length < MAX_TABS ? (
             <Pressable onPress={() => useTerminalTabs.getState().open(id)} accessibilityRole="button" accessibilityLabel="Nueva pestaña" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: pal.line }}>
               <T size={13} weight="semibold">＋</T>
-            </Pressable>
-          ) : null}
-          {id === 'debian' ? (
-            <Pressable onPress={() => router.push('/terminal/alpine')} accessibilityRole="button" accessibilityLabel="Alpine (opcional)" hitSlop={6} style={{ marginLeft: 'auto', paddingHorizontal: 8, paddingVertical: 6 }}>
-              <T size={12} tone="muted">Alpine</T>
             </Pressable>
           ) : null}
         </View>
