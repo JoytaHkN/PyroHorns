@@ -128,6 +128,28 @@ export function move(visible: AgendaItem[], id: string, dir: -1 | 1): AgendaItem
   return changed;
 }
 
+/**
+ * Pone una nota delante de otra en la lista visible y devuelve las que cambiaron de lugar. Las fijadas y las sueltas no se mezclan: si cruzan
+ * de grupo, la nota queda al borde de su propio grupo.
+ */
+export function placeBefore(visible: AgendaItem[], id: string, targetId: string | null): AgendaItem[] {
+  const from = visible.findIndex((n) => n.id === id);
+  if (from < 0) return [];
+  const moved = visible[from]!;
+  const group = visible.filter((n) => !!keepOf(n).pinned === !!keepOf(moved).pinned);
+  const rest = group.filter((n) => n.id !== id);
+  const at = targetId ? rest.findIndex((n) => n.id === targetId) : -1;
+  const placed = [...rest.slice(0, at < 0 ? rest.length : at), moved, ...rest.slice(at < 0 ? rest.length : at)];
+  const result: AgendaItem[] = [];
+  const queue = [...placed];
+  // Se vuelve a armar la lista completa: cada lugar del grupo recibe la siguiente nota del grupo reordenado.
+  const final = visible.map((n) => (!!keepOf(n).pinned === !!keepOf(moved).pinned ? queue.shift()! : n));
+  final.forEach((n, i) => {
+    if (keepOf(n).order !== i) result.push(withKeep(n, { order: i }, n.updatedAt ?? n.createdAt));
+  });
+  return result;
+}
+
 /** Notas que llevan más de 7 días en la papelera. */
 export const expired = (items: AgendaItem[], now: number): AgendaItem[] => items.filter((n) => n.kind === 'note' && keepOf(n).trashed && now - keepOf(n).trashed! > TRASH_DAYS * DAY);
 

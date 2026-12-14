@@ -9,9 +9,12 @@ import { useUndo } from '@/components/use-undo';
 import { when } from '@/lib/assistant/actions';
 import { NotesGate } from '@/components/notas/bloqueo';
 import { ColorPicker } from '@/components/notas/colores';
+import { Ordenar } from '@/components/notas/ordenar';
 import { Rejilla } from '@/components/notas/rejilla';
+import { AUTO_GAP_MS, syncNotas, syncingNotes } from '@/lib/notas-sync-run';
+import { useNotasSync } from '@/store/notas-sync';
 import { clearReminder, syncReminder } from '@/lib/keep-notice';
-import { daysLeft, expired, inSection, keepOf, labelCounts, move, settle, shareText, toggle, withKeep, checklistText, type Section } from '@/lib/keep';
+import { daysLeft, expired, inSection, keepOf, labelCounts, move, placeBefore, settle, shareText, toggle, withKeep, checklistText, type Section } from '@/lib/keep';
 import { useKeepUi } from '@/store/keep-ui';
 import { noteSnippet, noteTitle, searchNotes } from '@/lib/notes';
 import { BOARD, TEMPLATES, boardTag, connections, dailyNote, tableRows, tagCounts, withTag, type TableSort } from '@/lib/note-tools';
@@ -41,6 +44,8 @@ function AgendaInner() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [paint, setPaint] = useState(false);
   const [showSections, setShowSections] = useState(true);
+  const [ordering, setOrdering] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const pal = usePalette();
   const [tag, setTag] = useState<string | null>(null);
   const [sort, setSort] = useState<TableSort>('recientes');
@@ -51,6 +56,13 @@ function AgendaInner() {
   const visible = useMemo(() => inSection(items, section, search, cardSort), [items, section, search, cardSort]);
   const labels = useMemo(() => labelCounts(items), [items]);
   const chosen = visible.filter((n) => selected.has(n.id));
+  // Con la sincronización «sola», al abrir las notas se cruzan con la nube (a lo sumo cada 10 minutos).
+  useEffect(() => {
+    const cfg = useNotasSync.getState();
+    if (cfg.cloud && cfg.auto && Date.now() - cfg.last > AUTO_GAP_MS && !syncingNotes()) {
+      void syncNotas().catch((e: unknown) => useNotasSync.getState().set({ report: `${new Date().toLocaleString('es-CL')} · No se pudo: ${e instanceof Error ? e.message : 'error'}` }));
+    }
+  }, []);
   // La papelera se vacía sola a los 7 días.
   useEffect(() => {
     for (const n of expired(useChat.getState().items, Date.now())) {
@@ -131,7 +143,7 @@ function AgendaInner() {
   return (
     <Screen>
       <BackHeader title="Notas y tareas" subtitle="Tus notas, cifradas en el teléfono" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Pressable onPress={() => setShowSections((v) => !v)} accessibilityRole="button" accessibilityLabel="Secciones" hitSlop={8} style={{ paddingHorizontal: 6 }}>
             <T size={20}>☰</T>
@@ -178,6 +190,7 @@ function AgendaInner() {
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               <Chip label={layout === 'cuadricula' ? '▦ Cuadrícula' : '☰ Lista'} onPress={() => setUi({ layout: layout === 'cuadricula' ? 'lista' : 'cuadricula' })} />
               <Chip label={cardSort === 'manual' ? '↕ Mi orden' : '🕒 Recientes'} onPress={() => setUi({ sort: cardSort === 'manual' ? 'recientes' : 'manual' })} />
+              {(section === 'notas' || section.startsWith('etiqueta:')) && !search.trim() && visible.length > 1 ? <Chip label={ordering ? '✓ Listo' : '☰ Ordenar'} on={ordering} onPress={() => (setOrdering((v) => !v), setUi({ sort: 'manual' }))} /> : null}
               {section === 'papelera' && visible.length ? <Chip label="Vaciar papelera" onPress={emptyTrash} /> : null}
             </View>
             {selected.size ? (
@@ -209,7 +222,12 @@ function AgendaInner() {
                 {paint ? <ColorPicker value={chosen.length && chosen.every((n) => keepOf(n).color === keepOf(chosen[0]!).color) ? keepOf(chosen[0]!).color : undefined} onChange={(id) => apply({ color: id ?? '' })} /> : null}
               </View>
             ) : null}
-            {visible.length ? (
+            {ordering ? (
+              <View style={{ gap: 6 }}>
+                <T size={12} tone="muted">Arrastra el asa ☰ de cada nota para moverla. Las fijadas quedan arriba.</T>
+                <Ordenar key={visible.map((n) => n.id).join()} notes={visible} onDragging={setDragging} onMove={(id, before) => placeBefore(visible, id, before).forEach(save)} />
+              </View>
+            ) : visible.length ? (
               (() => {
                 const pinned = visible.filter((n) => keepOf(n).pinned);
                 const groups = pinned.length && pinned.length < visible.length ? [{ title: 'FIJADAS', list: pinned }, { title: 'OTRAS', list: visible.filter((n) => !keepOf(n).pinned) }] : [{ title: '', list: visible }];

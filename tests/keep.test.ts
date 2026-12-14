@@ -1,5 +1,5 @@
 // Notas al estilo Open Keep: secciones, orden, papelera, lista con casillas, historial y recordatorios.
-import { fromTakeout, KEEP_COLORS, checklistText, colorOf, daysLeft, expired, inSection, keepOf, labelCounts, move, progress, quickReminders, record, redo, settle, shareText, startHistory, toChecklist, toggle, undo, withKeep } from '@/lib/keep';
+import { placeBefore, fromTakeout, KEEP_COLORS, checklistText, colorOf, daysLeft, expired, inSection, keepOf, labelCounts, move, progress, quickReminders, record, redo, settle, shareText, startHistory, toChecklist, toggle, undo, withKeep } from '@/lib/keep';
 import type { AgendaItem } from '@/types/chat';
 import { check, done } from './helpers';
 
@@ -36,6 +36,24 @@ check(inSection(applied, 'notas', '', 'manual').map((n) => n.id).join() === 'z,x
 check(move(vis, 'z', -1).length === 0 && move(vis, 'x', 1).length === 0, 'no sale por los extremos');
 const pinned = withKeep(z, { pinned: true }, 3);
 check(move(inSection([x, y, pinned], 'notas', '', 'manual'), 'y', -1).length === 0, 'una suelta no pasa a las fijadas');
+
+// Reordenar arrastrando
+const o1 = note('o1', 'a', { updatedAt: 1 });
+const o2 = note('o2', 'b', { updatedAt: 2 });
+const o3 = note('o3', 'c', { updatedAt: 3 });
+const applyAll = (list: AgendaItem[], changed: AgendaItem[]) => list.map((x) => changed.find((c) => c.id === x.id) ?? x);
+const ordered = (list: AgendaItem[]) => inSection(list, 'notas', '', 'manual').map((x) => x.id).join();
+let base3 = [o1, o2, o3];
+check(ordered(base3) === 'o3,o2,o1', 'orden inicial: recientes');
+base3 = applyAll(base3, placeBefore(inSection(base3, 'notas', '', 'manual'), 'o1', 'o3'));
+check(ordered(base3) === 'o1,o3,o2', 'arrastrar al principio');
+base3 = applyAll(base3, placeBefore(inSection(base3, 'notas', '', 'manual'), 'o1', null));
+check(ordered(base3) === 'o3,o2,o1', 'soltar al final');
+const pinnedA = withKeep(o2, { pinned: true }, 2);
+const mixed = [o1, pinnedA, o3];
+const moved2 = applyAll(mixed, placeBefore(inSection(mixed, 'notas', '', 'manual'), 'o1', pinnedA.id));
+check(ordered(moved2) === 'o2,o3,o1', 'una suelta no pasa por encima de una fijada');
+check(placeBefore(inSection(mixed, 'notas', '', 'manual'), 'nada', 'o1').length === 0, 'nota que no está: no hace nada');
 
 // Papelera
 check(expired(all, NOW).length === 0 && expired([withKeep(a, { trashed: NOW - 8 * 86_400_000 })], NOW).length === 1, 'la papelera borra a los 7 días');

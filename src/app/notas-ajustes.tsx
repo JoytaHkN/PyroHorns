@@ -10,6 +10,10 @@ import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { fromTakeout } from '@/lib/keep';
+import { CLOUDS, connectedClouds, statusScript, type CloudId } from '@/lib/nubes';
+import { runJob } from '@/lib/linux-job';
+import { syncNotas, syncingNotes } from '@/lib/notas-sync-run';
+import { useNotasSync } from '@/store/notas-sync';
 import { biometricAvailable, authenticate, checkPin, clearPin, setPin as savePin, validPin } from '@/lib/notes-lock';
 import { fileName, fromMarkdown, toMarkdown } from '@/lib/note-tools';
 import { pickDocuments } from '@/lib/pick';
@@ -32,11 +36,28 @@ function Ajustes() {
   const lock = useNotesLock();
   const save = useChat((s) => s.saveItem);
   const [bio, setBio] = useState(false);
+  const sync = useNotasSync();
+  const [clouds, setClouds] = useState<CloudId[] | null>(null);
+  const [syncing, setSyncing] = useState(syncingNotes());
   const [form, setForm] = useState<'nuevo' | 'cambiar' | null>(null);
   const [old, setOld] = useState('');
   const [pin, setPin] = useState('');
   const [again, setAgain] = useState('');
   useEffect(() => void biometricAvailable().then(setBio), []);
+  useEffect(() => void runJob(statusScript(), false, 'Mirando tus cuentas…').then((r) => setClouds(connectedClouds(r.output)), () => setClouds([])), []);
+  const syncNow = async () => {
+    if (syncing) return;
+    setSyncing(true);
+    try {
+      Alert.alert('Sincronizado', await syncNotas());
+    } catch (e) {
+      const message = e instanceof Error ? e.message : 'No se pudo sincronizar.';
+      sync.set({ report: `${new Date().toLocaleString('es-CL')} · No se pudo: ${message}` });
+      Alert.alert('No se pudo sincronizar', message);
+    } finally {
+      setSyncing(false);
+    }
+  };
 
   const input = { borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: pal.text, fontFamily: fonts.ui, fontSize: 18 } as const;
   const field = (value: string, set: (t: string) => void, placeholder: string) => (
@@ -153,9 +174,25 @@ function Ajustes() {
           </View>
           <T size={12} tone="muted">Para traer tus notas de Google Keep: en takeout.google.com exporta solo «Keep» y elige el .zip aquí (o sus archivos .json).</T>
         </Fold>
-        <Fold emoji="☁️" title="Sincronizar" summary="Drive, OneDrive y Dropbox: pendiente">
-          <T size={12} tone="muted">Todavía no sincroniza. Está en el plan: se haría con Nubes (rclone, dentro de Debian). Mientras tanto, «Exportar todas» deja las notas en una carpeta que puedes subir a tu nube.</T>
-          <Chip label="Ir a Nubes" soft onPress={() => router.push('/nubes')} />
+        <Fold emoji="☁️" title="Sincronizar" summary={sync.cloud ? `${CLOUDS.find((c) => c.id === sync.cloud)?.label ?? ''}${sync.auto ? ' · sola' : ''}` : 'Sin nube elegida'}>
+          <T size={12} tone="muted">Guarda tus notas en un archivo de tu nube (carpeta «PyroHorns») y las mantiene iguales en todos tus aparatos: gana la versión más nueva de cada nota y lo que borras no vuelve. Usa Nubes (rclone, dentro de Debian). Ojo: el archivo sube sin cifrar a tu cuenta.</T>
+          {clouds === null ? <T size={12} tone="muted">Mirando tus cuentas…</T> : null}
+          {clouds && !clouds.length ? <Chip label="Conectar una nube en Nubes" onPress={() => router.push('/nubes')} /> : null}
+          {clouds?.length ? (
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {clouds.map((id) => (
+                <Chip key={id} label={CLOUDS.find((c) => c.id === id)!.label} soft={sync.cloud !== id} onPress={() => sync.set({ cloud: sync.cloud === id ? null : id, base: {}, last: 0 })} />
+              ))}
+            </View>
+          ) : null}
+          {sync.cloud === 'drive' ? <T size={11} tone="muted">Si conectaste Drive en «solo lectura» no se podrá subir: ciérralo en Nubes y vuelve a iniciar sesión sin esa opción, o usa OneDrive o Dropbox.</T> : null}
+          {sync.cloud ? (
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Pill small primary label={syncing ? 'Sincronizando…' : 'Sincronizar ahora'} onPress={() => void syncNow()} />
+              <Chip label={sync.auto ? '✓ Sola al abrir las notas' : 'Sola al abrir las notas'} soft={!sync.auto} onPress={() => sync.set({ auto: !sync.auto })} />
+            </View>
+          ) : null}
+          {sync.report ? <T size={12} selectable>{sync.report}</T> : null}
         </Fold>
       </ScrollView>
     </Screen>
