@@ -1,6 +1,5 @@
 /** Una nota como tarjeta (estilo Open Keep): color, fijada, título, texto o lista con casillas, etiquetas y recordatorio. */
 import { Pressable, View } from 'react-native';
-import { Glass } from '@/components/glass';
 import { T } from '@/components/text';
 import { when } from '@/lib/assistant/actions';
 import { keepOf, progress } from '@/lib/keep';
@@ -72,13 +71,8 @@ export function NoteCard({
   );
   return (
     <Pressable onPress={onPress} onLongPress={onLongPress} delayLongPress={300} accessibilityRole="button" accessibilityLabel={`${noteTitle(note) || 'Nota'}${selected ? ', seleccionada' : ''}`} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
-      {bg ? (
-        <View style={{ borderRadius: 18, backgroundColor: bg, borderWidth: selected ? 3 : 1, borderColor: selected ? pal.ink : pal.line, overflow: 'hidden' }}>{inner}</View>
-      ) : (
-        <Glass raised style={{ borderRadius: 18, borderWidth: selected ? 3 : 0, borderColor: pal.ink, overflow: 'hidden' }}>
-          {inner}
-        </Glass>
-      )}
+      {/* Como en Google Keep: tarjeta plana, esquinas suaves y borde fino; con color, sin borde. */}
+      <View style={{ borderRadius: 12, backgroundColor: bg ?? 'transparent', borderWidth: selected ? 3 : 1, borderColor: selected ? pal.ink : bg ? 'transparent' : pal.line, overflow: 'hidden' }}>{inner}</View>
     </Pressable>
   );
 }

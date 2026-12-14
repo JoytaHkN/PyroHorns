@@ -1,5 +1,5 @@
 // Notas al estilo Open Keep: secciones, orden, papelera, lista con casillas, historial y recordatorios.
-import { KEEP_COLORS, checklistText, colorOf, daysLeft, expired, inSection, keepOf, labelCounts, move, progress, quickReminders, record, redo, settle, shareText, startHistory, toChecklist, toggle, undo, withKeep } from '@/lib/keep';
+import { fromTakeout, KEEP_COLORS, checklistText, colorOf, daysLeft, expired, inSection, keepOf, labelCounts, move, progress, quickReminders, record, redo, settle, shareText, startHistory, toChecklist, toggle, undo, withKeep } from '@/lib/keep';
 import type { AgendaItem } from '@/types/chat';
 import { check, done } from './helpers';
 
@@ -62,4 +62,12 @@ check(record(undo(h), 'x').future.length === 0 && undo(startHistory('a')).now ==
 const q = quickReminders(NOW);
 check(q.map((r) => r.id).join() === 'hora,noche,manana,semana' && q[2]!.at === new Date(2026, 11, 15, 9).getTime(), 'recordatorios rápidos');
 check(quickReminders(new Date(2026, 11, 14, 21).getTime()).every((r) => r.id !== 'noche'), 'si ya pasó la noche, no se ofrece');
+// Google Takeout
+let k = 0;
+const nid = () => `k${k++}`;
+const t1 = fromTakeout(JSON.stringify({ title: 'Súper', textContent: '', listContent: [{ text: 'leche', isChecked: false }, { text: 'pan', isChecked: true }, { text: ' ' }], color: 'GREEN', isPinned: true, labels: [{ name: 'Casa' }], createdTimestampUsec: 1700000000000000, userEditedTimestampUsec: 1700000100000000 }), nid, NOW)!;
+check(t1.title === 'Súper' && t1.keep?.color === 'menta' && t1.keep?.pinned === true && t1.keep?.labels?.join() === 'Casa' && t1.keep?.list?.length === 2 && t1.keep?.list?.[1]?.done === true && t1.text === '- [ ] leche\n- [x] pan' && t1.createdAt === 1700000000000 && t1.updatedAt === 1700000100000, 'Takeout: lista con color, fijada, etiqueta y fechas');
+const t2 = fromTakeout(JSON.stringify({ title: '', textContent: 'Idea suelta', color: 'DEFAULT', isTrashed: true, isArchived: true }), nid, NOW)!;
+check(t2.text === 'Idea suelta' && t2.keep?.trashed === NOW && t2.keep?.archived === true && t2.keep?.color === undefined && t2.title === undefined, 'Takeout: nota de texto en la papelera, sin color');
+check(fromTakeout('no es json', nid) === null && fromTakeout('{}', nid) === null && fromTakeout(JSON.stringify({ title: ' ', textContent: ' ' }), nid) === null && fromTakeout('[1,2]', nid) === null, 'Takeout: lo que no es una nota o está vacío se salta');
 done();

@@ -11,8 +11,9 @@ import { when } from '@/lib/assistant/actions';
 import { ColorPicker } from '@/components/notas/colores';
 import { Rejilla } from '@/components/notas/rejilla';
 import { clearReminder, syncReminder } from '@/lib/keep-notice';
-import { daysLeft, expired, inSection, keepOf, labelCounts, move, settle, shareText, toggle, withKeep, checklistText, type Section } from '@/lib/keep';
+import { fromTakeout, daysLeft, expired, inSection, keepOf, labelCounts, move, settle, shareText, toggle, withKeep, checklistText, type Section } from '@/lib/keep';
 import { useKeepUi } from '@/store/keep-ui';
+import { unzipFiles } from '@pyrohorns/llama';
 import { noteSnippet, noteTitle, searchNotes } from '@/lib/notes';
 import { BOARD, TEMPLATES, boardTag, connections, dailyNote, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag, type TableSort } from '@/lib/note-tools';
 import { pickDocuments } from '@/lib/pick';
@@ -139,6 +140,32 @@ export default function Agenda() {
       Alert.alert('No se pudo importar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
     }
   };
+  /** Notas de Google Keep desde Google Takeout (los .json de la carpeta «Keep», o el .zip entero). */
+  const importKeep = async () => {
+    try {
+      const picked = await pickDocuments({ multiple: true });
+      let added = 0;
+      let repeated = 0;
+      let skipped = 0;
+      const known = useChat.getState().items.filter((i) => i.kind === 'note');
+      const take = (json: string) => {
+        const note = fromTakeout(json, uid);
+        if (!note) return void skipped++;
+        if (known.some((k) => k.createdAt === note.createdAt && k.text === note.text)) return void repeated++;
+        save(note);
+        known.push(note);
+        added++;
+      };
+      for (const f of picked) {
+        if (/\.zip$/i.test(f.name)) {
+          for (const inner of await unzipFiles(f.uri)) if (/\.json$/i.test(inner.name)) take(await new File(inner.uri).text());
+        } else if (/\.json$/i.test(f.name) && f.size < 2_000_000) take(await new File(f.uri).text());
+      }
+      Alert.alert('Importar de Keep', `${added} notas importadas${repeated ? `, ${repeated} ya estaban` : ''}${skipped ? `, ${skipped} archivos que no eran notas` : ''}.\nLos recordatorios no vienen en Takeout: ponlos de nuevo si los necesitas.`);
+    } catch (e) {
+      Alert.alert('No se pudo importar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+    }
+  };
   const exportMd = async () => {
     try {
       const folder = await Directory.pickDirectoryAsync();
@@ -168,6 +195,7 @@ export default function Agenda() {
           <Chip label="📅 Nota de hoy" on onPress={today} />
           <Chip label="🧩 Plantillas" on={picking} onPress={() => setPicking((v) => !v)} />
           <Chip label="⬇ Importar .md" onPress={() => void importMd()} />
+          <Chip label="⬇ Importar de Keep" onPress={() => void importKeep()} />
           <Chip label="⬆ Exportar .md" onPress={() => void exportMd()} />
         </View>
         {picking ? (
@@ -232,15 +260,24 @@ export default function Agenda() {
               </View>
             ) : null}
             {visible.length ? (
-              <Rejilla
-                notes={visible}
-                layout={layout}
-                selected={selected}
-                {...(section === 'papelera' ? { trashNote: (n: (typeof items)[number]) => `Se borra en ${daysLeft(n, Date.now())} d` } : {})}
-                onPress={press}
-                onLongPress={(n) => setSelected(new Set(selected).add(n.id))}
-                onTick={tick}
-              />
+              (() => {
+                const pinned = visible.filter((n) => keepOf(n).pinned);
+                const groups = pinned.length && pinned.length < visible.length ? [{ title: 'FIJADAS', list: pinned }, { title: 'OTRAS', list: visible.filter((n) => !keepOf(n).pinned) }] : [{ title: '', list: visible }];
+                return groups.map((g) => (
+                  <View key={g.title || 'todas'} style={{ gap: 6 }}>
+                    {g.title ? <T size={11} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginLeft: 4 }}>{g.title}</T> : null}
+                    <Rejilla
+                      notes={g.list}
+                      layout={layout}
+                      selected={selected}
+                      {...(section === 'papelera' ? { trashNote: (n: (typeof items)[number]) => `Se borra en ${daysLeft(n, Date.now())} d` } : {})}
+                      onPress={press}
+                      onLongPress={(n) => setSelected(new Set(selected).add(n.id))}
+                      onTick={tick}
+                    />
+                  </View>
+                ));
+              })()
             ) : (
               <T size={13} tone="muted" style={{ textAlign: 'center', paddingVertical: 24 }}>
                 {search.trim() ? 'Ninguna nota coincide.' : section === 'papelera' ? 'La papelera está vacía. Lo que borres se queda aquí 7 días.' : section === 'archivo' ? 'No hay notas archivadas.' : section === 'recordatorios' ? 'No hay notas con recordatorio.' : 'Aquí aparecerán tus notas. Toca «Tomar una nota…».'}

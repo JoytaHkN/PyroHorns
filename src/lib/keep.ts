@@ -197,3 +197,81 @@ export function quickReminders(now: number): { id: string; label: string; at: nu
   list.push({ id: 'semana', label: 'En una semana', at: at(7, 9) });
   return list;
 }
+
+// ---- Importar de Google Keep (Google Takeout) ----
+
+/** Colores de Google Keep → los de la paleta de la app. */
+const TAKEOUT_COLORS: Record<string, string> = {
+  RED: 'coral',
+  ORANGE: 'durazno',
+  YELLOW: 'arena',
+  GREEN: 'menta',
+  TEAL: 'salvia',
+  BLUE: 'niebla',
+  CERULEAN: 'tormenta',
+  DARK_BLUE: 'tormenta',
+  PURPLE: 'crepusculo',
+  PINK: 'flor',
+  BROWN: 'arcilla',
+  GRAY: 'tiza',
+};
+
+interface TakeoutNote {
+  title?: unknown;
+  textContent?: unknown;
+  listContent?: unknown;
+  color?: unknown;
+  isPinned?: unknown;
+  isArchived?: unknown;
+  isTrashed?: unknown;
+  labels?: unknown;
+  createdTimestampUsec?: unknown;
+  userEditedTimestampUsec?: unknown;
+}
+
+/**
+ * Una nota de Google Takeout (cada nota es un .json dentro de «Keep»). Devuelve null si el archivo no es una nota de Keep o está vacía.
+ * `newId` crea los identificadores; `now` marca la papelera de lo que ya estaba borrado (se vacía a los 7 días).
+ */
+export function fromTakeout(json: string, newId: () => string, now = Date.now()): AgendaItem | null {
+  let raw: TakeoutNote;
+  try {
+    raw = JSON.parse(json) as TakeoutNote;
+  } catch {
+    return null;
+  }
+  if (!raw || typeof raw !== 'object') return null;
+  const title = typeof raw.title === 'string' ? raw.title.trim() : '';
+  const text = typeof raw.textContent === 'string' ? raw.textContent.trim() : '';
+  const list: CheckItem[] = Array.isArray(raw.listContent)
+    ? (raw.listContent as { text?: unknown; isChecked?: unknown }[])
+        .filter((c) => c && typeof c.text === 'string' && c.text.trim())
+        .map((c) => ({ id: newId(), text: String(c.text).trim(), done: !!c.isChecked }))
+    : [];
+  if (!title && !text && !list.length) return null;
+  const usec = (v: unknown, fallback: number) => (typeof v === 'number' && v > 0 ? Math.round(v / 1000) : fallback);
+  const created = usec(raw.createdTimestampUsec, now);
+  const edited = usec(raw.userEditedTimestampUsec, created);
+  const labels = Array.isArray(raw.labels) ? (raw.labels as { name?: unknown }[]).map((l) => (typeof l?.name === 'string' ? l.name : '')).filter(Boolean) : [];
+  const color = typeof raw.color === 'string' ? TAKEOUT_COLORS[raw.color.toUpperCase()] : undefined;
+  const base: AgendaItem = {
+    id: newId(),
+    kind: 'note',
+    text: list.length ? checklistText(list) : text,
+    createdAt: created,
+    updatedAt: edited,
+    ...(title ? { title } : {}),
+  };
+  return withKeep(
+    base,
+    {
+      ...(color ? { color } : {}),
+      ...(raw.isPinned ? { pinned: true } : {}),
+      ...(raw.isArchived ? { archived: true } : {}),
+      ...(raw.isTrashed ? { trashed: now } : {}),
+      ...(labels.length ? { labels } : {}),
+      ...(list.length ? { list } : {}),
+    },
+    edited,
+  );
+}
