@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { addResult, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, type ClaudeModelInfo, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
+import { DEFAULT_PLAN } from '@/lib/api-cost';
 import { dayKey } from '@/lib/calendar';
 import { persistStorage } from './storage';
 
@@ -16,6 +17,9 @@ interface State {
   days: Record<string, { turns: number; cost: number }>;
   /** Proyectos detenidos porque se agotó el cupo; `authorized`: sigue solo cuando vuelva. */
   paused: Record<string, QuotaStop & { authorized: boolean; share: boolean }>;
+  /** Lo que pagas al mes por tu plan, en dólares (para compararlo con lo que costaría por API). */
+  plan: number;
+  setPlan: (usd: number) => void;
   authorize: (path: string, share: boolean) => void;
   unpause: (path: string) => void;
   take: (path: string, line: Record<string, unknown>) => void;
@@ -30,6 +34,8 @@ export const useClaude = create<State>()(
       spent: {},
       days: {},
       paused: {},
+      plan: DEFAULT_PLAN,
+      setPlan: (plan) => set({ plan: Math.max(0, Math.min(1000, plan)) }),
       authorize: (path, share) => set((s) => (s.paused[path] ? { paused: { ...s.paused, [path]: { ...s.paused[path]!, authorized: true, share } } } : s)),
       unpause: (path) =>
         set((s) => {

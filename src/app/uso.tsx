@@ -9,6 +9,7 @@ import { UsageSheet } from '@/components/usage-sheet';
 import { Pill } from '@/components/premium';
 import { modelById } from '@/data/models';
 import { dayKey } from '@/lib/calendar';
+import { compare, usd, verdict } from '@/lib/api-cost';
 import { chatStats } from '@/lib/chat-stats';
 import { current, thousands } from '@/lib/claude-usage';
 import { useChat } from '@/store/chat';
@@ -23,7 +24,7 @@ export default function Uso() {
   const pal = usePalette();
   const theme = useTheme();
   const conversations = useChat((s) => s.conversations);
-  const { limits, days, spent } = useClaude();
+  const { limits, days, spent, plan, setPlan } = useClaude();
   const [detail, setDetail] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -38,6 +39,11 @@ export default function Uso() {
   const weekCost = week.reduce((n, d) => n + d.cost, 0);
   const total = Object.values(spent).reduce((n, s) => ({ read: n.read + s.read, written: n.written + s.written }), { read: 0, written: 0 });
   const local = chatStats(conversations, now - WEEK);
+  const cmp = compare(days, plan, now);
+  const byProject = Object.entries(spent)
+    .filter(([, s]) => s.cost > 0)
+    .sort((a, b) => b[1].cost - a[1].cost)
+    .slice(0, 5);
   const five = current(limits?.fiveHour, now);
   const seven = current(limits?.week, now);
   const bar = (key: string, percent: number, label: string) => (
@@ -67,6 +73,32 @@ export default function Uso() {
             ))}
           </View>
           <T size={12} tone="muted">{`${week.reduce((n, d) => n + d.turns, 0)} respuestas · US$${weekCost.toFixed(2).replace('.', ',')} en la semana · ${thousands(total.read + total.written)} tokens en total`}</T>
+        </Glass>
+        <SectionLabel>Lo que costaría por API</SectionLabel>
+        <Glass raised style={{ borderRadius: 22, padding: 14, gap: 8 }}>
+          {cmp ? (
+            <>
+              <T size={13}>{`${usd(cmp.spent)} en ${cmp.basis} ${cmp.basis === 1 ? 'día' : 'días'} · proyectado a 30 días: ${usd(cmp.month)}`}</T>
+              <T size={13} weight="semibold">{verdict(cmp)}</T>
+              <T size={12} tone="muted">{`Con DeepSeek, ese mismo uso costaría ≈ ${usd(cmp.flash)} (Flash) o ≈ ${usd(cmp.pro)} (Pro) al mes. Es una estimación: depende de cuánto acierte su memoria y de si su calidad te alcanza.`}</T>
+            </>
+          ) : (
+            <T size={12} tone="muted">Hacen falta unos 3 días de uso del Taller para proyectar el mes. Se cuenta desde esta versión: lo anterior no estaba guardado.</T>
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T size={12} tone="muted" style={{ flex: 1 }}>{`Tu plan: ${usd(plan)} al mes`}</T>
+            {[20, 100, 200].map((v) => (
+              <Pill key={v} small label={`$${v}`} onPress={() => setPlan(v)} />
+            ))}
+          </View>
+          {byProject.length ? (
+            <View style={{ gap: 2 }}>
+              <T size={12} tone="muted">Por proyecto (en total):</T>
+              {byProject.map(([path, s]) => (
+                <T key={path} size={12}>{`${path.split('/').filter(Boolean).pop() ?? path} · ${usd(s.cost)} · ${s.turns} respuestas`}</T>
+              ))}
+            </View>
+          ) : null}
         </Glass>
         {limits ? (
           <Glass raised style={{ borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
