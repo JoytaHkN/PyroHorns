@@ -1,5 +1,5 @@
 // Transmitir como PlayBridge: enlaces, listas M3U, calidades HLS, cola, progreso y detección en páginas.
-import { addDetected, extensionOf, fraction, hlsVariants, isHlsMaster, isStreamUrl, mimeOfUrl, nameOfUrl, nextIndex, parseM3u, previousIndex, resumeFrom } from '@/lib/stream';
+import { embeddedPages, scanHtml, addDetected, extensionOf, fraction, hlsVariants, isHlsMaster, isStreamUrl, mimeOfUrl, nameOfUrl, nextIndex, parseM3u, previousIndex, resumeFrom } from '@/lib/stream';
 import { check, done } from './helpers';
 
 check(extensionOf('https://x.cl/a/b/Video.MP4?token=1#t') === 'mp4' && extensionOf('https://x.cl/watch') === '' && mimeOfUrl('https://x.cl/s/index.m3u8') === 'application/x-mpegURL' && mimeOfUrl('https://x.cl/a.mpd') === 'application/dash+xml' && mimeOfUrl('https://x.cl/pagina') === null, 'tipo de un enlace por su terminación');
@@ -30,4 +30,14 @@ found = addDetected(found, JSON.stringify({ url: 'http://a.cl/inseguro.mp4', kin
 found = addDetected(found, JSON.stringify({ url: 'https://a.cl/pagina', kind: 'red' }));
 found = addDetected(found, 'no es json');
 check(found.map((d) => d.url).join() === 'https://a.cl/s/index.m3u8,https://a.cl/clip', 'detección: sin repetidos, sin fragmentos .ts, sin http y sin páginas');
+const page = `<html><head><title>Clase 3 &mdash; Redes</title><meta property="og:video:secure_url" content="https://cdn.cl/og/clase3.mp4"></head><body>
+<video src="/media/clase3.mp4" poster="/p.jpg"></video><audio><source src="https://cdn.cl/a/audio.mp3"></audio>
+<video><source src="http://inseguro.cl/v.mp4"></video><a href="/descargas/apuntes.pdf">pdf</a>
+<script>var cfg={"hls":"https:\\/\\/stream.cl\\/live\\/index.m3u8?token=a\\u0026b=2","seg":"https://stream.cl/seg1.ts","img":"https://cdn.cl/p.jpg"};</script>
+<iframe src="https://player.cl/embed/9"></iframe><iframe src="/otra"></iframe><iframe src="https://player.cl/embed/9#x"></iframe></body></html>`;
+const scanned = scanHtml(page, 'https://u.cl/curso/clase3');
+check(scanned.map((d) => d.url).join('|') === 'https://u.cl/media/clase3.mp4|https://cdn.cl/a/audio.mp3|https://cdn.cl/og/clase3.mp4|https://stream.cl/live/index.m3u8?token=a&b=2', 'escanear: video, audio, og:video y lista escrita en datos; sin http, .ts, imágenes ni pdf');
+check(scanned[0]!.title === 'Clase 3 &mdash; Redes' && scanned[1]!.kind === 'video' && scanned[3]!.kind === 'red', 'escanear: título y tipo');
+check(scanHtml('<p>nada</p>', 'https://u.cl').length === 0 && scanHtml('', 'https://u.cl').length === 0, 'escanear: página sin medios');
+check(embeddedPages(page, 'https://u.cl/curso/clase3').join('|') === 'https://player.cl/embed/9|https://u.cl/otra', 'páginas incrustadas, sin repetir');
 done();

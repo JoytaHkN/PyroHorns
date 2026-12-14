@@ -203,3 +203,52 @@ export function addDetected(list: Detected[], message: string): Detected[] {
     return list;
   }
 }
+
+// ---- Escanear una página sin abrirla (solo lee su HTML) ----
+
+const MEDIA_URL = /https?:\/\/[^\s"'<>()\\]+?\.(?:m3u8|mpd|mp4|webm|mkv|mov|mp3|m4a|ogg|flac|wav)(?:\?[^\s"'<>\\]*)?/gi;
+
+const unescapeHtml = (t: string) => t.replace(/\\u0026/gi, '&').replace(/\\\//g, '/').replace(/&amp;/gi, '&');
+
+/**
+ * Los medios que trae el HTML de una página: etiquetas <video>, <audio> y <source>, la etiqueta og:video y cualquier dirección
+ * https a un video, audio o lista (.m3u8, .mpd…) escrita en la página o en sus datos. No ejecuta la página: lo que arma con
+ * JavaScript, lo protegido o lo que va dentro de un reproductor incrustado no aparece (para eso está el navegador).
+ */
+export function scanHtml(html: string, base: string): Detected[] {
+  const title = (/<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 100);
+  const out = new Map<string, Detected>();
+  const add = (ref: string | undefined, kind: string) => {
+    if (!ref) return;
+    let url: string;
+    try {
+      url = new URL(unescapeHtml(ref.trim()), base).toString();
+    } catch {
+      return;
+    }
+    if (!/^https:\/\//i.test(url) || url.length > 2000) return;
+    // Un fragmento (.ts, .m4s) o una miniatura no sirven solos.
+    if (/\.(ts|m4s|aac|jpg|jpeg|png|webp|gif|svg|css|js|vtt|srt)(\?|#|$)/i.test(url)) return;
+    if (!mimeOfUrl(url) && kind !== 'video' && kind !== 'audio') return;
+    if (!out.has(url)) out.set(url, { url, kind, title });
+  };
+  for (const m of html.matchAll(/<(video|audio|source)\b[^>]*?\b(?:src|data-src)\s*=\s*["']([^"']+)["']/gi)) add(m[2], m[1]!.toLowerCase() === 'audio' ? 'audio' : 'video');
+  for (const m of html.matchAll(/<meta\b[^>]*?(?:property|name)\s*=\s*["']og:(?:video|audio)(?::url|:secure_url)?["'][^>]*?content\s*=\s*["']([^"']+)["']/gi)) add(m[1], 'video');
+  // Los datos de la página escapan las barras (\/) y los &: se quitan antes de buscar direcciones.
+  for (const m of unescapeHtml(html).matchAll(MEDIA_URL)) add(m[0], 'red');
+  return [...out.values()].slice(0, 40);
+}
+
+/** Las páginas incrustadas (<iframe>) que vale la pena leer también: solo https, sin repetir. */
+export function embeddedPages(html: string, base: string): string[] {
+  const out = new Set<string>();
+  for (const m of html.matchAll(/<iframe\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/gi)) {
+    try {
+      const url = new URL(unescapeHtml(m[1]!), base).toString();
+      if (/^https:\/\//i.test(url) && url !== base) out.add(url.split('#')[0]!);
+    } catch {
+      // una dirección rota no corta la búsqueda
+    }
+  }
+  return [...out].slice(0, 4);
+}
