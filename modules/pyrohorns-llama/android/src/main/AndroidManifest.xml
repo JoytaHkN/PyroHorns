@@ -122,6 +122,13 @@
       </intent-filter>
       <meta-data android:name="android.appwidget.provider" android:resource="@xml/pyrohorns_finance_widget" />
     </receiver>
+    <!-- Notas: widget con las notas fijadas y botones para una nota o una lista nueva. -->
+    <receiver android:name="expo.modules.pyrohornsllama.PyroHornsNotesWidget" android:exported="false" android:label="Notas de PyroHorns">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/pyrohorns_notes_widget" />
+    </receiver>
     <!-- Finanzas: lee los avisos del banco solo si el usuario da el acceso a notificaciones. -->
     <service
       android:name=".PyroHornsNotificationService"

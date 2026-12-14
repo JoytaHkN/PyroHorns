@@ -8,5 +8,6 @@ const n = parseRoute('/note?id=1734-ab_c');
 check(n?.screen === 'nota' && n.id === '1734-ab_c', 'aviso de una nota con recordatorio');
 const m = parseRoute('/materia-drive?auto=1');
 check(m?.screen === 'materia' && m.auto && parseRoute('/materia-drive')?.screen === 'materia', 'aviso de la materia de Drive');
+check(parseRoute('/note')?.screen === 'nota-nueva' && parseRoute('/note?lista=1')?.screen === 'nota-nueva' && parseRoute('/agenda')?.screen === 'notas', 'widget de notas: nota nueva, lista nueva y la lista de notas');
 check(parseRoute('/ajustes') === null && parseRoute('/note?id=../../x') === null && parseRoute('/note?id=') === null && parseRoute('/finanzas?x=1') === null && parseRoute('javascript:alert(1)') === null && parseRoute('') === null, 'lo desconocido o raro se ignora');
 done();

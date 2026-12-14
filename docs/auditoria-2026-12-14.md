@@ -34,7 +34,7 @@ Pedida por el usuario: fallos y mejoras, distribución de botones y aplicaciones
 | Tally (Finanzas) | cuentas con saldo, un toque por gasto, transferencias, ajustes, préstamos por persona, patrimonio, historial con filtros y deshacer, resumen día/semana/mes/año, ocultar saldos, calculadora, respaldo y CSV, widget | varias monedas (descartado), colores del fondo de pantalla (Material You), traer datos de la app original (descartado) |
 | NotebookLM / SurfSense / open-notebook | fuentes, chat con citas, notas, informe, tabla, cuestionario, presentación, audio a 1–4 voces, nivel de contexto por fuente | video, infografías, compartir, fuentes de YouTube, investigación profunda |
 | PlayBridge / Nova | cola, M3U/IPTV, calidades HLS, navegador con detección, escanear página, historial y favoritos, DLNA y Chromecast | receptor propio en la tele, subtítulos externos, mando táctil, servidores de red (SMB/UPnP), descargar HLS |
-| Open Keep / Google Keep | tarjetas de color, fijar, etiquetas, listas con casillas, recordatorios, archivo, papelera de 7 días, orden propio, bloqueo con PIN y huella, importar Keep (Takeout) y `.md`, exportar | WebDAV, widgets, notas con imagen, dibujo o voz, PIN que cifra la base |
+| Open Keep / Google Keep | tarjetas de color, fijar, etiquetas, listas con casillas, recordatorios, archivo, papelera de 7 días, orden propio, bloqueo con PIN y huella, importar Keep (Takeout) y `.md`, exportar | notas con imagen, dibujo o voz, PIN que cifra la base |
 | Gadgetbridge (Salud) | lee su export | sincronizar en vivo, emparejar el reloj desde la app |
 | Cliente de torrents | magnet, `.torrent`, búsqueda en páginas, con sesión, cola, a Descargas y a Transmitir | elegir archivos dentro de un torrent, límite de velocidad, sembrar, programar |
 | Terminal (Termux) | Debian con pestañas, teclas especiales, flotante, kit de herramientas | múltiples sistemas (Alpine se quitó a pedido) |
@@ -44,8 +44,8 @@ Pedida por el usuario: fallos y mejoras, distribución de botones y aplicaciones
 - Notas: Menú → Notas abre `/agenda` (se llama «Notas y tareas»). Los ajustes de notas están en el engranaje de esa pantalla.
 
 ## Hecho después de la auditoría (mismo día)
-- Sincronizar las notas con Drive, OneDrive o Dropbox (rclone) y arrastrar tarjetas para reordenar.
+- Sincronizar las notas con Drive, OneDrive o Dropbox (rclone), arrastrar tarjetas para reordenar, WebDAV (NAS, Nextcloud) y widget de notas.
 
 ## Propuestas (no hechas)
-- WebDAV (Nextcloud) y widgets de notas.
+- Ninguna pendiente de esta auditoría.
 - Pasar `/agenda` a llamarse «Notas» en el título para que coincida con el menú.

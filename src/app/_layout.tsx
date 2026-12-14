@@ -15,6 +15,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { takeNotices } from '@/lib/bank-sync';
+import { watchNotesWidget } from '@/lib/notas-widget-sync';
 import { openNoticeRoute } from '@/lib/open-notice';
 import { watchResumes } from '@/lib/quota-resume';
 import { setupDesktop } from '@/lib/desktop-setup';
@@ -110,6 +111,12 @@ export default function RootLayout() {
       clearTimeout(timer);
       sub.remove();
     };
+  }, [boot]);
+
+  // El widget de notas de la pantalla de inicio sigue a las notas.
+  useEffect(() => {
+    if (Platform.OS !== 'android' || boot !== 'ready') return;
+    return watchNotesWidget();
   }, [boot]);
 
   // Finanzas: lo que avisó el banco mientras la app estaba cerrada o atrás.

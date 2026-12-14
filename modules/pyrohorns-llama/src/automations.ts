@@ -7,4 +7,5 @@ export const cancelResume = (_path: string) => {};
 export const addResumeListener = (_listener: () => void) => ({ remove: () => {} });
 export const scheduleNotice = (_id: string, _title: string, _text: string, _at: number, _repeatDaily: boolean, _route: string) => {};
 export const cancelNotice = (_id: string) => {};
+export const setNotesWidget = (_json: string) => {};
 export const setFinanceWidget = (_spent: string, _balance: string, _day: string) => {};

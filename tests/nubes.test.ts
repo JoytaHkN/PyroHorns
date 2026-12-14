@@ -7,7 +7,7 @@ check(loginLink('NOTICE: Waiting for code...') === null && loginLink('http://evi
 const s = loginScript('drive', false);
 check(s.includes(RCLONE.sha256) && s.includes('config create drive drive >/dev/null') && s.includes('config delete drive'), 'huella fijada, sin imprimir la llave y sin cuenta a medias');
 check(loginScript('drive', true).includes('scope=drive.readonly') && !loginScript('dropbox', true).includes('scope='), 'solo lectura se elige y es de Drive');
-check(statusScript().includes("grep -q '^token'"), 'conectada solo si hay llave');
+check(statusScript().includes("grep -qE '^(token|url)'"), 'conectada solo si hay llave (o la dirección del servidor WebDAV)');
 check(connectedClouds('x\nCONECTADA drive\nCONECTADA otra').join() === 'drive', 'lee las cuentas conectadas');
 const list = parseList('[{"Name":"b.pdf","IsDir":false,"Size":3},{"Name":"Zeta","IsDir":true,"Size":-1},{"Name":"a.txt","IsDir":false,"Size":1}]');
 check(list.map((e) => e.name).join() === 'Zeta,a.txt,b.pdf', 'carpetas primero');

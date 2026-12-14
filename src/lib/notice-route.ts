@@ -5,6 +5,8 @@ export type NoticeRoute =
   | { screen: 'transmitir' }
   | { screen: 'finanzas' }
   | { screen: 'nota'; id: string }
+  | { screen: 'nota-nueva'; lista: boolean }
+  | { screen: 'notas' }
   | { screen: 'materia'; auto: boolean };
 
 export const chatRoute = (id: string): string => JSON.stringify({ screen: 'chat', id });
@@ -18,6 +20,8 @@ export function parseRoute(raw: string): NoticeRoute | null {
     if (raw === '/finanzas') return { screen: 'finanzas' };
     const note = /^\/note\?id=([\w-]{1,64})$/.exec(raw);
     if (note) return { screen: 'nota', id: note[1]! };
+    if (raw === '/note' || raw === '/note?lista=1') return { screen: 'nota-nueva', lista: raw.endsWith('lista=1') };
+    if (raw === '/agenda') return { screen: 'notas' };
     if (raw === '/materia-drive' || raw === '/materia-drive?auto=1') return { screen: 'materia', auto: raw.endsWith('auto=1') };
     return null;
   }

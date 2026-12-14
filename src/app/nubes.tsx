@@ -4,8 +4,10 @@ import { Directory, File } from 'expo-file-system';
 import { Switch } from 'heroui-native';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
+import { fonts } from '@/theme/tokens';
+import { usePalette } from '@/theme/use-palette';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -14,7 +16,7 @@ import { runJob } from '@/lib/linux-job';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import {
-  CLOUDS, LIST_FILE, connectedClouds, copyScript, downloadDir, joinPath, listScript, loginLink, loginScript, logoutScript, parentPath,
+  CLOUDS, LIST_FILE, webdavScript, webdavUrlOk, connectedClouds, copyScript, downloadDir, joinPath, listScript, loginLink, loginScript, logoutScript, parentPath,
   parseList, safeNotice, statusScript, type CloudEntry, type CloudId,
 } from '@/lib/nubes';
 import { useLibrary } from '@/store/library';
@@ -40,6 +42,8 @@ export default function Nubes() {
   const [readOnly, setReadOnly] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [link, setLink] = useState<string | null>(null);
+  const [dav, setDav] = useState<{ url: string; user: string; pass: string } | null>(null);
+  const pal = usePalette();
   const [open, setOpen] = useState<{ cloud: CloudId; path: string; entries: CloudEntry[] } | null>(null);
   const cancel = useRef<(() => void) | null>(null);
 
@@ -92,6 +96,21 @@ export default function Nubes() {
       fail(e);
     } finally {
       setLink(null);
+    }
+  };
+
+  /** Conecta un servidor WebDAV (NAS, Nextcloud…): dirección, usuario y clave; si no entra, no deja nada guardado. */
+  const connectDav = async () => {
+    if (!dav) return;
+    if (!webdavUrlOk(dav.url)) return Alert.alert('Dirección', 'Escribe la dirección completa del servidor, con https:// (http:// solo vale para equipos de tu red, como http://192.168.1.50:5005).');
+    if (!dav.user.trim() || !dav.pass) return Alert.alert('Faltan datos', 'Escribe el usuario y la clave.');
+    try {
+      const out = await job('Probando la conexión…', webdavScript(dav.url, dav.user, dav.pass));
+      if (out === null) return;
+      setDav(null);
+      await refresh();
+    } catch (e) {
+      fail(new Error(e instanceof Error && e.message.includes('NO_ENTRA') ? 'No pude entrar con esos datos. Revisa la dirección (a veces termina en /remote.php/dav/files/usuario/), el usuario y la clave.' : e instanceof Error ? e.message : 'No se pudo conectar.'));
     }
   };
 
@@ -185,9 +204,40 @@ export default function Nubes() {
                 <Group>
                   {CLOUDS.map((c, i) => {
                     const on = connected?.includes(c.id);
-                    return <Item key={c.id} first={i === 0} icon={on ? 'folder' : 'lock'} title={c.label} subtitle={on ? 'Conectada: tocar para ver las carpetas' : 'Tocar para iniciar sesión'} onPress={() => (busy ? undefined : void (on ? browse(c.id, '') : login(c.id)))} />;
+                    return <Item key={c.id} first={i === 0} icon={on ? 'folder' : 'lock'} title={c.label} subtitle={on ? 'Conectada: tocar para ver las carpetas' : 'Tocar para iniciar sesión'} onPress={() => (busy ? undefined : void (on ? browse(c.id, '') : c.id === 'webdav' ? setDav({ url: '', user: '', pass: '' }) : login(c.id)))} />;
                   })}
                 </Group>
+                {dav ? (
+                  <Glass raised style={{ borderRadius: 20, padding: 12, gap: 10 }}>
+                    <T weight="semibold">Conectar tu servidor WebDAV</T>
+                    {([['url', 'https://mi-nas.midominio.cl/remote.php/dav/files/ana/', 'Dirección del servidor', false], ['user', 'usuario', 'Usuario', false], ['pass', 'clave', 'Clave', true]] as const).map(([key, hint, label, secret]) => (
+                      <TextInput
+                        key={key}
+                        value={dav[key]}
+                        onChangeText={(t) => setDav({ ...dav, [key]: t })}
+                        placeholder={hint}
+                        placeholderTextColor={pal.muted}
+                        accessibilityLabel={label}
+                        secureTextEntry={secret}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        autoComplete={secret ? 'password' : key === 'user' ? 'username' : 'off'}
+                        importantForAutofill={key === 'url' ? 'no' : 'yes'}
+                        keyboardType={key === 'url' ? 'url' : 'default'}
+                        style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: pal.text, fontFamily: fonts.ui }}
+                      />
+                    ))}
+                    <T size={11} tone="muted">La clave la guarda rclone cifrada, dentro del Debian de la app. Con un NAS en casa, usa su dirección de la red (http://192.168.1.50:5005 vale; para internet, https). Más adelante basta cambiar estos datos por los de tu servidor.</T>
+                    <View style={{ flexDirection: 'row', gap: 8 }}>
+                      <Pressable onPress={() => void connectDav()} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: pal.ink }}>
+                        <T weight="semibold" style={{ color: pal.bg }}>Conectar</T>
+                      </Pressable>
+                      <Pressable onPress={() => setDav(null)} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10 }}>
+                        <T>Cancelar</T>
+                      </Pressable>
+                    </View>
+                  </Glass>
+                ) : null}
                 {connected?.length ? (
                   <Group>
                     {connected.map((id, i) => (

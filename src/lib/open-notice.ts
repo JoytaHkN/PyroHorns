@@ -19,6 +19,10 @@ export function openNoticeRoute(raw: string): void {
   } else if (route.screen === 'nota') {
     // Solo si la nota existe: un aviso viejo de una nota borrada no abre una pantalla vacía.
     if (useChat.getState().items.some((i) => i.id === route.id)) router.push({ pathname: '/note', params: { id: route.id } });
+  } else if (route.screen === 'nota-nueva') {
+    router.push({ pathname: '/note', params: route.lista ? { lista: '1' } : {} });
+  } else if (route.screen === 'notas') {
+    router.navigate('/agenda');
   } else if (route.screen === 'materia') {
     router.push({ pathname: '/materia-drive', params: route.auto ? { auto: '1' } : {} });
   } else if (route.path in useSettings.getState().agentSessions) {

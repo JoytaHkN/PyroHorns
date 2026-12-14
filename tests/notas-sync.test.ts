@@ -1,4 +1,5 @@
 // Sincronizar notas con una nube: cruce por fecha, borrados y lectura del archivo.
+import { CLOUDS, statusScript, webdavScript, webdavUrlOk } from '@/lib/nubes';
 import { downloadScript, mergeNotes, parseRemote, serialize, syncError, uploadScript } from '@/lib/notas-sync';
 import type { AgendaItem } from '@/types/chat';
 import { check, done } from './helpers';
@@ -40,4 +41,11 @@ check(down.includes("rclone lsf 'onedrive:PyroHorns'") && down.includes('copyto'
 const up = uploadScript('dropbox');
 check(up.includes("copyto /workspace/.nubes/notas-subir.json 'dropbox:PyroHorns/notas.json'") && !/\b(sync|delete|purge)\b/.test(up), 'subir: un solo archivo, sin sync ni borrar');
 check(syncError('Failed: 403 insufficientPermissions').includes('solo lectura') && syncError("didn't find section in config file").includes('Nubes') && syncError('x\ny') === 'x y', 'errores en palabras');
+// WebDAV
+check(CLOUDS.some((c) => c.id === 'webdav') && statusScript().includes("grep -qE '^(token|url)'"), 'WebDAV está entre las nubes y se detecta como conectada');
+check(webdavUrlOk('https://nube.midominio.cl/remote.php/dav/files/ana/') && webdavUrlOk('http://192.168.1.50:5005') && webdavUrlOk('http://nas.local/dav') && webdavUrlOk('http://mi-nas:5005') && webdavUrlOk('http://172.20.0.4'), 'https siempre; http solo en tu red');
+check(!webdavUrlOk('http://example.com/dav') && !webdavUrlOk('http://8.8.8.8') && !webdavUrlOk('ftp://nas') && !webdavUrlOk('nas') && !webdavUrlOk('') && !webdavUrlOk('http://172.32.0.1'), 'http hacia internet o direcciones raras: no');
+const dav = webdavScript('https://n.cl/remote.php/dav/files/ana', "ana", "p'a ss");
+check(dav.includes('--obscure') && dav.includes("pass 'p'\\''a ss'") && dav.includes('vendor other') && dav.includes('rclone config delete webdav; echo NO_ENTRA') && !/\b(sync|purge|rmdirs)\b/.test(dav), 'conectar: clave cifrada por rclone y comillas a salvo; si no entra, se borra');
+check(webdavScript('https://cloud.nextcloud.com/dav', 'a', 'b').includes('vendor nextcloud'), 'reconoce Nextcloud');
 done();

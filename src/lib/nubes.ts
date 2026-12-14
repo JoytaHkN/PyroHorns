@@ -2,12 +2,13 @@
  * Nubes con rclone (MIT) en el Debian de la app: iniciar sesión una vez, ver carpetas y traer archivos a la carpeta de trabajo.
  * Puro: aquí solo se arman las órdenes y se leen sus resultados.
  */
-export type CloudId = 'drive' | 'onedrive' | 'dropbox';
+export type CloudId = 'drive' | 'onedrive' | 'dropbox' | 'webdav';
 
 export const CLOUDS: { id: CloudId; label: string }[] = [
   { id: 'drive', label: 'Google Drive' },
   { id: 'onedrive', label: 'OneDrive' },
   { id: 'dropbox', label: 'Dropbox' },
+  { id: 'webdav', label: 'WebDAV (NAS, Nextcloud)' },
 ];
 
 /** Versión y huella fijadas (S12-C), comprobadas contra SHA256SUMS de la publicación. */
@@ -48,7 +49,7 @@ export const loginLink = (line: string) => /http:\/\/127\.0\.0\.1:53682\/auth\?s
 
 /** Escribe «CONECTADA id» por cada cuenta con sesión (rclone anota la cuenta antes de iniciar sesión: hay que mirar la llave). */
 export const statusScript = () =>
-  `${head}; command -v rclone >/dev/null || exit 0; for r in ${CLOUDS.map((c) => c.id).join(' ')}; do rclone config show $r 2>/dev/null | grep -q '^token' && echo "CONECTADA $r"; done; true`;
+  `${head}; command -v rclone >/dev/null || exit 0; for r in ${CLOUDS.map((c) => c.id).join(' ')}; do rclone config show $r 2>/dev/null | grep -qE '^(token|url)' && echo "CONECTADA $r"; done; true`;
 
 export const connectedClouds = (output: string): CloudId[] => CLOUDS.map((c) => c.id).filter((id) => output.split('\n').includes(`CONECTADA ${id}`));
 
@@ -78,4 +79,33 @@ export const parentPath = (path: string) => path.split('/').slice(0, -1).join('/
 export function copyScript(cloud: CloudId, path: string, dir: boolean): string {
   const target = downloadDir(cloud, dir ? path : parentPath(path));
   return `${head} && mkdir -p ${quote(`/workspace/${target}`)} && rclone copy ${quote(`${cloud}:${path}`)} ${quote(`/workspace/${target}`)} --stats-one-line --stats 5s -v`;
+}
+
+// ---- WebDAV (tu NAS, Nextcloud, ownCloud…) ----
+
+/** Direcciones de redes de casa: ahí http (sin cifrar) es normal en un NAS; para todo lo demás se exige https. */
+const PRIVATE = /^(localhost|127\.\d+\.\d+\.\d+|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[a-z0-9-]+\.local|[a-z0-9-]+)$/i;
+
+/** ¿Es una dirección WebDAV aceptable? https siempre; http solo hacia equipos de tu red local. */
+export function webdavUrlOk(text: string): boolean {
+  try {
+    const u = new URL(text.trim());
+    if (u.protocol === 'https:') return !!u.hostname;
+    return u.protocol === 'http:' && PRIVATE.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Conecta un servidor WebDAV: guarda la cuenta (la clave la cifra rclone con `--obscure`) y la prueba; si no entra, la borra para no dejar una
+ * cuenta a medias. Quien llama revisa antes la dirección con `webdavUrlOk`.
+ */
+export function webdavScript(url: string, user: string, password: string): string {
+  const vendor = /nextcloud/i.test(url) ? 'nextcloud' : /owncloud/i.test(url) ? 'owncloud' : 'other';
+  return (
+    `${head} && ${install} && rclone config delete webdav >/dev/null 2>&1; ` +
+    `rclone config create webdav webdav url ${quote(url.trim())} vendor ${vendor} user ${quote(user.trim())} pass ${quote(password)} --obscure >/dev/null && ` +
+    `{ timeout 40 rclone lsf webdav: --max-depth 1 >/dev/null 2>&1 || { rclone config delete webdav; echo NO_ENTRA; exit 1; }; }`
+  );
 }
