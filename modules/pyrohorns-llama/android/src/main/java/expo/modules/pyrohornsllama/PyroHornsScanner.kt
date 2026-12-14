@@ -466,7 +466,7 @@ object PyroHornsScanner {
             val fontSize = 9f
             val step = (height - 20f) / max(1, lines.size)
             cs.beginText()
-            cs.setRenderingMode(RenderingMode.NEUTRAL)
+            cs.setRenderingMode(RenderingMode.NEITHER)
             cs.setFont(PDType1Font.HELVETICA, fontSize)
             var y = height - 14f
             var prevX = 0f
