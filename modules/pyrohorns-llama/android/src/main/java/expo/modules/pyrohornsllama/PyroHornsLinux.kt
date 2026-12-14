@@ -122,12 +122,12 @@ object PyroHornsLinux {
   }
 
   /**
-   * Corre un comando dentro de Alpine sin terminal y devuelve «código\nsalida». Se corta a los `seconds` segundos y se guarda como
+   * Corre un comando dentro de Debian sin terminal y devuelve «código\nsalida». Se corta a los `seconds` segundos y se guarda como
    * mucho el final de la salida (ahí están los errores).
    */
   fun run(context: Context, script: String, shareStorage: Boolean, seconds: Int): String {
-    check(installed(context, "alpine")) { "Linux no está instalado (menú → Terminal Alpine)." }
-    val (program, args, env) = command(context, "alpine", shareStorage)
+    check(installed(context, "debian")) { "Debian no está instalado (menú → Terminal)." }
+    val (program, args, env) = command(context, "debian", shareStorage)
     // Los mismos argumentos que la terminal, cambiando la shell interactiva por el comando (que va en una variable: sin comillas que romper).
     val argv = listOf(program) + args.drop(1).dropLast(2) + listOf("/bin/sh", "-lc", "exec timeout $seconds sh -c \"\$PYRO_CMD\" 2>&1")
     val builder = ProcessBuilder(argv).directory(workspace(context)).redirectErrorStream(true)

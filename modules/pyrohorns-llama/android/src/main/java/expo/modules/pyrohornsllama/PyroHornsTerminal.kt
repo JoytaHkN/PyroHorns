@@ -29,7 +29,7 @@ object PyroHornsShell : TerminalSessionClient {
   /** Una sesión por sistema. */
   private val sessions = mutableMapOf<String, TerminalSession>()
   /** La que se está viendo: ahí van las teclas. */
-  var current = "alpine"
+  var current = "debian"
   val session: TerminalSession? get() = sessions[current]
   var view = WeakReference<TerminalView>(null)
   /** La de la ventana flotante, si está abierta. */
@@ -69,8 +69,8 @@ object PyroHornsShell : TerminalSessionClient {
     } else {
       clean
     }
-    val running = sessions["alpine"]?.takeIf { it.isRunning }
-    if (running != null) running.write(line) else queued["alpine"] = line
+    val running = sessions["debian"]?.takeIf { it.isRunning }
+    if (running != null) running.write(line) else queued["debian"] = line
   }
 
   /** La terminal ya tiene tamaño: se escribe lo que esperaba. */

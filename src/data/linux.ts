@@ -19,7 +19,7 @@ export const DISTROS: Distro[] = [
     url: 'https://dl-cdn.alpinelinux.org/alpine/v3.25/releases/aarch64/alpine-minirootfs-3.25.0-aarch64.tar.gz',
     sha256: 'd5b86450b26f7c28fd3a9384615e5b7054d1fb16addcabd8444478598dfb7672',
     megabytes: 4,
-    hint: 'Ligero: instala con «apk add». Es el que usa el agente.',
+    hint: 'Ligero: instala con «apk add». La app ya no lo usa (todo va en Debian).',
   },
   {
     id: 'debian',

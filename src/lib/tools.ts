@@ -47,7 +47,7 @@ export function toolInstructions(permission: ToolPermission, linux = false): str
     '- notas: palabras (busca en las notas del usuario)',
     '- agenda: día (mira sus eventos)',
     '- internet: búsqueda',
-    ...(linux ? ['- ejecutar: comando (lo corre en Linux Alpine y te da la salida; trabaja en la carpeta de los archivos)'] : []),
+    ...(linux ? ['- ejecutar: comando (lo corre en Linux Debian y te da la salida; trabaja en la carpeta de los archivos)'] : []),
     'Si no hace falta ninguna, contesta normal.',
   ].join('\n');
 }

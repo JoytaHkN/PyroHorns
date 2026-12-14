@@ -1,7 +1,7 @@
 /** Fuera de Android no hay Linux. */
 import type { ViewProps } from 'react-native';
 
-export const linuxState = (_distro = 'alpine') => ({ supported: false, installed: false, workspace: '' });
+export const linuxState = (_distro = 'debian') => ({ supported: false, installed: false, workspace: '' });
 export const linuxRun = async (_script: string, _shareStorage: boolean, _seconds: number): Promise<string> => {
   throw new Error('Solo en Android.');
 };

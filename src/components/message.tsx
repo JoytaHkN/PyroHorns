@@ -291,7 +291,7 @@ function ToolCard({ call, convId, aiId }: { call: ToolCall; convId: string; aiId
             <CardButton label="Descartar" onPress={() => dismissAction(convId, aiId, call.id)} />
           </>
         ) : null}
-        {request.tool === 'ejecutar' ? <CardButton label="Abrir Alpine" onPress={() => router.push('/terminal/alpine')} /> : null}
+        {request.tool === 'ejecutar' ? <CardButton label="Abrir la terminal" onPress={() => router.push('/terminal/debian')} /> : null}
         {call.status === 'done' && call.ref ? <CardButton label="Deshacer" onPress={() => void undoTool(convId, aiId, call.id)} /> : null}
       </View>
     </Glass>

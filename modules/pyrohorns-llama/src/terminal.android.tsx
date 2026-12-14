@@ -30,7 +30,7 @@ interface Native {
 
 const native = requireNativeModule<Native>('PyroHornsTerminal');
 
-export const linuxState = (distro = 'alpine') => native.linuxState(distro);
+export const linuxState = (distro = 'debian') => native.linuxState(distro);
 export const linuxInstall = (distro: string, archive: string) => native.linuxInstall(distro, archive);
 export const terminalWrite = (text: string) => native.terminalWrite(text);
 export const terminalCtrl = () => native.terminalCtrl();
