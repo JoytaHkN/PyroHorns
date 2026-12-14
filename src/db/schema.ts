@@ -149,6 +149,10 @@ const MIGRATIONS: string[] = [
     data TEXT NOT NULL
   );
   `,
+  // v17: notas al estilo Open Keep (color, fijada, archivada, papelera, etiquetas, lista con casillas, recordatorio, orden), en JSON
+  `
+  ALTER TABLE items ADD COLUMN keep TEXT;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

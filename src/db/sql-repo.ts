@@ -3,7 +3,7 @@ import type { MoneyRecord } from '@/lib/finanzas';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
 import type { ModeId } from '@/data/agents';
-import type { AgendaEvent, AgendaItem, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry, LearnedPhrase } from '@/types/chat';
+import type { AgendaEvent, AgendaItem, KeepMeta, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry, LearnedPhrase } from '@/types/chat';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
 import type { SqlDb } from './sql';
 
@@ -110,7 +110,7 @@ export class SqlChatRepo implements ChatRepo {
     const projects = await this.db.all<{ id: string; name: string; created_at: number }>(
       'SELECT * FROM projects ORDER BY created_at',
     );
-    const items = await this.db.all<{ id: string; kind: string; text: string; title: string | null; updated_at: number | null; due: number | null; done: number; created_at: number }>(
+    const items = await this.db.all<{ id: string; kind: string; text: string; title: string | null; updated_at: number | null; due: number | null; done: number; created_at: number; keep: string | null }>(
       'SELECT * FROM items ORDER BY created_at',
     );
     const events = await this.db.all<{ id: string; title: string; start_at: number; end_at: number; all_day: number; notes: string | null; created_at: number }>('SELECT * FROM events ORDER BY start_at');
@@ -146,6 +146,7 @@ export class SqlChatRepo implements ChatRepo {
         ...(i.updated_at != null ? { updatedAt: i.updated_at } : {}),
         ...(i.due != null ? { due: i.due } : {}),
         ...(i.done ? { done: true } : {}),
+        ...(i.keep ? { keep: JSON.parse(i.keep) as KeepMeta } : {}),
         createdAt: i.created_at,
       })),
     };
@@ -236,10 +237,10 @@ export class SqlChatRepo implements ChatRepo {
 
   async saveItem(i: AgendaItem): Promise<void> {
     await this.db.run(
-      `INSERT INTO items (id, kind, text, title, updated_at, due, done, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO items (id, kind, text, title, updated_at, due, done, created_at, keep) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET text = excluded.text, title = excluded.title, updated_at = excluded.updated_at,
-         due = excluded.due, done = excluded.done`,
-      [i.id, i.kind, i.text, i.title ?? null, i.updatedAt ?? null, i.due ?? null, i.done ? 1 : 0, i.createdAt],
+         due = excluded.due, done = excluded.done, keep = excluded.keep`,
+      [i.id, i.kind, i.text, i.title ?? null, i.updatedAt ?? null, i.due ?? null, i.done ? 1 : 0, i.createdAt, i.keep ? JSON.stringify(i.keep) : null],
     );
   }
 

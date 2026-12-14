@@ -180,3 +180,6 @@ Usa protocolos estándar (DLNA/UPnP y Cast) con código propio en `PyroHornsCast
 
 ## aria2 (herramienta instalada por el usuario en el Linux de la app)
 GPL-2.0-or-later. No se empaqueta en el APK: «Torrents» la instala con `apt` dentro del Debian de la app y la ejecuta como programa aparte.
+
+## Open Keep (HotshotJacko1/Open-Keep) — solo ideas
+AGPL-3.0. No se copió código ni recursos: las notas «tipo Keep» de PyroHorns (tarjetas de color, fijar, etiquetas, listas con casillas, archivo, papelera, orden propio) se escribieron desde cero a partir de su lista pública de funciones.

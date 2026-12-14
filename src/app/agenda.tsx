@@ -1,13 +1,18 @@
 import { router } from 'expo-router';
 import { Directory, File } from 'expo-file-system';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Group, Item, PlasmaTag } from '@/components/list';
 import { EmptyState, Pill, SearchBar, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
 import { when } from '@/lib/assistant/actions';
+import { ColorPicker } from '@/components/notas/colores';
+import { Rejilla } from '@/components/notas/rejilla';
+import { clearReminder, syncReminder } from '@/lib/keep-notice';
+import { daysLeft, expired, inSection, keepOf, labelCounts, move, settle, shareText, toggle, withKeep, checklistText, type Section } from '@/lib/keep';
+import { useKeepUi } from '@/store/keep-ui';
 import { noteSnippet, noteTitle, searchNotes } from '@/lib/notes';
 import { BOARD, TEMPLATES, boardTag, connections, dailyNote, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag, type TableSort } from '@/lib/note-tools';
 import { pickDocuments } from '@/lib/pick';
@@ -31,13 +36,80 @@ export default function Agenda() {
   const remove = useChat((s) => s.removeItem);
   const undo = useUndo();
   const [search, setSearch] = useState('');
-  const [view, setView] = useState<'lista' | 'tabla' | 'tablero' | 'mapa'>('lista');
+  const [view, setView] = useState<'tarjetas' | 'lista' | 'tabla' | 'tablero' | 'mapa'>('tarjetas');
+  const [section, setSection] = useState<Section>('notas');
+  const { layout, sort: cardSort, set: setUi } = useKeepUi();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [paint, setPaint] = useState(false);
   const [tag, setTag] = useState<string | null>(null);
   const [sort, setSort] = useState<TableSort>('recientes');
   const tasks = items.filter((i) => i.kind === 'task');
   const tags = useMemo(() => tagCounts(items), [items]);
   const found = searchNotes(items, search);
-  const notes = tag ? found.filter((n) => withTag([n], tag).length) : found;
+  const notes = (tag ? found.filter((n) => withTag([n], tag).length) : found).filter((n) => !keepOf(n).trashed);
+  const visible = useMemo(() => inSection(items, section, search, cardSort), [items, section, search, cardSort]);
+  const labels = useMemo(() => labelCounts(items), [items]);
+  const chosen = visible.filter((n) => selected.has(n.id));
+  // La papelera se vacía sola a los 7 días.
+  useEffect(() => {
+    for (const n of expired(useChat.getState().items, Date.now())) {
+      clearReminder(n);
+      remove(n.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const apply = (change: Parameters<typeof withKeep>[1]) => {
+    for (const n of chosen) {
+      const next = withKeep(n, change);
+      save(next);
+      syncReminder(next);
+    }
+    setSelected(new Set());
+    setPaint(false);
+  };
+  const toTrash = () => apply({ trashed: Date.now(), pinned: false });
+  const forever = () =>
+    Alert.alert('¿Borrar para siempre?', `${chosen.length} ${chosen.length === 1 ? 'nota' : 'notas'}. No se puede deshacer.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Borrar',
+        style: 'destructive',
+        onPress: () => {
+          for (const n of chosen) {
+            clearReminder(n);
+            remove(n.id);
+          }
+          setSelected(new Set());
+        },
+      },
+    ]);
+  const emptyTrash = () =>
+    Alert.alert('¿Vaciar la papelera?', 'Se borran para siempre.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Vaciar', style: 'destructive', onPress: () => visible.forEach((n) => (clearReminder(n), remove(n.id))) },
+    ]);
+  const tick = (n: (typeof items)[number], itemId: string) => {
+    const list = settle(toggle(keepOf(n).list ?? [], itemId));
+    const next = { ...withKeep(n, { list }), text: checklistText(list) };
+    save(next);
+  };
+  const newNote = (asList: boolean) => router.push({ pathname: '/note', params: asList ? { lista: '1' } : {} });
+  const press = (n: (typeof items)[number]) => {
+    if (selected.size) {
+      const next = new Set(selected);
+      if (next.has(n.id)) next.delete(n.id);
+      else next.add(n.id);
+      setSelected(next);
+    } else router.push({ pathname: '/note', params: { id: n.id } });
+  };
+  const SECTIONS: { id: Section; label: string }[] = [
+    { id: 'notas', label: '💡 Notas' },
+    { id: 'recordatorios', label: '⏰ Recordatorios' },
+    ...labels.map((l) => ({ id: `etiqueta:${l.label}` as Section, label: `🏷 ${l.label} · ${l.count}` })),
+    { id: 'archivo', label: '📦 Archivo' },
+    { id: 'papelera', label: '🗑 Papelera' },
+  ];
   const rows = useMemo(() => tableRows(notes, sort), [notes, sort]);
   const map = useMemo(() => connections(items), [items]);
 
@@ -105,12 +177,78 @@ export default function Agenda() {
             ))}
           </View>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: 6 }}>
-          {(['lista', 'tabla', 'tablero', 'mapa'] as const).map((v) => (
-            <Chip key={v} label={v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : v === 'tablero' ? 'Tablero' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+          {(['tarjetas', 'lista', 'tabla', 'tablero', 'mapa'] as const).map((v) => (
+            <Chip key={v} label={v === 'tarjetas' ? '🗂 Tarjetas' : v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : v === 'tablero' ? 'Tablero' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
           ))}
-        </View>
-        {tags.length ? (
+        </ScrollView>
+        {view === 'tarjetas' ? (
+          <View style={{ gap: 10 }}>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pressable onPress={() => newNote(false)} accessibilityRole="button" style={{ flex: 1, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', padding: 14 }}>
+                <T tone="muted">Tomar una nota…</T>
+              </Pressable>
+              <Pressable onPress={() => newNote(true)} accessibilityRole="button" accessibilityLabel="Nueva lista" style={{ borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', paddingHorizontal: 16, justifyContent: 'center' }}>
+                <T size={18}>☑</T>
+              </Pressable>
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+              {SECTIONS.map((s) => (
+                <Chip key={s.id} label={s.label} on={section === s.id} onPress={() => (setSection(s.id), setSelected(new Set()))} />
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+              <Chip label={layout === 'cuadricula' ? '▦ Cuadrícula' : '☰ Lista'} onPress={() => setUi({ layout: layout === 'cuadricula' ? 'lista' : 'cuadricula' })} />
+              <Chip label={cardSort === 'manual' ? '↕ Mi orden' : '🕒 Recientes'} onPress={() => setUi({ sort: cardSort === 'manual' ? 'recientes' : 'manual' })} />
+              {section === 'papelera' && visible.length ? <Chip label="Vaciar papelera" onPress={emptyTrash} /> : null}
+            </View>
+            {selected.size ? (
+              <View style={{ gap: 8, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', padding: 10 }}>
+                <T size={13} weight="semibold">{`${selected.size} ${selected.size === 1 ? 'seleccionada' : 'seleccionadas'}`}</T>
+                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                  {section === 'papelera' ? (
+                    <>
+                      <Chip label="↩ Restaurar" onPress={() => apply({ trashed: 0 })} />
+                      <Chip label="Borrar para siempre" onPress={forever} />
+                    </>
+                  ) : (
+                    <>
+                      <Chip label={chosen.every((n) => keepOf(n).pinned) ? '📌 Soltar' : '📌 Fijar'} onPress={() => apply({ pinned: !chosen.every((n) => keepOf(n).pinned) })} />
+                      <Chip label="🎨 Color" onPress={() => setPaint((v) => !v)} />
+                      <Chip label={section === 'archivo' ? '📤 Desarchivar' : '📦 Archivar'} onPress={() => apply({ archived: section !== 'archivo' })} />
+                      <Chip label="🗑 Papelera" onPress={toTrash} />
+                      {cardSort === 'manual' && selected.size === 1 ? (
+                        <>
+                          <Chip label="↑" onPress={() => move(visible, chosen[0]!.id, -1).forEach(save)} />
+                          <Chip label="↓" onPress={() => move(visible, chosen[0]!.id, 1).forEach(save)} />
+                        </>
+                      ) : null}
+                      {selected.size === 1 ? <Chip label="↗ Compartir" onPress={() => void Share.share({ message: shareText(chosen[0]!) })} /> : null}
+                    </>
+                  )}
+                  <Chip label="✕" onPress={() => (setSelected(new Set()), setPaint(false))} />
+                </View>
+                {paint ? <ColorPicker value={chosen.length && chosen.every((n) => keepOf(n).color === keepOf(chosen[0]!).color) ? keepOf(chosen[0]!).color : undefined} onChange={(id) => apply({ color: id ?? '' })} /> : null}
+              </View>
+            ) : null}
+            {visible.length ? (
+              <Rejilla
+                notes={visible}
+                layout={layout}
+                selected={selected}
+                {...(section === 'papelera' ? { trashNote: (n: (typeof items)[number]) => `Se borra en ${daysLeft(n, Date.now())} d` } : {})}
+                onPress={press}
+                onLongPress={(n) => setSelected(new Set(selected).add(n.id))}
+                onTick={tick}
+              />
+            ) : (
+              <T size={13} tone="muted" style={{ textAlign: 'center', paddingVertical: 24 }}>
+                {search.trim() ? 'Ninguna nota coincide.' : section === 'papelera' ? 'La papelera está vacía. Lo que borres se queda aquí 7 días.' : section === 'archivo' ? 'No hay notas archivadas.' : section === 'recordatorios' ? 'No hay notas con recordatorio.' : 'Aquí aparecerán tus notas. Toca «Tomar una nota…».'}
+              </T>
+            )}
+          </View>
+        ) : null}
+        {view !== 'tarjetas' && tags.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             <Chip label="Todas" on={!tag} onPress={() => setTag(null)} />
             {tags.slice(0, 20).map((t) => (
@@ -119,7 +257,7 @@ export default function Agenda() {
           </View>
         ) : null}
 
-        <SectionRow title={`${view === 'mapa' ? 'Mapa' : 'Notas'}${notes.length ? ` · ${view === 'mapa' ? map.length : notes.length}` : ''}`} />
+        {view !== 'tarjetas' ? <SectionRow title={`${view === 'mapa' ? 'Mapa' : 'Notas'}${notes.length ? ` · ${view === 'mapa' ? map.length : notes.length}` : ''}`} /> : null}
         {view === 'tabla' && notes.length ? (
           <View style={{ gap: 4 }}>
             <View style={{ flexDirection: 'row', gap: 6 }}>

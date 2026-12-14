@@ -34,6 +34,30 @@ export interface ToolCall {
   ref?: string;
 }
 
+/** Un punto de una nota en forma de lista con casillas. */
+export interface CheckItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+/** Lo de las notas al estilo Open Keep: color, fijada, archivada, papelera, etiquetas, lista con casillas, recordatorio y orden propio. */
+export interface KeepMeta {
+  /** Un color de la paleta (`KEEP_COLORS`); sin valor, sin color. */
+  color?: string;
+  pinned?: boolean;
+  archived?: boolean;
+  /** Cuándo pasó a la papelera (milisegundos); a los 7 días se borra sola. */
+  trashed?: number;
+  labels?: string[];
+  /** Si está, la nota es una lista con casillas (el texto guarda la misma lista en Markdown). */
+  list?: CheckItem[];
+  /** Cuándo avisar (milisegundos). */
+  remind?: number;
+  /** Lugar en el orden propio: menor, más arriba. */
+  order?: number;
+}
+
 /** Nota o tarea del asistente; se guarda en la base cifrada. */
 export interface AgendaItem {
   id: string;
@@ -46,6 +70,7 @@ export interface AgendaItem {
   createdAt: number;
   /** Última vez que se editó (F28-1). */
   updatedAt?: number;
+  keep?: KeepMeta;
 }
 
 /** Evento de la agenda propia (F28-2); se guarda en la base cifrada. */

@@ -1,10 +1,13 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { ScrollView, Share, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Markdown } from '@/components/markdown';
 import { Chip, GlassInput, Pill, SectionRow } from '@/components/premium';
+import { ColorPicker, useCardColor } from '@/components/notas/colores';
+import { ChecklistEditor } from '@/components/notas/lista';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { backlinks, linksOf } from '@/lib/note-links';
@@ -12,12 +15,18 @@ import { BOARD, boardTag, moveToColumn, newSubpageTitle, parentTitle, subpages }
 import { noteTitle } from '@/lib/notes';
 import { uid, useChat } from '@/store/chat';
 import { useIncoming } from '@/store/incoming';
-import type { AgendaItem } from '@/types/chat';
+import { checklistText, labelCounts, quickReminders, record, redo, shareText, startHistory, toChecklist, undo, withKeep } from '@/lib/keep';
+import { clearReminder, syncReminder } from '@/lib/keep-notice';
+import { when } from '@/lib/assistant/actions';
+import { fonts } from '@/theme/tokens';
+import { usePalette } from '@/theme/use-palette';
+import type { AgendaItem, KeepMeta } from '@/types/chat';
 import { Alert } from '@/components/dialog';
 
 /** Una nota propia (F28-1): título, texto en Markdown y vista previa. Se guarda sola al salir. */
 export default function NoteScreen() {
-  const { id, incoming } = useLocalSearchParams<{ id?: string; incoming?: string }>();
+  const { id, incoming, lista } = useLocalSearchParams<{ id?: string; incoming?: string; lista?: string }>();
+  const pal = usePalette();
   const existing = useChat((s) => s.items.find((i) => i.id === id && i.kind === 'note'));
   const items = useChat((s) => s.items);
   const save = useChat((s) => s.saveItem);
@@ -29,25 +38,42 @@ export default function NoteScreen() {
   const [body, setBody] = useState(existing?.text ?? shared.current ?? '');
   const [preview, setPreview] = useState(false);
   const noteId = useRef(existing?.id ?? uid());
+  const [keep, setKeep] = useState<KeepMeta>(existing?.keep ?? (lista ? { list: [] } : {}));
+  const [panel, setPanel] = useState<null | 'color' | 'etiquetas' | 'recordar'>(null);
+  const [hist, setHist] = useState(() => startHistory(body));
+  const lastEdit = useRef(0);
+  const [labelInput, setLabelInput] = useState('');
+  const bg = useCardColor(keep.color);
+  const typing = (text: string) => {
+    // Lo que se escribe seguido se deshace de a un bloque, no letra por letra.
+    const merge = Date.now() - lastEdit.current < 900;
+    lastEdit.current = Date.now();
+    setHist((h) => record(h, text, merge));
+    setBody(text);
+  };
 
-  const dirty = title !== (existing?.title ?? '') || body !== (existing?.text ?? '') || (!existing && !!shared.current);
-  const empty = !title.trim() && !body.trim();
-  const state = useRef({ title, body, dirty, empty, deleted: false, confirmed: false });
-  state.current = { ...state.current, title, body, dirty, empty };
+  const keepChanged = JSON.stringify(keep) !== JSON.stringify(existing?.keep ?? {});
+  const dirty = title !== (existing?.title ?? '') || (!keep.list && body !== (existing?.text ?? '')) || keepChanged || (!existing && !!shared.current);
+  const empty = !title.trim() && !body.trim() && !keep.list?.some((c) => c.text.trim());
+  const state = useRef({ title, body, dirty, empty, keep, deleted: false, confirmed: false });
+  state.current = { ...state.current, title, body, dirty, empty, keep };
 
   const commit = () => {
     const s = state.current;
     if (s.deleted || !s.dirty || s.empty || (fromOutside && !s.confirmed)) return;
     const now = Date.now();
-    const item: AgendaItem = {
+    const list = s.keep.list?.filter((c) => c.text.trim());
+    const base: AgendaItem = {
       id: noteId.current,
       kind: 'note',
-      text: s.body,
+      text: list ? checklistText(list) : s.body,
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       ...(s.title.trim() ? { title: s.title.trim() } : {}),
     };
+    const item = withKeep(base, list ? { ...s.keep, list } : s.keep, now);
     save(item);
+    syncReminder(item, now);
   };
 
   // Guarda al salir de la pantalla, también con el botón «atrás» del teléfono.
@@ -79,6 +105,41 @@ export default function NoteScreen() {
     router.push({ pathname: '/note', params: { id: created } });
   };
 
+  const patchKeep = (change: Partial<KeepMeta>) => setKeep((k) => ({ ...k, ...change }));
+  const trashed = !!keep.trashed;
+  const leave = (change: Partial<KeepMeta>) => {
+    // Guarda con el cambio y sale (archivar, papelera, restaurar).
+    state.current.keep = { ...state.current.keep, ...change };
+    state.current.dirty = true;
+    commit();
+    state.current.deleted = true;
+    router.back();
+  };
+  const toList = () => {
+    if (keep.list) {
+      // De lista a texto: un punto por línea.
+      const text = keep.list.map((c) => c.text).join('\n');
+      const { list: _gone, ...rest } = keep;
+      void _gone;
+      setKeep(rest);
+      setBody(text);
+      setHist(startHistory(text));
+    } else {
+      patchKeep({ list: toChecklist(body, uid) });
+      setBody('');
+    }
+  };
+  const toggleLabel = (label: string) => {
+    const has = (keep.labels ?? []).some((l) => l.toLowerCase() === label.toLowerCase());
+    patchKeep({ labels: has ? (keep.labels ?? []).filter((l) => l.toLowerCase() !== label.toLowerCase()) : [...(keep.labels ?? []), label] });
+  };
+  const addLabel = () => {
+    const label = labelInput.trim();
+    if (!label) return;
+    if (!(keep.labels ?? []).some((l) => l.toLowerCase() === label.toLowerCase())) patchKeep({ labels: [...(keep.labels ?? []), label] });
+    setLabelInput('');
+  };
+  const draftNote = (): AgendaItem => ({ id: noteId.current, kind: 'note', text: keep.list ? checklistText(keep.list) : body, createdAt: existing?.createdAt ?? 0, ...(title.trim() ? { title: title.trim() } : {}), keep });
   const askDelete = () => {
     Alert.alert('¿Borrar la nota?', 'No se puede deshacer.', [
       { text: 'Cancelar', style: 'cancel' },
@@ -87,7 +148,10 @@ export default function NoteScreen() {
         style: 'destructive',
         onPress: () => {
           state.current.deleted = true;
-          if (existing) remove(existing.id);
+          if (existing) {
+            clearReminder(existing);
+            remove(existing.id);
+          }
           router.back();
         },
       },
@@ -98,23 +162,74 @@ export default function NoteScreen() {
     <Screen>
       <BackHeader title={existing ? 'Nota' : 'Nueva nota'} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
+        {trashed ? (
+          <View style={{ gap: 8, borderRadius: 18, borderWidth: 1, borderColor: pal.line, padding: 12 }}>
+            <T size={13}>Esta nota está en la papelera. Se borra sola a los 7 días.</T>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pill small primary label="Restaurar" onPress={() => leave({ trashed: 0 })} />
+              <Pill small danger label="Borrar para siempre" onPress={askDelete} />
+            </View>
+          </View>
+        ) : (
+          <View style={{ gap: 8 }}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+              <Chip label={keep.pinned ? '📌 Fijada' : '📌 Fijar'} soft={!keep.pinned} onPress={() => patchKeep({ pinned: !keep.pinned })} />
+              <Chip label="🎨 Color" soft={panel !== 'color'} onPress={() => setPanel(panel === 'color' ? null : 'color')} />
+              <Chip label={keep.list ? '☑ Lista' : '☑ Hacer lista'} soft={!keep.list} onPress={toList} />
+              <Chip label={keep.labels?.length ? `🏷 ${keep.labels.length}` : '🏷 Etiquetas'} soft={panel !== 'etiquetas'} onPress={() => setPanel(panel === 'etiquetas' ? null : 'etiquetas')} />
+              <Chip label={keep.remind ? `⏰ ${when(keep.remind)}` : '⏰ Recordar'} soft={!keep.remind && panel !== 'recordar'} onPress={() => setPanel(panel === 'recordar' ? null : 'recordar')} />
+              {!keep.list ? <Chip label="↶" soft onPress={() => (setBody(undo(hist).now), setHist(undo(hist)))} /> : null}
+              {!keep.list ? <Chip label="↷" soft onPress={() => (setBody(redo(hist).now), setHist(redo(hist)))} /> : null}
+              <Chip label="📋 Copiar" soft onPress={() => void Clipboard.setStringAsync(shareText(draftNote()))} />
+              <Chip label="↗ Compartir" soft onPress={() => void Share.share({ message: shareText(draftNote()) })} />
+              {existing || !empty ? <Chip label={keep.archived ? '📤 Desarchivar' : '📦 Archivar'} soft onPress={() => leave({ archived: !keep.archived })} /> : null}
+              {existing ? <Chip label="🗑 Papelera" soft onPress={() => leave({ trashed: Date.now(), pinned: false })} /> : null}
+            </ScrollView>
+            {panel === 'color' ? <ColorPicker value={keep.color} onChange={(c) => patchKeep({ color: c ?? '' })} /> : null}
+            {panel === 'etiquetas' ? (
+              <View style={{ gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {[...new Map([...labelCounts(items).map((l) => l.label), ...(keep.labels ?? [])].map((l) => [l.toLowerCase(), l])).values()].map((l) => (
+                    <Chip key={l} label={`${(keep.labels ?? []).some((x) => x.toLowerCase() === l.toLowerCase()) ? '✓ ' : ''}${l}`} soft={!(keep.labels ?? []).some((x) => x.toLowerCase() === l.toLowerCase())} onPress={() => toggleLabel(l)} />
+                  ))}
+                </View>
+                <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+                  <TextInput value={labelInput} onChangeText={setLabelInput} onSubmitEditing={addLabel} placeholder="Etiqueta nueva" placeholderTextColor={pal.muted} accessibilityLabel="Etiqueta nueva" style={{ flex: 1, borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, color: pal.text, fontFamily: fonts.ui }} />
+                  <Pill small label="Agregar" onPress={addLabel} />
+                </View>
+              </View>
+            ) : null}
+            {panel === 'recordar' ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {quickReminders(Date.now()).map((r) => (
+                  <Chip key={r.id} label={r.label} soft={keep.remind !== r.at} onPress={() => (patchKeep({ remind: r.at }), setPanel(null))} />
+                ))}
+                {keep.remind ? <Chip label="Quitar aviso" soft onPress={() => (patchKeep({ remind: 0 }), clearReminder(draftNote()), setPanel(null))} /> : null}
+              </View>
+            ) : null}
+          </View>
+        )}
+        <View style={{ gap: 14, borderRadius: 24, padding: bg ? 12 : 0, backgroundColor: bg ?? 'transparent' }}>
         <GlassInput big value={title} onChangeText={setTitle} placeholder="Título" accessibilityLabel="Título de la nota" />
-        {preview ? (
+        {keep.list ? (
+          <ChecklistEditor list={keep.list} onChange={(list) => patchKeep({ list })} />
+        ) : preview ? (
           <Glass raised style={{ borderRadius: 24 }}>
             <View style={{ minHeight: 220, padding: 16 }}>{body.trim() ? <Markdown text={body} /> : <T tone="muted">Nada que ver todavía.</T>}</View>
           </Glass>
         ) : (
           <GlassInput
             value={body}
-            onChangeText={setBody}
+            onChangeText={typing}
             placeholder="Escribe aquí. Admite Markdown: # títulos, **negrita**, listas, [[enlaces a otras notas]]."
             accessibilityLabel="Texto de la nota"
             multiline
             minHeight={240}
           />
         )}
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-          <Pill small label={preview ? 'Editar' : 'Vista previa'} icon={preview ? 'chat' : 'search'} onPress={() => setPreview((v) => !v)} />
+          {keep.list ? null : <Pill small label={preview ? 'Editar' : 'Vista previa'} icon={preview ? 'chat' : 'search'} onPress={() => setPreview((v) => !v)} />}
           {fromOutside && !existing ? (
             <Pill
               small
@@ -128,7 +243,6 @@ export default function NoteScreen() {
               }}
             />
           ) : null}
-          {existing ? <Pill small danger label="Borrar" icon="trash" onPress={askDelete} /> : null}
         </View>
 
         <View style={{ gap: 8 }}>
