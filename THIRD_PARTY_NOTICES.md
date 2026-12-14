@@ -177,3 +177,6 @@ Todo está hecho de nuevo en TypeScript (`src/lib/cuaderno.ts`, `src/components/
 ## Transmitir (ideas de proyectos abiertos)
 Transmitir toma ideas de funciones de https://github.com/playbridgeapp/playbridge (MPL-2.0) y https://github.com/nova-video-player/aos-AVP (Apache-2.0).
 Usa protocolos estándar (DLNA/UPnP y Cast) con código propio en `PyroHornsCast.kt` y TypeScript; no se copió código.
+
+## aria2 (herramienta instalada por el usuario en el Linux de la app)
+GPL-2.0-or-later. No se empaqueta en el APK: «Torrents» la instala con `apt` dentro del Debian de la app y la ejecuta como programa aparte.

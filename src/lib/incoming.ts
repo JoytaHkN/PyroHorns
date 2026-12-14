@@ -13,6 +13,13 @@ import { Alert } from '@/components/dialog';
 export async function checkIncoming(): Promise<void> {
   const incoming = parseIncoming(await takeIncoming());
   if (!incoming) return;
+  if (incoming.kind === 'torrent') {
+    diag('entrante', 'torrent', {});
+    const target = { pathname: '/torrents' as const, params: { enlace: incoming.text, t: String(Date.now()) } };
+    if (useIncoming.getState().introDone) router.push(target);
+    else useIncoming.setState({ landing: target });
+    return;
+  }
   if (incoming.kind === 'calendar' || incoming.kind === 'media') {
     diag('entrante', incoming.kind, {});
     const target: { pathname: string; params: Record<string, string> } =

@@ -442,6 +442,26 @@ class PyroHornsLlamaModule : Module() {
 
   private fun captureIncoming(intent: Intent?) {
     intent ?: return
+    // Un enlace magnet o un archivo .torrent abierto con PyroHorns: la app lo agrega a «Torrents».
+    if (intent.action == Intent.ACTION_VIEW) {
+      val data = intent.data
+      if (data != null && data.scheme == "magnet") {
+        incoming = JSONObject().put("kind", "torrent").put("text", data.toString()).toString()
+        intent.action = Intent.ACTION_MAIN
+        intent.data = null
+        return
+      }
+      if (data != null && (intent.type == "application/x-bittorrent" || data.path?.endsWith(".torrent", ignoreCase = true) == true)) {
+        runCatching {
+          val target = java.io.File(appCtx().cacheDir, "entrante-${System.currentTimeMillis()}.torrent")
+          appCtx().contentResolver.openInputStream(data)?.use { input -> target.outputStream().use { input.copyTo(it) } }
+          if (target.length() in 1..20_000_000) incoming = JSONObject().put("kind", "torrent").put("text", target.absolutePath).toString()
+        }
+        intent.action = Intent.ACTION_MAIN
+        intent.data = null
+        return
+      }
+    }
     // Un archivo de calendario (.ics) abierto con PyroHorns: se lee y la app pregunta si importarlo (S11).
     if (intent.action == Intent.ACTION_VIEW && (intent.type == "text/calendar" || intent.type == "application/ics")) {
       val uri = intent.data

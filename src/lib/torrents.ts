@@ -1,0 +1,118 @@
+/**
+ * Torrents dentro de la app (pedido del 2026-12-14: material y videos del estudio que se reparten por torrent): magnets, archivos .torrent
+ * y buscar los de una página. Los baja aria2 dentro del Debian de la app (`runJob`). Puro: lectura de enlaces, orden de descarga y avance.
+ * Úsalo solo con material que tengas derecho a bajar (el de tu instituto, libre o tuyo).
+ */
+
+export interface Source {
+  /** Un enlace magnet, una dirección https a un .torrent, o la ruta de un .torrent dentro del Linux de la app. */
+  uri: string;
+  name: string;
+}
+
+/** «magnet:?xt=urn:btih:…»: con una huella de 40 letras o 32 de base32. */
+export const isMagnet = (text: string): boolean => /^magnet:\?[^\s]*xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})/i.test(text.trim());
+
+export const isTorrentUrl = (text: string): boolean => /^https:\/\/[^\s]+$/i.test(text.trim()) && /\.torrent(\?|#|$)/i.test(text.trim());
+
+/** El nombre que trae un magnet (`dn=`), o el comienzo de su huella. */
+export function magnetName(magnet: string): string {
+  const dn = /[?&]dn=([^&]+)/i.exec(magnet)?.[1];
+  if (dn) {
+    try {
+      return decodeURIComponent(dn.replace(/\+/g, ' ')).slice(0, 90);
+    } catch {
+      return dn.slice(0, 90);
+    }
+  }
+  return `Magnet ${/btih:([a-z0-9]{8})/i.exec(magnet)?.[1] ?? ''}`.trim();
+}
+
+const entity = (t: string) => t.replace(/&amp;/g, '&').replace(/&#38;/g, '&').replace(/&quot;/g, '"').replace(/&#x2F;/gi, '/');
+
+/**
+ * Lo que hay en una página: enlaces a archivos .torrent (con su dirección completa) y magnets, sin repetir. También los que estén escritos
+ * como texto suelto. Solo https (un enlace sin cifrar se puede cambiar en el camino).
+ */
+export function findInPage(html: string, base: string): { torrents: Source[]; magnets: Source[]; pages: string[] } {
+  const torrents = new Map<string, Source>();
+  const magnets = new Map<string, Source>();
+  const pages = new Set<string>();
+  for (const m of html.matchAll(/href\s*=\s*["']([^"']+)["']/gi)) {
+    const href = entity(m[1]!.trim());
+    if (/^magnet:/i.test(href)) {
+      if (isMagnet(href)) magnets.set(href, { uri: href, name: magnetName(href) });
+      continue;
+    }
+    let url: URL;
+    try {
+      url = new URL(href, base);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== 'https:') continue;
+    if (/\.torrent$/i.test(url.pathname)) torrents.set(url.toString(), { uri: url.toString(), name: decodeURIComponent(url.pathname.split('/').pop() ?? 'archivo.torrent').replace(/\.torrent$/i, '') });
+    else if (url.hostname === new URL(base).hostname && !/\.(png|jpe?g|gif|svg|css|js|ico|woff2?|pdf|zip|mp4|mkv)$/i.test(url.pathname)) pages.add(url.toString().split('#')[0]!);
+  }
+  for (const m of html.matchAll(/magnet:\?[^\s"'<>]+/gi)) {
+    const link = entity(m[0]);
+    if (isMagnet(link) && !magnets.has(link)) magnets.set(link, { uri: link, name: magnetName(link) });
+  }
+  return { torrents: [...torrents.values()], magnets: [...magnets.values()], pages: [...pages] };
+}
+
+const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+/** La orden que baja una fuente con aria2 (la instala si falta). Sin quedarse subiendo al terminar. */
+export function downloadCommand(source: Source, dest = '/workspace/descargas'): string {
+  const get = `command -v aria2c >/dev/null || { apt update && apt install -y aria2; }`;
+  return `${get} && mkdir -p ${quote(dest)} && aria2c --seed-time=0 --summary-interval=3 --console-log-level=warn --file-allocation=none --bt-save-metadata=false -d ${quote(dest)} ${quote(source.uri)}`;
+}
+
+export interface Progress {
+  done: string;
+  total: string;
+  percent: number;
+  speed: string;
+  eta: string;
+  peers: number;
+}
+
+/** Una línea de aria2: «[#2089b0 400KiB/100MiB(0%) CN:1 SD:2 DL:20KiB ETA:1h]». null si no es de avance. */
+export function parseProgress(line: string): Progress | null {
+  const m = /\[#\w+\s+([\d.]+\w*)\/([\d.]+\w*)\((\d+)%\)(?:\s+CN:(\d+))?(?:\s+SD:\d+)?(?:\s+DL:([\d.]+\w*))?(?:\s+ETA:(\S+))?\]/.exec(line);
+  if (!m) return null;
+  return { done: m[1]!, total: m[2]!, percent: Number(m[3]), peers: Number(m[4] ?? 0), speed: m[5] ?? '0B', eta: m[6] ?? '—' };
+}
+
+/** El mensaje de por qué falló, a partir de las últimas líneas. */
+export function failureReason(output: string): string {
+  if (/No such file|cannot open/i.test(output)) return 'No se encontró el archivo .torrent.';
+  if (/Could not fetch|Name or service not known|resolve|Network is unreachable/i.test(output)) return 'Sin conexión o la dirección no responde.';
+  if (/Not enough disk|No space|ENOSPC/i.test(output)) return 'No hay espacio suficiente en el teléfono.';
+  if (/no peer|No peer|timeout/i.test(output)) return 'No hay quién comparta ese contenido ahora (sin semillas). Prueba más tarde.';
+  const last = output.split('\n').filter((l) => /error|ERR|fail/i.test(l)).pop();
+  return last ? last.slice(0, 160) : 'aria2 terminó con un error.';
+}
+
+export type State = 'espera' | 'bajando' | 'listo' | 'error';
+
+export interface Item extends Source {
+  id: string;
+  state: State;
+  percent: number;
+  info: string;
+  error?: string;
+  at: number;
+}
+
+/** El siguiente que toca bajar (uno a la vez, en el orden en que se agregaron). */
+export const nextToDownload = (items: Item[]): Item | undefined => (items.some((i) => i.state === 'bajando') ? undefined : items.find((i) => i.state === 'espera'));
+
+/** Qué hacer con lo que llega desde otra app: «magnet:…», una dirección a un .torrent o la ruta de un archivo. */
+export function fromIncoming(text: string): Source | null {
+  const t = text.trim();
+  if (isMagnet(t)) return { uri: t, name: magnetName(t) };
+  if (isTorrentUrl(t)) return { uri: t, name: decodeURIComponent(new URL(t).pathname.split('/').pop() ?? 'torrent').replace(/\.torrent$/i, '') };
+  return null;
+}

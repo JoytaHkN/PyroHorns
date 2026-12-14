@@ -61,6 +61,16 @@
               "mimeType": "application/ics"
             }
           ]
+        },
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT", "BROWSABLE"],
+          "data": [{ "scheme": "magnet" }]
+        },
+        {
+          "action": "VIEW",
+          "category": ["DEFAULT", "BROWSABLE"],
+          "data": [{ "mimeType": "application/x-bittorrent" }]
         }
       ],
       "versionCode": 1,

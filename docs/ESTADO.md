@@ -81,7 +81,7 @@
   (chat, clonar, subir, Codex, OpenCode), habilidades, enlaces, documentos, tareas, flotante y kit. Antigravity integrado en la terminal (modo plan), sin probar. Queda la etapa 7 (cuentas de nubes, Kaggle y export de ChatGPT, F-Droid, clave de v1 en un PC).
 - Export de ChatGPT: el 2026-12-09 el enlace le salió inválido; debe pedirlo de nuevo.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
-- Quedan en el módulo funciones nativas sin uso (`voiceSelfTest`, `recordSample`…): no se ejecutan ni piden permisos.
+- **2026-12-14, Torrents (pedido; compila, sin probar en el móvil):** menú → Crear → Torrents (`src/app/torrents.tsx`, `src/lib/torrents.ts`, `src/store/torrents.ts`, `tests/torrents.test.ts`). Magnets, `.torrent` (archivo o https), búsqueda en una página (con sus subpáginas, hasta 15) y cola de a uno con aria2 en el Debian de la app (`/workspace/descargas`; lo instala con apt la primera vez). Se abren desde otras apps (`magnet:` y `application/x-bittorrent`, filtros en `app.json` y `captureIncoming`). Páginas con sesión: no entra. Quedan en el módulo funciones nativas sin uso (`voiceSelfTest`…).
 
 ## Vistos en la última Autoprueba (304), sin confirmar si siguen
 - Dictado del nombre largo de un contacto; transcripción floja si se habla bajo; el orbe o la franja «a veces se bugea»;
