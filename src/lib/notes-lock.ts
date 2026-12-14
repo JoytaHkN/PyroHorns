@@ -55,3 +55,12 @@ export async function authenticate(message: string, deviceFallback = false): Pro
     return false;
   }
 }
+
+/** ¿El teléfono tiene algún bloqueo de pantalla (huella, rostro, PIN, patrón o clave)? Sin ninguno no hay con qué pedir el pase. */
+export async function hasDeviceSecurity(): Promise<boolean> {
+  try {
+    return (await LocalAuthentication.getEnrolledLevelAsync()) !== LocalAuthentication.SecurityLevel.NONE;
+  } catch {
+    return false;
+  }
+}

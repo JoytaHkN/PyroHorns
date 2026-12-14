@@ -24,6 +24,7 @@ import { AppState, Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
+import { AppLockGate } from '@/components/app-lock';
 import { RestoreScreen } from '@/components/restore-screen';
 import { TransferBanner } from '@/components/transfer-banner';
 import { useBoot } from '@/store/boot';
@@ -193,6 +194,7 @@ export default function RootLayout() {
           <RestoreScreen />
         )}
         <TransferBanner />
+        {boot === 'ready' ? <AppLockGate /> : null}
         <DialogHost />
       </HeroUINativeProvider>
       </KeyboardProvider>

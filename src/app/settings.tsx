@@ -20,6 +20,7 @@ import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
 import { chosenAppVoice, spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
 import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
+import { useAppLock } from '@/store/app-lock';
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -30,6 +31,12 @@ import { usePalette } from '@/theme/use-palette';
 import { openAssistantSettings } from '@pyrohorns/llama';
 
 /** Qué hacer con los modelos grandes cuando la red cobra por uso: se toca para cambiar. */
+/** La huella para entrar a la app: activada por defecto. */
+function AppLockItem() {
+  const enabled = useAppLock((s) => s.enabled);
+  return <Item first icon="lock" title={enabled ? 'Huella para entrar: activada' : 'Huella para entrar: desactivada'} subtitle="Se pide al abrir la app y tras un minuto fuera de ella. También sirve la clave de tu teléfono." onPress={() => useAppLock.getState().set(!enabled)} end={enabled ? <PlasmaTag>Activa</PlasmaTag> : undefined} />;
+}
+
 function MobileDataItem() {
   const policy = useSettings((s) => s.mobileData);
   const next = MOBILE_DATA[(MOBILE_DATA.findIndex((p) => p.id === policy) + 1) % MOBILE_DATA.length]!;
@@ -323,7 +330,8 @@ function Settings() {
         </Collapsible>
         <Collapsible title="Privacidad y datos" detail="VPN, copia de seguridad y borrar" tile={<Tile3D emoji="🔒" size={38} />} open={section === 'datos'} onToggle={() => toggle('datos')}>
         <Group>
-          <Item first icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o todo menos algunas apps" onPress={() => router.push('/vpn')} />
+          <AppLockItem />
+          <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o todo menos algunas apps" onPress={() => router.push('/vpn')} />
         </Group>
         {backupSupported && (
           <>
