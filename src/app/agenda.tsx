@@ -1,5 +1,4 @@
 import { router } from 'expo-router';
-import { Directory, File } from 'expo-file-system';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Group, Item, PlasmaTag } from '@/components/list';
@@ -8,15 +7,14 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
 import { when } from '@/lib/assistant/actions';
+import { NotesGate } from '@/components/notas/bloqueo';
 import { ColorPicker } from '@/components/notas/colores';
 import { Rejilla } from '@/components/notas/rejilla';
 import { clearReminder, syncReminder } from '@/lib/keep-notice';
-import { fromTakeout, daysLeft, expired, inSection, keepOf, labelCounts, move, settle, shareText, toggle, withKeep, checklistText, type Section } from '@/lib/keep';
+import { daysLeft, expired, inSection, keepOf, labelCounts, move, settle, shareText, toggle, withKeep, checklistText, type Section } from '@/lib/keep';
 import { useKeepUi } from '@/store/keep-ui';
-import { unzipFiles } from '@pyrohorns/llama';
 import { noteSnippet, noteTitle, searchNotes } from '@/lib/notes';
-import { BOARD, TEMPLATES, boardTag, connections, dailyNote, fileName, fromMarkdown, tableRows, tagCounts, toMarkdown, withTag, type TableSort } from '@/lib/note-tools';
-import { pickDocuments } from '@/lib/pick';
+import { BOARD, TEMPLATES, boardTag, connections, dailyNote, tableRows, tagCounts, withTag, type TableSort } from '@/lib/note-tools';
 import { uid, useChat } from '@/store/chat';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
@@ -31,7 +29,7 @@ function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: ()
   );
 }
 
-export default function Agenda() {
+function AgendaInner() {
   const items = useChat((s) => s.items);
   const save = useChat((s) => s.saveItem);
   const remove = useChat((s) => s.removeItem);
@@ -42,6 +40,8 @@ export default function Agenda() {
   const { layout, sort: cardSort, set: setUi } = useKeepUi();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [paint, setPaint] = useState(false);
+  const [showSections, setShowSections] = useState(true);
+  const pal = usePalette();
   const [tag, setTag] = useState<string | null>(null);
   const [sort, setSort] = useState<TableSort>('recientes');
   const tasks = items.filter((i) => i.kind === 'task');
@@ -127,76 +127,25 @@ export default function Agenda() {
     save({ id, kind: 'note', title: t.name, text: t.text, createdAt: Date.now(), updatedAt: Date.now() });
     router.push({ pathname: '/note', params: { id } });
   };
-  const importMd = async () => {
-    try {
-      let n = 0;
-      for (const f of await pickDocuments({ multiple: true })) {
-        if (!/\.(md|markdown|txt)$/i.test(f.name) || f.size > 2_000_000) continue;
-        save(fromMarkdown(f.name, await new File(f.uri).text(), uid(), Date.now()));
-        n++;
-      }
-      Alert.alert('Importar', n ? `${n} notas importadas.` : 'No elegiste archivos .md.');
-    } catch (e) {
-      Alert.alert('No se pudo importar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
-    }
-  };
-  /** Notas de Google Keep desde Google Takeout (los .json de la carpeta «Keep», o el .zip entero). */
-  const importKeep = async () => {
-    try {
-      const picked = await pickDocuments({ multiple: true });
-      let added = 0;
-      let repeated = 0;
-      let skipped = 0;
-      const known = useChat.getState().items.filter((i) => i.kind === 'note');
-      const take = (json: string) => {
-        const note = fromTakeout(json, uid);
-        if (!note) return void skipped++;
-        if (known.some((k) => k.createdAt === note.createdAt && k.text === note.text)) return void repeated++;
-        save(note);
-        known.push(note);
-        added++;
-      };
-      for (const f of picked) {
-        if (/\.zip$/i.test(f.name)) {
-          for (const inner of await unzipFiles(f.uri)) if (/\.json$/i.test(inner.name)) take(await new File(inner.uri).text());
-        } else if (/\.json$/i.test(f.name) && f.size < 2_000_000) take(await new File(f.uri).text());
-      }
-      Alert.alert('Importar de Keep', `${added} notas importadas${repeated ? `, ${repeated} ya estaban` : ''}${skipped ? `, ${skipped} archivos que no eran notas` : ''}.\nLos recordatorios no vienen en Takeout: ponlos de nuevo si los necesitas.`);
-    } catch (e) {
-      Alert.alert('No se pudo importar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
-    }
-  };
-  const exportMd = async () => {
-    try {
-      const folder = await Directory.pickDirectoryAsync();
-      const used = new Set<string>();
-      let n = 0;
-      for (const note of items.filter((i) => i.kind === 'note')) {
-        let name = fileName(note);
-        while (used.has(name.toLowerCase())) name = name.replace(/\.md$/, ` (${++n}).md`);
-        used.add(name.toLowerCase());
-        await folder.createFile(name, 'text/markdown').write(toMarkdown(note));
-      }
-      Alert.alert('Exportadas', `${used.size} notas en «${folder.name}». Ábrelas con Obsidian como una bóveda.`);
-    } catch (e) {
-      if (!/cancel/i.test(String(e))) Alert.alert('No se pudo exportar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
-    }
-  };
   return (
     <Screen>
       <BackHeader title="Notas y tareas" subtitle="Tus notas, cifradas en el teléfono" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <SearchBar value={search} onChangeText={setSearch} placeholder="Buscar en mis notas" />
-          <Pill label="Nueva" icon="plus" primary onPress={() => router.push('/note')} />
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Pressable onPress={() => setShowSections((v) => !v)} accessibilityRole="button" accessibilityLabel="Secciones" hitSlop={8} style={{ paddingHorizontal: 6 }}>
+            <T size={20}>☰</T>
+          </Pressable>
+          <View style={{ flex: 1 }}>
+            <SearchBar value={search} onChangeText={setSearch} placeholder="Buscar por título, contenido o etiqueta" />
+          </View>
+          <Pressable onPress={() => router.push('/notas-ajustes')} accessibilityRole="button" accessibilityLabel="Ajustes de notas" hitSlop={8} style={{ paddingHorizontal: 6 }}>
+            <T size={20}>⚙</T>
+          </Pressable>
         </View>
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip label="📅 Nota de hoy" on onPress={today} />
           <Chip label="🧩 Plantillas" on={picking} onPress={() => setPicking((v) => !v)} />
-          <Chip label="⬇ Importar .md" onPress={() => void importMd()} />
-          <Chip label="⬇ Importar de Keep" onPress={() => void importKeep()} />
-          <Chip label="⬆ Exportar .md" onPress={() => void exportMd()} />
         </View>
         {picking ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -220,11 +169,11 @@ export default function Agenda() {
                 <T size={18}>☑</T>
               </Pressable>
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+            {showSections ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
               {SECTIONS.map((s) => (
                 <Chip key={s.id} label={s.label} on={section === s.id} onPress={() => (setSection(s.id), setSelected(new Set()))} />
               ))}
-            </ScrollView>
+            </ScrollView> : null}
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               <Chip label={layout === 'cuadricula' ? '▦ Cuadrícula' : '☰ Lista'} onPress={() => setUi({ layout: layout === 'cuadricula' ? 'lista' : 'cuadricula' })} />
               <Chip label={cardSort === 'manual' ? '↕ Mi orden' : '🕒 Recientes'} onPress={() => setUi({ sort: cardSort === 'manual' ? 'recientes' : 'manual' })} />
@@ -404,6 +353,22 @@ export default function Agenda() {
           Toca una nota para editarla o una tarea para marcarla; mantén pulsado para borrar.
         </T>
       </ScrollView>
+      <Pressable
+        onPress={() => router.push('/note')}
+        accessibilityRole="button"
+        accessibilityLabel="Nueva nota"
+        style={{ position: 'absolute', right: 20, bottom: 24, width: 56, height: 56, borderRadius: 28, backgroundColor: pal.ink, alignItems: 'center', justifyContent: 'center', elevation: 6 }}
+      >
+        <T size={30} style={{ color: pal.bg }}>＋</T>
+      </Pressable>
     </Screen>
+  );
+}
+
+export default function Agenda() {
+  return (
+    <NotesGate>
+      <AgendaInner />
+    </NotesGate>
   );
 }

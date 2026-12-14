@@ -96,6 +96,7 @@
       "./plugins/with-phone-portrait",
       "./plugins/with-calendar-alias",
       "expo-font",
+      "expo-local-authentication",
       [
         "expo-splash-screen",
         {

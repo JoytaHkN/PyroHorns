@@ -6,6 +6,7 @@ import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Markdown } from '@/components/markdown';
 import { Chip, GlassInput, Pill, SectionRow } from '@/components/premium';
+import { NotesGate } from '@/components/notas/bloqueo';
 import { ColorPicker, useCardColor } from '@/components/notas/colores';
 import { ChecklistEditor } from '@/components/notas/lista';
 import { BackHeader, Screen } from '@/components/screen';
@@ -24,7 +25,7 @@ import type { AgendaItem, KeepMeta } from '@/types/chat';
 import { Alert } from '@/components/dialog';
 
 /** Una nota propia (F28-1): título, texto en Markdown y vista previa. Se guarda sola al salir. */
-export default function NoteScreen() {
+function NoteScreenInner() {
   const { id, incoming, lista } = useLocalSearchParams<{ id?: string; incoming?: string; lista?: string }>();
   const pal = usePalette();
   const existing = useChat((s) => s.items.find((i) => i.id === id && i.kind === 'note'));
@@ -297,5 +298,13 @@ export default function NoteScreen() {
         </T>
       </ScrollView>
     </Screen>
+  );
+}
+
+export default function NoteScreen() {
+  return (
+    <NotesGate>
+      <NoteScreenInner />
+    </NotesGate>
   );
 }
