@@ -13,7 +13,7 @@ import { keepWorking } from './background';
 import { diag } from './diag-log';
 import { accountFor } from './cuentas';
 import { movements } from './finanzas';
-import { after, nextWindow, windowText, type AutoAgent, type Entry, type Window } from './finanzas-auto';
+import { after, authProblem, nextWindow, windowText, type AutoAgent, type Entry, type Window } from './finanzas-auto';
 import { agentCommand, dedupe, extractJson, parseIncoming } from './finanzas-import';
 import { modelPrompt } from './finanzas-modelo';
 import { longAnswer } from './engine';
@@ -98,6 +98,11 @@ async function ask(agent: Exclude<AutoAgent, 'off'>, w: Window, auto: boolean): 
       return { ...base, added: 0, ok: false, note: agent === 'claude' ? 'falta Claude Code' : 'falta Codex' };
     }
     const got = importWorkspace();
+    if (!got && authProblem(out)) {
+      // Sin sesión o sin plan: no se reintenta en cada apertura. El correo y las notificaciones siguen funcionando solos.
+      useFinanzas.getState().set({ autoFetch: 'off' });
+      return { ...base, added: 0, ok: false, note: `${agent === 'claude' ? 'Claude' : 'Codex'} sin sesión o sin plan: apagué esta opción` };
+    }
     if (!got) return { ...base, added: 0, ok: false, note: out.split('\n').filter(Boolean).pop()?.slice(0, 90) ?? 'sin respuesta' };
     return { ...base, added: got.added, ok: true };
   } catch (e) {

@@ -100,3 +100,7 @@ export function lastText(log: Entry[], now: number): string {
   const ago = mins < 1 ? 'recién' : mins < 60 ? `hace ${mins} min` : mins < 1440 ? `hace ${Math.round(mins / 60)} h` : `hace ${Math.round(mins / 1440)} d`;
   return `Actualizado ${ago}${last.added ? ` · ${last.added} ${last.added === 1 ? 'nuevo' : 'nuevos'}` : ''}`;
 }
+
+/** ¿La respuesta del agente dice que no hay sesión, que venció la suscripción o que se acabó el cupo? Entonces no sirve reintentar cada vez. */
+export const authProblem = (output: string): boolean =>
+  /please run \/login|not logged in|invalid api key|authentication|unauthori[sz]ed|\b401\b|credit balance|subscription|usage limit|limit reached|session expired|log in again|sign in/i.test(output);

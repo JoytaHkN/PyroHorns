@@ -1,5 +1,5 @@
 // Actualización automática de Finanzas: qué ventana se pide, cuándo no, y cómo avanza.
-import { CHUNK, MIN_GAP, OVERLAP, after, lastText, logLine, nextWindow, windowText, yearStart, type Entry } from '@/lib/finanzas-auto';
+import { authProblem, CHUNK, MIN_GAP, OVERLAP, after, lastText, logLine, nextWindow, windowText, yearStart, type Entry } from '@/lib/finanzas-auto';
 import { check, done } from './helpers';
 
 const now = new Date(2026, 11, 14, 3, 10).getTime();
@@ -45,4 +45,5 @@ check(windowText(now - 86_400_000, now, now).includes('a las 03:10'), 'si termin
 const entry: Entry = { at: now, from: now - 86_400_000, to: now, agent: 'claude', added: 5, ok: true, auto: true };
 check(logLine(entry).includes('5 nuevos') && !logLine(entry).includes('a mano') && logLine({ ...entry, auto: false }).includes('a mano') && logLine({ ...entry, ok: false, note: 'sin sesión' }).includes('falló: sin sesión'), 'línea del registro');
 check(lastText([{ ...entry, ok: false }], now) === '' && lastText([entry], now + 5 * 60_000) === 'Actualizado hace 5 min · 5 nuevos' && lastText([{ ...entry, added: 0 }], now + 3 * 3_600_000) === 'Actualizado hace 3 h', 'texto del título');
+check(authProblem('Invalid API key · Please run /login') && authProblem('Claude AI usage limit reached') && authProblem('Your credit balance is too low') && !authProblem('Listo: escribí 12 movimientos'), 'detecta falta de sesión, plan o cupo');
 done();
