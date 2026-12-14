@@ -1,0 +1,431 @@
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import { Directory, File, Paths } from 'expo-file-system';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Image, PanResponder, Pressable, ScrollView, TextInput, View } from 'react-native';
+import Svg, { Polygon } from 'react-native-svg';
+import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProcess } from '@pyrohorns/llama';
+import { Alert } from '@/components/dialog';
+import { Glass } from '@/components/glass';
+import { Chip } from '@/components/premium';
+import { BackHeader, Screen } from '@/components/screen';
+import { T } from '@/components/text';
+import { MALLA } from '@/data/ciber';
+import { FILTERS, MODES, clampCorners, fit, fromView, modeOf, orderCorners, pdfName, searchPages, toView, validQuad, wholePhoto, type FilterId, type ModeId } from '@/lib/escaner';
+import { errorSummary } from '@/lib/log';
+import { addMaterial } from '@/lib/materia-import';
+import { dataDir, installOcr, ocrInstalled } from '@/lib/ocr';
+import { uid, useChat } from '@/store/chat';
+import { fonts } from '@/theme/tokens';
+import { usePalette } from '@/theme/use-palette';
+
+interface Page {
+  id: string;
+  src: string;
+  w: number;
+  h: number;
+  corners: number[];
+  filter: FilterId;
+  rotate: number;
+  mode: ModeId;
+  /** En identificaciones: 'frente' o 'reverso' (van juntas en una hoja). */
+  side?: 'frente' | 'reverso';
+  /** Vista chica de lo ya limpio. */
+  thumb?: string;
+  text?: string;
+}
+
+const work = () => {
+  const dir = new Directory(Paths.cache, 'escaner');
+  dir.create({ idempotent: true, intermediates: true });
+  return dir.uri.replace(/^file:\/\//, '').replace(/\/$/, '');
+};
+const plain = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ''));
+
+/** Escáner de documentos: foto → esquinas del papel (se ajustan con el dedo) → filtro → PDF con texto para buscar. */
+export default function Escaner() {
+  const pal = usePalette();
+  const [mode, setMode] = useState<ModeId>('documento');
+  const [pages, setPages] = useState<Page[]>([]);
+  const [editing, setEditing] = useState<Page | null>(null);
+  const [isNew, setIsNew] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [searching, setSearching] = useState(false);
+  const [library, setLibrary] = useState('');
+  const [saved, setSaved] = useState<{ path: string; name: string } | null>(null);
+  const m = modeOf(mode);
+
+  const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
+
+  /** Una foto nueva: se buscan las esquinas del papel y se abre el editor. */
+  const addPhoto = useCallback(
+    async (uri: string, side?: 'frente' | 'reverso') => {
+      const d = await scanDetect(uri, modeOf(mode).minArea);
+      const page: Page = { id: uid(), src: uri, w: d.w, h: d.h, corners: d.found ? d.corners : wholePhoto(d.w, d.h), filter: modeOf(mode).filter, rotate: 0, mode, ...(side ? { side } : {}) };
+      return { page, found: d.found };
+    },
+    [mode],
+  );
+
+  const capture = async (source: 'camera' | 'galeria', side?: 'frente' | 'reverso') => {
+    try {
+      if (source === 'camera') {
+        const allowed = await ImagePicker.requestCameraPermissionsAsync();
+        if (!allowed.granted) return Alert.alert('Sin permiso de cámara', 'Actívalo en los ajustes del teléfono.');
+      }
+      const shot = source === 'camera' ? await ImagePicker.launchCameraAsync({ quality: 1 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: m.sides === 1 });
+      if (shot.canceled || !shot.assets.length) return;
+      setBusy('Buscando el papel…');
+      if (shot.assets.length > 1) {
+        const list: Page[] = [];
+        for (const a of shot.assets) list.push((await addPhoto(a.uri)).page);
+        setPages((p) => [...p, ...list]);
+      } else {
+        const { page, found } = await addPhoto(shot.assets[0]!.uri, m.sides === 2 ? (side ?? (pages.some((p) => p.side === 'frente' && !pages.some((q) => q.side === 'reverso')) ? 'reverso' : 'frente')) : undefined);
+        setIsNew(true);
+        setEditing(page);
+        if (!found) Alert.alert('No vi el borde del papel', 'Ajusta las cuatro esquinas con el dedo, o usa una mesa que contraste con el papel.');
+      }
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const accept = async (page: Page) => {
+    setBusy('Guardando la página…');
+    try {
+      const thumb = `${work()}/mini-${page.id}.jpg`;
+      await scanProcess(plain(page.src), page.corners, page.filter, page.rotate, thumb, 420);
+      const done = { ...page, thumb: `file://${thumb}`, text: undefined };
+      setPages((list) => (list.some((p) => p.id === page.id) ? list.map((p) => (p.id === page.id ? done : p)) : [...list, done]));
+      setEditing(null);
+      // Identificación: después del frente se pide el reverso.
+      if (isNew && page.mode === 'identificacion' && page.side === 'frente' && !pages.some((p) => p.side === 'reverso')) {
+        Alert.alert('Falta el reverso', '¿Lo escaneas ahora?', [
+          { text: 'Solo el frente', style: 'cancel' },
+          { text: 'Tomar el reverso', onPress: () => void capture('camera', 'reverso') },
+        ]);
+      }
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  /** Las páginas ya limpias en tamaño completo; el frente y el reverso de una identificación se juntan en una hoja. */
+  const finals = async (): Promise<{ id: string; path: string }[]> => {
+    const out: { id: string; path: string }[] = [];
+    const rendered = new Map<string, string>();
+    for (const [i, p] of pages.entries()) {
+      setBusy(`Preparando la página ${i + 1} de ${pages.length}…`);
+      const path = `${work()}/final-${p.id}.jpg`;
+      await scanProcess(plain(p.src), p.corners, p.filter, p.rotate, path, 2400);
+      rendered.set(p.id, path);
+    }
+    const front = pages.find((p) => p.side === 'frente');
+    const back = pages.find((p) => p.side === 'reverso');
+    for (const p of pages) {
+      if (p.side && front && back) {
+        if (p.id !== front.id) continue;
+        setBusy('Juntando frente y reverso…');
+        const sheet = `${work()}/hoja-${front.id}.jpg`;
+        await scanCompose(rendered.get(front.id)!, rendered.get(back.id)!, sheet);
+        out.push({ id: front.id, path: sheet });
+      } else out.push({ id: p.id, path: rendered.get(p.id)! });
+    }
+    return out;
+  };
+
+  const readText = async (list: { id: string; path: string }[]): Promise<string[]> => {
+    if (!ocrInstalled()) {
+      setBusy('Instalando el lector de texto (una sola vez)…');
+      await installOcr();
+    }
+    const texts: string[] = [];
+    for (const [i, f] of list.entries()) {
+      setBusy(`Leyendo el texto de la página ${i + 1} de ${list.length}…`);
+      texts.push((await ocrImage(`file://${f.path}`, dataDir(), 'spa').catch(() => ({ text: '' }))).text);
+    }
+    return texts;
+  };
+
+  const exportPdf = async () => {
+    if (!pages.length || busy) return;
+    try {
+      const list = await finals();
+      const texts = await readText(list);
+      setBusy('Armando el PDF…');
+      const name = pdfName(new Date());
+      const dir = hasAllFilesAccess() ? '/storage/emulated/0/Documents/PyroHorns/Escaneos' : plain(new Directory(Paths.document, 'escaneos').uri);
+      new Directory(`file://${dir}`).create({ idempotent: true, intermediates: true });
+      const out = `${dir}/${name}`;
+      await scanPdf(list.map((f) => f.path), texts, out);
+      setPages((ps) => ps.map((p, i) => ({ ...p, text: texts[Math.min(i, texts.length - 1)] ?? p.text })));
+      setSaved({ path: out, name });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const readAll = async () => {
+    if (busy) return;
+    try {
+      const list = await finals();
+      const texts = await readText(list);
+      setPages((ps) => ps.map((p, i) => ({ ...p, text: texts[i] ?? '' })));
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const toNote = () => {
+    const text = pages.map((p) => p.text ?? '').filter(Boolean).join('\n\n');
+    if (!text.trim()) return Alert.alert('Sin texto', 'Toca «Leer el texto» primero.');
+    useChat.getState().saveItem({ id: uid(), kind: 'note', title: `Escaneo ${new Date().toLocaleDateString('es-CL')}`, text, createdAt: Date.now(), updatedAt: Date.now() });
+    Alert.alert('Nota creada', 'El texto reconocido quedó en tus notas.');
+  };
+
+  const toLibrary = async () => {
+    if (!saved || !library.trim()) return Alert.alert('Asignatura', 'Escribe a qué asignatura o cuaderno lo mandas.');
+    try {
+      setBusy('Agregando al material…');
+      const info = new File(`file://${saved.path}`);
+      const r = await addMaterial(library.trim(), [{ name: saved.name, uri: `file://${saved.path}`, source: `escaner:${saved.name}`, stamp: `${info.size ?? 0}` }], setBusy, () => false);
+      Alert.alert('Material', r.added ? `Quedó en «${library.trim()}», listo para estudiar y preguntarle.` : r.same ? 'Ya estaba.' : 'No se pudo leer el PDF.');
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const libraries = useMemo(() => [...new Set([...useChat.getState().docs.map((d) => d.library).filter((l): l is string => !!l), ...MALLA.flatMap((b) => b.subjects.map((s) => s.name))])], []);
+  const suggestions = library.trim() && !libraries.includes(library.trim()) ? libraries.filter((l) => l.toLowerCase().includes(library.trim().toLowerCase())).slice(0, 4) : [];
+  const hits = useMemo(() => searchPages(pages.map((p) => p.text ?? ''), query), [pages, query]);
+
+  if (editing) return <Editor page={editing} onChange={setEditing} onAccept={() => void accept(editing)} onCancel={() => setEditing(null)} busy={busy} isNew={isNew} />;
+
+  return (
+    <Screen>
+      <BackHeader title="Escáner" subtitle="Documentos, identificaciones y recibos" />
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+          {MODES.map((x) => (
+            <Chip key={x.id} label={`${x.emoji} ${x.label}`} soft={mode !== x.id} onPress={() => setMode(x.id)} />
+          ))}
+        </ScrollView>
+        <T size={12} tone="muted">{m.hint}</T>
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          <Pressable onPress={() => void capture('camera')} accessibilityRole="button" style={{ flex: 1, minWidth: 150, alignItems: 'center', gap: 4, borderRadius: 18, paddingVertical: 20, backgroundColor: pal.ink }}>
+            <T size={28}>📷</T>
+            <T weight="semibold" style={{ color: pal.bg }}>{pages.length ? 'Otra página' : 'Escanear'}</T>
+          </Pressable>
+          <Pressable onPress={() => void capture('galeria')} accessibilityRole="button" style={{ flex: 1, minWidth: 150, alignItems: 'center', gap: 4, borderRadius: 18, paddingVertical: 20, borderWidth: 1, borderColor: pal.line }}>
+            <T size={28}>🖼️</T>
+            <T weight="semibold">Desde la galería</T>
+          </Pressable>
+        </View>
+        {busy ? (
+          <Glass style={{ borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <ActivityIndicator />
+            <T size={13} style={{ flex: 1 }}>{busy}</T>
+          </Glass>
+        ) : null}
+
+        {pages.length ? (
+          <>
+            <T weight="semibold">{`Páginas (${pages.length})`}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {pages.map((p, i) => (
+                <View key={p.id} style={{ width: '31%', gap: 4 }}>
+                  <Pressable onPress={() => (setIsNew(false), setEditing(p))} accessibilityRole="button" accessibilityLabel={`Editar la página ${i + 1}`} style={{ aspectRatio: 0.72, borderRadius: 10, borderWidth: 1, borderColor: pal.line, overflow: 'hidden', backgroundColor: pal.surface }}>
+                    {p.thumb ? <Image source={{ uri: p.thumb }} resizeMode="contain" style={{ flex: 1 }} /> : <Image source={{ uri: p.src }} resizeMode="contain" style={{ flex: 1 }} />}
+                  </Pressable>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <T size={11} tone="muted">{`${i + 1}${p.side ? ` · ${p.side}` : ''}`}</T>
+                    <Pressable onPress={() => setPages((l) => l.filter((x) => x.id !== p.id))} accessibilityRole="button" accessibilityLabel={`Quitar la página ${i + 1}`} hitSlop={8}>
+                      <T size={13} tone="muted">🗑</T>
+                    </Pressable>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Chip label="📄 Guardar PDF" onPress={() => void exportPdf()} />
+              <Chip label="🔎 Leer el texto" soft onPress={() => void readAll()} />
+              <Chip label="📝 Texto a una nota" soft onPress={toNote} />
+              <Chip label="Vaciar" soft onPress={() => Alert.alert('¿Quitar todas las páginas?', 'No se borra ningún PDF ya guardado.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Quitar', style: 'destructive', onPress: () => setPages([]) }])} />
+            </View>
+
+            <T weight="semibold">Buscar palabras</T>
+            <TextInput value={query} onChangeText={setQuery} onFocus={() => setSearching(true)} placeholder={pages.some((p) => p.text) ? 'Palabras que buscas en tus páginas' : 'Primero toca «Leer el texto»'} placeholderTextColor={pal.muted} accessibilityLabel="Buscar palabras en las páginas" style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: pal.text, fontFamily: fonts.ui }} />
+            {query.trim() && searching ? (
+              hits.length ? (
+                hits.map((h) => (
+                  <Pressable key={h.page} onPress={() => (setIsNew(false), setEditing(pages[h.page]!))} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 2 }}>
+                    <T size={12} weight="semibold">{`Página ${h.page + 1} · ${h.count} ${h.count === 1 ? 'coincidencia' : 'coincidencias'}`}</T>
+                    <T size={12} tone="muted" numberOfLines={3}>{h.snippet}</T>
+                  </Pressable>
+                ))
+              ) : (
+                <T size={12} tone="muted">{pages.some((p) => p.text) ? 'Ninguna página tiene esas palabras.' : 'Aún no se leyó el texto de las páginas.'}</T>
+              )
+            ) : null}
+          </>
+        ) : (
+          <T size={12} tone="muted">Pon el papel sobre una mesa que contraste, con buena luz. La app busca el borde sola; si se equivoca, lo ajustas con el dedo.</T>
+        )}
+
+        {saved ? (
+          <Glass raised style={{ borderRadius: 20, padding: 14, gap: 8 }}>
+            <T weight="semibold">✓ PDF guardado</T>
+            <T size={12} tone="muted" selectable>{saved.path}</T>
+            <T size={12} tone="muted">Búscalo en tu carpeta Documentos (Archivos del teléfono). Si lo mandas a una asignatura, queda para estudiar y preguntarle.</T>
+            <TextInput value={library} onChangeText={setLibrary} placeholder="Asignatura o cuaderno (por ejemplo, Redes 1)" placeholderTextColor={pal.muted} accessibilityLabel="Asignatura o cuaderno" style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: pal.text, fontFamily: fonts.ui }} />
+            {suggestions.map((s) => (
+              <Chip key={s} label={s} soft onPress={() => setLibrary(s)} />
+            ))}
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Chip label="📚 Agregar al material" onPress={() => void toLibrary()} />
+              <Chip label="📁 Abrir Archivos" soft onPress={() => router.push('/files')} />
+            </View>
+          </Glass>
+        ) : null}
+      </ScrollView>
+    </Screen>
+  );
+}
+
+/** El editor de una página: esquinas que se arrastran, filtros y giro. */
+function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Page; onChange: (p: Page) => void; onAccept: () => void; onCancel: () => void; busy: string | null; isNew: boolean }) {
+  const pal = usePalette();
+  const [tab, setTab] = useState<'esquinas' | 'resultado'>('esquinas');
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const [preview, setPreview] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const rev = useRef(0);
+  const f = box.w ? fit(page.w, page.h, box.w, box.h) : { scale: 1, ox: 0, oy: 0 };
+  const view = toView(page.corners, f);
+  const live = useRef({ page, f });
+  live.current = { page, f };
+
+  // Vista previa del resultado (rápida: 1000 px): se rehace al cambiar esquinas, filtro o giro.
+  useEffect(() => {
+    if (tab !== 'resultado' || !validQuad(page.corners, page.w, page.h)) return;
+    const mine = ++rev.current;
+    setWorking(true);
+    const timer = setTimeout(() => {
+      scanProcess(plain(page.src), page.corners, page.filter, page.rotate, `${work()}/vista-${page.id}-${mine}.jpg`, 1000).then(
+        (r) => {
+          if (mine === rev.current) setPreview(`file://${r.path}`);
+        },
+        () => {},
+      ).finally(() => mine === rev.current && setWorking(false));
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [tab, page.corners, page.filter, page.rotate, page.src, page.id, page.w, page.h]);
+
+  // Cada esquina se arrastra con el dedo: se parte de donde estaba y se suma lo que se movió el dedo.
+  const start = useRef<[number, number]>([0, 0]);
+  const handles = useMemo(
+    () =>
+      [0, 1, 2, 3].map((i) =>
+        PanResponder.create({
+          onStartShouldSetPanResponder: () => true,
+          onMoveShouldSetPanResponder: () => true,
+          onPanResponderTerminationRequest: () => false,
+          onPanResponderGrant: () => {
+            const { page: p, f: fit_ } = live.current;
+            const v = toView(p.corners, fit_);
+            start.current = [v[i * 2]!, v[i * 2 + 1]!];
+          },
+          onPanResponderMove: (_e, g) => {
+            const { page: p, f: fit_ } = live.current;
+            const [x, y] = fromView(start.current[0] + g.dx, start.current[1] + g.dy, fit_);
+            const next = [...p.corners];
+            next[i * 2] = x;
+            next[i * 2 + 1] = y;
+            onChange({ ...p, corners: clampCorners(next, p.w, p.h) });
+          },
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+
+  const detectAgain = async () => {
+    const d = await scanDetect(plain(page.src), modeOf(page.mode).minArea).catch(() => null);
+    if (d) onChange({ ...page, corners: d.found ? d.corners : wholePhoto(d.w, d.h) });
+  };
+
+  return (
+    <Screen>
+      <BackHeader title={isNew ? 'Nueva página' : 'Editar página'} subtitle={page.side ? `Identificación · ${page.side}` : modeOf(page.mode).label} />
+      <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingBottom: 6 }}>
+        <Chip label="Esquinas" soft={tab !== 'esquinas'} onPress={() => setTab('esquinas')} />
+        <Chip label="Resultado" soft={tab !== 'resultado'} onPress={() => setTab('resultado')} />
+      </View>
+      <View onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })} style={{ flex: 1, backgroundColor: '#111' }}>
+        {tab === 'esquinas' ? (
+          <>
+            <Image source={{ uri: page.src }} resizeMode="contain" style={{ position: 'absolute', left: 0, top: 0, width: box.w, height: box.h }} />
+            {box.w ? (
+              <Svg width={box.w} height={box.h} style={{ position: 'absolute', left: 0, top: 0 }} pointerEvents="none">
+                <Polygon points={`${view[0]},${view[1]} ${view[2]},${view[3]} ${view[4]},${view[5]} ${view[6]},${view[7]}`} fill="rgba(0,209,255,0.16)" stroke="#00D1FF" strokeWidth={3} />
+              </Svg>
+            ) : null}
+            {box.w
+              ? [0, 1, 2, 3].map((i) => (
+                  <View key={i} {...handles[i]!.panHandlers} style={{ position: 'absolute', left: view[i * 2]! - 24, top: view[i * 2 + 1]! - 24, width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: '#00D1FF', borderWidth: 3, borderColor: '#fff' }} />
+                  </View>
+                ))
+              : null}
+          </>
+        ) : preview ? (
+          <Image source={{ uri: preview }} resizeMode="contain" style={{ flex: 1 }} />
+        ) : null}
+        {tab === 'resultado' && working ? <ActivityIndicator style={{ position: 'absolute', alignSelf: 'center', top: 20 }} /> : null}
+      </View>
+      <View style={{ padding: 10, gap: 8 }}>
+        {tab === 'esquinas' ? (
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Chip label="🔍 Detectar de nuevo" soft onPress={() => void detectAgain()} />
+            <Chip label="▢ Toda la foto" soft onPress={() => onChange({ ...page, corners: wholePhoto(page.w, page.h, 0.005) })} />
+            <Chip label="Ordenar" soft onPress={() => onChange({ ...page, corners: orderCorners(page.corners) })} />
+          </View>
+        ) : (
+          <>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+              {FILTERS.map((x) => (
+                <Chip key={x.id} label={x.label} soft={page.filter !== x.id} onPress={() => onChange({ ...page, filter: x.id })} />
+              ))}
+            </ScrollView>
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Chip label="↺ Girar" soft onPress={() => onChange({ ...page, rotate: (page.rotate + 270) % 360 })} />
+              <Chip label="↻ Girar" soft onPress={() => onChange({ ...page, rotate: (page.rotate + 90) % 360 })} />
+            </View>
+          </>
+        )}
+        <View style={{ flexDirection: 'row', gap: 8 }}>
+          <Pressable onPress={onAccept} disabled={!!busy || !validQuad(page.corners, page.w, page.h)} accessibilityRole="button" style={{ flex: 1, alignItems: 'center', paddingVertical: 13, borderRadius: 999, backgroundColor: pal.ink, opacity: busy || !validQuad(page.corners, page.w, page.h) ? 0.5 : 1 }}>
+            <T weight="semibold" style={{ color: pal.bg }}>{busy ? 'Guardando…' : tab === 'esquinas' ? '✓ Listo' : '✓ Usar este resultado'}</T>
+          </Pressable>
+          <Pressable onPress={onCancel} accessibilityRole="button" style={{ paddingHorizontal: 18, justifyContent: 'center' }}>
+            <T>Descartar</T>
+          </Pressable>
+        </View>
+        {tab === 'esquinas' && !validQuad(page.corners, page.w, page.h) ? <T size={12} style={{ color: '#ff6b6b' }}>Las esquinas se cruzan: acomódalas en el orden del papel.</T> : null}
+      </View>
+    </Screen>
+  );
+}

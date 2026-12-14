@@ -1306,6 +1306,13 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("pinCalendarShortcut") { PyroHornsCalendar.pinShortcut(appCtx()) }
     // Material de una asignatura: descomprimir un .zip y reconocer el texto de una foto.
     AsyncFunction("unzipFiles") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsDocuments.unzip(appCtx(), uri) } }
+    // Escáner de documentos (OpenCV): detectar el papel, enderezarlo y limpiarlo, y juntar las páginas en un PDF.
+    AsyncFunction("scanDetect") Coroutine { path: String, minArea: Double -> withContext(Dispatchers.IO) { PyroHornsScanner.detect(path, minArea) } }
+    AsyncFunction("scanProcess") Coroutine { path: String, corners: String, mode: String, rotate: Int, out: String, maxSide: Int ->
+      withContext(Dispatchers.IO) { PyroHornsScanner.process(path, corners, mode, rotate, out, maxSide) }
+    }
+    AsyncFunction("scanCompose") Coroutine { front: String, back: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.compose(front, back, out) } }
+    AsyncFunction("scanPdf") Coroutine { paths: String, texts: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.pdf(appCtx(), paths, texts, out) } }
     AsyncFunction("ocrImage") Coroutine { uri: String, dataDir: String, language: String ->
       withContext(Dispatchers.IO) { PyroHornsOcr.recognizeImage(appCtx(), uri, dataDir, language) }
     }

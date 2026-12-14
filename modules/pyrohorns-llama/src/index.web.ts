@@ -416,6 +416,19 @@ export const isCalendarApp = (): boolean => false;
 export const setCalendarApp = async (_on: boolean): Promise<void> => {};
 export const pinCalendarShortcut = async (): Promise<boolean> => false;
 export const unzipFiles = async (_uri: string): Promise<{ name: string; uri: string }[]> => [];
+export async function scanDetect(_path: string, _minArea = 0.06): Promise<{ w: number; h: number; corners: number[]; found: boolean; confidence: number }> {
+  throw new Error('El escáner solo funciona en el teléfono.');
+}
+export async function scanProcess(_path: string, _corners: number[], _mode: string, _rotate: number, _out: string, _maxSide: number): Promise<{ path: string; w: number; h: number }> {
+  throw new Error('El escáner solo funciona en el teléfono.');
+}
+export async function scanCompose(_front: string, _back: string, _out: string): Promise<{ path: string; w: number; h: number }> {
+  throw new Error('El escáner solo funciona en el teléfono.');
+}
+export async function scanPdf(_paths: string[], _texts: string[], _out: string): Promise<{ path: string; bytes: number; pages: number }> {
+  throw new Error('El escáner solo funciona en el teléfono.');
+}
+
 export async function ocrImage(_uri: string, _dataDir: string, _language: string): Promise<{ text: string; confidence: number }> {
   throw new Error('Solo en Android');
 }

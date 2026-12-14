@@ -695,6 +695,26 @@ export const setCalendarApp = (on: boolean): Promise<void> => Native.setCalendar
 export const pinCalendarShortcut = (): Promise<boolean> => Native.pinCalendarShortcut();
 /** Los archivos de un .zip, copiados a la caché. */
 export const unzipFiles = async (uri: string): Promise<{ name: string; uri: string }[]> => JSON.parse(await Native.unzipFiles(uri)) as { name: string; uri: string }[];
+/** Escáner: esquinas del papel en una foto (píxeles de la imagen ya orientada). */
+export async function scanDetect(path: string, minArea = 0.06): Promise<{ w: number; h: number; corners: number[]; found: boolean; confidence: number }> {
+  return JSON.parse(await Native.scanDetect(path, minArea)) as { w: number; h: number; corners: number[]; found: boolean; confidence: number };
+}
+
+/** Escáner: endereza con las esquinas, limpia con el filtro y guarda un JPEG. */
+export async function scanProcess(path: string, corners: number[], mode: string, rotate: number, out: string, maxSide: number): Promise<{ path: string; w: number; h: number }> {
+  return JSON.parse(await Native.scanProcess(path, JSON.stringify(corners), mode, rotate, out, maxSide)) as { path: string; w: number; h: number };
+}
+
+/** Escáner: el frente y el reverso de una identificación en una sola hoja A4. */
+export async function scanCompose(front: string, back: string, out: string): Promise<{ path: string; w: number; h: number }> {
+  return JSON.parse(await Native.scanCompose(front, back, out)) as { path: string; w: number; h: number };
+}
+
+/** Escáner: un PDF con una página por imagen y, si se da, el texto de cada una escondido para buscar. */
+export async function scanPdf(paths: string[], texts: string[], out: string): Promise<{ path: string; bytes: number; pages: number }> {
+  return JSON.parse(await Native.scanPdf(JSON.stringify(paths), JSON.stringify(texts), out)) as { path: string; bytes: number; pages: number };
+}
+
 export async function ocrImage(uri: string, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrImage(uri, dataDir, language)) as { text: string; confidence: number };
 }

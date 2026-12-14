@@ -103,6 +103,10 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   pinCalendarShortcut(): Promise<boolean>;
   unzipFiles(uri: string): Promise<string>;
   ocrImage(uri: string, dataDir: string, language: string): Promise<string>;
+  scanDetect(path: string, minArea: number): Promise<string>;
+  scanProcess(path: string, corners: string, mode: string, rotate: number, out: string, maxSide: number): Promise<string>;
+  scanPdf(paths: string, texts: string, out: string): Promise<string>;
+  scanCompose(front: string, back: string, out: string): Promise<string>;
   audioOpen(uri: string): Promise<{ chunks: number; seconds: number }>;
   audioChunk(index: number, modelPath: string, threads: number): Promise<string>;
   audioClose(): Promise<void>;
