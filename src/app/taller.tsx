@@ -217,7 +217,7 @@ export default function Taller() {
               first
               icon="down"
               title={`Falta preparar ${agentName}`}
-              subtitle={agent === 'claude' ? 'Terminal Debian: instálalo y toca «Claude»' : 'Instala Debian en la terminal'}
+              subtitle={agent === 'claude' ? 'Ajustes → Inicio de sesión (instala y entra a tu cuenta)' : 'Instala Debian en la terminal'}
               onPress={() => router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } })}
             />
           </Group>
@@ -249,7 +249,7 @@ export default function Taller() {
           <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
           <SectionLabel>Pensamiento</SectionLabel>
           <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
-          <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Terminal Debian → «Claude».</T>
+          <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Ajustes → Inicio de sesión.</T>
             </>
           ) : null}
         </Collapsible>

@@ -217,6 +217,10 @@ function Settings() {
             </T>
           </View>
         </Glass>
+        {/* El lugar principal para entrar a GitHub, Claude, ChatGPT, las nubes, el correo y las llaves. */}
+        <Group>
+          <Item first icon="lock" title="Inicio de sesión" subtitle="GitHub, Claude, ChatGPT, nubes, correo y llaves: una sola vez para toda la app" onPress={() => router.push('/inicio-sesion')} />
+        </Group>
         <Collapsible title="Voz y asistente" detail="Dictado, voz alta, acciones y alarmas" tile={<Tile3D emoji="🎙️" size={38} />} open={section === 'voz'} onToggle={() => toggle('voz')}>
         <Group>
           <Item
