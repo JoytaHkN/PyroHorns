@@ -66,6 +66,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   startWork(label: string, route: string, awake: boolean): void;
   takeRoute(): string;
   isMetered(): boolean;
+  isCharging(): boolean;
   stopWork(): void;
   isWorking(): boolean;
   watchFrames(): void;

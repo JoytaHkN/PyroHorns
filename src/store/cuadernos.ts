@@ -23,6 +23,8 @@ export interface StudioItem {
   /** Las fuentes que se leyeron para crearlo. */
   sources: string[];
   at: number;
+  /** Lo creó solo la app al llegar material nuevo desde Drive (no lo pediste tú). */
+  auto?: boolean;
 }
 
 /** Lo que una transformación sacó de una fuente (una «idea» en open-notebook). */

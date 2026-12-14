@@ -117,11 +117,15 @@ export async function shortAnswer(prompt: string | { role: 'system' | 'user' | '
  * Respuesta larga del modelo local (Estudio, Modelo 3D, pasos de un video), con el texto llegando a medida que se escribe y
  * posibilidad de detenerla. Null si el modelo del modo es de la nube: lo tuyo no sale del teléfono.
  */
-export async function longAnswer(prompt: string, options: { maxChars?: number; onText?: (text: string) => void; signal?: AbortSignal; history?: { role: 'user' | 'assistant'; content: string }[] } = {}): Promise<string | null> {
-  const agent = currentAgent();
+export async function longAnswer(
+  prompt: string,
+  options: { maxChars?: number; onText?: (text: string) => void; signal?: AbortSignal; history?: { role: 'user' | 'assistant'; content: string }[]; modelId?: string; allowCloud?: boolean } = {},
+): Promise<string | null> {
+  // `modelId` elige otro modelo que el del chat; `allowCloud` lo decide quien llama, porque lo escrito sale del teléfono (la materia desde Drive).
+  const agent = options.modelId ? { ...currentAgent(), modelId: options.modelId } : currentAgent();
   const model = modelById(agent.modelId);
   // Tu propio PC sí puede: nada sale de tus equipos.
-  if (model.cloud && model.cloud.provider !== MY_PC.id) return null;
+  if (model.cloud && model.cloud.provider !== MY_PC.id && !options.allowCloud) return null;
   const cut = new AbortController();
   options.signal?.addEventListener('abort', () => cut.abort(), { once: true });
   let out = '';

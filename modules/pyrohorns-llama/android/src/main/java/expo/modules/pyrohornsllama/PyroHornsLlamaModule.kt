@@ -1129,6 +1129,12 @@ class PyroHornsLlamaModule : Module() {
       openRoute = null
       value
     }
+    // ¿El teléfono está enchufado? (La materia desde Drive se actualiza sola solo cargando.)
+    Function("isCharging") {
+      val battery = appCtx().registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+      (battery?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    }
+
     // ¿La red cobra por uso (datos móviles o un punto de acceso)?
     Function("isMetered") {
       (appCtx().getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).isActiveNetworkMetered

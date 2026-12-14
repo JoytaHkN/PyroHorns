@@ -70,6 +70,9 @@ export default function Ciberseguridad() {
     <Screen>
       <BackHeader title="Ciberseguridad" subtitle="Ingeniería en Ciberseguridad · Iplacex" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <Chip label="☁️ Materia desde Drive" onPress={() => router.push('/materia-drive')} />
+        </View>
         <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
           <T weight="semibold">{`Vas en el bimestre ${current} de 20`}</T>
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>

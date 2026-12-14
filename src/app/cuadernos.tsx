@@ -58,6 +58,9 @@ function Shelf() {
     <Screen>
       <BackHeader title="Cuadernos" subtitle="Pregunta a tus fuentes y estudia con ellas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
+        <View style={{ flexDirection: 'row' }}>
+          <Chip label="☁️ Materia desde Drive" soft onPress={() => router.push('/materia-drive')} />
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 }}>
           <View style={{ width: '50%', paddingHorizontal: 4 }}>
             <Pressable onPress={() => router.push('/biblioteca-nueva')} accessibilityRole="button" accessibilityLabel="Nuevo cuaderno" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>

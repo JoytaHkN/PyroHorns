@@ -427,6 +427,7 @@ export async function unloadModel(handle: number): Promise<void> {
 /** La conversación a la que lleva el aviso que se tocó (vacío si no hay). */
 export const takeRoute = (): string => Native.takeRoute();
 export const isMetered = (): boolean => Native.isMetered();
+export const isCharging = (): boolean => Native.isCharging();
 export function startWork(label: string, route = '', awake = true): void {
   Native.startWork(label, route, awake);
 }

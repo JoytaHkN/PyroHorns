@@ -33,6 +33,7 @@ import { useSettings } from '@/store/settings';
 import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable, imageGenerate, imageProgress, readDeviceStatus, readMemoryInfo, saveImageToGallery, startWork, stopWork } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
 import { scanUserModels } from '@/lib/user-models';
+import { maybeAutoSync, refreshNotice } from '@/lib/materia-auto';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -168,5 +169,11 @@ export function registerPhone(): void {
   AppState.addEventListener('change', (s) => {
     diag('app', 'estado', { valor: s });
     if (s !== 'active') void flushWrites();
+    // La materia de Drive se actualiza sola al abrir la app cargando y con wifi (si la pediste).
+    else if (Platform.OS === 'android') void maybeAutoSync().catch((e) => diag('materia_drive', 'auto_fallo', { error: errorSummary(e) }));
   });
+  if (Platform.OS === 'android') {
+    refreshNotice();
+    void maybeAutoSync().catch(() => {});
+  }
 }

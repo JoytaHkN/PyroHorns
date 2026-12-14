@@ -453,3 +453,4 @@ export async function shareFile(_path: string, _mime: string): Promise<void> {
 }
 export const takeRoute = (): string => '';
 export const isMetered = (): boolean => false;
+export const isCharging = (): boolean => false;

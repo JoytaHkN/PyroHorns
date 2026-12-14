@@ -168,7 +168,7 @@ export function Studio({ library }: { library: string }) {
     const turns = it.kind === 'duo' ? parseDuo(it.text, HOSTS) : [];
     return (
       <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
-        <T weight="semibold">{`${kindOf(it.kind)?.emoji ?? '📄'} ${it.title} · ${name}`}</T>
+        <T weight="semibold">{`${it.auto ? '🤖 ' : ''}${kindOf(it.kind)?.emoji ?? '📄'} ${it.title} · ${name}`}</T>
         {quiz.length >= 2 ? (
           <QuizPlay key={it.id} questions={quiz} />
         ) : cards.length ? (
@@ -267,7 +267,7 @@ export function Studio({ library }: { library: string }) {
               <SectionLabel>Creado en este cuaderno</SectionLabel>
               <Group>
                 {saved.map((s, i) => (
-                  <Item key={s.id} first={i === 0} icon="note" title={`${kindOf(s.kind)?.emoji ?? '📄'} ${s.title}`} subtitle={`${dayLabel(s.at)} · ${s.sources.length} ${s.sources.length === 1 ? 'fuente' : 'fuentes'}`} onPress={() => setOpenId(s.id)} />
+                  <Item key={s.id} first={i === 0} icon="note" title={`${kindOf(s.kind)?.emoji ?? '📄'} ${s.title}`} subtitle={`${s.auto ? 'Automático · ' : ''}${dayLabel(s.at)} · ${s.sources.length} ${s.sources.length === 1 ? 'fuente' : 'fuentes'}`} onPress={() => setOpenId(s.id)} />
                 ))}
               </Group>
             </>
