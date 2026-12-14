@@ -210,6 +210,13 @@ Propuestas de mejora del propio plan (sin aprobar): (a) **aprobada el 2026-12-02
 
 **Lista de pendientes (sin hito):** P17, P21 (accesos y «Hey JJ»), P22, P27-F2, P29-F2 y MEGA, P1–P12, y el resto de F2–F6.
 
+**Idea guardada (2026-12-14): NVIDIA/skills (sin hito, sin aprobar).** Catálogo de ≈ 537 habilidades en formato abierto agentskills.io
+(`SKILL.md`); licencia Apache-2.0 (código) y CC-BY-4.0 (docs), compatibles con GPL-3.0; la web `build.nvidia.com/agentic-tools/skills` es el
+mismo catálogo con filtros. Casi todo exige GPU NVIDIA/CUDA/Docker: **no se integra**. Se retoma solo: (1) comparar el formato de
+`src/data/skill-catalog.ts` con `SKILL.md`; (2) mirar *Skill Card Generator* y *SkillEvaluator* como ideas para validar habilidades propias;
+(3) `nemotron-speech`/`nemotron-voice-agent` solo si se usa la nube de NVIDIA. Antes de copiar una habilidad, revisar su licencia.
+
+
 ### F2 — Runtime local y modelos
 - Módulo completo: cargar, liberar, generar con eventos, parar, tokenizar; preparado para embeddings (F4).
 - Gestor GGUF: importar según S3 (selector de archivos o acceso total), descargar de Hugging Face con reanudación (WorkManager + servicio en primer plano), verificar según S12-B y leer metadatos (arquitectura, contexto, plantilla, parámetros).
