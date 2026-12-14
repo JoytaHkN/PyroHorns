@@ -29,12 +29,8 @@ interface Section {
   soon?: boolean;
 }
 
-const terminal = () =>
-  Alert.alert('Terminal', '¿Con qué sistema?', [
-    { text: 'Debian', onPress: () => router.push('/terminal/debian') },
-    { text: 'Alpine', onPress: () => router.push('/terminal/alpine') },
-    { text: 'Cancelar', style: 'cancel' },
-  ]);
+/** Alpine ya no se ofrece aquí: solo se abre desde el chat que lo usó (botón en la herramienta «ejecutar»). */
+const terminal = () => router.push('/terminal/debian');
 
 /** El orden del menú (diseño A+): por lo que se quiere hacer, no por tipo de pantalla. */
 const GROUPS: { title: string; items: Section[] }[] = [

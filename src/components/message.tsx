@@ -1,4 +1,5 @@
 import * as Clipboard from 'expo-clipboard';
+import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { memo, useEffect, useState } from 'react';
 import { filterObscuredTouches } from '@pyrohorns/llama';
@@ -290,6 +291,7 @@ function ToolCard({ call, convId, aiId }: { call: ToolCall; convId: string; aiId
             <CardButton label="Descartar" onPress={() => dismissAction(convId, aiId, call.id)} />
           </>
         ) : null}
+        {request.tool === 'ejecutar' ? <CardButton label="Abrir Alpine" onPress={() => router.push('/terminal/alpine')} /> : null}
         {call.status === 'done' && call.ref ? <CardButton label="Deshacer" onPress={() => void undoTool(convId, aiId, call.id)} /> : null}
       </View>
     </Glass>

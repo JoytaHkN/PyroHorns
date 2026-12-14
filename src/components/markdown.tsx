@@ -141,12 +141,12 @@ const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: 
         <T size={11} weight="mono" style={{ color: pal.termDim }}>
           {lang || 'código'}
         </T>
-        {/^(sh|bash|shell|zsh|ash|console)$/i.test(lang) && linuxState().installed ? (
+        {/^(sh|bash|shell|zsh|ash|console)$/i.test(lang) && linuxState('debian').installed ? (
           <Pressable
             onPress={() => {
               // Queda escrito sin Intro: se revisa y se ejecuta a mano.
               terminalPaste(text);
-              router.push('/terminal/alpine');
+              router.push('/terminal/debian');
             }}
             accessibilityRole="button"
             accessibilityLabel="Enviar a la terminal"
