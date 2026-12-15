@@ -9,11 +9,25 @@ export interface AgentEvent {
   error?: string;
 }
 
+export interface OpenCodeServerInfo {
+  port: number;
+  username: string;
+  password: string;
+}
+
 interface Native {
   agentStart(id: string, script: string, shareStorage: boolean): Promise<void>;
   agentSend(id: string, line: string): boolean;
+  agentSendRaw(id: string, text: string): boolean;
   agentRunning(id: string): boolean;
   agentStop(id: string): void;
+  cliInstalled(id: string): boolean;
+  agyPrepare(workspace: string | null): void;
+  agyHasToken(): boolean;
+  agyLogout(): void;
+  openCodeStart(shareStorage: boolean): Promise<OpenCodeServerInfo>;
+  openCodeStatus(): { running: boolean; port?: number; username?: string; password?: string };
+  openCodeStop(): void;
   addListener(name: 'onAgent', listener: (event: AgentEvent) => void): { remove(): void };
   linuxState(distro: string): { supported: boolean; installed: boolean; workspace: string };
   linuxRun(script: string, shareStorage: boolean, seconds: number): Promise<string>;
@@ -49,8 +63,16 @@ export const linuxRun = (script: string, shareStorage: boolean, seconds: number)
 export const terminalPaste = (text: string) => native.terminalPaste(text);
 export const agentStart = (id: string, script: string, shareStorage: boolean) => native.agentStart(id, script, shareStorage);
 export const agentSend = (id: string, line: string) => native.agentSend(id, line);
+export const agentSendRaw = (id: string, text: string) => native.agentSendRaw(id, text);
 export const agentRunning = (id: string) => native.agentRunning(id);
 export const agentStop = (id: string) => native.agentStop(id);
+export const cliInstalled = (id: string) => native.cliInstalled(id);
+export const agyPrepare = (workspace: string | null = null) => native.agyPrepare(workspace);
+export const agyHasToken = () => native.agyHasToken();
+export const agyLogout = () => native.agyLogout();
+export const openCodeStart = (shareStorage: boolean) => native.openCodeStart(shareStorage);
+export const openCodeStatus = () => native.openCodeStatus();
+export const openCodeStop = () => native.openCodeStop();
 export const addAgentListener = (listener: (event: AgentEvent) => void) => native.addListener('onAgent', listener);
 export const terminalQueue = (key: string, text: string) => native.terminalQueue(key, text);
 export const terminalFloat = (distro: string, shareStorage: boolean) => native.terminalFloat(distro, shareStorage);

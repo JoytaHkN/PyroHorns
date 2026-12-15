@@ -2,19 +2,26 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, TextInput, View } from 'react-native';
-import { addAgentListener, agentSend, agentStart, agentStop } from '@pyrohorns/llama/src/terminal';
+import { addAgentListener, agentSend, agentSendRaw, agentStart, agentStop, agyHasToken, agyLogout, agyPrepare, cliInstalled, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
+import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
+import { installCli } from '@/data/agent-clis';
+import { acquireAgy, refreshAgyModels } from '@/lib/agy-local';
+import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, agyOAuthUrl, stripAnsi } from '@/lib/local-agents';
+import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
 import { getCloudKey } from '@/lib/cloud';
 import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
 import { keepWorking } from '@/lib/background';
 import { runJob } from '@/lib/linux-job';
 import { CLOUDS, connectedClouds, statusScript as cloudStatusScript, type CloudId } from '@/lib/nubes';
+import { useLocalAgents } from '@/store/local-agents';
+import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
@@ -39,6 +46,171 @@ export default function InicioSesion() {
   const [active, setActive] = useState<Active | null>(null);
   const [code, setCode] = useState('');
   const opened = useRef<string | null>(null);
+  // Agentes locales sin clave: OpenCode (su servidor en el teléfono) y Antigravity (Google).
+  const [oc, setOc] = useState<{ installed: boolean; running: boolean; port?: number; count: number } | null>(null);
+  const [agy, setAgy] = useState<{ installed: boolean; token: boolean; count: number } | null>(null);
+  const [agentBusy, setAgentBusy] = useState<string | null>(null);
+  const [agyActive, setAgyActive] = useState<{ id: string; output: string } | null>(null);
+  const agyMenu = useRef(false);
+  const agyLink = useRef<string | null>(null);
+  const agyWaiting = useRef<string | null>(null);
+  const agyRelease = useRef<(() => void) | null>(null);
+
+  const refreshAgents = useCallback(() => {
+    const debian = linuxState('debian').installed;
+    const ocInstalled = debian && cliInstalled('opencode');
+    const server = ocInstalled ? openCodeStatus() : { running: false };
+    setOc({ installed: ocInstalled, running: !!server.running, port: server.port, count: useLocalAgents.getState().openCode.length });
+    const agyInstalled = debian && cliInstalled('agy');
+    setAgy({ installed: agyInstalled, token: agyInstalled && agyHasToken(), count: useLocalAgents.getState().agy.length });
+  }, []);
+  useEffect(() => refreshAgents(), [refreshAgents]);
+
+  const installAgent = (id: 'opencode' | 'agy') => {
+    if (agentBusy) return;
+    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Menú → Terminal (se hace una sola vez).');
+    setAgentBusy(id);
+    void runJob(installCli(id), false, id === 'agy' ? 'Instalando Antigravity…' : 'Instalando OpenCode…')
+      .then(({ code: exit, output }) => {
+        if (exit !== 0) Alert.alert('No se pudo instalar', output.split('\n').filter(Boolean).slice(-5).join('\n') || 'Revisa la conexión.');
+      })
+      .finally(() => {
+        setAgentBusy(null);
+        refreshAgents();
+      });
+  };
+
+  const toggleOpenCode = () => {
+    if (agentBusy) return;
+    if (oc?.running) {
+      openCodeStop();
+      refreshAgents();
+      return;
+    }
+    setAgentBusy('opencode');
+    const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
+    void openCodeStart(share)
+      .then(() => refreshOpenCodeModels())
+      .then((list) => Alert.alert('OpenCode encendido', `${list.length} modelos disponibles, sin clave. Elígelos en el chat, arriba del cuadro de escribir.`))
+      .catch((e: unknown) => Alert.alert('No se pudo encender OpenCode', e instanceof Error ? e.message : 'Inténtalo otra vez.'))
+      .finally(() => {
+        setAgentBusy(null);
+        refreshAgents();
+      });
+  };
+
+  const findAgyModels = () => {
+    if (agentBusy) return;
+    setAgentBusy('agy-models');
+    void refreshAgyModels()
+      .then((list) => Alert.alert('Antigravity', list.length ? `${list.length} modelos de tu cuenta.` : 'No ofreció modelos. Comprueba que entraste con tu cuenta.'))
+      .catch(() => Alert.alert('Antigravity', 'No se pudo preguntar por los modelos.'))
+      .finally(() => {
+        setAgentBusy(null);
+        refreshAgents();
+      });
+  };
+
+  /** Entra en Antigravity sin terminal: la CLI en un PTY, eligiendo «Google OAuth» y pegando el código. */
+  const startAgy = () => {
+    if (agyActive || agentBusy) return;
+    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Menú → Terminal (se hace una sola vez).');
+    if (!cliInstalled('agy')) return installAgent('agy');
+    agyPrepare('/workspace');
+    const id = `agy:login:${Date.now()}`;
+    agyMenu.current = false;
+    agyLink.current = null;
+    agyWaiting.current = id;
+    setCode('');
+    setAgyActive({ id, output: '' });
+    const release = keepWorking('Entrando en Antigravity…', '/inicio-sesion');
+    // Un solo proceso de Antigravity a la vez: si el chat está usando uno, esto espera su turno.
+    void acquireAgy().then((free) => {
+      if (agyWaiting.current !== id) {
+        free();
+        return;
+      }
+      agyRelease.current = free;
+      const off = addAgentListener((e) => {
+        if (e.id !== id) return;
+        if (e.line !== undefined) {
+          const line = `${e.line}\n`;
+          setAgyActive((a) => (a && a.id === id ? { ...a, output: (a.output + line).slice(-40000) } : a));
+          return;
+        }
+        off.remove();
+        release();
+        agyRelease.current?.();
+        agyRelease.current = null;
+        setAgyActive(null);
+        const ok = agyHasToken();
+        refreshAgents();
+        if (ok) Alert.alert('Antigravity', 'Entraste con tu cuenta de Google.');
+        else if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo entrar', 'Antigravity se cerró antes de terminar. Prueba otra vez.');
+      });
+      void agentStart(id, agyLoginScript(), false).catch((e: unknown) => {
+        off.remove();
+        release();
+        agyRelease.current?.();
+        agyRelease.current = null;
+        setAgyActive(null);
+        Alert.alert('No se pudo iniciar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+      });
+    });
+  };
+
+  const agyClean = agyActive ? stripAnsi(agyActive.output) : '';
+  const agyUrl = agyActive ? agyOAuthUrl(agyClean) : null;
+  const agyId = agyActive?.id;
+  const agyNeedsCode = !!agyActive && agyAwaitingCode(agyClean);
+  const agyProblem = agyActive ? agyLoginFailure(agyClean) : null;
+  useEffect(() => {
+    if (!agyId) return;
+    if (agyLoginMenuVisible(agyClean) && !agyMenu.current) {
+      agyMenu.current = true;
+      agentSendRaw(agyId, '\r');
+    }
+    if (agyUrl && agyLink.current !== agyUrl) {
+      agyLink.current = agyUrl;
+      void Linking.openURL(agyUrl);
+    }
+  }, [agyId, agyClean, agyUrl]);
+  // La CLI sigue abierta después de entrar: se confirma por el token y se cierra.
+  useEffect(() => {
+    if (!agyId) return;
+    const timer = setInterval(() => {
+      if (!agyHasToken()) return;
+      agentStop(agyId);
+      setAgyActive(null);
+      refreshAgents();
+    }, 2000);
+    return () => clearInterval(timer);
+  }, [agyId, refreshAgents]);
+  // Si se sale de la pantalla a media entrada, el proceso se cierra.
+  const agyLive = useRef<string | null>(null);
+  useEffect(() => {
+    agyLive.current = agyId ?? null;
+  }, [agyId]);
+  useEffect(() => () => {
+    agyWaiting.current = null;
+    if (agyLive.current) agentStop(agyLive.current);
+  }, []);
+
+  const sendAgyCode = () => {
+    if (!agyActive || !code.trim()) return;
+    agentSendRaw(agyActive.id, `${code.trim()}\r`);
+    setCode('');
+  };
+  const cancelAgy = () => {
+    agyWaiting.current = null;
+    if (agyActive) agentStop(agyActive.id);
+    setAgyActive(null);
+  };
+  const agySignOut = () =>
+    Alert.alert('Cerrar sesión de Antigravity', 'Se borra el token guardado en este teléfono. Lo que ya hiciste no se borra.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Cerrar sesión', style: 'destructive', onPress: () => { agyLogout(); refreshAgents(); } },
+    ]);
 
   const refresh = useCallback(async () => {
     if (installed) {
@@ -166,6 +338,75 @@ export default function InicioSesion() {
             </Glass>
           );
         })}
+
+        <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>AGENTES LOCALES · SIN CLAVE</T>
+        <Glass raised style={card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <T size={24}>⬡</T>
+            <View style={{ flex: 1 }}>
+              <T weight="semibold">OpenCode</T>
+              <T size={12} tone="muted">
+                {oc === null ? 'Mirando…' : !installed ? 'Falta Debian' : !oc.installed ? 'No instalado' : oc.running ? `✓ Servidor encendido${oc.port ? ` (puerto ${oc.port})` : ''} · ${oc.count} modelos` : oc.count ? `Apagado · ${oc.count} modelos recordados` : 'Apagado'}
+              </T>
+            </View>
+          </View>
+          <T size={12} tone="muted">Sus modelos gratis, sin clave: corre su servidor propio dentro de tu teléfono y el chat le habla por 127.0.0.1, con una contraseña nueva en cada arranque (no se guarda en el disco).</T>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {!oc?.installed ? (
+              <Chip label={agentBusy === 'opencode' ? 'Instalando…' : 'Instalar'} soft onPress={() => installAgent('opencode')} />
+            ) : (
+              <Chip label={oc.running ? 'Apagar el servidor' : agentBusy === 'opencode' ? 'Encendiendo…' : 'Encender y ver modelos'} onPress={toggleOpenCode} />
+            )}
+            {oc?.running ? <Chip label="Ver modelos en el chat" soft onPress={() => router.push('/chat')} /> : null}
+          </View>
+        </Glass>
+        <Glass raised style={card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <T size={24}>✦</T>
+            <View style={{ flex: 1 }}>
+              <T weight="semibold">Antigravity</T>
+              <T size={12} tone="muted">
+                {agy === null ? 'Mirando…' : !installed ? 'Falta Debian' : !agy.installed ? 'No instalado: se instala al entrar' : agy.token ? `✓ Conectado con Google${agy.count ? ` · ${agy.count} modelos` : ''}` : 'Sin iniciar sesión'}
+              </T>
+            </View>
+          </View>
+          <T size={12} tone="muted">Los modelos de tu cuenta de Google, en modo planificar (conversa y propone; no cambia archivos). Se descarga ≈ 101 MB la primera vez.</T>
+          {agyActive ? (
+            <View style={{ gap: 8, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 10 }}>
+              {agyUrl ? (
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <Chip label="Abrir la página" onPress={() => void Linking.openURL(agyUrl)} />
+                  <Chip label="Copiar la dirección" soft onPress={() => void Clipboard.setStringAsync(agyUrl)} />
+                </View>
+              ) : (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <ActivityIndicator />
+                  <T size={12} tone="muted" style={{ flex: 1 }} numberOfLines={2}>Preparando la página de Google…</T>
+                </View>
+              )}
+              {agyNeedsCode ? (
+                <View style={{ gap: 6 }}>
+                  <T size={12} tone="muted">Pega aquí el código que te dio Google:</T>
+                  <TextInput value={code} onChangeText={setCode} autoCapitalize="none" autoCorrect={false} placeholder="Código de Google" placeholderTextColor={pal.muted} accessibilityLabel="Código de Google" style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, color: pal.text, fontFamily: fonts.mono }} />
+                  <View style={{ flexDirection: 'row' }}>
+                    <Chip label="Enviar el código" onPress={sendAgyCode} />
+                  </View>
+                </View>
+              ) : null}
+              {agyProblem ? <T size={12} style={{ color: pal.ink }}>{agyProblem}</T> : null}
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Cancelar" soft onPress={cancelAgy} />
+              </View>
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {!agy?.installed ? <Chip label={agentBusy === 'agy' ? 'Instalando…' : 'Instalar Antigravity'} soft onPress={() => installAgent('agy')} /> : null}
+              {agy?.installed ? <Chip label={agy.token ? 'Entrar con otra cuenta' : 'Iniciar sesión con Google'} onPress={startAgy} /> : null}
+              {agy?.installed && agy.token ? <Chip label={agentBusy === 'agy-models' ? 'Buscando…' : 'Actualizar modelos'} soft onPress={findAgyModels} /> : null}
+              {agy?.installed && agy.token ? <Chip label="Cerrar sesión" soft onPress={agySignOut} /> : null}
+            </View>
+          )}
+        </Glass>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>NUBES DE ARCHIVOS</T>
         <Glass raised style={card}>

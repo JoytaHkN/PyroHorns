@@ -71,9 +71,20 @@ export const setCloudProvider = (p: ChatProvider | null) => {
   cloudProvider = p;
 };
 
-/** Quién responde: el motor del teléfono o el de la nube, según el modelo. */
+/** Agentes locales sin terminal (OpenCode y Antigravity en Debian); se registra en Android. */
+let localAgentProvider: ChatProvider | null = null;
+export const setLocalAgentProvider = (p: ChatProvider | null) => {
+  localAgentProvider = p;
+};
+
+/** Quién responde: el motor del teléfono, un agente local o el de la nube, según el modelo. */
 function engineFor(modelId: string): ChatProvider {
-  if (!modelById(modelId).cloud) return provider;
+  const model = modelById(modelId);
+  if (model.localAgent) {
+    if (!localAgentProvider) throw new CloudError('Los agentes locales solo funcionan en la app de Android.');
+    return localAgentProvider;
+  }
+  if (!model.cloud) return provider;
   if (!cloudProvider) throw new CloudError('Los modelos en la nube solo funcionan en la app de Android.');
   return cloudProvider;
 }
@@ -109,7 +120,7 @@ export function currentAgent(): AgentSnapshot {
 export async function shortAnswer(prompt: string | { role: 'system' | 'user' | 'assistant'; content: string }[], maxTokens = 80, modelId?: string, singleLine = false): Promise<string | null> {
   const agent = modelId ? { ...currentAgent(), modelId } : currentAgent();
   const model = modelById(agent.modelId);
-  if (model.cloud || !provider.complete) return null;
+  if (model.cloud || model.localAgent || !provider.complete) return null;
   const messages = typeof prompt === 'string' ? [{ role: 'user' as const, content: prompt }] : prompt;
   return provider.complete(messages, { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), maxTokens, singleLine });
 }
@@ -175,7 +186,7 @@ function stopSummary(): void {
 /** Prepara, con el modelo ya cargado, el resumen de lo que pronto se recortará. */
 export async function summarize(convId: string): Promise<void> {
   const conv = useChat.getState().conversations.find((c) => c.id === convId);
-  if (!conv || !provider.complete || modelById(conv.agent.modelId).cloud || isGenerating(convId)) return;
+  if (!conv || !provider.complete || modelById(conv.agent.modelId).cloud || modelById(conv.agent.modelId).localAgent || isGenerating(convId)) return;
   const ctx = contextTokens(modelById(conv.agent.modelId), conv.agent.deep, useSettings.getState().shortContext);
   const due = summaryDue(conv.messages, {
     contextTokens: ctx - estimateTokens(instructionFor(conv.agent.modelId, conv.agent.mode, conv.agent.tools ?? 'off', convId)),
@@ -1025,7 +1036,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     // Va junto a la pregunta, al final: delante cambiaría todo el texto ya leído.
     const lastTurn = history[history.length - 1]!;
     if (place && lastTurn.role === 'user') history[history.length - 1] = { ...lastTurn, content: `${place}\n\n${lastTurn.content}` };
-    for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal })) {
+    for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal, conversationId: convId_ })) {
       switch (ev.type) {
         case 'thinking_delta':
           thinkingChars += ev.text.length;
@@ -1042,6 +1053,13 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
           }
           pendingText += ev.text;
           flushIfDue();
+          break;
+        case 'text_replace':
+          // El agente ya terminó de escribir: su texto final sustituye a los pedazos.
+          pendingText = '';
+          raw = ev.text;
+          textChars = ev.text.length;
+          patch({ content: withoutEcho(ev.text, question, false), status: 'streaming' });
           break;
         case 'tool_call':
           flush();
@@ -1145,7 +1163,7 @@ async function searchIfAsked(convId: string, aiId: string, opts: StreamOptions &
 async function searchQuery(before: Message[], text: string, opts: StreamOptions & { signal: AbortSignal }): Promise<string> {
   const previous = [...before].reverse().find((m) => m.role === 'user')?.content;
   const model = modelById(opts.modelId);
-  if (model.cloud || model.noRewrite || !provider.complete || !needsRewrite(text, previous)) return text;
+  if (model.cloud || model.localAgent || model.noRewrite || !provider.complete || !needsRewrite(text, previous)) return text;
   try {
     return cleanQuery(await provider.complete(queryMessages(text, previous), { ...opts, singleLine: true })) ?? text;
   } catch (e) {

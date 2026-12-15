@@ -1,5 +1,14 @@
 import { CLOUD_COMPANIES } from './cloud-catalog';
 import { MY_PC } from './my-pc';
+/** De dónde sale un modelo de agente local (OpenCode o Antigravity). */
+export interface LocalAgentRef {
+  runtime: 'opencode' | 'agy';
+  /** OpenCode: empresa del modelo. */
+  provider?: string;
+  /** Id que acepta la CLI (`provider/modelo` en OpenCode; el slug en Antigravity). */
+  model: string;
+}
+
 /** Modelos GGUF de la carpeta del proyecto. Ver PLAN.md → sección 3. */
 export interface LocalModel {
   id: string;
@@ -28,6 +37,8 @@ export interface LocalModel {
   noRewrite?: boolean;
   /** Modelo en la nube: se usa con la clave del usuario. */
   cloud?: { provider: CloudProviderId; apiModel: string };
+  /** Modelo de un agente local (OpenCode o Antigravity): lo atiende su propio proceso, no llama.cpp. */
+  localAgent?: LocalAgentRef;
 }
 
 /** Identificador de empresa (ver cloud-catalog.ts). */
@@ -428,10 +439,54 @@ export const CLOUD_MODELS: LocalModel[] = [...CLOUD_COMPANIES, MY_PC].flatMap((c
 
 export const FALLBACK_MODEL_ID = 'lfm3-1.7b';
 
+/**
+ * Modelos de los agentes locales (OpenCode y Antigravity), descubiertos al usarlos: no están escritos en el código porque
+ * cambian con la cuenta y con el servidor. Se registran aquí para que el resto de la app los trate como un modelo más.
+ */
+export const AGENT_MODELS: LocalModel[] = [];
+
+/** Suma o actualiza modelos de agentes; nunca quita los viejos, para que una conversación guardada con uno siga abriéndose. */
+export function registerAgentModels(models: LocalModel[]): void {
+  for (const m of models) {
+    const i = AGENT_MODELS.findIndex((x) => x.id === m.id);
+    if (i >= 0) AGENT_MODELS[i] = m;
+    else AGENT_MODELS.push(m);
+  }
+}
+
 const GIB = 1024 ** 3;
 
+/**
+ * Un modelo de agente guardado que aún no está en [AGENT_MODELS] (la lista llega después de arrancar): se reconoce por su
+ * id para que el chat siga usando el agente elegido en vez de caer al modelo de siempre.
+ */
+function agentPlaceholder(id: string): LocalModel | null {
+  const opencode = id.startsWith('opencode-local:');
+  const agy = id.startsWith('agy-local:');
+  if (!opencode && !agy) return null;
+  const rest = id.slice((opencode ? 'opencode-local:' : 'agy-local:').length);
+  if (!rest) return null;
+  const slash = rest.indexOf('/');
+  const provider = opencode ? (slash > 0 ? rest.slice(0, slash) : undefined) : undefined;
+  const model = opencode ? (slash > 0 ? rest.slice(slash + 1) : rest) : rest;
+  return {
+    id,
+    name: model,
+    file: '',
+    quant: '',
+    bytes: 0,
+    role: opencode ? 'OpenCode · local' : 'Antigravity · tu cuenta de Google',
+    thinking: true,
+    tools: true,
+    defaultCtx: 200_000,
+    deepCtx: 200_000,
+    kvKBPerToken: 0,
+    localAgent: opencode ? { runtime: 'opencode', ...(provider ? { provider } : {}), model } : { runtime: 'agy', model },
+  };
+}
+
 export function modelById(id: string): LocalModel {
-  return LOCAL_MODELS.find((m) => m.id === id) ?? CLOUD_MODELS.find((m) => m.id === id) ?? LOCAL_MODELS[0]!;
+  return LOCAL_MODELS.find((m) => m.id === id) ?? CLOUD_MODELS.find((m) => m.id === id) ?? AGENT_MODELS.find((m) => m.id === id) ?? agentPlaceholder(id) ?? LOCAL_MODELS[0]!;
 }
 
 /** Tamaño para mostrar, en GB decimales (como los muestra Android). */
@@ -442,7 +497,7 @@ export const SHORT_CONTEXT = 4096;
 
 /** `short` (elegible en el chat) recorta los modelos del teléfono; Profundo pide más memoria a propósito y no se recorta. */
 export const contextTokens = (m: LocalModel, deep: boolean, short: boolean) =>
-  deep ? m.deepCtx : short && !m.cloud ? Math.min(m.defaultCtx, SHORT_CONTEXT) : m.defaultCtx;
+  deep ? m.deepCtx : short && !m.cloud && !m.localAgent ? Math.min(m.defaultCtx, SHORT_CONTEXT) : m.defaultCtx;
 
 /** RAM estimada en GiB: pesos + contexto × KB por token + 0,4 GiB de buffers (PLAN, sección 3). */
 export function estimateRamGiB(m: LocalModel, ctx: number, vision = false): number {

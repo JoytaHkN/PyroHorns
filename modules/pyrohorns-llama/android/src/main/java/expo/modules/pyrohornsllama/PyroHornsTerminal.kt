@@ -210,8 +210,16 @@ class PyroHornsTerminalModule : Module() {
     }
     AsyncFunction("agentStart") { id: String, script: String, share: Boolean -> PyroHornsAgent.start(ctx(), id, script, share) }
     Function("agentSend") { id: String, line: String -> PyroHornsAgent.send(id, line) }
+    Function("agentSendRaw") { id: String, text: String -> PyroHornsAgent.sendRaw(id, text) }
     Function("agentRunning") { id: String -> PyroHornsAgent.running(id) }
     Function("agentStop") { id: String -> PyroHornsAgent.stop(id) }
+    Function("cliInstalled") { id: String -> PyroHornsAgy.cliInstalled(ctx(), id) }
+    Function("agyPrepare") { workspace: String? -> PyroHornsAgy.prepare(ctx(), workspace) }
+    Function("agyHasToken") { PyroHornsAgy.hasToken(ctx()) }
+    Function("agyLogout") { PyroHornsAgy.logout(ctx()) }
+    AsyncFunction("openCodeStart") { share: Boolean -> PyroHornsOpenCode.start(ctx(), share) }
+    Function("openCodeStatus") { PyroHornsOpenCode.status() }
+    Function("openCodeStop") { PyroHornsOpenCode.stop() }
 
     Function("linuxState") { distro: String ->
       PyroHornsLinux.removeAlpine(ctx())

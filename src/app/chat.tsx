@@ -111,9 +111,9 @@ export default function ChatScreen() {
   // P9: ¿está el archivo del modelo del modo? (se mira al abrir y al cambiar de modelo).
   const [found, setFound] = useState(true);
   useEffect(() => {
-    if (Platform.OS === 'web' || model.cloud) return setFound(true);
+    if (Platform.OS === 'web' || model.cloud || model.localAgent) return setFound(true);
     setFound(!!locateModel(model.file));
-  }, [model.id, model.file, model.cloud]);
+  }, [model.id, model.file, model.cloud, model.localAgent]);
   const missing = native && !model.cloud && !found;
   const downloading = useDownloads((st) => (st.active?.id === model.id ? st.active : null));
 
@@ -129,8 +129,8 @@ export default function ChatScreen() {
   const skillId = settings.chatSkills[conv?.id ?? ''];
   const skill = settings.skills.find((s) => s.id === skillId);
   useEffect(() => {
-    if (native && !model.cloud) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
-  }, [native, model.id, ctx, settings.mode, settings.tools, conv?.id, skillId]);
+    if (native && !model.cloud && !model.localAgent) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
+  }, [native, model.id, model.cloud, model.localAgent, ctx, settings.mode, settings.tools, conv?.id, skillId]);
 
   // La animación solo con un mensaje nuevo: mientras llega la respuesta (10 veces por segundo) se encadenaban y daban tirones.
   // Y se baja solo si estás abajo: si subiste a leer, la respuesta sigue escribiéndose sin moverte.
@@ -368,13 +368,15 @@ export default function ChatScreen() {
             extraData={last?.id}
             contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 10 }}
             // La línea de estado solo mientras trabaja (o si es de la nube): quieta, ocupaba una fila sin aportar.
-            ListFooterComponent={!(busy || loading || searching || model.cloud) ? undefined : (
+            ListFooterComponent={!(busy || loading || searching || model.cloud || model.localAgent) ? undefined : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Orb size={10} active={busy || loading} />
                 <T size={12} tone="muted">
                   {searching
                     ? 'Buscando en internet…'
-                    : model.cloud?.provider === 'mipc'
+                    : model.localAgent
+                      ? `${model.name}${busy ? ' trabajando…' : ''} · ${model.localAgent.runtime === 'opencode' ? 'OpenCode' : 'Antigravity'} en tu teléfono`
+                      : model.cloud?.provider === 'mipc'
                       ? `${model.name}${busy ? ' generando…' : ''} · todo queda en tus equipos`
                       : model.cloud
                       ? `${model.name}${busy ? ' generando…' : ''} · en la nube: los mensajes salen del teléfono`
@@ -440,7 +442,7 @@ export default function ChatScreen() {
         </Glass>
         <PanelRow emoji="💬" title="Modo" subtitle={modeById(settings.mode).label} onPress={closing(() => setPicker(true))} />
         <PanelRow emoji="✨" title="Habilidad" subtitle={skill?.name ?? 'Ninguna'} onPress={closing(() => setPicker(true))} />
-        {model.cloud ? null : (
+        {model.cloud || model.localAgent ? null : (
           <PanelRow emoji={settings.shortContext ? '🪶' : '🐘'} title="Memoria" subtitle={`${settings.shortContext ? 'Ligera' : 'Amplia'} · toca para cambiar`} onPress={() => useSettings.getState().setShortContext(!settings.shortContext)} />
         )}
         {conv && messages.length ? (

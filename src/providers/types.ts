@@ -31,11 +31,15 @@ export interface StreamOptions {
   maxTokens?: number;
   /** `complete` se detiene al terminar la primera línea (búsquedas, títulos). Sin esto devuelve el texto entero. */
   singleLine?: boolean;
+  /** Conversación de la app que se está respondiendo (para retomar la sesión de un agente local). */
+  conversationId?: string;
 }
 
 export type StreamEvent =
   | { type: 'thinking_delta'; text: string }
   | { type: 'token'; text: string }
+  /** Sustituye lo escrito hasta ahora (el texto final de una CLI, que puede venir mejor formado que sus pedazos). */
+  | { type: 'text_replace'; text: string }
   | { type: 'tool_call'; id: string; name: string; args: string }
   | { type: 'usage'; usage: Usage }
   | { type: 'error'; message: string }

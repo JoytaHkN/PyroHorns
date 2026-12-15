@@ -177,3 +177,4 @@
 - 2026-12-09 · lupa para buscar texto en todos los chats; propuesta de orden A+.
 - 2026-12-09 · lista de espera en los chats, bibliotecas a elegir, auditoría en el Taller y menú A+.
 - 2026-12-09 · apartado Idiomas (5 idiomas, repaso espaciado, sonidos desde el español de Chile, calificación de pronunciación).
+- 2026-12-15 · OpenCode y Antigravity en el chat sin terminal: selector unificado, servidor local con contraseña e inicio de sesión con Google.

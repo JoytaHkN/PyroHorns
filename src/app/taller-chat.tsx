@@ -1,5 +1,5 @@
 import { filterObscuredTouches, hasAllFilesAccess } from '@pyrohorns/llama';
-import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
+import { agyPrepare, linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
@@ -326,6 +326,8 @@ export default function WorkshopChat() {
     setOptions({ agent });
     if (agent === 'claude') return;
     setSettingsOpen(false);
+    // Antigravity necesita su `settings.json` (pantalla alternativa apagada, herramientas sin preguntar) antes de abrirse.
+    if (agent === 'agy') agyPrepare(path);
     const session = `${agent}-${sessionName(path)}`;
     terminalQueue(`debian#${session}`, `${cliCommand(agent, path, options.access)}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });

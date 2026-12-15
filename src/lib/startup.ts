@@ -15,7 +15,9 @@ import { applyMemoryRule } from '@/lib/memory-rule';
 import { parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
 import { estimateRamGiB, modelById } from '@/data/models';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
-import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings, setToolHost, setEmbedder } from '@/lib/engine';
+import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings, setToolHost, setEmbedder, setLocalAgentProvider } from '@/lib/engine';
+import { createLocalAgentProvider } from '@/providers/local-agents';
+import { useLocalAgents } from '@/store/local-agents';
 import { embed } from '@/lib/doc-index';
 import { phoneToolHost } from '@/lib/tool-host';
 import { ANIME_SAFE, IMAGE_DEFAULTS, NEGATIVE, TAESD_ID, availableProfiles, chosenProfile, refusedImage, stepsFor } from '@/lib/imagegen';
@@ -75,6 +77,9 @@ export function registerPhone(): void {
   else useSettings.persist.onFinishHydration(() => void scanUserModels());
   if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
   registerCloud();
+  // Agentes locales sin terminal (OpenCode y Antigravity): su chat y los modelos ya descubiertos.
+  setLocalAgentProvider(createLocalAgentProvider());
+  void useLocalAgents.persist.rehydrate();
   // Los modelos que cada proveedor dijo tener se suman solos al selector (se leen al crear el almacén).
   void useLiveModels.persist.rehydrate();
   registerWebSearch();

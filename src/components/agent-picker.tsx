@@ -1,18 +1,24 @@
 import { Button, Dialog, Switch } from 'heroui-native';
-import { useState, type ReactNode, useEffect } from 'react';
-import { Pressable, View, useWindowDimensions } from 'react-native';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Linking, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
+import { router } from 'expo-router';
+import { agyHasToken, cliInstalled, openCodeStatus } from '@pyrohorns/llama/src/terminal';
 import { MY_PC } from '@/data/my-pc';
 import { MODES, modeById, modelForMode } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
+import { refreshAgyModels } from '@/lib/agy-local';
 import { formatTokens } from '@/lib/context';
+import { completeProviderOAuth, connectProviderKey, listIntegrations, refreshOpenCodeModels, startProviderOAuth, type Integration, type ProviderOAuth } from '@/lib/opencode-local';
 import { isImageModel } from '@/lib/vision';
 import { activeModelId, useSettings } from '@/store/settings';
+import { useLocalAgents } from '@/store/local-agents';
 import { usePalette } from '@/theme/use-palette';
 import { Tile3D } from './icons';
 import { ModeSkills } from './mode-skills';
 import { ModelTile } from './model-tile';
+import { Chip } from './premium';
 import { Collapsible, SectionLabel } from './list';
 import { T } from './text';
 import { Alert } from '@/components/dialog';
@@ -23,37 +29,55 @@ export const MODE_EMOJI: Record<string, string> = {
   general: '💬', plan: '🗂️', build: '🧱', code: '💻', debug: '🔍', research: '📚', fun: '🎲', automation: '⚙️', red: '🛡️', blue: '🔐',
 };
 
+type Runtime = 'auto' | 'phone' | 'cloud' | 'opencode' | 'agy';
+
+const RUNTIMES: { id: Runtime; label: string; hint: string; emoji: string }[] = [
+  { id: 'auto', label: 'Automático', hint: 'Todo lo que tengas', emoji: '🧭' },
+  { id: 'phone', label: 'Este teléfono', hint: 'Modelos GGUF y modos', emoji: '📱' },
+  { id: 'cloud', label: 'Nube', hint: 'Con tu clave', emoji: '☁️' },
+  { id: 'opencode', label: 'OpenCode · Local', hint: 'Sus modelos gratis, sin clave', emoji: '⬡' },
+  { id: 'agy', label: 'Antigravity · Local', hint: 'Con tu cuenta de Google', emoji: '✦' },
+];
+
 /** Una opción dentro de un desplegable: baldosa, nombre y detalle; la elegida, con fondo de fuego suave. */
-function OptionRow({ on, label, hint, onPress, tile }: { on: boolean; label: string; hint?: string; onPress: () => void; tile: ReactNode }) {
+function OptionRow({ on, label, hint, onPress, tile, favorite }: { on: boolean; label: string; hint?: string; onPress: () => void; tile: ReactNode; favorite?: { on: boolean; toggle: () => void } }) {
   const pal = usePalette();
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on }}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 10,
-        paddingVertical: 8,
-        borderRadius: 14,
-        backgroundColor: on ? 'rgba(255,106,26,0.18)' : pressed ? pal.surface2 : 'transparent',
-      })}
-    >
-      {tile}
-      <View style={{ flex: 1, gap: 1 }}>
-        <T size={14} weight={on ? 'semibold' : 'medium'} numberOfLines={1}>
-          {label}
-        </T>
-        {hint ? (
-          <T size={11} tone="muted" numberOfLines={2}>
-            {hint}
+    <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: on ? 'rgba(255,106,26,0.18)' : 'transparent' }}>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: on }}
+        style={({ pressed }) => ({
+          flex: 1,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 12,
+          paddingHorizontal: 10,
+          paddingVertical: 8,
+          borderRadius: 14,
+          backgroundColor: !on && pressed ? pal.surface2 : 'transparent',
+        })}
+      >
+        {tile}
+        <View style={{ flex: 1, gap: 1 }}>
+          <T size={14} weight={on ? 'semibold' : 'medium'} numberOfLines={1}>
+            {label}
           </T>
-        ) : null}
-      </View>
-      {on ? <T size={15}>✓</T> : null}
-    </Pressable>
+          {hint ? (
+            <T size={11} tone="muted" numberOfLines={2}>
+              {hint}
+            </T>
+          ) : null}
+        </View>
+        {on ? <T size={15}>✓</T> : null}
+      </Pressable>
+      {favorite ? (
+        <Pressable onPress={favorite.toggle} accessibilityRole="button" accessibilityLabel={favorite.on ? `Quitar ${label} de favoritos` : `Poner ${label} en favoritos`} hitSlop={8} style={{ paddingHorizontal: 10, paddingVertical: 10 }}>
+          <T size={15} style={{ opacity: favorite.on ? 1 : 0.35 }}>⭐</T>
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -66,6 +90,7 @@ function CloudGroup({
   onPick,
   open,
   onToggle,
+  favoriteOf,
 }: {
   name: string;
   note: string;
@@ -74,6 +99,7 @@ function CloudGroup({
   onPick: (id: string | null) => void;
   open: boolean;
   onToggle: () => void;
+  favoriteOf: (id: string) => { on: boolean; toggle: () => void };
 }) {
   const chosen = models.find((m) => m.id === active);
   return (
@@ -87,27 +113,148 @@ function CloudGroup({
         {note}
       </T>
       {models.map((m) => (
-        <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} on={active === m.id} onPress={() => onPick(active === m.id ? null : m.id)} />
+        <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} on={active === m.id} onPress={() => onPick(active === m.id ? null : m.id)} favorite={favoriteOf(m.id)} />
       ))}
     </Collapsible>
   );
 }
 
-/** Selector de modo (que elige el modelo), interruptor Profundo y modelo manual (Avanzado). */
+/** Conectar una cuenta o clave dentro de OpenCode: lo que ofrece su servidor, con clave o con OAuth. */
+function ProviderConnect() {
+  const pal = usePalette();
+  const [list, setList] = useState<Integration[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [keyFor, setKeyFor] = useState<Integration | null>(null);
+  const [secret, setSecret] = useState('');
+  const [oauth, setOauth] = useState<(ProviderOAuth & { provider: string; code: string }) | null>(null);
+
+  const load = () => {
+    setBusy(true);
+    setProblem(null);
+    void listIntegrations()
+      .then(setList)
+      .catch((e: unknown) => setProblem(e instanceof Error ? e.message : 'No se pudo leer la lista.'))
+      .finally(() => setBusy(false));
+  };
+  // Se pide al abrirse esta sección.
+  useEffect(load, []);
+
+  const fail = (e: unknown, fallback: string) => setProblem(e instanceof Error ? e.message : fallback);
+  const saveKey = () => {
+    if (!keyFor || !secret.trim()) return;
+    setBusy(true);
+    setProblem(null);
+    void connectProviderKey(keyFor.id, secret)
+      .then(() => {
+        setKeyFor(null);
+        setSecret('');
+        load();
+      })
+      .catch((e: unknown) => fail(e, 'No se pudo guardar la clave.'))
+      .finally(() => setBusy(false));
+  };
+  const beginOAuth = (provider: Integration, methodId?: string) => {
+    setBusy(true);
+    setProblem(null);
+    void startProviderOAuth(provider.id, methodId)
+      .then((attempt) => {
+        setOauth({ ...attempt, provider: provider.id, code: '' });
+        void Linking.openURL(attempt.url);
+      })
+      .catch((e: unknown) => fail(e, 'No se pudo empezar el inicio de sesión.'))
+      .finally(() => setBusy(false));
+  };
+  const finishOAuth = () => {
+    if (!oauth) return;
+    setBusy(true);
+    setProblem(null);
+    void completeProviderOAuth(oauth.provider, oauth.attemptId, oauth.code)
+      .then(() => {
+        setOauth(null);
+        load();
+      })
+      .catch((e: unknown) => fail(e, 'No se pudo terminar el inicio de sesión.'))
+      .finally(() => setBusy(false));
+  };
+  const field = { borderWidth: 1, borderColor: pal.line, borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6, color: pal.text, fontSize: 12 } as const;
+
+  return (
+    <View style={{ gap: 8 }}>
+      {busy && !list ? <T size={11} tone="muted">Mirando las cuentas de OpenCode…</T> : null}
+      {problem ? <T size={11} style={{ color: pal.ink }}>{problem}</T> : null}
+      {list?.length === 0 ? <T size={11} tone="muted">OpenCode no ofreció ninguna cuenta que conectar.</T> : null}
+      {(list ?? []).map((p) => (
+        <View key={p.id} style={{ gap: 6, borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 8 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T size={12} weight="semibold" style={{ flex: 1 }}>{p.name}</T>
+            {p.connected ? <T size={11} tone="muted">✓ Conectado</T> : null}
+          </View>
+          {keyFor?.id === p.id ? (
+            <View style={{ gap: 6 }}>
+              <TextInput value={secret} onChangeText={setSecret} placeholder="Clave de API" placeholderTextColor={pal.muted} secureTextEntry autoCapitalize="none" autoCorrect={false} accessibilityLabel={`Clave de ${p.name}`} style={field} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Chip label="Guardar" onPress={saveKey} />
+                <Chip label="Cancelar" soft onPress={() => { setKeyFor(null); setSecret(''); }} />
+              </View>
+            </View>
+          ) : oauth?.provider === p.id ? (
+            <View style={{ gap: 6 }}>
+              <T size={11} tone="muted">{oauth.instructions || 'Abre la página, entra, y pega aquí el código si te lo da.'}</T>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Chip label="Abrir la página" onPress={() => void Linking.openURL(oauth.url)} />
+              </View>
+              <TextInput value={oauth.code} onChangeText={(v) => setOauth((o) => o && { ...o, code: v })} placeholder="Código (si te lo pide)" placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Código de la página" style={field} />
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <Chip label={busy ? 'Terminando…' : 'Terminar'} onPress={finishOAuth} />
+                <Chip label="Cancelar" soft onPress={() => setOauth(null)} />
+              </View>
+            </View>
+          ) : (
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              {p.methods.filter((m) => m.type === 'key').map((m) => (
+                <Chip key={`k-${m.id ?? ''}`} label={m.label ?? 'Conectar con clave'} soft onPress={() => { setKeyFor(p); setSecret(''); }} />
+              ))}
+              {p.methods.filter((m) => m.type === 'oauth').map((m) => (
+                <Chip key={`o-${m.id ?? ''}`} label={m.label ?? 'Entrar con la cuenta'} onPress={() => beginOAuth(p, m.id)} />
+              ))}
+            </View>
+          )}
+        </View>
+      ))}
+      <View style={{ flexDirection: 'row' }}>
+        <Chip label={busy ? 'Mirando…' : '↻ Volver a mirar'} soft onPress={load} />
+      </View>
+    </View>
+  );
+}
+
+/**
+ * Selector de modelo y entorno de ejecución (estilo and-code): buscador, entorno, favoritos, recientes y todos los
+ * modelos (GGUF, nube, OpenCode y Antigravity), con los ajustes del chat al final.
+ */
 export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const s = useSettings();
+  const pal = usePalette();
   const current = modelById(activeModelId(s));
   const auto = modelForMode(s.mode);
   // Lo que ahorra la memoria ligera con este modelo (0: no cambia).
-  const saved = current.cloud ? 0 : Math.round(((current.defaultCtx - contextTokens(current, false, true)) * current.kvKBPerToken) / 1024);
-  // Nube: primero las empresas sin clave, después las que la piden; cada una con sus modelos, por orden alfabético.
+  const saved = current.cloud || current.localAgent ? 0 : Math.round(((current.defaultCtx - contextTokens(current, false, true)) * current.kvKBPerToken) / 1024);
+  const openCode = useLocalAgents((x) => x.openCode);
+  const agy = useLocalAgents((x) => x.agy);
+  const favorites = useLocalAgents((x) => x.favorites);
+  const recents = useLocalAgents((x) => x.recents);
+  const toggleFavorite = useLocalAgents((x) => x.toggleFavorite);
+  const touch = useLocalAgents((x) => x.touch);
+  const [query, setQuery] = useState('');
+  const [runtime, setRuntime] = useState<Runtime>('auto');
+  const [busy, setBusy] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  // Todo plegado, salvo donde está el modelo de la nube que ya tengas elegido.
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'es');
-  const companies = [MY_PC, ...CLOUD_COMPANIES].map((c) => ({ c, models: CLOUD_MODELS.filter((m) => m.cloud?.provider === c.id) })).filter(
-    (g) => g.models.length > 0,
-  );
+  const companies = [MY_PC, ...CLOUD_COMPANIES].map((c) => ({ c, models: CLOUD_MODELS.filter((m) => m.cloud?.provider === c.id) })).filter((g) => g.models.length > 0);
   const withoutKey = companies.filter((g) => g.c.keyless).sort((a, b) => byName(a.c, b.c));
   const withKey = companies.filter((g) => !g.c.keyless).sort((a, b) => byName(a.c, b.c));
-  // Todo plegado, salvo donde está el modelo de la nube que ya tengas elegido.
   const [expanded, setExpanded] = useState<string[]>(() => {
     const g = companies.find((x) => x.models.some((m) => m.id === s.modelOverride));
     return g ? [g.c.keyless ? 'sin-clave' : 'con-clave', g.c.id] : [];
@@ -115,172 +262,336 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   // P91: Modo, Profundo, modelo e imágenes también se pliegan (para ahorrar espacio); Modo empieza abierto.
   const [openMain, setOpenMain] = useState<string[]>(['modo']);
   const flip = (key: string) => setOpenMain((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
-  // Al abrir se vuelve a mirar la carpeta: lo que dejaste ahí aparece sin reiniciar.
+  const toggle = (key: string) => setExpanded((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
   const [, setScanned] = useState(0);
   useEffect(() => {
     if (!open) return;
     scanUserModels();
     setScanned((n) => n + 1);
+    setQuery('');
+  }, [open]);
+  // Al abrir, si hay sesión de Google y no hay modelos, se piden una vez (sin bloquear la pantalla).
+  useEffect(() => {
+    if (!open || agy.length || !agyHasToken() || busy) return;
+    setBusy('agy');
+    void refreshAgyModels()
+      .catch(() => {})
+      .finally(() => setBusy(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const vision = LOCAL_MODELS.find((m) => m.id === s.visionModelId);
-  const toggle = (key: string) => setExpanded((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key]));
-  const sections = [
-    { key: 'sin-clave', title: 'Nube · sin clave', hint: '', groups: withoutKey },
-    { key: 'con-clave', title: 'Nube · con clave', hint: ' · la clave se pone en Ajustes → Agente en la nube', groups: withKey },
-  ];
-  // La lista se desplaza dentro del diálogo: altura según la pantalla (con la fija de 480 px el botón «Listo» tapaba los modelos).
   const { height } = useWindowDimensions();
+  const show = (r: Runtime) => runtime === 'auto' || runtime === r;
+  const q = query.trim().toLowerCase();
+  const matches = (...texts: (string | undefined)[]) => !q || texts.some((t) => (t ?? '').toLowerCase().includes(q));
+  const favoriteOf = (id: string) => ({ on: favorites.includes(id), toggle: () => toggleFavorite(id) });
+  const pick = (id: string) => {
+    s.setModelOverride(id);
+    touch(id);
+  };
+  const pickMode = (id: (typeof MODES)[number]['id']) => {
+    if (id === 'red' && !s.redAccepted) {
+      // S13: la primera vez que se abre Red Cyber se acepta el uso responsable.
+      Alert.alert('Red Cyber: uso responsable', 'Es para pruebas autorizadas: sistemas propios, con permiso del dueño o retos CTF. Úsalo solo así.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Acepto', onPress: () => { s.acceptRed(); s.setMode(id); } },
+      ]);
+      return;
+    }
+    s.setMode(id);
+  };
+
+  const phone = LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m));
+  const cloudAll = CLOUD_MODELS;
+  const openCodeGroups = useMemo(() => {
+    const map = new Map<string, { name: string; models: typeof openCode }>();
+    for (const m of openCode) {
+      const key = m.providerId ?? m.providerName ?? 'opencode';
+      const group = map.get(key) ?? { name: m.providerName ?? key, models: [] };
+      group.models.push(m);
+      map.set(key, group);
+    }
+    return [...map.entries()];
+  }, [openCode]);
+  const allModels = useMemo(
+    () => [
+      ...phone.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: m.thinking })),
+      ...cloudAll.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: m.thinking })),
+      ...openCode.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: `OpenCode · ${m.technical}`, thinking: true })),
+      ...agy.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: `Antigravity · ${m.technical}`, thinking: true })),
+    ],
+    [phone, cloudAll, openCode, agy],
+  );
+  const resolve = (ids: string[]) => ids.map((id) => allModels.find((m) => m.id === id)).filter((m): m is (typeof allModels)[number] => !!m);
+  const favoriteModels = resolve(favorites);
+  const recentModels = resolve(recents);
+
+  const modelRow = (m: { id: string; name: string; hint?: string; thinking?: boolean }) => (
+    <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} hint={`${m.hint ?? ''}${m.thinking ? ' · 🧠 razona' : ''}`.trim()} on={s.modelOverride === m.id} onPress={() => pick(m.id)} favorite={favoriteOf(m.id)} />
+  );
+  const results = q
+    ? [
+        ...MODES.filter((m) => matches(m.label, m.hint)).map((m) => ({ kind: 'mode' as const, id: m.id, name: m.label, hint: `Modo · ${m.hint}` })),
+        ...allModels.filter((m) => matches(m.name, m.hint, m.id)),
+      ]
+    : [];
+
+  const refreshOpenCode = () => {
+    if (busy) return;
+    setBusy('opencode');
+    setNote('Encendiendo OpenCode y buscando sus modelos…');
+    void refreshOpenCodeModels()
+      .then((list) => setNote(list.length ? `${list.length} modelos de OpenCode.` : 'OpenCode no ofreció ningún modelo.'))
+      .catch((e: unknown) => setNote(e instanceof Error ? e.message : 'No se pudo encender OpenCode.'))
+      .finally(() => setBusy(null));
+  };
+  const refreshAgy = () => {
+    if (busy) return;
+    setBusy('agy');
+    setNote('Preguntando a Antigravity sus modelos…');
+    void refreshAgyModels()
+      .then((list) => setNote(list.length ? `${list.length} modelos de Antigravity.` : 'Antigravity no ofreció ningún modelo. ¿Entraste con tu cuenta?'))
+      .catch(() => setNote('No se pudo preguntar a Antigravity.'))
+      .finally(() => setBusy(null));
+  };
+
+  const runtimeLabel = RUNTIMES.find((r) => r.id === runtime)!;
+
   return (
     <Dialog isOpen={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay />
         <Dialog.Content>
           <Dialog.Close />
-          <Dialog.Title>Agente</Dialog.Title>
+          <Dialog.Title>Seleccionar modelo y entorno de ejecución</Dialog.Title>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Buscar modelos"
+            placeholderTextColor={pal.muted}
+            autoCapitalize="none"
+            autoCorrect={false}
+            accessibilityLabel="Buscar modelos"
+            style={{ borderRadius: 14, borderWidth: 1, borderColor: pal.line, color: pal.text, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}
+          />
           <ScrollView
             style={{ maxHeight: Math.max(240, height * 0.5) }}
-            contentContainerStyle={{ gap: 8, paddingTop: 4, paddingBottom: 8 }}
+            contentContainerStyle={{ gap: 8, paddingTop: 8, paddingBottom: 8 }}
             nestedScrollEnabled
             showsVerticalScrollIndicator
+            keyboardShouldPersistTaps="handled"
           >
-            <Collapsible
-              tile={<Tile3D emoji={MODE_EMOJI[s.mode] ?? '💬'} size={40} />}
-              title="Modo"
-              detail={`${modeById(s.mode).label} · usa ${auto.name}`}
-              open={openMain.includes('modo')}
-              onToggle={() => flip('modo')}
-            >
-              {MODES.map((m) => (
-                <View key={m.id}>
-                <OptionRow
-                  tile={<Tile3D emoji={MODE_EMOJI[m.id] ?? '💬'} size={30} />}
-                  label={m.label}
-                  hint={m.hint}
-                  on={s.mode === m.id}
-                  onPress={() => {
-                    // S13: la primera vez que se abre Red Cyber se acepta el uso responsable.
-                    if (m.id !== 'red' || s.redAccepted) return s.setMode(m.id);
-                    Alert.alert('Red Cyber: uso responsable', 'Es para pruebas autorizadas: sistemas propios, con permiso del dueño o retos CTF. Úsalo solo así.', [
-                      { text: 'Cancelar', style: 'cancel' },
-                      {
-                        text: 'Acepto',
-                        onPress: () => {
-                          s.acceptRed();
-                          s.setMode(m.id);
-                        },
-                      },
-                    ]);
-                  }}
-                />
-                {s.mode === m.id ? <ModeSkills mode={m.id} /> : null}
-                </View>
-              ))}
-            </Collapsible>
-
-            <Collapsible
-              tile={<Tile3D emoji={s.shortContext ? '🪶' : '🐘'} size={40} />}
-              title="Memoria de la conversación"
-              detail={s.shortContext ? 'Ligera · 4.096' : 'Amplia · la del modelo (hasta 8.192)'}
-              open={openMain.includes('memoria')}
-              onToggle={() => flip('memoria')}
-            >
-              <OptionRow tile={<Tile3D emoji="🪶" size={30} />} label="Ligera · 4.096" hint={saved ? `Usa unos ${saved} MB menos de RAM con ${current.name}` : 'Gasta menos RAM'} on={s.shortContext} onPress={() => s.setShortContext(true)} />
-              <OptionRow tile={<Tile3D emoji="🐘" size={30} />} label="Amplia · hasta 8.192" hint="Recuerda más de la conversación y admite habilidades largas" on={!s.shortContext} onPress={() => s.setShortContext(false)} />
-              <T size={11} tone="muted" style={{ paddingHorizontal: 10 }}>
-                {saved ? 'Al cambiar, el modelo se vuelve a cargar.' : `Con ${current.name} no cambia nada: su memoria ya es corta o va en la nube.`}
-              </T>
-            </Collapsible>
-
-            <Collapsible
-              tile={<Tile3D emoji="✨" size={40} on={s.deep} />}
-              title="Profundo"
-              detail={`Razonamiento y más contexto · ${s.deep ? 'encendido' : 'apagado'}`}
-              open={openMain.includes('profundo')}
-              onToggle={() => flip('profundo')}
-            >
-              <Pressable
-                onPress={s.toggleDeep}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 }}
-                accessibilityRole="switch"
-                accessibilityState={{ checked: s.deep }}
-              >
-                <T size={12} tone="muted" style={{ flex: 1 }}>
-                  {current.thinking
-                    ? `${current.name} razona antes de responder · contexto ${formatTokens(contextTokens(current, true, s.shortContext))}`
-                    : `${current.name} no razona; solo amplía el contexto a ${formatTokens(contextTokens(current, true, s.shortContext))}`}
-                </T>
-                <Switch isSelected={s.deep} onSelectedChange={s.setDeep} />
-              </Pressable>
-            </Collapsible>
-
-            <Collapsible
-              tile={<ModelTile id={current.id} size={40} />}
-              title="Avanzado · modelo"
-              detail={s.modelOverride === null ? `Automático (${auto.name})` : current.name}
-              open={openMain.includes('modelo')}
-              onToggle={() => flip('modelo')}
-            >
-              <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint={`El del modo: ${auto.name}`} on={s.modelOverride === null} onPress={() => s.setModelOverride(null)} />
-              {LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m)).map((m) => (
-                <OptionRow
-                  key={m.id}
-                  tile={<ModelTile id={m.id} size={30} />}
-                  label={m.name}
-                  hint={m.optional ? 'opcional' : undefined}
-                  on={s.modelOverride === m.id}
-                  onPress={() => s.setModelOverride(m.id)}
-                />
-              ))}
-            </Collapsible>
-
-            <Collapsible
-              tile={<Tile3D emoji="🖼️" size={40} />}
-              title="Para imágenes"
-              detail={vision ? vision.name : 'Automático · miran las fotos que adjuntas'}
-              open={openMain.includes('imagenes')}
-              onToggle={() => flip('imagenes')}
-            >
-              <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint="El primero que esté listo" on={s.visionModelId === null} onPress={() => s.setVisionModelId(null)} />
-              {LOCAL_MODELS.filter((m) => isImageModel(m) && m.mmproj).map((m) => (
-                <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} on={s.visionModelId === m.id} onPress={() => s.setVisionModelId(m.id)} />
-              ))}
-            </Collapsible>
-
-            <SectionLabel>Nube</SectionLabel>
-            {sections.map((section) => {
-              const chosen = section.groups.flatMap((g) => g.models).find((m) => m.id === s.modelOverride);
-              return (
+            {q ? (
+              <>
+                <SectionLabel>Resultados</SectionLabel>
+                {results.length === 0 ? <T size={12} tone="muted">Nada con «{query.trim()}».</T> : null}
+                {results.map((r) =>
+                  r.kind === 'mode' ? (
+                    <OptionRow key={`mode-${r.id}`} tile={<Tile3D emoji={MODE_EMOJI[r.id] ?? '💬'} size={30} />} label={r.name} hint={r.hint} on={s.mode === r.id && !s.modelOverride} onPress={() => pickMode(r.id)} />
+                  ) : (
+                    modelRow(r)
+                  ),
+                )}
+              </>
+            ) : (
+              <>
                 <Collapsible
-                  key={section.key}
-                  tile={<Tile3D emoji={section.key === 'sin-clave' ? '☁️' : '🔑'} size={40} />}
-                  title={section.title}
-                  detail={
-                    chosen
-                      ? `Elegido: ${chosen.name}`
-                      : `${section.groups.length} ${section.groups.length === 1 ? 'empresa' : 'empresas'}${section.hint}`
-                  }
-                  open={expanded.includes(section.key)}
-                  onToggle={() => toggle(section.key)}
+                  tile={<Tile3D emoji={runtimeLabel.emoji} size={40} />}
+                  title="Entorno de ejecución"
+                  detail={`${runtimeLabel.label}${runtime === 'auto' ? '' : ` · ${runtimeLabel.hint}`}`}
+                  open={openMain.includes('entorno')}
+                  onToggle={() => flip('entorno')}
                 >
-                  {section.groups.map((g) => (
-                    <CloudGroup
-                      key={g.c.id}
-                      name={g.c.name}
-                      note={g.c.free}
-                      models={g.models}
-                      active={s.modelOverride}
-                      onPick={s.setModelOverride}
-                      open={expanded.includes(g.c.id)}
-                      onToggle={() => toggle(g.c.id)}
-                    />
+                  {RUNTIMES.map((r) => (
+                    <OptionRow key={r.id} tile={<Tile3D emoji={r.emoji} size={30} />} label={r.label} hint={r.hint} on={runtime === r.id} onPress={() => setRuntime(r.id)} />
                   ))}
                 </Collapsible>
-              );
-            })}
+
+                {favoriteModels.length ? (
+                  <>
+                    <SectionLabel>Favoritos</SectionLabel>
+                    {favoriteModels.map(modelRow)}
+                  </>
+                ) : null}
+                {recentModels.length ? (
+                  <>
+                    <SectionLabel>Recientes</SectionLabel>
+                    {recentModels.map(modelRow)}
+                  </>
+                ) : null}
+
+                {show('phone') ? (
+                  <>
+                    <Collapsible
+                      tile={<Tile3D emoji={MODE_EMOJI[s.mode] ?? '💬'} size={40} />}
+                      title="Modo"
+                      detail={`${modeById(s.mode).label} · usa ${auto.name}`}
+                      open={openMain.includes('modo')}
+                      onToggle={() => flip('modo')}
+                    >
+                      {MODES.map((m) => (
+                        <View key={m.id}>
+                          <OptionRow tile={<Tile3D emoji={MODE_EMOJI[m.id] ?? '💬'} size={30} />} label={m.label} hint={m.hint} on={s.mode === m.id && !s.modelOverride} onPress={() => pickMode(m.id)} />
+                          {s.mode === m.id ? <ModeSkills mode={m.id} /> : null}
+                        </View>
+                      ))}
+                    </Collapsible>
+
+                    <Collapsible
+                      tile={<Tile3D emoji="📱" size={40} />}
+                      title="Teléfono"
+                      detail={`${phone.length} modelos GGUF · el del modo: ${auto.name}`}
+                      open={openMain.includes('telefono')}
+                      onToggle={() => flip('telefono')}
+                    >
+                      <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint={`El del modo: ${auto.name}`} on={s.modelOverride === null} onPress={() => s.setModelOverride(null)} />
+                      {phone.map(modelRow)}
+                    </Collapsible>
+                  </>
+                ) : null}
+
+                {show('cloud') ? (
+                  <>
+                    <SectionLabel>Nube</SectionLabel>
+                    {[
+                      { key: 'sin-clave', title: 'Nube · sin clave', hint: '', groups: withoutKey },
+                      { key: 'con-clave', title: 'Nube · con clave', hint: ' · la clave se pone en Ajustes → Agente en la nube', groups: withKey },
+                    ].map((section) => {
+                      const chosen = section.groups.flatMap((g) => g.models).find((m) => m.id === s.modelOverride);
+                      return (
+                        <Collapsible
+                          key={section.key}
+                          tile={<Tile3D emoji={section.key === 'sin-clave' ? '☁️' : '🔑'} size={40} />}
+                          title={section.title}
+                          detail={chosen ? `Elegido: ${chosen.name}` : `${section.groups.length} ${section.groups.length === 1 ? 'empresa' : 'empresas'}${section.hint}`}
+                          open={expanded.includes(section.key)}
+                          onToggle={() => toggle(section.key)}
+                        >
+                          {section.groups.map((g) => (
+                            <CloudGroup key={g.c.id} name={g.c.name} note={g.c.free} models={g.models} active={s.modelOverride} onPick={(id) => (id ? pick(id) : s.setModelOverride(null))} open={expanded.includes(g.c.id)} onToggle={() => toggle(g.c.id)} favoriteOf={favoriteOf} />
+                          ))}
+                        </Collapsible>
+                      );
+                    })}
+                  </>
+                ) : null}
+
+                {show('opencode') ? (
+                  <Collapsible
+                    tile={<Tile3D emoji="⬡" size={40} />}
+                    title="OpenCode · Local"
+                    detail={openCode.length ? `${openCode.length} modelos · gratis, sin clave` : 'Aún sin modelos: enciéndelo para verlos'}
+                    open={openMain.includes('opencode')}
+                    onToggle={() => flip('opencode')}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
+                      <T size={11} tone="muted" style={{ flex: 1 }}>
+                        {cliInstalled('opencode') ? (openCodeStatus().running ? 'Servidor encendido en el teléfono.' : 'Servidor apagado: se enciende al enviar o al buscar modelos.') : 'Falta OpenCode: se instala en Ajustes → Inicio de sesión.'}
+                      </T>
+                      <Pressable onPress={refreshOpenCode} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de OpenCode" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>
+                        <T size={12} weight="semibold">{busy === 'opencode' ? 'Buscando…' : '↻ Actualizar'}</T>
+                      </Pressable>
+                    </View>
+                    {openCodeGroups.map(([key, group]) => (
+                      <Collapsible key={key} title={group.name} detail={`${group.models.length} modelos`} open={expanded.includes(`oc-${key}`)} onToggle={() => toggle(`oc-${key}`)}>
+                        {group.models.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
+                      </Collapsible>
+                    ))}
+                    <Collapsible title="Conectar un proveedor" detail="Cuentas y claves dentro de OpenCode" open={openMain.includes('oc-connect')} onToggle={() => flip('oc-connect')}>
+                      <ProviderConnect />
+                    </Collapsible>
+                  </Collapsible>
+                ) : null}
+
+                {show('agy') ? (
+                  <Collapsible
+                    tile={<Tile3D emoji="✦" size={40} />}
+                    title="Antigravity · Local"
+                    detail={agy.length ? `${agy.length} modelos de tu cuenta` : agyHasToken() ? 'Aún sin modelos: actualízalos' : 'Entra con tu cuenta de Google'}
+                    open={openMain.includes('agy')}
+                    onToggle={() => flip('agy')}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
+                      <T size={11} tone="muted" style={{ flex: 1 }}>
+                        {cliInstalled('agy') ? (agyHasToken() ? 'Con sesión de Google.' : 'Sin sesión: entra en Ajustes → Inicio de sesión.') : 'Falta Antigravity: se instala en Ajustes → Inicio de sesión.'}
+                      </T>
+                      {agyHasToken() ? (
+                        <Pressable onPress={refreshAgy} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de Antigravity" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>
+                          <T size={12} weight="semibold">{busy === 'agy' ? 'Buscando…' : '↻ Actualizar'}</T>
+                        </Pressable>
+                      ) : (
+                        <Pressable onPress={() => (onOpenChange(false), router.push('/inicio-sesion'))} accessibilityRole="button" accessibilityLabel="Abrir Inicio de sesión" style={{ padding: 8 }}>
+                          <T size={12} weight="semibold">Entrar →</T>
+                        </Pressable>
+                      )}
+                    </View>
+                    {agy.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
+                  </Collapsible>
+                ) : null}
+
+                {note ? <T size={11} tone="muted" style={{ paddingHorizontal: 6 }}>{note}</T> : null}
+
+                <SectionLabel>Ajustes del chat</SectionLabel>
+
+                <Collapsible
+                  tile={<Tile3D emoji={s.shortContext ? '🪶' : '🐘'} size={40} />}
+                  title="Memoria de la conversación"
+                  detail={s.shortContext ? 'Ligera · 4.096' : 'Amplia · la del modelo (hasta 8.192)'}
+                  open={openMain.includes('memoria')}
+                  onToggle={() => flip('memoria')}
+                >
+                  <OptionRow tile={<Tile3D emoji="🪶" size={30} />} label="Ligera · 4.096" hint={saved ? `Usa unos ${saved} MB menos de RAM con ${current.name}` : 'Gasta menos RAM'} on={s.shortContext} onPress={() => s.setShortContext(true)} />
+                  <OptionRow tile={<Tile3D emoji="🐘" size={30} />} label="Amplia · hasta 8.192" hint="Recuerda más de la conversación y admite habilidades largas" on={!s.shortContext} onPress={() => s.setShortContext(false)} />
+                  <T size={11} tone="muted" style={{ paddingHorizontal: 10 }}>
+                    {saved ? 'Al cambiar, el modelo se vuelve a cargar.' : `Con ${current.name} no cambia nada: su memoria ya es corta o va en otro entorno.`}
+                  </T>
+                </Collapsible>
+
+                <Collapsible
+                  tile={<Tile3D emoji="✨" size={40} on={s.deep} />}
+                  title="Profundo"
+                  detail={`Razonamiento y más contexto · ${s.deep ? 'encendido' : 'apagado'}`}
+                  open={openMain.includes('profundo')}
+                  onToggle={() => flip('profundo')}
+                >
+                  <Pressable
+                    onPress={s.toggleDeep}
+                    style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 4 }}
+                    accessibilityRole="switch"
+                    accessibilityState={{ checked: s.deep }}
+                  >
+                    <T size={12} tone="muted" style={{ flex: 1 }}>
+                      {current.thinking
+                        ? `${current.name} razona antes de responder · contexto ${formatTokens(contextTokens(current, true, s.shortContext))}`
+                        : `${current.name} no razona; solo amplía el contexto a ${formatTokens(contextTokens(current, true, s.shortContext))}`}
+                    </T>
+                    <Switch isSelected={s.deep} onSelectedChange={s.setDeep} />
+                  </Pressable>
+                </Collapsible>
+
+                <Collapsible
+                  tile={<Tile3D emoji="🖼️" size={40} />}
+                  title="Para imágenes"
+                  detail={vision ? vision.name : 'Automático · miran las fotos que adjuntas'}
+                  open={openMain.includes('imagenes')}
+                  onToggle={() => flip('imagenes')}
+                >
+                  <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint="El primero que esté listo" on={s.visionModelId === null} onPress={() => s.setVisionModelId(null)} />
+                  {LOCAL_MODELS.filter((m) => isImageModel(m) && m.mmproj).map((m) => (
+                    <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} on={s.visionModelId === m.id} onPress={() => s.setVisionModelId(m.id)} />
+                  ))}
+                </Collapsible>
+              </>
+            )}
           </ScrollView>
-          <Button className="mt-4" onPress={() => onOpenChange(false)}>
-            <Button.Label>Listo</Button.Label>
-          </Button>
+          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            <Button variant="ghost" style={{ flex: 1 }} onPress={() => { onOpenChange(false); router.push('/cloud'); }}>
+              <Button.Label>Conectar un proveedor</Button.Label>
+            </Button>
+            <Button style={{ flex: 1 }} onPress={() => onOpenChange(false)}>
+              <Button.Label>Listo</Button.Label>
+            </Button>
+          </View>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog>
