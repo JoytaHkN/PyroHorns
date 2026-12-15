@@ -167,4 +167,5 @@
 - **Compilación ≥520** (`5ac8633`, `…v0.3-p520-prueba.apk`, SHA-256 `4d59123d…`, anterior): WebDAV en Nubes y widget de notas, además de lo del p518. Misma firma; sin probar.
 - **Compilación ≥524** (`c6809f2`, `…v0.3-p524-prueba.apk`, SHA-256 `ea332fdd…`, anterior): Inicio de sesión central en Ajustes, WebDAV y widget de notas, terminal con las filas de Termux, botón de enviar y copiar texto en el Taller, vista previa a pedido. Misma firma; sin probar.
 - **Compilación ≥527** (`3da9c99`, `…v0.3-p527-prueba.apk`, SHA-256 `e3779592…`, anterior): escáner de documentos (OpenCV: detectar, enderezar, quitar sombras, filtros, identificación, PDF buscable). Misma firma; sin probar.
-- **Compilación ≥529** (`7b526bd`, `…v0.3-p529-prueba.apk`, **vigente**): firmas y huellas propias (tinta sin fondo y «Firmar» en el escáner), además del escáner de p527. Misma firma; sin probar.
+- **Compilación ≥529** (`7b526bd`, `…v0.3-p529-prueba.apk`, anterior): firmas y huellas propias (tinta sin fondo y «Firmar» en el escáner), además del escáner de p527. Misma firma; sin probar.
+- **Compilación ≥532** (`03c9ffb`, `…v0.3-p532-prueba.apk`, SHA-256 `889891fb…`, **vigente**): agentes locales sin terminal (OpenCode y Antigravity en el chat, selector unificado, inicio de sesión con Google) y Taller con los cuatro agentes en el chat. Misma firma (huella `55:90:CA…`); sin probar.

@@ -179,3 +179,4 @@
 - 2026-12-09 · apartado Idiomas (5 idiomas, repaso espaciado, sonidos desde el español de Chile, calificación de pronunciación).
 - 2026-12-15 · OpenCode y Antigravity en el chat sin terminal: selector unificado, servidor local con contraseña e inicio de sesión con Google.
 - 2026-12-15 · Taller con los cuatro agentes en el chat (Codex, OpenCode y Antigravity sin terminal) y sus permisos en tarjetas.
+- 2026-12-15 · APK p532 descargado de GitHub Actions (firma de siempre) a `APK IA/apk/`.
