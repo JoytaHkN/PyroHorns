@@ -42,6 +42,7 @@ import { ATTACH_DIR, attachName, hostPath, withAttachments } from '@/lib/attachm
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, EFFORTS, MODELS, claudeCommand, sessionName } from '@/lib/workshop';
+import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { dueNext, useQueue } from '@/store/queue';
@@ -70,6 +71,29 @@ function Round({ label, name, onPress, dim }: { label: string; name: string; onP
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.ink, opacity: dim ? 0.45 : 1 }}>
       <T size={20} weight="bold" style={{ color: pal.bg }}>{label}</T>
     </Pressable>
+  );
+}
+
+/** Razonamiento del agente: plegado por defecto; al tocar se despliega. */
+function ThinkingBlock({ text }: { text: string }) {
+  const pal = usePalette();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ gap: 4 }}>
+      <Pressable
+        onPress={() => setOpen((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={`Razonamiento. Toca para ${open ? 'ocultar' : 'ver'}`}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}
+      >
+        <T size={13} tone="muted">{`✦ Razonó · ${open ? 'ocultar' : 'ver'}`}</T>
+      </Pressable>
+      {open ? (
+        <View style={{ borderLeftWidth: 2, borderLeftColor: pal.line, paddingLeft: 10 }}>
+          <T size={12} tone="muted" selectable style={{ lineHeight: 18 }}>{text}</T>
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -122,6 +146,7 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
       </Glass>
     );
   if (item.kind === 'text') return <Answer text={item.text} />;
+  if (item.kind === 'thinking') return <ThinkingBlock text={item.text} />;
   if (item.kind === 'note') return <T size={13} tone="muted" selectable>{item.text}</T>;
   return (
     <Glass style={{ borderRadius: 14, padding: 10, gap: 6 }}>
@@ -470,7 +495,13 @@ export default function WorkshopChat() {
 
   const terminal = () => {
     const session = sessionName(path);
-    terminalQueue(`debian#${session}`, `${claudeCommand(path, options)}\r`);
+    const cmd =
+      agent === 'claude'
+        ? claudeCommand(path, options)
+        : agent === 'codex' || agent === 'opencode' || agent === 'agy'
+          ? cliCommand(agent, hostPath(path, linuxState('debian').workspace), options.access)
+          : claudeCommand(path, options);
+    terminalQueue(`debian#${session}`, `${cmd}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });
   };
 
@@ -626,7 +657,7 @@ export default function WorkshopChat() {
       >
         <PanelRow emoji="🌐" title="Vista previa" subtitle="Se enciende sola" highlight onPress={() => (closePanel(), setPreview([]))} />
         <PanelRow emoji="📂" title="Archivos del proyecto" subtitle="Ver, compartir, guardar o borrar" onPress={() => (closePanel(), router.push({ pathname: '/proyecto-archivos', params: { path, name } }))} />
-        <PanelRow emoji="⌨️" title="Terminal" subtitle="Claude Code en esta carpeta" onPress={() => (closePanel(), terminal())} />
+        <PanelRow emoji="⌨️" title="Terminal" subtitle={`${agentName} en esta carpeta`} onPress={() => (closePanel(), terminal())} />
         {scripts.map((s) => (
           <PanelRow key={s.name} emoji="▶️" title={s.name} subtitle={s.command} onPress={() => run(`run-${sessionName(path)}`, `cd '${path.replace(/'/g, `'\\''`)}' && npm run ${s.name}`)} />
         ))}

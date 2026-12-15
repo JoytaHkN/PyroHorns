@@ -112,6 +112,19 @@ export const useAgent = create<Store>()((set, get) => {
     });
   };
 
+  /** Acumula o reemplaza un bloque de razonamiento (igual que applyText pero con kind 'thinking'). */
+  const applyThinking = (path: string, text: string, key: string, replace?: boolean) => {
+    const map = textKeys.get(path) ?? new Map<string, string>();
+    textKeys.set(path, map);
+    const thinkKey = `think:${key}`;
+    const id = map.get(thinkKey) ?? `th${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    map.set(thinkKey, id);
+    update(path, (s) => {
+      if (!s.items.some((x) => x.id === id)) return { ...s, items: [...s.items, { kind: 'thinking', id, text }] };
+      return { ...s, items: s.items.map((x) => (x.id === id && x.kind === 'thinking' ? { ...x, text: replace ? text : x.text + text } : x)) };
+    });
+  };
+
   const applyTool = (path: string, ev: { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'done' | 'error' | 'ask'; output?: string; requestId?: string }) => {
     update(path, (s) => {
       if (!s.items.some((x) => x.id === ev.id)) {
@@ -131,6 +144,7 @@ export const useAgent = create<Store>()((set, get) => {
   const applyWorkshop = (path: string, events: WorkshopEvent[]) => {
     for (const ev of events) {
       if (ev.kind === 'text') applyText(path, ev);
+      else if (ev.kind === 'thinking') applyThinking(path, ev.text, `codex:${Date.now()}`, true);
       else if (ev.kind === 'tool') applyTool(path, ev);
       else if (ev.kind === 'note') addNote(path, ev.text);
       else if (ev.kind === 'idle') idle(path);
@@ -244,7 +258,7 @@ export const useAgent = create<Store>()((set, get) => {
           sink: {
             text: (chunk, key) => applyText(path, { kind: 'text', text: chunk, id: key }),
             textDone: (full, key) => applyText(path, { kind: 'text', text: full, id: key, replace: true }),
-            reasoning: () => {},
+            reasoning: (chunk, key) => applyThinking(path, chunk, key),
             tool: (tool) => applyWorkshop(path, [openCodeToolEvent(tool)]),
             permission: (permissionId, sessionId) =>
               new Promise<'always' | 'reject'>((resolve) => {
