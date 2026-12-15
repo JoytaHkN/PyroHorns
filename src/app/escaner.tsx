@@ -4,7 +4,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, PanResponder, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
-import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProcess } from '@pyrohorns/llama';
+import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProcess, scanStamps } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Chip } from '@/components/premium';
@@ -13,6 +13,8 @@ import { T } from '@/components/text';
 import { MALLA } from '@/data/ciber';
 import { FILTERS, MODES, clampCorners, fit, fromView, modeOf, orderCorners, pdfName, searchPages, toView, validQuad, wholePhoto, type FilterId, type ModeId } from '@/lib/escaner';
 import { errorSummary } from '@/lib/log';
+import { moveStamp, newStamp, resizeStamp, toNative, type Stamp } from '@/lib/sellos';
+import { useSellos } from '@/store/sellos';
 import { addMaterial } from '@/lib/materia-import';
 import { dataDir, installOcr, ocrInstalled } from '@/lib/ocr';
 import { uid, useChat } from '@/store/chat';
@@ -33,6 +35,15 @@ interface Page {
   /** Vista chica de lo ya limpio. */
   thumb?: string;
   text?: string;
+  /** Firmas y huellas pegadas sobre el resultado. */
+  stamps?: Stamp[];
+}
+
+/** La página ya limpia (y, si lleva, con sus firmas y huellas pegadas). */
+async function render(p: Page, out: string, maxSide: number) {
+  const r = await scanProcess(plain(p.src), p.corners, p.filter, p.rotate, out, maxSide);
+  if (p.stamps?.length) await scanStamps(out, toNative(p.stamps), out);
+  return r;
 }
 
 const work = () => {
@@ -98,7 +109,7 @@ export default function Escaner() {
     setBusy('Guardando la página…');
     try {
       const thumb = `${work()}/mini-${page.id}.jpg`;
-      await scanProcess(plain(page.src), page.corners, page.filter, page.rotate, thumb, 420);
+      await render(page, thumb, 420);
       const done = { ...page, thumb: `file://${thumb}`, text: undefined };
       setPages((list) => (list.some((p) => p.id === page.id) ? list.map((p) => (p.id === page.id ? done : p)) : [...list, done]));
       setEditing(null);
@@ -123,7 +134,7 @@ export default function Escaner() {
     for (const [i, p] of pages.entries()) {
       setBusy(`Preparando la página ${i + 1} de ${pages.length}…`);
       const path = `${work()}/final-${p.id}.jpg`;
-      await scanProcess(plain(p.src), p.corners, p.filter, p.rotate, path, 2400);
+      await render(p, path, 2400);
       rendered.set(p.id, path);
     }
     const front = pages.find((p) => p.side === 'frente');
@@ -217,6 +228,7 @@ export default function Escaner() {
     <Screen>
       <BackHeader title="Escáner" subtitle="Documentos, identificaciones y recibos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        <Chip label="✍️ Mis firmas y huellas" soft onPress={() => router.push('/sellos')} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
           {MODES.map((x) => (
             <Chip key={x.id} label={`${x.emoji} ${x.label}`} soft={mode !== x.id} onPress={() => setMode(x.id)} />
@@ -312,6 +324,10 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [preview, setPreview] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  const [signing, setSigning] = useState(false);
+  const [sel, setSel] = useState(0);
+  const seals = useSellos((s) => s.seals);
   const rev = useRef(0);
   const f = box.w ? fit(page.w, page.h, box.w, box.h) : { scale: 1, ox: 0, oy: 0 };
   const view = toView(page.corners, f);
@@ -326,7 +342,10 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
     const timer = setTimeout(() => {
       scanProcess(plain(page.src), page.corners, page.filter, page.rotate, `${work()}/vista-${page.id}-${mine}.jpg`, 1000).then(
         (r) => {
-          if (mine === rev.current) setPreview(`file://${r.path}`);
+          if (mine === rev.current) {
+            setPreview(`file://${r.path}`);
+            setSize({ w: r.w, h: r.h });
+          }
         },
         () => {},
       ).finally(() => mine === rev.current && setWorking(false));
@@ -362,6 +381,42 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
     [],
   );
 
+  // Cada firma o huella pegada se arrastra con el dedo (hasta 6 por página); lo que se mueve se mide en fracciones de la página.
+  const stampStart = useRef<Stamp | null>(null);
+  const stampDrag = useMemo(
+    () =>
+      [0, 1, 2, 3, 4, 5].map((i) =>
+        PanResponder.create({
+          onStartShouldSetPanResponder: () => true,
+          onMoveShouldSetPanResponder: () => true,
+          onPanResponderTerminationRequest: () => false,
+          onPanResponderGrant: () => {
+            setSel(i);
+            stampStart.current = live.current.page.stamps?.[i] ?? null;
+          },
+          onPanResponderMove: (_e, g) => {
+            const { page: p, f: fit_ } = live.current;
+            const base = stampStart.current;
+            const dims = sizeRef.current;
+            if (!base || !dims || !p.stamps) return;
+            const next = [...p.stamps];
+            next[i] = moveStamp(base, g.dx / (dims.w * fit_.scale), g.dy / (dims.h * fit_.scale));
+            onChange({ ...p, stamps: next });
+          },
+        }),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const sizeRef = useRef(size);
+  sizeRef.current = size;
+  const addStamp = (seal: (typeof seals)[number]) => {
+    const list = [...(page.stamps ?? [])];
+    if (list.length >= 6) return Alert.alert('Son muchas', 'Una página admite hasta 6 firmas y huellas.');
+    list.push(newStamp(seal, 0.5, 0.5 + 0.06 * list.length));
+    onChange({ ...page, stamps: list });
+    setSel(list.length - 1);
+  };
   const detectAgain = async () => {
     const d = await scanDetect(plain(page.src), modeOf(page.mode).minArea).catch(() => null);
     if (d) onChange({ ...page, corners: d.found ? d.corners : wholePhoto(d.w, d.h) });
@@ -392,7 +447,21 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
               : null}
           </>
         ) : preview ? (
-          <Image source={{ uri: preview }} resizeMode="contain" style={{ flex: 1 }} />
+          <>
+            <Image source={{ uri: preview }} resizeMode="contain" style={{ flex: 1 }} />
+            {size && box.w
+              ? (page.stamps ?? []).map((st, i) => {
+                  const pf = fit(size.w, size.h, box.w, box.h);
+                  const width = st.w * size.w * pf.scale;
+                  const height = width * st.aspect;
+                  return (
+                    <View key={i} {...stampDrag[i]!.panHandlers} style={{ position: 'absolute', left: pf.ox + st.x * size.w * pf.scale - width / 2, top: pf.oy + st.y * size.h * pf.scale - height / 2, width, height, borderWidth: sel === i ? 2 : 0, borderColor: '#00D1FF', borderStyle: 'dashed' }}>
+                      <Image source={{ uri: `file://${st.seal}` }} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+                    </View>
+                  );
+                })
+              : null}
+          </>
         ) : null}
         {tab === 'resultado' && working ? <ActivityIndicator style={{ position: 'absolute', alignSelf: 'center', top: 20 }} /> : null}
       </View>
@@ -410,10 +479,30 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
                 <Chip key={x.id} label={x.label} soft={page.filter !== x.id} onPress={() => onChange({ ...page, filter: x.id })} />
               ))}
             </ScrollView>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Chip label="↺ Girar" soft onPress={() => onChange({ ...page, rotate: (page.rotate + 270) % 360 })} />
               <Chip label="↻ Girar" soft onPress={() => onChange({ ...page, rotate: (page.rotate + 90) % 360 })} />
+              <Chip label="✍ Firmar" soft={!signing} onPress={() => setSigning((v) => !v)} />
             </View>
+            {signing ? (
+              <View style={{ gap: 6 }}>
+                {seals.length === 0 ? <T size={12} tone="muted">Aún no tienes firmas ni huellas guardadas.</T> : null}
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+                  {seals.map((x) => (
+                    <Chip key={x.id} label={`＋ ${x.name}`} soft onPress={() => addStamp(x)} />
+                  ))}
+                  <Chip label="Crear una" soft onPress={() => router.push('/sellos')} />
+                </ScrollView>
+                {page.stamps?.length ? (
+                  <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <T size={12} tone="muted">Arrastra el sello sobre la página.</T>
+                    <Chip label="－" soft onPress={() => onChange({ ...page, stamps: (page.stamps ?? []).map((st, i) => (i === sel ? resizeStamp(st, 0.85) : st)) })} />
+                    <Chip label="＋" soft onPress={() => onChange({ ...page, stamps: (page.stamps ?? []).map((st, i) => (i === sel ? resizeStamp(st, 1.18) : st)) })} />
+                    <Chip label="Quitar" soft onPress={() => (onChange({ ...page, stamps: (page.stamps ?? []).filter((_st, i) => i !== sel) }), setSel(0))} />
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
           </>
         )}
         <View style={{ flexDirection: 'row', gap: 8 }}>

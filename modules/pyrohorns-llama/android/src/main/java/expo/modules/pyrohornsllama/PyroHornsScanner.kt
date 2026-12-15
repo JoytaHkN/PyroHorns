@@ -432,6 +432,137 @@ object PyroHornsScanner {
     return JSONObject().put("path", out).put("w", 2480).put("h", 3508).toString()
   }
 
+  // ---- Firmas y huellas ----
+
+  private val TINTS = mapOf("negro" to doubleArrayOf(25.0, 25.0, 30.0), "azul" to doubleArrayOf(150.0, 55.0, 15.0))
+
+  /**
+   * De la foto de una firma (o de una huella entintada) sobre papel saca solo la tinta: PNG transparente, recortado, sin la sombra del papel.
+   * `tint`: original, negro o azul. `sensitivity`: más alto = recoge trazos más claros (1 = normal).
+   */
+  fun seal(path: String, tint: String, sensitivity: Double, out: String): String {
+    var img = load(path)
+    val k = min(1.0, 1600.0 / max(img.cols(), img.rows()))
+    if (k < 1.0) {
+      val s = Mat()
+      Imgproc.resize(img, s, Size(0.0, 0.0), k, k, Imgproc.INTER_AREA)
+      img = s
+    }
+    val flat = flatten(img)
+    val g = Mat()
+    Imgproc.cvtColor(flat, g, Imgproc.COLOR_BGR2GRAY)
+    Imgproc.GaussianBlur(g, g, Size(0.0, 0.0), 0.7)
+    val dark = Mat()
+    g.convertTo(dark, CvType.CV_32F, -1.0, 255.0)
+    // El «ruido de fondo» se mide en lo que no es tinta; desde ahí empieza a verse y se llega a opaco con la tinta más oscura.
+    val med = percentile(dark, 50.0, 3)
+    val dev = Mat()
+    Core.absdiff(dark, Scalar(med), dev)
+    val mad = percentile(dev, 50.0, 3) + 1e-3
+    val t0 = max(10.0, med + 4.0 * mad) / max(0.25, sensitivity)
+    val t1 = max(t0 + 35.0, percentile(dark, 99.6, 2))
+    val alpha = Mat()
+    Core.subtract(dark, Scalar(t0), alpha)
+    alpha.convertTo(alpha, CvType.CV_32F, 1.0 / (t1 - t0))
+    Core.min(alpha, Scalar(1.0), alpha)
+    Core.max(alpha, Scalar(0.0), alpha)
+    // Puntitos sueltos (polvo del papel) que no forman un trazo, fuera.
+    val m32 = Mat()
+    Imgproc.threshold(alpha, m32, 0.3, 1.0, Imgproc.THRESH_BINARY)
+    val mask = Mat()
+    m32.convertTo(mask, CvType.CV_8U)
+    val labels = Mat()
+    val stats = Mat()
+    val centroids = Mat()
+    val n = Imgproc.connectedComponentsWithStats(mask, labels, stats, centroids, 8, CvType.CV_32S)
+    val minArea = max(6.0, 0.00002 * mask.rows() * mask.cols())
+    val keep = BooleanArray(n) { it > 0 && stats.get(it, Imgproc.CC_STAT_AREA)[0] >= minArea }
+    val ids = IntArray(mask.rows() * mask.cols())
+    labels.get(0, 0, ids)
+    val kept = ByteArray(ids.size) { if (keep[ids[it]]) 255.toByte() else 0 }
+    val keepMask = Mat(mask.rows(), mask.cols(), CvType.CV_8U)
+    keepMask.put(0, 0, kept)
+    Imgproc.dilate(keepMask, keepMask, Mat.ones(3, 3, CvType.CV_8U))
+    val keep32 = Mat()
+    keepMask.convertTo(keep32, CvType.CV_32F, 1.0 / 255.0)
+    Core.multiply(alpha, keep32, alpha)
+    check(Core.minMaxLoc(alpha).maxVal > 0.0) { "No encontré tinta en la foto. Prueba con más luz y un trazo más oscuro." }
+
+    val color = TINTS[tint] ?: run {
+      val strong = Mat()
+      Core.compare(alpha, Scalar(0.7), strong, Core.CMP_GT)
+      if (Core.countNonZero(strong) == 0) TINTS["negro"]!! else {
+        val v = Core.mean(flat, strong)
+        doubleArrayOf(min(v.`val`[0], 170.0), min(v.`val`[1], 170.0), min(v.`val`[2], 170.0))
+      }
+    }
+    val a8 = Mat()
+    alpha.convertTo(a8, CvType.CV_8U, 255.0)
+    val planes = listOf(0, 1, 2).map { Mat(a8.rows(), a8.cols(), CvType.CV_8U, Scalar(color[it])) } + a8
+    val bgra = Mat()
+    Core.merge(planes, bgra)
+    val inkBox = Mat()
+    Core.compare(alpha, Scalar(0.15), inkBox, Core.CMP_GT)
+    val box = Imgproc.boundingRect(inkBox)
+    val pad = (0.04 * max(bgra.cols(), bgra.rows())).roundToInt()
+    val x0 = max(0, box.x - pad)
+    val y0 = max(0, box.y - pad)
+    val x1 = min(bgra.cols(), box.x + box.width + pad)
+    val y1 = min(bgra.rows(), box.y + box.height + pad)
+    val cropped = Mat(bgra, org.opencv.core.Rect(x0, y0, x1 - x0, y1 - y0)).clone()
+    File(out).parentFile?.mkdirs()
+    check(Imgcodecs.imwrite(out, cropped)) { "No se pudo guardar el sello." }
+    return JSONObject().put("path", out).put("w", cropped.cols()).put("h", cropped.rows()).toString()
+  }
+
+  /**
+   * Pega firmas y huellas (PNG transparentes) en una página. `stampsJson`: [{"seal":ruta,"x":0..1,"y":0..1,"w":0..1}] con el centro y el ancho
+   * como fracción de la página. Escribe un JPEG (puede ser la misma ruta de entrada).
+   */
+  fun stamps(path: String, stampsJson: String, out: String): String {
+    val page = load(path)
+    val list = JSONArray(stampsJson)
+    for (i in 0 until list.length()) {
+      val s = list.getJSONObject(i)
+      val sealImg = Imgcodecs.imread(Uri.decode(s.getString("seal").removePrefix("file://")), Imgcodecs.IMREAD_UNCHANGED)
+      if (sealImg.empty() || sealImg.channels() != 4) continue
+      val sw = max(4, (s.getDouble("w") * page.cols()).roundToInt())
+      val sh = max(4, (sealImg.rows() * sw / sealImg.cols().toDouble()).roundToInt())
+      val resized = Mat()
+      Imgproc.resize(sealImg, resized, Size(sw.toDouble(), sh.toDouble()), 0.0, 0.0, Imgproc.INTER_AREA)
+      val x0 = (s.getDouble("x") * page.cols()).roundToInt() - sw / 2
+      val y0 = (s.getDouble("y") * page.rows()).roundToInt() - sh / 2
+      val px0 = max(0, x0)
+      val py0 = max(0, y0)
+      val px1 = min(page.cols(), x0 + sw)
+      val py1 = min(page.rows(), y0 + sh)
+      if (px0 >= px1 || py0 >= py1) continue
+      val part = Mat(resized, org.opencv.core.Rect(px0 - x0, py0 - y0, px1 - px0, py1 - py0))
+      val ch = ArrayList<Mat>()
+      Core.split(part, ch)
+      val fg = Mat()
+      Core.merge(listOf(ch[0], ch[1], ch[2]), fg)
+      fg.convertTo(fg, CvType.CV_32FC3)
+      val a = Mat()
+      ch[3].convertTo(a, CvType.CV_32F, 1.0 / 255.0)
+      val a3 = Mat()
+      Core.merge(listOf(a, a, a), a3)
+      val inv = Mat()
+      Core.multiply(a3, Scalar(-1.0, -1.0, -1.0), inv)
+      Core.add(inv, Scalar(1.0, 1.0, 1.0), inv)
+      val roi = page.submat(py0, py1, px0, px1)
+      val bg = Mat()
+      roi.convertTo(bg, CvType.CV_32FC3)
+      Core.multiply(fg, a3, fg)
+      Core.multiply(bg, inv, bg)
+      Core.add(fg, bg, fg)
+      fg.convertTo(roi, CvType.CV_8UC3)
+    }
+    File(out).parentFile?.mkdirs()
+    check(Imgcodecs.imwrite(out, page, MatOfInt(Imgcodecs.IMWRITE_JPEG_QUALITY, 92))) { "No se pudo guardar la página." }
+    return JSONObject().put("path", out).put("w", page.cols()).put("h", page.rows()).toString()
+  }
+
   // ---- PDF ----
 
   private val ACCENTS = mapOf('ñ' to 'n', 'Ñ' to 'N', 'á' to 'a', 'é' to 'e', 'í' to 'i', 'ó' to 'o', 'ú' to 'u', 'Á' to 'A', 'É' to 'E', 'Í' to 'I', 'Ó' to 'O', 'Ú' to 'U', 'ü' to 'u')

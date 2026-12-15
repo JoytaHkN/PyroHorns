@@ -422,6 +422,12 @@ export async function scanDetect(_path: string, _minArea = 0.06): Promise<{ w: n
 export async function scanProcess(_path: string, _corners: number[], _mode: string, _rotate: number, _out: string, _maxSide: number): Promise<{ path: string; w: number; h: number }> {
   throw new Error('El escáner solo funciona en el teléfono.');
 }
+export async function scanSeal(_path: string, _tint: string, _sensitivity: number, _out: string): Promise<{ path: string; w: number; h: number }> {
+  throw new Error('El escáner solo funciona en el teléfono.');
+}
+export async function scanStamps(_path: string, _stamps: { seal: string; x: number; y: number; w: number }[], _out: string): Promise<{ path: string; w: number; h: number }> {
+  throw new Error('El escáner solo funciona en el teléfono.');
+}
 export async function scanCompose(_front: string, _back: string, _out: string): Promise<{ path: string; w: number; h: number }> {
   throw new Error('El escáner solo funciona en el teléfono.');
 }

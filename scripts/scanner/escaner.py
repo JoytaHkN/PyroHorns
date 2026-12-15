@@ -205,3 +205,64 @@ def enhance(img, mode):
             bw = cv2.morphologyEx(bw, cv2.MORPH_OPEN, np.ones((2, 2), np.uint8))  # puntitos de ruido
         return cv2.cvtColor(bw, cv2.COLOR_GRAY2BGR)
     return img
+
+
+# ---- Firmas y huellas: la tinta de una foto, sin fondo (PNG transparente) ----
+
+TINTS = {'negro': (25, 25, 30), 'azul': (150, 55, 15)}  # BGR
+
+
+def extract_seal(img, tint='original', sensitivity=1.0):
+    """Foto de una firma o una huella entintada sobre papel → BGRA recortado a la tinta. `tint`: original, negro o azul."""
+    flat = flatten(img)
+    g = cv2.GaussianBlur(cv2.cvtColor(flat, cv2.COLOR_BGR2GRAY), (0, 0), 0.7)
+    dark = (255 - g).astype(np.float32)
+    # El «ruido de fondo» se mide en lo que no es tinta; desde ahí empieza a verse y se llega a opaco con la tinta más oscura.
+    med = float(np.median(dark))
+    mad = float(np.median(np.abs(dark - med))) + 1e-3
+    t0 = max(10.0, med + 4.0 * mad) / max(0.25, sensitivity)
+    t1 = max(t0 + 35.0, float(np.percentile(dark, 99.6)))
+    alpha = np.clip((dark - t0) / (t1 - t0), 0, 1)
+    # Se quitan puntitos sueltos (polvo del papel) que no forman un trazo.
+    mask = (alpha > 0.3).astype(np.uint8)
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    keep = np.zeros(n, bool)
+    min_area = max(6, int(0.00002 * mask.size))
+    for i in range(1, n):
+        keep[i] = stats[i, cv2.CC_STAT_AREA] >= min_area
+    alpha = alpha * cv2.dilate(keep[labels].astype(np.uint8), np.ones((3, 3), np.uint8))
+    if alpha.max() <= 0:
+        return None
+    if tint in TINTS:
+        color = np.array(TINTS[tint], np.float32)
+    else:
+        strong = alpha > 0.7
+        color = np.median(flat[strong].reshape(-1, 3), axis=0).astype(np.float32) if strong.any() else np.array(TINTS['negro'], np.float32)
+        color = np.minimum(color, 170)  # la tinta no queda lavada
+    out = np.zeros((*alpha.shape, 4), np.uint8)
+    out[..., :3] = color.astype(np.uint8)
+    out[..., 3] = (alpha * 255).astype(np.uint8)
+    ys, xs = np.where(alpha > 0.15)
+    pad = int(0.04 * max(out.shape[:2]))
+    y0, y1 = max(0, ys.min() - pad), min(out.shape[0], ys.max() + pad + 1)
+    x0, x1 = max(0, xs.min() - pad), min(out.shape[1], xs.max() + pad + 1)
+    return out[y0:y1, x0:x1]
+
+
+def stamp(page, seal, x, y, width):
+    """Pega el sello (BGRA) en la página: `x`,`y` = centro y `width` = ancho, los tres como fracción de la página."""
+    h, w = page.shape[:2]
+    sw = max(4, int(round(width * w)))
+    sh = max(4, int(round(seal.shape[0] * sw / seal.shape[1])))
+    s = cv2.resize(seal, (sw, sh), interpolation=cv2.INTER_AREA)
+    cx, cy = int(round(x * w)), int(round(y * h))
+    x0, y0 = cx - sw // 2, cy - sh // 2
+    X0, Y0, X1, Y1 = max(0, x0), max(0, y0), min(w, x0 + sw), min(h, y0 + sh)
+    if X0 >= X1 or Y0 >= Y1:
+        return page
+    s = s[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]
+    a = s[..., 3:4].astype(np.float32) / 255.0
+    roi = page[Y0:Y1, X0:X1].astype(np.float32)
+    page = page.copy()
+    page[Y0:Y1, X0:X1] = np.clip(s[..., :3] * a + roi * (1 - a), 0, 255).astype(np.uint8)
+    return page

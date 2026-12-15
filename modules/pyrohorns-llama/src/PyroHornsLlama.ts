@@ -107,6 +107,8 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   scanProcess(path: string, corners: string, mode: string, rotate: number, out: string, maxSide: number): Promise<string>;
   scanPdf(paths: string, texts: string, out: string): Promise<string>;
   scanCompose(front: string, back: string, out: string): Promise<string>;
+  scanSeal(path: string, tint: string, sensitivity: number, out: string): Promise<string>;
+  scanStamps(path: string, stamps: string, out: string): Promise<string>;
   audioOpen(uri: string): Promise<{ chunks: number; seconds: number }>;
   audioChunk(index: number, modelPath: string, threads: number): Promise<string>;
   audioClose(): Promise<void>;

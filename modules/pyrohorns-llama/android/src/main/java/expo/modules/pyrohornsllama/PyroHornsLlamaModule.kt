@@ -1312,6 +1312,8 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { PyroHornsScanner.process(path, corners, mode, rotate, out, maxSide) }
     }
     AsyncFunction("scanCompose") Coroutine { front: String, back: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.compose(front, back, out) } }
+    AsyncFunction("scanSeal") Coroutine { path: String, tint: String, sensitivity: Double, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.seal(path, tint, sensitivity, out) } }
+    AsyncFunction("scanStamps") Coroutine { path: String, stamps: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.stamps(path, stamps, out) } }
     AsyncFunction("scanPdf") Coroutine { paths: String, texts: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.pdf(appCtx(), paths, texts, out) } }
     AsyncFunction("ocrImage") Coroutine { uri: String, dataDir: String, language: String ->
       withContext(Dispatchers.IO) { PyroHornsOcr.recognizeImage(appCtx(), uri, dataDir, language) }

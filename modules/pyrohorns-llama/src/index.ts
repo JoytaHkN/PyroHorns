@@ -705,6 +705,16 @@ export async function scanProcess(path: string, corners: number[], mode: string,
   return JSON.parse(await Native.scanProcess(path, JSON.stringify(corners), mode, rotate, out, maxSide)) as { path: string; w: number; h: number };
 }
 
+/** Firmas y huellas: la tinta de una foto, en un PNG transparente y recortado. */
+export async function scanSeal(path: string, tint: string, sensitivity: number, out: string): Promise<{ path: string; w: number; h: number }> {
+  return JSON.parse(await Native.scanSeal(path, tint, sensitivity, out)) as { path: string; w: number; h: number };
+}
+
+/** Pega sellos (firmas y huellas PNG) en una página: centro y ancho como fracción de la página. */
+export async function scanStamps(path: string, stamps: { seal: string; x: number; y: number; w: number }[], out: string): Promise<{ path: string; w: number; h: number }> {
+  return JSON.parse(await Native.scanStamps(path, JSON.stringify(stamps), out)) as { path: string; w: number; h: number };
+}
+
 /** Escáner: el frente y el reverso de una identificación en una sola hoja A4. */
 export async function scanCompose(front: string, back: string, out: string): Promise<{ path: string; w: number; h: number }> {
   return JSON.parse(await Native.scanCompose(front, back, out)) as { path: string; w: number; h: number };
