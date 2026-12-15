@@ -104,13 +104,14 @@ const AGY_MODE: Record<AgyAccess, string[]> = {
 };
 
 /** Un turno de Antigravity: `--print` va al final con el texto justo detrás (todo lo demás delante). */
-export function agyTurnScript(t: AgyTurn): string {
+export function agyTurnScript(t: AgyTurn & { cwd?: string }): string {
   const args = ['--output-format', 'stream-json'];
   if (t.conversationId) args.push('--conversation', quote(t.conversationId));
   args.push(...agyModelArgs(t.model));
   args.push(...AGY_MODE[t.access ?? 'plan']);
   args.push('--print', quote(t.prompt));
-  return `${AGY_REMOTE} export CI=1; cd /workspace 2>/dev/null || cd /; exec agy ${args.join(' ')}`;
+  const cwd = t.cwd?.trim() ? quote(t.cwd) : '/workspace';
+  return `${AGY_REMOTE} export CI=1; cd ${cwd} 2>/dev/null || cd /; exec agy ${args.join(' ')}`;
 }
 
 /* ---------- Antigravity: salida stream-json ---------- */
@@ -118,6 +119,8 @@ export function agyTurnScript(t: AgyTurn): string {
 export interface AgyTool {
   name: string;
   state: string;
+  /** Número del paso: identifica la herramienta entre sus actualizaciones. */
+  index: number;
   error?: string;
 }
 
@@ -162,7 +165,7 @@ export function parseAgyLine(line: string): AgyLine | null {
       return {
         kind: 'tool',
         ...base,
-        tool: { name: str(info.name) ?? str(step.tool_name) ?? 'herramienta', state: str(step.state) ?? '', ...(errorText ? { error: errorText } : {}) },
+        tool: { name: str(info.name) ?? str(step.tool_name) ?? 'herramienta', state: str(step.state) ?? '', index: typeof step.step_index === 'number' ? step.step_index : 0, ...(errorText ? { error: errorText } : {}) },
       };
     }
     return { kind: 'other', ...base };
@@ -232,16 +235,37 @@ export interface TokenCounts {
   output?: number;
 }
 
+/** Una herramienta de OpenCode mientras corre (se muestra como tarjeta en el Taller). */
+export interface OpenCodeTool {
+  id: string;
+  name?: string;
+  status: 'running' | 'done' | 'error';
+  input?: unknown;
+  output?: string;
+  error?: string;
+}
+
 export type OpenCodeEvent =
   | { type: 'connected' }
   | { type: 'text'; text: string; partKey: string }
   | { type: 'text-done'; text: string; partKey: string }
   | { type: 'reasoning'; text: string; partKey: string }
+  | { type: 'tool'; tool: OpenCodeTool }
   | { type: 'idle'; sessionId: string; aborted?: boolean }
   | { type: 'failed'; sessionId: string; message: string }
   | { type: 'permission'; sessionId: string; id: string }
   | { type: 'form'; sessionId: string; id: string }
   | { type: 'tokens'; tokens: TokenCounts };
+
+/** Junta el texto de la salida de una herramienta (solo las partes de texto). */
+function toolOutput(content: unknown): string | undefined {
+  if (!Array.isArray(content)) return typeof content === 'string' ? content : undefined;
+  const text = content
+    .map((part) => (part && typeof part === 'object' && (part as Record<string, unknown>).type === 'text' ? str((part as Record<string, unknown>).text) : undefined))
+    .filter((t): t is string => !!t)
+    .join('');
+  return text || undefined;
+}
 
 const num = (v: unknown): number | undefined => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
 
@@ -278,6 +302,37 @@ export function translateOpenCodeEvent(raw: string, sessionId: string): OpenCode
       if (!mine) return null;
       const error = (data.error ?? {}) as Record<string, unknown>;
       return { type: 'failed', sessionId: sid, message: str(error.message) ?? 'La sesión de OpenCode falló.' };
+    }
+    case 'session.tool.input.started': {
+      const id = str(data.id);
+      return mine && id ? { type: 'tool', tool: { id, ...(str(data.name) ? { name: str(data.name)! } : {}), status: 'running' } } : null;
+    }
+    case 'session.tool.input.ended': {
+      const id = str(data.id);
+      if (!mine || !id) return null;
+      let input: unknown;
+      try {
+        input = JSON.parse(str(data.text) ?? '');
+      } catch {
+        input = str(data.text);
+      }
+      return { type: 'tool', tool: { id, status: 'running', ...(input !== undefined ? { input } : {}) } };
+    }
+    case 'session.tool.called': {
+      const id = str(data.id);
+      return mine && id ? { type: 'tool', tool: { id, status: 'running', ...(data.input !== undefined ? { input: data.input } : {}) } } : null;
+    }
+    case 'session.tool.success': {
+      const id = str(data.id);
+      if (!mine || !id) return null;
+      const output = toolOutput(data.content);
+      return { type: 'tool', tool: { id, status: 'done', ...(output ? { output } : {}) } };
+    }
+    case 'session.tool.failed': {
+      const id = str(data.id);
+      if (!mine || !id) return null;
+      const error = (data.error ?? {}) as Record<string, unknown>;
+      return { type: 'tool', tool: { id, status: 'error', ...(str(error.message) ? { error: str(error.message)! } : {}) } };
     }
     case 'permission.asked':
       return mine && str(data.id) ? { type: 'permission', sessionId: sid, id: str(data.id)! } : null;

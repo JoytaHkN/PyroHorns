@@ -1659,3 +1659,11 @@ Se elige en el selector nuevo (**Seleccionar modelo y entorno de ejecución**: b
 - **Antigravity · Local:** `agy` se conduce sin terminal: PTY (`script` + `stty rows 24 cols 1000`) con variables de sesión remota (`SSH_CONNECTION`, `SSH_CLIENT`, `SSH_TTY`) para que guarde el token de Google en un archivo, `settings.json` reparado (`altScreenMode: "never"`, `toolPermission: "always-proceed"`), modelos reales con `agy models` y cada turno con `agy --output-format stream-json --conversation … --model … --effort … --mode plan --print …`. Un solo proceso de Antigravity a la vez (dos en PRoot se cuelgan). El chat conserva el id de conversación que imprime la CLI.
 - **Memoria:** al usar uno de estos entornos se descarga el modelo GGUF cargado. El inicio de sesión con Google se hace en Ajustes → Inicio de sesión, que también instala las CLI comprobando su huella y enciende el servidor de OpenCode.
 - **Antigravity sigue solo en modo planificar** (P59, 2c): conversa y propone, no cambia archivos. El Taller lo abre en la terminal como antes (con su `settings.json` ya preparado).
+
+**Taller con los cuatro agentes en el chat (2026-12-15, pedido «igual que and-code: siempre desde el chat, sin terminal»; compila y las pruebas pasan, sin probar en el móvil).**
+Al elegir agente ya no se abre la terminal: Claude Code, Codex, OpenCode y Antigravity responden en el mismo chat del Taller, con tarjetas de herramientas y permisos.
+- **Claude Code:** como antes (proceso interactivo por proyecto, `--resume`).
+- **Codex:** su servidor `codex app-server` (JSON-RPC por líneas) con un hilo por proyecto; los elementos se pintan como mensajes y tarjetas; los permisos se contestan en el chat (en «Solo plan» se rechazan, en «Acceso total» se aceptan solos); los modelos se piden con `model/list`.
+- **OpenCode:** sesión por proyecto en el servidor local; los permisos salen como tarjetas para aceptar o rechazar; en «Solo plan» se pide su agente de planificación; las preguntas de formulario se cancelan (este chat no las muestra).
+- **Antigravity:** un turno por mensaje (`agy --print`), con la conversación guardada por proyecto; las herramientas salen como tarjetas y el texto final sustituye a los pedazos.
+- **Interfaz:** la pantalla del Taller abre siempre el chat; agente, acceso y modelo (de cada agente) se eligen allí; la terminal queda como botón extra.

@@ -3,7 +3,7 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-15 · agentes locales sin terminal (OpenCode y Antigravity) · and-code (sin probar en el móvil)
+**Última actualización:** 2026-12-15 · agentes locales sin terminal y Taller con los 4 agentes en el chat · and-code (sin probar en el móvil)
 
 ## Dónde estamos
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
@@ -32,7 +32,7 @@
   - Habilidades enteras (sin tope) y encendidas en todos los modos; avisos con el estilo de la app; 6 temas de color nuevos (también el orbe); Taller: botones en su fila; Idiomas en clases guiadas; Estudio explicado y con texto en vivo; Nubes con avance y registro; ANR con traza en el informe; «hoy» en hora local.
   - ANR del 2026-12-09 23:56: explicado en la auditoría del 11-12. Transmitir: programado después (abajo).
 
-- **2026-12-15, agentes locales sin terminal (pedido «aplica todo lo recomendado»; compila y las pruebas pasan, sin probar en el móvil):** el selector nuevo (buscador, entorno, Favoritos, Recientes y «Conectar un proveedor») ofrece **OpenCode · Local** (servidor en Debian, solo 127.0.0.1, contraseña por arranque; gratis sin clave) y **Antigravity · Local** (Google, modo planificar); el chat descarga el GGUF antes de usarlos y Inicio de sesión instala las CLI, enciende OpenCode y entra con Google. Detalle: `PLAN.md` (final).
+- **2026-12-15, agentes locales sin terminal (pedido «aplica todo lo recomendado»; compila y las pruebas pasan, sin probar en el móvil):** el selector nuevo (buscador, entorno, Favoritos, Recientes y «Conectar un proveedor») ofrece **OpenCode · Local** (servidor en Debian, solo 127.0.0.1, contraseña por arranque; gratis sin clave) y **Antigravity · Local** (Google, modo planificar); el chat descarga el GGUF antes de usarlos y Inicio de sesión instala las CLI, enciende OpenCode y entra con Google. **Taller (pedido después):** los 4 agentes (Claude Code, Codex, OpenCode y Antigravity) ya responden en su chat sin abrir la terminal, con tarjetas de herramientas y permisos. Detalle: `PLAN.md` (final).
 
 ## Siguiente paso (orden)
 0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Hecho: recorte del historial por bloques (simulado: 4394 → 423 tokens

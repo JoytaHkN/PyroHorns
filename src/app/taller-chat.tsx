@@ -1,5 +1,5 @@
 import { filterObscuredTouches, hasAllFilesAccess } from '@pyrohorns/llama';
-import { agyPrepare, linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
+import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
@@ -33,7 +33,7 @@ import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
 import { findMatches, stepMatch } from '@/lib/chat-search';
-import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
+import { AGENTS_CLI, type AgentId } from '@/data/agent-clis';
 import { asksForPreview } from '@/lib/preview-ask';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
@@ -43,9 +43,10 @@ import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, EFFORTS, MODELS, claudeCommand, sessionName } from '@/lib/workshop';
 import { usePreview } from '@/store/preview';
-import { useAgent } from '@/store/agent';
+import { AGENT_NAME, useAgent } from '@/store/agent';
 import { dueNext, useQueue } from '@/store/queue';
 import { useSettings } from '@/store/settings';
+import { sessionOf, useLocalAgents } from '@/store/local-agents';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
@@ -244,7 +245,9 @@ export default function WorkshopChat() {
   const { send, stop, reset, refresh } = useAgent.getState();
   const setOptions = useSettings((s) => s.setWorkshop);
   const options = useSettings((s) => s.workshop);
-  const resumes = useSettings((s) => !!s.agentSessions[path]);
+  const agent = options.agent ?? 'claude';
+  const claudeResume = useSettings((s) => !!s.agentSessions[path]);
+  const resumes = agent === 'claude' ? claudeResume : agent === 'agy' ? !!sessionOf('agy', `taller:${path}`) : agent === 'opencode' ? !!sessionOf('opencode', `taller:${path}`) : false;
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
@@ -271,7 +274,25 @@ export default function WorkshopChat() {
   const models = useClaude((s) => s.models);
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
-  const isClaude = (options.agent ?? 'claude') === 'claude';
+  const isClaude = agent === 'claude';
+  const agentName = AGENT_NAME[agent];
+  const openCodeModels = useLocalAgents((s) => s.openCode);
+  const agyModels = useLocalAgents((s) => s.agy);
+  const codexModels = useLocalAgents((s) => s.codex);
+  const loadCodexModels = useAgent((s) => s.codexModels);
+  // Codex solo puede decir sus modelos con su servidor: se piden al abrir sus opciones.
+  useEffect(() => {
+    if (settingsOpen && agent === 'codex') loadCodexModels(share);
+  }, [settingsOpen, agent, share, loadCodexModels]);
+  const modelChoices =
+    agent === 'claude'
+      ? [{ id: '', label: 'El de Claude Code' }, ...(models.length ? models.map((m) => ({ id: m.value, label: m.name })) : MODELS.map((m) => ({ id: m, label: m })))]
+      : agent === 'agy'
+        ? agyModels.map((m) => ({ id: m.id, label: m.name }))
+        : agent === 'opencode'
+          ? openCodeModels.map((m) => ({ id: m.id, label: m.name }))
+          : codexModels.map((m) => ({ id: m.id, label: m.name }));
+  const chosenModel = modelChoices.find((m) => m.id === (options.model ?? ''))?.label;
   const paused = useClaude((s) => s.paused[path]);
   // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
   const [restartAfter, setRestartAfter] = useState(false);
@@ -321,16 +342,10 @@ export default function WorkshopChat() {
       setRestartAfter(false);
     }
   }, [restartAfter, busy, path, refresh]);
-  /** Otro agente (Codex, OpenCode, Antigravity) se abre en la terminal de este proyecto. */
-  const pickAgent = (agent: 'claude' | 'codex' | 'opencode' | 'agy') => {
-    setOptions({ agent });
-    if (agent === 'claude') return;
-    setSettingsOpen(false);
-    // Antigravity necesita su `settings.json` (pantalla alternativa apagada, herramientas sin preguntar) antes de abrirse.
-    if (agent === 'agy') agyPrepare(path);
-    const session = `${agent}-${sessionName(path)}`;
-    terminalQueue(`debian#${session}`, `${cliCommand(agent, path, options.access)}\r`);
-    router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });
+  /** Cambia de agente en el mismo chat; el modelo se elige en las opciones de cada uno. */
+  const pickAgent = (id: AgentId) => {
+    // Cada agente tiene sus propios modelos: el que estaba elegido no vale en otro.
+    change({ agent: id, model: undefined });
   };
 
   /** Dictado: un toque empieza, otro termina; lo dicho entra en el cuadro para revisarlo antes de enviar. */
@@ -467,7 +482,7 @@ export default function WorkshopChat() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
-          <T size={11} tone="muted" numberOfLines={1}>{`${ACCESS.find((a) => a.id === options.access)!.label} · ${models.find((m) => m.value === options.model)?.name ?? options.model ?? 'modelo de Claude Code'}${options.effort ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+          <T size={11} tone="muted" numberOfLines={1}>{`${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />
       </View>
@@ -510,7 +525,7 @@ export default function WorkshopChat() {
           {...follow.scrollProps}
           onContentSizeChange={() => follow.following.current && list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={<T tone="muted">{resumes ? 'Se retoma la conversación anterior de este proyecto.' : 'Escribe lo que quieres hacer en este proyecto.'}</T>}
-          ListFooterComponent={chat?.busy ? <T size={12} tone="muted">Claude está trabajando…</T> : undefined}
+          ListFooterComponent={chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : undefined}
         />
         {follow.away ? (
           <View style={{ alignItems: 'center' }}>
@@ -568,9 +583,9 @@ export default function WorkshopChat() {
               value={text}
               onChangeText={setText}
               multiline
-              placeholder="Mensaje para Claude"
+              placeholder={`Mensaje para ${agentName}`}
               placeholderTextColor={pal.muted}
-              accessibilityLabel="Mensaje para Claude"
+              accessibilityLabel={`Mensaje para ${agentName}`}
               style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: 18, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, lineHeight: 21, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' }}
             />
             {chat?.busy ? (
@@ -629,20 +644,30 @@ export default function WorkshopChat() {
         <View style={{ gap: 10, paddingBottom: 8 }}>
           <T weight="semibold">Agente</T>
           <Chips values={AGENTS_CLI} value={options.agent ?? 'claude'} onPick={pickAgent} />
-          {(options.agent ?? 'claude') === 'claude' ? (
+          <T weight="semibold">Nivel de acceso</T>
+          <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
+          <T size={11} tone="muted">
+            {agent === 'claude'
+              ? 'Claude Code: en «Solo plan» no toca archivos; en «Preguntar» Pide permiso desde las tarjetas del chat.'
+              : agent === 'agy'
+                ? 'Antigravity: «Solo plan» y «Preguntar» planifican; «Aceptar ediciones» y «Acceso total» dejan cambiar archivos.'
+                : agent === 'opencode'
+                  ? 'OpenCode: en «Solo plan» trabaja con el agente de planificación; con más acceso puede cambiar archivos y pide permiso en las tarjetas.'
+                  : 'Codex: «Solo plan» rechaza los cambios; «Preguntar» te los pide en las tarjetas; «Aceptar ediciones» y «Acceso total» los aprueban solos.'}
+          </T>
+          <T weight="semibold">Modelo</T>
+          <Chips values={modelChoices} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
+          {agent === 'codex' && !codexModels.length ? <T size={11} tone="muted">Codex aún no dio sus modelos (necesita estar instalado y con sesión): se usará el suyo por defecto.</T> : null}
+          {agent === 'agy' && !agyModels.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
+          {agent === 'opencode' && !openCodeModels.length ? <T size={11} tone="muted">Enciende OpenCode y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
+          {isClaude ? (
             <>
-              <T weight="semibold">Nivel de acceso</T>
-              <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
-              <T weight="semibold">Modelo</T>
-              <Chips values={[{ id: '', label: 'El de Claude Code' }, ...(models.length ? models.map((m) => ({ id: m.value, label: m.name })) : MODELS.map((m) => ({ id: m, label: m })))]} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
               {models.find((m) => m.value === options.model)?.hint ? <T size={11} tone="muted">{models.find((m) => m.value === options.model)!.hint}</T> : null}
               <T weight="semibold">Pensamiento</T>
               <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: e || undefined })} />
-              <T size={12} tone="muted">El cambio vale desde el siguiente mensaje y la conversación sigue donde estaba.</T>
             </>
-          ) : (
-            <T size={12} tone="muted">Los otros agentes se abren en la terminal de este proyecto.</T>
-          )}
+          ) : null}
+          <T size={12} tone="muted">El cambio vale desde el siguiente mensaje y la conversación sigue donde estaba.</T>
         </View>
       </Sheet>
     </Screen>

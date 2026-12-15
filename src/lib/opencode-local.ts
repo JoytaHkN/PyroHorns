@@ -10,7 +10,7 @@ import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/ty
 import { unloadLlamaModel } from '@/providers/llama';
 import { saveSession, sessionOf, useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
-import { base64, openCodeCatalog, promptFrom, translateOpenCodeEvent, type AgentModelEntry, type TokenCounts } from './local-agents';
+import { base64, openCodeCatalog, promptFrom, translateOpenCodeEvent, type AgentModelEntry, type OpenCodeTool, type TokenCounts } from './local-agents';
 
 export interface OpenCodeServer {
   port: number;
@@ -133,16 +133,43 @@ export async function completeProviderOAuth(providerId: string, attemptId: strin
   await request(server, `api/integration/${enc(providerId)}/connect/oauth/${enc(attemptId)}/complete`, { method: 'POST', body: code.trim() ? { code: code.trim() } : {} });
 }
 
+/* ---------- Un turno ---------- */
+
+/** Lo que se hace con lo que llega mientras OpenCode trabaja. */
+export interface OpenCodeSink {
+  text(chunk: string, key: string): void;
+  textDone?(full: string, key: string): void;
+  reasoning?(chunk: string, key: string): void;
+  tool?(tool: OpenCodeTool): void;
+  /** Qué responder a un permiso: ya ('always'/'reject') o cuando el usuario decida. */
+  permission?(id: string, sessionId: string): Promise<'always' | 'reject'>;
+  form?(id: string): void;
+  tokens?(tokens: TokenCounts): void;
+}
+
+export interface OpenCodeTurnOptions {
+  ref: LocalAgentRef;
+  prompt: string;
+  /** Clave con la que se guarda la sesión del servidor (por conversación o por proyecto). */
+  sessionKey?: string;
+  /** Carpeta donde trabaja el agente (por defecto /workspace). En el Taller, el proyecto. */
+  directory?: string;
+  /** Agente interno de OpenCode que se pide (por ejemplo «plan»); si no existe, se ignora. */
+  agent?: string;
+  signal?: AbortSignal;
+  sink: OpenCodeSink;
+}
+
 const createdId = (body: unknown): string | undefined => {
   const b = body as { id?: string; data?: { id?: string } } | null;
   return b?.data?.id ?? b?.id;
 };
 
-async function createSession(server: OpenCodeServer, chat?: string): Promise<string> {
-  const created = await request(server, 'api/session', { method: 'POST', body: { title: 'PyroHorns', location: { directory: WORKSPACE } } });
+async function createSession(server: OpenCodeServer, key?: string, directory = WORKSPACE): Promise<string> {
+  const created = await request(server, 'api/session', { method: 'POST', body: { title: 'PyroHorns', location: { directory } } });
   const id = createdId(created);
   if (!id) throw new Error('OpenCode no devolvió la sesión nueva.');
-  if (chat) saveSession('opencode', chat, id);
+  if (key) saveSession('opencode', key, id);
   return id;
 }
 
@@ -153,37 +180,26 @@ const sendPrompt = (server: OpenCodeServer, session: string, text: string) =>
   request(server, `api/session/${enc(session)}/prompt`, { method: 'POST', body: { text, resume: true } });
 
 /**
- * Un turno en OpenCode: se abre el flujo de eventos, se manda la pregunta y se traduce lo que llega. Los permisos que pide
- * se aceptan (el agente trabaja solo, como `agy` con «always-proceed») y las preguntas de formulario se cancelan para no
- * dejar el turno esperando algo que este chat no puede mostrar.
+ * Un turno en OpenCode: se abre el flujo de eventos, se manda la pregunta y se entrega lo que llega al `sink`. Los
+ * permisos y las preguntas (formularios) los decide el sink: en el chat se aceptan solos; en el Taller, el usuario.
  */
-export async function* openCodeStream(ref: LocalAgentRef, messages: ProviderMessage[], opts: StreamOptions): AsyncIterable<StreamEvent> {
+export async function runOpenCodeTurn(o: OpenCodeTurnOptions): Promise<void> {
   await unloadLlamaModel();
-  const prompt = promptFrom(messages);
-  if (!prompt.trim()) {
-    yield { type: 'error', message: 'No hay nada que enviar.' };
-    return;
-  }
   const server = await ensureOpenCodeServer();
-  const chat = opts.conversationId;
-  const saved = chat ? sessionOf('opencode', chat) : undefined;
-  let sessionId: string = saved ?? (await createSession(server, chat));
-  if (!ref.provider) throw new Error('El modelo de OpenCode no dice de qué empresa es.');
+  const directory = o.directory ?? WORKSPACE;
+  let sessionId: string = (o.sessionKey ? sessionOf('opencode', o.sessionKey) : undefined) ?? (await createSession(server, o.sessionKey, directory));
+  if (!o.ref.provider) throw new Error('El modelo de OpenCode no dice de qué empresa es.');
 
   const ctrl = new AbortController();
   const onAbort = () => {
     ctrl.abort();
     void request(server, `api/session/${enc(sessionId)}/interrupt`, { method: 'POST', body: {} }).catch(() => {});
   };
-  opts.signal?.addEventListener('abort', onAbort, { once: true });
+  o.signal?.addEventListener('abort', onAbort, { once: true });
 
-  const started = Date.now();
-  let firstAt = 0;
-  let text = '';
-  let tokens: TokenCounts = {};
-  const parts = new Map<string, string>();
   try {
-    await applyModel(server, sessionId, ref);
+    if (o.agent) await request(server, `api/session/${enc(sessionId)}/agent`, { method: 'POST', body: { agent: o.agent } }).catch(() => {});
+    await applyModel(server, sessionId, o.ref);
     const res = await expoFetch(`http://127.0.0.1:${server.port}/api/event`, {
       headers: { Authorization: auth(server), Accept: 'text/event-stream', 'Cache-Control': 'no-cache' },
       signal: ctrl.signal,
@@ -191,13 +207,13 @@ export async function* openCodeStream(ref: LocalAgentRef, messages: ProviderMess
     if (!res.ok || !res.body) throw new Error(`OpenCode no abrió su flujo de eventos (${res.status}).`);
     // El flujo ya está abierto antes de mandar la pregunta: ningún evento se pierde.
     try {
-      await sendPrompt(server, sessionId, prompt);
+      await sendPrompt(server, sessionId, o.prompt);
     } catch (e) {
       // La sesión guardada ya no existe (servidor reiniciado o sesión borrada): una nueva y se reintenta.
       if (!/404/.test(e instanceof Error ? e.message : '')) throw e;
-      sessionId = await createSession(server, chat);
-      await applyModel(server, sessionId, ref);
-      await sendPrompt(server, sessionId, prompt);
+      sessionId = await createSession(server, o.sessionKey, directory);
+      await applyModel(server, sessionId, o.ref);
+      await sendPrompt(server, sessionId, o.prompt);
     }
 
     const reader = res.body.getReader();
@@ -218,36 +234,30 @@ export async function* openCodeStream(ref: LocalAgentRef, messages: ProviderMess
             const event = translateOpenCodeEvent(raw, sessionId);
             if (!event) continue;
             switch (event.type) {
-              case 'text': {
-                parts.set(event.partKey, (parts.get(event.partKey) ?? '') + event.text);
-                text += event.text;
-                firstAt ||= Date.now();
-                yield { type: 'token', text: event.text };
+              case 'text':
+                o.sink.text(event.text, event.partKey);
                 break;
-              }
-              case 'text-done': {
-                // El texto final es el bueno; solo se añade lo que falte.
-                const shown = parts.get(event.partKey) ?? '';
-                if (event.text.startsWith(shown) && event.text.length > shown.length) {
-                  const rest = event.text.slice(shown.length);
-                  text += rest;
-                  yield { type: 'token', text: rest };
-                }
-                parts.set(event.partKey, event.text);
+              case 'text-done':
+                o.sink.textDone?.(event.text, event.partKey);
                 break;
-              }
               case 'reasoning':
-                firstAt ||= Date.now();
-                yield { type: 'thinking_delta', text: event.text };
+                o.sink.reasoning?.(event.text, event.partKey);
                 break;
-              case 'permission':
-                await request(server, `api/session/${enc(sessionId)}/permission/${enc(event.id)}/reply`, { method: 'POST', body: { decision: 'always' } }).catch(() => {});
+              case 'tool':
+                o.sink.tool?.(event.tool);
                 break;
+              case 'permission': {
+                const decision = o.sink.permission ? await o.sink.permission(event.id, event.sessionId) : 'always';
+                await request(server, `api/session/${enc(event.sessionId)}/permission/${enc(event.id)}/reply`, { method: 'POST', body: { decision } }).catch(() => {});
+                break;
+              }
               case 'form':
-                await request(server, `api/session/${enc(sessionId)}/form/${enc(event.id)}`, { method: 'DELETE' }).catch(() => {});
+                o.sink.form?.(event.id);
+                // Este chat no muestra formularios: se cancela para que el agente siga en vez de esperar siempre.
+                await request(server, `api/session/${enc(event.sessionId)}/form/${enc(event.id)}`, { method: 'DELETE' }).catch(() => {});
                 break;
               case 'tokens':
-                tokens = event.tokens;
+                o.sink.tokens?.(event.tokens);
                 break;
               case 'failed':
                 throw new Error(event.message);
@@ -265,21 +275,72 @@ export async function* openCodeStream(ref: LocalAgentRef, messages: ProviderMess
     } finally {
       reader.cancel().catch(() => {});
     }
-    if (opts.signal?.aborted) throw abortError();
+    if (o.signal?.aborted) throw abortError();
     if (!finished) throw new Error('Se cortó la conexión con OpenCode.');
-    const seconds = Math.max(0.001, (Date.now() - (firstAt || started)) / 1000);
-    const completion = tokens.output ?? Math.max(1, Math.round(text.length / 3.5));
-    yield {
-      type: 'usage',
-      usage: {
-        promptTokens: tokens.input ?? 0,
-        completionTokens: completion,
-        ttftMs: (firstAt || Date.now()) - started,
-        tokPerSec: completion / seconds,
-      },
-    };
-    yield { type: 'done' };
   } finally {
-    opts.signal?.removeEventListener('abort', onAbort);
+    o.signal?.removeEventListener('abort', onAbort);
+  }
+}
+
+/** El mismo turno, como los eventos que entiende el chat principal. */
+export async function* openCodeStream(ref: LocalAgentRef, messages: ProviderMessage[], opts: StreamOptions): AsyncIterable<StreamEvent> {
+  const prompt = promptFrom(messages);
+  if (!prompt.trim()) {
+    yield { type: 'error', message: 'No hay nada que enviar.' };
+    return;
+  }
+  const queue: StreamEvent[] = [];
+  let wake: (() => void) | null = null;
+  let failure: Error | null = null;
+  let tokens: TokenCounts = {};
+  const shown = new Map<string, string>();
+  const push = (event: StreamEvent) => {
+    queue.push(event);
+    wake?.();
+    wake = null;
+  };
+  const run = runOpenCodeTurn({
+    ref,
+    prompt,
+    ...(opts.conversationId ? { sessionKey: opts.conversationId } : {}),
+    ...(opts.signal ? { signal: opts.signal } : {}),
+    sink: {
+      text: (chunk, key) => {
+        shown.set(key, (shown.get(key) ?? '') + chunk);
+        push({ type: 'token', text: chunk });
+      },
+      textDone: (full, key) => {
+        const had = shown.get(key) ?? '';
+        if (full.startsWith(had) && full.length > had.length) push({ type: 'token', text: full.slice(had.length) });
+        shown.set(key, full);
+      },
+      reasoning: (chunk) => push({ type: 'thinking_delta', text: chunk }),
+      permission: async () => 'always',
+      tokens: (t) => {
+        tokens = t;
+      },
+    },
+  })
+    .catch((e: unknown) => {
+      failure = e instanceof Error ? e : new Error(String(e));
+    })
+    .finally(() => push({ type: 'done' }));
+  void run;
+  let text = '';
+  while (true) {
+    if (!queue.length) await new Promise<void>((resolve) => (wake = resolve));
+    const event = queue.shift()!;
+    if (event.type === 'done') {
+      if (failure) throw failure;
+      if (opts.signal?.aborted) throw abortError();
+      yield {
+        type: 'usage',
+        usage: { promptTokens: tokens.input ?? 0, completionTokens: tokens.output ?? Math.max(1, Math.round(text.length / 3.5)), ttftMs: 0, tokPerSec: 0 },
+      };
+      yield { type: 'done' };
+      return;
+    }
+    if (event.type === 'token') text += event.text;
+    yield event;
   }
 }

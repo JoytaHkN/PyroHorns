@@ -178,3 +178,4 @@
 - 2026-12-09 · lista de espera en los chats, bibliotecas a elegir, auditoría en el Taller y menú A+.
 - 2026-12-09 · apartado Idiomas (5 idiomas, repaso espaciado, sonidos desde el español de Chile, calificación de pronunciación).
 - 2026-12-15 · OpenCode y Antigravity en el chat sin terminal: selector unificado, servidor local con contraseña e inicio de sesión con Google.
+- 2026-12-15 · Taller con los cuatro agentes en el chat (Codex, OpenCode y Antigravity sin terminal) y sus permisos en tarjetas.

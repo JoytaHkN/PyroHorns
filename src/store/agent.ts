@@ -1,5 +1,9 @@
-/** «Taller»: las conversaciones abiertas con Claude Code, una por proyecto. El historial de verdad lo guarda la propia CLI. */
-import { addAgentListener, agentRunning, agentSend, agentStart, agentStop } from '@pyrohorns/llama/src/terminal';
+/**
+ * «Taller»: las conversaciones con los agentes (Claude Code, Codex, OpenCode y Antigravity) de cada proyecto, todas desde
+ * el chat y sin terminal. El historial de verdad lo guarda cada CLI; aquí se llevan los elementos que se pintan y el
+ * proceso de cada turno.
+ */
+import { addAgentListener, agentRunning, agentSend, agentStart, agentStop, agyPrepare, cliInstalled } from '@pyrohorns/llama/src/terminal';
 import { create } from 'zustand';
 import { endWait } from '@/lib/quota-wait';
 import { tallerRoute } from '@/lib/notice-route';
@@ -9,8 +13,18 @@ import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
+import { hostPath } from '@/lib/attachments';
+import { linuxState } from '@pyrohorns/llama/src/terminal';
+import { agyTurnScript, parseAgyLine } from '@/lib/local-agents';
+import { modelById } from '@/data/models';
+import { acquireAgy } from '@/lib/agy-local';
+import { runOpenCodeTurn } from '@/lib/opencode-local';
+import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
+import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
 import { useClaude } from './claude';
 import { useSettings } from './settings';
+
+export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy';
 
 interface Store {
   chats: Record<string, AgentState>;
@@ -20,7 +34,13 @@ interface Store {
   /** Cierra el proceso sin avisar: el siguiente mensaje lo abre de nuevo con las opciones actuales, retomando la conversación. */
   refresh: (path: string) => void;
   reset: (path: string) => void;
+  /** Pide a Codex sus modelos (enciende su servidor si hace falta) para el selector. */
+  codexModels: (share: boolean) => void;
 }
+
+export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity' };
+
+const agentOf = (): WorkshopAgent => useSettings.getState().workshop.agent ?? 'claude';
 
 /** Mientras trabaja, Android no debe cerrar la app. */
 const working = new Map<string, () => void>();
@@ -28,32 +48,349 @@ const rest = (path: string) => {
   working.get(path)?.();
   working.delete(path);
 };
+
+const nextId = (s: AgentState) => `n${s.items.length}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+
+/* ---------- Lo que está corriendo, por proyecto ---------- */
+
+interface Running {
+  agent: WorkshopAgent;
+  /** Id del proceso nativo (Claude o Antigravity). */
+  id?: string;
+  /** Hilo de Codex del turno (para interrumpirlo sin apagar su servidor). */
+  thread?: string;
+  abort?: AbortController;
+}
+const running = new Map<string, Running>();
+const pathOfProcess = new Map<string, string>();
+const agyReleases = new Map<string, () => void>();
+
+/* ---------- Codex: app-server JSON-RPC ---------- */
+
+interface CodexState {
+  id: string;
+  alive: boolean;
+  next: number;
+  pending: Map<number, { resolve: (value: unknown) => void; reject: (error: Error) => void }>;
+  /** Proyecto → hilo de Codex, y al revés (los avisos solo traen el hilo). */
+  threads: Map<string, string>;
+  projects: Map<string, string>;
+}
+let codex: CodexState | null = null;
+
+/* ---------- Ayudas de pintado ---------- */
+
+const textKeys = new Map<string, Map<string, string>>();
+/** Permisos de OpenCode que esperan la respuesta del usuario. */
+const openCodeAsks = new Map<string, { sessionId: string; permissionId: string; resolve: (decision: 'always' | 'reject') => void }>();
 let listening = false;
 
 export const useAgent = create<Store>()((set, get) => {
   const update = (path: string, change: (s: AgentState) => AgentState) =>
     set((st) => ({ chats: { ...st.chats, [path]: change(st.chats[path] ?? emptyAgent) } }));
-  const note = (path: string, text: string) => update(path, (s) => ({ ...s, busy: false, items: [...s.items, { kind: 'note', id: `n${s.items.length}`, text }] }));
+  const addNote = (path: string, text: string) => update(path, (s) => ({ ...s, items: [...s.items, { kind: 'note', id: nextId(s), text }] }));
+  const note = (path: string, text: string) =>
+    update(path, (s) => ({ ...s, busy: false, items: [...s.items, { kind: 'note', id: nextId(s), text }] }));
+  const idle = (path: string) => {
+    rest(path);
+    update(path, (s) => ({ ...s, busy: false }));
+  };
+  const fail = (path: string, e: unknown) => {
+    rest(path);
+    note(path, errorSummary(e));
+  };
+
+  const applyText = (path: string, ev: Extract<WorkshopEvent, { kind: 'text' }>) => {
+    const map = textKeys.get(path) ?? new Map<string, string>();
+    textKeys.set(path, map);
+    const key = ev.id ?? 'turn';
+    const id = map.get(key) ?? `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+    map.set(key, id);
+    update(path, (s) => {
+      if (!s.items.some((x) => x.id === id)) return { ...s, items: [...s.items, { kind: 'text', id, text: ev.text }] };
+      return { ...s, items: s.items.map((x) => (x.id === id && x.kind === 'text' ? { ...x, text: ev.replace ? ev.text : x.text + ev.text } : x)) };
+    });
+  };
+
+  const applyTool = (path: string, ev: { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'done' | 'error' | 'ask'; output?: string; requestId?: string }) => {
+    update(path, (s) => {
+      if (!s.items.some((x) => x.id === ev.id)) {
+        return { ...s, items: [...s.items, { kind: 'tool', id: ev.id, name: ev.name, detail: ev.detail, status: ev.status, ...(ev.output ? { output: ev.output } : {}), ...(ev.requestId ? { requestId: ev.requestId } : {}) }] };
+      }
+      return {
+        ...s,
+        items: s.items.map((x) =>
+          x.id === ev.id && x.kind === 'tool'
+            ? { ...x, name: ev.name || x.name, detail: ev.detail || x.detail, status: ev.status, ...(ev.output ? { output: ev.output } : {}) }
+            : x,
+        ),
+      };
+    });
+  };
+
+  const applyWorkshop = (path: string, events: WorkshopEvent[]) => {
+    for (const ev of events) {
+      if (ev.kind === 'text') applyText(path, ev);
+      else if (ev.kind === 'tool') applyTool(path, ev);
+      else if (ev.kind === 'note') addNote(path, ev.text);
+      else if (ev.kind === 'idle') idle(path);
+    }
+  };
+
+  /* ---------- Claude Code (como antes) ---------- */
+
+  const claudeLine = (id: string, line: string) => {
+    // Uso del plan, gasto y modelos de la cuenta (solo las líneas que los traen).
+    if (/"type":"(rate_limit_event|result|control_response)"/.test(line)) {
+      try {
+        useClaude.getState().take(id, JSON.parse(line) as Record<string, unknown>);
+      } catch {
+        // Línea a medias: se ignora.
+      }
+    }
+    update(id, (s) => applyLine(s, line));
+    const s = get().chats[id]!;
+    if (s.sessionId) useSettings.getState().setAgentSession(id, s.sessionId);
+    if (!s.busy) rest(id);
+  };
+
+  const claudeSend = (path: string, text: string, share: boolean) => {
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
+    void (async () => {
+      try {
+        if (!agentRunning(path)) {
+          const settings = useSettings.getState();
+          await agentStart(path, agentScript(path, settings.workshop, settings.agentSessions[path]), share);
+          // Pide la lista de modelos de la cuenta; no gasta cuota.
+          agentSend(path, initializeLine);
+        }
+        if (!agentSend(path, userLine(text))) throw new Error('No se pudo enviar el mensaje.');
+      } catch (e) {
+        fail(path, e);
+      }
+    })();
+  };
+
+  /* ---------- Antigravity ---------- */
+
+  const agySend = (path: string, text: string, share: boolean) => {
+    const o = useSettings.getState().workshop;
+    const saved = o.model ? useLocalAgents.getState().agy.find((m) => m.id === o.model) : undefined;
+    const model = saved?.technical ?? useLocalAgents.getState().agy[0]?.technical;
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    if (!working.has(path)) working.set(path, keepWorking('Antigravity trabajando…', tallerRoute(path)));
+    textKeys.get(path)?.clear();
+    void (async () => {
+      const release = await acquireAgy();
+      const id = `agy:taller:${Date.now()}`;
+      running.set(path, { agent: 'agy', id });
+      pathOfProcess.set(id, path);
+      agyReleases.set(id, release);
+      try {
+        if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Ajustes → Inicio de sesión.');
+        agyPrepare(hostPath(path, linuxState('debian').workspace));
+        await agentStart(id, agyTurnScript({ prompt: text, ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access: o.access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
+      } catch (e) {
+        pathOfProcess.delete(id);
+        agyReleases.get(id)?.();
+        agyReleases.delete(id);
+        running.delete(path);
+        fail(path, e);
+      }
+    })();
+  };
+
+  const agyEvent = (id: string, line: string | undefined, code: number | undefined, error: string | undefined) => {
+    const path = pathOfProcess.get(id);
+    if (!path) return;
+    if (line !== undefined) {
+      const parsed = parseAgyLine(line);
+      if (!parsed) return;
+      if (parsed.conversationId) saveSession('agy', `taller:${path}`, parsed.conversationId);
+      applyWorkshop(path, agyWorkshopEvents(parsed));
+      return;
+    }
+    pathOfProcess.delete(id);
+    agyReleases.get(id)?.();
+    agyReleases.delete(id);
+    running.delete(path);
+    if (code !== 0) addNote(path, `Antigravity se cerró (código ${code}). ${(error ?? '').trim().slice(0, 300)}`.trim());
+    idle(path);
+  };
+
+  /* ---------- OpenCode ---------- */
+
+  const openCodeSend = (path: string, text: string) => {
+    const o = useSettings.getState().workshop;
+    const ref = o.model ? modelById(o.model).localAgent : undefined;
+    const first = useLocalAgents.getState().openCode[0];
+    const chosen = ref && ref.runtime === 'opencode' ? ref : first?.providerId && first.modelId ? { runtime: 'opencode' as const, provider: first.providerId, model: first.modelId } : undefined;
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    if (!working.has(path)) working.set(path, keepWorking('OpenCode trabajando…', tallerRoute(path)));
+    textKeys.get(path)?.clear();
+    const ctrl = new AbortController();
+    running.set(path, { agent: 'opencode', abort: ctrl });
+    void (async () => {
+      try {
+        if (!chosen) throw new Error('No hay modelos de OpenCode: actualízalos en el selector de agente.');
+        await runOpenCodeTurn({
+          ref: chosen,
+          prompt: text,
+          sessionKey: `taller:${path}`,
+          directory: hostPath(path, linuxState('debian').workspace),
+          ...(useSettings.getState().workshop.access === 'plan' ? { agent: 'plan' } : {}),
+          signal: ctrl.signal,
+          sink: {
+            text: (chunk, key) => applyText(path, { kind: 'text', text: chunk, id: key }),
+            textDone: (full, key) => applyText(path, { kind: 'text', text: full, id: key, replace: true }),
+            reasoning: () => {},
+            tool: (tool) => applyWorkshop(path, [openCodeToolEvent(tool)]),
+            permission: (permissionId, sessionId) =>
+              new Promise<'always' | 'reject'>((resolve) => {
+                const id = `oc-${permissionId}`;
+                openCodeAsks.set(id, { sessionId, permissionId, resolve });
+                applyTool(path, { kind: 'tool', id, name: 'permiso', detail: 'OpenCode pide permiso para continuar', status: 'ask' });
+                // Si se detiene el turno con el permiso en pantalla, la espera termina (se rechaza).
+                ctrl.signal.addEventListener('abort', () => {
+                  openCodeAsks.delete(id);
+                  resolve('reject');
+                }, { once: true });
+              }),
+            form: () => addNote(path, 'OpenCode hizo una pregunta que este chat no muestra; sigue sin respuesta.'),
+          },
+        });
+        idle(path);
+      } catch (e) {
+        if (ctrl.signal.aborted) idle(path);
+        else fail(path, e);
+      } finally {
+        running.delete(path);
+      }
+    })();
+  };
+
+  /* ---------- Codex ---------- */
+
+  const codexCall = (method: string, params: Record<string, unknown> = {}): Promise<unknown> => {
+    if (!codex) return Promise.reject(new Error('Codex no está encendido.'));
+    const id = codex.next++;
+    const current = codex;
+    return new Promise((resolve, reject) => {
+      current.pending.set(id, { resolve, reject });
+      if (!agentSend(current.id, codexRequest(id, method, params))) {
+        current.pending.delete(id);
+        reject(new Error('No se pudo enviar a Codex.'));
+      }
+    });
+  };
+
+  const codexEnsure = async (share: boolean): Promise<CodexState> => {
+    if (codex?.alive) return codex;
+    if (!cliInstalled('codex')) throw new Error('Falta Codex: instálalo desde Ajustes → Inicio de sesión (o la terminal).');
+    const state: CodexState = { id: 'codex:taller', alive: true, next: 1, pending: new Map(), threads: new Map(), projects: new Map() };
+    codex = state;
+    try {
+      await agentStart(state.id, `exec codex -c 'sandbox_mode="danger-full-access"' app-server`, share);
+      // El servidor de Codex no negocia versión: solo se presenta el cliente.
+      await codexCall('initialize', { clientInfo: { name: 'pyrohorns', title: 'PyroHorns', version: '1' } });
+    } catch (e) {
+      codex = null;
+      throw e;
+    }
+    return state;
+  };
+
+  const codexSend = (path: string, text: string, share: boolean) => {
+    const o = useSettings.getState().workshop;
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    if (!working.has(path)) working.set(path, keepWorking('Codex trabajando…', tallerRoute(path)));
+    textKeys.get(path)?.clear();
+    void (async () => {
+      try {
+        const state = await codexEnsure(share);
+        let thread = state.threads.get(path);
+        if (!thread) {
+          const result = (await codexCall('thread/start', { cwd: hostPath(path, linuxState('debian').workspace) })) as { thread?: { id?: string } } | null;
+          thread = result?.thread?.id;
+          if (!thread) throw new Error('Codex no devolvió el hilo.');
+          state.threads.set(path, thread);
+          state.projects.set(thread, path);
+        }
+        running.set(path, { agent: 'codex', thread });
+        const params: Record<string, unknown> = { threadId: thread, input: [{ type: 'text', text }] };
+        const model = o.model && useLocalAgents.getState().codex.some((m) => m.technical === o.model) ? o.model : undefined;
+        if (model) params.model = model;
+        await codexCall('turn/start', params);
+      } catch (e) {
+        running.delete(path);
+        fail(path, e);
+      }
+    })();
+  };
+
+  const codexEvent = (line: string | undefined, code: number | undefined) => {
+    if (line !== undefined) {
+      const env = codexEnvelope(line);
+      if (!env || !codex) return;
+      if (env.id !== undefined && !env.method) {
+        const waiting = codex.pending.get(Number(env.id));
+        if (!waiting) return;
+        codex.pending.delete(Number(env.id));
+        if (env.error) waiting.reject(new Error(env.error.message ?? 'Codex respondió con un error.'));
+        else waiting.resolve(env.result);
+        return;
+      }
+      const params = env.params ?? {};
+      const thread = typeof params.threadId === 'string' ? params.threadId : undefined;
+      const path = thread ? codex.projects.get(thread) : undefined;
+      if (env.method && env.id === undefined && path) {
+        const events = codexItemEvents(env.method, params);
+        applyWorkshop(path, events);
+        if (events.some((ev) => ev.kind === 'idle')) running.delete(path);
+        return;
+      }
+      if (env.method && env.id !== undefined && path) {
+        const item = codexApprovalItem(env.id, env.method, params);
+        if (!item) {
+          agentSend(codex.id, codexError(env.id, -32601, `No manejado: ${env.method}`));
+          return;
+        }
+        const access = useSettings.getState().workshop.access;
+        if (access === 'full' || access === 'plan') agentSend(codex.id, codexResult(env.id, { decision: access === 'full' ? 'accept' : 'decline' }));
+        else applyTool(path, { kind: 'tool', id: item.id, name: item.name, detail: item.detail, status: 'ask', ...(item.requestId ? { requestId: item.requestId } : {}) });
+        return;
+      }
+      return;
+    }
+    const dead = codex;
+    codex = null;
+    if (!dead) return;
+    dead.pending.forEach((p) => p.reject(new Error('Codex se cerró.')));
+    for (const path of new Set(dead.threads.keys())) {
+      addNote(path, `Codex se cerró (código ${code ?? '?'}).`);
+      idle(path);
+    }
+  };
+
   const listen = () => {
     if (listening) return;
     listening = true;
     addAgentListener((e) => {
       // Las órdenes sueltas (clonar, subir) no son conversaciones.
       if (e.id.startsWith(JOB_PREFIX)) return;
-      if (e.line !== undefined) {
-        // Uso del plan, gasto y modelos de la cuenta (solo las líneas que los traen).
-        if (/"type":"(rate_limit_event|result|control_response)"/.test(e.line)) {
-          try {
-            useClaude.getState().take(e.id, JSON.parse(e.line) as Record<string, unknown>);
-          } catch {
-            // Línea a medias: se ignora.
-          }
-        }
-        update(e.id, (s) => applyLine(s, e.line!));
-        const s = get().chats[e.id]!;
-        if (s.sessionId) useSettings.getState().setAgentSession(e.id, s.sessionId);
-        if (!s.busy) rest(e.id);
-      } else {
+      if (e.id.startsWith('agy:')) {
+        // La sonda de modelos no es de ninguna conversación.
+        if (e.id.startsWith('agy:probe:') || e.id.startsWith('agy:login:')) return;
+        agyEvent(e.id, e.line, e.exit, e.error);
+        return;
+      }
+      if (e.id.startsWith('codex:')) {
+        codexEvent(e.line, e.exit);
+        return;
+      }
+      if (e.line !== undefined) claudeLine(e.id, e.line);
+      else {
         rest(e.id);
         diag('taller', 'fin', { codigo: e.exit });
         if (e.exit !== 0) note(e.id, `Claude Code se cerró (código ${e.exit}). ${e.error?.trim() || 'Comprueba en la terminal que iniciaste sesión.'}`);
@@ -62,50 +399,83 @@ export const useAgent = create<Store>()((set, get) => {
     });
   };
 
+  /** Corta lo que esté corriendo en un proyecto, sin tocar el servidor de Codex ni OpenCode. */
+  const cut = (path: string) => {
+    const run = running.get(path);
+    running.delete(path);
+    if (run?.agent === 'claude') agentStop(path);
+    else if (run?.agent === 'agy' && run.id) agentStop(run.id);
+    else if (run?.agent === 'codex' && run.thread) void codexCall('turn/interrupt', { threadId: run.thread }).catch(() => {});
+    if (run?.abort) run.abort.abort();
+  };
+
   return {
     chats: {},
     send: (path, text, share) => {
       listen();
-      // Un mensaje nuevo (tuyo o el de la reanudación) deja sin efecto la espera anterior.
       endWait(path);
-      update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: `n${s.items.length}`, text }] }));
-      if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
-      void (async () => {
-        try {
-          if (!agentRunning(path)) {
-            const settings = useSettings.getState();
-            await agentStart(path, agentScript(path, settings.workshop, settings.agentSessions[path]), share);
-            // Pide la lista de modelos de la cuenta; no gasta cuota.
-            agentSend(path, initializeLine);
-          }
-          if (!agentSend(path, userLine(text))) throw new Error('No se pudo enviar el mensaje.');
-        } catch (e) {
-          rest(path);
-          note(path, errorSummary(e));
-        }
-      })();
+      const agent = agentOf();
+      if (agent === 'claude') claudeSend(path, text, share);
+      else if (agent === 'agy') agySend(path, text, share);
+      else if (agent === 'opencode') openCodeSend(path, text);
+      else codexSend(path, text, share);
     },
     answer: (path, toolId, allow) => {
       const item = get().chats[path]?.items.find((x) => x.kind === 'tool' && x.id === toolId);
-      if (item?.kind !== 'tool' || item.status !== 'ask' || !item.requestId) return;
+      if (item?.kind !== 'tool' || item.status !== 'ask') return;
+      const agent = agentOf();
+      if (agent === 'opencode') {
+        const ask = openCodeAsks.get(toolId);
+        if (!ask) return note(path, 'La sesión ya no está abierta.');
+        openCodeAsks.delete(toolId);
+        ask.resolve(allow ? 'always' : 'reject');
+        update(path, (s) => ({ ...s, items: s.items.map((x) => (x.id === toolId && x.kind === 'tool' ? { ...x, status: allow ? 'running' : 'denied' } : x)) }));
+        return;
+      }
+      if (agent === 'codex') {
+        if (!codex || item.requestId === undefined) return note(path, 'Codex ya no está abierto.');
+        agentSend(codex.id, codexResult(Number(item.requestId), { decision: allow ? 'accept' : 'decline' }));
+        update(path, (s) => ({ ...s, items: s.items.map((x) => (x.id === toolId && x.kind === 'tool' ? { ...x, status: allow ? 'running' : 'denied' } : x)) }));
+        return;
+      }
+      if (item.status !== 'ask' || !item.requestId) return;
       if (!agentSend(path, permissionLine(item.requestId, allow, item.input))) return note(path, 'La sesión ya no está abierta.');
       update(path, (s) => ({ ...s, items: s.items.map((x) => (x.kind === 'tool' && x.id === toolId ? { ...x, status: allow ? 'running' : 'denied' } : x)) }));
     },
     stop: (path) => {
-      agentStop(path);
+      cut(path);
       rest(path);
       note(path, 'Detenido. El siguiente mensaje retoma la conversación.');
     },
     refresh: (path) => {
-      agentStop(path);
+      cut(path);
       rest(path);
+    },
+    codexModels: (share) => {
+      void (async () => {
+        try {
+          await codexEnsure(share);
+          const result = (await codexCall('model/list')) as { data?: { id?: string; displayName?: string }[] } | null;
+          useLocalAgents.getState().setCodex(
+            (result?.data ?? [])
+              .filter((m) => !!m.id)
+              .map((m) => ({ id: m.id!, name: m.displayName ?? m.id!, technical: m.id!, thinking: true })),
+          );
+        } catch {
+          // Sin sesión de ChatGPT o sin Codex instalado: el selector enseña lo que ya tuviera.
+        }
+      })();
     },
     reset: (path) => {
       endWait(path);
-      agentStop(path);
+      cut(path);
       rest(path);
       useSettings.getState().setAgentSession(path, null);
+      saveSession('agy', `taller:${path}`, null);
+      saveSession('opencode', `taller:${path}`, null);
+      codex?.threads.delete(path);
       useClaude.getState().forget(path);
+      textKeys.delete(path);
       update(path, () => emptyAgent);
     },
   };

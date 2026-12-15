@@ -61,12 +61,16 @@ interface State {
   /** Modelos de la cuenta de Antigravity (`agy models`). */
   agy: AgentModelEntry[];
   agyAt: number;
+  /** Modelos de Codex (solo para el Taller; no son un entorno de chat aparte). */
+  codex: AgentModelEntry[];
+  codexAt: number;
   favorites: string[];
   recents: string[];
   /** `runtime:conversación de la app` → sesión o conversación de la CLI, para seguir donde iba. */
   sessions: Record<string, string>;
   setOpenCode: (models: AgentModelEntry[]) => void;
   setAgy: (models: AgentModelEntry[]) => void;
+  setCodex: (models: AgentModelEntry[]) => void;
   toggleFavorite: (id: string) => void;
   touch: (id: string) => void;
   setSession: (key: string, id: string | null) => void;
@@ -79,6 +83,8 @@ export const useLocalAgents = create<State>()(
       openCodeAt: 0,
       agy: [],
       agyAt: 0,
+      codex: [],
+      codexAt: 0,
       favorites: [],
       recents: [],
       sessions: {},
@@ -90,6 +96,7 @@ export const useLocalAgents = create<State>()(
         set({ agy, agyAt: Date.now() });
         apply({ openCode: get().openCode, agy });
       },
+      setCodex: (codex) => set({ codex, codexAt: Date.now() }),
       toggleFavorite: (id) => set((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [...s.favorites, id] })),
       touch: (id) => set((s) => ({ recents: [id, ...s.recents.filter((x) => x !== id)].slice(0, 3) })),
       setSession: (key, id) =>

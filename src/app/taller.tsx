@@ -32,8 +32,8 @@ import {
   phonePath,
   publishScript,
 } from '@/lib/projects';
-import { AGENTS_CLI, cliCommand } from '@/data/agent-clis';
-import { ACCESS, EFFORTS, MODELS, sessionName } from '@/lib/workshop';
+import { AGENTS_CLI } from '@/data/agent-clis';
+import { ACCESS, EFFORTS, MODELS } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
@@ -60,7 +60,6 @@ export default function Taller() {
   const [step, setStep] = useState<JobStep | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const claude = state.installed && new File(`file://${state.workspace}/../debian/usr/bin/claude`).exists;
   const andcode = share && new File(`file://${encodeURI(ANDCODE_SCRIPT)}`).exists;
 
   const chosen = folders.filter((p) => !found.some((f) => f.path === p)).map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path }));
@@ -154,18 +153,15 @@ export default function Taller() {
       })),
     ]);
 
-  // Chat propio; desde él se puede pasar a la terminal del mismo proyecto.
+  // Todo se trabaja desde el chat del proyecto (los cuatro agentes); la terminal queda como extra dentro de él.
   const agent = options.agent ?? 'claude';
   const agentName = AGENTS_CLI.find((a) => a.id === agent)!.label;
   const open = (project: Project) => {
     useSettings.getState().openedProject(project.path);
-    if (agent === 'claude') return router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
-    const session = `${agent}-${sessionName(project.path)}`;
-    terminalQueue(`debian#${session}`, `${cliCommand(agent, project.path, options.access)}\r`);
-    router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });
+    router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
   };
-  /** Claude Code necesita estar ya instalado; los otros se instalan al abrir el primer proyecto. */
-  const ready = agent === 'claude' ? claude : state.installed;
+  /** Lo básico es tener Debian; cada agente avisa dentro del chat si le falta instalarse o entrar. */
+  const ready = state.installed;
   const field = { borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink };
   // La hoja se cierra y el formulario aparece arriba de la lista.
   const toggle = (next: 'clone' | 'new') => {
@@ -217,7 +213,7 @@ export default function Taller() {
               first
               icon="down"
               title={`Falta preparar ${agentName}`}
-              subtitle={agent === 'claude' ? 'Ajustes → Inicio de sesión (instala y entra a tu cuenta)' : 'Instala Debian en la terminal'}
+              subtitle="Instala Debian en Menú → Terminal, y entra a tus cuentas en Ajustes → Inicio de sesión"
               onPress={() => router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } })}
             />
           </Group>
@@ -229,29 +225,18 @@ export default function Taller() {
           onToggle={() => setPanel(panel === 'options' ? null : 'options')}
         >
           <SectionLabel>Agente</SectionLabel>
-          <Chips values={AGENTS_CLI} value={agent} onPick={(a) => set({ agent: a })} />
-          {agent === 'opencode' || agent === 'agy' ? (
-            <T size={12} tone="muted">
-              {agent === 'agy'
-                ? 'Antigravity se abre en la terminal en modo plan: conversa y planifica, no cambia archivos. La primera vez elige «Google OAuth», abre la dirección que salga y pega el código.'
-                : 'OpenCode usa sus propios permisos y modelos: se eligen dentro de él. Se abre en la terminal.'}
-            </T>
-          ) : (
-            <>
+          <Chips values={AGENTS_CLI} value={agent} onPick={(a) => set({ agent: a, model: undefined })} />
           <SectionLabel>Acceso</SectionLabel>
           <Chips values={ACCESS} value={options.access} onPick={(access) => set({ access })} />
-              {agent === 'codex' ? <T size={12} tone="muted">Codex se abre en la terminal; el modelo se elige dentro con /model.</T> : null}
-            </>
-          )}
           {agent === 'claude' ? (
             <>
-          <SectionLabel>Modelo</SectionLabel>
-          <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
-          <SectionLabel>Pensamiento</SectionLabel>
-          <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
-          <T size={12} tone="muted">Valen al empezar o al reanudar una conversación. La primera vez inicia sesión en Ajustes → Inicio de sesión.</T>
+              <SectionLabel>Modelo</SectionLabel>
+              <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
+              <SectionLabel>Pensamiento</SectionLabel>
+              <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
             </>
           ) : null}
+          <T size={12} tone="muted">Los modelos de cada agente y el resto de opciones se eligen dentro del chat, en ☰ → Opciones. La primera vez inicia sesión en Ajustes → Inicio de sesión.</T>
         </Collapsible>
 
         {panel === 'new' ? (
