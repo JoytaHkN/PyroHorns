@@ -32,7 +32,11 @@ interface Section {
 /** Todo lo que pide la app (chat, Taller, Torrents…) corre en Debian (Alpine se eliminó). */
 const terminal = () => router.push('/terminal/debian');
 
-/** El orden del menú (diseño A+): por lo que se quiere hacer, no por tipo de pantalla. */
+/**
+ * El orden del menú (diseño A+, P142 — 5 grupos parejos): por lo que se quiere hacer, no por tipo de pantalla.
+ * «Medios» agrupa lo que captura o reproduce (antes repartido entre Crear y Mi día); Conectores y Nubes pasan a
+ * Sistema (son infraestructura, no creación); Auditoría vive dentro de Ajustes (es diagnóstico, no un apartado propio).
+ */
 const GROUPS: { title: string; items: Section[] }[] = [
   {
     title: 'Crear',
@@ -40,12 +44,9 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '🛠️', label: 'Taller', open: () => router.push('/taller') },
       { emoji: '📂', label: 'Proyectos', open: () => router.push('/projects') },
       { emoji: '⌨️', label: 'Terminal', open: terminal },
-      { emoji: '🧲', label: 'Torrents', open: () => router.push('/torrents') },
       { emoji: '🧊', label: 'Modelo 3D', open: () => router.push('/modelo3d') },
       { emoji: '🧩', label: 'Artefactos', open: () => router.push('/artefactos') },
       { emoji: '✨', label: 'Habilidades', open: () => router.push('/habilidades') },
-      { emoji: '🔌', label: 'Conectores', open: () => router.push('/conectores') },
-      { emoji: '🛡️', label: 'Auditoría', open: () => router.push('/auditoria') },
     ],
   },
   {
@@ -65,12 +66,17 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '📅', label: 'Agenda', open: () => router.push('/calendario') },
       { emoji: '💰', label: 'Finanzas', open: () => router.push('/finanzas') },
       { emoji: '❤️', label: 'Salud', open: () => router.push('/salud') },
+      { emoji: '📁', label: 'Archivos', open: () => openFiles() },
+    ],
+  },
+  {
+    title: 'Medios',
+    items: [
       { emoji: '📷', label: 'Escáner', open: () => router.push('/escaner') },
       { emoji: '✍️', label: 'Firmas y huellas', open: () => router.push('/sellos') },
-      { emoji: '📁', label: 'Archivos', open: () => openFiles() },
-      { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
       { emoji: '🎙️', label: 'Transcribir', open: () => router.push('/transcribir') },
       { emoji: '📺', label: 'Transmitir', open: () => router.push('/transmitir') },
+      { emoji: '🧲', label: 'Torrents', open: () => router.push('/torrents') },
     ],
   },
   {
@@ -79,6 +85,8 @@ const GROUPS: { title: string; items: Section[] }[] = [
       { emoji: '🧠', label: 'Modelos', open: () => router.push('/models') },
       { emoji: '📊', label: 'Uso', open: () => router.push('/uso') },
       { emoji: '🖥️', label: 'Mi PC', open: () => router.push('/mi-pc') },
+      { emoji: '☁️', label: 'Nubes', open: () => router.push('/nubes') },
+      { emoji: '🔌', label: 'Conectores', open: () => router.push('/conectores') },
       { emoji: '⚙️', label: 'Ajustes', open: () => router.push('/settings') },
     ],
   },

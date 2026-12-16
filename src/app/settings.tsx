@@ -338,6 +338,7 @@ function Settings() {
         <Group>
           <AppLockItem />
           <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o todo menos algunas apps" onPress={() => router.push('/vpn')} />
+          <Item icon="search" title="Auditoría" subtitle="Qué permisos y conexiones usa la app" onPress={() => router.push('/auditoria')} />
         </Group>
         {backupSupported && (
           <>
