@@ -14,7 +14,6 @@ import { T } from '@/components/text';
 import { DesktopSettings } from '@/components/desktop-settings';
 import { DictationSettings } from '@/components/dictation-settings';
 import { desktop } from '@/lib/desktop';
-import { ProfileSettings } from '@/components/profile-settings';
 import { VoiceSettings } from '@/components/voice-settings';
 import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
@@ -258,7 +257,9 @@ function Settings() {
           En el chat, el micrófono escribe lo que dictas en el cuadro y, con el cuadro vacío, el botón de ondas abre el modo de voz. Todo se transcribe en el teléfono, sin conexión.
         </T>
 
-        <ProfileSettings />
+        <Group>
+          <Item first icon="spark" title="Lo que el asistente sabe de ti" subtitle="Nombre, apodo, foto y datos opcionales" onPress={() => router.push('/perfil-asistente')} />
+        </Group>
         <Group>
           {ASSISTANT_MODES.map((a, i) => (
             <Item

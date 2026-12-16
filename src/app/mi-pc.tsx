@@ -152,6 +152,23 @@ function MiPc() {
           ) : null}
         </Glass>
 
+        <SectionLabel>Waydroid · Probar el APK de PyroHorns en el computador</SectionLabel>
+        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+          <T size={13}>
+            Waydroid corre Android directamente dentro de Kubuntu, sin emular nada: el APK se instala y abre igual que en un teléfono real. Es la forma más fiel de probarlo en el computador.
+          </T>
+          <T size={13} weight="semibold">1 · Instalar Waydroid (una sola vez)</T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'sudo apt install waydroid\nsudo waydroid init'}</T>
+          <Chip label="Copiar" soft onPress={() => copy('sudo apt install waydroid\nsudo waydroid init')} />
+          <T size={13} weight="semibold">2 · Arrancar Android</T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid session start\nwaydroid show-full-ui'}</T>
+          <Chip label="Copiar" soft onPress={() => copy('waydroid session start\nwaydroid show-full-ui')} />
+          <T size={13} weight="semibold">3 · Instalar el APK</T>
+          <T size={12} tone="muted">Descarga el APK desde GitHub (Ajustes → Compilaciones) y pega esta línea con la ruta donde lo guardaste:</T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid app install /ruta/al/PyroHorns.apk'}</T>
+          <T size={11} tone="muted">Si Waydroid no arranca, asegúrate de tener el módulo del kernel: en Kubuntu 24.04 ya viene; en versiones anteriores puede necesitar «sudo modprobe binder_linux».</T>
+        </Glass>
+
         <Collapsible title="Avanzado (solo si sabes de computadores)" detail="Cable, depuración inalámbrica y arrancarlo sin la app" open={advanced} onToggle={() => setAdvanced((v) => !v)}>
           <Group>
             <Item first icon="remote" title="Con cable o depuración inalámbrica" subtitle="En el PC: sh kubuntu/conectar.sh" />
