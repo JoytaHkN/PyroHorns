@@ -3,6 +3,8 @@
  * quedan en /workspace/repos, donde git funciona (en la carpeta del teléfono no hay enlaces ni permisos de ejecución).
  */
 export const REPOS_DIR = '/workspace/repos';
+/** Repositorio antiguo y separado de la app actual; se excluye de todas las listas del Taller. */
+export const IGNORED_REPOSITORY_NAMES = new Set(['pyrohorn']);
 /** Repositorios empaquetados desde and-code en la carpeta compartida (2026-12-08). */
 export const ANDCODE_SCRIPT = '/sdcard/IA/Proyectos/APK IA/repos-and-code/importar.sh';
 
@@ -22,9 +24,15 @@ export const folderName = (raw: string) =>
 export function cloneSource(raw: string): { url: string; name: string } | null {
   const text = raw.trim().replace(/\/+$/, '');
   const github = text.match(/^(?:(?:https?:\/\/)?(?:www\.)?github\.com\/)?([\w-]+)\/([\w.-]+?)(?:\.git)?(?:\/(?:tree|blob)\/.*)?$/i);
-  if (github) return { url: `https://github.com/${github[1]}/${github[2]}.git`, name: folderName(github[2]!) };
+  if (github) {
+    const name = folderName(github[2]!);
+    if (IGNORED_REPOSITORY_NAMES.has(name.toLowerCase())) return null;
+    return { url: `https://github.com/${github[1]}/${github[2]}.git`, name };
+  }
   const other = text.match(/^https:\/\/[\w.-]+(?::\d+)?\/(?:[\w.-]+\/)*([\w.-]+?)(?:\.git)?$/i);
-  return other ? { url: text, name: folderName(other[1]!) } : null;
+  if (!other) return null;
+  const name = folderName(other[1]!);
+  return IGNORED_REPOSITORY_NAMES.has(name.toLowerCase()) ? null : { url: text, name };
 }
 
 /** Convierte la carpeta elegida con el selector en su ruta de Linux; null si no está en la memoria del teléfono. */
@@ -89,7 +97,9 @@ export function parseRepos(output: string): { nameWithOwner: string; isPrivate: 
   const line = output.split('\n').find((l) => l.startsWith('['));
   if (!line) return [];
   try {
-    return (JSON.parse(line) as { nameWithOwner: string; isPrivate: boolean }[]).filter((r) => typeof r.nameWithOwner === 'string');
+    return (JSON.parse(line) as { nameWithOwner: string; isPrivate: boolean }[]).filter(
+      (r) => typeof r.nameWithOwner === 'string' && !IGNORED_REPOSITORY_NAMES.has(r.nameWithOwner.split('/').pop()?.toLowerCase() ?? ''),
+    );
   } catch {
     return [];
   }

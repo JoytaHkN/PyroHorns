@@ -7,6 +7,9 @@ export interface Project {
   path: string;
 }
 
+/** Copia antigua de PyroHorns (singular); no debe volver a mostrarse como proyecto. */
+const IGNORED_PROJECT_NAMES = new Set(['pyrohorn']);
+
 /** Carpetas con git: las de la carpeta de trabajo de Linux y las de tus proyectos del teléfono. */
 export function findProjects(workspace: string, share: boolean): Project[] {
   const out: Project[] = [];
@@ -19,6 +22,7 @@ export function findProjects(workspace: string, share: boolean): Project[] {
     }
     for (const e of entries) {
       if (!(e instanceof Directory) || e.name.startsWith('.') || out.length >= 80) continue;
+      if (IGNORED_PROJECT_NAMES.has(e.name.toLowerCase())) continue;
       if (new Directory(e, '.git').exists) out.push({ name: e.name, path: `${inside}/${e.name}` });
       else if (depth > 0) scan(e.uri, `${inside}/${e.name}`, depth - 1);
     }

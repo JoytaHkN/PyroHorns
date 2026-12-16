@@ -4,6 +4,7 @@
 **Última actualización:** 2026-12-16 · Lectura manual y consumo visible en los chats · and-code (sin probar en el móvil)
 
 - **Progreso de trabajos largos:** las descargas y tareas del Taller (incluido clonar/subir GitHub) aparecen en el aviso global con porcentaje y barra cuando el proceso lo informa; en caso contrario muestran un indicador activo y la última fase recibida.
+- **Repositorios:** se eliminó la copia antigua `Pyrohorn` (singular) y el Taller la excluye aunque reaparezca; la app usa `PyroHorns` (plural).
 ## Dónde estamos
 - **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
   el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown.
