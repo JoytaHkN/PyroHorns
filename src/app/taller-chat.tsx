@@ -3,6 +3,7 @@ import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
+import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
 import { ActivityIndicator, BackHandler, FlatList, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -466,17 +467,17 @@ export default function WorkshopChat() {
     });
 
   /** Copia los adjuntos al proyecto y devuelve sus nombres allí. */
-  const store = (): string[] => {
+  const store = async (): Promise<string[]> => {
     // Sin adjuntos no se crea nada: antes se intentaba crear la carpeta en cada mensaje y fallaba en proyectos sin permiso de escritura.
     if (!attached.length) return [];
     const root = hostPath(path, linuxState('debian').workspace);
-    const dir = new Directory(`file://${root}/${ATTACH_DIR}`);
-    dir.create({ intermediates: true, idempotent: true });
-    return attached.map((a, i) => {
+    const dir = `file://${root}/${ATTACH_DIR}`;
+    await legacyMkdir(dir, { intermediates: true });
+    return Promise.all(attached.map(async (a, i) => {
       const name = attachName(a.name, Date.now() + i);
-      new File(a.uri).copySync(new File(dir, name));
+      await legacyCopy({ from: a.uri, to: `${dir}/${name}` });
       return name;
-    });
+    }));
   };
 
   useEffect(() => {
@@ -494,13 +495,13 @@ export default function WorkshopChat() {
     queue_resume();
     send(path, message, share);
   };
-  const submit = () => {
+  const submit = async () => {
     follow.resume();
     if ((!text.trim() && !attached.length) || !path) return;
     tapFeedback();
     let names: string[] = [];
     try {
-      names = store();
+      names = await store();
     } catch (e) {
       const reason = e instanceof Error ? e.message : '';
       Alert.alert(
