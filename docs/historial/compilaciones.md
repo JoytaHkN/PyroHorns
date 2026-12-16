@@ -169,3 +169,4 @@
 - **Compilación ≥527** (`3da9c99`, `…v0.3-p527-prueba.apk`, SHA-256 `e3779592…`, anterior): escáner de documentos (OpenCV: detectar, enderezar, quitar sombras, filtros, identificación, PDF buscable). Misma firma; sin probar.
 - **Compilación ≥529** (`7b526bd`, `…v0.3-p529-prueba.apk`, anterior): firmas y huellas propias (tinta sin fondo y «Firmar» en el escáner), además del escáner de p527. Misma firma; sin probar.
 - **Compilación ≥532** (`03c9ffb`, `…v0.3-p532-prueba.apk`, SHA-256 `889891fb…`, **vigente**): agentes locales sin terminal (OpenCode y Antigravity en el chat, selector unificado, inicio de sesión con Google) y Taller con los cuatro agentes en el chat. Misma firma (huella `55:90:CA…`); sin probar.
+- **Compilación ≥534** (`493f2f1`, `…v0.3-p534-prueba.apk`, SHA-256 `92c8a8df…`): adjuntos del Taller corregidos y limpieza del import sobrante. Misma firma; `check-apk.py` correcto, sin probar en el móvil.

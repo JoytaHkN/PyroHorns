@@ -186,3 +186,4 @@
 - 2026-12-16 · `149631a1` · Ajusta el desplazamiento automático del teclado en Chat, Taller, Cuadernos y Terminal; sin probar en el móvil.
 - 2026-12-16 · `35c1b4a` · Adapta la pantalla y todos los formularios de Finanzas al teclado; verificación local bloqueada por npm.
 - 2026-12-16 · `f35488b` · Corrige la copia de imágenes y archivos adjuntos del Taller usando la API de almacenamiento compatible con Android.
+- 2026-12-16 · `493f2f1` · APK p534 descargado del run Android 311 y comprobado con `check-apk.py`; sin probar en el móvil.

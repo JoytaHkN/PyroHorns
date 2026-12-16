@@ -1,14 +1,13 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-16 · Adjuntos de imágenes del Taller corregidos · and-code (sin probar en el móvil)
+**Última actualización:** 2026-12-16 · APK p534 descargado y comprobado · and-code (sin probar en el móvil)
 
 - **Progreso de trabajos largos:** las descargas y tareas del Taller (incluido clonar/subir GitHub) aparecen en el aviso global con porcentaje y barra cuando el proceso lo informa; en caso contrario muestran un indicador activo y la última fase recibida.
 - **Repositorios:** se eliminó la copia antigua `Pyrohorn` (singular) y el Taller la excluye aunque reaparezca; la app usa `PyroHorns` (plural).
 ## Dónde estamos
 - **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
-  el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown.
-  Sin probar en el móvil; la verificación automática quedó bloqueada porque npm falla al reconstruir su caché con `ENOENT`.
+  el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown. Sin probar en el móvil; la verificación automática quedó bloqueada porque npm falla al reconstruir su caché con `ENOENT`.
 - **2026-12-16, teclado:** el desplazamiento automático del teclado ahora tiene en cuenta la posición real de la pantalla en Chat,
   Taller, Cuadernos y Terminal, para que el campo enfocado y el botón de enviar queden por encima del teclado. Sin probar en el móvil.
 - **2026-12-16, Finanzas:** pantalla principal y formularios de gastos, transferencias, ajustes, cuentas, préstamos y activos usan
@@ -61,7 +60,7 @@
 - En el mismo APK: «léeme la página» abre la fuente de la respuesta anterior y la app contesta ella si puede llamar. Sin probar.
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
-- **APK vigente:** última línea de `docs/historial/compilaciones.md`.
+- **APK vigente:** p534 (`493f2f1`), artefacto de CI descargado y `check-apk.py` correcto; sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
@@ -69,8 +68,7 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Descargar/probar en el móvil el APK que genere CI para estas brechas; después esperar los errores que el usuario encuentre y
-   arreglarlos (causa primero).
+1. Instalar/probar en el móvil el APK p534 para estas brechas; después esperar los errores que el usuario encuentre y arreglarlos (causa primero).
 2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
@@ -100,9 +98,8 @@
   respuestas largas que parecen congelar; cierres «señal 9» con poca memoria.
 
 ## Avisos para el agente
-- El 2026-11-29 hubo **dos sesiones a la vez** sobre este repo: revisar `git status`, `git log` y procesos antes de editar.
-- Las capturas de `APK IA/diagnosticos/capturas-*` pueden llevar el historial de llamadas y nombres: leer solo lo necesario,
-  no repetir datos personales y nada de ello al repositorio.
+- El 2026-11-29 hubo dos sesiones a la vez: revisar `git status`, `git log` y procesos antes de editar.
+- Las capturas de `APK IA/diagnosticos/capturas-*` pueden llevar datos personales: leer solo lo necesario y nunca subirlas.
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
@@ -120,13 +117,5 @@
 - MiniCPM-V «sin restricciones» responde con errores de español; no sirve para conversar.
 
 ## Entorno y claves
-- Verificar: `sh scripts/sync-build.sh`. APK: solo en GitHub Actions.
-- APK de prueba en `APK IA/apk/`; modelos GGUF en `APK IA/`; datos en `APK IA/datasets/` (fuera del repo).
+- Verificar: `sh scripts/sync-build.sh`; APK solo en GitHub Actions y en `APK IA/apk/`; modelos y datos están fuera del repo.
 - Clave de prelanzamiento en `APK IA/firma-prelanzamiento/` (fuera del repo).
-
-## Prompt para retomar en otro agente
-> Trabaja en /sdcard/IA/Proyectos/APK IA/PyroHorns. Lee AGENTS.md, docs/ESTADO.md, PLAN.md y
-> docs/CONTINUIDAD.md; revisa `git log --oneline -10`, `git status` y `gh run list --limit 4`, y continúa
-> con el siguiente paso de docs/ESTADO.md. No des por cerrado lo que esté pendiente de decisión o de
-> validar en CI/móvil; al cerrar cada bloque actualiza ESTADO.md (y PLAN.md si cambia el alcance), pasa
-> `sh scripts/sync-build.sh`, haz commit en español y push. Responde en español.
