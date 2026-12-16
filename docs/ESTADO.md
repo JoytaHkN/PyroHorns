@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-16 · Lote UX del Taller aplicado · and-code (sin probar en el móvil)
+**Última actualización:** 2026-12-16 · APK p535 descargado · and-code (sin probar en el móvil)
 
 - **Progreso de trabajos largos:** las descargas y tareas del Taller (incluido clonar/subir GitHub) aparecen en el aviso global con porcentaje y barra cuando el proceso lo informa; en caso contrario muestran un indicador activo y la última fase recibida.
 - **Repositorios:** se eliminó la copia antigua `Pyrohorn` (singular) y el Taller la excluye aunque reaparezca; la app usa `PyroHorns` (plural).
@@ -60,7 +60,7 @@
 - En el mismo APK: «léeme la página» abre la fuente de la respuesta anterior y la app contesta ella si puede llamar. Sin probar.
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
-- **APK vigente:** p534 (`493f2f1`), artefacto de CI descargado y `check-apk.py` correcto; sin probar en el móvil. El siguiente APK llevará el lote UX del Taller: flujo tipo AndCode, adjuntos/cámara, selector de agente-modelo y micrófono; typecheck y 148 pruebas OK, falta CI/móvil.
+- **APK vigente:** p535 (`fb20ddd`), artefacto de CI descargado y `check-apk.py` correcto; lleva el lote UX del Taller: flujo tipo AndCode, adjuntos/cámara, selector de agente-modelo y micrófono. Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
