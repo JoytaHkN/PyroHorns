@@ -7,18 +7,22 @@ export interface Transfer {
   done: number;
   /** 0 si no se sabe. */
   total: number;
+  /** Los trabajos de Git informan porcentaje, no bytes. */
+  mode?: 'bytes' | 'percent';
+  /** Última fase conocida cuando la fuente no da un porcentaje útil. */
+  detail?: string;
 }
 
 interface State {
   items: Transfer[];
-  start: (id: string, label: string, total: number) => void;
-  progress: (id: string, done: number, total?: number) => void;
+  start: (id: string, label: string, total: number, mode?: Transfer['mode']) => void;
+  progress: (id: string, done: number, total?: number, detail?: string) => void;
   end: (id: string) => void;
 }
 
 export const useTransfers = create<State>()((set) => ({
   items: [],
-  start: (id, label, total) => set((s) => ({ items: [...s.items.filter((t) => t.id !== id), { id, label, done: 0, total }] })),
-  progress: (id, done, total) => set((s) => ({ items: s.items.map((t) => (t.id === id ? { ...t, done, total: total || t.total } : t)) })),
+  start: (id, label, total, mode = 'bytes') => set((s) => ({ items: [...s.items.filter((t) => t.id !== id), { id, label, done: 0, total, mode }] })),
+  progress: (id, done, total, detail) => set((s) => ({ items: s.items.map((t) => (t.id === id ? { ...t, done, total: total || t.total, ...(detail ? { detail } : {}) } : t)) })),
   end: (id) => set((s) => ({ items: s.items.filter((t) => t.id !== id) })),
 }));

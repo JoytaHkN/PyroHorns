@@ -1,6 +1,7 @@
 /** Una orden larga (clonar, subir…) en el Debian de la app, sin terminal. */
 import { addAgentListener, agentStart, agentStop } from '@pyrohorns/llama/src/terminal';
 import { keepWorking } from './background';
+import { useTransfers } from '@/store/transfers';
 
 export const JOB_PREFIX = 'job:';
 let count = 0;
@@ -8,11 +9,21 @@ let count = 0;
 export function runJob(script: string, share: boolean, title: string, onLine?: (line: string) => void, onCancel?: (cancel: () => void) => void): Promise<{ code: number; output: string }> {
   const id = `${JOB_PREFIX}${Date.now()}-${count++}`;
   const done = keepWorking(title);
+  const transferId = `job:${id}`;
+  const transfers = useTransfers.getState();
+  transfers.start(transferId, title, 0, 'percent');
   const lines: string[] = [];
   return new Promise<{ code: number; output: string }>((resolve, reject) => {
     const listener = addAgentListener((e) => {
       if (e.id !== id) return;
       if (e.line !== undefined) {
+        const line = e.line.trim();
+        const match = line.match(/(?:^|\s)(\d{1,3})%/);
+        const percent = match ? Math.max(0, Math.min(100, Number(match[1]))) : null;
+        // Git emits useful phases even before it has a percentage. Keep the latest short line
+        // visible so a long clone does not look frozen.
+        const detail = line.replace(/\s+/g, ' ').slice(0, 100);
+        useTransfers.getState().progress(transferId, percent ?? 0, percent === null ? 0 : 100, detail || undefined);
         onLine?.(e.line);
         lines.push(e.line);
         if (lines.length > 200) lines.shift();
@@ -31,5 +42,8 @@ export function runJob(script: string, share: boolean, title: string, onLine?: (
       listener.remove();
       reject(error);
     });
-  }).finally(done);
+  }).finally(() => {
+    useTransfers.getState().end(transferId);
+    done();
+  });
 }
