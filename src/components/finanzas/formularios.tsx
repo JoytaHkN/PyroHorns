@@ -1,6 +1,7 @@
 /** Formularios de Finanzas: movimiento, transferencia, ajuste de saldo y cuenta. Cada uno guarda y avisa con `onDone`. */
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Alert } from '@/components/dialog';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -83,7 +84,7 @@ export function EntryForm({ initial, onDone }: { initial: Partial<Movement> & { 
   return (
     <Screen>
       <BackHeader title={initial.id ? 'Corregir movimiento' : 'Anotar'} subtitle={dayLabel(at)} />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8 }}>
           {(['gasto', 'ingreso'] as MoneyKind[]).map((k) => (
             <Chip key={k} label={`${kind === k ? '● ' : ''}${k === 'gasto' ? 'Gasto' : 'Ingreso'}`} soft={kind !== k} onPress={() => (setKind(k), setCategory(categorize(who, k, list)))} />
@@ -127,7 +128,7 @@ export function EntryForm({ initial, onDone }: { initial: Partial<Movement> & { 
           <Pill primary label="Guardar" onPress={commit} />
           <Pill label="Cancelar" onPress={onDone} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }
@@ -158,7 +159,7 @@ export function TransferForm({ initial, onDone }: { initial?: Transfer; onDone: 
   return (
     <Screen>
       <BackHeader title="Transferir" subtitle="Entre tus cuentas" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         {list.length < 2 ? <T size={13} tone="muted">Necesitas al menos dos cuentas. Créalas en Patrimonio.</T> : null}
         <T size={12} tone="muted">Desde</T>
         <Choice items={items} value={from} onChange={(id) => setFrom(id)} />
@@ -171,7 +172,7 @@ export function TransferForm({ initial, onDone }: { initial?: Transfer; onDone: 
           <Pill primary label="Guardar" onPress={commit} />
           <Pill label="Cancelar" onPress={onDone} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }
@@ -196,7 +197,7 @@ export function AdjustForm({ accountId, onDone }: { accountId?: string; onDone: 
   return (
     <Screen>
       <BackHeader title="Ajustar saldo" subtitle="Que coincida con la realidad" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <Choice items={accountChoices(records)} value={id} onChange={(x) => setId(x)} />
         <Card>
           <T size={12} tone="muted">Según la app</T>
@@ -210,7 +211,7 @@ export function AdjustForm({ accountId, onDone }: { accountId?: string; onDone: 
           <Pill primary label="Guardar" onPress={commit} />
           <Pill label="Cancelar" onPress={onDone} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }
@@ -233,7 +234,7 @@ export function AccountForm({ initial, onDone }: { initial?: Account; onDone: ()
   return (
     <Screen>
       <BackHeader title={initial ? 'Editar cuenta' : 'Nueva cuenta'} subtitle="Dónde está tu plata" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <TextField value={name} onChange={setName} label="Nombre" placeholder="Cuenta RUT, Efectivo, Tarjeta…" />
         <T size={12} tone="muted">Tipo</T>
         <Choice items={ACCOUNT_KINDS.map((k) => ({ id: k.id, label: `${k.emoji} ${k.label}` }))} value={kind} onChange={(k) => k && setKind(k)} />
@@ -246,7 +247,7 @@ export function AccountForm({ initial, onDone }: { initial?: Account; onDone: ()
           <Pill primary label="Guardar" onPress={commit} />
           <Pill label="Cancelar" onPress={onDone} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

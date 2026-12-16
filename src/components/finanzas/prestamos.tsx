@@ -1,6 +1,7 @@
 /** Préstamos por persona y otros activos (como en Tally): entregas con fechas, pagos parciales, perdonar y reabrir. */
 import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
@@ -45,7 +46,7 @@ export function LoanForm({ onDone }: { onDone: (id?: string) => void }) {
   return (
     <Screen>
       <BackHeader title="Nuevo préstamo" subtitle="Lo que prestaste o te prestaron" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Chip label={`${direction === 'me-deben' ? '● ' : ''}Presté`} soft={direction !== 'me-deben'} onPress={() => setDirection('me-deben')} />
           <Chip label={`${direction === 'debo' ? '● ' : ''}Me prestaron`} soft={direction !== 'debo'} onPress={() => setDirection('debo')} />
@@ -78,7 +79,7 @@ export function LoanForm({ onDone }: { onDone: (id?: string) => void }) {
           <Pill primary label="Guardar" onPress={commit} />
           <Pill label="Cancelar" onPress={() => onDone()} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }
@@ -147,7 +148,7 @@ export function LoanView({ id, onDone }: { id: string; onDone: () => void }) {
   return (
     <Screen>
       <BackHeader title={loan.person} subtitle={borrowed ? 'Me prestó' : 'Le presté'} />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <Glass raised fire style={{ borderRadius: 24, padding: 16, gap: 4 }}>
           <T size={12} tone="muted">{loan.closed === 'pagado' ? 'Pagado' : loan.closed === 'perdonado' ? (borrowed ? 'Perdonado' : 'Dado por perdido') : borrowed ? 'Debo' : 'Me debe'}</T>
           <Money value={left} size={32} weight="bold" />
@@ -208,7 +209,7 @@ export function LoanView({ id, onDone }: { id: string; onDone: () => void }) {
           <Pill small label="Borrar préstamo" onPress={remove} />
           <Pill small label="Volver" onPress={onDone} />
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }
@@ -234,7 +235,7 @@ export function AssetForm({ initial, onDone }: { initial?: Asset; onDone: () => 
   return (
     <Screen>
       <BackHeader title={initial ? 'Editar activo' : 'Nuevo activo'} subtitle="Un computador, oro, un auto…" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <TextField value={name} onChange={setName} label="Nombre" placeholder="Notebook" />
         <TextField value={emoji} onChange={setEmoji} label="Emoji" placeholder="💎" />
         <AmountField value={value} onChange={setValue} label="Cuánto vale hoy" />
@@ -243,7 +244,7 @@ export function AssetForm({ initial, onDone }: { initial?: Asset; onDone: () => 
           <Pill label="Cancelar" onPress={onDone} />
           {initial ? <Pill label="Borrar" onPress={remove} /> : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

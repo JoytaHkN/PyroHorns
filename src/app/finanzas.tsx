@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, View, useWindowDimensions } from 'react-native';
+import { BackHandler, View, useWindowDimensions } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { AccountForm, AdjustForm, EntryForm, TransferForm } from '@/components/finanzas/formularios';
 import { Historial } from '@/components/finanzas/historial';
 import { Inicio } from '@/components/finanzas/inicio';
@@ -71,7 +72,7 @@ export default function Finanzas() {
   return (
     <Screen>
       <BackHeader title="Finanzas" subtitle={lastText(log, Date.now()) || 'Cifrado en tu teléfono'} />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+      <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Tabs scroll items={TABS} value={tab} onChange={setTab} />
         <View>
           {tab === 'inicio' && wide ? (
@@ -86,7 +87,7 @@ export default function Finanzas() {
           {tab === 'patrimonio' ? <Patrimonio go={setForm} /> : null}
           {tab === 'mas' ? <Mas go={setForm} mail={shared.correo} /> : null}
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }
