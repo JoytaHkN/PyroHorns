@@ -1,8 +1,9 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-16 · APK p535 descargado · and-code (sin probar en el móvil)
+**Última actualización:** 2026-12-16 · APK p536 descargado · and-code (sin probar en el móvil)
 
+- **2026-12-16, limpieza visual (propuesta aprobada → p536):** sombra de color en la burbuja del usuario (rgba(255,90,40,0.22)), sombra suave de profundidad en el compositor, inner glow + scale en el botón enviar, apertura del menú con withSpring (damping 22, stiffness 180) y fade+up al aparecer cada burbuja (opacity + translateY con Animated.spring, useNativeDriver). 148/148 pruebas OK; sin probar en el móvil.
 - **Progreso de trabajos largos:** las descargas y tareas del Taller (incluido clonar/subir GitHub) aparecen en el aviso global con porcentaje y barra cuando el proceso lo informa; en caso contrario muestran un indicador activo y la última fase recibida.
 - **Repositorios:** se eliminó la copia antigua `Pyrohorn` (singular) y el Taller la excluye aunque reaparezca; la app usa `PyroHorns` (plural).
 ## Dónde estamos
@@ -68,7 +69,7 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Instalar/probar en el móvil el APK p534 para estas brechas; después esperar los errores que el usuario encuentre y arreglarlos (causa primero).
+1. Instalar/probar en el móvil el APK p536 (limpieza visual); después esperar los errores que el usuario encuentre y arreglarlos (causa primero).
 2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
