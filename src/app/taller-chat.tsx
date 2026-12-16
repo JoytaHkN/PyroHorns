@@ -131,8 +131,8 @@ function Answer({ text }: { text: string }) {
         >
           <T size={12} tone="muted">{speaking ? '■ Detener' : '🔊 Escuchar'}</T>
         </Pressable>
-        <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel="Copiar la respuesta" hitSlop={8}>
-          <T size={12} tone="muted">{copied ? '✓ Copiado' : '📋 Copiar'}</T>
+        <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel="Copiar la respuesta completa" hitSlop={8}>
+          <T size={12} tone="muted">{copied ? '✓ Copiado' : '📋 Copiar respuesta completa'}</T>
         </Pressable>
         <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel="Seleccionar texto de la respuesta" hitSlop={8}>
           <T size={12} tone="muted">✂ Seleccionar</T>
@@ -142,7 +142,7 @@ function Answer({ text }: { text: string }) {
         <View style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 8, paddingBottom: Math.max(12, insets.bottom) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 8 }}>
             <T weight="semibold" style={{ flex: 1 }}>Mantén pulsado para elegir un trozo</T>
-            <Button label={copied ? '✓ Copiado' : 'Copiar todo'} onPress={copy} />
+            <Button label={copied ? '✓ Copiado' : 'Copiar respuesta completa'} onPress={copy} />
             <Button label="Cerrar" strong onPress={() => setPicking(false)} />
           </View>
           <ScrollView contentContainerStyle={{ padding: 14 }}>
@@ -351,6 +351,9 @@ export default function WorkshopChat() {
   const five = current(limits?.fiveHour, Date.now());
   const isClaude = agent === 'claude';
   const agentName = AGENT_NAME[agent];
+  const consumption = spent && spent.turns > 0
+    ? `${thousands(spent.read)} leídos · ${thousands(spent.written)} escritos · US$${spent.cost.toFixed(2).replace('.', ',')}`
+    : 'Aún sin respuestas';
   const openCodeModels = useLocalAgents((s) => s.openCode);
   const agyModels = useLocalAgents((s) => s.agy);
   const codexModels = useLocalAgents((s) => s.codex);
@@ -623,7 +626,12 @@ export default function WorkshopChat() {
           {...follow.scrollProps}
           onContentSizeChange={() => follow.following.current && list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={resumes ? <T tone="muted">Se retoma la conversación anterior de este proyecto.</T> : <Welcome agent={agent} agentName={agentName} onPick={quickSend} />}
-          ListFooterComponent={chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : undefined}
+          ListFooterComponent={
+            <View style={{ gap: 2, paddingTop: 4, paddingHorizontal: 4 }}>
+              {chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : null}
+              <T size={11} tone="muted" accessibilityLabel={`Consumo del agente: ${consumption}`}>{`Consumo del agente · ${consumption}`}</T>
+            </View>
+          }
         />
         {follow.away ? (
           <View style={{ alignItems: 'center' }}>

@@ -1,11 +1,11 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-16 · Lectura manual de respuestas añadida al chat general y al Taller · and-code (sin probar en el móvil)
+**Última actualización:** 2026-12-16 · Lectura manual y consumo visible en los chats · and-code (sin probar en el móvil)
 ## Dónde estamos
-- **2026-12-16, lectura en voz alta de respuestas:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
-  reutiliza la voz local configurada y limpia el Markdown antes de hablar. Sin probar en el móvil; la verificación automática quedó bloqueada
-  porque npm falla al reconstruir su caché con `ENOENT`.
+- **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
+  el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown.
+  Sin probar en el móvil; la verificación automática quedó bloqueada porque npm falla al reconstruir su caché con `ENOENT`.
 - **2026-12-16, brechas de Ajustes vs and-code (auditoría pedida por el usuario sobre capturas de and-code; compila, 147/147
   pruebas OK, sin probar en el móvil):**
   - **Taller, bienvenida:** chat nuevo del Taller muestra avatar del agente, «¿En qué trabajamos?» y 4 ideas para tocar y mandar
