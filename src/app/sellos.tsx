@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
+import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { hasAllFilesAccess, scanSeal } from '@pyrohorns/llama';
@@ -87,12 +88,13 @@ export default function Sellos() {
     Alert.alert('Guardada', 'Ya la puedes pegar en tus documentos desde el Escáner (✍ Firmar).');
   };
 
-  const exportPng = (path: string, label: string) => {
+  const exportPng = async (path: string, label: string) => {
     if (!hasAllFilesAccess()) return Alert.alert('Falta el acceso a los archivos', 'Actívalo en Modelos → «Acceso a todos los archivos» para guardar el PNG en Documentos.');
     try {
-      const dir = new Directory('file:///storage/emulated/0/Documents/PyroHorns/Firmas');
-      dir.create({ idempotent: true, intermediates: true });
-      new File(`file://${path}`).copy(new File(dir, `${label.replace(/[\\/:*?"<>|]+/g, ' ')}.png`));
+      const destDir = 'file:///storage/emulated/0/Documents/PyroHorns/Firmas';
+      await legacyMkdir(destDir, { intermediates: true });
+      const fileName = `${label.replace(/[\\/:*?"<>|]+/g, ' ')}.png`;
+      await legacyCopy({ from: `file://${path}`, to: `${destDir}/${fileName}` });
       Alert.alert('Guardado', `«${label}.png» está en Documentos → PyroHorns → Firmas, con fondo transparente.`);
     } catch (e) {
       fail(e);

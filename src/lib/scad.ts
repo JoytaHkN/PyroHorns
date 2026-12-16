@@ -7,14 +7,23 @@ const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 /** Con acceso a los archivos del teléfono se guarda donde se ve; si no, dentro del Debian de la app. */
 export const scadDir = (share: boolean) => (share ? '/sdcard/PyroHorns/3d' : '/workspace/3d');
 
-/** Lo que se le pide al modelo: solo código, con medidas en milímetros y parámetros arriba. */
-export function scadPrompt(request: string): string {
+/**
+ * Lo que se le pide al modelo: solo código, con medidas en milímetros y parámetros arriba.
+ * `imageDescription` es la descripción del objeto en la imagen de referencia (opcional).
+ */
+export function scadPrompt(request: string, imageDescription?: string): string {
+  const extra = imageDescription ? `\n\nEl objeto en la imagen de referencia (úsalo como guía de forma): ${imageDescription.trim()}` : '';
   return (
     'Escribe un modelo 3D en OpenSCAD para lo siguiente. Responde SOLO con el código dentro de un bloque ```openscad, sin explicaciones.\n' +
-    'Reglas: medidas en milímetros; define los parámetros al principio con variables; usa solo cube, sphere, cylinder, translate, rotate, scale, ' +
-    'union, difference, intersection, hull, linear_extrude, rotate_extrude, polygon, circle, square y mirror; usa $fn = 64 en las formas redondas; ' +
-    'una sola pieza que se pueda imprimir, apoyada en z = 0; no uses include, use, import ni surface.\n\n' +
-    `Pedido: ${request.trim()}`
+    'Reglas estrictas:\n' +
+    '1. Medidas en milímetros; pon todos los parámetros al principio con variables globales.\n' +
+    '2. Usa solo estas primitivas: cube, sphere, cylinder, translate, rotate, scale, union, difference, intersection, hull, linear_extrude, rotate_extrude, polygon, circle, square, mirror.\n' +
+    '3. Usa $fn = 64 en formas redondas.\n' +
+    '4. Una sola pieza, apoyada en z = 0, que se pueda imprimir.\n' +
+    '5. NO uses: include, use, import, surface, render_file, str(), echo(), for(), if() ni funciones definidas con argumentos.\n' +
+    '6. Los módulos NO tienen argumentos; usan solo variables globales.\n' +
+    '7. Mantén el código corto (menos de 60 líneas): una pieza simple siempre funciona mejor.\n' +
+    `\nPedido: ${request.trim()}${extra}`
   );
 }
 
@@ -72,6 +81,6 @@ export function scadFailure(output: string): { step: 'instalar' | 'generar'; det
 }
 
 /** Segundo intento: el modelo ve su código y el error de OpenSCAD. */
-export function scadFixPrompt(request: string, code: string, error: string): string {
-  return `${scadPrompt(request)}\n\nTu código anterior falló.\n\`\`\`openscad\n${code}\n\`\`\`\nError de OpenSCAD:\n${error}\nEscribe el código completo corregido.`;
+export function scadFixPrompt(request: string, code: string, error: string, imageDescription?: string): string {
+  return `${scadPrompt(request, imageDescription)}\n\nTu código anterior falló.\n\`\`\`openscad\n${code}\n\`\`\`\nError de OpenSCAD:\n${error}\nEscribe el código corregido (menos de 60 líneas, sin módulos con argumentos).`;
 }

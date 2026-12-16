@@ -8,7 +8,7 @@ check(scadProblem('import("/etc/passwd"); cube(1);') !== null && scadProblem('in
 check(scadProblem('// use this\ncube([1,2,3]);') === null, 'una palabra en un comentario no molesta');
 check(scadProblem('texto sin formas') !== null && scadProblem('x') !== null, 'sin formas o sin código no se ejecuta');
 check(scadName('Un jarrón con asa', 5) === 'un-jarron-con-asa-5' && scadName('¿¿??', 7) === 'modelo-7', 'nombre de archivo seguro');
-check(scadPrompt('un vaso').includes('Pedido: un vaso') && scadPrompt('x').includes('no uses include'), 'el pedido va con las reglas');
+check(scadPrompt('un vaso').includes('Pedido: un vaso') && scadPrompt('x').includes('NO uses') && scadPrompt('ref', 'un cubo').includes('imagen de referencia'), 'el pedido va con las reglas');
 const s = scadScript("cube(1); // l'a", 'a-1', '/workspace/3d');
 check(s.includes("'cube(1); // l'\\''a'") && s.includes('openscad -o') && s.includes('--no-install-recommends openscad'), 'la orden cita bien el código y no arrastra lo recomendado');
 const apt = scadFailure('@@paso instalar\nUnpacking uno\nE: Sub-process /usr/bin/dpkg returned an error code (1)\n@@fallo instalar');

@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { Directory, File, Paths } from 'expo-file-system';
+import { makeDirectoryAsync as legacyMkdir } from 'expo-file-system/legacy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, PanResponder, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
@@ -172,7 +173,7 @@ export default function Escaner() {
       setBusy('Armando el PDF…');
       const name = pdfName(new Date());
       const dir = hasAllFilesAccess() ? '/storage/emulated/0/Documents/PyroHorns/Escaneos' : plain(new Directory(Paths.document, 'escaneos').uri);
-      new Directory(`file://${dir}`).create({ idempotent: true, intermediates: true });
+      await legacyMkdir(`file://${dir}`, { intermediates: true });
       const out = `${dir}/${name}`;
       await scanPdf(list.map((f) => f.path), texts, out);
       setPages((ps) => ps.map((p, i) => ({ ...p, text: texts[Math.min(i, texts.length - 1)] ?? p.text })));
