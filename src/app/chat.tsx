@@ -34,7 +34,8 @@ import { cloudAvailable } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
 import { send, sendImage, stop, instructionFor } from '@/lib/engine';
 import { visionReady } from '@/lib/native';
-import { discardImage, pickImage, type PickedImage } from '@/lib/vision-pick';
+import { discardImage, pickImage, takePhoto, type PickedImage } from '@/lib/vision-pick';
+import { cameraRequest } from '@/lib/camera-request';
 import { unreadableImageMessage } from '@/lib/vision';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
@@ -223,6 +224,13 @@ export default function ChatScreen() {
   // `spoken`: el texto se dictó, así que la respuesta puede leerse (ajuste «Responder en voz alta»).
   const onSend = (text: string, web = false, cloud = false, spoken: { heard?: string } | null = null) => {
     if (cloud && !cloudAvailable) return;
+    // P20 (cámara): «sácame una foto» abre la cámara real en vez de mandar el texto a un modelo.
+    if (!cloud && !web && cameraRequest(text)) {
+      void takePhoto()
+        .then((image) => image && onSendImage(image, '', false))
+        .catch((e: unknown) => toast.show({ variant: 'danger', label: 'No se pudo usar la cámara', description: errorSummary(e).split(':').pop()?.trim() ?? 'error' }));
+      return;
+    }
     void send(text, conv?.id, { web, cloud, ...(spoken ? { voice: true, ...spoken } : {}) });
   };
 

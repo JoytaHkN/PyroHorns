@@ -23,6 +23,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.net.Uri
@@ -1156,6 +1157,37 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
+    // Ajustes del teléfono (P20): volumen, brillo y wifi, con el nivel de confirmación que eligió el usuario (libre, sin preguntar).
+    Function("adjustVolume") { direction: String ->
+      val am = appCtx().getSystemService(Context.AUDIO_SERVICE) as AudioManager
+      val adjust = when (direction) {
+        "subir" -> AudioManager.ADJUST_RAISE
+        "silenciar" -> AudioManager.ADJUST_MUTE
+        else -> AudioManager.ADJUST_LOWER
+      }
+      am.adjustStreamVolume(AudioManager.STREAM_MUSIC, adjust, AudioManager.FLAG_SHOW_UI)
+    }
+    // El brillo (Settings.System.SCREEN_BRIGHTNESS) necesita el permiso especial WRITE_SETTINGS, que solo se concede
+    // yendo a una pantalla del sistema (como la Accesibilidad de las alarmas, más arriba); no hay diálogo normal para esto.
+    Function("canWriteSettings") { Settings.System.canWrite(appCtx()) }
+    Function("openWriteSettings") {
+      appCtx().startActivity(Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:" + appCtx().packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+    Function("adjustBrightness") { direction: String ->
+      if (!Settings.System.canWrite(appCtx())) false else {
+        val resolver = appCtx().contentResolver
+        val current = try { Settings.System.getInt(resolver, Settings.System.SCREEN_BRIGHTNESS) } catch (e: Settings.SettingNotFoundException) { 128 }
+        val step = 26 // ~10% de 255
+        val next = (if (direction == "subir") current + step else current - step).coerceIn(10, 255)
+        Settings.System.putInt(resolver, Settings.System.SCREEN_BRIGHTNESS, next)
+        true
+      }
+    }
+    // Desde Android 10 ninguna app puede encender o apagar el wifi por su cuenta: se abre el panel rápido para que el usuario decida ahí.
+    Function("openWifiPanel") {
+      appCtx().startActivity(Intent(Settings.Panel.ACTION_WIFI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+
     // Apps predeterminadas del teléfono (P28-F5). El rol «Notas» existe desde Android 14.
     Function("openDefaultAppsSettings") {
       appCtx().startActivity(Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -1294,6 +1326,15 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("bankImap") Coroutine { host: String, user: String, password: String, after: Double, days: Int, terms: List<String> ->
       withContext(Dispatchers.IO) { PyroHornsBank.imap(host, user, password, after.toLong(), days, terms) }
     }
+    // Asistente (P20): leer notificaciones en general (libre) y descartar o responder (responder siempre se confirma antes, en la app).
+    // Mismo permiso del sistema que Finanzas (acceso a notificaciones): se reutiliza la comprobación, no hace falta pedirlo dos veces.
+    Function("notificationsAllowed") { PyroHornsBank.allowed(appCtx()) }
+    Function("openNotificationSettings") { PyroHornsBank.openSettings(appCtx()) }
+    AsyncFunction("recentNotifications") Coroutine { limit: Int ->
+      withContext(Dispatchers.IO) { PyroHornsNotifications.recent(appCtx(), limit) }
+    }
+    Function("dismissNotification") { key: String -> PyroHornsNotifications.dismiss(key) }
+    Function("replyToNotification") { key: String, text: String -> PyroHornsNotifications.reply(key, text) }
     // PyroHorns como calendario (A): calendarios y eventos de Android, avisos, icono y acceso directo.
     AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }
     AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }
@@ -1672,6 +1713,64 @@ class PyroHornsLlamaModule : Module() {
         )
       }
       out.toString()
+    }
+
+    // P20: SMS a pedido explícito del usuario. Leer es libre una vez dado el permiso; enviar siempre se confirma antes en
+    // el chat (nunca se manda un SMS solo). READ_SMS/SEND_SMS son permisos normales de Android: la restricción de "solo
+    // la app de SMS por defecto" es una política de la Play Store, no del sistema operativo, así que al no distribuirse
+    // ahí, pedirlos y usarlos en tiempo de ejecución funciona igual que cualquier otro permiso peligroso.
+    AsyncFunction("requestSmsPermission") { promise: Promise ->
+      val context = appCtx()
+      val wanted = arrayOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)
+      if (wanted.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
+        promise.resolve(mapOf("granted" to true))
+      } else {
+        Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
+      }
+    }
+
+    // Los últimos `limit` SMS (de cualquier conversación), del más nuevo al más viejo. Solo lectura: no marca nada.
+    AsyncFunction("readRecentSms") { limit: Int ->
+      val context = appCtx()
+      check(context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) {
+        "Sin permiso de SMS."
+      }
+      val out = JSONArray()
+      context.contentResolver.query(
+        Uri.parse("content://sms"),
+        arrayOf("address", "body", "date"),
+        null,
+        null,
+        "date DESC"
+      )?.use { cursor ->
+        var left = limit.coerceIn(1, 20)
+        while (left > 0 && cursor.moveToNext()) {
+          val from = cursor.getString(0)?.trim().orEmpty()
+          val body = cursor.getString(1)?.trim().orEmpty()
+          if (from.isEmpty() && body.isEmpty()) continue
+          out.put(JSONObject().put("from", from).put("body", body).put("at", cursor.getLong(2)))
+          left--
+        }
+      }
+      out.toString()
+    }
+
+    // Manda el SMS de verdad: el chat ya mostró el texto final y el usuario confirmó antes de llegar aquí.
+    AsyncFunction("sendSms") { number: String, body: String, promise: Promise ->
+      val context = appCtx()
+      check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) {
+        "Sin permiso de SMS."
+      }
+      try {
+        @Suppress("DEPRECATION")
+        val manager = android.telephony.SmsManager.getDefault()
+        // Los SMS largos (> 160 caracteres) necesitan dividirse en varias partes.
+        val parts = manager.divideMessage(body)
+        manager.sendMultipartTextMessage(number, null, parts, null, null)
+        promise.resolve(true)
+      } catch (e: Exception) {
+        promise.reject("sms_enviar", e.message ?: "No se pudo enviar el SMS.", e)
+      }
     }
 
     // Abre el marcador con el número; no llama: el usuario pulsa llamar.

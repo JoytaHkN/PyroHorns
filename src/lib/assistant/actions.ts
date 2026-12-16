@@ -17,10 +17,20 @@ export type Action =
   | { type: 'email'; name: string; exact?: boolean }
   | { type: 'alarm'; hour: number; minute: number; label: string }
   | { type: 'timer'; seconds: number; label: string }
-  | { type: 'openCalendar'; start: number };
+  | { type: 'openCalendar'; start: number }
+  /** Abrir apps (P20, siguiente punto aprobado): sin preguntar, es reversible (como mucho se abrió la que no era). */
+  | { type: 'openApp'; name: string }
+  /** Ajustes del teléfono (P20): volumen, brillo y wifi. Libres, sin confirmar (reversibles). */
+  | { type: 'volume'; direction: 'subir' | 'bajar' | 'silenciar' }
+  | { type: 'brightness'; direction: 'subir' | 'bajar' }
+  | { type: 'wifi' }
+  | { type: 'notifications'; limit: number }
+  /** P20 (SMS): leer es libre; enviar siempre se confirma antes (nunca se manda solo). `number`/`exact`: ver run.ts. */
+  | { type: 'sms_read'; limit: number }
+  | { type: 'sms_send'; name: string; body: string; exact?: boolean; number?: string };
 
 const INTENT =
-  /(an[oó]ta|ap[uú]nta|recu[eé]rda|recordatorio|ag[eé]nda|calendario|\bevento\b|reuni[oó]n|\bcita\b|\b\w?larma|despi[eé]rta|temporizador|av[ií]same|\btareas?\b|\bpendientes?\b|\bnotas?\b)/i;
+  /(an[oó]ta|ap[uú]nta|recu[eé]rda|recordatorio|ag[eé]nda|calendario|\bevento\b|reuni[oó]n|\bcita\b|\b\w?larma|despi[eé]rta|temporizador|av[ií]same|\btareas?\b|\bpendientes?\b|\bnotas?\b|\babre\b|\babrir\b|\bvolumen\b|\bbrillo\b|\bwifi\b|\bwi-fi\b|\bsms\b|mensajes? de texto|notificaciones?)/i;
 
 /** ¿Pide hacer algo? P98: también llamar («llama a…», y lo mal oído, que `normalizeOrder` corrige antes). */
 export const wantsAction = (text: string) => {
@@ -47,7 +57,9 @@ export function assistContext(now: Date): string {
     '```accion\ntipo: evento\ntitulo: Dentista\ninicio: AAAA-MM-DD HH:MM\nduracion: 60\n```',
     'Tipos: nota (texto) · tarea (texto; fecha opcional AAAA-MM-DD HH:MM) · completar (texto de la tarea) · listar (que: tareas o notas) · ' +
       'evento (titulo, inicio, duracion en minutos) · alarma (hora: HH:MM, etiqueta) · temporizador (minutos, etiqueta) · ' +
-      'llamar (nombre: como lo dijo el usuario).',
+      'llamar (nombre: como lo dijo el usuario) · abrirapp (nombre: el nombre de la app, tal como la dijo el usuario, ej. «Spotify») · ' +
+      'volumen (direccion: subir, bajar o silenciar) · brillo (direccion: subir o bajar) · wifi (sin datos: abre el panel de wifi) · ' +
+      'notificaciones (cantidad: cuántas, por defecto 5) · leersms (cantidad: cuántos, por defecto 5) · enviarsms (nombre: como lo dijo el usuario, mensaje: el texto a mandar; nunca se manda sin que el usuario confirme en el chat).',
     'Si falta un dato necesario, pregúntalo y no pongas bloque.',
     'No sabes qué tareas, notas, eventos ni alarmas ya tiene el usuario: si pregunta por ellos, dile que todavía no puedes consultarlos y no inventes.',
     'Nunca digas que llamaste, buscaste, agendaste o pusiste algo si no escribiste el bloque de acción: sin bloque, la app no hizo nada.',
@@ -140,16 +152,43 @@ function toAction(f: Record<string, string>): Action | null {
       const name = stripHonorifics((f.nombre ?? f.texto ?? f.contacto ?? '').trim()).slice(0, 80);
       return name ? { type: 'call', name, channel: fold(f.canal ?? '').startsWith('whats') ? 'whatsapp' : 'phone' } : null;
     }
+    case 'abrirapp': {
+      const name = (f.nombre ?? f.texto ?? f.titulo ?? '').trim().slice(0, 80);
+      return name ? { type: 'openApp', name } : null;
+    }
+    case 'volumen': {
+      const d = fold(f.direccion ?? f.texto ?? '');
+      return { type: 'volume', direction: d.startsWith('sil') ? 'silenciar' : d.startsWith('baj') ? 'bajar' : 'subir' };
+    }
+    case 'brillo': {
+      const d = fold(f.direccion ?? f.texto ?? '');
+      return { type: 'brightness', direction: d.startsWith('baj') ? 'bajar' : 'subir' };
+    }
+    case 'wifi':
+      return { type: 'wifi' };
+    case 'notificaciones': {
+      const limit = Number.parseInt(f.cantidad ?? f.limite ?? '5', 10);
+      return { type: 'notifications', limit: Number.isFinite(limit) ? Math.min(20, Math.max(1, limit)) : 5 };
+    }
+    case 'leersms': {
+      const limit = Number.parseInt(f.cantidad ?? f.limite ?? '5', 10);
+      return { type: 'sms_read', limit: Number.isFinite(limit) ? Math.min(20, Math.max(1, limit)) : 5 };
+    }
+    case 'enviarsms': {
+      const name = stripHonorifics((f.nombre ?? f.contacto ?? '').trim()).slice(0, 80);
+      const body = (f.mensaje ?? f.cuerpo ?? f.texto ?? '').trim().slice(0, 1000);
+      return name && body ? { type: 'sms_send', name, body } : null;
+    }
     default:
       return null;
   }
 }
 
-const TYPE_WORDS = ['nota', 'tarea', 'completar', 'listar', 'evento', 'alarma', 'temporizador', 'llamar'];
+const TYPE_WORDS = ['nota', 'tarea', 'completar', 'listar', 'evento', 'alarma', 'temporizador', 'llamar', 'abrirapp', 'volumen', 'brillo', 'wifi', 'notificaciones', 'leersms', 'enviarsms'];
 /** Bloque con cualquier etiqueta: ```accion, ```nota… (los modelos pequeños no siempre usan «accion»). */
 const FENCE = /```([\w-]*)[ \t]*\n([\s\S]*?)(```|$)/g;
 /** Acción sin ``` : una palabra de tipo en su línea seguida de líneas «clave: valor» (Nemotron Nano lo hace así). */
-const BARE = /(^|\n)[ \t]*(nota|tarea|completar|listar|evento|alarma|temporizador|llamar)[ \t]*\n((?:[ \t]*[-*]?[ \t]*[\p{L}_]+[ \t]*:[^\n]*(?:\n|$))+)/giu;
+const BARE = /(^|\n)[ \t]*(nota|tarea|completar|listar|evento|alarma|temporizador|llamar|abrirapp|volumen|brillo|wifi|notificaciones|leersms|enviarsms)[ \t]*\n((?:[ \t]*[-*]?[ \t]*[\p{L}_]+[ \t]*:[^\n]*(?:\n|$))+)/giu;
 const MAX_ACTIONS = 5;
 
 /**
@@ -222,6 +261,20 @@ export function describeAction(a: Action): string {
       return `Temporizador de ${durationText(a.seconds)}${a.label ? ` · ${a.label}` : ''}`;
     case 'openCalendar':
       return `Abrir el calendario · ${dayText(a.start)}`;
+    case 'openApp':
+      return `Abrir ${a.name}`;
+    case 'volume':
+      return a.direction === 'silenciar' ? 'Silenciar el volumen' : a.direction === 'subir' ? 'Subir el volumen' : 'Bajar el volumen';
+    case 'brightness':
+      return a.direction === 'subir' ? 'Subir el brillo' : 'Bajar el brillo';
+    case 'wifi':
+      return 'Abrir el panel de wifi';
+    case 'notifications':
+      return `Leer las últimas ${a.limit} notificaciones`;
+    case 'sms_read':
+      return `Leer los últimos ${a.limit} SMS`;
+    case 'sms_send':
+      return `Enviar un SMS a ${a.name}: «${a.body}»`;
   }
 }
 
@@ -261,6 +314,10 @@ export function problemOf(a: Action, now: Date): string | null {
       return unclearName(a) ? '¿A quién quieres llamar?' : null;
     case 'email':
       return unclearName(a) ? '¿De quién quieres el correo?' : null;
+    case 'sms_send':
+      if (unclearName(a)) return '¿A quién quieres enviar el SMS?';
+      if (vague(a.body)) return '¿Qué texto quieres enviar?';
+      return null;
     default:
       return null;
   }

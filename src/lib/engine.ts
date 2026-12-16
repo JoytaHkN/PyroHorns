@@ -104,7 +104,7 @@ const EMPTY_REPLY = 'No obtuve respuesta. Prueba otra vez o dímelo de otra form
  * Lo que propone el modelo y en Automático espera un toque. Desde P89 (decidido por el usuario el 2026-12-03) ya nada:
  * eventos, alarmas y temporizadores se hacen solos y dejan «Deshacer».
  */
-const NEEDS_TAP_FROM_MODEL: ReadonlySet<Action['type']> = new Set<Action['type']>();
+const NEEDS_TAP_FROM_MODEL: ReadonlySet<Action['type']> = new Set<Action['type']>(['sms_send']);
 
 export const isGenerating = (convId: string) => controllers.has(convId);
 

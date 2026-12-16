@@ -470,6 +470,63 @@ export function launchApp(packageName: string): boolean {
   }
 }
 
+/** Sube, baja o silencia el volumen de música, con el control que muestra Android. */
+export function adjustVolume(direction: 'subir' | 'bajar' | 'silenciar'): void {
+  try {
+    Native.adjustVolume(direction);
+  } catch {
+    // sin audio en este dispositivo
+  }
+}
+
+/** Si la app tiene el permiso especial para cambiar el brillo (Ajustes → Apps con acceso especial). */
+export function canWriteSettings(): boolean {
+  try {
+    return Native.canWriteSettings();
+  } catch {
+    return false;
+  }
+}
+
+/** Abre la pantalla del sistema donde se concede ese permiso especial. */
+export function openWriteSettings(): void {
+  Native.openWriteSettings();
+}
+
+/** Sube o baja el brillo un 10%; false si falta el permiso especial. */
+export function adjustBrightness(direction: 'subir' | 'bajar'): boolean {
+  try {
+    return Native.adjustBrightness(direction);
+  } catch {
+    return false;
+  }
+}
+
+/** Abre el panel rápido de wifi (desde Android 10 ninguna app puede encenderlo o apagarlo sola). */
+export function openWifiPanel(): void {
+  Native.openWifiPanel();
+}
+
+export interface AssistantNotification {
+  key: string;
+  package: string;
+  appLabel: string;
+  title: string;
+  text: string;
+  at: number;
+}
+
+export const notificationsAllowed = (): boolean => Native.notificationsAllowed();
+export const openNotificationSettings = (): void => Native.openNotificationSettings();
+export const recentNotifications = async (limit = 5): Promise<AssistantNotification[]> =>
+  JSON.parse(await Native.recentNotifications(limit)) as AssistantNotification[];
+export const dismissNotification = (key: string): boolean => Native.dismissNotification(key);
+export const replyToNotification = (key: string, text: string): boolean => Native.replyToNotification(key, text);
+export const requestSmsPermission = (): Promise<{ granted: boolean }> => Native.requestSmsPermission();
+export const readRecentSms = async (limit = 5): Promise<{ from: string; body: string; at: number }[]> =>
+  JSON.parse(await Native.readRecentSms(limit)) as { from: string; body: string; at: number }[];
+export const sendSms = (number: string, body: string): Promise<boolean> => Native.sendSms(number, body);
+
 /** Texto compartido desde otra app o «crear nota» del sistema (JSON), una sola vez; vacío si no hay (P28-F5). */
 export async function takeIncoming(): Promise<string> {
   try {

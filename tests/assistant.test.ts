@@ -80,6 +80,13 @@ const block = (body: string) => '```accion\n' + body + '\n```';
     openCalendar: async (start) => {
       opened.push(start);
     },
+    openApp: async () => null,
+    adjustVolume: async () => {},
+    adjustBrightness: async () => true,
+    openWifiPanel: async () => {},
+    readNotifications: async () => [],
+    readSms: async () => [],
+    sendSms: async () => true,
   });
   let answer = '';
   setProvider({

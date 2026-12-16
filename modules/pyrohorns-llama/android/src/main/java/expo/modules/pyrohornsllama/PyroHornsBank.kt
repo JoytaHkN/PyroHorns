@@ -160,6 +160,20 @@ object PyroHornsBank {
 
 /** Android la conecta solo si el usuario le da el «acceso a notificaciones». */
 class PyroHornsNotificationService : NotificationListenerService() {
+  companion object {
+    /** La instancia activa, para que PyroHornsNotifications pueda descartar o responder una notificación (esos métodos
+     * de NotificationListenerService solo se pueden llamar desde la propia instancia conectada, no desde fuera). */
+    @Volatile var instance: PyroHornsNotificationService? = null
+  }
+
+  override fun onListenerConnected() {
+    instance = this
+  }
+
+  override fun onListenerDisconnected() {
+    if (instance === this) instance = null
+  }
+
   override fun onNotificationPosted(notification: StatusBarNotification) {
     val extras = notification.notification.extras ?: return
     val parts = mutableListOf<String>()
@@ -168,5 +182,11 @@ class PyroHornsNotificationService : NotificationListenerService() {
     }
     extras.getCharSequenceArray(Notification.EXTRA_TEXT_LINES)?.forEach { parts.add(it.toString()) }
     PyroHornsBank.consider(applicationContext, notification.packageName, parts.joinToString("\n"), notification.postTime)
+    // Asistente general (P20): guarda cualquier notificación (menos las de la propia app), no solo bancos/correo.
+    PyroHornsNotifications.record(applicationContext, notification)
+  }
+
+  override fun onNotificationRemoved(notification: StatusBarNotification) {
+    PyroHornsNotifications.forget(applicationContext, notification.key)
   }
 }

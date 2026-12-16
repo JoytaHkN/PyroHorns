@@ -197,6 +197,37 @@ export function launchApp(_packageName: string): boolean {
   return false;
 }
 
+export function adjustVolume(_direction: 'subir' | 'bajar' | 'silenciar'): void {}
+
+export function canWriteSettings(): boolean {
+  return false;
+}
+
+export function openWriteSettings(): void {}
+
+export function adjustBrightness(_direction: 'subir' | 'bajar'): boolean {
+  return false;
+}
+
+export function openWifiPanel(): void {}
+
+export interface AssistantNotification {
+  key: string;
+  package: string;
+  appLabel: string;
+  title: string;
+  text: string;
+  at: number;
+}
+export const notificationsAllowed = (): boolean => false;
+export const openNotificationSettings = (): void => {};
+export const recentNotifications = async (_limit = 5): Promise<AssistantNotification[]> => [];
+export const dismissNotification = (_key: string): boolean => false;
+export const replyToNotification = (_key: string, _text: string): boolean => false;
+export const requestSmsPermission = async (): Promise<{ granted: boolean }> => ({ granted: false });
+export const readRecentSms = async (_limit = 5): Promise<{ from: string; body: string; at: number }[]> => [];
+export const sendSms = async (_number: string, _body: string): Promise<boolean> => false;
+
 export async function takeIncoming(): Promise<string> {
   return '';
 }

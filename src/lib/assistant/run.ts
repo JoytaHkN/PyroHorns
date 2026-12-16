@@ -14,6 +14,8 @@ export interface PhoneContact {
   phones: string[];
   emails: string[];
 }
+export interface SmsMessage { from: string; body: string; at: number }
+export interface PhoneNotification { key: string; appLabel: string; title: string; text: string; at: number }
 
 /** Evento guardado: su id, el calendario donde quedó y si ese calendario está visible. */
 export interface SavedEvent {
@@ -44,6 +46,17 @@ export interface Device {
   showAlarms(): Promise<void>;
   /** Abre la app Calendario en ese día (solo lectura). */
   openCalendar(start: number): Promise<void>;
+  /** Abre la app por su nombre (tal como aparece en el teléfono). Devuelve su nombre si la encontró, o null. */
+  openApp(name: string): Promise<string | null>;
+  /** Sube, baja o silencia el volumen de música. */
+  adjustVolume(direction: 'subir' | 'bajar' | 'silenciar'): Promise<void>;
+  /** Sube o baja el brillo un paso; false si falta el permiso especial (Ajustes → Apps con acceso especial). */
+  adjustBrightness(direction: 'subir' | 'bajar'): Promise<boolean>;
+  /** Abre el panel rápido de wifi: desde Android 10 ninguna app puede encenderlo o apagarlo sola. */
+  openWifiPanel(): Promise<void>;
+  readNotifications(limit: number): Promise<PhoneNotification[]>;
+  readSms(limit: number): Promise<SmsMessage[]>;
+  sendSms(number: string, body: string): Promise<boolean>;
 }
 
 let device: Device | null = null;
@@ -179,6 +192,42 @@ export async function runAction(a: Action): Promise<Outcome> {
     case 'openCalendar':
       await phone().openCalendar(a.start);
       return { result: `Calendario abierto en ${dayText(a.start)}.` };
+    case 'openApp': {
+      const opened = await phone().openApp(a.name);
+      if (!opened) throw new Error(`No encontré una app llamada «${a.name}» en el teléfono.`);
+      return { result: `Abrí ${opened}.` };
+    }
+    case 'volume': {
+      await phone().adjustVolume(a.direction);
+      return { result: a.direction === 'silenciar' ? 'Silencié el volumen.' : a.direction === 'subir' ? 'Subí el volumen.' : 'Bajé el volumen.' };
+    }
+    case 'brightness': {
+      const ok = await phone().adjustBrightness(a.direction);
+      if (!ok) return { result: 'Me falta el permiso para cambiar el brillo: actívalo en Ajustes → Apps con acceso especial → Modificar la configuración del sistema.' };
+      return { result: a.direction === 'subir' ? 'Subí el brillo.' : 'Bajé el brillo.' };
+    }
+    case 'wifi':
+      await phone().openWifiPanel();
+      return { result: 'Abrí los ajustes rápidos de wifi.' };
+    case 'notifications': {
+      const list = await phone().readNotifications(a.limit);
+      if (!list.length) return { result: 'No tengo notificaciones recientes. Si quieres leerlas, activa el acceso a notificaciones de PyroHorns en Ajustes.' };
+      return { result: list.map((n) => `${n.appLabel}${n.title ? ` · ${n.title}` : ''}: ${n.text}`).join('\n') };
+    }
+    case 'sms_read': {
+      const list = await phone().readSms(a.limit);
+      if (!list.length) return { result: 'No encontré SMS recientes.' };
+      return { result: list.map((m) => `${m.from}: ${m.body}`).join('\n') };
+    }
+    case 'sms_send': {
+      const found = a.number ? [{ name: a.name, phones: [a.number], emails: [] }] : (await phone().contacts(a.name)).filter((c) => c.phones.length);
+      const pick = pickContact(a.name, found, a.exact);
+      if (!pick) throw new Error(`No encontré a ${a.name} con número en tus contactos.`);
+      if ('candidates' in pick) return choose(a.name, pick.candidates);
+      const number = pick.contact.phones[0]!;
+      if (!(await phone().sendSms(number, a.body))) throw new Error('Android no pudo enviar el SMS.');
+      return { result: `SMS enviado a ${pick.contact.name}.` };
+    }
   }
 }
 

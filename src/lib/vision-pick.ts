@@ -3,6 +3,7 @@
  * archivos, no direcciones `content://`. Si el nombre no dice el formato (algunos proveedores), se acepta y que decida el motor.
  */
 import { File, Paths } from 'expo-file-system';
+import * as ImagePicker from 'expo-image-picker';
 import { plainPath } from '@/lib/model-files';
 import { pickDocuments } from '@/lib/pick';
 import { isUnreadableImage } from '@/lib/vision';
@@ -20,6 +21,19 @@ export interface PickedImage {
 export async function pickImage(): Promise<PickedImage | null> {
   const [picked] = await pickDocuments({ types: ['image/*'] });
   return picked ? cacheImage(new File(picked.uri)) : null;
+}
+
+/**
+ * Abre la cámara cuando lo pide el chat normal (P20: acceso de cámara, aprobado por el usuario, siempre con confirmación —
+ * aquí la confirmación es la propia cámara del teléfono, que el usuario ve y dispara). null: canceló o no dio el permiso.
+ */
+export async function takePhoto(): Promise<PickedImage | null> {
+  const allowed = await ImagePicker.requestCameraPermissionsAsync();
+  if (!allowed.granted) throw new Error('Sin permiso de cámara: actívalo en los ajustes del teléfono.');
+  const shot = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+  if (shot.canceled || !shot.assets[0]) return null;
+  const asset = shot.assets[0];
+  return cacheImage(new File(asset.uri));
 }
 
 /** Copia una imagen (de cualquier carpeta) a la caché con ruta normal. Lanza con un mensaje claro si no sirve. */

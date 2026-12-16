@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
   <!-- Asistente (P20): crear eventos en el calendario y poner alarmas en la app de reloj. -->
   <uses-permission android:name="android.permission.READ_CONTACTS" />
+  <uses-permission android:name="android.permission.READ_SMS" />
+  <uses-permission android:name="android.permission.SEND_SMS" />
   <!-- P55-B: ubicación aproximada, solo al preguntar dónde está el teléfono; no se guarda. -->
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <!-- Voz (P25): dictado con whisper.cpp; el audio no sale del teléfono. -->

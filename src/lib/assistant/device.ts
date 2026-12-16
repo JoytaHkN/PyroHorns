@@ -2,11 +2,20 @@
 import { Platform } from 'react-native';
 import {
   addEvent,
+  adjustBrightness,
+  adjustVolume,
   deleteEvent,
   listEvents,
   dialNumber,
+  findLauncherApp,
+  launchApp,
   openCalendarAt,
   openWhatsApp,
+  openWifiPanel,
+  readRecentSms,
+  recentNotifications,
+  requestSmsPermission,
+  sendSms,
   requestCalendarPermission,
   contactDetails,
   contactIndex,
@@ -44,5 +53,27 @@ export function registerDevice() {
     setTimer,
     showAlarms: async () => showAlarms(),
     openCalendar: openCalendarAt,
+    async openApp(name) {
+      const raw = findLauncherApp([name]);
+      if (!raw) return null;
+      const app = JSON.parse(raw) as { package: string; label: string };
+      return launchApp(app.package) ? app.label : null;
+    },
+    adjustVolume: async (direction) => adjustVolume(direction),
+    adjustBrightness: async (direction) => adjustBrightness(direction),
+    openWifiPanel: async () => openWifiPanel(),
+    async readNotifications(limit) {
+      return recentNotifications(limit);
+    },
+    async readSms(limit) {
+      const permission = await requestSmsPermission();
+      if (!permission.granted) throw new Error('Sin permiso de SMS no puedo leer tus mensajes.');
+      return readRecentSms(limit);
+    },
+    async sendSms(number, body) {
+      const permission = await requestSmsPermission();
+      if (!permission.granted) throw new Error('Sin permiso de SMS no puedo enviar mensajes.');
+      return sendSms(number, body);
+    },
   });
 }
