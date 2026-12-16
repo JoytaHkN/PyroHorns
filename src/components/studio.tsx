@@ -1,5 +1,5 @@
 import { Directory } from 'expo-file-system';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { DeckReview } from '@/components/deck-review';
 import { Alert } from '@/components/dialog';
@@ -8,6 +8,9 @@ import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { Markdown } from '@/components/markdown';
 import { MindMap } from '@/components/mindmap';
+import { Diagram } from '@/components/cuaderno/diagram';
+import { Timeline } from '@/components/cuaderno/timeline';
+import { MindMapGraph } from '@/components/cuaderno/mindmap-graph';
 import { Chip, Pill } from '@/components/premium';
 import { TileGrid } from '@/components/tiles';
 import { T } from '@/components/text';
@@ -20,11 +23,16 @@ import { ARTIFACTS, artifactPrompt, cleanArtifact, parseCards, pickContext, type
 import { errorSummary } from '@/lib/log';
 import { parseOutline } from '@/lib/mindmap';
 import { writeInFolder } from '@/lib/respaldo-auto';
+import { captureAsDataUri, editorialHtml, exportArtifactPdf, flashcardsHtml, visualHtml } from '@/lib/cuaderno-pdf';
+import { chapterScriptPrompt, parseChapters } from '@/lib/cuaderno-audio';
+import { exportAudioWithChapters } from '@/lib/cuaderno-audio-export';
+import { exportPresentationVideo } from '@/lib/cuaderno-video-export';
 import { speakDuo, stopDuo } from '@/lib/voice/duo';
 import { speakText } from '@/lib/voice/speak';
 import { chunksOfDoc, uid, useChat } from '@/store/chat';
 import { bookOf, useCuadernos, type StudioItem } from '@/store/cuadernos';
 import { useMazos } from '@/store/mazos';
+import { useTheme } from '@/theme/use-palette';
 
 /** Preguntas con la respuesta tapada: primero la piensas y después la miras. */
 function Quiz({ cards }: { cards: { q: string; a: string }[] }) {
@@ -60,12 +68,18 @@ export function Studio({ library }: { library: string }) {
   const books = useCuadernos((s) => s.books);
   const saved = bookOf(books, library).studio;
   const undo = useUndo();
+  const theme = useTheme();
   const [busy, setBusy] = useState<ArtifactKind | null>(null);
   const [live, setLive] = useState('');
   const [seconds, setSeconds] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [review, setReview] = useState(false);
   const [presenting, setPresenting] = useState(false);
+  const [network, setNetwork] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingChapters, setExportingChapters] = useState(false);
+  const [exportingVideo, setExportingVideo] = useState(false);
+  const visualRef = useRef<ComponentRef<typeof View>>(null);
   // «Audio con presentadores» y «Pídele lo que quieras» piden datos antes de crear.
   const [panel, setPanel] = useState<'duo' | 'libre' | null>(null);
   const [duoLength, setDuoLength] = useState<DuoLength>('normal');
@@ -160,12 +174,71 @@ export function Studio({ library }: { library: string }) {
 
   if (review && decks[deckId]) return <DeckReview deck={decks[deckId]!} onClose={() => setReview(false)} />;
 
+  /** Fuentes visuales (diagrama, línea de tiempo, esquema) se capturan como imagen; el resto va directo como texto editorial. */
+  const exportPdf = async (it: StudioItem, cards: { q: string; a: string }[], visual: boolean) => {
+    if (exportingPdf) return;
+    setExportingPdf(true);
+    try {
+      let html: string;
+      if (cards.length) {
+        html = flashcardsHtml(cards, `${it.title} · ${name}`);
+      } else if (visual) {
+        const dataUri = await captureAsDataUri(visualRef as unknown as Parameters<typeof captureAsDataUri>[0]);
+        html = visualHtml(`${it.title} · ${name}`, dataUri, { color: theme.ember }, true);
+      } else {
+        html = editorialHtml(it.title, it.text, it.sources, { color: theme.ember });
+      }
+      const file = await exportArtifactPdf(html, `${name} - ${it.title}`);
+      Alert.alert('PDF exportado', `«${file}» en la carpeta que elegiste.`);
+    } catch (e) {
+      if (!/cancel/i.test(String(e))) Alert.alert('No se pudo exportar el PDF', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  /** Reconstruye el contexto de las fuentes del cuaderno (igual que make()) para pedir un guión con capítulos. */
+  const exportChapters = async (it: StudioItem) => {
+    if (exportingChapters) return;
+    setExportingChapters(true);
+    try {
+      const texts: string[] = [];
+      for (const d of docs.filter((x) => (x.library ?? '') === library && x.scope === 'notebook' && x.active)) texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
+      if (!texts.length) throw new Error('Este cuaderno no tiene documentos encendidos.');
+      const raw = await longAnswer(chapterScriptPrompt(pickContext(texts), name, 5), { maxChars: 3000 });
+      if (raw === null) throw new Error('Esto necesita un modelo local: elige uno en el selector del chat.');
+      const chapters = parseChapters(cleanArtifact(raw));
+      if (chapters.length < 2) throw new Error('El modelo no devolvió capítulos claros. Prueba otra vez.');
+      const file = await exportAudioWithChapters(chapters, `${name} - ${it.title}`);
+      Alert.alert('Audio exportado', `Guardado en Documentos/PyroHorns/Cuadernos con ${chapters.length} capítulos.\n${file}`);
+    } catch (e) {
+      Alert.alert('No se pudo exportar el audio', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setExportingChapters(false);
+    }
+  };
+
+  const exportVideo = async (it: StudioItem, slides: ReturnType<typeof parseSlides>) => {
+    if (exportingVideo) return;
+    setExportingVideo(true);
+    try {
+      const file = await exportPresentationVideo(slides, null, `${name} - ${it.title}`, [...theme.orb]);
+      Alert.alert('Video exportado', `Guardado en Documentos/PyroHorns/Cuadernos.\n${file}`);
+    } catch (e) {
+      Alert.alert('No se pudo exportar el video', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setExportingVideo(false);
+    }
+  };
+
   const show = (it: StudioItem) => {
     const cards = ['preguntas', 'tarjetas'].includes(it.kind) ? parseCards(it.text) : [];
     const quiz = it.kind === 'cuestionario' ? parseQuiz(it.text) : [];
     const slides = it.kind === 'presentacion' ? parseSlides(it.text) : [];
     const table = it.kind === 'tabla' ? parseTable(it.text) : null;
     const turns = it.kind === 'duo' ? parseDuo(it.text, HOSTS) : [];
+    // Diagrama, línea de tiempo y esquema son los que se pueden capturar como imagen para el PDF.
+    const visual = it.kind === 'diagrama' || it.kind === 'tiempo' || (it.kind === 'esquema' && parseOutline(it.text, name).children.length > 0);
     return (
       <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
         <T weight="semibold">{`${it.auto ? '🤖 ' : ''}${kindOf(it.kind)?.emoji ?? '📄'} ${it.title} · ${name}`}</T>
@@ -173,8 +246,23 @@ export function Studio({ library }: { library: string }) {
           <QuizPlay key={it.id} questions={quiz} />
         ) : cards.length ? (
           <Quiz key={it.id} cards={cards} />
+        ) : it.kind === 'diagrama' ? (
+          <View ref={visualRef} collapsable={false}>
+            <Diagram text={it.text} subject={name} />
+          </View>
+        ) : it.kind === 'tiempo' ? (
+          <View ref={visualRef} collapsable={false}>
+            <Timeline text={it.text} subject={name} />
+          </View>
         ) : it.kind === 'esquema' && parseOutline(it.text, name).children.length ? (
-          <MindMap text={it.text} subject={name} />
+          <View style={{ gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+              <Chip label={network ? '🌳 Ver como árbol' : '🕸️ Ver como red'} soft onPress={() => setNetwork((v) => !v)} />
+            </View>
+            <View ref={visualRef} collapsable={false}>
+              {network ? <MindMapGraph text={it.text} subject={name} /> : <MindMap text={it.text} subject={name} />}
+            </View>
+          </View>
         ) : turns.length ? (
           <View style={{ gap: 8 }}>
             {turns.map((t, i) => (
@@ -204,6 +292,11 @@ export function Studio({ library }: { library: string }) {
           {it.kind === 'duo' ? <Chip label={playing === null ? '▶ Escuchar el diálogo' : '■ Detener'} onPress={() => (playing === null ? play(it.text) : (stopDuo(), setPlaying(null)))} /> : <Chip label="🔊 Escuchar" soft onPress={() => speakText(it.text)} />}
           {table ? <Chip label="Exportar CSV" soft onPress={() => void exportFile(it, 'csv')} /> : null}
           <Chip label="Exportar Markdown" soft onPress={() => void exportFile(it, 'md')} />
+          {it.kind !== 'duo' && it.kind !== 'audio' ? (
+            <Chip label={exportingPdf ? 'Exportando PDF…' : '📄 Exportar PDF'} soft onPress={() => void exportPdf(it, cards.length ? cards : quiz.length ? quiz.map((q) => ({ q: q.q, a: q.options[q.answer] ?? '' })) : [], visual)} />
+          ) : null}
+          {it.kind === 'audio' ? <Chip label={exportingChapters ? 'Generando audio…' : '🎧 Audio con capítulos'} soft onPress={() => void exportChapters(it)} /> : null}
+          {slides.length >= 2 ? <Chip label={exportingVideo ? 'Generando video…' : '🎬 Exportar video'} soft onPress={() => void exportVideo(it, slides)} /> : null}
           <Chip label="Borrar" soft onPress={() => remove(it)} />
           <Chip label="‹ Volver" soft onPress={() => (stopDuo(), setPlaying(null), setOpenId(null))} />
         </View>

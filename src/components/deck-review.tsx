@@ -1,6 +1,7 @@
-/** Repaso espaciado de un mazo de tarjetas (pregunta → respuesta). */
+/** Repaso espaciado de un mazo de tarjetas (pregunta → respuesta), con volteo 3D. */
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { FlashCard3D } from '@/components/cuaderno/flashcard-3d';
 import { nextLabels, studyQueue, type Grade } from '@/lib/srs';
 import { useIdiomas } from '@/store/idiomas';
 import type { Deck } from '@/store/mazos';
@@ -33,24 +34,17 @@ export function DeckReview({ deck, onClose }: { deck: Deck; onClose: () => void 
   return (
     <Glass raised style={{ borderRadius: 22, padding: 16, gap: 12 }}>
       <T size={12} tone="muted">{`${deck.name} · tarjeta ${at + 1} de ${queue.length}`}</T>
-      <T size={20} weight="semibold">{card.q}</T>
+      <FlashCard3D key={card.id} q={card.q} a={card.a} category={deck.name} onFlip={setShown} />
       {shown ? (
-        <>
-          <T size={16}>{card.a}</T>
-          <View style={{ flexDirection: 'row', gap: 6 }}>
-            {(['Otra vez', 'Difícil', 'Bien', 'Fácil'] as const).map((label, g) => (
-              <Pressable key={label} onPress={() => answer(g as Grade)} accessibilityRole="button" style={{ flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 8, backgroundColor: g === 2 ? pal.ink : pal.surface2 }}>
-                <T size={13} weight="semibold" style={g === 2 ? { color: pal.bg } : undefined}>{label}</T>
-                <T size={10} tone={g === 2 ? undefined : 'muted'} style={g === 2 ? { color: pal.bg } : undefined}>{nextLabels(cards[card.id], Date.now())[g]}</T>
-              </Pressable>
-            ))}
-          </View>
-        </>
-      ) : (
-        <Pressable onPress={() => setShown(true)} accessibilityRole="button" style={{ alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: pal.ink }}>
-          <T size={13} weight="semibold" style={{ color: pal.bg }}>Mostrar la respuesta</T>
-        </Pressable>
-      )}
+        <View style={{ flexDirection: 'row', gap: 6 }}>
+          {(['Otra vez', 'Difícil', 'Bien', 'Fácil'] as const).map((label, g) => (
+            <Pressable key={label} onPress={() => answer(g as Grade)} accessibilityRole="button" style={{ flex: 1, alignItems: 'center', borderRadius: 14, paddingVertical: 8, backgroundColor: g === 2 ? pal.ink : pal.surface2 }}>
+              <T size={13} weight="semibold" style={g === 2 ? { color: pal.bg } : undefined}>{label}</T>
+              <T size={10} tone={g === 2 ? undefined : 'muted'} style={g === 2 ? { color: pal.bg } : undefined}>{nextLabels(cards[card.id], Date.now())[g]}</T>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
     </Glass>
   );
 }

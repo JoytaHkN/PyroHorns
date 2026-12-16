@@ -5,7 +5,19 @@ import { QUIZ_ASK, SLIDES_ASK } from './cuaderno';
  * escribe resúmenes, guías, preguntas, glosarios, cuestionarios, líneas de tiempo, esquemas y tarjetas. Puro: prompts y lectura de
  * lo que devuelve el modelo.
  */
-export type ArtifactId = 'audio' | 'duo' | 'resumen' | 'informe' | 'blog' | 'tabla' | 'presentacion' | 'libre' | 'guia' | 'preguntas' | 'glosario' | 'cuestionario' | 'tiempo' | 'esquema' | 'tarjetas';
+export type ArtifactId = 'audio' | 'duo' | 'resumen' | 'informe' | 'blog' | 'tabla' | 'presentacion' | 'libre' | 'guia' | 'preguntas' | 'glosario' | 'cuestionario' | 'tiempo' | 'esquema' | 'tarjetas' | 'diagrama';
+
+/**
+ * Formato pedido al modelo para «diagrama» (ver parseDiagram en cuaderno/diagram.tsx): el modelo elige UNO de los
+ * cuatro formatos y escribe solo líneas con ese prefijo, para poder dibujarlo sin ambigüedad.
+ */
+const DIAGRAM_ASK =
+  'Elige el formato que mejor represente el tema y escribe SOLO líneas con ese formato exacto, sin explicaciones ni títulos:\n' +
+  '- Flujo (pasos en orden): una línea por paso, así: "PASO: texto del paso".\n' +
+  '- Comparación (dos cosas): primera línea "VS: NombreA | NombreB"; luego una línea por punto, así: "A: texto" o "B: texto".\n' +
+  '- Pirámide (de lo general a lo específico): una línea por nivel, de arriba a abajo, así: "NIVEL: texto".\n' +
+  '- Ciclo (etapas que se repiten): una línea por etapa en el orden en que ocurren, así: "CICLO: texto" (mínimo 3 líneas).\n' +
+  'Entre 4 y 7 líneas en total. No mezcles formatos.';
 
 export interface ArtifactKind {
   id: ArtifactId;
@@ -34,6 +46,7 @@ export const ARTIFACTS: ArtifactKind[] = [
   { id: 'tiempo', label: 'Línea de tiempo', emoji: '🕒', what: 'Los hechos o pasos en orden', ask: 'Ordena en una línea de tiempo los hechos o pasos importantes, uno por línea, con su fecha o número de paso si lo hay.', maxTokens: 400 },
   { id: 'esquema', label: 'Esquema (mapa mental)', emoji: '🗺️', what: 'El tema y sus ramas', ask: 'Organiza el material por temas para un mapa mental. Escribe de 3 a 4 secciones. Cada sección empieza con una línea "## " y un título de 1 a 4 palabras; debajo, de 2 a 3 puntos que empiecen con "- ", de menos de 10 palabras.', maxTokens: 400 },
   { id: 'tarjetas', label: 'Tarjetas de repaso', emoji: '🃏', what: '10 tarjetas para memorizar', ask: 'Crea 10 tarjetas de repaso. Formato exacto, una por par de líneas: «P: pregunta» y «R: respuesta», breves.', maxTokens: 700 },
+  { id: 'diagrama', label: 'Diagrama', emoji: '📐', what: 'Flujo, comparación, pirámide o ciclo, según el tema', ask: DIAGRAM_ASK, maxTokens: 600 },
 ];
 
 /** Tope de lo que se le da al modelo: más haría lenta la respuesta (el contexto es corto en el teléfono). */

@@ -3,9 +3,24 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-16 · Descargas GGUF simultáneas; Cuadernos y Bibliotecas separados; Mi PC simplificado · and-code (sin probar en el móvil)
+**Última actualización:** 2026-12-16 · Menú en 5 grupos; Cuadernos Premium (PDF, mapas, línea de tiempo, diagramas, flashcards 3D, audio por capítulos, video) · and-code (sin probar en el móvil)
 
 ## Dónde estamos
+- **2026-12-16, menú reorganizado (P142) y Cuadernos Premium (pedido explícito: superar a NotebookLM; compila, 143/143 pruebas OK, sin
+  probar en el móvil):**
+  - **Menú en 5 grupos parejos** (`src/components/menu.tsx`): nuevo grupo «Medios» (Escáner, Firmas y huellas, Transcribir, Transmitir,
+    Torrents); Conectores y Nubes pasan a Sistema; Auditoría pasa a Ajustes → Privacidad y datos. El rail fijo de tablet (`Screen.tsx`)
+    ya mostraba el menú completo; con grupos parejos se hojea sin desplazar tanto.
+  - **Cuadernos — artefactos visuales nuevos**: `diagrama` (flujo, comparación, pirámide, ciclo, SVG real, nunca ASCII — nuevo tipo en
+    `estudio.ts`), línea de tiempo visual (`cuaderno/timeline.tsx`, antes texto plano), mapa conceptual en red con zoom/pan
+    (`cuaderno/mindmap-graph.tsx`, alternable con el árbol de siempre), tarjetas con volteo 3D (`cuaderno/flashcard-3d.tsx`, conectado en
+    `deck-review.tsx`; la repetición espaciada SM-2 ya existía en `lib/srs.ts` y no se tocó).
+  - **Exportación premium**: PDF editorial con portada y fuentes numeradas, PDF de diagramas/mapas/líneas de tiempo (captura con
+    `react-native-view-shot` + `expo-print`), mazo de tarjetas imprimible 2×3 con líneas de corte (`lib/cuaderno-pdf.ts`). Audio con
+    capítulos reales (ID3/FFMETADATA1) vía espeak-ng + ffmpeg en el Debian de la app (`lib/cuaderno-audio*.ts`; la síntesis propia no
+    guarda a archivo). Presentación (`cuaderno/slides.tsx`) rediseñada con fondo degradado y animaciones de entrada; exportación a
+    `.mp4` con ffmpeg (`lib/cuaderno-video*.ts`, sin sincronía palabra a palabra, puede tardar varios minutos en gama media).
+  - Nuevas dependencias: `expo-print`, `react-native-view-shot`.
 - **2026-12-07, decidido por el usuario: la Autoprueba ya no existe.** Fuera la pantalla, las casillas, la guía con anillo, «Grabar
   frases», las capturas y la «Prueba de imágenes». El control de alarmas por accesibilidad pasa a Ajustes → «Alarmas sin tocar nada».
   Reglas nuevas en `AGENTS.md`: el agente verifica; el usuario usa la app y avisa de errores. Casillas antiguas: `docs/historial/pruebas-movil.md`.
