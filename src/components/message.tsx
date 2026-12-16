@@ -19,6 +19,7 @@ import { useChat, type Message } from '@/store/chat';
 import { useEngine } from '@/store/engine';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { speakText, stopSpeaking } from '@/lib/voice/speak';
 import { Glass } from './glass';
 import { Icon, type IconName } from './icons';
 import { Markdown, openUrl } from './markdown';
@@ -136,6 +137,7 @@ function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; is
   const pal = usePalette();
   const copy = useCopy();
   const [menu, setMenu] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const rate = (value: 'up' | 'down') =>
     useChat.getState().patchMessage(convId, m.id, { feedback: m.feedback === value ? null : value });
   return (
@@ -143,6 +145,20 @@ function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; is
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Action icon="share" label="Compartir respuesta" onPress={() => void Share.share({ message: m.content }).catch(() => {})} />
         <Action icon="copy" label="Copiar respuesta" onPress={() => copy(m.content, 'Respuesta copiada')} />
+        <Action
+          icon="wave"
+          label={speaking ? 'Detener lectura' : 'Escuchar respuesta'}
+          on={speaking}
+          onPress={() => {
+            if (speaking) {
+              stopSpeaking();
+              setSpeaking(false);
+            } else {
+              speakText(m.content);
+              setSpeaking(true);
+            }
+          }}
+        />
         <Action icon="thumbUp" label="Me gusta" on={m.feedback === 'up'} onPress={() => rate('up')} />
         <Action icon="thumbDown" label="No me gusta" on={m.feedback === 'down'} onPress={() => rate('down')} />
         <Action icon="more" label="Más opciones" on={menu} onPress={() => setMenu((v) => !v)} />

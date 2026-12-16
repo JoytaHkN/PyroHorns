@@ -53,6 +53,7 @@ import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
 import { useTheme } from '@/theme/use-palette';
+import { speakText, stopSpeaking } from '@/lib/voice/speak';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
 
@@ -104,6 +105,7 @@ function Answer({ text }: { text: string }) {
   const insets = useSafeAreaInsets();
   const [copied, setCopied] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
   const copy = () => {
     void Clipboard.setStringAsync(text);
     setCopied(true);
@@ -113,6 +115,22 @@ function Answer({ text }: { text: string }) {
     <View style={{ gap: 2 }}>
       <Markdown text={text} selectable />
       <View style={{ flexDirection: 'row', gap: 14, paddingVertical: 2 }}>
+        <Pressable
+          onPress={() => {
+            if (speaking) {
+              stopSpeaking();
+              setSpeaking(false);
+            } else {
+              speakText(text);
+              setSpeaking(true);
+            }
+          }}
+          accessibilityRole="button"
+          accessibilityLabel={speaking ? 'Detener lectura' : 'Escuchar respuesta'}
+          hitSlop={8}
+        >
+          <T size={12} tone="muted">{speaking ? '■ Detener' : '🔊 Escuchar'}</T>
+        </Pressable>
         <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel="Copiar la respuesta" hitSlop={8}>
           <T size={12} tone="muted">{copied ? '✓ Copiado' : '📋 Copiar'}</T>
         </Pressable>
