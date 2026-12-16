@@ -117,5 +117,4 @@
 - MiniCPM-V «sin restricciones» responde con errores de español; no sirve para conversar.
 
 ## Entorno y claves
-- Verificar: `sh scripts/sync-build.sh`; APK solo en GitHub Actions y en `APK IA/apk/`; modelos y datos están fuera del repo.
-- Clave de prelanzamiento en `APK IA/firma-prelanzamiento/` (fuera del repo).
+- Verificar: `sh scripts/sync-build.sh`; APK solo en GitHub Actions y en `APK IA/apk/`; modelos y datos están fuera del repo. Clave de prelanzamiento: `APK IA/firma-prelanzamiento/` (fuera del repo).
