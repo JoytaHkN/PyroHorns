@@ -181,3 +181,4 @@
 - 2026-12-15 · Taller con los cuatro agentes en el chat (Codex, OpenCode y Antigravity sin terminal) y sus permisos en tarjetas.
 - 2026-12-15 · APK p532 descargado de GitHub Actions (firma de siempre) a `APK IA/apk/`.
 - 2026-12-16 · `02b7d88` · Cámara, abrir apps, ajustes del teléfono, SMS y notificaciones generales integrados; typecheck, bundle Android y 148/148 pruebas OK.
+- 2026-12-16 · `4880629` · Lectura manual en voz alta para respuestas del chat general y del Taller; verificación automática bloqueada por fallo `ENOENT` de npm.
