@@ -13,6 +13,13 @@ export interface Doc {
   createdAt: number;
   /** Biblioteca a la que pertenece; sin ella es un documento suelto. */
   library?: string;
+  /**
+   * De dónde viene esta fuente: 'library' es una biblioteca RAG de consulta general (Mis documentos), 'notebook' es la fuente
+   * de un Cuaderno (y lo que trae Materia desde Drive). Sin valor se trata como 'library' (datos de antes de separarlos).
+   * Cuadernos y Bibliotecas son apartados independientes: aunque compartan el mismo motor de indexado, no deben mezclar sus
+   * documentos ni aunque usen el mismo nombre de `library`.
+   */
+  scope?: 'library' | 'notebook';
   /** De qué archivo salió y cómo estaba (tamaño y fecha): para no releer lo que no cambió. */
   source?: string;
   stamp?: string;
@@ -271,7 +278,12 @@ export function sourceSummary(files: Candidate[]): SourceSummary {
 
 export const KIND_LABEL: Record<DocKind, string> = { pptx: 'PowerPoint', pdf: 'PDF', docx: 'Word', epub: 'EPUB', html: 'HTML', txt: 'texto' };
 
-/** Qué documentos entran en la búsqueda: los encendidos de las bibliotecas elegidas (`null` = todas). «Sueltos» es la biblioteca vacía. */
+/**
+ * Qué documentos entran en la búsqueda del chat general: los encendidos de las bibliotecas elegidas (`null` = todas las
+ * bibliotecas, pero nunca las fuentes de un Cuaderno, que son de ese Cuaderno y nada más). Elegir una biblioteca a mano
+ * (como hace «Abrir en el chat general» de un Cuaderno) sí la deja entrar, sea del tipo que sea. «Sueltos» es la biblioteca
+ * vacía.
+ */
 export function docsInScope(docs: Doc[], libraries: string[] | null): Doc[] {
-  return docs.filter((d) => d.active && (!libraries || libraries.includes(d.library ?? '')));
+  return docs.filter((d) => d.active && (libraries ? libraries.includes(d.library ?? '') : d.scope !== 'notebook'));
 }

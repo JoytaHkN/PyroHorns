@@ -116,7 +116,7 @@ async function generate(link: DriveLink, hooks: Hooks): Promise<string> {
   const docs = useChat.getState().docs;
   for (const [path, sig] of Object.entries(link.seen)) {
     const library = libraryFor(path, link.mode, link.library, known());
-    const mine = docs.filter((d) => d.library === library && (d.source === sourceOf(link.key, path) || d.source === `materia:${baseName(path)}` || d.name.startsWith(`${baseName(path)} (`)));
+    const mine = docs.filter((d) => d.library === library && d.scope === 'notebook' && (d.source === sourceOf(link.key, path) || d.source === `materia:${baseName(path)}` || d.name.startsWith(`${baseName(path)} (`)));
     for (const d of mine.slice(0, 1)) for (const kind of link.generators) if (!link.made[madeKey(library, path, sig, kind)]) jobs.push({ library, path, sig, kind, docId: d.id, docName: d.name });
   }
   if (!jobs.length) return 'Nada nuevo que generar.';

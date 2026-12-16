@@ -1,4 +1,4 @@
-/** Descargas de modelos (P44): una a la vez; sigue aunque se salga de la pantalla (P41). */
+/** Descargas de modelos (P44): hasta 3 a la vez; siguen aunque se salga de la pantalla (P41). */
 import { Directory } from 'expo-file-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
@@ -14,16 +14,26 @@ import { addDownloadListener, cancelDownload, downloadFile, fileSha256, hasAllFi
 import { useSettings } from './settings';
 import { persistStorage } from './storage';
 
+export interface ActiveDownload {
+  id: string;
+  done: number;
+  total: number;
+  checking: boolean;
+}
+
+/** Más de esto y el ancho de banda del teléfono se reparte sin que avance ninguna. */
+const MAX_CONCURRENT = 3;
+
 interface DownloadsState {
-  /** Modelo que se está descargando o comprobando. No se guarda. */
-  active: { id: string; done: number; total: number; checking: boolean } | null;
+  /** Una entrada por descarga en curso o comprobándose; varias a la vez (hasta MAX_CONCURRENT). No se guarda. */
+  active: Record<string, ActiveDownload>;
   error: string | null;
   /** Modelos cuya huella no coincidió (S12-B). */
   unverified: string[];
 }
 
 export const useDownloads = create<DownloadsState>()(
-  persist((): DownloadsState => ({ active: null, error: null, unverified: [] }), {
+  persist((): DownloadsState => ({ active: {}, error: null, unverified: [] }), {
     name: 'pyrohorns-downloads',
     storage: persistStorage,
     version: 1,
@@ -31,7 +41,11 @@ export const useDownloads = create<DownloadsState>()(
   }),
 );
 
-let destination = '';
+/** `id` → ruta del archivo en curso; para poder cancelar una descarga concreta. */
+const destinations: Record<string, string> = {};
+/** Descargas pedidas que esperan un puesto libre. */
+const queue: (() => void)[] = [];
+let running = 0;
 
 const confirmData = (bytes: number) =>
   new Promise<boolean>((resolve) =>
@@ -49,24 +63,29 @@ function folder(): string {
   return own;
 }
 
-/** Baja un archivo a la carpeta de modelos y comprueba su huella (S12-B). `id` identifica la barra de progreso. */
-async function fetchFile(id: string, url: string, file: string, bytes: number, sha256: string): Promise<void> {
-  if (useDownloads.getState().active) return;
-  // Con datos móviles se pregunta, se espera al wifi o se baja, según lo elegido en Ajustes.
-  const decision = meteredDecision(useSettings.getState().mobileData, isMetered(), bytes);
-  if (decision === 'wait') return Alert.alert('Esperando wifi', 'Estás con datos móviles y elegiste bajar los modelos solo con wifi (Ajustes → Descargas).');
-  if (decision === 'ask' && !(await confirmData(bytes))) return;
-  if (useDownloads.getState().active) return;
+/** Corre la siguiente en espera si hay un puesto libre. */
+function runQueue(): void {
+  while (running < MAX_CONCURRENT && queue.length) {
+    const next = queue.shift()!;
+    running++;
+    next();
+  }
+}
+
+/** La descarga en sí, ya con su puesto asegurado. */
+async function run(id: string, url: string, file: string, bytes: number, sha256: string): Promise<void> {
   const set = useDownloads.setState;
-  set({ active: { id, done: 0, total: bytes, checking: false }, error: null });
+  set((s) => ({ active: { ...s.active, [id]: { id, done: 0, total: bytes, checking: false } }, error: null }));
   const done = keepWorking('Descargando un modelo…');
+  const destination = `${folder()}/${file}`;
+  destinations[id] = destination;
   const off = addDownloadListener((e) => {
-    if (e.path === destination) set({ active: { id, done: e.done, total: e.total || bytes, checking: false } });
+    if (e.path !== destination) return;
+    set((s) => (s.active[id] ? { active: { ...s.active, [id]: { id, done: e.done, total: e.total || bytes, checking: false } } } : s));
   });
   try {
-    destination = `${folder()}/${file}`;
     if (!(await downloadFile(url, destination))) return;
-    set({ active: { id, done: bytes, total: bytes, checking: true } });
+    set((s) => ({ active: { ...s.active, [id]: { id, done: bytes, total: bytes, checking: true } } }));
     const ok = (await fileSha256(destination)) === sha256;
     set((s) => ({ unverified: [...s.unverified.filter((x) => x !== id), ...(ok ? [] : [id])] }));
   } catch (e) {
@@ -74,8 +93,32 @@ async function fetchFile(id: string, url: string, file: string, bytes: number, s
   } finally {
     off();
     done();
-    set({ active: null });
+    delete destinations[id];
+    set((s) => {
+      const { [id]: _drop, ...rest } = s.active;
+      return { active: rest };
+    });
   }
+}
+
+/** Baja un archivo a la carpeta de modelos y comprueba su huella (S12-B). Varias llamadas corren a la vez (hasta MAX_CONCURRENT). */
+async function fetchFile(id: string, url: string, file: string, bytes: number, sha256: string): Promise<void> {
+  if (useDownloads.getState().active[id]) return;
+  // Con datos móviles se pregunta, se espera al wifi o se baja, según lo elegido en Ajustes.
+  const decision = meteredDecision(useSettings.getState().mobileData, isMetered(), bytes);
+  if (decision === 'wait') return Alert.alert('Esperando wifi', 'Estás con datos móviles y elegiste bajar los modelos solo con wifi (Ajustes → Descargas).');
+  if (decision === 'ask' && !(await confirmData(bytes))) return;
+  if (useDownloads.getState().active[id]) return;
+  await new Promise<void>((resolve) => {
+    queue.push(() => {
+      void run(id, url, file, bytes, sha256).finally(() => {
+        running--;
+        resolve();
+        runQueue();
+      });
+    });
+    runQueue();
+  });
 }
 
 export async function downloadModel(id: string): Promise<void> {
@@ -94,8 +137,9 @@ export async function downloadMmproj(m: LocalModel): Promise<void> {
   if (p) await fetchFile(mmprojDownloadId(m), p.url, p.file, p.bytes, p.sha256);
 }
 
-/** Detiene la descarga; lo bajado se conserva y se continúa la próxima vez. */
-export function stopDownload(): void {
+/** Detiene una descarga por su identificador; lo bajado se conserva y se continúa la próxima vez. */
+export function stopDownload(id: string): void {
+  const destination = destinations[id];
   if (destination) cancelDownload(destination);
 }
 

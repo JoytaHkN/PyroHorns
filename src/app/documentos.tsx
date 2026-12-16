@@ -43,9 +43,10 @@ export default function Documentos() {
 function Documents() {
   const { toast } = useToast();
   const pal = usePalette();
-  const docs = useChat((s) => s.docs);
+  // Las fuentes de un Cuaderno no son «bibliotecas»: viven en su propio apartado (Cuadernos), no aquí.
+  const docs = useChat((s) => s.docs.filter((d) => d.scope !== 'notebook'));
   const useDocs = useSettings((s) => s.useDocs);
-  const active = useDownloads((s) => s.active);
+  const active = useDownloads((s) => s.active[EMBED_MODEL_ID] ?? null);
   const progress = useLibrary((s) => s.progress);
   const stopping = useLibrary((s) => s.stopping);
   const last = useLibrary((s) => s.last);
@@ -110,7 +111,7 @@ function Documents() {
           {model ? null : (
             <Item
               icon="down"
-              title={active?.id === EMBED_MODEL_ID ? 'Descargando…' : 'Descargar el modelo de búsqueda (219 MB)'}
+              title={active ? 'Descargando…' : 'Descargar el modelo de búsqueda (219 MB)'}
               subtitle="Una sola vez; funciona sin internet"
               onPress={active ? undefined : () => void downloadModel(EMBED_MODEL_ID).then(() => setReady((n) => n + 1))}
             />

@@ -52,13 +52,13 @@ export default function Models() {
 
   /** Estado y botón de descarga de un modelo (P44). */
   const download = (m: LocalModel) => {
-    const current = downloads.active?.id === m.id ? downloads.active : null;
+    const current = downloads.active[m.id] ?? null;
     if (current) {
       const share = current.total ? current.done / current.total : 0;
       return (
         <View style={{ gap: 2 }}>
           <ProgressBar value={share} />
-          <Pressable onPress={stopDownload} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+          <Pressable onPress={() => stopDownload(m.id)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
             <T size={12} tone="ink" weight="semibold">
               {current.checking ? 'Comprobando la huella…' : `${Math.floor(share * 100)} % de ${sizeText(m)} · tocar para detener`}
             </T>
@@ -77,10 +77,9 @@ export default function Models() {
     return (
       <Pressable
         onPress={() => void downloadModel(m.id).then(refresh)}
-        disabled={!!downloads.active}
         accessibilityRole="button"
         accessibilityLabel={`Descargar ${m.name}`}
-        style={{ paddingVertical: 6, opacity: downloads.active ? 0.4 : 1 }}
+        style={{ paddingVertical: 6 }}
       >
         <T size={13} tone="ink" weight="semibold">
           Descargar ({sizeText(m)})
@@ -93,7 +92,7 @@ export default function Models() {
   const mmproj = (m: LocalModel) => {
     if (!m.mmproj) return null;
     const id = mmprojDownloadId(m);
-    const current = downloads.active?.id === id ? downloads.active : null;
+    const current = downloads.active[id] ?? null;
     const share = current?.total ? current.done / current.total : 0;
     const here = !current && locateMmproj(m) !== null;
     return (
@@ -101,7 +100,7 @@ export default function Models() {
         {current ? (
           <>
             <ProgressBar value={share} />
-            <Pressable onPress={stopDownload} accessibilityRole="button" style={{ paddingVertical: 6 }}>
+            <Pressable onPress={() => stopDownload(id)} accessibilityRole="button" style={{ paddingVertical: 6 }}>
               <T size={12} tone="ink" weight="semibold">
                 {current.checking ? 'Comprobando la huella…' : `Complemento: ${Math.floor(share * 100)} % de ${m.mmproj.sizeMB} MB · tocar para detener`}
               </T>
@@ -114,10 +113,9 @@ export default function Models() {
         ) : (
           <Pressable
             onPress={() => void downloadMmproj(m).then(refresh)}
-            disabled={!!downloads.active}
             accessibilityRole="button"
             accessibilityLabel={`Descargar el complemento de visión de ${m.name}`}
-            style={{ paddingVertical: 6, opacity: downloads.active ? 0.4 : 1 }}
+            style={{ paddingVertical: 6 }}
           >
             <T size={13} tone="ink" weight="semibold">
               Descargar complemento de visión ({m.mmproj.sizeMB} MB)
@@ -136,7 +134,7 @@ export default function Models() {
   /** Una versión del modelo en su menú desplegable: estado, descarga y uso. */
   const version_ = (title: string, v: LocalModel) => {
     const here = available(v.file);
-    const downloading = downloads.active?.id === v.id;
+    const downloading = !!downloads.active[v.id];
     const state = downloading ? 'descargando' : here ? (v.id === active ? 'en uso' : 'en el teléfono') : DOWNLOADS[v.id] ? 'se puede descargar' : 'no está';
     return (
       <Collapsible
@@ -213,7 +211,7 @@ export default function Models() {
             <Pill
               small
               icon="down"
-              label={downloads.active?.id === TAESD_ID ? 'Descargando el final rápido…' : `Descargar «final rápido» (${sizeText(taesd)})`}
+              label={downloads.active[TAESD_ID] ? 'Descargando el final rápido…' : `Descargar «final rápido» (${sizeText(taesd)})`}
               primary={false}
               onPress={() => void downloadModel(TAESD_ID).then(refresh)}
             />

@@ -118,13 +118,13 @@ export class SqlChatRepo implements ChatRepo {
     const learned = await this.db.all<{ id: string; heard: string; meant: string; confirmed: number; uses: number; created_at: number }>(
       'SELECT * FROM learned ORDER BY created_at',
     );
-    const docs = await this.db.all<{ id: string; name: string; active: number; chunks: number; created_at: number; library: string | null; source: string | null; stamp: string | null }>('SELECT * FROM docs ORDER BY created_at');
+    const docs = await this.db.all<{ id: string; name: string; active: number; chunks: number; created_at: number; library: string | null; scope: string | null; source: string | null; stamp: string | null }>('SELECT * FROM docs ORDER BY created_at');
     const automations = await this.db.all<{ data: string }>('SELECT data FROM automations');
     const finance = await this.db.all<{ data: string }>('SELECT data FROM finance');
     return {
       money: finance.map((f) => JSON.parse(f.data) as MoneyRecord),
       automations: automations.map((a) => JSON.parse(a.data) as Automation).sort((a, b) => a.createdAt - b.createdAt),
-      docs: docs.map((d) => ({ id: d.id, name: d.name, active: d.active === 1, chunks: d.chunks, createdAt: d.created_at, ...(d.library ? { library: d.library } : {}), ...(d.source ? { source: d.source } : {}), ...(d.stamp ? { stamp: d.stamp } : {}) })),
+      docs: docs.map((d) => ({ id: d.id, name: d.name, active: d.active === 1, chunks: d.chunks, createdAt: d.created_at, ...(d.library ? { library: d.library } : {}), scope: d.scope === 'notebook' ? 'notebook' : 'library', ...(d.source ? { source: d.source } : {}), ...(d.stamp ? { stamp: d.stamp } : {}) })),
       learned: learned.map((l) => ({ id: l.id, heard: l.heard, meant: l.meant, confirmed: l.confirmed === 1, uses: l.uses, createdAt: l.created_at })),
       profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at, ...(p.campo ? { field: p.campo } : {}) })),
       events: events.map((e) => ({

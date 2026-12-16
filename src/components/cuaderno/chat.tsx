@@ -28,7 +28,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
   const docs = useChat((s) => s.docs);
   const books = useCuadernos((s) => s.books);
   const book = bookOf(books, library);
-  const active = useMemo(() => docs.filter((d) => (d.library ?? '') === library && d.active), [docs, library]);
+  const active = useMemo(() => docs.filter((d) => (d.library ?? '') === library && d.scope === 'notebook' && d.active), [docs, library]);
   const key = keyOf(active);
   const [question, setQuestion] = useState('');
   const [busy, setBusy] = useState<'chat' | 'overview' | 'followup' | null>(null);
@@ -60,7 +60,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
     try {
       // Las fuentes en «solo la guía» no se buscan: entran con su resumen y las ideas que se les sacó.
       const guided = active.filter((d) => book.levels[d.id] === 'guia');
-      const found = await searchLibrary(library, q, 5, true, new Set(guided.map((d) => d.id)));
+      const found = await searchLibrary(library, q, 5, true, new Set(guided.map((d) => d.id)), 'notebook');
       const passages: Passage[] = found.map((f) => ({ doc: f.doc, text: f.text }));
       for (const d of guided) {
         const g = book.guides[d.id];

@@ -40,8 +40,9 @@ export default function NuevaBiblioteca() {
   const progress = useLibrary((s) => s.progress);
   const stopping = useLibrary((s) => s.stopping);
   const last = useLibrary((s) => s.last);
-  const active = useDownloads((s) => s.active);
-  const docs = useChat((s) => s.docs);
+  const active = useDownloads((s) => s.active[EMBED_MODEL_ID] ?? null);
+  // Las fuentes de un Cuaderno no son «bibliotecas»: viven en su propio apartado (Cuadernos), no aquí.
+  const docs = useChat((s) => s.docs.filter((d) => d.scope !== 'notebook'));
 
   const library = name.trim();
   const all = useMemo(() => sources.flatMap((s) => s.files), [sources]);
@@ -85,7 +86,7 @@ export default function NuevaBiblioteca() {
   const ask = () => {
     if (!question.trim() || asking) return;
     setAsking(true);
-    searchLibrary(library, question.trim())
+    searchLibrary(library, question.trim(), 3, false, new Set(), 'library')
       .then(setFound)
       .catch(fail)
       .finally(() => setAsking(false));
@@ -180,7 +181,7 @@ export default function NuevaBiblioteca() {
                 <Item
                   first
                   icon="down"
-                  title={active?.id === EMBED_MODEL_ID ? 'Descargando…' : 'Descargar el modelo de búsqueda (219 MB)'}
+                  title={active ? 'Descargando…' : 'Descargar el modelo de búsqueda (219 MB)'}
                   subtitle="Hace falta para crear la biblioteca. Una sola vez; funciona sin internet"
                   onPress={active ? undefined : () => void downloadModel(EMBED_MODEL_ID).then(() => setReady((n) => n + 1))}
                 />

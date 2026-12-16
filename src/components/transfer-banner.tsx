@@ -12,10 +12,10 @@ import { T } from './text';
 export function TransferBanner() {
   const insets = useSafeAreaInsets();
   const own = useTransfers((s) => s.items);
-  const model = useDownloads((s) => s.active);
-  // Los modelos ya llevan su propio avance en `useDownloads`: se muestra aquí también, en el mismo sitio.
+  const models = useDownloads((s) => s.active);
+  // Los modelos ya llevan su propio avance en `useDownloads`: se muestran aquí también, en el mismo sitio (varios a la vez).
   const items: Transfer[] = [
-    ...(model ? [{ id: `modelo:${model.id}`, label: model.checking ? 'Comprobando' : `Descargando ${safeName(model.id)}`, done: model.done, total: model.total }] : []),
+    ...Object.values(models).map((model) => ({ id: `modelo:${model.id}`, label: model.checking ? 'Comprobando' : `Descargando ${safeName(model.id)}`, done: model.done, total: model.total })),
     ...own,
   ];
   if (!items.length) return null;

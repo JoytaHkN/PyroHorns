@@ -115,7 +115,7 @@ export default function ChatScreen() {
     setFound(!!locateModel(model.file));
   }, [model.id, model.file, model.cloud, model.localAgent]);
   const missing = native && !model.cloud && !found;
-  const downloading = useDownloads((st) => (st.active?.id === model.id ? st.active : null));
+  const downloading = useDownloads((st) => st.active[model.id] ?? null);
 
   // P91: ideas del día (una vez al día al abrir; «Actualizar ideas» las vuelve a pedir).
   const ideas = useIdeas((st) => st.ideas);

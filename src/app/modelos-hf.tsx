@@ -90,7 +90,7 @@ export default function ModelosHf() {
 
   const cat = CATEGORIES.find((c) => c.id === category)!;
   const shown = list ? order(list, by) : null;
-  const active = downloads.active;
+  const actives = Object.values(downloads.active);
 
   return (
     <Screen>
@@ -114,13 +114,13 @@ export default function ModelosHf() {
           {busy ? <ActivityIndicator /> : null}
         </View>
 
-        {active ? (
-          <Glass raised style={{ borderRadius: 18, padding: 12, gap: 6 }}>
+        {actives.map((active) => (
+          <Glass key={active.id} raised style={{ borderRadius: 18, padding: 12, gap: 6 }}>
             <T size={13} weight="semibold" numberOfLines={1}>{active.checking ? 'Comprobando la huella…' : `Bajando ${active.id.replace(/^hf:/, '')}`}</T>
             <T size={12} tone="muted">{`${gigabytes(active.done)} de ${gigabytes(active.total)}`}</T>
-            <View style={{ flexDirection: 'row' }}><Pill small label="Detener" onPress={stopDownload} /></View>
+            <View style={{ flexDirection: 'row' }}><Pill small label="Detener" onPress={() => stopDownload(active.id)} /></View>
           </Glass>
-        ) : null}
+        ))}
         {downloads.error ? <T size={12} tone="muted">{`No se pudo descargar: ${downloads.error}`}</T> : null}
 
         {shown ? (

@@ -79,6 +79,7 @@ export async function pickFolderFiles(): Promise<{ name: string; files: Picked[]
 interface NewDoc {
   name: string;
   library?: string;
+  scope?: 'library' | 'notebook';
   source?: string;
   stamp?: string;
   id?: string;
@@ -103,7 +104,7 @@ async function indexText(meta: NewDoc, text: string, progress: (done: number) =>
 
 function save(meta: NewDoc & { id: string }, chunks: DocChunk[]) {
   const old = useChat.getState().docs.find((d) => d.id === meta.id);
-  const doc: Doc = { ...meta, active: old?.active ?? true, chunks: chunks.length, createdAt: old?.createdAt ?? Date.now() };
+  const doc: Doc = { ...meta, scope: meta.scope ?? 'library', active: old?.active ?? true, chunks: chunks.length, createdAt: old?.createdAt ?? Date.now() };
   useChat.getState().saveDoc(doc, chunks);
 }
 
@@ -146,9 +147,12 @@ export interface Report {
 
 export type Progress = (done: number, total: number, name: string) => void;
 
-/** Lee los archivos a una biblioteca (o sueltos). Cada uno se guarda al terminar: al repetir se continúa donde quedó. */
-export async function addFiles(files: Picked[], library: string, progress: Progress, stopped: () => boolean): Promise<Report> {
-  const plan = planFiles(useChat.getState().docs, library, files);
+/**
+ * Lee los archivos a una biblioteca (o sueltos). Cada uno se guarda al terminar: al repetir se continúa donde quedó.
+ * `scope` dice si es una biblioteca RAG de consulta general (por defecto) o la fuente de un Cuaderno.
+ */
+export async function addFiles(files: Picked[], library: string, progress: Progress, stopped: () => boolean, scope: 'library' | 'notebook' = 'library'): Promise<Report> {
+  const plan = planFiles(useChat.getState().docs.filter((d) => (d.scope ?? 'library') === scope), library, files);
   const report: Report = { notes: [], added: 0, same: plan.same, unsupported: plan.unsupported, failed: [], stopped: false };
   const done = keepWorking('Leyendo documentos…');
   try {
@@ -159,7 +163,7 @@ export async function addFiles(files: Picked[], library: string, progress: Progr
         const kind = kindOf(file.name)!;
         const read = kind === 'pdf' ? await readPdf(file, (part, label) => progress(i + part * 0.5, plan.read.length, label), stopped, report) : { text: cleanText(kind, await readDocument(file.uri, kind)), ocr: false };
         if (!read) break; // se pidió detener durante el reconocimiento
-        const meta = { name: file.name, source: file.source, stamp: file.stamp, ...(library ? { library } : {}), ...(id ? { id } : {}) };
+        const meta = { name: file.name, source: file.source, stamp: file.stamp, scope, ...(library ? { library } : {}), ...(id ? { id } : {}) };
         // Un PDF escaneado gasta la primera mitad de la barra en reconocer y la segunda en indexar.
         const indexed = (part: number) => progress(i + (read.ocr ? 0.5 + part / 2 : part), plan.read.length, file.name);
         if (await indexText(meta, read.text, indexed, stopped)) report.added++;
@@ -190,12 +194,12 @@ export async function importLibrary(progress: Progress, stopped: () => boolean):
       progress(i, docs.length, d.name);
       const source = `import:${library}/${d.name}`;
       const stamp = String(d.chunks?.length ?? d.text?.length ?? 0);
-      const old = useChat.getState().docs.find((x) => x.library === library && x.source === source);
+      const old = useChat.getState().docs.find((x) => x.library === library && (x.scope ?? 'library') === 'library' && x.source === source);
       if (old?.stamp === stamp) {
         report.same++;
         continue;
       }
-      const meta = { name: d.name, library, source, stamp, id: old?.id ?? uid() };
+      const meta = { name: d.name, library, scope: 'library' as const, source, stamp, id: old?.id ?? uid() };
       try {
         if (d.chunks) {
           save(meta, d.chunks.map((c, pos) => ({ docId: meta.id, pos, text: c.text, vec: c.vec })));
@@ -234,9 +238,9 @@ export interface Found {
   score: number;
 }
 
-/** Para cada tema, los fragmentos de la biblioteca que lo tratan (solo si de verdad se parecen). */
+/** Para cada tema, los fragmentos del Cuaderno de la asignatura que lo tratan (solo si de verdad se parecen). */
 export async function matchTopics(library: string, topics: string[], top = 2): Promise<Found[][]> {
-  const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library);
+  const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library && d.scope === 'notebook');
   const chunks: DocChunk[] = [];
   for (const d of docs) chunks.push(...(await chunksOfDoc(d.id)));
   if (!chunks.length) return topics.map(() => []);
@@ -248,9 +252,12 @@ export async function matchTopics(library: string, topics: string[], top = 2): P
   }
 }
 
-/** Prueba de una biblioteca: los fragmentos que mejor responden a la pregunta, con su parecido (aunque no lleguen al mínimo). */
-export async function searchLibrary(library: string, question: string, top = 3, onlyActive = false, skip: ReadonlySet<string> = new Set()): Promise<Found[]> {
-  const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library && (!onlyActive || d.active) && !skip.has(d.id));
+/**
+ * Prueba de una biblioteca o de un Cuaderno: los fragmentos que mejor responden a la pregunta, con su parecido (aunque no
+ * lleguen al mínimo). `scope` evita que una biblioteca y un Cuaderno con el mismo nombre mezclen sus fragmentos.
+ */
+export async function searchLibrary(library: string, question: string, top = 3, onlyActive = false, skip: ReadonlySet<string> = new Set(), scope: 'library' | 'notebook' = 'library'): Promise<Found[]> {
+  const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library && (d.scope ?? 'library') === scope && (!onlyActive || d.active) && !skip.has(d.id));
   const chunks: DocChunk[] = [];
   for (const d of docs) chunks.push(...(await chunksOfDoc(d.id)));
   if (!chunks.length) return [];

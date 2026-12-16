@@ -38,7 +38,7 @@ export async function addMaterial(library: string, picked: Picked[], status: (te
     if (kind === 'otro' || (kind === 'zip' && depth > 1)) return void report.unreadable.push({ name: file.name, why: whyUnreadable(file.name) });
     if (kind === 'documento') return void ready.push(file);
     // Lo ya pasado a texto no se vuelve a procesar.
-    if (useChat.getState().docs.some((d) => d.library === library && d.source === `materia:${file.name}` && d.stamp === file.stamp)) return void report.same++;
+    if (useChat.getState().docs.some((d) => d.library === library && d.scope === 'notebook' && d.source === `materia:${file.name}` && d.stamp === file.stamp)) return void report.same++;
     if (kind === 'zip') {
       status(`Descomprimiendo ${file.name}…`);
       for (const inner of await unzipFiles(file.uri)) {
@@ -81,7 +81,7 @@ export async function addMaterial(library: string, picked: Picked[], status: (te
     }
     if (ready.length && !stopped()) {
       status('Preparando la búsqueda…');
-      const indexed = await useLibrary.getState().run((progress, cancelled) => addFiles(ready, library, progress, () => cancelled() || stopped()));
+      const indexed = await useLibrary.getState().run((progress, cancelled) => addFiles(ready, library, progress, () => cancelled() || stopped(), 'notebook'));
       if (!indexed) report.failed.push('Hay otra lectura en marcha: repite cuando termine.');
       else {
         report.added += indexed.added;

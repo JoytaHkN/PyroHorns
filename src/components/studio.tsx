@@ -107,7 +107,7 @@ export function Studio({ library }: { library: string }) {
     try {
       const texts: string[] = [];
       const used: string[] = [];
-      for (const d of docs.filter((x) => (x.library ?? '') === library && x.active)) {
+      for (const d of docs.filter((x) => (x.library ?? '') === library && x.scope === 'notebook' && x.active)) {
         texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
         used.push(d.name);
       }

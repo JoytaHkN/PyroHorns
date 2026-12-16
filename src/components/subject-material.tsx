@@ -19,7 +19,7 @@ import { Alert } from '@/components/dialog';
 export function SubjectMaterial({ subject }: { subject: Subject }) {
   const docs = useChat((s) => s.docs);
   const unread = useSettings((s) => s.unreadMaterial[subject.id]);
-  const mine = useMemo(() => docs.filter((d) => d.library === subject.name), [docs, subject.name]);
+  const mine = useMemo(() => docs.filter((d) => d.library === subject.name && d.scope === 'notebook'), [docs, subject.name]);
   const [status, setStatus] = useState<string | null>(null);
   const [matches, setMatches] = useState<Found[][] | null>(null);
   const [all, setAll] = useState(false);

@@ -153,6 +153,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE items ADD COLUMN keep TEXT;
   `,
+  // v18: Cuadernos y Bibliotecas RAG separados (compartían almacenamiento por `library`); lo de antes era de una biblioteca.
+  `
+  ALTER TABLE docs ADD COLUMN scope TEXT NOT NULL DEFAULT 'library';
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

@@ -48,22 +48,53 @@ function byLibrary(docs: Doc[]): [string, Doc[]][] {
 }
 
 function Shelf() {
-  const docs = useChat((s) => s.docs);
+  // Solo las fuentes de un Cuaderno: una biblioteca RAG creada en «Mis documentos» no debe aparecer aquí (son apartados independientes).
+  const docs = useChat((s) => s.docs.filter((d) => d.scope === 'notebook'));
   const decks = useMazos((s) => s.decks);
   const books = useCuadernos((s) => s.books);
   const notebooks = useMemo(() => byLibrary(docs), [docs]);
+  const [creating, setCreating] = useState(false);
+  const [newName, setNewName] = useState('');
+  const pal = usePalette();
   const when = (list: Doc[]) => new Date(Math.max(...list.map((d) => d.createdAt))).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
   const open = (library: string) => router.push({ pathname: '/cuadernos', params: { c: library || LOOSE } });
+  const createNotebook = () => {
+    const name = newName.trim();
+    if (!name) return;
+    if (notebooks.some(([library]) => library === name)) return Alert.alert('Ya existe', `Ya tienes un cuaderno llamado «${name}».`);
+    setCreating(false);
+    setNewName('');
+    open(name);
+  };
   return (
     <Screen>
       <BackHeader title="Cuadernos" subtitle="Pregunta a tus fuentes y estudia con ellas" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row' }}>
           <Chip label="☁️ Materia desde Drive" soft onPress={() => router.push('/materia-drive')} />
         </View>
+        {creating ? (
+          <Glass raised style={{ borderRadius: 22, padding: 14, gap: 10 }}>
+            <T weight="semibold">Nombre del cuaderno</T>
+            <TextInput
+              value={newName}
+              onChangeText={setNewName}
+              onSubmitEditing={createNotebook}
+              autoFocus
+              placeholder="Ej.: Historia, Finanzas personales…"
+              placeholderTextColor={pal.muted}
+              accessibilityLabel="Nombre del cuaderno"
+              style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink }}
+            />
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <Pill small primary label="Crear" onPress={createNotebook} />
+              <Pill small label="Cancelar" onPress={() => (setCreating(false), setNewName(''))} />
+            </View>
+          </Glass>
+        ) : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 }}>
           <View style={{ width: '50%', paddingHorizontal: 4 }}>
-            <Pressable onPress={() => router.push('/biblioteca-nueva')} accessibilityRole="button" accessibilityLabel="Nuevo cuaderno" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+            <Pressable onPress={() => setCreating(true)} accessibilityRole="button" accessibilityLabel="Nuevo cuaderno" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
               <Glass raised fire style={{ borderRadius: 22, padding: 14, minHeight: 150, justifyContent: 'center', alignItems: 'center', gap: 8 }}>
                 <T size={34}>＋</T>
                 <T weight="semibold">Nuevo cuaderno</T>
@@ -112,7 +143,7 @@ function Notebook({ library }: { library: string }) {
   const docs = useChat((s) => s.docs);
   const items = useChat((s) => s.items);
   const name = library || LOOSE;
-  const mine = useMemo(() => docs.filter((d) => (d.library ?? '') === library), [docs, library]);
+  const mine = useMemo(() => docs.filter((d) => (d.library ?? '') === library && d.scope === 'notebook'), [docs, library]);
   const notes = notesOf(items, name).length;
   const [tab, setTab] = useState<Tab>(mine.length ? 'Chat' : 'Fuentes');
   const [status, setStatus] = useState<string | null>(null);
@@ -160,7 +191,7 @@ function Notebook({ library }: { library: string }) {
     if (!question.trim() || searching || !ready()) return;
     setSearching(true);
     try {
-      setFound(await searchLibrary(library, question.trim(), 4));
+      setFound(await searchLibrary(library, question.trim(), 4, false, new Set(), 'notebook'));
     } catch (e) {
       fail(e);
     } finally {
