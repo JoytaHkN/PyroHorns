@@ -185,3 +185,4 @@
 - 2026-12-16 · `22a67ca` · Consumo visible al pie del chat del Taller y copia explícita de la respuesta completa; verificación local bloqueada por npm.
 - 2026-12-16 · `149631a1` · Ajusta el desplazamiento automático del teclado en Chat, Taller, Cuadernos y Terminal; sin probar en el móvil.
 - 2026-12-16 · `35c1b4a` · Adapta la pantalla y todos los formularios de Finanzas al teclado; verificación local bloqueada por npm.
+- 2026-12-16 · `f35488b` · Corrige la copia de imágenes y archivos adjuntos del Taller usando la API de almacenamiento compatible con Android.
