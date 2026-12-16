@@ -38,7 +38,10 @@ export default function MiPcScreen() {
   return desktop ? <DesktopEngine /> : <MiPc />;
 }
 
-const INSTALL_COMMAND = 'sudo apt-get install -y git gh && gh auth login && git clone https://github.com/JoytaHkN/PyroHorns.git && cd PyroHorns && sh kubuntu/instalar-app.sh';
+/** Paso 1-A: instalar gh y autenticarse. Solo necesita hacerse una vez. */
+const INSTALL_GH = 'sudo apt-get install -y gh && gh auth login';
+/** Paso 1-B: descargar e instalar (o actualizar) PyroHorns. Funciona aunque ya esté instalada. */
+const INSTALL_APP = "curl -fsSL https://raw.githubusercontent.com/JoytaHkN/PyroHorns/main/kubuntu/instalar-app.sh | sh";
 
 function MiPc() {
   const pal = usePalette();
@@ -99,34 +102,65 @@ function MiPc() {
         <SectionLabel>Paso 1 · Instalar la app en tu computador (una sola vez)</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
           <T size={13}>
-            Abre una «Terminal» en tu computador (en Ubuntu o Kubuntu: busca «Terminal» en el menú de aplicaciones, como buscarías cualquier
-            otro programa). Pega esta línea completa y presiona Enter:
+            Abre una «Terminal» en tu computador (en Ubuntu o Kubuntu: búscala en el menú de aplicaciones o pulsa Ctrl+Alt+T).
           </T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{INSTALL_COMMAND}</T>
-          <View style={{ flexDirection: 'row' }}>
-            <Chip label="Copiar" soft onPress={() => copy(INSTALL_COMMAND)} />
-          </View>
+          <T size={13} weight="semibold">1-A · Instalar GitHub CLI e iniciar sesión</T>
           <T size={12} tone="muted">
-            Va a pedir tu contraseña del computador y, después, va a abrir una página para que entres con tu cuenta de GitHub (igual que
-            cuando lo hiciste en el teléfono). Cuando termine, PyroHorns va a quedar instalada ahí. Si alguna vez sale una nueva versión,
-            vuelve a pegar la misma línea para actualizarla.
+            Pega esta línea y presiona Enter. Va a pedir la contraseña de tu computador (no se ve mientras escribes, es normal).
+            Después va a abrir el navegador para que entres con tu cuenta de GitHub; solo tienes que confirmar el código que saldrá en pantalla.
+          </T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{INSTALL_GH}</T>
+          <View style={{ flexDirection: 'row' }}>
+            <Chip label="Copiar paso 1-A" soft onPress={() => copy(INSTALL_GH)} />
+          </View>
+          <T size={13} weight="semibold">1-B · Descargar e instalar PyroHorns</T>
+          <T size={12} tone="muted">
+            Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. Va a descargar el instalador y va a pedir
+            otra vez la contraseña del computador para instalar el paquete. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.
+          </T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{INSTALL_APP}</T>
+          <View style={{ flexDirection: 'row' }}>
+            <Chip label="Copiar paso 1-B" soft onPress={() => copy(INSTALL_APP)} />
+          </View>
+          <T size={11} tone="muted">
+            Si en cualquier momento la Terminal dice «Error: not logged in», repite el paso 1-A. Si dice «ya está instalada»
+            y quieres la última versión de todas formas, vuelve a pegar 1-B.
           </T>
         </Glass>
 
-        <SectionLabel>Paso 2 · Abrirla y elegir un modelo</SectionLabel>
-        <Group>
-          <Item first icon="box" title="Abre PyroHorns desde el menú de aplicaciones de tu computador" subtitle="Elige un modelo para chatear, igual que en el teléfono" />
-        </Group>
+        <SectionLabel>Paso 2 · Abrir PyroHorns en el computador y poner el motor en marcha</SectionLabel>
+        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+          <T size={13}>Abre PyroHorns desde el menú de aplicaciones de tu computador (o escribe «pyrohorns» en la Terminal y presiona Enter).</T>
+          <T size={13}>Dentro de la app, ve a <T size={13} weight="semibold">Mi PC → Descargar un modelo</T> y elige uno de la lista.
+            El computador soporta modelos mucho más grandes que el teléfono; para empezar, Qwen3 1.7B va rápido en cualquier equipo.
+            Si tienes tarjeta gráfica NVIDIA, puedes bajar modelos de 7 GB o más.
+          </T>
+          <T size={13}>Cuando el modelo esté descargado, tócalo en la lista para que el motor arranque. El indicador debe pasar a 🟢 Motor listo.</T>
+          <T size={11} tone="muted">Si la app no aparece en el menú, escribe en la Terminal: <T size={11} style={{ fontFamily: fonts.mono }}>pyrohorns</T></T>
+        </Glass>
 
         <SectionLabel>Paso 3 · Conectar el teléfono con el computador</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
-          <T size={13}>Ambos deben estar en el mismo wifi de tu casa. Escribe aquí el usuario y la dirección de tu computador:</T>
+          <T size={13}>
+            El teléfono y el computador deben estar en el mismo wifi de casa. Escribe aquí el nombre de usuario y la dirección IP de tu computador:
+          </T>
           <TextInput value={target} onChangeText={setTarget} autoCapitalize="none" autoCorrect={false} placeholder="usuario@192.168.1.5" accessibilityLabel="Usuario y dirección del PC" placeholderTextColor={pal.muted} style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink, fontFamily: fonts.ui }} />
-          <T size={11} tone="muted">¿No sabes cuál es? En el computador, en la Terminal, escribe «whoami» para tu usuario y «hostname -I» para la dirección.</T>
+          <T size={11} tone="muted">
+            ¿No sabes cuáles son? En la Terminal del computador escribe <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para ver el usuario
+            y <T size={11} style={{ fontFamily: fonts.mono }}>hostname -I</T> para ver la dirección IP (el número que empieza por 192.168…).
+          </T>
           <View style={{ flexDirection: 'row' }}>
             <Pill small label="Conectar" onPress={tunnel} />
           </View>
-          <T size={11} tone="muted">Va a pedir la contraseña de tu computador en una pantalla de terminal. Escríbela y deja esa pantalla abierta mientras uses «Mi PC».</T>
+          <T size={12} tone="muted" weight="semibold">
+            Importante: al tocar «Conectar» se va a abrir una pantalla de terminal. Escribe ahí la contraseña del computador
+            (no se ve mientras la escribes) y pulsa Enter. No cierres esa pantalla: mientras esté abierta, el teléfono y el
+            computador están enlazados. Si la cierras, la conexión se corta y hay que volver a tocar «Conectar».
+          </T>
+          <T size={11} tone="muted">
+            Si al escribir la contraseña sale «Permission denied», revisa que el usuario y la dirección estén bien escritos.
+            Si dice «Connection refused», asegúrate de que el motor esté en marcha en el computador (paso 2).
+          </T>
         </Glass>
 
         <SectionLabel>Paso 4 · Opcional: que no pida la contraseña cada vez</SectionLabel>

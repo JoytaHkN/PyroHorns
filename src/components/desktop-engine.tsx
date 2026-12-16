@@ -13,7 +13,22 @@ import { Pill } from './premium';
 import { BackHeader, Screen } from './screen';
 import { T } from './text';
 
-const SUGGESTED = ['lfm3-1.7b', 'qwen3-1.7b'];
+/** Modelos de chat con URL de descarga, del más ligero al más capaz. */
+const SUGGESTED_CHAT = [
+  'lfm3-1.7b',
+  'qwen3-1.7b',
+  'cybersecqwen-4b',
+  'phi-3.5-mini',
+  'nemotron-nano-4b',
+  'dory-4b',
+  'llama-nemotron-8b',
+  'nemotron-bolt-e4b',
+];
+/** Modelos de visión descargables. */
+const SUGGESTED_VISION = ['minicpm-v-1b', 'qwen3-vl-4b-oficial', 'cosmos3-nano-vlm'];
+/** Generadores de imágenes descargables. */
+const SUGGESTED_IMG = ['sdxs-512', 'dreamshaper8-lcm', 'realistic-vision6', 'animemix-lcm'];
+
 const gigas = (bytes: number) => `${(bytes / 1e9).toFixed(1).replace('.', ',')} GB`;
 
 export function DesktopEngine() {
@@ -72,13 +87,28 @@ export function DesktopEngine() {
           </Glass>
         ) : (
           <>
-            <SectionLabel>Descargar</SectionLabel>
-            <Group>
-              {SUGGESTED.filter((id) => !models?.files.some((f) => f.name === LOCAL_MODELS.find((m) => m.id === id)!.file)).map((id, i) => {
-                const m = LOCAL_MODELS.find((x) => x.id === id)!;
-                return <Item key={id} first={i === 0} icon="down" title={m.name} subtitle={gigas(m.bytes)} onPress={() => fetchModel(id)} />;
-              })}
-            </Group>
+            {[
+              { label: 'Descargar · Chat', ids: SUGGESTED_CHAT },
+              { label: 'Descargar · Visión', ids: SUGGESTED_VISION },
+              { label: 'Descargar · Imágenes', ids: SUGGESTED_IMG },
+            ].map(({ label, ids }) => {
+              const pending = ids.filter((id) => {
+                const m = LOCAL_MODELS.find((x) => x.id === id);
+                return m && DOWNLOADS[id] && !models?.files.some((f) => f.name === m.file);
+              });
+              if (pending.length === 0) return null;
+              return (
+                <View key={label} style={{ gap: 4 }}>
+                  <SectionLabel>{label}</SectionLabel>
+                  <Group>
+                    {pending.map((id, i) => {
+                      const m = LOCAL_MODELS.find((x) => x.id === id)!;
+                      return <Item key={id} first={i === 0} icon="down" title={m.name} subtitle={gigas(m.bytes)} onPress={() => fetchModel(id)} />;
+                    })}
+                  </Group>
+                </View>
+              );
+            })}
           </>
         )}
         <T size={11} tone="muted">También puedes copiar tus .gguf a la carpeta. Con tarjeta gráfica caben modelos mucho más grandes que en el teléfono.</T>
