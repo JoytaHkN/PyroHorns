@@ -183,3 +183,4 @@
 - 2026-12-16 · `02b7d88` · Cámara, abrir apps, ajustes del teléfono, SMS y notificaciones generales integrados; typecheck, bundle Android y 148/148 pruebas OK.
 - 2026-12-16 · `4880629` · Lectura manual en voz alta para respuestas del chat general y del Taller; verificación automática bloqueada por fallo `ENOENT` de npm.
 - 2026-12-16 · `22a67ca` · Consumo visible al pie del chat del Taller y copia explícita de la respuesta completa; verificación local bloqueada por npm.
+- 2026-12-16 · `149631a1` · Ajusta el desplazamiento automático del teclado en Chat, Taller, Cuadernos y Terminal; sin probar en el móvil.
