@@ -1,7 +1,7 @@
 /** Hoja que sube desde abajo (diseño A, 2026-12-09): lo que se toca queda cerca del pulgar. */
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHEET_WIDTH } from '@/lib/layout';
 import { Aurora, useGlass } from './glass';
@@ -15,9 +15,11 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
 
   useEffect(() => {
     if (open) setMounted(true);
-    y.value = withTiming(open ? 0 : height, { duration: 200 });
+    y.value = open
+      ? withSpring(0, { damping: 22, stiffness: 180, mass: 0.8 })
+      : withTiming(height, { duration: 220 });
     if (!open) {
-      const t = setTimeout(() => setMounted(false), 210);
+      const t = setTimeout(() => setMounted(false), 230);
       return () => clearTimeout(t);
     }
     // El gesto «atrás» cierra la hoja, no la pantalla.

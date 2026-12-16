@@ -164,7 +164,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
   };
 
   return (
-    <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6 }}>
+    <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6, boxShadow: '0 8px 28px rgba(255,60,40,0.10), 0 2px 8px rgba(0,0,0,0.25)' }}>
       <QueueList
         queueKey={queueKey}
         onEdit={(q) => {
@@ -435,7 +435,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           hitSlop={voiceEntry ? undefined : 4}
           // Con el orbe, el botón mide lo mismo que él (58) y los márgenes negativos devuelven la fila a 40: antes el orbe vivía
           // en una caja de 40 y Android recortaba su borde derecho e inferior (P50).
-          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, ...(voiceEntry ? { margin: -9 } : null) })}
+          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], ...(voiceEntry ? { margin: -9 } : null) })}
         >
           {voiceEntry ? (
             // Tapado (modo de voz u otra pantalla) no se monta: crear y destruir su superficie en ese momento coincidía con la
@@ -449,7 +449,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
                 borderRadius: 20,
                 alignItems: 'center',
                 justifyContent: 'center',
-                boxShadow: `0 0 18px ${pal.glow}`,
+                boxShadow: `0 4px 18px ${pal.glow}, inset 0 1px 0 rgba(255,255,255,0.28)`,
               }}
             >
               <Icon name={busy && !canQueue ? 'stop' : 'up'} size={20} color={theme.onPlasma} strokeWidth={2.4} />

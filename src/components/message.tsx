@@ -1,11 +1,11 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { filterObscuredTouches } from '@pyrohorns/llama';
 import { TOOL_MARK, describeTool, type ToolCallRequest } from '@/lib/tools';
 import type { ToolCall } from '@/types/chat';
-import { Pressable, Share, View } from 'react-native';
+import { Animated, Pressable, Share, View } from 'react-native';
 import { LOCAL_MODELS, canChat, modelById } from '@/data/models';
 import { describeAction, extractActions, type Action as AssistantAction } from '@/lib/assistant/actions';
 import { canUndo } from '@/lib/assistant/run';
@@ -51,7 +51,7 @@ function UserBubble({ m, convId }: { m: Message; convId: string }) {
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
         <Action icon="edit" label="Editar y reenviar" onPress={() => editMessage(convId, m.id)} />
         <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.content, 'Mensaje copiado')} />
-        <Glass fire style={{ flexShrink: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
+        <Glass fire style={{ flexShrink: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8, boxShadow: '0 4px 16px rgba(255,90,40,0.22)' }}>
           <T selectable style={{ lineHeight: 22 }}>
             {m.content}
           </T>
@@ -444,5 +444,17 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
 }
 
 export const MessageBubble = memo(function MessageBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: boolean }) {
-  return m.role === 'user' ? <UserBubble m={m} convId={convId} /> : <AiBubble m={m} convId={convId} isLast={isLast} />;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const translateY = useRef(new Animated.Value(8)).current;
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(opacity, { toValue: 1, duration: 280, useNativeDriver: true }),
+      Animated.spring(translateY, { toValue: 0, damping: 20, stiffness: 220, mass: 0.7, useNativeDriver: true }),
+    ]).start();
+  }, [opacity, translateY]);
+  return (
+    <Animated.View style={{ opacity, transform: [{ translateY }] }}>
+      {m.role === 'user' ? <UserBubble m={m} convId={convId} /> : <AiBubble m={m} convId={convId} isLast={isLast} />}
+    </Animated.View>
+  );
 });
