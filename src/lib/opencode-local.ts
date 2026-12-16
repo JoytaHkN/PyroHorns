@@ -4,7 +4,7 @@
  */
 import { fetch as expoFetch } from 'expo/fetch';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
-import { openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
+import { linuxRun, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
 import type { LocalAgentRef } from '@/data/models';
 import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/types';
 import { unloadLlamaModel } from '@/providers/llama';
@@ -165,7 +165,16 @@ const createdId = (body: unknown): string | undefined => {
   return b?.data?.id ?? b?.id;
 };
 
+const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+/** Si la carpeta del proyecto aún no existe en Debian, OpenCode responde `LocationNotFoundError` al crear la sesión ahí. */
+async function ensureDirectory(directory: string): Promise<void> {
+  if (directory === WORKSPACE) return;
+  await linuxRun(`mkdir -p ${quote(directory)}`, shareStorage(), 5).catch(() => {});
+}
+
 async function createSession(server: OpenCodeServer, key?: string, directory = WORKSPACE): Promise<string> {
+  await ensureDirectory(directory);
   const created = await request(server, 'api/session', { method: 'POST', body: { title: 'PyroHorns', location: { directory } } });
   const id = createdId(created);
   if (!id) throw new Error('OpenCode no devolvió la sesión nueva.');
