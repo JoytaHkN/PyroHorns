@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, BackHandler, FlatList, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Image, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,7 +29,7 @@ import { useClaude } from '@/store/claude';
 import { QueueList } from '@/components/queue-list';
 import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
-import { Icon, Tile3D } from '@/components/icons';
+import { ColorTile, Icon, Tile3D } from '@/components/icons';
 import { Markdown } from '@/components/markdown';
 import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -57,6 +57,8 @@ import { useTheme } from '@/theme/use-palette';
 import { speakText, stopSpeaking } from '@/lib/voice/speak';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
+
+const imageAttachment = (name: string) => /\.(?:avif|gif|jpe?g|png|webp)$/i.test(name);
 
 function Button({ label, onPress, strong, name }: { label: string; onPress: () => void; strong?: boolean; name?: string }) {
   const pal = usePalette();
@@ -159,6 +161,7 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
   const pal = usePalette();
   const answer = useAgent((s) => s.answer);
   const [all, setAll] = useState(false);
+  const [details, setDetails] = useState(false);
   if (item.kind === 'user')
     return (
       <Glass fire style={{ alignSelf: 'flex-end', maxWidth: '90%', borderRadius: 16, padding: 10 }}>
@@ -170,8 +173,11 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
   if (item.kind === 'note') return <T size={13} tone="muted" selectable>{item.text}</T>;
   return (
     <Glass style={{ borderRadius: 14, padding: 10, gap: 6 }}>
-      <T size={13} weight="semibold">{`${item.name === 'Task' || item.name === 'Agent' ? '🤖 Subagente' : item.name} · ${STATUS[item.status]}`}</T>
-      <T size={12} weight="mono" selectable numberOfLines={item.status === 'ask' ? 14 : 3}>{item.detail}</T>
+      <Pressable onPress={() => setDetails((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: details }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+        <T size={13} weight="semibold" style={{ flex: 1 }}>{`${item.name === 'Task' || item.name === 'Agent' ? '🤖 Subagente' : item.name} · ${STATUS[item.status]}`}</T>
+        <T size={12} tone="muted">{details ? '⌃' : '›'}</T>
+      </Pressable>
+      {item.status !== 'done' || details ? <T size={12} weight="mono" selectable numberOfLines={item.status === 'ask' ? 14 : details ? 8 : 2}>{item.detail}</T> : null}
       {item.steps?.length ? (
         <Pressable onPress={() => setAll((v) => !v)} accessibilityRole="button" accessibilityLabel="Ver los pasos del subagente" style={{ gap: 2, borderLeftWidth: 2, borderColor: pal.line, paddingLeft: 8 }}>
           {(all ? item.steps : item.steps.slice(-3)).map((step, i) => (
@@ -180,7 +186,7 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
           {item.steps.length > 3 ? <T size={11} weight="semibold">{all ? 'Ver menos' : `Ver los ${item.steps.length} pasos`}</T> : null}
         </Pressable>
       ) : null}
-      {item.output && item.status !== 'ask' ? (
+      {item.output && item.status !== 'ask' && details ? (
         <>
           <T size={12} tone="muted" numberOfLines={5} selectable style={{ color: pal.muted }}>{item.output}</T>
           <Pressable onPress={() => void Clipboard.setStringAsync(item.output ?? '')} accessibilityRole="button" accessibilityLabel="Copiar la salida" hitSlop={8} style={{ alignSelf: 'flex-end' }}>
@@ -194,6 +200,7 @@ function Row({ item, path }: { item: AgentItem; path: string }) {
           <Button label="No" onPress={() => (tapFeedback(), answer(path, item.id, false))} />
         </View>
       ) : null}
+      {item.output && item.status !== 'ask' && !details ? <T size={11} tone="muted">Toca para ver la salida</T> : null}
     </Glass>
   );
 }
@@ -327,6 +334,7 @@ export default function WorkshopChat() {
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
+  const [more, setMore] = useState(false);
   const [preview, setPreview] = useState<number[] | null>(null);
   const [offer, setOffer] = useState<number | null>(null);
   // La pestañita de vista previa solo aparece cuando el último mensaje la pidió, y se va al tocarla o cerrarla.
@@ -584,7 +592,9 @@ export default function WorkshopChat() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
-          <T size={11} tone="muted" numberOfLines={1}>{`${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+          <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir entorno, agente y modelo" style={{ alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 9, paddingVertical: 3 }}>
+            <T size={11} tone="muted" numberOfLines={1}>{`${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+          </Pressable>
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />
       </View>
@@ -677,8 +687,10 @@ export default function WorkshopChat() {
         {attached.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 4 }}>
             {attached.map((a, i) => (
-              <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ borderRadius: 999, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 10, paddingVertical: 6 }}>
-                <T size={12} numberOfLines={1} style={{ maxWidth: 160 }}>{`${a.name} ✕`}</T>
+              <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 5 }}>
+                {imageAttachment(a.name) ? <Image source={{ uri: a.uri }} style={{ width: 34, height: 34, borderRadius: 8 }} /> : <T size={18}>📄</T>}
+                <T size={12} numberOfLines={1} style={{ maxWidth: 145 }}>{a.name}</T>
+                <T size={13} tone="muted">✕</T>
               </Pressable>
             ))}
           </View>
@@ -704,12 +716,21 @@ export default function WorkshopChat() {
               <Round label="➤" name="Enviar" onPress={submit} dim={!text.trim() && !attached.length} />
             )}
           </View>
+          {more ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Button label="📎 Archivo" name="Adjuntar archivo" onPress={() => { setMore(false); void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name }))); }} />
+              <Button label="🖼 Imagen" name="Adjuntar imagen" onPress={() => { setMore(false); void attach(async () => (await pickDocuments({ multiple: true, types: ['image/*'] })).map((d) => ({ uri: d.uri, name: d.name }))); }} />
+              <Button label="📷 Cámara" name="Tomar una foto" onPress={() => { setMore(false); void takePhoto(); }} />
+            </View>
+          ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Button label="📎" name="Adjuntar archivo" onPress={() => void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name })))} />
-            <Button label="🖼" name="Adjuntar imagen" onPress={() => void attach(async () => (await pickDocuments({ multiple: true, types: ['image/*'] })).map((d) => ({ uri: d.uri, name: d.name })))} />
-            <Button label="📷" name="Tomar una foto" onPress={() => void takePhoto()} />
+            <Pressable onPress={() => setMore((v) => !v)} accessibilityRole="button" accessibilityLabel="Añadir archivo, imagen o cámara" accessibilityState={{ expanded: more }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.surface2 }}>
+              <Icon name={more ? 'close' : 'plus'} size={20} />
+            </Pressable>
             <View style={{ flex: 1 }} />
-            <Button label={rec === 'listening' ? '■ Terminar' : rec === 'transcribing' ? 'Pasando a texto…' : '🎤'} name="Dictar" onPress={dictate} />
+            <Pressable onPress={dictate} accessibilityRole="button" accessibilityLabel={rec === 'listening' ? 'Terminar de dictar' : 'Dictar por voz'} accessibilityState={{ selected: rec === 'listening' }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: rec === 'listening' ? pal.surface2 : 'transparent' }}>
+              {rec === 'transcribing' ? <ActivityIndicator color={pal.ink} /> : rec === 'listening' ? <Icon name="stop" size={20} plasma /> : <ColorTile name="mic" size={34} />}
+            </Pressable>
             {isClaude ? (
               <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8}>
                 <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
