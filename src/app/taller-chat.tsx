@@ -28,7 +28,7 @@ import { useClaude } from '@/store/claude';
 import { QueueList } from '@/components/queue-list';
 import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
-import { Icon } from '@/components/icons';
+import { Icon, Tile3D } from '@/components/icons';
 import { Markdown } from '@/components/markdown';
 import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -261,6 +261,37 @@ function Preview({ initial, path, share, onClose }: { initial: number[]; path: s
   );
 }
 
+const AGENT_EMOJI: Record<AgentId, string> = { claude: '🟠', codex: '🟢', opencode: '🔵', agy: '🅰️' };
+
+/** Ideas para empezar (como la pantalla de inicio de and-code): tocar una la manda directo, sin tener que escribirla. */
+const STARTERS = [
+  { emoji: '🧩', text: 'Explica cómo está estructurado este proyecto' },
+  { emoji: '🐞', text: 'Encuentra y corrige un error' },
+  { emoji: '🧪', text: 'Escribe pruebas para el código que cambié' },
+  { emoji: '📝', text: 'Revisa mis cambios sin confirmar' },
+];
+
+/** Pantalla de un cuadro vacío: de qué agente es, el nombre y 4 ideas para no partir de la nada. */
+function Welcome({ agent, agentName, onPick }: { agent: AgentId; agentName: string; onPick: (text: string) => void }) {
+  return (
+    <View style={{ alignItems: 'center', paddingTop: 36, paddingHorizontal: 16, gap: 14 }}>
+      <Tile3D emoji={AGENT_EMOJI[agent]} size={52} />
+      <T size={19} weight="bold">¿En qué trabajamos?</T>
+      <T size={13} tone="muted" style={{ textAlign: 'center' }}>{`Pregúntale a ${agentName} sobre el código, corrige un error o empieza algo nuevo.`}</T>
+      <View style={{ width: '100%', gap: 8, marginTop: 4 }}>
+        {STARTERS.map((s) => (
+          <Pressable key={s.text} onPress={() => onPick(s.text)} accessibilityRole="button" accessibilityLabel={s.text}>
+            <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 14 }}>
+              <T size={17}>{s.emoji}</T>
+              <T size={14} style={{ flex: 1 }}>{s.text}</T>
+            </Glass>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 /** Chat del Taller: Claude Code en un proyecto, separado de las conversaciones generales. */
 export default function WorkshopChat() {
   const ring = useTheme().colors[1];
@@ -435,6 +466,13 @@ export default function WorkshopChat() {
   }, [busy, queued]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const queue_resume = () => useQueue.getState().pause(queueKey, false);
+  /** Para las ideas de la pantalla de bienvenida: un chat vacío nunca está ocupado ni tiene adjuntos pendientes. */
+  const quickSend = (message: string) => {
+    follow.resume();
+    tapFeedback();
+    queue_resume();
+    send(path, message, share);
+  };
   const submit = () => {
     follow.resume();
     if ((!text.trim() && !attached.length) || !path) return;
@@ -566,7 +604,7 @@ export default function WorkshopChat() {
           contentContainerStyle={{ padding: 10, gap: 8 }}
           {...follow.scrollProps}
           onContentSizeChange={() => follow.following.current && list.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={<T tone="muted">{resumes ? 'Se retoma la conversación anterior de este proyecto.' : 'Escribe lo que quieres hacer en este proyecto.'}</T>}
+          ListEmptyComponent={resumes ? <T tone="muted">Se retoma la conversación anterior de este proyecto.</T> : <Welcome agent={agent} agentName={agentName} onPick={quickSend} />}
           ListFooterComponent={chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : undefined}
         />
         {follow.away ? (
