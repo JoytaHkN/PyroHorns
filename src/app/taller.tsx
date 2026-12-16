@@ -109,6 +109,7 @@ export default function Taller() {
     const output = await job('Leyendo tus repositorios…', listReposScript(), '');
     if (output !== null) setRepos(parseRepos(output));
   };
+  const visibleRepos = repos.filter((r) => r.nameWithOwner.toLowerCase().includes(input.trim().toLowerCase())).slice(0, 60);
   const login = () => {
     terminalQueue('debian#github', `${GITHUB_LOGIN}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: 'github' } });
@@ -258,12 +259,9 @@ export default function Taller() {
             </Group>
             {repos.length ? (
               <Group>
-                {repos
-                  .filter((r) => r.nameWithOwner.toLowerCase().includes(input.trim().toLowerCase()))
-                  .slice(0, 60)
-                  .map((r, i) => (
-                    <Item key={r.nameWithOwner} first={i === 0} icon="folder" title={r.nameWithOwner} subtitle={r.isPrivate ? 'privado' : 'público'} onPress={() => clone(r.nameWithOwner)} />
-                  ))}
+                {visibleRepos.map((r, i) => (
+                  <Item key={r.nameWithOwner} first={i === 0} icon="folder" title={r.nameWithOwner} subtitle={r.isPrivate ? 'privado' : 'público'} onPress={() => clone(r.nameWithOwner)} />
+                ))}
               </Group>
             ) : null}
           </>

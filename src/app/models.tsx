@@ -14,8 +14,10 @@ import { isImageModel } from '@/lib/vision';
 import { Pill } from '@/components/premium';
 import { downloadMmproj, downloadModel, mmprojDownloadId, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
-import { hasAllFilesAccess, requestAllFilesAccess } from '@pyrohorns/llama';
+import { hasAllFilesAccess, readMemoryInfo, requestAllFilesAccess } from '@pyrohorns/llama';
 import { scanUserModels } from '@/lib/user-models';
+
+const GIB = 1024 * 1024;
 
 export default function Models() {
   const settings = useSettings();
@@ -28,6 +30,10 @@ export default function Models() {
   useEffect(refresh, [refresh]);
   const granted = hasAllFilesAccess();
   const available = (file: string) => locateModel(file) !== null;
+  // RAM total del teléfono (leída de /proc/meminfo) para las recomendaciones.
+  const deviceRamGiB = (() => {
+    try { const m = JSON.parse(readMemoryInfo() ?? '{}') as { totalKb?: number }; return m.totalKb ? m.totalKb / GIB : null; } catch { return null; }
+  })();
   void version; // fuerza a releer disponibilidad y permiso tras importar o volver de Ajustes del sistema
 
   // Al volver de la pantalla del sistema donde se concede el permiso, se vuelve a comprobar.
@@ -272,6 +278,15 @@ export default function Models() {
   /** Del catálogo, lo que todavía falta bajar: un modelo se queda mientras alguna de sus versiones no esté. */
   const pending = (m: LocalModel) => [m, LOCAL_MODELS.find((x) => x.id === `${m.id}-libre`)].some((v) => v && DOWNLOADS[v.id] && !available(v.file));
   const totalGB = installed.reduce((n, m) => n + sizeGB(m), 0);
+  // Modelos del catálogo que caben en la RAM del teléfono y aún no están instalados (los más capaces primero).
+  const recommended = deviceRamGiB
+    ? LOCAL_MODELS.filter(
+        (m) =>
+          !isImageModel(m) && m.kind !== 'aux' && m.kind !== 'imagegen' && !available(m.file) &&
+          DOWNLOADS[m.id] && canChat(m) &&
+          estimateRamGiB(m, m.defaultCtx) <= deviceRamGiB * 0.65,
+      ).sort((a, b) => b.bytes - a.bytes).slice(0, 5)
+    : [];
 
   return (
     <Screen>
@@ -281,6 +296,17 @@ export default function Models() {
           <T size={13} tone="muted">
             No se pudo descargar: {downloads.error} Tócala otra vez para continuar donde iba.
           </T>
+        ) : null}
+        {recommended.length ? (
+          <>
+            <SectionLabel>{`Recomendados para tu teléfono${deviceRamGiB ? ` (${deviceRamGiB.toFixed(1)} GB de RAM)` : ''}`}</SectionLabel>
+            <T size={12} tone="muted">
+              Modelos del catálogo que caben en tu teléfono sin que Android los cierre. Los más capaces primero.
+            </T>
+            <Group>
+              {recommended.map((m, i) => row(m, i))}
+            </Group>
+          </>
         ) : null}
         <SectionLabel>Mis modelos</SectionLabel>
         <T size={12} tone="muted">

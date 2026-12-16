@@ -67,6 +67,24 @@ export const andcodeScript = () => `exec 2>&1 </dev/null; sh ${quote(ANDCODE_SCR
 
 export const listReposScript = () => `${head(['git', 'gh'])} && gh repo list --limit 300 --json nameWithOwner,isPrivate`;
 
+/**
+ * Clona todos los repos de la lista que aún no existen en /workspace/repos.
+ * Los que ya existen se omiten sin error; los fallos no detienen el resto.
+ */
+export function cloneAllScript(repos: { nameWithOwner: string }[]): string {
+  if (!repos.length) return 'echo "Sin repos que clonar."';
+  const steps = repos.map(({ nameWithOwner }) => {
+    const name = folderName(nameWithOwner.replace(/^[^/]+\//, ''));
+    const target = quote(`${REPOS_DIR}/${name}`);
+    const url = quote(`https://github.com/${nameWithOwner}.git`);
+    return (
+      `[ -e ${target} ] && echo "Ya existe: ${name}" || ` +
+      `{ printf 'Clonando %s...\\n' ${quote(nameWithOwner)} && git clone -q ${url} ${target} && echo "OK: ${name}" || echo "ERROR: ${name}"; }`
+    );
+  });
+  return `${head(['git', 'gh'])} && mkdir -p ${quote(REPOS_DIR)}; ` + steps.join('; ');
+}
+
 export function parseRepos(output: string): { nameWithOwner: string; isPrivate: boolean }[] {
   const line = output.split('\n').find((l) => l.startsWith('['));
   if (!line) return [];
