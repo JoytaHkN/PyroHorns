@@ -5,6 +5,7 @@ import { BackHandler, FlatList, Platform, Pressable, ScrollView, View } from 're
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { Alert } from '@/components/dialog';
 import { forkConversation, shareConversation } from '@/lib/conversation-actions';
+import { sweepAutoArchive } from '@/lib/chat-archive';
 import { turnsLeft } from '@/lib/chat-stats';
 import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
@@ -105,6 +106,10 @@ export default function ChatScreen() {
     const t = armed.current ? setTimeout(() => (armed.current = false), 4000) : undefined;
     return () => t && clearTimeout(t);
   }, [busy, queued, conv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Archivado automático (Ajustes → Sesiones): una sola vez al abrir el chat, nunca con la app cerrada.
+  useEffect(() => {
+    sweepAutoArchive();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const used = conversationTokens(messages);
   const ctx = contextTokens(model, settings.deep, settings.shortContext);
 

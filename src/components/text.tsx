@@ -1,5 +1,6 @@
 import { Text, type TextProps } from 'react-native';
 import { fonts } from '@/theme/tokens';
+import { useSettings } from '@/store/settings';
 import { usePalette, useTheme } from '@/theme/use-palette';
 
 type Weight = 'regular' | 'medium' | 'semibold' | 'bold' | 'mono';
@@ -21,11 +22,14 @@ interface TProps extends TextProps {
 export function T({ weight = 'regular', size = 15, tone = 'text', style, ...rest }: TProps) {
   const pal = usePalette();
   const theme = useTheme();
+  // Tamaño de letra de Ajustes: el código (weight «mono») escala aparte de la interfaz.
+  const scale = useSettings((s) => (weight === 'mono' ? s.codeFontScale : s.uiFontScale));
+  const scaled = Math.round(size * scale);
   const color = tone === 'onPlasma' ? theme.onPlasma : pal[tone];
   return (
     <Text
       {...rest}
-      style={[{ fontFamily: FAMILY[weight], fontSize: size, color, lineHeight: Math.round(size * 1.4) }, style]}
+      style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * 1.4) }, style]}
     />
   );
 }

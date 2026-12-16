@@ -45,13 +45,25 @@ const CODEX_ACCESS: Record<Access, string> = {
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
+/** Dónde se guarda la versión instalada, para notar cuando esta build de la app sube el pin y hay que reinstalar. */
+const versionFile = (id: string) => `/usr/local/bin/.${id}-version`;
+
 export function installCli(id: keyof typeof CLI): string {
   const c = CLI[id];
   return (
-    `{ command -v ${id} >/dev/null || { apt update && apt install -y curl ca-certificates git && d=$(mktemp -d) && ` +
+    `{ [ "$(cat ${versionFile(id)} 2>/dev/null)" = "${c.version}" ] && command -v ${id} >/dev/null || { apt update && apt install -y curl ca-certificates git && d=$(mktemp -d) && ` +
     `curl -fL --retry 8 -C - -o "$d/p.tgz" ${c.url} && echo "${c.sha256}  $d/p.tgz" | sha256sum -c - && ` +
-    `tar -xzf "$d/p.tgz" -C "$d" && install -m 0755 "$d/${c.binary}" /usr/local/bin/${id} && rm -rf "$d"; }; }`
+    `tar -xzf "$d/p.tgz" -C "$d" && install -m 0755 "$d/${c.binary}" /usr/local/bin/${id} && echo "${c.version}" > ${versionFile(id)} && rm -rf "$d"; }; }`
   );
+}
+
+/**
+ * «Reinstalar la versión de esta app» (botón en /agentes-cli): borra lo que hubiera y vuelve a poner exactamente la
+ * versión fijada y verificada en CLI (nunca una ajena): es el "revertir" seguro cuando algo se instaló mal o se quiere
+ * confirmar que se está en la versión que trae PyroHorns.
+ */
+export function reinstallCli(id: keyof typeof CLI): string {
+  return `rm -f /usr/local/bin/${id} ${versionFile(id)}; ${installCli(id)}`;
 }
 
 /** Lo que se escribe en la terminal del proyecto: instala si falta y abre el agente. */

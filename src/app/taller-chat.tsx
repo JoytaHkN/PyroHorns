@@ -706,6 +706,7 @@ export default function WorkshopChat() {
       >
         <PanelRow emoji="🌐" title="Vista previa" subtitle="Se enciende sola" highlight onPress={() => (closePanel(), setPreview([]))} />
         <PanelRow emoji="📂" title="Archivos del proyecto" subtitle="Ver, compartir, guardar o borrar" onPress={() => (closePanel(), router.push({ pathname: '/proyecto-archivos', params: { path, name } }))} />
+        <PanelRow emoji="🧩" title="Servidores MCP" subtitle="Herramientas extra para Claude Code" onPress={() => (closePanel(), router.push({ pathname: '/mcp-servidores', params: { path, name } }))} />
         <PanelRow emoji="⌨️" title="Terminal" subtitle={`${agentName} en esta carpeta`} onPress={() => (closePanel(), terminal())} />
         {scripts.map((s) => (
           <PanelRow key={s.name} emoji="▶️" title={s.name} subtitle={s.command} onPress={() => run(`run-${sessionName(path)}`, `cd '${path.replace(/'/g, `'\\''`)}' && npm run ${s.name}`)} />
@@ -716,6 +717,7 @@ export default function WorkshopChat() {
           <PanelRow key={a.label} emoji="🐙" title={a.label} onPress={() => run('github', ghScript(path, a.command))} />
         ))}
         <PanelRow emoji="✨" title="Habilidades" subtitle="Para Claude Code y el chat" onPress={() => (closePanel(), router.push('/habilidades'))} />
+        {agent === 'opencode' ? <PanelRow emoji="🔑" title="Proveedores de OpenCode" subtitle="Claves y cuentas para los modelos que no son gratis" onPress={() => (closePanel(), router.push('/opencode-proveedores'))} /> : null}
         <PanelRow emoji="⚙️" title="Opciones" subtitle="Agente, acceso, modelo y pensamiento" onPress={() => (closePanel(), setSettingsOpen(true))} />
         <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={() => (closePanel(), setFinding(true))} />
         <PanelRow emoji="🆕" title="Nueva conversación" onPress={() => (closePanel(), reset(path))} />

@@ -24,6 +24,7 @@ import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { THEMES } from '@/theme/tokens';
+import { Chips } from '@/components/chips';
 import { useTheme } from '@/theme/use-palette';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePalette } from '@/theme/use-palette';
@@ -31,6 +32,20 @@ import { openAssistantSettings } from '@pyrohorns/llama';
 
 /** Qué hacer con los modelos grandes cuando la red cobra por uso: se toca para cambiar. */
 /** La huella para entrar a la app: activada por defecto. */
+/** Tamaño de letra (interfaz y código, por separado): chips en vez de deslizador, igual que velocidad/tono de voz. */
+const FONT_SIZES: { id: 'chica' | 'normal' | 'grande' | 'enorme'; label: string }[] = [
+  { id: 'chica', label: 'Pequeña' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'grande', label: 'Grande' },
+  { id: 'enorme', label: 'Muy grande' },
+];
+const FONT_SIZE_VALUE: Record<(typeof FONT_SIZES)[number]['id'], number> = { chica: 0.88, normal: 1, grande: 1.15, enorme: 1.3 };
+const fontSizeId = (scale: number): (typeof FONT_SIZES)[number]['id'] =>
+  (Object.keys(FONT_SIZE_VALUE) as (keyof typeof FONT_SIZE_VALUE)[]).reduce((best, id) => (Math.abs(FONT_SIZE_VALUE[id] - scale) < Math.abs(FONT_SIZE_VALUE[best] - scale) ? id : best), 'normal' as const);
+
+const ARCHIVE_DAYS = [7, 14, 30, 90];
+const ARCHIVE_LIMITS = [20, 50, 100, 200];
+
 function AppLockItem() {
   const enabled = useAppLock((s) => s.enabled);
   return <Item first icon="lock" title={enabled ? 'Huella para entrar: activada' : 'Huella para entrar: desactivada'} subtitle="Se pide al abrir la app y tras un minuto fuera de ella. También sirve la clave de tu teléfono." onPress={() => useAppLock.getState().set(!enabled)} end={enabled ? <PlasmaTag>Activa</PlasmaTag> : undefined} />;
@@ -167,6 +182,18 @@ function Settings() {
   const modelIcons = useSettings((s) => s.modelIcons);
   const setModelIcons = useSettings((s) => s.setModelIcons);
   const toggleScheme = useSettings((s) => s.toggleScheme);
+  const uiFontScale = useSettings((s) => s.uiFontScale);
+  const codeFontScale = useSettings((s) => s.codeFontScale);
+  const setUiFontScale = useSettings((s) => s.setUiFontScale);
+  const setCodeFontScale = useSettings((s) => s.setCodeFontScale);
+  const autoArchive = useSettings((s) => s.autoArchive);
+  const autoArchiveDays = useSettings((s) => s.autoArchiveDays);
+  const setAutoArchive = useSettings((s) => s.setAutoArchive);
+  const setAutoArchiveDays = useSettings((s) => s.setAutoArchiveDays);
+  const limitActiveChats = useSettings((s) => s.limitActiveChats);
+  const maxActiveChats = useSettings((s) => s.maxActiveChats);
+  const setLimitActiveChats = useSettings((s) => s.setLimitActiveChats);
+  const setMaxActiveChats = useSettings((s) => s.setMaxActiveChats);
   const removeAll = useChat((s) => s.removeAll);
   const assistant = useSettings((s) => s.assistant);
   const setAssistant = useSettings((s) => s.setAssistant);
@@ -220,6 +247,7 @@ function Settings() {
         <Group>
           <Item first icon="lock" title="Inicio de sesión" subtitle="GitHub, Claude, ChatGPT, nubes, correo y llaves: una sola vez para toda la app" onPress={() => router.push('/inicio-sesion')} />
           <Item icon="folder" title="Mis repositorios de GitHub" subtitle="Clonar todos o solo los que elijas en el Taller" onPress={() => router.push('/mis-repos')} />
+          <Item icon="chip" title="Agentes del Taller" subtitle="Versión y actualizaciones de Codex, OpenCode y Antigravity" onPress={() => router.push('/agentes-cli')} />
         </Group>
         <Collapsible title="Voz y asistente" detail="Dictado, voz alta, acciones y alarmas" tile={<Tile3D emoji="🎙️" size={38} />} open={section === 'voz'} onToggle={() => toggle('voz')}>
         <Group>
@@ -325,6 +353,16 @@ function Settings() {
               ))}
             </View>
           </Item>
+          <Item icon="chat" title="Tamaño de letra de la interfaz" subtitle="Textos, títulos y botones">
+            <View style={{ marginTop: 10 }}>
+              <Chips values={FONT_SIZES} value={fontSizeId(uiFontScale)} onPick={(id) => setUiFontScale(FONT_SIZE_VALUE[id])} />
+            </View>
+          </Item>
+          <Item icon="chip" title="Tamaño de letra del código" subtitle="Bloques de código y la terminal">
+            <View style={{ marginTop: 10 }}>
+              <Chips values={FONT_SIZES} value={fontSizeId(codeFontScale)} onPick={(id) => setCodeFontScale(FONT_SIZE_VALUE[id])} />
+            </View>
+          </Item>
         </Group>
 
         </Collapsible>
@@ -332,6 +370,39 @@ function Settings() {
         <Group>
           <Item first icon="tasks" title="Tareas programadas" subtitle="Un aviso a la hora; la tarea corre al tocarlo" onPress={() => router.push('/tareas')} />
           <Item icon="chat" title="Apps predeterminadas" subtitle="Notas, agenda y tareas: la del teléfono o PyroHorns" onPress={() => router.push('/defaults')} />
+        </Group>
+        </Collapsible>
+        <Collapsible title="Sesiones" detail="Archivar conversaciones viejas solas" tile={<Tile3D emoji="🗂️" size={38} />} open={section === 'sesiones'} onToggle={() => toggle('sesiones')}>
+        <Group>
+          <Item
+            first
+            icon="tasks"
+            title="Archivar chats inactivos"
+            subtitle={autoArchive ? `Tras ${autoArchiveDays} días sin mensajes nuevos` : 'Apagado'}
+            onPress={() => setAutoArchive(!autoArchive)}
+            end={<Switch isSelected={autoArchive} onSelectedChange={setAutoArchive} />}
+          />
+          {autoArchive ? (
+            <Item icon="calendar" title="Archivar después de">
+              <View style={{ marginTop: 10 }}>
+                <Chips values={ARCHIVE_DAYS.map((d) => ({ id: String(d), label: `${d} días` }))} value={String(autoArchiveDays)} onPick={(id) => setAutoArchiveDays(Number(id))} />
+              </View>
+            </Item>
+          ) : null}
+          <Item
+            icon="tasks"
+            title="Limitar chats activos"
+            subtitle={limitActiveChats ? `Archiva los más antiguos sobre ${maxActiveChats}` : 'Apagado'}
+            onPress={() => setLimitActiveChats(!limitActiveChats)}
+            end={<Switch isSelected={limitActiveChats} onSelectedChange={setLimitActiveChats} />}
+          />
+          {limitActiveChats ? (
+            <Item icon="chat" title="Máx. de chats activos">
+              <View style={{ marginTop: 10 }}>
+                <Chips values={ARCHIVE_LIMITS.map((n) => ({ id: String(n), label: String(n) }))} value={String(maxActiveChats)} onPick={(id) => setMaxActiveChats(Number(id))} />
+              </View>
+            </Item>
+          ) : null}
         </Group>
         </Collapsible>
         <Collapsible title="Privacidad y datos" detail="VPN, copia de seguridad y borrar" tile={<Tile3D emoji="🔒" size={38} />} open={section === 'datos'} onToggle={() => toggle('datos')}>

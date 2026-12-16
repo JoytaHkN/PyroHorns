@@ -117,6 +117,21 @@ interface SettingsState {
   /** Conversaciones guardadas fuera de la lista (no se borran). */
   archived: string[];
   toggleArchived: (id: string) => void;
+  /** Se archivan solas (igual que tocar «Archivar») si pasan más de `autoArchiveDays` sin mensajes nuevos. */
+  autoArchive: boolean;
+  autoArchiveDays: number;
+  setAutoArchive: (on: boolean) => void;
+  setAutoArchiveDays: (days: number) => void;
+  /** Si hay más de `maxActiveChats` sin archivar, se archivan solas las más antiguas hasta volver al límite. */
+  limitActiveChats: boolean;
+  maxActiveChats: number;
+  setLimitActiveChats: (on: boolean) => void;
+  setMaxActiveChats: (n: number) => void;
+  /** Tamaño de letra de la interfaz y del código, por separado (1 = normal). */
+  uiFontScale: number;
+  codeFontScale: number;
+  setUiFontScale: (scale: number) => void;
+  setCodeFontScale: (scale: number) => void;
   /** Memoria de la conversación: ligera (4.096, por defecto) o amplia (la del modelo). */
   shortContext: boolean;
   setShortContext: (short: boolean) => void;
@@ -189,6 +204,18 @@ export const useSettings = create<SettingsState>()(
       setShortContext: (shortContext) => set({ shortContext }),
       archived: [],
       toggleArchived: (id) => set((s) => ({ archived: s.archived.includes(id) ? s.archived.filter((x) => x !== id) : [...s.archived, id] })),
+      autoArchive: false,
+      autoArchiveDays: 30,
+      setAutoArchive: (autoArchive) => set({ autoArchive }),
+      setAutoArchiveDays: (autoArchiveDays) => set({ autoArchiveDays }),
+      limitActiveChats: false,
+      maxActiveChats: 50,
+      setLimitActiveChats: (limitActiveChats) => set({ limitActiveChats }),
+      setMaxActiveChats: (maxActiveChats) => set({ maxActiveChats }),
+      uiFontScale: 1,
+      codeFontScale: 1,
+      setUiFontScale: (uiFontScale) => set({ uiFontScale }),
+      setCodeFontScale: (codeFontScale) => set({ codeFontScale }),
       mobileData: 'ask',
       setMobileData: (mobileData) => set({ mobileData }),
       chatSkills: {},

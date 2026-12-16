@@ -3,9 +3,31 @@
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 
-**Última actualización:** 2026-12-16 · Menú en 5 grupos; Cuadernos Premium (PDF, mapas, línea de tiempo, diagramas, flashcards 3D, audio por capítulos, video) · and-code (sin probar en el móvil)
+**Última actualización:** 2026-12-16 · Brechas vs and-code cerradas (proveedores OpenCode, versión de agentes, MCP, sesiones, letra) · and-code (sin probar en el móvil)
 
 ## Dónde estamos
+- **2026-12-16, brechas de Ajustes vs and-code (auditoría pedida por el usuario sobre capturas de and-code; compila, 147/147
+  pruebas OK, sin probar en el móvil):**
+  - **Taller, bienvenida:** chat nuevo del Taller muestra avatar del agente, «¿En qué trabajamos?» y 4 ideas para tocar y mandar
+    directo, en vez de una línea gris (`Welcome` en `taller-chat.tsx`).
+  - **Proveedores de OpenCode:** pantalla nueva `/opencode-proveedores` (fila «🔑 Proveedores de OpenCode» en el panel del Taller,
+    solo con OpenCode activo) conecta clave o inicia OAuth con cada proveedor; el backend (`listIntegrations`/`connectProviderKey`/
+    `startProviderOAuth`/`completeProviderOAuth` en `opencode-local.ts`) ya existía sin ninguna pantalla que lo usara.
+  - **Versión de los agentes del Taller:** pantalla nueva `/agentes-cli` (Ajustes → «Agentes del Taller») compara la versión fijada
+    de Codex/OpenCode/Antigravity con la última de GitHub y muestra el changelog (`lib/agent-cli-updates.ts`); no instala sola una
+    versión nueva (se mantiene el pin de huella S12-C, requiere revisión humana antes de subirlo). De paso, bug real corregido en
+    `agent-clis.ts`: `installCli()` nunca reinstalaba si el binario ya existía, aunque la app subiera la versión fijada en un commit
+    futuro; ahora guarda la versión instalada y reinstala si no coincide (`reinstallCli()` es el «revertir» real y seguro).
+  - **Servidores MCP por proyecto:** pantalla nueva `/mcp-servidores` (fila «🧩 Servidores MCP» en el panel del Taller) lee y escribe
+    el `.mcp.json` del proyecto sin tener que editarlo a mano en la terminal (`lib/mcp-config.ts`, `lib/mcp-servers.ts`); por ahora
+    solo el formato de Claude Code (Codex usa TOML, OpenCode el suyo; quedan fuera de esta vuelta).
+  - **Sesiones:** Ajustes → «Sesiones» — archivar chats inactivos solos (a los N días) y limitar cuántos quedan activos a la vez,
+    archivando los más antiguos (`lib/chat-archive.ts`, se corre una vez al abrir el chat).
+  - **Tamaño de letra:** Ajustes → Apariencia, interfaz y código por separado, con chips (Pequeña/Normal/Grande/Muy grande); aplica
+    en el propio componente `T` según el peso «mono» sea código o no.
+  - Descartado tras comparar con and-code (no aplica a la arquitectura de PyroHorns o choca con decisiones ya tomadas): voz en la
+    nube (voz 100 % local a propósito), palabra de activación/wake word (escucha continua, pendiente de decidir si se quiere),
+    navegador controlado por el agente (el WebView actual es solo vista previa).
 - **2026-12-16, menú reorganizado (P142) y Cuadernos Premium (pedido explícito: superar a NotebookLM; compila, 143/143 pruebas OK, sin
   probar en el móvil):**
   - **Menú en 5 grupos parejos** (`src/components/menu.tsx`): nuevo grupo «Medios» (Escáner, Firmas y huellas, Transcribir, Transmitir,
@@ -30,23 +52,11 @@
 - **APK vigente:** última línea de `docs/historial/compilaciones.md`.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
-
-- **2026-12-15, agentes locales sin terminal (pedido «aplica todo lo recomendado»; compila y las pruebas pasan, sin probar en el móvil):** el selector nuevo (buscador, entorno, Favoritos, Recientes y «Conectar un proveedor») ofrece **OpenCode · Local** (servidor en Debian, solo 127.0.0.1, contraseña por arranque; gratis sin clave) y **Antigravity · Local** (Google, modo planificar); el chat descarga el GGUF antes de usarlos y Inicio de sesión instala las CLI, enciende OpenCode y entra con Google. **Taller (pedido después):** los 4 agentes (Claude Code, Codex, OpenCode y Antigravity) ya responden en su chat sin abrir la terminal, con tarjetas de herramientas y permisos. Detalle y pendientes (probar en el móvil): `PLAN.md` (final).
-- **2026-12-15, correcciones del Taller (compila, sin probar en el móvil):** (1) el razonamiento de Codex/OpenCode se ignoraba; ahora aparece como bloque «✦ Razonó» plegado (igual que en el chat de Claude). (2) El botón «Terminal» del panel siempre lanzaba Claude Code; ahora usa `cliCommand` y lanza el agente activo (Codex/OpenCode/Antigravity). (3) Subtítulo corregido a «[Agente] en esta carpeta».
-- **2026-12-16 (compila, sin probar en el móvil):** (1) **Mis repositorios de GitHub en Ajustes:** pantalla nueva (`/mis-repos`) accesible desde Ajustes → junto a «Inicio de sesión»; carga hasta 300 repos, filtra por nombre, clona uno o todos de una vez (los que ya existen se omiten sin detener el resto); `cloneAllScript` en `projects.ts`. (2) **Modelos recomendados por RAM:** sección «Recomendados para tu teléfono» en la pantalla de Modelos, antes de «Mis modelos»; lee la RAM total del dispositivo (`/proc/meminfo`) y muestra del catálogo los que caben (≤ 65 % de la RAM) y aún no están instalados, del más capaz al más ligero. (3) **Modelo 3D con imagen:** botón «Agregar imagen de referencia» en la pantalla del modelo 3D; si hay modelo de visión instalado, describe el objeto antes de generar el OpenSCAD (guía forma y proporciones). Prompt reescrito con 7 reglas explícitas (sin módulos con argumentos, sin for/if, máx. 60 líneas) para reducir errores de sintaxis en modelos pequeños; `scadFixPrompt` pasa la descripción de imagen al reintento. (2) **WRITE permission en Escáner y Firmas:** `Directory.create()` del nuevo API de expo-file-system fallaba incluso con `MANAGE_EXTERNAL_STORAGE`; reemplazado por `makeDirectoryAsync`/`copyAsync` del legacy API que sí respeta ese permiso en Android 12+.
-- **2026-12-16, tres pedidos más (compila, 138/138 pruebas OK, sin probar en el móvil):** (1) **Descargas de modelos GGUF simultáneas:** antes una a la vez (`DownloadsState.active` era un solo objeto con un guard global); ahora `active` es un diccionario por id, con una cola propia (hasta 3 a la vez) para no saturar el ancho de banda del teléfono. `stopDownload(id)` cancela solo esa descarga. `models.tsx`, `chat.tsx`, `modelos-hf.tsx` y `transfer-banner.tsx` actualizados (este último ya muestra todas las descargas activas, no solo una). (2) **Cuadernos y Bibliotecas RAG separados** (pedido del usuario: «son aplicaciones independientes, no deben estar las 2 en 1»): antes ambos guardaban sus documentos en `useChat.docs` agrupados por `library`, así que una biblioteca creada en «Mis documentos» aparecía también como cuaderno en Cuadernos. Ahora `Doc` lleva `scope: 'library' | 'notebook'` (migración v18 en `schema.ts`, por defecto `'library'` para lo ya guardado); `searchLibrary`/`addFiles`/`docsInScope` filtran por `scope`; Cuadernos, Materia desde Drive y Ciberseguridad escriben con `scope: 'notebook'`; Mis documentos y Nueva biblioteca, con `'library'`. Cuadernos ya crea su propio cuaderno (nombre a mano) en vez de reusar la pantalla de «Nueva biblioteca». (3) **Mi PC, lenguaje simple:** paso a paso sin jerga técnica (SSH, túnel, depuración inalámbrica quedan en «Avanzado», plegado); se agregó el comando de instalación del `.deb` (clona el repo, `gh auth login`, `sh kubuntu/instalar-app.sh`) directo en la pantalla, con botón «Copiar», para que no haya que ir al README.
-- **Barrido completo de la auditoría (2026-12-16):** revisado Torrents↔Transmitir y Escáner↔Cuadernos (los dos candidatos de arriba) y el resto de la app (Finanzas↔Notas, Agenda↔Notas, Supervivencia↔Materia, Habilidades↔Modos, Artefactos↔Taller, Conectores↔Nubes). **Sin mezclas reales que arreglar**: los dos candidatos eran atajos intencionales ya consistentes (Torrents→Transmitir solo corre al tocar el botón, no automático; Escáner→Cuadernos ya usa `scope:'notebook'` tras el cambio de arriba). Detalle: `docs/auditoria-2026-12-16.md`.
-- **OpenCode, `LocationNotFoundError` (2026-12-16, compila, sin probar en el móvil):** al crear una sesión en una carpeta de proyecto nueva o recién clonada que OpenCode usa antes que los otros agentes, el servidor no la encontraba. `src/lib/opencode-local.ts`: `ensureDirectory()` hace `mkdir -p` en Debian antes de pedir la sesión.
-- **Auditoría del APK con `content://` (revisado, sin bug):** ya estaba arreglado desde antes de esta sesión (`pickDocuments()` copia a la caché de la app antes de llamar al nativo); el error de la captura era de una versión anterior al commit que lo corrigió.
-- **Codex, error 400 de OAuth:** parece un bug de la propia CLI de Codex (falta `response_type` en la URL que genera), no algo corregible desde la app. Queda abierto; revisar si una versión más nueva de Codex lo resuelve.
-- **Graphify en el Taller (2026-12-16, pedido tras un reel; compila, 139/139 pruebas OK, sin probar en el móvil):** botón «🗺️ Mapear este proyecto» en el panel del Taller (`src/lib/graphify.ts`). Instala `graphifyy` con pipx (Apache-2.0, compatible con GPL-3.0-only) y manda `/graphify .` al chat del agente activo. El mapa del código (tree-sitter) es local y sin modelo; la parte semántica de documentos la hace el propio agente con lo que ya tenga configurado (local o en la nube), porque se pide dentro de su chat.
+- **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
+  por RAM, descargas GGUF simultáneas, Cuadernos/Bibliotecas separados, Mi PC en lenguaje simple: `docs/historial/bitacora-2026-12-15-16.md`.
+- **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Hecho: recorte del historial por bloques (simulado: 4394 → 423 tokens
-   releídos por turno en 80 turnos; sin medir en el móvil) y 3,2 caracteres por token. Fórmulas legibles. Nombres largos: sin cambio (Canary, el
-   dictado en uso, acertó en la Autoprueba 304). Accesibilidad recortada a confirmar alarmas (sin capturas ni gestos) y repuesta la
-   medida de fluidez que se rompió al quitar la Autoprueba. Grupo 1 cerrado; sigue el grupo 2 (planes para aprobar).
-   En el móvil (informe 2026-12-07 12:45): el traductor de reserva de imágenes funcionó.
 1. Esperar los errores que el usuario encuentre usando la app y arreglarlos (causa primero).
 2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
@@ -65,17 +75,12 @@
 - **2026-12-14, lote grande** (Torrents, Terminal en Debian sin Alpine, Materia desde Drive, contador de costo de API, Finanzas
   automática, Notas estilo Keep con PIN/huella/sincronía, huella para entrar a la app, Escáner y Firmas y huellas): detalle completo en
   `docs/historial/bitacora-2026-12-14.md`.
-- **2026-12-16, enrutamiento de modelos de Claude (pedido explícito; compila, 144/144 pruebas OK, sin probar en el móvil):** (1)
-  **Taller:** al iniciar sesión de Claude (`src/lib/inicio-sesion.ts`, `loginScript('claude')`) se provisionan en `$HOME/.claude` (del
-  Debian de la app, vale para cualquier proyecto) dos subagentes nativos — `investigador` (Haiku, solo busca/resume, nunca programa) y
-  `arquitecto` (Opus, arquitectura/refactors grandes/depuración difícil) — y una regla en el `CLAUDE.md` global: por defecto programa
-  Sonnet, delega a esos dos según corresponda. (2) **Chat normal:** nueva entrada «Claude · automático (recomendado)» en el selector
-  (primera de Anthropic, por lo tanto la opción por defecto al elegir ese proveedor; los niveles fijos Haiku/Sonnet/Opus se siguen
-  pudiendo elegir a mano, igual que antes — `src/data/models.ts`). Se resuelve recién en `src/providers/cloud.ts` (cubre chat, resúmenes
-  y Materia Drive) con `src/lib/claude-router.ts`: clasifica el pedido por señales del propio texto (sin llamada de red extra, para no
-  duplicar la espera) en Haiku (investigar/resumir corto), Sonnet (lo normal, por defecto) u Opus (arquitectura, refactor grande,
-  depuración difícil, texto muy largo). Decidido con el usuario: el enrutamiento es automático por defecto; la elección manual sigue
-  disponible como antes.
+- **2026-12-16, enrutamiento de modelos de Claude (pedido explícito, automático por defecto, elección manual intacta; compila, sin
+  probar en el móvil):** Taller: subagentes nativos `investigador` (Haiku) y `arquitecto` (Opus) provistos en `$HOME/.claude` al
+  iniciar sesión de Claude; por defecto programa Sonnet. Chat normal: «Claude · automático», primera opción de Anthropic, resuelta en
+  `providers/cloud.ts` con `lib/claude-router.ts` (clasifica por señales del texto, sin llamada de red extra).
+- **Codex, error 400 de OAuth:** parece un bug de la propia CLI (falta `response_type` en la URL que genera), no corregible desde la
+  app. Revisar si una versión más nueva de Codex lo resuelve (ya hay aviso de actualización en Ajustes → «Agentes del Taller»).
 
 ## Vistos en la última Autoprueba (304), sin confirmar si siguen
 - Dictado del nombre largo de un contacto; transcripción floja si se habla bajo; el orbe o la franja «a veces se bugea»;
