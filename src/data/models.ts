@@ -437,6 +437,31 @@ export const CLOUD_MODELS: LocalModel[] = [...CLOUD_COMPANIES, MY_PC].flatMap((c
   })),
 );
 
+/**
+ * «Claude · automático» (pedido del usuario, por defecto): no es un modelo real de la API, es una señal que
+ * claude-router.ts reemplaza por Haiku, Sonnet u Opus según el pedido, justo antes de llamar a la nube. No va en
+ * cloud-catalog.ts (ese archivo es generado) para que no se borre al regenerarlo. Va primero en la lista de Anthropic
+ * para que sea la opción natural al elegir ese proveedor; los niveles fijos siguen disponibles para elegir a mano.
+ */
+const CLAUDE_AUTO: LocalModel = {
+  id: 'anthropic:auto',
+  name: 'Claude · automático (recomendado)',
+  file: '',
+  quant: '',
+  bytes: 0,
+  role: 'Anthropic (Claude)',
+  thinking: true,
+  tools: false,
+  defaultCtx: 32768,
+  deepCtx: 65536,
+  kvKBPerToken: 0,
+  cloud: { provider: 'anthropic', apiModel: 'auto' },
+};
+{
+  const at = CLOUD_MODELS.findIndex((m) => m.cloud?.provider === 'anthropic');
+  if (at >= 0) CLOUD_MODELS.splice(at, 0, CLAUDE_AUTO);
+}
+
 export const FALLBACK_MODEL_ID = 'lfm3-1.7b';
 
 /**

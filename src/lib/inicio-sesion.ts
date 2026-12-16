@@ -16,6 +16,36 @@ export const SERVICES: { id: Service; label: string; emoji: string; blurb: strin
 
 const head = 'exec 2>&1; export DEBIAN_FRONTEND=noninteractive';
 
+/**
+ * Enrutamiento de modelos de Claude Code (pedido del usuario): por defecto Sonnet programa; lo liviano (investigar, buscar,
+ * resumir) se delega al subagente «investigador» (Haiku, más rápido y barato); lo pesado (arquitectura, refactors grandes,
+ * depuración difícil) se delega a «arquitecto» (Opus). Queda en $HOME/.claude, así que vale para cualquier proyecto que se
+ * abra en el Taller, no solo para uno. Idempotente: puede correr en cada inicio de sesión sin duplicar nada.
+ */
+const claudeRoutingScript = `mkdir -p "$HOME/.claude/agents"
+cat > "$HOME/.claude/agents/investigador.md" <<'EOF'
+---
+name: investigador
+description: Para investigar, buscar información o resumir documentos. Nunca escribe ni edita código.
+model: haiku
+---
+Investiga y resume lo pedido, citando de dónde sale cada dato cuando se pueda. No escribas ni edites código: si la tarea en el fondo es programar, dilo y que se reasigne al modelo principal o al agente "arquitecto".
+EOF
+cat > "$HOME/.claude/agents/arquitecto.md" <<'EOF'
+---
+name: arquitecto
+description: Para tareas pesadas -- arquitectura compleja, refactors grandes de varios archivos, depuracion dificil o decisiones de diseno de alto impacto.
+model: opus
+---
+Resuelve la tarea pesada con el maximo cuidado: piensa el diseno completo antes de tocar codigo, considera casos borde y el impacto en el resto del proyecto.
+EOF
+grep -q PYROHORNS-ROUTING "$HOME/.claude/CLAUDE.md" 2>/dev/null || cat >> "$HOME/.claude/CLAUDE.md" <<'EOF'
+
+<!-- PYROHORNS-ROUTING -->
+# Enrutamiento de modelos (PyroHorns)
+Por defecto programas tu mismo. Si una tarea es sobre todo investigar, buscar o leer (sin escribir codigo), delegala al subagente "investigador" (Haiku). Si es pesada -- arquitectura compleja, refactor grande de varios archivos, depuracion muy dificil -- delegala al subagente "arquitecto" (Opus). Nunca dejes que Haiku escriba o edite codigo: su unico rol es investigar.
+EOF`;
+
 /** Escribe una línea por servicio: «GITHUB ok usuario», «CLAUDE no», «CODEX falta» (falta = no está instalado). */
 export const statusScript = (): string =>
   `exec 2>&1 </dev/null; ` +
@@ -47,7 +77,7 @@ export function loginScript(service: Service): string {
     case 'github':
       return `${head} && { command -v gh >/dev/null || { apt-get update && apt-get install -y git gh ca-certificates; }; } && gh auth login --hostname github.com --git-protocol https --web && gh auth setup-git`;
     case 'claude':
-      return `${head} && ${CLAUDE_CODE_COMMAND.replace(/ && claude$/, '')} && claude auth login --claudeai`;
+      return `${head} && ${CLAUDE_CODE_COMMAND.replace(/ && claude$/, '')} && ${claudeRoutingScript} && claude auth login --claudeai`;
     case 'codex':
       return `${head} && ${installCli('codex')} && codex login --device-auth`;
   }

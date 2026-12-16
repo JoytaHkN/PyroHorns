@@ -7,6 +7,7 @@ import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { MY_PC } from '@/data/my-pc';
 import { modelById, type CloudProviderId } from '@/data/models';
 import { estimateTokens } from '@/lib/context';
+import { resolveCloudApiModel } from '@/lib/claude-router';
 import { ThinkSplitter } from '@/lib/think-parser';
 import type { ChatProvider, ProviderMessage, StreamEvent, StreamOptions } from './types';
 
@@ -52,8 +53,11 @@ export function createCloudProvider(
   return {
     id: 'cloud',
     async *stream(messages: ProviderMessage[], opts: StreamOptions): AsyncIterable<StreamEvent> {
-      const cloud = modelById(opts.modelId).cloud;
-      if (!cloud) throw new CloudError('Este modelo no es de la nube.');
+      const cloudRaw = modelById(opts.modelId).cloud;
+      if (!cloudRaw) throw new CloudError('Este modelo no es de la nube.');
+      // «Claude · automático»: recién aquí, con el último mensaje del usuario a mano, se decide Haiku/Sonnet/Opus.
+      const lastUser = [...messages].reverse().find((m) => m.role === 'user')?.content ?? '';
+      const cloud = { ...cloudRaw, apiModel: resolveCloudApiModel(cloudRaw.provider, cloudRaw.apiModel, lastUser) };
       const provider = CLOUD_PROVIDERS[cloud.provider];
       if (!provider) throw new CloudError('Esta empresa no está en el catálogo de la nube.');
       const key = provider.keyless ? null : await getKey(cloud.provider);
