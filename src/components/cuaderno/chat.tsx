@@ -139,7 +139,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
   const stale = overview && overview.key !== key;
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+    <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
     <ScrollView ref={scroll} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => busy === 'chat' && scroll.current?.scrollToEnd({ animated: true })}>
       <Glass raised style={{ borderRadius: 22, padding: 14, gap: 8 }}>
         <T weight="semibold">Resumen del cuaderno</T>

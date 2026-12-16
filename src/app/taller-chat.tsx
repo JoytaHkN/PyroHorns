@@ -604,7 +604,7 @@ export default function WorkshopChat() {
           }}
         />
       ) : null}
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
         <FlatList
           ref={list}
           data={items}

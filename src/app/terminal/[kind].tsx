@@ -260,7 +260,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
         </View>
       ) : null}
       {state.installed ? (
-        <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
           {showTools && kit ? (
             <ScrollView contentContainerStyle={{ padding: 10, gap: 8 }}>
               <T size={12} tone="muted">

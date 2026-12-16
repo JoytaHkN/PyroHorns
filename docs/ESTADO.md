@@ -1,14 +1,13 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-16 · Lectura manual y consumo visible en los chats · and-code (sin probar en el móvil)
-
-- **Progreso de trabajos largos:** las descargas y tareas del Taller (incluido clonar/subir GitHub) aparecen en el aviso global con porcentaje y barra cuando el proceso lo informa; en caso contrario muestran un indicador activo y la última fase recibida.
-- **Repositorios:** se eliminó la copia antigua `Pyrohorn` (singular) y el Taller la excluye aunque reaparezca; la app usa `PyroHorns` (plural).
+**Última actualización:** 2026-12-16 · Teclado ya no tapa los campos de chat · and-code (sin probar en el móvil)
 ## Dónde estamos
 - **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
   el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown.
   Sin probar en el móvil; la verificación automática quedó bloqueada porque npm falla al reconstruir su caché con `ENOENT`.
+- **2026-12-16, teclado:** el desplazamiento automático del teclado ahora tiene en cuenta la posición real de la pantalla en Chat,
+  Taller, Cuadernos y Terminal, para que el campo enfocado y el botón de enviar queden por encima del teclado. Sin probar en el móvil.
 - **2026-12-16, brechas de Ajustes vs and-code (auditoría pedida por el usuario sobre capturas de and-code; compila, 147/147
   pruebas OK, sin probar en el móvil):**
   - **Taller, bienvenida:** chat nuevo del Taller muestra avatar del agente, «¿En qué trabajamos?» y 4 ideas para tocar y mandar

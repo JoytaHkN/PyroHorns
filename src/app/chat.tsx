@@ -264,7 +264,7 @@ export default function ChatScreen() {
 
   return (
     <Screen bar={false} side={!voiceMode}>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+      <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
         {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
         <View style={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
