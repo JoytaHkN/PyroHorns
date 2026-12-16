@@ -1,6 +1,6 @@
 import { filterObscuredTouches, hasAllFilesAccess } from '@pyrohorns/llama';
 import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
-import { Directory, File } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
 import * as ImagePicker from 'expo-image-picker';
 import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
