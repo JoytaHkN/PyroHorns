@@ -103,6 +103,7 @@
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
+- **Propuesta visual p535:** no aprobada ni aplicada. Las capturas enviadas por el usuario son la referencia visual real del APK; conservar el inicio oscuro, Chat, Taller, Materia y navegación actuales. Evaluar una propuesta opcional en un único móvil legible antes de tocar código, CI o móvil. Detalle en `docs/ESTADO-PROPUESTA-VISUAL-P535.md`.
 - F-Droid no admite la biblioteca de voz precompilada: antes de publicar allí hay que compilarla desde el código.
 - 26 falla a veces: el modelo enumera los resultados. 40 mezcla a veces chino o inglés.
 - Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
