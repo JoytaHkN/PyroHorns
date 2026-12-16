@@ -1,10 +1,7 @@
 # Estado de PyroHorns
-
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-
 **Última actualización:** 2026-12-16 · Brechas del asistente cerradas (cámara, abrir apps, ajustes, SMS y notificaciones) · and-code (sin probar en el móvil)
-
 ## Dónde estamos
 - **2026-12-16, brechas de Ajustes vs and-code (auditoría pedida por el usuario sobre capturas de and-code; compila, 147/147
   pruebas OK, sin probar en el móvil):**
