@@ -20,6 +20,7 @@ import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
 import { UsageSheet } from '@/components/usage-sheet';
 import { RESUME_MESSAGE, current, thousands } from '@/lib/claude-usage';
+import { GRAPHIFY_COMMAND, graphifyInstallScript } from '@/lib/graphify';
 import { runJob } from '@/lib/linux-job';
 import { scriptsOf } from '@/lib/project-actions';
 import { GH_ACTIONS, ghScript, publishScript } from '@/lib/projects';
@@ -478,6 +479,16 @@ export default function WorkshopChat() {
     terminalQueue(`debian#${key}`, `${command}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: key } });
   };
+  const mapProject = () => {
+    closePanel();
+    void runJob(graphifyInstallScript(), share, 'Preparando el mapa del proyecto…').then(
+      ({ code, output }) => {
+        if (code === 0) send(path, GRAPHIFY_COMMAND, share);
+        else Alert.alert('No se pudo preparar Graphify', output.split('\n').slice(-6).join('\n'));
+      },
+      (e: unknown) => Alert.alert('No se pudo preparar Graphify', e instanceof Error ? e.message : 'Inténtalo otra vez.'),
+    );
+  };
   const publish = () =>
     Alert.alert('Subir a GitHub', 'Guarda todos los cambios y los envía; si el proyecto no está allí, crea un repositorio privado.', [
       { text: 'Cancelar', style: 'cancel' },
@@ -661,6 +672,7 @@ export default function WorkshopChat() {
         {scripts.map((s) => (
           <PanelRow key={s.name} emoji="▶️" title={s.name} subtitle={s.command} onPress={() => run(`run-${sessionName(path)}`, `cd '${path.replace(/'/g, `'\\''`)}' && npm run ${s.name}`)} />
         ))}
+        <PanelRow emoji="🗺️" title="Mapear este proyecto" subtitle="Grafo de dependencias (Graphify) para que no releas todo cada vez" onPress={mapProject} />
         <PanelRow emoji="🐙" title="Subir a GitHub" subtitle="Guarda y envía los cambios" onPress={publish} />
         {GH_ACTIONS.map((a) => (
           <PanelRow key={a.label} emoji="🐙" title={a.label} onPress={() => run('github', ghScript(path, a.command))} />

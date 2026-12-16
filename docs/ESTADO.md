@@ -40,6 +40,7 @@
 - **OpenCode, `LocationNotFoundError` (2026-12-16, compila, sin probar en el móvil):** al crear una sesión en una carpeta de proyecto nueva o recién clonada que OpenCode usa antes que los otros agentes, el servidor no la encontraba. `src/lib/opencode-local.ts`: `ensureDirectory()` hace `mkdir -p` en Debian antes de pedir la sesión.
 - **Auditoría del APK con `content://` (revisado, sin bug):** ya estaba arreglado desde antes de esta sesión (`pickDocuments()` copia a la caché de la app antes de llamar al nativo); el error de la captura era de una versión anterior al commit que lo corrigió.
 - **Codex, error 400 de OAuth:** parece un bug de la propia CLI de Codex (falta `response_type` en la URL que genera), no algo corregible desde la app. Queda abierto; revisar si una versión más nueva de Codex lo resuelve.
+- **Graphify en el Taller (2026-12-16, pedido tras un reel; compila, 139/139 pruebas OK, sin probar en el móvil):** botón «🗺️ Mapear este proyecto» en el panel del Taller (`src/lib/graphify.ts`). Instala `graphifyy` con pipx (Apache-2.0, compatible con GPL-3.0-only) y manda `/graphify .` al chat del agente activo. El mapa del código (tree-sitter) es local y sin modelo; la parte semántica de documentos la hace el propio agente con lo que ya tenga configurado (local o en la nube), porque se pide dentro de su chat.
 
 ## Siguiente paso (orden)
 0. **Pedido del 2026-12-08:** cerrar pendientes cuidando la velocidad; orden en `PLAN.md` (final). Hecho: recorte del historial por bloques (simulado: 4394 → 423 tokens
