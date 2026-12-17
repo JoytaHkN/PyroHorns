@@ -45,7 +45,7 @@
 - En el mismo APK: «léeme la página» abre la fuente de la respuesta anterior y la app contesta ella si puede llamar. Sin probar.
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
-- **APK vigente:** p540 (`2d812db`), SHA-256 `f45b4d5c1994f911477ccdd78d52f00fcd78e7a3e41c06e47e2761e2d856e6af`, en `APK IA/apk/PyroHorns-p540.apk`. Lleva: popup adjuntos con Glass (estilo vidrio), chooser nativo de archivos, Cámara/Galería en chat general. Sin probar en el móvil.
+- **APK vigente:** p541 (`826097d`), SHA-256 `d17893ec2d5f9b67fd620eb6724b0f3e463a5a263121c3f57829bd6179ea3a9d`, en `APK IA/apk/PyroHorns-p541.apk`. Lleva: Nube (API) sobre el repo, chats iguales, repaso de pantallas, Node automático y huella solo al abrir. Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
@@ -53,7 +53,7 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Instalar el APK nuevo y probar: Nube (API) sobre un repo, cuadro de escribir, instalar habilidades y OpenCode en el teléfono.
+1. Instalar el APK p541 y probar: huella, Node al abrir la terminal, Nube (API) sobre un repo, cuadro de escribir, instalar habilidades y OpenCode en el teléfono.
 2. Probar el chooser de archivos con tu gestor preferido.
 3. Probar Mi PC con Kubuntu y conservar como pendientes todas las validaciones que solo pueden hacerse en el móvil.
 4. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
