@@ -19,7 +19,7 @@ import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
 import { chosenAppVoice, spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
 import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
-import { useAppLock } from '@/store/app-lock';
+import { useAppLock, type LockAfter } from '@/store/app-lock';
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -46,9 +46,30 @@ const fontSizeId = (scale: number): (typeof FONT_SIZES)[number]['id'] =>
 const ARCHIVE_DAYS = [7, 14, 30, 90];
 const ARCHIVE_LIMITS = [20, 50, 100, 200];
 
+const LOCK_OPTIONS: { id: string; label: string; after?: LockAfter }[] = [
+  { id: 'no', label: 'Desactivada' },
+  { id: 'inicio', label: 'Solo al abrir', after: 'inicio' },
+  { id: '15', label: 'Tras 15 min', after: 15 },
+  { id: '5', label: 'Tras 5 min', after: 5 },
+  { id: '1', label: 'Tras 1 min', after: 1 },
+];
+
 function AppLockItem() {
-  const enabled = useAppLock((s) => s.enabled);
-  return <Item first icon="lock" title={enabled ? 'Huella para entrar: activada' : 'Huella para entrar: desactivada'} subtitle="Se pide al abrir la app y tras un minuto fuera de ella. También sirve la clave de tu teléfono." onPress={() => useAppLock.getState().set(!enabled)} end={enabled ? <PlasmaTag>Activa</PlasmaTag> : undefined} />;
+  const { enabled, after, set } = useAppLock();
+  return (
+    <Item first icon="lock" title="Huella para entrar" subtitle="«Solo al abrir»: mirar otra app no la bloquea. También sirve la clave de tu teléfono.">
+      <View style={{ marginTop: 10 }}>
+        <Chips
+          values={LOCK_OPTIONS}
+          value={enabled ? String(after) : 'no'}
+          onPick={(id) => {
+            const picked = LOCK_OPTIONS.find((o) => o.id === id)!.after;
+            set(picked === undefined ? { enabled: false } : { enabled: true, after: picked });
+          }}
+        />
+      </View>
+    </Item>
+  );
 }
 
 function MobileDataItem() {

@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { authenticate, hasDeviceSecurity } from '@/lib/notes-lock';
-import { APP_LOCK_GRACE_MS, useAppGate, useAppLock } from '@/store/app-lock';
+import { relocks, useAppGate, useAppLock } from '@/store/app-lock';
 import { useIncoming } from '@/store/incoming';
 import { usePalette } from '@/theme/use-palette';
 import { Aurora } from './glass';
@@ -33,7 +33,7 @@ export function AppLockGate() {
       const gate = useAppGate.getState();
       if (state !== 'active') gate.set({ leftAt: gate.leftAt || Date.now() });
       else {
-        if (gate.leftAt && Date.now() - gate.leftAt > APP_LOCK_GRACE_MS) gate.set({ unlocked: false });
+        if (relocks(useAppLock.getState().after, gate.leftAt, Date.now())) gate.set({ unlocked: false });
         gate.set({ leftAt: 0 });
       }
     });
