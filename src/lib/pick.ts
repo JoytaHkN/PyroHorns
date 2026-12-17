@@ -1,10 +1,11 @@
 /**
- * Elegir archivos con el selector clásico de Android (ACTION_GET_CONTENT): ahí aparecen Google Drive y los gestores de archivos
- * de otras apps. Cada archivo se copia a la caché con ruta normal, salvo con `copy: false`.
+ * Elegir archivos con el chooser del sistema: en Android muestra todos los gestores de archivos instalados
+ * (ACTION_GET_CONTENT con createChooser). En web cae a expo-document-picker.
  */
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
+import Native from '@pyrohorns/llama/src/PyroHornsLlama';
 
 export interface PickedDoc {
   /** `file://…` en la caché de la app; `content://…` si no se copió. */
@@ -16,11 +17,32 @@ export interface PickedDoc {
 }
 
 export async function pickDocuments(options: { multiple?: boolean; types?: string[]; copy?: boolean } = {}): Promise<PickedDoc[]> {
-  // El selector nunca copia: lo haría en el hilo principal y la app se congela con archivos grandes o de la nube.
+  if (Platform.OS === 'android') {
+    return pickWithChooser(options);
+  }
+  // Web: usa expo-document-picker (no hay módulo nativo).
   const result = await DocumentPicker.getDocumentAsync({ multiple: !!options.multiple, type: options.types ?? ['*/*'], copyToCacheDirectory: false });
   if (result.canceled) return [];
-  const docs = result.assets.map((a) => ({ uri: a.uri, name: a.name, size: a.size ?? 0, modified: a.lastModified ?? 0, ...(a.mimeType ? { mime: a.mimeType } : {}) }));
-  if (options.copy === false || Platform.OS === 'web') return docs;
+  return result.assets.map((a) => ({ uri: a.uri, name: a.name, size: a.size ?? 0, modified: a.lastModified ?? 0, ...(a.mimeType ? { mime: a.mimeType } : {}) }));
+}
+
+async function pickWithChooser(options: { multiple?: boolean; types?: string[]; copy?: boolean }): Promise<PickedDoc[]> {
+  const type = options.types?.[0] ?? '*/*';
+  const json = await Native.pickFileChooser(type, !!options.multiple);
+  if (!json) return [];
+  const items = JSON.parse(json) as { uri: string; name?: string; size?: number; mimeType?: string }[];
+  const docs: PickedDoc[] = items.map((i) => ({
+    uri: i.uri,
+    name: i.name ?? 'archivo',
+    size: i.size ?? 0,
+    modified: 0,
+    ...(i.mimeType ? { mime: i.mimeType } : {}),
+  }));
+  if (options.copy === false) return docs;
+  return copyToCache(docs);
+}
+
+async function copyToCache(docs: PickedDoc[]): Promise<PickedDoc[]> {
   const dir = new Directory(Paths.cache, 'DocumentPicker');
   dir.create({ idempotent: true, intermediates: true });
   const copied: PickedDoc[] = [];

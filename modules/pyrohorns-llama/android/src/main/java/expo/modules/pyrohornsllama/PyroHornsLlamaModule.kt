@@ -70,6 +70,8 @@ import kotlinx.coroutines.withContext
 
 class PyroHornsLlamaModule : Module() {
   private val native = PyroHornsLlamaNative()
+  /** Promesa en espera de que el chooser de archivos devuelva un resultado. */
+  private var pendingPick: Promise? = null
 
   companion object {
     // Amplio en las versiones de prueba (2026-11-30); se reduce antes de la v1 (P36).
@@ -84,6 +86,7 @@ class PyroHornsLlamaModule : Module() {
     // El dictado se sube hasta este pico (sin pasar de MAX_GAIN veces) para que whisper lo oiga bien.
     private const val PEAK_TARGET = 0.9f
     private const val MAX_GAIN = 10f
+    private const val PICK_FILE_REQUEST = 9872
   }
 
   private fun diagnosticsDir(): File {
@@ -2160,6 +2163,56 @@ class PyroHornsLlamaModule : Module() {
 
     AsyncFunction("unloadModel") Coroutine { handle: Long ->
       withContext(Dispatchers.IO) { native.unloadModel(handle) }
+    }
+
+    // Selector de archivos con chooser del sistema: muestra todos los gestores de archivos instalados.
+    // A diferencia de expo-document-picker (ACTION_OPEN_DOCUMENT), ACTION_GET_CONTENT permite elegir app.
+    OnActivityResult { _, payload ->
+      val pick = pendingPick ?: return@OnActivityResult
+      if (payload.requestCode != PICK_FILE_REQUEST) return@OnActivityResult
+      pendingPick = null
+      if (payload.resultCode != android.app.Activity.RESULT_OK) {
+        pick.resolve(null)
+        return@OnActivityResult
+      }
+      val data = payload.data
+      val results = JSONArray()
+      val uris = mutableListOf<Uri>()
+      val clip = data?.clipData
+      if (clip != null) {
+        for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+      } else {
+        data?.data?.let { uris.add(it) }
+      }
+      val resolver = appCtx().contentResolver
+      for (uri in uris) {
+        val item = JSONObject().put("uri", uri.toString())
+        resolver.query(uri, null, null, null, null)?.use { cursor ->
+          val nameIdx = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+          val sizeIdx = cursor.getColumnIndex(android.provider.OpenableColumns.SIZE)
+          if (cursor.moveToFirst()) {
+            if (nameIdx >= 0) item.put("name", cursor.getString(nameIdx) ?: "archivo")
+            if (sizeIdx >= 0) item.put("size", cursor.getLong(sizeIdx))
+          }
+        }
+        resolver.getType(uri)?.let { item.put("mimeType", it) }
+        results.put(item)
+      }
+      pick.resolve(results.toString())
+    }
+
+    AsyncFunction("pickFileChooser") { type: String, multiple: Boolean, promise: Promise ->
+      pendingPick?.resolve(null) // cancela selector anterior si lo hubiera
+      pendingPick = promise
+      val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
+        this.type = type.ifEmpty { "*/*" }
+        addCategory(Intent.CATEGORY_OPENABLE)
+        if (multiple) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+      }
+      val chooser = Intent.createChooser(intent, "Elegir archivo")
+      val activity = appContext.currentActivity
+      if (activity == null) { pendingPick = null; promise.resolve(null) }
+      else activity.startActivityForResult(chooser, PICK_FILE_REQUEST)
     }
   }
 }

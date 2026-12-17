@@ -193,6 +193,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   setTimer(seconds: number, label: string): Promise<void>;
   cancel(handle: number): Promise<void>;
   unloadModel(handle: number): Promise<void>;
+  /** Selector con chooser de Android (ACTION_GET_CONTENT): muestra todos los gestores de archivos instalados.
+   *  Devuelve JSON de [{uri, name?, size?, mimeType?}] o null si se canceló. */
+  pickFileChooser(type: string, multiple: boolean): Promise<string | null>;
 }
 
 export default requireNativeModule<PyroHornsLlamaModule>('PyroHornsLlama');
