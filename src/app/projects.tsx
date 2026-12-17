@@ -33,7 +33,7 @@ export default function Projects() {
   };
 
   return (
-    <Screen>
+    <Screen tabs>
       <BackHeader title="Proyectos" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
         {projects.length === 0 && (

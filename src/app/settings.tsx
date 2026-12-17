@@ -249,7 +249,7 @@ function Settings() {
   const toggle = (key: string) => setSection((s) => (s === key ? null : key));
 
   return (
-    <Screen>
+    <Screen tabs>
       <BackHeader title="Ajustes" subtitle="Todo en tu teléfono, cifrado y sin nube" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
         {/* Presentación y accesos rápidos (pedido del usuario: estilo premium, cristal satinado como Apple). */}

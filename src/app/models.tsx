@@ -334,7 +334,7 @@ export default function Models() {
   const totalGB = installed.reduce((n, m) => n + sizeGB(m), 0);
 
   return (
-    <Screen>
+    <Screen tabs>
       <BackHeader title="Modelos GGUF" subtitle={`${installed.length} en tu teléfono · ${totalGB.toFixed(1)} GB`} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
         {downloads.error ? (
