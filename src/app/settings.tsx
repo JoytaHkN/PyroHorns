@@ -5,7 +5,7 @@ import { ModelTile } from '@/components/model-tile';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
-import { Collapsible, Group, Item, PlasmaTag } from '@/components/list';
+import { Collapsible, Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { Glass } from '@/components/glass';
 import { Mascot } from '@/components/mascot';
 import { Tile3D } from '@/components/icons';
@@ -264,12 +264,13 @@ function Settings() {
             </T>
           </View>
         </Glass>
-        {/* El lugar principal para entrar a GitHub, Claude, ChatGPT, las nubes, el correo y las llaves. */}
+        <SectionLabel>Acceso rápido</SectionLabel>
         <Group>
           <Item first icon="lock" title="Inicio de sesión" subtitle="GitHub, Claude, ChatGPT, nubes, correo y llaves: una sola vez para toda la app" onPress={() => router.push('/inicio-sesion')} />
           <Item icon="folder" title="Mis repositorios de GitHub" subtitle="Clonar todos o solo los que elijas en el Taller" onPress={() => router.push('/mis-repos')} />
           <Item icon="chip" title="Agentes del Taller" subtitle="Versión y actualizaciones de Codex, OpenCode y Antigravity" onPress={() => router.push('/agentes-cli')} />
         </Group>
+        <SectionLabel>Configuración</SectionLabel>
         <Collapsible title="Voz y asistente" detail="Dictado, voz alta, acciones y alarmas" tile={<Tile3D emoji="🎙️" size={38} />} open={section === 'voz'} onToggle={() => toggle('voz')}>
         <Group>
           <Item

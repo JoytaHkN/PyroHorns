@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Platform, ScrollView, TextInput, View } from 'react-native';
+import { Platform, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { openFiles } from '@/lib/files-app';
 import { desktop } from '@/lib/desktop';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -40,6 +40,9 @@ const ALL_ITEMS: ExplorarTile[] = [
   { key: 'nubes', emoji: '☁️', label: 'Nubes', onPress: () => router.push('/nubes'), group: 'system' },
   { key: 'conectores', emoji: '🔌', label: 'Conectores', onPress: () => router.push('/conectores'), group: 'system' },
   { key: 'uso', emoji: '📊', label: 'Uso', onPress: () => router.push('/uso'), group: 'system' },
+  { key: 'diagnostico', emoji: '🩺', label: 'Diagnóstico', onPress: () => router.push('/diagnostico'), group: 'system' },
+  { key: 'mis-repos', emoji: '🗂️', label: 'Mis repos', onPress: () => router.push('/mis-repos'), group: 'system' },
+  { key: 'agentes-cli', emoji: '🤖', label: 'Agentes CLI', onPress: () => router.push('/agentes-cli'), group: 'system' },
   { key: 'ajustes', emoji: '⚙️', label: 'Ajustes', onPress: () => router.push('/settings'), group: 'system' },
 ];
 
@@ -49,6 +52,8 @@ export default function Explorar() {
   const pal = usePalette();
   const look = useGlass();
   const [q, setQ] = useState('');
+  const { width } = useWindowDimensions();
+  const cols: 3 | 4 = width >= 400 ? 4 : 3;
 
   const items = desktop ? ALL_ITEMS.filter((it) => DESKTOP_LABELS.has(it.label)) : ALL_ITEMS;
   const term = q.trim().toLowerCase();
@@ -94,16 +99,16 @@ export default function Explorar() {
             </Group>
 
             <SectionLabel>Desarrollo y creación</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'dev')} columns={3} />
+            <TileGrid items={items.filter((it) => it.group === 'dev')} columns={cols} />
 
             <SectionLabel>Aprendizaje</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'learn')} columns={3} />
+            <TileGrid items={items.filter((it) => it.group === 'learn')} columns={cols} />
 
             <SectionLabel>Productividad</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'daily')} columns={3} />
+            <TileGrid items={items.filter((it) => it.group === 'daily')} columns={cols} />
 
             <SectionLabel>Medios, conectividad y sistema</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'system')} columns={3} />
+            <TileGrid items={items.filter((it) => it.group === 'system')} columns={cols} />
           </>
         )}
       </ScrollView>

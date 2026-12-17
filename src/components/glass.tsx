@@ -16,18 +16,18 @@ import { useScheme, useTheme } from '@/theme/use-palette';
 const GLASS = {
   dark: {
     base: '#101014',
-    sheen: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.05)'],
-    border: 'rgba(255,255,255,0.18)',
-    shine: 'rgba(255,255,255,0.40)',
+    sheen: ['rgba(255,255,255,0.20)', 'rgba(255,255,255,0.09)', 'rgba(255,255,255,0.05)'],
+    border: 'rgba(255,255,255,0.22)',
+    shine: 'rgba(255,255,255,0.46)',
     chip: 'rgba(255,255,255,0.09)',
-    satin: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)'],
-    shadow: '0 16px 40px rgba(0,0,0,0.55)',
-    // Brasas de fuego, violeta y ámbar; la cuarta luz no se usa en oscuro.
+    satin: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0)'],
+    shadow: '0 16px 40px rgba(0,0,0,0.60)',
+    // Brasa del tema (dinámica), violeta, ámbar y segundo acento cromático del tema.
     lights: [
-      ['#ff5a28', 0.35],
-      ['#786eff', 0.28],
-      ['#ffb428', 0.22],
-      ['#000000', 0],
+      ['#ff5a28', 0.42],
+      ['#786eff', 0.34],
+      ['#ffb428', 0.28],
+      ['#D9106A', 0.22],
     ],
   },
   light: {
@@ -52,10 +52,12 @@ export function useGlass() {
   const scheme = useScheme();
   const theme = useTheme();
   const glass = GLASS[scheme];
-  // La primera luz del fondo lleva el color del tema.
-  const [, strength] = glass.lights[0];
-  const first = [scheme === 'dark' ? theme.ember : theme.tint, strength] as const;
-  return { ...glass, lights: [first, glass.lights[1], glass.lights[2], glass.lights[3]] as const };
+  // Luz 0: brasa del tema; luz 3 en oscuro: segundo acento cromático del tema.
+  const [, s0] = glass.lights[0];
+  const [, s3] = glass.lights[3];
+  const first = [scheme === 'dark' ? theme.ember : theme.tint, s0] as const;
+  const fourth = [scheme === 'dark' ? theme.accent2 : glass.lights[3][0], s3] as const;
+  return { ...glass, lights: [first, glass.lights[1], glass.lights[2], fourth] as const };
 }
 
 /** Manchas de luz del fondo: centro (x, y), radios y cuál de las cuatro luces. */
@@ -63,7 +65,7 @@ const LIGHTS = [
   ['5%',  '5%',  '65%', '45%', 0],
   ['95%', '30%', '55%', '40%', 1],
   ['15%', '85%', '55%', '38%', 2],
-  ['90%', '95%', '50%', '30%', 3],
+  ['88%', '92%', '50%', '35%', 3],
 ] as const;
 
 export function Aurora() {

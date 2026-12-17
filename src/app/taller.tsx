@@ -181,14 +181,14 @@ export default function Taller() {
   return (
     <Screen>
       <BackHeader title="Taller" />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16, paddingBottom: 8 }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Chip soft label={agentName} />
         {agent !== 'cloud' ? (
           <Chip soft label={ACCESS.find((a) => a.id === options.access)!.label} />
         ) : cloudProvider ? (
           <Chip soft label={cloudProvider.name} />
         ) : null}
-      </View>
+      </ScrollView>
       {/* Fuera de la lista: se ve aunque se haya tocado un repositorio muy abajo. */}
       {busy || message ? (
         <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
