@@ -113,7 +113,7 @@ export function BackHeader({ title, right, subtitle }: { title: string; right?: 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <T weight="bold" size={22}>
+        <T weight="bold" size={24}>
           {title}
         </T>
         {subtitle ? (
@@ -122,7 +122,7 @@ export function BackHeader({ title, right, subtitle }: { title: string; right?: 
           </T>
         ) : null}
         {/* Trazo de fuego bajo el título: el acento de marca, como en el orbe. */}
-        <PlasmaGradient style={{ width: 32, height: 3, borderRadius: 2 }} />
+        <PlasmaGradient style={{ width: 36, height: 3, borderRadius: 2 }} />
       </View>
       {right}
     </View>

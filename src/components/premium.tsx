@@ -51,7 +51,7 @@ export function Pill({
           borderColor: primary ? 'rgba(255,255,255,0.35)' : glass.border,
           borderTopColor: primary ? 'rgba(255,255,255,0.6)' : glass.shine,
           backgroundColor: primary ? undefined : glass.chip,
-          boxShadow: primary ? `0 6px 18px ${pal.glow}` : '0 2px 8px rgba(0,0,0,0.12)',
+          boxShadow: primary ? `0 8px 24px ${pal.glow}` : '0 2px 8px rgba(0,0,0,0.12)',
         }}
       >
         {primary ? <LinearGradient colors={theme.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
@@ -120,7 +120,7 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
           placeholderTextColor={pal.muted}
           selectionColor={accent}
           accessibilityLabel={placeholder}
-          style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 12 }}
+          style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 10 }}
         />
       </View>
     </Glass>
@@ -143,12 +143,12 @@ export function Chip({ label, icon, onPress, soft }: { label: string; icon?: Ico
           borderColor: glass.border,
           borderTopColor: glass.shine,
           backgroundColor: soft ? 'transparent' : glass.chip,
-          paddingVertical: 7,
-          paddingHorizontal: 12,
+          paddingVertical: 5,
+          paddingHorizontal: 10,
         }}
       >
         {icon ? <Icon name={icon} size={14} color={pal.muted} /> : null}
-        <T size={13} weight="medium" numberOfLines={1} style={{ maxWidth: 220 }}>
+        <T size={12} weight="medium" numberOfLines={1} style={{ maxWidth: 200 }}>
           {label}
         </T>
       </View>
@@ -159,10 +159,10 @@ export function Chip({ label, icon, onPress, soft }: { label: string; icon?: Ico
 /** Estado vacío con icono y una llamada a la acción. */
 export function EmptyState({ icon, title, text, children }: { icon: IconName; title: string; text: string; children?: ReactNode }) {
   return (
-    <Glass raised style={{ borderRadius: 26 }}>
-      <View style={{ alignItems: 'center', gap: 10, padding: 24 }}>
-        <IconTile name={icon} size={52} />
-        <T weight="bold" size={17}>
+    <Glass raised style={{ borderRadius: 24 }}>
+      <View style={{ alignItems: 'center', gap: 8, padding: 20 }}>
+        <IconTile name={icon} size={44} />
+        <T weight="bold" size={16}>
           {title}
         </T>
         <T size={13} tone="muted" style={{ textAlign: 'center' }}>

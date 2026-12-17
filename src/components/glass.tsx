@@ -15,13 +15,13 @@ import { useScheme, useTheme } from '@/theme/use-palette';
  */
 const GLASS = {
   dark: {
-    base: '#0e0e12',
-    sheen: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.05)'],
-    border: 'rgba(255,255,255,0.14)',
-    shine: 'rgba(255,255,255,0.30)',
+    base: '#101014',
+    sheen: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.05)'],
+    border: 'rgba(255,255,255,0.18)',
+    shine: 'rgba(255,255,255,0.40)',
     chip: 'rgba(255,255,255,0.09)',
     satin: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.02)', 'rgba(255,255,255,0)'],
-    shadow: '0 14px 34px rgba(0,0,0,0.45)',
+    shadow: '0 16px 40px rgba(0,0,0,0.55)',
     // Brasas de fuego, violeta y ámbar; la cuarta luz no se usa en oscuro.
     lights: [
       ['#ff5a28', 0.35],
@@ -60,10 +60,10 @@ export function useGlass() {
 
 /** Manchas de luz del fondo: centro (x, y), radios y cuál de las cuatro luces. */
 const LIGHTS = [
-  ['0%', '8%', '60%', '40%', 0],
-  ['100%', '35%', '55%', '35%', 1],
-  ['10%', '80%', '60%', '35%', 2],
-  ['95%', '100%', '60%', '30%', 3],
+  ['5%',  '5%',  '65%', '45%', 0],
+  ['95%', '30%', '55%', '40%', 1],
+  ['15%', '85%', '55%', '38%', 2],
+  ['90%', '95%', '50%', '30%', 3],
 ] as const;
 
 export function Aurora() {
@@ -112,7 +112,7 @@ export function Glass({ children, style, fire, unclipped, raised }: { children: 
     ? { flex: flex === undefined ? undefined : 1, flexGrow: undefined, flexShrink: undefined, alignSelf: undefined, width: width === undefined ? undefined : '100%', margin: 0, marginTop: 0, marginBottom: 0, marginHorizontal: 0, marginVertical: 0 }
     : null;
   const card = (
-    <View style={[{ borderRadius: 20, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden' }, style, fill]}>
+    <View style={[{ borderRadius: 22, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden' }, style, fill]}>
       <Sheen radius={unclipped ? (flat.borderRadius as number) : undefined} />
       {fire ? (
         <LinearGradient pointerEvents="none" colors={theme.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.18 }]} />
@@ -122,6 +122,6 @@ export function Glass({ children, style, fire, unclipped, raised }: { children: 
   );
   if (!raised) return card;
   // Sombra por fuera: dentro de una vista que recorta no se vería. Solo en tarjetas sueltas (listas, ajustes), no en el chat.
-  const radius = (flat.borderRadius as number | undefined) ?? 20;
+  const radius = (flat.borderRadius as number | undefined) ?? 22;
   return <View style={{ borderRadius: radius, boxShadow: glass.shadow, flex, flexGrow, flexShrink, alignSelf, width, margin, marginTop, marginBottom, marginHorizontal, marginVertical }}>{card}</View>;
 }

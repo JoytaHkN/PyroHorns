@@ -69,7 +69,7 @@ export function TabBar({ onMenu, insetBottom = 0 }: { onMenu: () => void; insetB
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: look.border, paddingBottom: Math.max(6, insetBottom), paddingTop: 6 }}
+      style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: look.border, paddingBottom: Math.max(6, insetBottom), paddingTop: 8, backgroundColor: 'rgba(16,16,20,0.92)' }}
     >
       {TAB_ITEMS.map((item) => {
         const isActive = active === item.id && item.id !== 'tools';
@@ -83,14 +83,16 @@ export function TabBar({ onMenu, insetBottom = 0 }: { onMenu: () => void; insetB
             hitSlop={4}
             style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2, opacity: pressed ? 0.65 : 1 })}
           >
-            <Icon name={item.icon} size={20} plasma={isActive} color={isActive ? undefined : pal.muted} />
-            <T size={10} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'}>
+            <Icon name={item.icon} size={22} plasma={isActive} color={isActive ? undefined : pal.muted} />
+            <T size={11} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'}>
               {item.label}
             </T>
             {isActive ? (
-              <PlasmaGradient style={{ width: 16, height: 3, borderRadius: 2 }} />
+              <View style={{ boxShadow: '0 0 10px rgba(255,120,30,0.5)' }}>
+                <PlasmaGradient style={{ width: 20, height: 3, borderRadius: 2 }} />
+              </View>
             ) : (
-              <View style={{ width: 16, height: 3 }} />
+              <View style={{ width: 20, height: 3 }} />
             )}
           </Pressable>
         );

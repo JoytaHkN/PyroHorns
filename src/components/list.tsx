@@ -149,8 +149,8 @@ export function ProgressBar({ value }: { value: number }) {
 /** Tarjeta grande pulsable (proyectos, importar). */
 export function Card({ children, onPress, center }: { children: ReactNode; onPress?: () => void; center?: boolean }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-      <Glass raised style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 12, padding: 16, borderRadius: 24 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
+      <Glass raised style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14, padding: 16, borderRadius: 24 }}>
         {children}
       </Glass>
     </Pressable>

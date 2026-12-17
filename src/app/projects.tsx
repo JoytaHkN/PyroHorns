@@ -7,7 +7,6 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
 import { EmptyState, GlassInput, Pill } from '@/components/premium';
-import { BarButton } from '@/components/bottom-bar';
 import { Sheet } from '@/components/sheet';
 import { currentAgent } from '@/lib/engine';
 import { useChat } from '@/store/chat';
@@ -75,8 +74,8 @@ export default function Projects() {
         })}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 12, paddingTop: 6 }}>
-        <BarButton icon="plus" label="Nuevo proyecto" onPress={() => setOpen(true)} />
+      <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+        <Pill label="Nuevo proyecto" icon="plus" primary onPress={() => setOpen(true)} />
       </View>
 
       <Sheet open={open} onClose={closeSheet}>

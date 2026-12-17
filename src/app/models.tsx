@@ -280,7 +280,7 @@ export default function Models() {
     const modes = modesOf(m.id);
     const usable = canChat(m);
     const specs = (
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginTop: 2 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'nowrap', gap: 4, marginTop: 4 }}>
         {usable ? (
           <>
             <Chip soft label={m.quant} />

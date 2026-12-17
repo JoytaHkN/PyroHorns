@@ -261,16 +261,21 @@ export default function ChatScreen() {
     <Screen tabs={!voiceMode} bar={!voiceMode} side={!voiceMode}>
       <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
         {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
-        <View style={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 }}>
+        <View style={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T weight="semibold" size={16} numberOfLines={1} style={{ flex: 1 }}>
-              {conv?.title ?? 'PyroHorns'}
-            </T>
+            <View style={{ flex: 1 }}>
+              <T weight="bold" size={17} numberOfLines={1}>
+                {conv?.title ?? 'PyroHorns'}
+              </T>
+              <T size={12} tone="muted" numberOfLines={1}>
+                {model.name} · {modeById(settings.mode).label}{settings.deep ? ' · Profundo' : ''}
+              </T>
+            </View>
+            {meter}
             <RoundButton icon="menu" label="Menú" onPress={() => setPanel(true)} />
           </View>
-          <T size={12} tone={percent >= 80 ? 'ink' : 'muted'} style={{ lineHeight: 16 }}>
-            ~{formatTokens(used)} / {formatTokens(ctx)} tokens · {modeById(settings.mode).label}
-            {settings.deep ? ' · Profundo' : ''}
+          <T size={11} tone={percent >= 80 ? 'ink' : 'muted'} style={{ marginTop: 2 }}>
+            ~{formatTokens(used)} / {formatTokens(ctx)} tokens
           </T>
         </View>
 
@@ -292,10 +297,10 @@ export default function ChatScreen() {
           // Desplazable: con el teclado abierto no se monta sobre la barra superior (P32-9).
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}
+            contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}
           >
-            <Mascot size={96} />
-            <T weight="bold" size={22}>
+            <Mascot size={110} />
+            <T weight="bold" size={20}>
               ¿En qué trabajamos hoy?
             </T>
             {loading ? (
@@ -328,9 +333,9 @@ export default function ChatScreen() {
               {/* P91: lo nuevo del día en programación, informática e IA; sin conexión, las de siempre. */}
               {(ideas?.ideas.length ? ideas.ideas.map((i) => ({ key: i.url, text: i.text, prompt: i.prompt, emoji: '📰' })) : SUGGESTIONS.map((t) => ({ key: t, text: t, prompt: t, emoji: '✨' }))).map((s) => (
                 <Pressable key={s.key} onPress={() => onSend(s.prompt)} accessibilityRole="button" accessibilityLabel={s.text} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                  <Glass style={{ borderRadius: 20, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    <Tile3D emoji={s.emoji} size={28} />
-                    <T size={15} style={{ flex: 1 }}>
+                  <Glass style={{ borderRadius: 18, padding: 10, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                    <Tile3D emoji={s.emoji} size={24} />
+                    <T size={13} style={{ flex: 1 }} numberOfLines={3}>
                       {s.text}
                     </T>
                   </Glass>
@@ -423,7 +428,7 @@ export default function ChatScreen() {
           {messages.length ? <BarButton icon="search" label="Buscar" onPress={() => setSearching((v) => !v)} /> : null}
           <BarButton icon="edit" label="Nueva" onPress={() => visit(null)} />
         </View>
-        <Composer meter={meter} listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} queueKey={queueKey} onStop={() => {
+        <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} queueKey={queueKey} onStop={() => {
           if (!conv) return;
           useQueue.getState().pause(conv.id, true);
           stop(conv.id);
