@@ -61,7 +61,7 @@
 - En el mismo APK: «léeme la página» abre la fuente de la respuesta anterior y la app contesta ella si puede llamar. Sin probar.
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
-- **APK vigente:** p542 (`b2f9954`), SHA-256 `35a0d701702b7bf60212a55a48891cb536ca09afb8e9b84af2c573a578c474df`, en `APK IA/apk/PyroHorns-p542.apk`. Lleva: todo lo del p541 + TabBar Plasma DS 2.0 Fase 1. Sin probar en el móvil.
+- **APK vigente:** p543 (`848e5ed`), SHA-256 `2de8e34680ed3e25d462ecc58ad106c5500c7f99d0a1115f56b1f772beee2c2b`, en `APK IA/apk/PyroHorns-p543.apk`. Lleva: Plasma DS 2.0 completo (fases 1–4). Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
