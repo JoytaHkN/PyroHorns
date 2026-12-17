@@ -18,7 +18,7 @@ export interface Theme {
   /** Los cuatro colores del orbe. */
   orb: readonly [string, string, string, string];
 }
-export type ThemeId = 'plasma' | 'aurora' | 'ocean' | 'nebula' | 'brass' | 'cherry' | 'graphite';
+export type ThemeId = 'plasma' | 'aurora' | 'ocean' | 'nebula' | 'brass' | 'cherry' | 'graphite' | 'signature';
 
 export const THEMES: readonly Theme[] = [
   { id: 'plasma', label: 'Plasma', colors: ['#FF3366', '#FF9900', '#FFCC00'], onPlasma: '#1A0B05', ink: { dark: '#FF9C66', light: '#C4133F' }, glow: { dark: 'rgba(255,90,60,0.30)', light: 'rgba(255,90,60,0.38)' }, ember: '#ff5a28', tint: '#ffd9c7', orb: ['#FF3366', '#FF9900', '#FFCC00', '#FF5C29'] },
@@ -28,6 +28,7 @@ export const THEMES: readonly Theme[] = [
   { id: 'brass', label: 'Oro negro', colors: ['#C9962E', '#E9BE53', '#F8E39A'], onPlasma: '#1A1203', ink: { dark: '#F2C766', light: '#7A5200' }, glow: { dark: 'rgba(201,150,46,0.32)', light: 'rgba(183,121,31,0.30)' }, ember: '#b7791f', tint: '#f8e8c0', orb: ['#B7791F', '#E9BE53', '#F8E39A', '#D69E2E'] },
   { id: 'cherry', label: 'Cerezo', colors: ['#F43F5E', '#FB7185', '#FDA4AF'], onPlasma: '#25040C', ink: { dark: '#FF9DB0', light: '#BE123C' }, glow: { dark: 'rgba(244,63,94,0.32)', light: 'rgba(225,29,72,0.28)' }, ember: '#f43f5e', tint: '#ffd9df', orb: ['#F43F5E', '#FB7185', '#FDA4AF', '#E11D48'] },
   { id: 'graphite', label: 'Grafito', colors: ['#94A3B8', '#CBD5E1', '#E2E8F0'], onPlasma: '#0B1220', ink: { dark: '#CBD5E1', light: '#334155' }, glow: { dark: 'rgba(148,163,184,0.28)', light: 'rgba(71,85,105,0.25)' }, ember: '#64748b', tint: '#e2e8f0', orb: ['#94A3B8', '#CBD5E1', '#F1F5F9', '#64748B'] },
+  { id: 'signature', label: 'Firma Plasma', colors: ['#F2005E', '#FF4400', '#FF9A00'], onPlasma: '#1A0005', ink: { dark: '#FF7055', light: '#A80020' }, glow: { dark: 'rgba(240,20,70,0.42)', light: 'rgba(210,0,45,0.36)' }, ember: '#c5003a', tint: '#ffc2cc', orb: ['#F2005E', '#FF4400', '#FF9A00', '#E00050'] },
 ];
 
 export const themeById = (id: string): Theme => THEMES.find((t) => t.id === id) ?? THEMES[0]!;

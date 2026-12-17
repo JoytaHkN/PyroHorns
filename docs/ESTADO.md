@@ -1,8 +1,13 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · Plasma DS 2.0 Fase 4: estados vacíos con EmptyState
+**Última actualización:** 2026-12-17 · Plasma DS 2.1: rediseño de Modelos, Proyectos, Chat, Taller + tema Firma Plasma
 
+- **2026-12-17, Plasma DS 2.1 (151/151 OK, sin probar en el móvil):** rediseño visual de Modelos, Proyectos, Chat y Taller + 8.º tema «Firma
+  Plasma» (`signature`). Modelos: `SearchBar` + chips de spec (`Chip soft`) + `Collapsible` HF + `EmptyState icon="chip"`. Proyectos: `Sheet` +
+  `GlassInput` + `Pill` + `EmptyState icon="folder"`; sin dependencia de heroui-native. Chat: `RoundButton` menú, título 16 px, sugerencias
+  compactas, `Pill` para acciones. Taller: chips de agente/proveedor bajo la cabecera, `GlassInput` en formularios, `Icon name="more"`, `Pill`
+  en la barra inferior. `tokens.ts` + `theme.test.ts` actualizados para 8 temas (contraste verificado).
 - **2026-12-17, Plasma DS 2.0 Fase 4 (151/151 OK, sin probar en el móvil):** estado vacío de Artefactos normalizado a
   `<EmptyState icon="box">`. Era el único caso con `Glass raised` + título + texto manual en lugar del componente
   compartido. Los demás estados vacíos de la app son mensajes inline de una línea dentro de secciones (no estado
@@ -62,6 +67,7 @@
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
 - **APK vigente:** p543 (`848e5ed`), SHA-256 `2de8e34680ed3e25d462ecc58ad106c5500c7f99d0a1115f56b1f772beee2c2b`, en `APK IA/apk/PyroHorns-p543.apk`. Lleva: Plasma DS 2.0 completo (fases 1–4). Sin probar en el móvil.
+- **APK en compilación:** p544 (Plasma DS 2.1). Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
@@ -69,9 +75,10 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Compilar APK (Plasma DS 2.0 completo, fases 1–4, GitHub Actions, rama `main`).
-2. Probar en el móvil: TabBar, tarjetas Glass y el estado vacío de Artefactos con icono centrado.
-3. Revisar si se cierra el Plasma DS 2.0.
+1. Compilar APK p544 (Plasma DS 2.1, GitHub Actions, rama `main`).
+2. Probar en el móvil: Modelos con SearchBar y chips, Proyectos con Sheet, Chat con RoundButton y sugerencias, Taller con chips de agente.
+3. Comprobar el nuevo tema «Firma Plasma» en Ajustes → Apariencia.
+4. Revisar si se cierra el Plasma DS 2.1.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
@@ -88,12 +95,8 @@
 - **2026-12-14, lote grande** (Torrents, Terminal en Debian sin Alpine, Materia desde Drive, contador de costo de API, Finanzas
   automática, Notas estilo Keep con PIN/huella/sincronía, huella para entrar a la app, Escáner y Firmas y huellas): detalle completo en
   `docs/historial/bitacora-2026-12-14.md`.
-- **2026-12-16, enrutamiento de modelos de Claude (pedido explícito, automático por defecto, elección manual intacta; compila, sin
-  probar en el móvil):** Taller: subagentes nativos `investigador` (Haiku) y `arquitecto` (Opus) provistos en `$HOME/.claude` al
-  iniciar sesión de Claude; por defecto programa Sonnet. Chat normal: «Claude · automático», primera opción de Anthropic, resuelta en
-  `providers/cloud.ts` con `lib/claude-router.ts` (clasifica por señales del texto, sin llamada de red extra).
-- **Codex, error 400 de OAuth:** parece un bug de la propia CLI (falta `response_type` en la URL que genera), no corregible desde la
-  app. Revisar si una versión más nueva de Codex lo resuelve (ya hay aviso de actualización en Ajustes → «Agentes del Taller»).
+- **2026-12-16, enrutamiento de modelos de Claude:** subagentes nativos en Taller; chat «Claude · automático» vía `lib/claude-router.ts`.
+- **Codex, error 400 de OAuth:** bug de la CLI (falta `response_type`); revisar si versión nueva lo resuelve (aviso en Ajustes → Taller).
 ## Avisos para el agente
 - El 2026-11-29 hubo dos sesiones a la vez: revisar `git status`, `git log` y procesos antes de editar.
 - Las capturas de `APK IA/diagnosticos/capturas-*` pueden llevar datos personales: leer solo lo necesario y nunca subirlas.
@@ -104,8 +107,7 @@
 - F-Droid no admite la biblioteca de voz precompilada: antes de publicar allí hay que compilarla desde el código.
 - 26 falla a veces: el modelo enumera los resultados. 40 mezcla a veces chino o inglés.
 - Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
-- Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de
-  la app. Pasa a M6.
+- Nemotron 3 Nano 4B: respuesta colgada (causa sin confirmar); plantilla de razonamiento no coincide. Pasa a M6.
 - Qwen3 respondió en portugués con Profundo apagado; LFM3 mezcla a veces su razonamiento en la respuesta.
 - 2026-12-17, diagnóstico de motor y agentes: el catálogo mostraba modelos aunque no estuvieran descargados; las descargas con «Todo el almacenamiento» quedaban fuera de la búsqueda del motor. Se corrigió la búsqueda compartida, el guardado del error real de carga, el intento de iniciar OpenCode sin instalar y el puerto OAuth huérfano de rclone. **Pendiente validar en APK/móvil**.
 - NVIDIA bloqueó la cuenta (verificación del teléfono en build.nvidia.com); el usuario escribió a help@build.nvidia.com el 2026-12-13 y espera. Gemini (Google), OpenRouter y NVIDIA ya están en Ajustes → Agente en la nube: pegar la llave y tocar «Actualizar modelos» (`src/lib/cloud-models.ts`, `src/store/live-models.ts`) trae los que el proveedor ofrece hoy al selector.

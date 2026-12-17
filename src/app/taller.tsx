@@ -3,8 +3,9 @@ import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { BarButton } from '@/components/bottom-bar';
+import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Icon } from '@/components/icons';
+import { Chip, GlassInput, Pill } from '@/components/premium';
 import { AgentOptions } from '@/components/agent-options';
 import { Sheet } from '@/components/sheet';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
@@ -165,7 +166,6 @@ export default function Taller() {
   };
   /** Lo básico es tener Debian; cada agente avisa dentro del chat si le falta instalarse o entrar. */
   const ready = state.installed;
-  const field = { borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink };
   // La hoja se cierra y el formulario aparece arriba de la lista.
   const toggle = (next: 'clone' | 'new') => {
     setAdding(false);
@@ -180,7 +180,15 @@ export default function Taller() {
 
   return (
     <Screen>
-      <BackHeader title="Taller" subtitle={`Programar con ${agentName}`} />
+      <BackHeader title="Taller" />
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 16, paddingBottom: 8 }}>
+        <Chip soft label={agentName} />
+        {agent !== 'cloud' ? (
+          <Chip soft label={ACCESS.find((a) => a.id === options.access)!.label} />
+        ) : cloudProvider ? (
+          <Chip soft label={cloudProvider.name} />
+        ) : null}
+      </View>
       {/* Fuera de la lista: se ve aunque se haya tocado un repositorio muy abajo. */}
       {busy || message ? (
         <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
@@ -233,7 +241,7 @@ export default function Taller() {
 
         {panel === 'new' ? (
           <>
-            <TextInput value={input} onChangeText={setInput} placeholder="Nombre del proyecto" placeholderTextColor={pal.muted} style={field} onSubmitEditing={create} />
+            <GlassInput value={input} onChangeText={setInput} placeholder="Nombre del proyecto" onSubmitEditing={create} />
             <Group>
               <Item first icon="plus" title="Crear" onPress={create} />
             </Group>
@@ -241,7 +249,7 @@ export default function Taller() {
         ) : null}
         {panel === 'clone' ? (
           <>
-            <TextInput value={input} onChangeText={setInput} placeholder="dueño/nombre, https://… o buscar" placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} style={field} />
+            <GlassInput value={input} onChangeText={setInput} placeholder="dueño/nombre, https://… o buscar" autoCapitalize="none" autoCorrect={false} />
             <Group>
               <Item first icon="down" title="Clonar lo escrito" onPress={() => clone(input)} />
               <Item icon="search" title="Ver mis repositorios" onPress={() => void listRepos()} />
@@ -259,7 +267,7 @@ export default function Taller() {
         ) : null}
 
         <SectionLabel>{`Proyectos (${all.length})`}</SectionLabel>
-        {all.length > 8 ? <TextInput value={filter} onChangeText={setFilter} placeholder="Buscar proyecto" placeholderTextColor={pal.muted} autoCapitalize="none" style={field} /> : null}
+        {all.length > 8 ? <GlassInput value={filter} onChangeText={setFilter} placeholder="Buscar proyecto" autoCapitalize="none" /> : null}
         <Group>
           {projects.length ? (
             projects.map((p, i) => (
@@ -272,8 +280,8 @@ export default function Taller() {
                 onPress={ready ? () => open(p) : undefined}
                 onLongPress={() => menu(p)}
                 end={
-                  <Pressable onPress={() => menu(p)} accessibilityRole="button" accessibilityLabel={`Opciones de ${p.name}`} hitSlop={10}>
-                    <T size={18} tone="muted">⋮</T>
+                  <Pressable onPress={() => menu(p)} accessibilityRole="button" accessibilityLabel={`Opciones de ${p.name}`} hitSlop={12}>
+                    <Icon name="more" size={20} color={pal.muted} />
                   </Pressable>
                 }
               />
@@ -286,9 +294,9 @@ export default function Taller() {
       {state.installed ? (
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 6 }}>
           <View style={{ flex: 1 }}>
-            <BarButton icon="plus" label="Añadir proyecto" onPress={() => setAdding(true)} />
+            <Pill icon="plus" label="Añadir proyecto" primary onPress={() => setAdding(true)} />
           </View>
-          <BarButton icon="term" label="Terminal" onPress={() => router.push('/terminal/debian')} />
+          <Pill icon="term" label="Terminal" onPress={() => router.push('/terminal/debian')} />
         </View>
       ) : null}
       <Sheet open={adding} onClose={closeAdding}>

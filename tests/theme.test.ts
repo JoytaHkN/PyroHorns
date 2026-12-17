@@ -8,7 +8,7 @@ const light = (hex: string) => {
 const contrast = (a: string, b: string) => (Math.max(light(a), light(b)) + 0.05) / (Math.min(light(a), light(b)) + 0.05);
 
 check(themeById('plasma').colors.join() === '#FF3366,#FF9900,#FFCC00' && themeById('plasma').ink.light === '#C4133F' && themeById('plasma').orb.join() === '#FF3366,#FF9900,#FFCC00,#FF5C29', 'Plasma queda como estaba');
-check(themeById('no-existe').id === 'plasma' && new Set(THEMES.map((t) => t.id)).size === THEMES.length && THEMES.length === 7, 'siete temas, sin repetir');
+check(themeById('no-existe').id === 'plasma' && new Set(THEMES.map((t) => t.id)).size === THEMES.length && THEMES.length === 8, 'ocho temas, sin repetir');
 for (const t of THEMES) {
   check(t.colors.every((c) => contrast(c, t.onPlasma) >= 4.4), `${t.label}: el texto de los botones se lee`);
   check(contrast(t.ink.dark, palette.dark.bg) >= 4.5 && contrast(t.ink.light, palette.light.bg) >= 4.5, `${t.label}: el acento se lee de día y de noche`);

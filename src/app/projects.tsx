@@ -1,16 +1,20 @@
-import { Button, Dialog, Input } from 'heroui-native';
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ScrollView, View, Pressable } from 'react-native';
 import { IconTile, Icon } from '@/components/icons';
 import { Card } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
+import { EmptyState, GlassInput, Pill } from '@/components/premium';
+import { BarButton } from '@/components/bottom-bar';
+import { Sheet } from '@/components/sheet';
 import { currentAgent } from '@/lib/engine';
 import { useChat } from '@/store/chat';
+import { usePalette } from '@/theme/use-palette';
 
 export default function Projects() {
+  const pal = usePalette();
   const projects = useChat((s) => s.projects);
   const conversations = useChat((s) => s.conversations);
   const addProject = useChat((s) => s.addProject);
@@ -19,6 +23,7 @@ export default function Projects() {
   const newConversation = useChat((s) => s.newConversation);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
+  const closeSheet = useCallback(() => { setOpen(false); setName(''); }, []);
 
   const create = () => {
     if (!name.trim()) return;
@@ -35,59 +40,61 @@ export default function Projects() {
   return (
     <Screen tabs>
       <BackHeader title="Proyectos" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
-        {projects.length === 0 && (
-          <T tone="muted">Agrupa conversaciones por tema. Para tus archivos están los Cuadernos.</T>
-        )}
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 24 }}>
+        {projects.length === 0 ? (
+          <EmptyState
+            icon="folder"
+            title="Sin proyectos"
+            text="Agrupa conversaciones por tema. Toca «Nuevo proyecto» para empezar."
+          />
+        ) : null}
         {projects.map((p) => {
           const n = conversations.filter((c) => c.projectId === p.id).length;
           return (
             <Card key={p.id} onPress={() => openProject(p.id)}>
-              <IconTile name="folder" />
-              <View style={{ flex: 1 }}>
-                <T weight="semibold">{p.name}</T>
+              <IconTile name="folder" size={44} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <T weight="semibold" size={16}>{p.name}</T>
                 <T size={13} tone="muted">
-                  {n} {n === 1 ? 'conversación' : 'conversaciones'} · toca para abrir una nueva
+                  {n === 0
+                    ? 'Sin conversaciones · toca para empezar'
+                    : `${n} ${n === 1 ? 'conversación' : 'conversaciones'}`}
                 </T>
               </View>
-              <Button variant="ghost" size="sm" isIconOnly onPress={() => undo('Proyecto borrado', removeProject(p.id))} accessibilityLabel={`Borrar ${p.name}`}>
-                <Icon name="trash" size={18} />
-              </Button>
+              <Pressable
+                onPress={() => undo('Proyecto borrado', removeProject(p.id))}
+                accessibilityRole="button"
+                accessibilityLabel={`Borrar ${p.name}`}
+                hitSlop={12}
+                style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, padding: 4 })}
+              >
+                <Icon name="trash" size={18} color={pal.muted} />
+              </Pressable>
             </Card>
           );
         })}
-        <Card center onPress={() => setOpen(true)}>
-          <Icon name="plus" plasma />
-          <T weight="semibold" tone="ink">
-            Nuevo proyecto
-          </T>
-        </Card>
       </ScrollView>
 
-      <Dialog isOpen={open} onOpenChange={setOpen}>
-        <Dialog.Portal>
-          <Dialog.Overlay />
-          <Dialog.Content>
-            <Dialog.Title>Nuevo proyecto</Dialog.Title>
-            <Input
-              className="mt-3"
-              placeholder="Nombre del proyecto"
-              value={name}
-              onChangeText={setName}
-              onSubmitEditing={create}
-              autoFocus
-            />
-            <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>
-              <Button variant="ghost" onPress={() => setOpen(false)}>
-                <Button.Label>Cancelar</Button.Label>
-              </Button>
-              <Button onPress={create} isDisabled={!name.trim()}>
-                <Button.Label>Crear</Button.Label>
-              </Button>
-            </View>
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog>
+      <View style={{ paddingHorizontal: 12, paddingTop: 6 }}>
+        <BarButton icon="plus" label="Nuevo proyecto" onPress={() => setOpen(true)} />
+      </View>
+
+      <Sheet open={open} onClose={closeSheet}>
+        <View style={{ gap: 12, paddingTop: 4, paddingBottom: 8 }}>
+          <T weight="bold" size={17}>Nuevo proyecto</T>
+          <GlassInput
+            value={name}
+            onChangeText={setName}
+            placeholder="Nombre del proyecto"
+            onSubmitEditing={create}
+            autoFocus
+          />
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+            <Pill label="Cancelar" onPress={closeSheet} />
+            <Pill label="Crear" primary onPress={create} disabled={!name.trim()} />
+          </View>
+        </View>
+      </Sheet>
     </Screen>
   );
 }

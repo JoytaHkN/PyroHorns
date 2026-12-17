@@ -9,7 +9,7 @@ import { sweepAutoArchive } from '@/lib/chat-archive';
 import { turnsLeft } from '@/lib/chat-stats';
 import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
-import { Chip } from '@/components/premium';
+import { Chip, Pill } from '@/components/premium';
 import { useFollow } from '@/lib/use-follow';
 import { desktop } from '@/lib/desktop';
 import { AgentPicker } from '@/components/agent-picker';
@@ -22,7 +22,7 @@ import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
 import { VoiceMode } from '@/components/voice-mode';
 import { Glass } from '@/components/glass';
-import { Screen } from '@/components/screen';
+import { RoundButton, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { modeById } from '@/data/agents';
 import { contextTokens, modelById } from '@/data/models';
@@ -263,12 +263,12 @@ export default function ChatScreen() {
         {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
         <View style={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T weight="semibold" numberOfLines={1} style={{ flex: 1 }}>
+            <T weight="semibold" size={16} numberOfLines={1} style={{ flex: 1 }}>
               {conv?.title ?? 'PyroHorns'}
             </T>
-            <Chip label="☰" onPress={() => setPanel(true)} />
+            <RoundButton icon="menu" label="Menú" onPress={() => setPanel(true)} />
           </View>
-          <T size={11} tone="muted" style={{ lineHeight: 14 }}>
+          <T size={12} tone={percent >= 80 ? 'ink' : 'muted'} style={{ lineHeight: 16 }}>
             ~{formatTokens(used)} / {formatTokens(ctx)} tokens · {modeById(settings.mode).label}
             {settings.deep ? ' · Profundo' : ''}
           </T>
@@ -294,7 +294,7 @@ export default function ChatScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 14 }}
           >
-            <Mascot size={88} />
+            <Mascot size={96} />
             <T weight="bold" size={22}>
               ¿En qué trabajamos hoy?
             </T>
@@ -308,22 +308,19 @@ export default function ChatScreen() {
             ) : null}
             {/* P9: primer uso sin el modelo del modo: se avisa antes de escribir y se puede bajar aquí mismo. */}
             {missing ? (
-              <Glass style={{ alignSelf: 'stretch', borderRadius: 16, padding: 14, gap: 8 }}>
+              <Glass raised style={{ alignSelf: 'stretch', borderRadius: 20, padding: 14, gap: 8 }}>
                 <T weight="semibold">Falta el modelo «{model.name}»</T>
                 <T size={13} tone="muted">
                   {downloading
                     ? `Descargando… ${Math.round((100 * downloading.done) / Math.max(1, downloading.total))} %`
                     : `Sin él el chat no puede responder (${(model.bytes / 1e9).toFixed(1)} GB, se descarga una vez y se comprueba su huella).`}
                 </T>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 2 }}>
                   {DOWNLOADS[model.id] && !downloading ? (
-                    <Pressable onPress={() => void downloadModel(model.id).then(() => setFound(!!locateModel(model.file)))} accessibilityRole="button" style={{ padding: 8 }}>
-                      <T weight="semibold">⬇ Descargar</T>
-                    </Pressable>
+                    <Pill small primary label={`Descargar (${(model.bytes / 1e9).toFixed(1)} GB)`} icon="down"
+                      onPress={() => void downloadModel(model.id).then(() => setFound(!!locateModel(model.file)))} />
                   ) : null}
-                  <Pressable onPress={() => router.push('/models')} accessibilityRole="button" style={{ padding: 8 }}>
-                    <T tone="muted">Ver modelos</T>
-                  </Pressable>
+                  <Pill small label="Ver modelos" onPress={() => router.push('/models')} />
                 </View>
               </Glass>
             ) : null}
@@ -331,25 +328,18 @@ export default function ChatScreen() {
               {/* P91: lo nuevo del día en programación, informática e IA; sin conexión, las de siempre. */}
               {(ideas?.ideas.length ? ideas.ideas.map((i) => ({ key: i.url, text: i.text, prompt: i.prompt, emoji: '📰' })) : SUGGESTIONS.map((t) => ({ key: t, text: t, prompt: t, emoji: '✨' }))).map((s) => (
                 <Pressable key={s.key} onPress={() => onSend(s.prompt)} accessibilityRole="button" accessibilityLabel={s.text} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                  <Glass style={{ borderRadius: 16, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
-                    <Tile3D emoji={s.emoji} size={34} />
-                    <T size={14} style={{ flex: 1 }}>
+                  <Glass style={{ borderRadius: 20, padding: 12, flexDirection: 'row', gap: 12, alignItems: 'center' }}>
+                    <Tile3D emoji={s.emoji} size={28} />
+                    <T size={15} style={{ flex: 1 }}>
                       {s.text}
                     </T>
                   </Glass>
                 </Pressable>
               ))}
               {desktop ? null : (
-              <Pressable
-                onPress={() => void refreshIdeas(true)}
-                disabled={ideasBusy}
-                accessibilityRole="button"
-                style={({ pressed }) => ({ alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, padding: 8, opacity: pressed || ideasBusy ? 0.6 : 1 })}
-              >
-                <T size={13} tone="muted">
-                  {ideasBusy ? 'Buscando lo nuevo de hoy…' : '🔄 Actualizar ideas'}
-                </T>
-              </Pressable>
+              <View style={{ alignSelf: 'center' }}>
+                <Pill small label={ideasBusy ? 'Buscando…' : 'Actualizar ideas'} icon="refresh" disabled={ideasBusy} onPress={() => void refreshIdeas(true)} />
+              </View>
               )}
             </View>
           </ScrollView>
