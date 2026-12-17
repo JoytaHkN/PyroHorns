@@ -632,6 +632,47 @@ function answerNow(convId: string, modelId: string, text: string, voice?: boolea
   return convId;
 }
 
+/** Imagen para un modelo de la nube o de Mi PC: va dentro del mensaje, en base64. Sin ella, el motor del PC no la ve. */
+async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePath: string, question: string, readImage: (path: string) => Promise<string>): Promise<string> {
+  const model = modelById(agent.modelId);
+  const aiId = uid();
+  const started = Date.now();
+  useChat.getState().addMessage(cid, { id: aiId, role: 'assistant', content: '', createdAt: started, status: 'thinking', modelId: model.id });
+  const controller = new AbortController();
+  controllers.set(cid, controller);
+  try {
+    const dataUrl = await readImage(imagePath);
+    const mime = /^data:([^;]+);/.exec(dataUrl)?.[1] ?? 'image/jpeg';
+    let text = '';
+    const stream = engineFor(model.id).stream(
+      [{ role: 'user', content: question, attachments: [{ kind: 'image', uri: dataUrl, name: 'imagen', mime }] }],
+      { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: controller.signal },
+    );
+    for await (const ev of stream) {
+      if (ev.type === 'token') {
+        text += ev.text;
+        useChat.getState().patchMessage(cid, aiId, { content: text, status: 'streaming' });
+      }
+    }
+    if (controller.signal.aborted) {
+      useChat.getState().patchMessage(cid, aiId, { content: '', status: 'stopped' });
+      return cid;
+    }
+    useChat.getState().patchMessage(cid, aiId, {
+      content: text.trim() || emptyVisionAnswer(model.name),
+      status: 'done',
+      usage: { promptTokens: 0, completionTokens: 0, ttftMs: 0, tokPerSec: 0, totalMs: Date.now() - started },
+    });
+  } catch (e) {
+    const stopped = controller.signal.aborted || (e instanceof Error && e.name === 'AbortError');
+    useChat.getState().patchMessage(cid, aiId, { content: stopped ? '' : visionErrorMessage(e), status: stopped ? 'stopped' : 'error' });
+    log.error('engine.vision', e, { model: model.id });
+  } finally {
+    controllers.delete(cid);
+  }
+  return cid;
+}
+
 /**
  * Visión (P77): una pregunta sobre una imagen. Va al modelo local activo si ve imágenes (tiene complemento mmproj); si no, o si
  * falta el complemento, la respuesta lo explica. La imagen no se guarda en la base: el mensaje lleva «📷» y la pregunta (S9).
@@ -643,6 +684,8 @@ export async function sendImage(
   locate: (modelId: string) => string | null,
   convId?: string | null,
   ocr = false,
+  /** Lee la imagen como `data:…;base64,…` (se inyecta: el motor no toca archivos). Hace falta para Mi PC y la nube. */
+  readImage: (path: string) => Promise<string> = () => Promise.reject(new Error('No se pudo leer la imagen.')),
 ): Promise<string> {
   const chat = useChat.getState();
   const agent = currentAgent();
@@ -653,6 +696,9 @@ export async function sendImage(
   if (conv.messages.length === 0) chat.rename(cid, titleFrom(ocr ? 'Texto de una imagen' : typed.trim() || 'Imagen'));
   chat.setAgent(cid, agent);
   chat.addMessage(cid, { id: uid(), role: 'user', content: imageMessage(typed, ocr), createdAt: Date.now() });
+
+  // Mi PC y los modelos en la nube miran la imagen ellos mismos (la mandan como data URI); si el modelo no ve, el proveedor lo dice.
+  if (modelById(agent.modelId).cloud) return sendImageToCloud(cid, agent, imagePath, imageQuestion(typed, ocr), readImage);
 
   // El modelo de imágenes va aparte (2026-12-03): el chat sigue con el suyo y la foto la mira Qwen3-VL u otro de imágenes.
   const chosen = pickImageModel(agent.modelId, useSettings.getState().visionModelId, LOCAL_MODELS, (mid) => locate(mid) !== null);

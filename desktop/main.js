@@ -67,8 +67,16 @@ function listModels() {
   const files = fs
     .readdirSync(dir)
     .filter((name) => name.toLowerCase().endsWith('.gguf') && !name.toLowerCase().startsWith('mmproj'))
-    .map((name) => ({ name, bytes: fs.statSync(path.join(dir, name)).size }));
+    .map((name) => ({ name, bytes: fs.statSync(path.join(dir, name)).size, vision: !!findMmproj(dir, name) }));
   return { dir, files, secure: encrypted() };
+}
+
+/** El complemento de visión (mmproj) de un modelo: el archivo `mmproj*.gguf` que comparte su nombre base. Sin él, el motor no ve imágenes. */
+function findMmproj(dir, modelFile) {
+  const base = (n) => n.toLowerCase().replace(/^mmproj[-_.]?/, '').replace(/\.gguf$/, '').replace(/[-_.](q\d\w*|f16|f32|bf16|fp16)$/g, '').replace(/[-_.](q\d\w*|f16|f32|bf16|fp16)$/g, '');
+  const mine = base(modelFile);
+  const found = fs.readdirSync(dir).filter((n) => n.toLowerCase().startsWith('mmproj') && n.toLowerCase().endsWith('.gguf'));
+  return found.find((n) => base(n) === mine || base(n).includes(mine) || mine.includes(base(n))) ?? null;
 }
 
 function stopEngine() {
@@ -83,7 +91,9 @@ function startEngine(file) {
   stopEngine();
   const dir = resource('llama');
   engineLog = '';
-  const child = spawn(path.join(dir, 'llama-server'), ['-m', model, '--host', '127.0.0.1', '--port', String(PORT), '-c', '16384', '-ngl', '99', '--jinja'], {
+  const mmproj = findMmproj(modelsDir(), path.basename(file));
+  const args = ['-m', model, ...(mmproj ? ['--mmproj', path.join(modelsDir(), mmproj)] : []), '--host', '127.0.0.1', '--port', String(PORT), '-c', '16384', '-ngl', '99', '--jinja'];
+  const child = spawn(path.join(dir, 'llama-server'), args, {
     env: { ...process.env, LD_LIBRARY_PATH: dir },
   });
   const keep = (data) => (engineLog = (engineLog + data).slice(-2000));

@@ -34,7 +34,7 @@ import { cloudAvailable } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
 import { send, sendImage, stop, instructionFor } from '@/lib/engine';
 import { visionReady } from '@/lib/native';
-import { discardImage, pickImage, takePhoto, type PickedImage } from '@/lib/vision-pick';
+import { discardImage, pickImage, readImageDataUrl, takePhoto, type PickedImage } from '@/lib/vision-pick';
 import { cameraRequest } from '@/lib/camera-request';
 import { unreadableImageMessage } from '@/lib/vision';
 import { listen, stopMic } from '@/lib/voice/listen';
@@ -245,7 +245,7 @@ export default function ChatScreen() {
     }
   };
   const onSendImage = (image: PickedImage, text: string, ocr: boolean) => {
-    void sendImage(image.path, text, visionReady, conv?.id, ocr).finally(() => discardImage(image.path));
+    void sendImage(image.path, text, visionReady, conv?.id, ocr, readImageDataUrl).finally(() => discardImage(image.path));
   };
 
   // Cuánto de la memoria del modelo ocupa ya esta conversación.

@@ -55,3 +55,10 @@ export function discardImage(path: string): void {
     // ya no estaba
   }
 }
+
+/** La imagen como `data:…;base64,…`, que es como la reciben Mi PC y los modelos en la nube. */
+export async function readImageDataUrl(path: string): Promise<string> {
+  const ext = /\.([A-Za-z0-9]{2,4})$/.exec(path)?.[1]?.toLowerCase() ?? 'jpg';
+  const mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+  return `data:${mime};base64,${await new File(`file://${path}`).base64()}`;
+}

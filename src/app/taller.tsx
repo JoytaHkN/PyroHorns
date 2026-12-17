@@ -33,6 +33,7 @@ import {
   publishScript,
 } from '@/lib/projects';
 import { AGENTS_CLI } from '@/data/agent-clis';
+import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { ACCESS, EFFORTS, MODELS } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
@@ -156,7 +157,8 @@ export default function Taller() {
 
   // Todo se trabaja desde el chat del proyecto (los cuatro agentes); la terminal queda como extra dentro de él.
   const agent = options.agent ?? 'claude';
-  const agentName = AGENTS_CLI.find((a) => a.id === agent)!.label;
+  const agentName = agent === 'cloud' ? '☁️ Nube (API)' : AGENTS_CLI.find((a) => a.id === agent)?.label ?? 'Claude Code';
+  const cloudProvider = CLOUD_COMPANIES.find((c) => c.id === (options.cloudProvider ?? ''));
   const open = (project: Project) => {
     useSettings.getState().openedProject(project.path);
     router.push({ pathname: '/taller-chat', params: { path: project.path, name: project.name } });
@@ -221,14 +223,29 @@ export default function Taller() {
         ) : null}
         <Collapsible
           title="Agente, acceso y modelo"
-          detail={`${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label}${agent === 'claude' && options.model ? ` · ${options.model}` : ''}`}
+          detail={agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'}${options.model ? ` · ${cloudProvider?.models.find((m) => m.apiModel === options.model)?.name ?? options.model}` : ''}` : `${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label}${agent === 'claude' && options.model ? ` · ${options.model}` : ''}`}
           open={panel === 'options'}
           onToggle={() => setPanel(panel === 'options' ? null : 'options')}
         >
           <SectionLabel>Agente</SectionLabel>
-          <Chips values={AGENTS_CLI} value={agent} onPick={(a) => set({ agent: a, model: undefined })} />
-          <SectionLabel>Acceso</SectionLabel>
-          <Chips values={ACCESS} value={options.access} onPick={(access) => set({ access })} />
+          <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }]} value={agent} onPick={(a) => set({ agent: a as typeof options.agent, model: undefined })} />
+          {agent === 'cloud' ? (
+            <>
+              <SectionLabel>Proveedor</SectionLabel>
+              <Chips values={CLOUD_COMPANIES.map((c) => ({ id: c.id, label: c.name }))} value={options.cloudProvider ?? ''} onPick={(p) => set({ cloudProvider: p || undefined, model: undefined })} />
+              <SectionLabel>Modelo</SectionLabel>
+              {cloudProvider ? (
+                <Chips values={cloudProvider.models.map((m) => ({ id: m.apiModel, label: m.name }))} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
+              ) : (
+                <T size={12} tone="muted">Elige primero un proveedor para ver sus modelos. La clave se pone en Ajustes → Agente en la nube.</T>
+              )}
+            </>
+          ) : (
+            <>
+              <SectionLabel>Acceso</SectionLabel>
+              <Chips values={ACCESS} value={options.access} onPick={(access) => set({ access })} />
+            </>
+          )}
           {agent === 'claude' ? (
             <>
               <SectionLabel>Modelo</SectionLabel>

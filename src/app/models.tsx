@@ -50,8 +50,9 @@ export default function Models() {
     return () => sub.remove();
   }, [refresh]);
 
-  // Modelos sugeridos por Hugging Face: se cargan al abrir la pantalla, filtrados por la RAM del teléfono.
-  const [hfModels, setHfModels] = useState<Found[] | null>(null);
+  // Modelos sugeridos por Hugging Face, por tipo: se cargan al abrir la pantalla, filtrados por la RAM del teléfono.
+  type HfKind = 'chat' | 'vision';
+  const [hfModels, setHfModels] = useState<Record<HfKind, Found[]> | null>(null);
   const [hfBusy, setHfBusy] = useState(false);
   const hfCtrl = useRef<AbortController | null>(null);
   useEffect(() => {
@@ -59,37 +60,45 @@ export default function Models() {
     hfCtrl.current?.abort();
     hfCtrl.current = new AbortController();
     const signal = hfCtrl.current.signal;
-    Promise.all(searchUrls('chat', 'original', '', 80).map((u) => hub.get(u, signal).catch(() => null)))
-      .then((responses) => {
+    const maxGB = deviceRamGiB ? deviceRamGiB * 0.65 : 6;
+    const load = (kind: HfKind) =>
+      Promise.all(searchUrls(kind, 'original', '', 80).map((u) => hub.get(u, signal).catch(() => null))).then((responses) => {
         const all = collect(responses, 'original');
-        const maxGB = deviceRamGiB ? deviceRamGiB * 0.65 : 6;
-        const fits = all
-          .filter((f) => f.params > 0 && estimateGB(f.params) <= maxGB)
-          .sort((a, b) => b.params - a.params)
-          .slice(0, 30);
-        setHfModels(fits.length ? fits : all.sort((a, b) => b.params - a.params).slice(0, 30));
-      })
+        const fits = all.filter((f) => f.params > 0 && estimateGB(f.params) <= maxGB).sort((a, b) => b.params - a.params).slice(0, 20);
+        return fits.length ? fits : all.sort((a, b) => b.params - a.params).slice(0, 20);
+      });
+    Promise.all([load('chat'), load('vision')])
+      .then(([chat, vision]) => setHfModels({ chat, vision }))
       .catch(() => {})
       .finally(() => setHfBusy(false));
     return () => hfCtrl.current?.abort();
   }, [deviceRamGiB]);
 
-  // Detalle del archivo Q4_K_M de un modelo de HF (se abre al tocar).
-  interface HfDetail { id: string; model?: import('@/lib/hf').HubFile; none?: boolean }
+  // Detalle del archivo Q4_K_M de un modelo de HF (se abre al tocar); los de visión traen también su complemento.
+  interface HfDetail { id: string; model?: import('@/lib/hf').HubFile; mmproj?: import('@/lib/hf').HubFile; none?: boolean }
   const [hfDetail, setHfDetail] = useState<HfDetail | null>(null);
-  const openHf = async (f: Found) => {
+  const openHf = async (f: Found, kind: HfKind) => {
     if (hfDetail?.id === f.id) return setHfDetail(null);
     setHfDetail({ id: f.id });
     try {
-      const found = pickFiles(await hub.get(treeUrl(f.id)), false);
+      const found = pickFiles(await hub.get(treeUrl(f.id)), kind === 'vision');
       setHfDetail(found ? { id: f.id, ...found } : { id: f.id, none: true });
     } catch { setHfDetail(null); }
   };
   const downloadHf = (f: Found, d: HfDetail) => {
     if (!d.model) return;
-    Alert.alert(`Bajar ${f.id.split('/').pop()}`, `${gigabytes(d.model.bytes)} (Q4_K_M). Se comprueba su huella al terminar.`, [
+    const extra = d.mmproj ? ` + ${gigabytes(d.mmproj.bytes)} de su complemento de visión` : '';
+    Alert.alert(`Bajar ${f.id.split('/').pop()}`, `${gigabytes(d.model.bytes)}${extra} (Q4_K_M). Se comprueba su huella al terminar.`, [
       { text: 'Cancelar', style: 'cancel' },
-      { text: `Bajar ${gigabytes(d.model.bytes)}`, onPress: () => void downloadFromHub(f.id, d.model!.path, d.model!.bytes, d.model!.sha256).then(() => scanUserModels()) },
+      {
+        text: 'Bajar',
+        onPress: () =>
+          void (async () => {
+            await downloadFromHub(f.id, d.model!.path, d.model!.bytes, d.model!.sha256);
+            if (d.mmproj) await downloadFromHub(f.id, d.mmproj.path, d.mmproj.bytes, d.mmproj.sha256);
+            scanUserModels();
+          })(),
+      },
     ]);
   };
 
@@ -351,33 +360,47 @@ export default function Models() {
 
         <SectionLabel>{`Descargar desde Hugging Face${deviceRamGiB ? ` · para tu teléfono (${deviceRamGiB.toFixed(1)} GB RAM)` : ''}`}</SectionLabel>
         <T size={12} tone="muted">
-          Modelos en Q4_K_M ordenados del más capaz al más rápido para tu dispositivo. Toca uno para ver su archivo y descargarlo.
+          Solo los que caben en la memoria de tu teléfono, en Q4_K_M. Toca uno para ver su archivo y descargarlo.
         </T>
         {hfBusy && !hfModels ? <ActivityIndicator style={{ marginVertical: 12 }} /> : null}
-        {hfModels ? hfModels.filter((f) => !installed.some((m) => m.file.includes(f.id.split('/').pop()!))).map((f) => {
-          const d = hfDetail?.id === f.id ? hfDetail : null;
-          return (
-            <Pressable key={f.id} onPress={() => void openHf(f)} accessibilityRole="button">
-              <Glass raised style={{ borderRadius: 20, padding: 14, gap: 6 }}>
-                <T weight="semibold" size={14} numberOfLines={2}>{f.id.split('/').pop()}</T>
-                <T size={12} tone="muted" numberOfLines={1}>{f.id.split('/')[0]}</T>
-                <T size={12} tone="muted">{`${paramsText(f.params)} · ≈ ${gigabytes(estimateGB(f.params) * 1e9)} · ${(f.downloads / 1000).toFixed(0)}K descargas`}</T>
-                {d?.id === f.id && !d.model && !d.none ? <ActivityIndicator /> : null}
-                {d?.none ? <T size={12} tone="muted">Sin archivo Q4_K_M verificado disponible.</T> : null}
-                {d?.model ? (
-                  <View style={{ gap: 6 }}>
-                    <T size={12}>{`${d.model.name} · ${gigabytes(d.model.bytes)}`}</T>
-                    <View style={{ flexDirection: 'row' }}><Pill small primary label="Descargar" onPress={() => downloadHf(f, d)} /></View>
-                  </View>
-                ) : (
-                  <Chip label="Ver archivo Q4_K_M" soft onPress={() => void openHf(f)} />
-                )}
-              </Glass>
-            </Pressable>
-          );
-        }) : null}
+        {hfModels
+          ? ([
+              { kind: 'chat' as const, title: '💬 Para conversar', note: 'Modelos de texto: responden preguntas y escriben.' },
+              { kind: 'vision' as const, title: '👁️ Para ver imágenes', note: 'Leen fotos y capturas. Se baja también su complemento de visión.' },
+            ]).map((cat) => {
+              const list = hfModels[cat.kind].filter((f) => !installed.some((m) => m.file.includes(f.id.split('/').pop()!)));
+              return list.length ? (
+                <View key={cat.kind} style={{ gap: 8 }}>
+                  <T size={13} weight="semibold" style={{ marginTop: 6 }}>{cat.title}</T>
+                  <T size={12} tone="muted">{cat.note}</T>
+                  {list.map((f) => {
+                    const d = hfDetail?.id === f.id ? hfDetail : null;
+                    return (
+                      <Pressable key={`${cat.kind}-${f.id}`} onPress={() => void openHf(f, cat.kind)} accessibilityRole="button">
+                        <Glass raised style={{ borderRadius: 20, padding: 14, gap: 6 }}>
+                          <T weight="semibold" size={14} numberOfLines={2}>{f.id.split('/').pop()}</T>
+                          <T size={12} tone="muted" numberOfLines={1}>{f.id.split('/')[0]}</T>
+                          <T size={12} tone="muted">{`${paramsText(f.params)} · ≈ ${gigabytes(estimateGB(f.params) * 1e9)} · ${(f.downloads / 1000).toFixed(0)}K descargas`}</T>
+                          {d && !d.model && !d.none ? <ActivityIndicator /> : null}
+                          {d?.none ? <T size={12} tone="muted">Sin archivo Q4_K_M verificado disponible.</T> : null}
+                          {d?.model ? (
+                            <View style={{ gap: 6 }}>
+                              <T size={12}>{`${d.model.name} · ${gigabytes(d.model.bytes)}${d.mmproj ? ` + visión ${gigabytes(d.mmproj.bytes)}` : ''}`}</T>
+                              <View style={{ flexDirection: 'row' }}><Pill small primary label="Descargar" onPress={() => downloadHf(f, d)} /></View>
+                            </View>
+                          ) : (
+                            <Chip label="Ver archivo Q4_K_M" soft onPress={() => void openHf(f, cat.kind)} />
+                          )}
+                        </Glass>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : null;
+            })
+          : null}
         <Group>
-          <Item first icon="globe" title="Buscar más en Hugging Face" subtitle="Visión, imágenes, audio, sin restricciones y por nombre" onPress={() => router.push('/modelos-hf')} />
+          <Item first icon="globe" title="Buscar más en Hugging Face" subtitle="Para crear imágenes, audio, sin restricciones y por nombre" onPress={() => router.push('/modelos-hf')} />
         </Group>
 
         <SectionLabel>Archivos del teléfono</SectionLabel>

@@ -1,7 +1,7 @@
 /** El puente con el paquete de escritorio (desktop/preload.js). En el teléfono y en el navegador no existe. */
 export interface DesktopModels {
   dir: string;
-  files: { name: string; bytes: number }[];
+  files: { name: string; bytes: number; vision?: boolean }[];
   /** El sistema tiene llavero: los datos se guardan cifrados. */
   secure: boolean;
 }

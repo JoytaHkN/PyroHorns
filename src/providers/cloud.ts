@@ -27,6 +27,13 @@ export type CloudFetch = (
 
 const MAX_ANSWER_TOKENS = 4096;
 
+/** Un mensaje en el formato de la API: si trae imágenes (data:…;base64), el contenido va en partes de texto e imagen. */
+export function wireMessage({ role, content, attachments }: ProviderMessage) {
+  const images = (attachments ?? []).filter((a) => a.kind === 'image' && a.uri.startsWith('data:'));
+  if (!images.length) return { role, content };
+  return { role, content: [{ type: 'text', text: content }, ...images.map((a) => ({ type: 'image_url', image_url: { url: a.uri } }))] };
+}
+
 function statusMessage(status: number, provider: string): string {
   if (status === 401 || status === 403) return `La clave de ${provider} no es válida o no tiene acceso a este modelo.`;
   if (status === 402) return `${provider} indica que la cuenta no tiene saldo para este modelo.`;
@@ -94,7 +101,7 @@ export function createCloudProvider(
             },
             body: JSON.stringify({
               model: cloud.apiModel,
-              messages: sent.map(({ role, content }) => ({ role, content })),
+              messages: sent.map(wireMessage),
               stream: true,
               max_tokens: opts.maxTokens ?? MAX_ANSWER_TOKENS,
               // Los Claude actuales responden con error 400 a cualquier temperatura que no sea la suya (documentación de

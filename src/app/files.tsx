@@ -10,7 +10,7 @@ import { T } from '@/components/text';
 import { diag } from '@/lib/diag-log';
 import { sendImage } from '@/lib/engine';
 import { visionReady } from '@/lib/native';
-import { cacheImage, discardImage } from '@/lib/vision-pick';
+import { cacheImage, discardImage, readImageDataUrl } from '@/lib/vision-pick';
 import { unreadableImageMessage } from '@/lib/vision';
 import { copyMessage, fileKind, formatSize, type FileEntry } from '@/lib/files/model';
 import { existsIn, listFolder, pickFolder, readText, transfer } from '@/lib/files/fs';
@@ -84,7 +84,7 @@ export default function Files() {
     try {
       const image = await cacheImage(new File(open.uri));
       router.push('/chat');
-      void sendImage(image.path, '', visionReady, null, ocr).finally(() => discardImage(image.path));
+      void sendImage(image.path, '', visionReady, null, ocr, readImageDataUrl).finally(() => discardImage(image.path));
     } catch (e) {
       setMessage(e instanceof Error && e.message.startsWith('UNREADABLE:') ? unreadableImageMessage(e.message.slice(11)) : `No se pudo usar la imagen: ${errorSummary(e).split(':').pop()?.trim() ?? 'error'}`);
     }

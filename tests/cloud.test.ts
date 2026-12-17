@@ -1,7 +1,7 @@
 import { CLOUD_MODELS, LOCAL_MODELS, modelById } from '@/data/models';
 import { extractOptions } from '@/lib/options';
 import { systemPrompt } from '@/lib/system-prompt';
-import { CloudError, createCloudProvider, type CloudFetch } from '@/providers/cloud';
+import { CloudError, createCloudProvider, wireMessage, type CloudFetch } from '@/providers/cloud';
 import type { StreamEvent } from '@/providers/types';
 import { check, done } from './helpers';
 
@@ -109,5 +109,9 @@ const retried = createCloudProvider(
 let resumed = '';
 for await (const ev of retried.stream([{ role: 'user', content: 'saluda' }], opts)) if (ev.type === 'token') resumed += ev.text;
 check(resumed === 'Hola mundo' && bodies.length === 2 && bodies[1]!.messages.length === 3 && bodies[1]!.messages[1]!.content === 'Hola ', 'retoma la respuesta cortada');
+const wired = wireMessage({ role: 'user', content: '¿qué ves?', attachments: [{ kind: 'image', uri: 'data:image/png;base64,AAAA', name: 'x', mime: 'image/png' }] });
+check(JSON.stringify(wired.content) === JSON.stringify([{ type: 'text', text: '¿qué ves?' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,AAAA' } }]), 'una imagen va como parte image_url');
+check(wireMessage({ role: 'user', content: 'hola' }).content === 'hola', 'sin imagen, el contenido sigue siendo texto');
+
 done();
 })();
