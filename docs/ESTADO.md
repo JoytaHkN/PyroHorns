@@ -67,7 +67,7 @@
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
 - **APK vigente:** p543 (`848e5ed`), SHA-256 `2de8e34680ed3e25d462ecc58ad106c5500c7f99d0a1115f56b1f772beee2c2b`, en `APK IA/apk/PyroHorns-p543.apk`. Lleva: Plasma DS 2.0 completo (fases 1–4). Sin probar en el móvil.
-- **APK en compilación:** p544 (Plasma DS 2.1). Sin probar en el móvil.
+- **APK vigente:** p544 (`ee3bc05`), SHA-256 `52244d8d25af163d0135a4927015b707a6d76bb40e1c23dce766f67f36def9e6`, en `APK IA/apk/PyroHorns-p544.apk`. Lleva: Plasma DS 2.1 completo. Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
