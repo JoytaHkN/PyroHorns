@@ -1,9 +1,10 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · popup Archivo/Cámara/Galería igual en Taller y chat; sin sombra rectangular
+**Última actualización:** 2026-12-17 · chooser nativo para selector de archivos; popup de adjuntos igual en Taller y chat
 
-- **2026-12-17, popup adjuntos (p538, 148/148 pruebas OK, sin probar en el móvil):** el menú del Taller tenía `elevation:8` que proyectaba sombra rectangular en Android; eliminado. El chat general tenía chips en línea sin cámara ni galería; ahora usa el mismo popup flotante (Modal transparente, sin elevation) con Archivo/Cámara/Galería y Dibujar/Documentos/Herramientas/Bibliotecas. Añadida `pickGallery()` en `vision-pick.ts`. El selector de documentos sigue usando el navegador del sistema (ver pendientes).
+- **2026-12-17, selector de archivos con gestor propio (p539, 148/148 OK, sin probar en el móvil):** `expo-document-picker` usaba `ACTION_OPEN_DOCUMENT` que no muestra gestores de terceros. Nuevo `AsyncFunction("pickFileChooser")` en el módulo nativo: `Intent.ACTION_GET_CONTENT` + `Intent.createChooser` → el sistema muestra todos los gestores instalados (incluido el del usuario terminado en «+»); `OnActivityResult` recoge los URIs con nombre, tamaño y MIME. `pick.ts` lo usa en Android; en web sigue con expo-document-picker.
+- **2026-12-17, popup adjuntos (p538, 148/148 pruebas OK, sin probar en el móvil):** el menú del Taller tenía `elevation:8` que proyectaba sombra rectangular en Android; eliminado. El chat general tenía chips en línea sin cámara ni galería; ahora usa el mismo popup flotante (Modal transparente, sin elevation) con Archivo/Cámara/Galería y Dibujar/Documentos/Herramientas/Bibliotecas. Añadida `pickGallery()` en `vision-pick.ts`.
 - **2026-12-17, imágenes en Mi PC y nube, modelos por tipo, Nube (API) previa al chat (compila, 148/148 pruebas OK, sin probar en el móvil):** causa de «Mi PC no lee imágenes»: el proveedor cloud descartaba los adjuntos y `desktop/main.js` arrancaba llama-server sin `--mmproj`. Ahora `sendImage` manda la imagen como `image_url` (data URI) a Mi PC y a cualquier API, y el escritorio empareja solo el `mmproj*.gguf` del modelo (el modelo del PC debe ser de visión; el PC carga uno a la vez). Modelos GGUF: sugerencias de HF separadas en «💬 Para conversar» y «👁️ Para ver imágenes» (baja también el mmproj). Taller → pantalla previa: chip «☁️ Nube (API)» con proveedor y modelo (antes solo existía dentro del chat); arreglado cierre al abrir el Taller con agente cloud. Adjuntos del Taller como AndCode: «+» abre un popup con Archivo, Cámara y Galería (varias imágenes a la vez); el chat general no se tocó. Pendiente: traducción de Supervivencia (30/34, el agente se cortó por límite de uso).
 - **2026-12-16, Mi PC (→ p537, 148/148 pruebas OK, sin probar en el móvil):** pasos detallados en el flujo de instalación (paso 1-A: gh auth login; paso 1-B: curl al script sin clonar el repo); paso 2 explica cómo abrir y arrancar el motor; paso 3 avisa de mantener la terminal abierta y da mensajes de error concretos. `instalar-app.sh` verifica sesión de gh y la existencia del .deb antes de instalar. `desktop-engine.tsx`: todos los modelos con URL de descarga organizados en tres secciones (Chat, Visión, Imágenes) en vez de solo 2.
 - **2026-12-17, Taller — Nube (API):** nuevo agente cloud con proveedor/modelo seleccionables, streaming SSE, historial de la conversación y claves desde Ajustes → Agente en la nube; sin terminal, permisos ni acceso al proyecto. CI Android `49950321345` correcto; APK p537 SHA-256 `5df99e1778215100635be70e9d5d9646f608ff555bedab9e13bef78f16816da1`; falta probarlo en el móvil.
@@ -71,7 +72,7 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Instalar el APK p538 y probar: popup Archivo/Cámara/Galería en Chat y Taller (sin fondo cuadrado).
+1. Instalar el APK p539 y probar: popup Archivo/Cámara/Galería en Chat y Taller (sin fondo cuadrado) y chooser de archivos con tu gestor preferido.
 2. Probar Taller → Nube (API) con Pollinations y un proveedor con clave.
 3. Probar Mi PC con Kubuntu y conservar como pendientes todas las validaciones que solo pueden hacerse en el móvil.
 4. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
@@ -81,7 +82,6 @@
   2026-12-11, escenas de inglés, Terminal, Explorar Hugging Face): detalle completo en `docs/historial/bitacora-2026-12-10-13.md`.
 
 ## Pendiente de decisión del usuario
-- **Selector de archivos con gestor propio (2026-12-17):** `expo-document-picker` usa `ACTION_OPEN_DOCUMENT` de Android, que solo muestra el navegador del sistema y no llama a gestores de terceros (como el del usuario terminado en «+»). Para que aparezca el chooser del sistema con todas las apps disponibles habría que usar `ACTION_GET_CONTENT`; requiere un módulo nativo nuevo → decidir si se implementa antes de la v1.
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
