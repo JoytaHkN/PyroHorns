@@ -149,7 +149,10 @@ async function ensureLoaded(native: NativeLlamaModule, opts: LoadTarget, ask = t
     diag('modelo', 'cargado', { modelo: opts.modelId, ms: Date.now() - started });
     return id;
   } catch (e) {
-    diag('modelo', 'carga_fallida', { modelo: opts.modelId, error: e instanceof Error ? e.name : 'desconocido' });
+    diag('modelo', 'carga_fallida', {
+      modelo: opts.modelId,
+      error: e instanceof Error ? e.message : String(e),
+    });
     throw e;
   } finally {
     useEngine.getState().setLoading(false);

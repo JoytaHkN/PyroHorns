@@ -109,7 +109,7 @@
 - Nemotron 3 Nano 4B: una respuesta pareció colgada (causa sin confirmar); su plantilla de razonamiento no coincide con la de
   la app. Pasa a M6.
 - Qwen3 respondió en portugués con Profundo apagado; LFM3 mezcla a veces su razonamiento en la respuesta.
-- ≈ 11 s de la carga de Nemotron que no son lectura.
+- 2026-12-17, diagnóstico de motor y agentes: el catálogo mostraba modelos aunque no estuvieran descargados; las descargas con «Todo el almacenamiento» quedaban fuera de la búsqueda del motor. Se corrigió la búsqueda compartida, el guardado del error real de carga, el intento de iniciar OpenCode sin instalar y el puerto OAuth huérfano de rclone. **Pendiente validar en APK/móvil**.
 - NVIDIA bloqueó la cuenta (verificación del teléfono en build.nvidia.com); el usuario escribió a help@build.nvidia.com el 2026-12-13 y espera. Gemini (Google), OpenRouter y NVIDIA ya están en Ajustes → Agente en la nube: pegar la llave y tocar «Actualizar modelos» (`src/lib/cloud-models.ts`, `src/store/live-models.ts`) trae los que el proveedor ofrece hoy al selector.
 - Dory (parche propio) sin probar en el móvil.
 - Compilación 152: Android cerró la app estando visible (19:35, PSS 3,2 GB). Entra en la regla de memoria de M6.

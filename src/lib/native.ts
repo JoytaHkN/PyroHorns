@@ -2,8 +2,9 @@ import { Platform } from 'react-native';
 import { modelById, type LocalModel } from '@/data/models';
 import { mmprojCandidates } from '@/lib/vision';
 import { activateNativeLlama, setNativeLlamaModule } from '@/lib/engine';
-import { findModelPath, plainPath } from '@/lib/model-files';
+import { findModelPath, modelSearchFolders, plainPath } from '@/lib/model-files';
 import { appModelsPath } from '@/lib/model-import';
+import { useSettings } from '@/store/settings';
 import type { NativeLlamaModule } from '@/providers/llama';
 import { useEngine } from '@/store/engine';
 import type { Usage } from '@/types/chat';
@@ -12,6 +13,7 @@ import {
   complete as nativeComplete,
   describeImage as nativeDescribeImage,
   fileSize,
+  hasAllFilesAccess,
   generate as nativeGenerate,
   isLlamaNativeAvailable,
   loadModel as nativeLoadModel,
@@ -21,11 +23,12 @@ import {
 
 const handles = new Map<string, number>();
 
-/** Modelos: solo la carpeta de la app (lo que bajaste aquí). Los GGUF sueltos en otras carpetas del teléfono ya no se usan. */
+/** Carpetas donde realmente se guardan y se buscan los modelos descargados/importados. */
 export const searchFolders = () => {
-  // Fuera de Android no hay carpetas del teléfono: preguntarlas dejaba la pantalla en blanco.
+  // Fuera de Android no hay carpetas del teléfono.
   if (Platform.OS === 'web') return [];
-  return [plainPath(appModelsPath())];
+  const shared = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
+  return shared ? modelSearchFolders('all', appModelsPath()) : [plainPath(appModelsPath())];
 };
 
 /** Ruta real del GGUF según la vía elegida en Modelos (S3), o null si no está. */

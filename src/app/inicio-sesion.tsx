@@ -87,6 +87,7 @@ export default function InicioSesion() {
       refreshAgents();
       return;
     }
+    if (!oc?.installed) return installAgent('opencode');
     setAgentBusy('opencode');
     const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
     void openCodeStart(share)

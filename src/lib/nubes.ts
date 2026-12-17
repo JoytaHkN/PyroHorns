@@ -21,7 +21,7 @@ export const RCLONE = {
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 const head = 'exec 2>&1 </dev/null; export DEBIAN_FRONTEND=noninteractive';
 const install =
-  `{ command -v rclone >/dev/null || { apt-get update && apt-get install -y curl ca-certificates unzip && d=$(mktemp -d) && ` +
+  `{ command -v rclone >/dev/null || { apt-get update && apt-get install -y curl ca-certificates unzip psmisc && d=$(mktemp -d) && ` +
   `curl -fL --retry 8 -C - -o "$d/r.zip" ${RCLONE.url} && echo "${RCLONE.sha256}  $d/r.zip" | sha256sum -c - && ` +
   `unzip -q "$d/r.zip" -d "$d" && install -m 0755 "$d/${RCLONE.folder}/rclone" /usr/local/bin/rclone && rm -rf "$d"; }; }`;
 
@@ -38,7 +38,9 @@ export const LOGIN_SECONDS = 300;
  */
 export function loginScript(cloud: CloudId, readOnly: boolean): string {
   const scope = readOnly && cloud === 'drive' ? ' scope=drive.readonly' : '';
-  return `${head} && ${install} && { timeout ${LOGIN_SECONDS} rclone config create ${cloud} ${cloud}${scope} >/dev/null || { rclone config delete ${cloud}; exit 1; }; }`;
+  // rclone usa 53682 para su callback OAuth. Si se canceló una sesión anterior, el proceso
+  // huérfano puede conservarlo; fuser libera solo ese puerto antes de reintentar.
+  return `${head} && ${install} && { fuser -k 53682/tcp >/dev/null 2>&1 || true; sleep 1; timeout ${LOGIN_SECONDS} rclone config create ${cloud} ${cloud}${scope} >/dev/null || { rclone config delete ${cloud}; exit 1; }; }`;
 }
 
 /** Un aviso de rclone para el registro, sin direcciones ni códigos (S9). */

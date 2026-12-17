@@ -5,7 +5,7 @@ const line = "2026/12/09 21:26:37 NOTICE: If your browser doesn't open automatic
 check(loginLink(line) === 'http://127.0.0.1:53682/auth?state=hNvoqJ-nyU8JsE27IXkgag', 'saca el enlace de la línea real de rclone');
 check(loginLink('NOTICE: Waiting for code...') === null && loginLink('http://evil.example/auth?state=1') === null, 'solo el enlace local');
 const s = loginScript('drive', false);
-check(s.includes(RCLONE.sha256) && s.includes('config create drive drive >/dev/null') && s.includes('config delete drive'), 'huella fijada, sin imprimir la llave y sin cuenta a medias');
+check(s.includes(RCLONE.sha256) && s.includes('fuser -k 53682/tcp') && s.includes('config create drive drive >/dev/null') && s.includes('config delete drive'), 'huella fijada, limpia el callback anterior y no deja cuenta a medias');
 check(loginScript('drive', true).includes('scope=drive.readonly') && !loginScript('dropbox', true).includes('scope='), 'solo lectura se elige y es de Drive');
 check(statusScript().includes("grep -qE '^(token|url)'"), 'conectada solo si hay llave (o la dirección del servidor WebDAV)');
 check(connectedClouds('x\nCONECTADA drive\nCONECTADA otra').join() === 'drive', 'lee las cuentas conectadas');

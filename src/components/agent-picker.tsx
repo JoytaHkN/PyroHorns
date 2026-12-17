@@ -338,6 +338,10 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
 
   const refreshOpenCode = () => {
     if (busy) return;
+    if (!cliInstalled('opencode')) {
+      setNote('OpenCode no está instalado. Instálalo en Ajustes → Inicio de sesión.');
+      return;
+    }
     setBusy('opencode');
     setNote('Encendiendo OpenCode y buscando sus modelos…');
     void refreshOpenCodeModels()
