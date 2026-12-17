@@ -1,8 +1,9 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · chooser nativo para selector de archivos; popup de adjuntos igual en Taller y chat
+**Última actualización:** 2026-12-17 · popup de adjuntos con Glass (estilo vidrio satinado de la app)
 
+- **2026-12-17, popup adjuntos con Glass (p540, 148/148 OK, sin probar en el móvil):** el popup usaba `pal.surface2` (crema en modo claro); ahora usa el componente `Glass unclipped` igual que el compositor y el resto de la app: vidrio satinado con borde brillante, coherente en claro y oscuro. Separador usa `look.border`.
 - **2026-12-17, selector de archivos con gestor propio (p539, 148/148 OK, sin probar en el móvil):** `expo-document-picker` usaba `ACTION_OPEN_DOCUMENT` que no muestra gestores de terceros. Nuevo `AsyncFunction("pickFileChooser")` en el módulo nativo: `Intent.ACTION_GET_CONTENT` + `Intent.createChooser` → el sistema muestra todos los gestores instalados (incluido el del usuario terminado en «+»); `OnActivityResult` recoge los URIs con nombre, tamaño y MIME. `pick.ts` lo usa en Android; en web sigue con expo-document-picker.
 - **2026-12-17, popup adjuntos (p538, 148/148 pruebas OK, sin probar en el móvil):** el menú del Taller tenía `elevation:8` que proyectaba sombra rectangular en Android; eliminado. El chat general tenía chips en línea sin cámara ni galería; ahora usa el mismo popup flotante (Modal transparente, sin elevation) con Archivo/Cámara/Galería y Dibujar/Documentos/Herramientas/Bibliotecas. Añadida `pickGallery()` en `vision-pick.ts`.
 - **2026-12-17, imágenes en Mi PC y nube, modelos por tipo, Nube (API) previa al chat (compila, 148/148 pruebas OK, sin probar en el móvil):** causa de «Mi PC no lee imágenes»: el proveedor cloud descartaba los adjuntos y `desktop/main.js` arrancaba llama-server sin `--mmproj`. Ahora `sendImage` manda la imagen como `image_url` (data URI) a Mi PC y a cualquier API, y el escritorio empareja solo el `mmproj*.gguf` del modelo (el modelo del PC debe ser de visión; el PC carga uno a la vez). Modelos GGUF: sugerencias de HF separadas en «💬 Para conversar» y «👁️ Para ver imágenes» (baja también el mmproj). Taller → pantalla previa: chip «☁️ Nube (API)» con proveedor y modelo (antes solo existía dentro del chat); arreglado cierre al abrir el Taller con agente cloud. Adjuntos del Taller como AndCode: «+» abre un popup con Archivo, Cámara y Galería (varias imágenes a la vez); el chat general no se tocó. Pendiente: traducción de Supervivencia (30/34, el agente se cortó por límite de uso).
@@ -64,7 +65,7 @@
 - En el mismo APK: «léeme la página» abre la fuente de la respuesta anterior y la app contesta ella si puede llamar. Sin probar.
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
-- **APK vigente:** p539 (`87c5d88`), SHA-256 `400a6d7037ee51dc373b295e93e467488977cf627230c88f62a888e17a3b5194`, en `APK IA/apk/PyroHorns-p539.apk`. Lleva: chooser nativo de archivos (gestor propio), popup Archivo/Cámara/Galería sin fondo cuadrado en Taller y chat general. Sin probar en el móvil.
+- **APK vigente:** p540 (`2d812db`), SHA-256 `f45b4d5c1994f911477ccdd78d52f00fcd78e7a3e41c06e47e2761e2d856e6af`, en `APK IA/apk/PyroHorns-p540.apk`. Lleva: popup adjuntos con Glass (estilo vidrio), chooser nativo de archivos, Cámara/Galería en chat general. Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
@@ -72,7 +73,7 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Instalar el APK p539 y probar: popup Archivo/Cámara/Galería en Chat y Taller (sin fondo cuadrado) y chooser de archivos con tu gestor preferido.
+1. Instalar el APK p540 y probar: popup con vidrio satinado en Chat y Taller, Cámara/Galería en chat general, y chooser de archivos con tu gestor preferido.
 2. Probar Taller → Nube (API) con Pollinations y un proveedor con clave.
 3. Probar Mi PC con Kubuntu y conservar como pendientes todas las validaciones que solo pueden hacerse en el móvil.
 4. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
