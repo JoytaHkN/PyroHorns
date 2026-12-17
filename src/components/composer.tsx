@@ -304,7 +304,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
       ) : null}
       <Modal visible={more} transparent animationType="fade" onRequestClose={() => { setMore(false); setPickingLibs(false); }}>
         <Pressable style={{ flex: 1 }} onPress={() => { setMore(false); setPickingLibs(false); }} accessibilityLabel="Cerrar el menú">
-          <View style={{ position: 'absolute', left: 10, bottom: insets.bottom + 54, minWidth: 190, borderRadius: 18, backgroundColor: pal.surface2, borderWidth: 1, borderColor: pal.line, paddingVertical: 6 }}>
+          <Glass unclipped style={{ position: 'absolute', left: 10, bottom: insets.bottom + 54, minWidth: 190, borderRadius: 18, paddingVertical: 6 }}>
             {Platform.OS !== 'web' ? (
               [
                 { emoji: '📄', label: 'Archivo', run: () => pickWithAlert(pickImage) },
@@ -317,7 +317,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
                 </Pressable>
               ))
             ) : null}
-            <View style={{ height: 1, backgroundColor: pal.line, marginHorizontal: 12, marginVertical: 2 }} />
+            <View style={{ height: 1, backgroundColor: look.border, marginHorizontal: 12, marginVertical: 2 }} />
             <Pressable onPress={() => { setMore(false); setText((t) => `@dibuja ${t}`); }} accessibilityRole="button" accessibilityLabel="Dibujar" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
               <T size={20}>🎨</T>
               <T size={16}>Dibujar</T>
@@ -341,7 +341,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
                 <T size={16}>{`Bibliotecas: ${scope === null ? 'todas' : scope.length}`}</T>
               </Pressable>
             ) : null}
-          </View>
+          </Glass>
         </Pressable>
       </Modal>
       {pickingLibs ? (
