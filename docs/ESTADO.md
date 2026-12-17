@@ -12,8 +12,7 @@
 ## Dónde estamos
 - **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
   el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown. Sin probar en el móvil; la verificación automática quedó bloqueada porque npm falla al reconstruir su caché con `ENOENT`.
-- **2026-12-16, teclado:** el desplazamiento automático del teclado ahora tiene en cuenta la posición real de la pantalla en Chat,
-  Taller, Cuadernos y Terminal, para que el campo enfocado y el botón de enviar queden por encima del teclado. Sin probar en el móvil.
+- **2026-12-16, teclado:** el desplazamiento automático usa la posición real de la pantalla en Chat, Taller, Cuadernos y Terminal. Sin probar en el móvil.
 - **2026-12-16, Finanzas:** pantalla principal y formularios de gastos, transferencias, ajustes, cuentas, préstamos y activos usan
   desplazamiento consciente del teclado; el único `ScrollView` restante es la fila horizontal de pestañas. Sin probar en el móvil.
 - **2026-12-16, adjuntos del Taller:** las imágenes y archivos se guardan en `.pyrohorns/adjuntos` con la API de almacenamiento que
