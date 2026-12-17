@@ -5,7 +5,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLayout } from '@/theme/use-layout';
 import { useScheme } from '@/theme/use-palette';
-import { BackBar } from './bottom-bar';
+import { BackBar, TabBar, SidebarNav } from './bottom-bar';
 import { Aurora, Sheen, useGlass } from './glass';
 import { Menu, MenuContent } from './menu';
 import { PlasmaGradient } from './plasma';
@@ -18,7 +18,7 @@ const nothing = () => {};
  * Contenedor de pantalla: fondo de vidrio (P42), safe area, barra de estado. En una pantalla ancha el menú queda fijo a la
  * izquierda y el contenido se centra; `side={false}` lo quita (inicio, terminal, modo de voz) y `fill` usa todo el ancho.
  */
-export function Screen({ children, scroll = false, bar = true, side = true, fill = false, keyboard = false }: { children: ReactNode; scroll?: boolean; bar?: boolean; side?: boolean; fill?: boolean; keyboard?: boolean }) {
+export function Screen({ children, scroll = false, bar = true, side = true, fill = false, keyboard = false, tabs = false }: { children: ReactNode; scroll?: boolean; bar?: boolean; side?: boolean; fill?: boolean; keyboard?: boolean; tabs?: boolean }) {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const look = useGlass();
@@ -39,15 +39,22 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {sidebar ? (
         <View style={{ width: layout.sidebarWidth, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8, paddingHorizontal: 12, borderRightWidth: 1, borderColor: look.border }}>
+          {tabs ? <SidebarNav /> : null}
           <MenuContent open onClose={nothing} />
         </View>
       ) : null}
       {/* La columna conserva su sitio al aparecer o quitarse el menú: así no se pierde lo que hay dentro al girar. */}
       <View key="content" style={{ flex: 1, alignItems: 'center', paddingTop: insets.top }}>
         <View style={{ flex: 1, width: '100%', ...(fill ? {} : { maxWidth: layout.contentWidth }) }}>
-          {bar ? (
+          {tabs ? (
             <>
               {/* `keyboard`: pantallas con campos de texto; el contenido se encoge y el campo que se escribe queda a la vista. */}
+              <KeyboardAvoidingView behavior="padding" automaticOffset enabled={keyboard} style={{ flex: 1 }}>{body}</KeyboardAvoidingView>
+              {!sidebar ? <TabBar onMenu={() => setMenu(true)} insetBottom={insets.bottom} /> : null}
+              <Menu open={menu} onClose={closeMenu} />
+            </>
+          ) : bar ? (
+            <>
               <KeyboardAvoidingView behavior="padding" automaticOffset enabled={keyboard} style={{ flex: 1 }}>{body}</KeyboardAvoidingView>
               <View style={{ paddingBottom: Math.max(6, insets.bottom) }}>
                 <BackBar onMenu={() => setMenu(true)} />

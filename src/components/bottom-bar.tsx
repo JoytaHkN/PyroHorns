@@ -2,8 +2,10 @@
 import { router, usePathname } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useLayout } from '@/theme/use-layout';
+import { usePalette } from '@/theme/use-palette';
 import { useGlass } from './glass';
 import { Icon, type IconName } from './icons';
+import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
 export function BarButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
@@ -33,6 +35,101 @@ export function BackBar({ onMenu }: { onMenu: () => void }) {
     <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingTop: 6 }}>
       {path === '/chat' ? <View /> : <BarButton icon="back" label="Volver" onPress={back} />}
       {sidebar ? null : <BarButton icon="menu" label="Menú" onPress={onMenu} />}
+    </View>
+  );
+}
+
+/** Los 5 accesos principales compartidos por TabBar y SidebarNav. */
+const TAB_ITEMS = [
+  { id: 'chat', icon: 'chat' as IconName, label: 'Chat', route: '/chat' as const },
+  { id: 'projects', icon: 'folder' as IconName, label: 'Proyectos', route: '/projects' as const },
+  { id: 'models', icon: 'chip' as IconName, label: 'Modelos', route: '/models' as const },
+  { id: 'tools', icon: 'sliders' as IconName, label: 'Herramientas', route: null as null },
+  { id: 'settings', icon: 'gear' as IconName, label: 'Ajustes', route: '/settings' as const },
+] as const;
+
+type TabId = (typeof TAB_ITEMS)[number]['id'];
+
+function tabIdFor(pathname: string): TabId {
+  if (pathname === '/models' || pathname === '/modos' || pathname === '/defaults' || pathname === '/benchmark' || pathname === '/modelos-hf') return 'models';
+  if (pathname === '/projects' || pathname === '/proyecto-archivos' || pathname === '/taller' || pathname === '/taller-chat' || pathname === '/mis-repos') return 'projects';
+  if (pathname === '/settings' || pathname === '/privacidad' || pathname === '/cloud' || pathname === '/nubes' || pathname === '/vpn' || pathname === '/uso' || pathname === '/conectores' || pathname === '/mcp-servidores' || pathname === '/diagnostico' || pathname === '/auditoria' || pathname === '/perfil-asistente') return 'settings';
+  return 'chat';
+}
+
+/**
+ * Barra de navegación principal (Plasma Design System 2.0, Fase 1). Se muestra en los 5 accesos principales;
+ * se oculta en tablet cuando el sidebar ya está visible.
+ */
+export function TabBar({ onMenu, insetBottom = 0 }: { onMenu: () => void; insetBottom?: number }) {
+  const pal = usePalette();
+  const look = useGlass();
+  const pathname = usePathname();
+  const active = tabIdFor(pathname);
+  return (
+    <View
+      accessibilityRole="tablist"
+      style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: look.border, paddingBottom: Math.max(6, insetBottom), paddingTop: 6 }}
+    >
+      {TAB_ITEMS.map((item) => {
+        const isActive = active === item.id && item.id !== 'tools';
+        return (
+          <Pressable
+            key={item.id}
+            onPress={() => { if (item.route !== null) router.navigate(item.route); else onMenu(); }}
+            accessibilityRole={item.id === 'tools' ? 'button' : 'tab'}
+            accessibilityLabel={item.label}
+            accessibilityState={item.id === 'tools' ? undefined : { selected: isActive }}
+            hitSlop={4}
+            style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2, opacity: pressed ? 0.65 : 1 })}
+          >
+            <Icon name={item.icon} size={20} plasma={isActive} color={isActive ? undefined : pal.muted} />
+            <T size={10} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'}>
+              {item.label}
+            </T>
+            {isActive ? (
+              <PlasmaGradient style={{ width: 16, height: 3, borderRadius: 2 }} />
+            ) : (
+              <View style={{ width: 16, height: 3 }} />
+            )}
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Franja de accesos rápidos en el sidebar de tablet: los 5 accesos principales visibles por encima del menú.
+ * «Herramientas» se muestra como el elemento activo (el sidebar es el menú).
+ */
+export function SidebarNav() {
+  const pal = usePalette();
+  const look = useGlass();
+  const pathname = usePathname();
+  const active = tabIdFor(pathname);
+  return (
+    <View style={{ flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: look.border, paddingBottom: 8, marginBottom: 4 }}>
+      {TAB_ITEMS.map((item) => {
+        const isActive = active === item.id && item.id !== 'tools';
+        const isTools = item.id === 'tools';
+        return (
+          <Pressable
+            key={item.id}
+            onPress={isTools ? undefined : () => { if (item.route !== null) router.navigate(item.route); }}
+            accessibilityRole={isTools ? undefined : 'tab'}
+            accessibilityLabel={item.label}
+            accessibilityState={isTools ? undefined : { selected: isActive }}
+            disabled={isTools}
+            style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4, opacity: isTools ? 0.45 : pressed ? 0.65 : 1 })}
+          >
+            <Icon name={item.icon} size={18} plasma={isActive} color={isActive ? undefined : pal.muted} />
+            <T size={9} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'} numberOfLines={1}>
+              {item.label}
+            </T>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

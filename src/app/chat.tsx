@@ -13,11 +13,9 @@ import { Chip } from '@/components/premium';
 import { useFollow } from '@/lib/use-follow';
 import { desktop } from '@/lib/desktop';
 import { AgentPicker } from '@/components/agent-picker';
-import { useLayout } from '@/theme/use-layout';
 import { Composer } from '@/components/composer';
 import { BarButton } from '@/components/bottom-bar';
 import { ChatSearchBar } from '@/components/chat-search';
-import { Menu } from '@/components/menu';
 import { Tile3D } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
 import { MessageBubble } from '@/components/message';
@@ -69,12 +67,9 @@ export default function ChatScreen() {
   const searching = useEngine((s) => s.searching);
   const settings = useSettings();
   const model = modelById(activeModelId(settings));
-  const [menu, setMenu] = useState(false);
-  const closeMenu = useCallback(() => setMenu(false), []);
   const [picker, setPicker] = useState(false);
   const [panel, setPanel] = useState(false);
   const closePanel = useCallback(() => setPanel(false), []);
-  const { sidebar } = useLayout();
   const listRef = useRef<FlatList>(null);
   // La lupa: busca en los mensajes de esta conversación y salta entre las coincidencias.
   const [searching_, setSearching] = useState(false);
@@ -263,7 +258,7 @@ export default function ChatScreen() {
   };
 
   return (
-    <Screen bar={false} side={!voiceMode}>
+    <Screen tabs={!voiceMode} bar={!voiceMode} side={!voiceMode}>
       <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
         {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
         <View style={{ paddingHorizontal: 18, paddingTop: 6, paddingBottom: 2 }}>
@@ -434,8 +429,7 @@ export default function ChatScreen() {
           </Pressable>
         ) : null}
 
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 12, paddingBottom: 4 }}>
-          {sidebar ? <View /> : <BarButton icon="menu" label="Menú" onPress={() => setMenu(true)} />}
+        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 12, paddingBottom: 4 }}>
           {messages.length ? <BarButton icon="search" label="Buscar" onPress={() => setSearching((v) => !v)} /> : null}
           <BarButton icon="edit" label="Nueva" onPress={() => visit(null)} />
         </View>
@@ -470,7 +464,6 @@ export default function ChatScreen() {
         <PanelRow emoji="📊" title="Uso" subtitle="Cuánto usas los modelos" onPress={closing(() => router.push('/uso'))} />
       </SidePanel>
 
-      <Menu open={menu} onClose={closeMenu} />
       <AgentPicker open={picker} onOpenChange={setPicker} />
       {voiceMode ? <VoiceMode web={voiceMode.web} onClose={() => setVoiceMode(null)} /> : null}
 
