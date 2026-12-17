@@ -1,11 +1,15 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · Plasma DS 2.0 Fase 3: normalización de tarjetas a Glass
+**Última actualización:** 2026-12-17 · Plasma DS 2.0 Fase 4: estados vacíos con EmptyState
 
-- **2026-12-17, Plasma DS 2.0 Fase 3 (151/151 OK, sin probar en el móvil):** 6 tarjetas manuales → `Glass` en 4 archivos:
-  `diagnostico.tsx` (2 paneles de texto monoespaciado), `benchmark.tsx` (4 tarjetas de estado/resultados),
-  `habilidades.tsx` (tarjeta de habilidad), `select.tsx` (panel modal desplegable). Fase 4 pendiente de autorización.
+- **2026-12-17, Plasma DS 2.0 Fase 4 (151/151 OK, sin probar en el móvil):** estado vacío de Artefactos normalizado a
+  `<EmptyState icon="box">`. Era el único caso con `Glass raised` + título + texto manual en lugar del componente
+  compartido. Los demás estados vacíos de la app son mensajes inline de una línea dentro de secciones (no estado
+  central de pantalla) y se conservan tal como están.
+- **2026-12-17, Plasma DS 2.0 Fase 3 (151/151 OK, sin probar en el móvil):** 8 tarjetas manuales → `Glass` en 4 archivos:
+  `diagnostico.tsx` (2 paneles), `benchmark.tsx` (4 tarjetas de estado/resultados),
+  `habilidades.tsx` (tarjeta de habilidad), `select.tsx` (panel modal desplegable).
 - **2026-12-17, Plasma DS 2.0 Fase 2 (151/151 OK, sin probar en el móvil):** `projects.tsx`, `models.tsx` y `settings.tsx` usan `<Screen tabs>`.
   Cambio mínimo (una línea por archivo); toda la lógica intacta.
 - **2026-12-17, Plasma DS 2.0 Fase 1 (151/151 OK, sin probar en el móvil):** `TabBar` de 5 accesos (Chat/Proyectos/Modelos/Herramientas/Ajustes)
@@ -65,10 +69,9 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Compilar APK con la Fase 3 (GitHub Actions, rama `main`).
-2. Probar en el móvil: tarjetas de Diagnóstico, Benchmark, Habilidades y selector desplegable con vidrio satinado (coherentes con el resto).
-3. Autorizar Fase 4.
-4. Probar Fases 2 y 3 juntas: TabBar en Proyectos/Modelos/Ajustes + tarjetas normalizadas.
+1. Compilar APK (Plasma DS 2.0 completo, fases 1–4, GitHub Actions, rama `main`).
+2. Probar en el móvil: TabBar, tarjetas Glass y el estado vacío de Artefactos con icono centrado.
+3. Revisar si se cierra el Plasma DS 2.0.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría

@@ -4,9 +4,9 @@ import { Linking, Platform, ScrollView, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { TileGrid } from '@/components/tiles';
 import { Alert } from '@/components/dialog';
-import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
+import { EmptyState } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { fitPage } from '@/lib/artifact-fit';
@@ -54,10 +54,7 @@ function Gallery() {
             ))}
           </Group>
         ) : (
-          <Glass raised style={{ borderRadius: 22, padding: 16, gap: 8 }}>
-            <T weight="semibold">Aún no hay ninguno</T>
-            <T size={13} tone="muted">Cuando una respuesta traiga una página o un dibujo (HTML o SVG), toca «Ver» y quedará guardado aquí.</T>
-          </Glass>
+          <EmptyState icon="box" title="Aún no hay ninguno" text="Cuando una respuesta traiga una página o un dibujo (HTML o SVG), toca «Ver» y quedará guardado aquí." />
         )}
         <SectionLabel>Crear uno</SectionLabel>
         <T size={12} tone="muted">Se abre el chat con el pedido listo para que lo completes.</T>
