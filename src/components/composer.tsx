@@ -4,12 +4,13 @@ import { useChat } from '@/store/chat';
 import { router } from 'expo-router';
 import { PERMISSIONS } from '@/lib/tools';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Image, Platform, Pressable, TextInput, View } from 'react-native';
+import { Alert, Image, Keyboard, Modal, Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
 import { availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateModel } from '@/lib/native';
+import { pickImage, pickGallery, takePhoto } from '@/lib/vision-pick';
 import type { PickedImage } from '@/lib/vision-pick';
 import { useIncoming } from '@/store/incoming';
 import { useQueue } from '@/store/queue';
@@ -17,6 +18,7 @@ import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette, useTheme } from '@/theme/use-palette';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { QueueList } from './queue-list';
 import { Glass, useGlass } from './glass';
 import { ColorTile, Icon } from './icons';
@@ -58,10 +60,11 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   );
 }
 
-export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onPickImage, onSendImage, meter }: Props) {
+export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onSendImage, meter }: Props) {
   const theme = useTheme();
   const pal = usePalette();
   const look = useGlass();
+  const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [web, setWeb] = useState(false);
   const [cloud, setCloud] = useState(false);
@@ -161,6 +164,15 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
     setSpoken(null);
     setWeb(false); // se elige en cada mensaje
     setCloud(false);
+  };
+
+  const pickWithAlert = async (pick: () => Promise<PickedImage | null>) => {
+    try {
+      const picked = await pick();
+      if (picked) setImage(picked);
+    } catch (e) {
+      Alert.alert('No se pudo adjuntar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+    }
   };
 
   return (
@@ -290,26 +302,49 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           {useDocs && docCount ? <Chip label={`📄 Documentos (${docCount}) ✕`} onPress={() => useSettings.getState().setUseDocs(false)} /> : null}
         </View>
       ) : null}
-      {more ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          {onPickImage && Platform.OS !== 'web' ? (
-            <Chip label="🖼 Adjuntar imagen" onPress={() => { setMore(false); void onPickImage().then((picked) => picked && setImage(picked)); }} />
-          ) : null}
-          <Chip label="🎨 Dibujar" onPress={() => { setMore(false); setText((t) => `@dibuja ${t}`); }} />
-          <Chip
-            // Sin documentos, lleva a añadirlos.
-            label={docCount ? `📄 Documentos: ${useDocs ? 'sí' : 'no'}` : '📄 Añadir documentos'}
-            onPress={() => {
-              setMore(false);
-              if (docCount) useSettings.getState().setUseDocs(!useDocs);
-              else router.push('/documentos');
-            }}
-          />
-          <Chip label="🛠 Herramientas" onPress={() => { setMore(false); setPickingTools(true); }} />
-          {libraries.length ? <Chip label={`📚 Bibliotecas: ${scope === null ? 'todas' : scope.length}`} onPress={() => setPickingLibs((v) => !v)} /> : null}
-        </View>
-      ) : null}
-      {pickingLibs && more ? (
+      <Modal visible={more} transparent animationType="fade" onRequestClose={() => { setMore(false); setPickingLibs(false); }}>
+        <Pressable style={{ flex: 1 }} onPress={() => { setMore(false); setPickingLibs(false); }} accessibilityLabel="Cerrar el menú">
+          <View style={{ position: 'absolute', left: 10, bottom: insets.bottom + 54, minWidth: 190, borderRadius: 18, backgroundColor: pal.surface2, borderWidth: 1, borderColor: pal.line, paddingVertical: 6 }}>
+            {Platform.OS !== 'web' ? (
+              [
+                { emoji: '📄', label: 'Archivo', run: () => pickWithAlert(pickImage) },
+                { emoji: '📷', label: 'Cámara', run: () => pickWithAlert(takePhoto) },
+                { emoji: '🖼️', label: 'Galería', run: () => pickWithAlert(pickGallery) },
+              ].map((o) => (
+                <Pressable key={o.label} onPress={() => { setMore(false); void o.run(); }} accessibilityRole="button" accessibilityLabel={o.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
+                  <T size={20}>{o.emoji}</T>
+                  <T size={16}>{o.label}</T>
+                </Pressable>
+              ))
+            ) : null}
+            <View style={{ height: 1, backgroundColor: pal.line, marginHorizontal: 12, marginVertical: 2 }} />
+            <Pressable onPress={() => { setMore(false); setText((t) => `@dibuja ${t}`); }} accessibilityRole="button" accessibilityLabel="Dibujar" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
+              <T size={20}>🎨</T>
+              <T size={16}>Dibujar</T>
+            </Pressable>
+            <Pressable
+              onPress={() => { setMore(false); if (docCount) useSettings.getState().setUseDocs(!useDocs); else router.push('/documentos'); }}
+              accessibilityRole="button"
+              accessibilityLabel={docCount ? 'Documentos' : 'Añadir documentos'}
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}
+            >
+              <T size={20}>📄</T>
+              <T size={16}>{docCount ? `Documentos: ${useDocs ? 'sí' : 'no'}` : 'Añadir documentos'}</T>
+            </Pressable>
+            <Pressable onPress={() => { setMore(false); setPickingTools(true); }} accessibilityRole="button" accessibilityLabel="Herramientas" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
+              <T size={20}>🛠</T>
+              <T size={16}>Herramientas</T>
+            </Pressable>
+            {libraries.length ? (
+              <Pressable onPress={() => { setMore(false); setPickingLibs((v) => !v); }} accessibilityRole="button" accessibilityLabel="Bibliotecas" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
+                <T size={20}>📚</T>
+                <T size={16}>{`Bibliotecas: ${scope === null ? 'todas' : scope.length}`}</T>
+              </Pressable>
+            ) : null}
+          </View>
+        </Pressable>
+      </Modal>
+      {pickingLibs ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip label={`${scope === null ? '✓ ' : ''}Todas`} onPress={() => useSettings.getState().setRagLibraries(null)} />
           {libraries.map((l) => (
@@ -353,11 +388,13 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Pressable
           onPress={() => {
+            Keyboard.dismiss();
             setMore((v) => !v);
             setPickingTools(false);
+            setPickingLibs(false);
           }}
           accessibilityRole="button"
-          accessibilityLabel="Más: imagen, documentos y herramientas"
+          accessibilityLabel="Archivo, cámara, galería y más"
           accessibilityState={{ expanded: more }}
           hitSlop={6}
           style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}

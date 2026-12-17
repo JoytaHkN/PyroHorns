@@ -36,6 +36,13 @@ export async function takePhoto(): Promise<PickedImage | null> {
   return cacheImage(new File(asset.uri));
 }
 
+/** Abre la galería del teléfono y deja una copia en caché con ruta normal. null: canceló. */
+export async function pickGallery(): Promise<PickedImage | null> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
+  if (picked.canceled || !picked.assets[0]) return null;
+  return cacheImage(new File(picked.assets[0]!.uri));
+}
+
 /** Copia una imagen (de cualquier carpeta) a la caché con ruta normal. Lanza con un mensaje claro si no sirve. */
 export async function cacheImage(source: File): Promise<PickedImage> {
   if (isUnreadableImage(source.name)) throw new Error(`UNREADABLE:${source.name}`);

@@ -730,7 +730,7 @@ export default function WorkshopChat() {
           </View>
           <Modal visible={more} transparent animationType="fade" onRequestClose={() => setMore(false)}>
             <Pressable style={{ flex: 1 }} onPress={() => setMore(false)} accessibilityLabel="Cerrar el menú de adjuntos">
-              <View style={{ position: 'absolute', left: 14, bottom: insets.bottom + 62, minWidth: 190, borderRadius: 18, backgroundColor: pal.surface2, borderWidth: 1, borderColor: pal.line, paddingVertical: 6, elevation: 8 }}>
+              <View style={{ position: 'absolute', left: 14, bottom: insets.bottom + 62, minWidth: 190, borderRadius: 18, backgroundColor: pal.surface2, borderWidth: 1, borderColor: pal.line, paddingVertical: 6 }}>
                 {([
                   { emoji: '📄', label: 'Archivo', run: () => attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name }))) },
                   { emoji: '📷', label: 'Cámara', run: () => takePhoto() },
