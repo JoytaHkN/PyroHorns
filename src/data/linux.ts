@@ -22,3 +22,15 @@ export const DISTROS: Distro[] = [
     hint: 'Primero «apt update», después «apt install».',
   },
 ];
+
+/** Node.js 24 oficial, puesto en /usr/local al preparar Debian. Versión y huella fijadas (S12-C, nodejs.org, 2026-12-17). */
+export const NODE = {
+  version: '24.24.0',
+  url: 'https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz',
+  sha256: 'b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8',
+  megabytes: 58,
+};
+
+/** Descomprime dentro de Debian el paquete ya comprobado (`archive`, visto desde Linux) y enseña la versión. */
+export const nodeInstallScript = (archive: string, prefix = '/usr/local'): string =>
+  `mkdir -p ${prefix} && tar -xzf ${archive} -C ${prefix} --strip-components=1 --no-same-owner --exclude='*/CHANGELOG.md' --exclude='*/README.md' --exclude='*/LICENSE' && ${prefix}/bin/node -v`;

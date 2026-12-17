@@ -3,6 +3,8 @@
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 **Última actualización:** 2026-12-17 · Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode
 
+- **2026-12-17, Node automático (sin probar en el móvil):** al preparar Debian, o al abrir la terminal si falta, se baja Node 24.24.0
+  (huella fijada en `data/linux.ts`) y queda en `/usr/local`.
 - **2026-12-17, repaso de pantallas (149/149 OK, bundle Android, sin probar en el móvil):** 18 pantallas con campos de texto se apartan
   del teclado (`Screen keyboard`); «Proveedores de OpenCode» y «Proyectos» se desplazan; el chat de Cuadernos usa la misma caja e
   iconos que los otros dos. Sin cambiar: botones con emoji y texto en Notas, Agenda, Escáner, etc. (pendiente de que el usuario decida).

@@ -19,6 +19,7 @@ import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { plainPath } from '@/lib/model-files';
+import { ensureNode } from '@/lib/node-setup';
 import { ANDCODE_SCRIPT } from '@/lib/projects';
 import { downloadWithProgress } from '@/lib/transfer';
 import { useSettings } from '@/store/settings';
@@ -145,6 +146,11 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const [session, setSession] = useState(0);
   // Abrir la pantalla recoge la ventana flotante: la sesión se ve en un solo sitio.
   useEffect(() => void terminalUnfloat().catch(() => {}), []);
+  // Node va con Debian: tras instalarlo, o al abrir la terminal si el que ya había no lo tiene.
+  useEffect(() => {
+    if (!state.installed) return;
+    void ensureNode().catch((e: unknown) => Alert.alert('Node.js no quedó instalado', `${e instanceof Error ? e.message : errorSummary(e)}\n\nSe vuelve a intentar al abrir la terminal.`));
+  }, [state.installed]);
 
   const install = async () => {
     setError(null);

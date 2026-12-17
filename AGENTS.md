@@ -34,8 +34,8 @@ necesario está en este repo**, no en la memoria de ningún agente.
 ## Entorno (and-code en Android, Linux PRoot)
 - `/sdcard` es FUSE: sin enlaces simbólicos ni bit de ejecución. Por eso `node_modules` vive en la
   caché `/workspace/pyrohorns-build`, que nunca se edita a mano.
-- **Node en el Debian de la app** (desde el 2026-12-17): Node 24 oficial en `/workspace/tools/node` (sobrevive a reinstalar Debian),
-  enlazado en `/usr/local/bin`. Si `node` no aparece: `ln -sfn /workspace/tools/node/bin/{node,npm,npx} /usr/local/bin/` desde bash.
+- **Node en el Debian de la app** (desde el 2026-12-17): la app instala Node 24 oficial en `/usr/local` al preparar Debian o al abrir
+  la terminal (`src/lib/node-setup.ts`). Con un APK anterior, está en `/workspace/tools/node`, enlazado en `/usr/local/bin`.
 - **Verificar:** `sh scripts/sync-build.sh` (comprobar tipos + pruebas). Para otro comando en la caché:
   `sh scripts/sync-build.sh npx expo export --platform web`.
 - Si `npm ci` falla en la caché con `EPERM … unlink` (enlace roto de PRoot), mueve `/workspace/pyrohorns-build/node_modules`

@@ -133,6 +133,7 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces (los titulares
 | terminal-view y terminal-emulator de Termux v0.118.3, en el APK | Apache-2.0 | La pantalla de la terminal |
 | Alpine Linux 3.25.0 (minirootfs), descargado por el usuario | Varias licencias libres | El sistema Linux. No se distribuye con la app |
 | Debian 13 slim (`debuerreotype/docker-debian-artifacts`), descargados por el usuario | Varias licencias libres | Sistemas Linux opcionales. No se distribuyen con la app |
+| Node.js 24.24.0 (`nodejs.org/dist`), descargado al preparar Debian | MIT (e incluye componentes con sus licencias) | Entorno de JavaScript dentro del Linux de la app. No se distribuye con la app |
 | TAESD, Tiny AutoEncoder for Stable Diffusion (`madebyollin/taesd`, de Ollin Boer Bohan), descargado por el usuario | MIT | Decodificador rápido para DreamShaper LCM. No se distribuye con la app |
 | Lecciones en español de `microsoft/generative-ai-for-beginners` y `microsoft/AI-For-Beginners` (commits fijados), descargadas por el usuario | MIT | Material de estudio. No se distribuye con la app |
 | `jwasham/coding-interview-university`, traducción al español (commit fijado), de John Washam y colaboradores, descargada por el usuario | CC-BY-SA-4.0 | Material de estudio. No se distribuye con la app |
