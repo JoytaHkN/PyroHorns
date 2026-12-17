@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, BackHandler, FlatList, Image, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Image, Keyboard, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -479,6 +479,13 @@ export default function WorkshopChat() {
       return shot.canceled ? [] : shot.assets.map((a) => ({ uri: a.uri, name: a.fileName ?? `foto-${Date.now()}.jpg` }));
     });
 
+  /** Galería del teléfono: se pueden elegir varias imágenes a la vez. */
+  const pickGallery = () =>
+    attach(async () => {
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: 0.9 });
+      return picked.canceled ? [] : picked.assets.map((a, i) => ({ uri: a.uri, name: a.fileName ?? `imagen-${Date.now()}-${i}.jpg` }));
+    });
+
   /** Copia los adjuntos al proyecto y devuelve sus nombres allí. */
   const store = async (): Promise<string[]> => {
     // Sin adjuntos no se crea nada: antes se intentaba crear la carpeta en cada mensaje y fallaba en proyectos sin permiso de escritura.
@@ -721,15 +728,24 @@ export default function WorkshopChat() {
               <Round label="➤" name="Enviar" onPress={submit} dim={!text.trim() && !attached.length} />
             )}
           </View>
-          {more ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-              <Button label="📎 Archivo" name="Adjuntar archivo" onPress={() => { setMore(false); void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name }))); }} />
-              <Button label="🖼 Imagen" name="Adjuntar imagen" onPress={() => { setMore(false); void attach(async () => (await pickDocuments({ multiple: true, types: ['image/*'] })).map((d) => ({ uri: d.uri, name: d.name }))); }} />
-              <Button label="📷 Cámara" name="Tomar una foto" onPress={() => { setMore(false); void takePhoto(); }} />
-            </View>
-          ) : null}
+          <Modal visible={more} transparent animationType="fade" onRequestClose={() => setMore(false)}>
+            <Pressable style={{ flex: 1 }} onPress={() => setMore(false)} accessibilityLabel="Cerrar el menú de adjuntos">
+              <View style={{ position: 'absolute', left: 14, bottom: insets.bottom + 62, minWidth: 190, borderRadius: 18, backgroundColor: pal.surface2, borderWidth: 1, borderColor: pal.line, paddingVertical: 6, elevation: 8 }}>
+                {([
+                  { emoji: '📄', label: 'Archivo', run: () => attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name }))) },
+                  { emoji: '📷', label: 'Cámara', run: () => takePhoto() },
+                  { emoji: '🖼️', label: 'Galería', run: () => pickGallery() },
+                ]).map((o) => (
+                  <Pressable key={o.label} onPress={() => { setMore(false); void o.run(); }} accessibilityRole="button" accessibilityLabel={o.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
+                    <T size={20}>{o.emoji}</T>
+                    <T size={16}>{o.label}</T>
+                  </Pressable>
+                ))}
+              </View>
+            </Pressable>
+          </Modal>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Pressable onPress={() => setMore((v) => !v)} accessibilityRole="button" accessibilityLabel="Añadir archivo, imagen o cámara" accessibilityState={{ expanded: more }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.surface2 }}>
+            <Pressable onPress={() => { Keyboard.dismiss(); setMore((v) => !v); }} accessibilityRole="button" accessibilityLabel="Añadir archivo, cámara o galería" accessibilityState={{ expanded: more }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.surface2 }}>
               <Icon name={more ? 'close' : 'plus'} size={20} />
             </Pressable>
             <View style={{ flex: 1 }} />
