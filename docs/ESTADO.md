@@ -1,7 +1,14 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode
+**Última actualización:** 2026-12-17 · Plasma DS 2.0 Fase 1: TabBar y SidebarNav
+
+- **2026-12-17, Plasma DS 2.0 Fase 1 (151/151 OK, sin probar en el móvil):** `TabBar` de 5 accesos (Chat/Proyectos/Modelos/Herramientas/Ajustes)
+  y `SidebarNav` (mismo strip en tablet) en `bottom-bar.tsx`. `Screen` recibe prop `tabs` que sustituye BackBar por TabBar; en tablet muestra
+  SidebarNav sobre el MenuContent. `chat.tsx` usa `<Screen tabs>`: gestión del menú unificada en Screen; Buscar y Nueva permanecen sobre el
+  compositor; en modo de voz `tabs=false` restaura el comportamiento anterior. `taller.tsx` y `taller-chat.tsx` verificados sin cambios
+  (pantallas secundarias con BackBar o cabecera propia). Fases 2–4 pendientes de autorización.
+- **2026-12-17, Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode**
 
 - **2026-12-17, huella para entrar (elegido por el usuario):** por defecto solo al abrir la app desde cero; en Ajustes → Privacidad y
   datos se puede elegir desactivada o tras 15, 5 o 1 minuto fuera. Sin probar en el móvil.
@@ -53,10 +60,10 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Instalar el APK p541 y probar: huella, Node al abrir la terminal, Nube (API) sobre un repo, cuadro de escribir, instalar habilidades y OpenCode en el teléfono.
-2. Probar el chooser de archivos con tu gestor preferido.
-3. Probar Mi PC con Kubuntu y conservar como pendientes todas las validaciones que solo pueden hacerse en el móvil.
-4. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
+1. Compilar APK con la Fase 1 (GitHub Actions, rama `main`, commit `cf0578d`).
+2. Probar en el móvil: TabBar visible en Chat (5 accesos), Herramientas abre el menú, Buscar/Nueva siguen sobre el compositor, modo de voz sin barra.
+3. Autorizar Fase 2 (si todo OK): `projects.tsx`, `models.tsx`, `settings.tsx` adoptan `<Screen tabs>`.
+4. Instalar el APK p541 anterior y probar: huella, Node, Nube API, chooser de archivos, Mi PC con Kubuntu.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
