@@ -153,7 +153,7 @@ export default function Nubes() {
     ]);
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Nubes" subtitle="Traer archivos de tu nube a una biblioteca" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
         {!state.installed ? (

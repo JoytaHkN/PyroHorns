@@ -160,7 +160,7 @@ function NoteScreenInner() {
   };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title={existing ? 'Nota' : 'Nueva nota'} />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
         {trashed ? (

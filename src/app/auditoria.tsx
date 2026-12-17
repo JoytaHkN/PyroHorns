@@ -59,7 +59,7 @@ export default function Auditoria() {
   };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Auditoría" subtitle="Revisar la seguridad y la estructura de un proyecto" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
         {!state.installed ? (

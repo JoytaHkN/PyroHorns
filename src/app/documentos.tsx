@@ -33,7 +33,7 @@ const confirmRemove = (what: string, onYes: () => void) =>
 export default function Documentos() {
   if (Platform.OS !== 'web') return <Documents />;
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Documentos" />
       <T tone="muted" style={{ padding: 12 }}>Este apartado solo funciona en el teléfono.</T>
     </Screen>
@@ -82,7 +82,7 @@ function Documents() {
   for (const d of docs) libraries.set(d.library ?? '', [...(libraries.get(d.library ?? '') ?? []), d]);
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Mis documentos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">

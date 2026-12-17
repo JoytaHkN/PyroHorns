@@ -68,7 +68,7 @@ function Shelf() {
     open(name);
   };
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Cuadernos" subtitle="Pregunta a tus fuentes y estudia con ellas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row' }}>
@@ -255,7 +255,7 @@ function Notebook({ library }: { library: string }) {
   );
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title={name} subtitle={`${mine.length} ${mine.length === 1 ? 'fuente' : 'fuentes'}`} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, paddingHorizontal: 12, paddingTop: 4, flexWrap: 'wrap' }}>
         {(['Fuentes', 'Chat', 'Notas', 'Estudio'] as Tab[]).map((t) => (

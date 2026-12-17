@@ -89,7 +89,7 @@ export default function MisRepos() {
   const field = { borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Mis repositorios" subtitle="Copia de GitHub en el teléfono" />
       {busy || message ? (
         <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>

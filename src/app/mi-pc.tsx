@@ -87,7 +87,7 @@ function MiPc() {
   const copy = (text: string) => void Clipboard.setStringAsync(text).then(() => Alert.alert('Copiado', 'Pégalo en una terminal del PC.'));
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Mi PC" subtitle="Usa el computador de tu casa para que el chat piense más rápido y más grande" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <Glass raised fire style={{ borderRadius: 24, padding: 16, gap: 8 }}>

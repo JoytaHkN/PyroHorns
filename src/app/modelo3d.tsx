@@ -114,7 +114,7 @@ export default function Modelo3D() {
   };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Modelo 3D" subtitle="Describe una pieza y se genera un archivo STL" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
         {!state.installed ? (

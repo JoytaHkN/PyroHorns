@@ -1,6 +1,7 @@
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLayout } from '@/theme/use-layout';
 import { useScheme } from '@/theme/use-palette';
@@ -17,7 +18,7 @@ const nothing = () => {};
  * Contenedor de pantalla: fondo de vidrio (P42), safe area, barra de estado. En una pantalla ancha el menú queda fijo a la
  * izquierda y el contenido se centra; `side={false}` lo quita (inicio, terminal, modo de voz) y `fill` usa todo el ancho.
  */
-export function Screen({ children, scroll = false, bar = true, side = true, fill = false }: { children: ReactNode; scroll?: boolean; bar?: boolean; side?: boolean; fill?: boolean }) {
+export function Screen({ children, scroll = false, bar = true, side = true, fill = false, keyboard = false }: { children: ReactNode; scroll?: boolean; bar?: boolean; side?: boolean; fill?: boolean; keyboard?: boolean }) {
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
   const look = useGlass();
@@ -46,7 +47,8 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
         <View style={{ flex: 1, width: '100%', ...(fill ? {} : { maxWidth: layout.contentWidth }) }}>
           {bar ? (
             <>
-              <View style={{ flex: 1 }}>{body}</View>
+              {/* `keyboard`: pantallas con campos de texto; el contenido se encoge y el campo que se escribe queda a la vista. */}
+              <KeyboardAvoidingView behavior="padding" automaticOffset enabled={keyboard} style={{ flex: 1 }}>{body}</KeyboardAvoidingView>
               <View style={{ paddingBottom: Math.max(6, insets.bottom) }}>
                 <BackBar onMenu={() => setMenu(true)} />
               </View>

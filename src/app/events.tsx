@@ -153,7 +153,7 @@ export default function Events() {
   };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Agenda" subtitle="Tus eventos, sin salir del teléfono" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
         {form ? (

@@ -1,7 +1,7 @@
 import { Button, Dialog, Input } from 'heroui-native';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { IconTile, Icon } from '@/components/icons';
 import { Card } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -35,7 +35,7 @@ export default function Projects() {
   return (
     <Screen>
       <BackHeader title="Proyectos" />
-      <View style={{ padding: 16, gap: 10 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 10 }}>
         {projects.length === 0 && (
           <T tone="muted">Agrupa conversaciones por tema. Para tus archivos están los Cuadernos.</T>
         )}
@@ -62,7 +62,7 @@ export default function Projects() {
             Nuevo proyecto
           </T>
         </Card>
-      </View>
+      </ScrollView>
 
       <Dialog isOpen={open} onOpenChange={setOpen}>
         <Dialog.Portal>

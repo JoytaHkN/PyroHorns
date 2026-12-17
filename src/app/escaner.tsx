@@ -226,7 +226,7 @@ export default function Escaner() {
   if (editing) return <Editor page={editing} onChange={setEditing} onAccept={() => void accept(editing)} onCancel={() => setEditing(null)} busy={busy} isNew={isNew} />;
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Escáner" subtitle="Documentos, identificaciones y recibos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Chip label="✍️ Mis firmas y huellas" soft onPress={() => router.push('/sellos')} />
@@ -424,7 +424,7 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
   };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title={isNew ? 'Nueva página' : 'Editar página'} subtitle={page.side ? `Identificación · ${page.side}` : modeOf(page.mode).label} />
       <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingBottom: 6 }}>
         <Chip label="Esquinas" soft={tab !== 'esquinas'} onPress={() => setTab('esquinas')} />

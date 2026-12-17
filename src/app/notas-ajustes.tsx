@@ -140,7 +140,7 @@ function Ajustes() {
   };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Ajustes de notas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Fold emoji="🔒" title="Seguridad" summary={lock.enabled ? `Bloqueo con PIN${lock.biometric ? ' y huella' : ''}` : 'Sin bloqueo'} open>

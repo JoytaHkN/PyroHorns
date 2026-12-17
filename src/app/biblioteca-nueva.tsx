@@ -104,7 +104,7 @@ export default function NuevaBiblioteca() {
   );
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Crear biblioteca" subtitle={`Paso ${step + 1} de 4 · ${STEPS[step]}`} />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         {step === 0 ? (

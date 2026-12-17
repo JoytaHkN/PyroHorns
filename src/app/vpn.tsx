@@ -118,7 +118,7 @@ export default function Vpn() {
 
   const up = status.state === 'up' || status.state === 'connecting';
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="VPN" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <SectionLabel>Estado</SectionLabel>

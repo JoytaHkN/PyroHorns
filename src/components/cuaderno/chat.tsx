@@ -1,20 +1,22 @@
 /** Chat de un cuaderno (como el de NotebookLM): responde solo con tus fuentes, cita [1] [2] y deja ver el fragmento de cada cita. */
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
-import { TextField } from '@/components/finanzas/ui';
+import { ComposerShell, SendButton, useComposerInput } from '@/components/composer-parts';
+import { Action, ReplyActions, useCopy } from '@/components/message-actions';
+import { usePalette } from '@/theme/use-palette';
 import { chatPrompt, followUpPrompt, LENGTHS, overviewPrompt, parseOverview, parseQuestions, pieces, STYLES, answered, webPassages, type Length, type Passage, type Style } from '@/lib/cuaderno';
 import { searchDuckDuckGo } from '@/lib/web-search';
 import { embedModelPath, searchLibrary } from '@/lib/doc-index';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact, pickContext } from '@/lib/estudio';
 import { errorSummary } from '@/lib/log';
-import { speakText, stopSpeaking } from '@/lib/voice/speak';
+import { stopSpeaking } from '@/lib/voice/speak';
 import { chunksOfDoc, uid, useChat } from '@/store/chat';
 import { bookOf, useCuadernos, type Msg } from '@/store/cuadernos';
 import { router } from 'expo-router';
@@ -24,6 +26,9 @@ const keyOf = (docs: { id: string; chunks: number }[]) => docs.map((d) => `${d.i
 
 export function NotebookChat({ library, name, extra }: { library: string; name: string; extra?: React.ReactNode }) {
   const insets = useSafeAreaInsets();
+  const pal = usePalette();
+  const input = useComposerInput();
+  const copy = useCopy();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const docs = useChat((s) => s.docs);
   const books = useCuadernos((s) => s.books);
@@ -147,7 +152,6 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <ActivityIndicator />
             <T size={13} style={{ flex: 1 }}>{live ? 'Escribiendo…' : 'Leyendo tus fuentes…'}</T>
-            <Pill small label="Detener" onPress={() => stop.current?.abort()} />
           </View>
         ) : overview ? (
           <>
@@ -195,7 +199,13 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
       {book.chat.map((m, i) => (
         <Glass key={m.id} raised={m.role === 'assistant'} style={{ borderRadius: 18, padding: 12, gap: 8, alignSelf: m.role === 'user' ? 'flex-end' : 'stretch', maxWidth: m.role === 'user' ? '88%' : '100%' }}>
           {m.role === 'user' ? (
-            <T size={14} selectable>{m.text}</T>
+            <>
+              <T size={14} selectable>{m.text}</T>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+                <Action icon="edit" label="Editar y reenviar" onPress={() => setQuestion(m.text)} />
+                <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.text, 'Mensaje copiado')} />
+              </View>
+            </>
           ) : (
             <>
               <T size={14} selectable>
@@ -213,11 +223,10 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
                   <T size={12} selectable>{m.passages[open.n - 1]!.text}</T>
                 </Glass>
               ) : null}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                <Chip label="Guardar en notas" onPress={() => saveNote(m, i)} />
-                <Chip label="🔊" onPress={() => speakText(m.text)} />
-                {answered(m.text) ? <Chip label="💡 Preguntas siguientes" soft onPress={() => void followUps(m, i)} /> : null}
-              </View>
+              <ReplyActions text={m.text}>
+                <Action icon="note" label="Guardar en notas" onPress={() => saveNote(m, i)} />
+                {answered(m.text) ? <Action icon="spark" label="Preguntas siguientes" onPress={() => void followUps(m, i)} /> : null}
+              </ReplyActions>
               {ideas?.id === m.id ? ideas.list.map((q) => <Chip key={q} label={q} soft onPress={() => void send(q)} />) : null}
             </>
           )}
@@ -228,24 +237,21 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <ActivityIndicator />
             <T size={13} style={{ flex: 1 }}>{live ? 'Escribiendo…' : 'Buscando en tus fuentes…'}</T>
-            <Pill small label="Detener" onPress={() => stop.current?.abort()} />
           </View>
           {live ? <T size={14}>{live}</T> : null}
         </Glass>
       ) : null}
       {extra}
     </ScrollView>
-    <View style={{ gap: 6, paddingHorizontal: 12, paddingTop: 6, paddingBottom: Math.max(8, insets.bottom) }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        <View style={{ flex: 1 }}>
-          <TextField value={question} onChange={setQuestion} placeholder={active.length ? 'Pregunta algo sobre tus fuentes' : 'Enciende una fuente para preguntar'} />
+    <View style={{ paddingBottom: insets.bottom }}>
+      <ComposerShell>
+        <TextInput value={question} onChangeText={setQuestion} multiline placeholder={active.length ? 'Pregunta algo sobre tus fuentes' : 'Enciende una fuente para preguntar'} placeholderTextColor={pal.muted} accessibilityLabel="Pregunta" style={input} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <T size={11} tone="muted" style={{ flex: 1 }}>{`${active.length} ${active.length === 1 ? 'fuente' : 'fuentes'}${book.web ? ' + la web' : ''} · responde solo con ellas`}</T>
+          {book.chat.length ? <Action icon="trash" label="Borrar la conversación" onPress={() => Alert.alert('¿Borrar la conversación?', 'Tus notas guardadas se quedan.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => useCuadernos.getState().clearChat(library) }])} /> : null}
+          {busy === 'chat' ? <SendButton icon="stop" label="Detener" onPress={() => stop.current?.abort()} /> : <SendButton icon="up" label="Enviar" onPress={() => void send(question)} dim={!question.trim()} />}
         </View>
-        <Pill primary label={busy === 'chat' ? '…' : 'Enviar'} icon="chat" onPress={() => void send(question)} />
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T size={11} tone="muted">{`${active.length} ${active.length === 1 ? 'fuente' : 'fuentes'}${book.web ? ' + la web' : ''} · responde solo con ellas`}</T>
-        {book.chat.length ? <Chip label="Borrar la conversación" soft onPress={() => Alert.alert('¿Borrar la conversación?', 'Tus notas guardadas se quedan.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => useCuadernos.getState().clearChat(library) }])} /> : null}
-      </View>
+      </ComposerShell>
     </View>
     </KeyboardAvoidingView>
   );

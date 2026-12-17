@@ -133,7 +133,7 @@ function Skills() {
 /** Qué se le pide al modelo en cada modo; el cambio vale desde el siguiente mensaje. */
 export default function Modos() {
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Modos y habilidades" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">

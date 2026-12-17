@@ -277,7 +277,7 @@ export default function InicioSesion() {
   const card = { borderRadius: 20, padding: 14, gap: 8 } as const;
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Inicio de sesión" subtitle="Entra una vez y vale para toda la app" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">Aquí están todas las cuentas. Lo que inicies aquí queda listo para el Taller, Finanzas, «Subir a GitHub», las nubes y lo demás: no hace falta repetirlo en la terminal (la terminal queda para casos excepcionales).</T>

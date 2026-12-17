@@ -3,6 +3,9 @@
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 **Última actualización:** 2026-12-17 · Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode
 
+- **2026-12-17, repaso de pantallas (149/149 OK, bundle Android, sin probar en el móvil):** 18 pantallas con campos de texto se apartan
+  del teclado (`Screen keyboard`); «Proveedores de OpenCode» y «Proyectos» se desplazan; el chat de Cuadernos usa la misma caja e
+  iconos que los otros dos. Sin cambiar: botones con emoji y texto en Notas, Agenda, Escáner, etc. (pendiente de que el usuario decida).
 - **2026-12-17, errores avisados desde el móvil (149/149 OK, bundle Android, sin probar en el móvil):**
   - **Nube (API) trabaja en el repo** (`lib/cloud-agent.ts`): herramientas para listar, buscar, leer, editar, escribir y ejecutar, con
     los 4 niveles de acceso. El modelo debe admitir «tools»; lo que lee se envía al proveedor.

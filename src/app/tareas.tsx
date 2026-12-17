@@ -53,7 +53,7 @@ export default function Tareas() {
   );
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Tareas programadas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">

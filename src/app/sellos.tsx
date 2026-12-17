@@ -104,7 +104,7 @@ export default function Sellos() {
   const checker = { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' as const };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Firmas y huellas" subtitle="Tuyas, sin fondo, para tus documentos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {src ? (

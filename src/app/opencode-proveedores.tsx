@@ -4,7 +4,7 @@
  */
 import { Button, Input } from 'heroui-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
@@ -79,66 +79,68 @@ export default function OpenCodeProveedores() {
   };
 
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Proveedores de OpenCode" subtitle="Claves y cuentas para los modelos que no son gratis" />
-      {loading ? (
-        <View style={{ padding: 24, alignItems: 'center', gap: 10 }}>
-          <ActivityIndicator />
-          <T size={12} tone="muted">Encendiendo OpenCode… la primera vez puede tardar medio minuto.</T>
-        </View>
-      ) : !list?.length ? (
-        <View style={{ padding: 24 }}>
-          <T tone="muted">OpenCode no ofrece ningún proveedor con clave o inicio de sesión por ahora.</T>
-        </View>
-      ) : (
-        <>
-          <SectionLabel>Proveedores</SectionLabel>
-          <Group>
-            {list.map((i, idx) => (
-              <View key={i.id}>
-                <Item
-                  first={idx === 0}
-                  icon="lock"
-                  title={i.name}
-                  subtitle={i.connected ? undefined : i.methods.map((m) => (m.type === 'oauth' ? 'Inicio de sesión' : 'Clave de API')).join(' · ')}
-                  end={i.connected ? <PlasmaTag>Conectado</PlasmaTag> : undefined}
-                  onPress={() => openRow(i)}
-                >
-                  {open === i.id ? (
-                    <View style={{ gap: 10, marginTop: 10 }}>
-                      {i.methods.some((m) => m.type === 'key') ? (
-                        <Glass style={{ borderRadius: 16, padding: 12, gap: 8 }}>
-                          <Input value={key} onChangeText={setKey} placeholder="Pega tu clave de API" secureTextEntry accessibilityLabel={`Clave de ${i.name}`} />
-                          <Button onPress={() => sendKey(i.id)} isDisabled={busy || !key.trim()}>
-                            <Button.Label>{busy ? 'Conectando…' : 'Conectar'}</Button.Label>
-                          </Button>
-                        </Glass>
-                      ) : null}
-                      {i.methods.some((m) => m.type === 'oauth') ? (
-                        <Glass style={{ borderRadius: 16, padding: 12, gap: 8 }}>
-                          {oauth?.providerId === i.id ? (
-                            <>
-                              <T size={12} tone="muted">Se abrió la página de {i.name}. Si pide un código, pégalo aquí; si no, toca Completar igual.</T>
-                              <Input value={code} onChangeText={setCode} placeholder="Código (si lo pide)" autoCapitalize="none" accessibilityLabel="Código de la página" />
-                              <Button onPress={finishOAuth} isDisabled={busy}>
-                                <Button.Label>{busy ? 'Completando…' : 'Completar'}</Button.Label>
-                              </Button>
-                            </>
-                          ) : (
-                            <Button onPress={() => beginOAuth(i)} isDisabled={busy}>
-                              <Button.Label>{busy ? 'Abriendo…' : `Conectar con ${i.name}`}</Button.Label>
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
+        {loading ? (
+          <View style={{ padding: 24, alignItems: 'center', gap: 10 }}>
+            <ActivityIndicator />
+            <T size={12} tone="muted">Encendiendo OpenCode… la primera vez puede tardar medio minuto.</T>
+          </View>
+        ) : !list?.length ? (
+          <View style={{ padding: 24 }}>
+            <T tone="muted">OpenCode no ofrece ningún proveedor con clave o inicio de sesión por ahora.</T>
+          </View>
+        ) : (
+          <>
+            <SectionLabel>Proveedores</SectionLabel>
+            <Group>
+              {list.map((i, idx) => (
+                <View key={i.id}>
+                  <Item
+                    first={idx === 0}
+                    icon="lock"
+                    title={i.name}
+                    subtitle={i.connected ? undefined : i.methods.map((m) => (m.type === 'oauth' ? 'Inicio de sesión' : 'Clave de API')).join(' · ')}
+                    end={i.connected ? <PlasmaTag>Conectado</PlasmaTag> : undefined}
+                    onPress={() => openRow(i)}
+                  >
+                    {open === i.id ? (
+                      <View style={{ gap: 10, marginTop: 10 }}>
+                        {i.methods.some((m) => m.type === 'key') ? (
+                          <Glass style={{ borderRadius: 16, padding: 12, gap: 8 }}>
+                            <Input value={key} onChangeText={setKey} placeholder="Pega tu clave de API" secureTextEntry accessibilityLabel={`Clave de ${i.name}`} />
+                            <Button onPress={() => sendKey(i.id)} isDisabled={busy || !key.trim()}>
+                              <Button.Label>{busy ? 'Conectando…' : 'Conectar'}</Button.Label>
                             </Button>
-                          )}
-                        </Glass>
-                      ) : null}
-                    </View>
-                  ) : null}
-                </Item>
-              </View>
-            ))}
-          </Group>
-        </>
-      )}
+                          </Glass>
+                        ) : null}
+                        {i.methods.some((m) => m.type === 'oauth') ? (
+                          <Glass style={{ borderRadius: 16, padding: 12, gap: 8 }}>
+                            {oauth?.providerId === i.id ? (
+                              <>
+                                <T size={12} tone="muted">Se abrió la página de {i.name}. Si pide un código, pégalo aquí; si no, toca Completar igual.</T>
+                                <Input value={code} onChangeText={setCode} placeholder="Código (si lo pide)" autoCapitalize="none" accessibilityLabel="Código de la página" />
+                                <Button onPress={finishOAuth} isDisabled={busy}>
+                                  <Button.Label>{busy ? 'Completando…' : 'Completar'}</Button.Label>
+                                </Button>
+                              </>
+                            ) : (
+                              <Button onPress={() => beginOAuth(i)} isDisabled={busy}>
+                                <Button.Label>{busy ? 'Abriendo…' : `Conectar con ${i.name}`}</Button.Label>
+                              </Button>
+                            )}
+                          </Glass>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </Item>
+                </View>
+              ))}
+            </Group>
+          </>
+        )}
+      </ScrollView>
     </Screen>
   );
 }
