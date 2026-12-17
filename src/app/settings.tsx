@@ -307,7 +307,7 @@ function Settings() {
         </T>
 
         <Group>
-          <Item first icon="spark" title="Lo que el asistente sabe de ti" subtitle="Nombre, apodo, foto y datos opcionales" onPress={() => router.push('/perfil-asistente')} />
+          <Item first icon="spark" title="Mi perfil" subtitle="Nombre, apodo, foto y datos opcionales" onPress={() => router.push('/mi-perfil')} />
         </Group>
         <Group>
           {ASSISTANT_MODES.map((a, i) => (
