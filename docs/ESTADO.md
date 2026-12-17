@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · Plasma DS 3.0: transformación visual premium (glassmorphism profundo, chips en fila, header mejorado)
+**Última actualización:** 2026-12-17 · APK p545 (Plasma DS 3.0) disponible · Auditoría funcional completa en `docs/AUDITORIA_INVENTARIO_FUNCIONAL_PYROHORNS.md`
 
 - **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
   Glass: bordes y brillo más definidos, sombra `0 16px 40px`, radio 22, Aurora reposicionada (magenta arriba-izq, violeta dcha, ámbar abajo). TabBar:
@@ -61,6 +61,7 @@
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
 - **APK vigente:** p543 (`848e5ed`), SHA-256 `2de8e34680ed3e25d462ecc58ad106c5500c7f99d0a1115f56b1f772beee2c2b`, en `APK IA/apk/PyroHorns-p543.apk`. Lleva: Plasma DS 2.0 completo (fases 1–4). Sin probar en el móvil.
 - **APK vigente:** p544 (`ee3bc05`), SHA-256 `52244d8d25af163d0135a4927015b707a6d76bb40e1c23dce766f67f36def9e6`, en `APK IA/apk/PyroHorns-p544.apk`. Lleva: Plasma DS 2.1 completo. Sin probar en el móvil.
+- **APK vigente:** p545 (`066f09b`), SHA-256 `5e14c469197fc271680f70e6101542ad6ca0bd127483e52d3061fdc79d66a9ba`, en `APK IA/apk/PyroHorns-p545.apk`. Lleva: Plasma DS 3.0 (chips adaptables). Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
@@ -68,10 +69,10 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Compilar APK (Plasma DS 3.0, GitHub Actions, rama `main`).
+1. ~~Compilar APK p545 (Plasma DS 3.0)~~ ✓ Disponible en `APK IA/apk/PyroHorns-p545.apk`
 2. Probar en el móvil: Chat con header rediseñado y sugerencias compactas, Modelos con chips en fila horizontal, Proyectos con botón Plasma, TabBar con glow.
 3. Comprobar los 8 temas (especialmente Firma Plasma) con la nueva paleta de fondo `#101014`.
-4. Validar legibilidad de chips en fila horizontal en pantallas pequeñas.
+4. Revisar si se cierra el Plasma DS 3.0 tras las pruebas en el móvil.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
