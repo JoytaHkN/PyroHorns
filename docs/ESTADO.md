@@ -1,27 +1,20 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · Plasma DS 2.1: rediseño de Modelos, Proyectos, Chat, Taller + tema Firma Plasma
+**Última actualización:** 2026-12-17 · Plasma DS 3.0: transformación visual premium (glassmorphism profundo, chips en fila, header mejorado)
 
+- **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
+  Glass: bordes y brillo más definidos, sombra `0 16px 40px`, radio 22, Aurora reposicionada (magenta arriba-izq, violeta dcha, ámbar abajo). TabBar:
+  fondo semiopaco, iconos 22 px, indicador activo 20 px con glow naranja. Títulos de pantalla 24 px. `Chip` compacto (chips de modelos en fila horizontal,
+  sin salto de línea). `EmptyState` más proporcionado (padding 20, icono 44). Chat: cabecera con nombre de modelo+modo bajo el título y `Ring` integrado;
+  `Mascot` 110 px; sugerencias compactas (padding 10, 3 líneas). «Nuevo proyecto» → `Pill primary` con degradado Plasma. `Card` con scale al presionar.
 - **2026-12-17, Plasma DS 2.1 (151/151 OK, sin probar en el móvil):** rediseño visual de Modelos, Proyectos, Chat y Taller + 8.º tema «Firma
   Plasma» (`signature`). Modelos: `SearchBar` + chips de spec (`Chip soft`) + `Collapsible` HF + `EmptyState icon="chip"`. Proyectos: `Sheet` +
   `GlassInput` + `Pill` + `EmptyState icon="folder"`; sin dependencia de heroui-native. Chat: `RoundButton` menú, título 16 px, sugerencias
   compactas, `Pill` para acciones. Taller: chips de agente/proveedor bajo la cabecera, `GlassInput` en formularios, `Icon name="more"`, `Pill`
   en la barra inferior. `tokens.ts` + `theme.test.ts` actualizados para 8 temas (contraste verificado).
-- **2026-12-17, Plasma DS 2.0 Fase 4 (151/151 OK, sin probar en el móvil):** estado vacío de Artefactos normalizado a
-  `<EmptyState icon="box">`. Era el único caso con `Glass raised` + título + texto manual en lugar del componente
-  compartido. Los demás estados vacíos de la app son mensajes inline de una línea dentro de secciones (no estado
-  central de pantalla) y se conservan tal como están.
-- **2026-12-17, Plasma DS 2.0 Fase 3 (151/151 OK, sin probar en el móvil):** 8 tarjetas manuales → `Glass` en 4 archivos:
-  `diagnostico.tsx` (2 paneles), `benchmark.tsx` (4 tarjetas de estado/resultados),
-  `habilidades.tsx` (tarjeta de habilidad), `select.tsx` (panel modal desplegable).
-- **2026-12-17, Plasma DS 2.0 Fase 2 (151/151 OK, sin probar en el móvil):** `projects.tsx`, `models.tsx` y `settings.tsx` usan `<Screen tabs>`.
-  Cambio mínimo (una línea por archivo); toda la lógica intacta.
-- **2026-12-17, Plasma DS 2.0 Fase 1 (151/151 OK, sin probar en el móvil):** `TabBar` de 5 accesos (Chat/Proyectos/Modelos/Herramientas/Ajustes)
-  y `SidebarNav` (mismo strip en tablet) en `bottom-bar.tsx`. `Screen` recibe prop `tabs` que sustituye BackBar por TabBar; en tablet muestra
-  SidebarNav sobre el MenuContent. `chat.tsx` usa `<Screen tabs>`: gestión del menú unificada en Screen; Buscar y Nueva permanecen sobre el
-  compositor; en modo de voz `tabs=false` restaura el comportamiento anterior. `taller.tsx` y `taller-chat.tsx` verificados sin cambios
-  (pantallas secundarias con BackBar o cabecera propia).
+- **2026-12-17, Plasma DS 2.0–2.1 (ver historial):** TabBar de 5 accesos, Glass en 8+ pantallas, 8 temas + Firma Plasma, chips, SearchBar, EmptyState.
+  Detalle completo en commits `848e5ed`–`ee3bc05`.
 - **2026-12-17, Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode**
 
 - **2026-12-17, huella para entrar (elegido por el usuario):** por defecto solo al abrir la app desde cero; en Ajustes → Privacidad y
@@ -75,10 +68,10 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Compilar APK p544 (Plasma DS 2.1, GitHub Actions, rama `main`).
-2. Probar en el móvil: Modelos con SearchBar y chips, Proyectos con Sheet, Chat con RoundButton y sugerencias, Taller con chips de agente.
-3. Comprobar el nuevo tema «Firma Plasma» en Ajustes → Apariencia.
-4. Revisar si se cierra el Plasma DS 2.1.
+1. Compilar APK (Plasma DS 3.0, GitHub Actions, rama `main`).
+2. Probar en el móvil: Chat con header rediseñado y sugerencias compactas, Modelos con chips en fila horizontal, Proyectos con botón Plasma, TabBar con glow.
+3. Comprobar los 8 temas (especialmente Firma Plasma) con la nueva paleta de fondo `#101014`.
+4. Validar legibilidad de chips en fila horizontal en pantallas pequeñas.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
