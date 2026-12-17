@@ -1,9 +1,10 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-16 · p537 en CI · and-code
+**Última actualización:** 2026-12-17 · cloud API integrado · CI local OK
 
 - **2026-12-16, Mi PC (→ p537, 148/148 pruebas OK, sin probar en el móvil):** pasos detallados en el flujo de instalación (paso 1-A: gh auth login; paso 1-B: curl al script sin clonar el repo); paso 2 explica cómo abrir y arrancar el motor; paso 3 avisa de mantener la terminal abierta y da mensajes de error concretos. `instalar-app.sh` verifica sesión de gh y la existencia del .deb antes de instalar. `desktop-engine.tsx`: todos los modelos con URL de descarga organizados en tres secciones (Chat, Visión, Imágenes) en vez de solo 2.
+- **2026-12-17, Taller — Nube (API):** nuevo agente cloud con proveedor/modelo seleccionables, streaming SSE, historial de la conversación y claves desde Ajustes → Agente en la nube; sin terminal, permisos ni acceso al proyecto. `sync-build.sh`: typecheck, bundle Android y 148/148 pruebas OK; sin probar en el móvil.
 - **2026-12-16, limpieza visual (propuesta aprobada → p536):** sombra de color en la burbuja del usuario (rgba(255,90,40,0.22)), sombra suave de profundidad en el compositor, inner glow + scale en el botón enviar, apertura del menú con withSpring (damping 22, stiffness 180) y fade+up al aparecer cada burbuja (opacity + translateY con Animated.spring, useNativeDriver). 148/148 pruebas OK; sin probar en el móvil.
 - **Progreso de trabajos largos:** las descargas y tareas del Taller (incluido clonar/subir GitHub) aparecen en el aviso global con porcentaje y barra cuando el proceso lo informa; en caso contrario muestran un indicador activo y la última fase recibida.
 - **Repositorios:** se eliminó la copia antigua `Pyrohorn` (singular) y el Taller la excluye aunque reaparezca; la app usa `PyroHorns` (plural).
@@ -70,9 +71,9 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Esperar el APK p537 de CI (Android); instalarlo y probar Mi PC con el Kubuntu.
-2. Instalar/probar también la limpieza visual (p536); después esperar los errores que el usuario encuentre y arreglarlos (causa primero).
-2. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
+1. Esperar el APK de CI del commit `223b222`; instalarlo y probar Taller → Nube (API) con Pollinations y un proveedor con clave.
+2. Probar Mi PC con Kubuntu y conservar como pendientes todas las validaciones que solo pueden hacerse en el móvil.
+3. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
@@ -95,11 +96,6 @@
   `providers/cloud.ts` con `lib/claude-router.ts` (clasifica por señales del texto, sin llamada de red extra).
 - **Codex, error 400 de OAuth:** parece un bug de la propia CLI (falta `response_type` en la URL que genera), no corregible desde la
   app. Revisar si una versión más nueva de Codex lo resuelve (ya hay aviso de actualización en Ajustes → «Agentes del Taller»).
-
-## Vistos en la última Autoprueba (304), sin confirmar si siguen
-- Dictado del nombre largo de un contacto; transcripción floja si se habla bajo; el orbe o la franja «a veces se bugea»;
-  respuestas largas que parecen congelar; cierres «señal 9» con poca memoria.
-
 ## Avisos para el agente
 - El 2026-11-29 hubo dos sesiones a la vez: revisar `git status`, `git log` y procesos antes de editar.
 - Las capturas de `APK IA/diagnosticos/capturas-*` pueden llevar datos personales: leer solo lo necesario y nunca subirlas.
