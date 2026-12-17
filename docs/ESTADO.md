@@ -1,11 +1,15 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · APK p546 en compilación · Reorganización de navegación completa
+**Última actualización:** 2026-12-17 · APK p547 en compilación · Plasma Visual Enhancement + correcciones
 
+- **2026-12-17, Plasma Visual Enhancement + correcciones (151/151 OK, sin probar en el móvil):** Aurora con 4 luces activas y más
+  intensas; nuevo `accent2` por tema (magenta/cian/púrpura…). `TileGrid` 4 columnas responsivo (≥400 px). Explorar ampliado
+  con Diagnóstico, Mis repos y Agentes CLI; columnas 3→4 según ancho. C3 Taller: chips en `ScrollView` horizontal.
+  C7 Ajustes: `SectionLabel` entre secciones. Commit `a6d22a3` → APK p547 en compilación.
 - **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
-  Auditoría en Group+Item prominente, resto en TileGrid 3 col); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
-  Menú solo para historial de conversaciones. Commit `596732b`.
+  Auditoría en Group+Item prominente, resto en TileGrid); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
+  Menú solo para historial. Commit `596732b`.
 - **APK vigente:** p546 (`596732b`), SHA-256 `cdfd8e1520e3d8efa86f1e16da441f16500db8ecfff464b0766841dd0209e743`, en `APK IA/apk/PyroHorns-p546.apk`. Sin probar en el móvil.
 
 - **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
@@ -75,10 +79,10 @@
 
 ## Siguiente paso (orden)
 1. ~~Compilar APK p545 (Plasma DS 3.0)~~ ✓ Disponible en `APK IA/apk/PyroHorns-p545.apk`
-2. Descargar APK p546 (reorganización de navegación) cuando GitHub Actions termine.
-3. Probar en el móvil: pestaña Explorar con sus 5 secciones, pestaña Perfil con Mi información y preferencias,
-   menú sin grupos (solo conversaciones), Auditoría accesible desde Explorar en 2 toques.
-4. Revisar si el Plasma DS 3.0 y la reorganización de navegación quedan cerrados tras las pruebas.
+2. Descargar APK p547 cuando GitHub Actions termine.
+3. Probar en el móvil: Aurora más intensa (4 luces activas), Explorar con columnas responsivas y nuevos accesos,
+   Taller con chips horizontales, Ajustes con jerarquía de secciones, pestaña Perfil.
+4. Revisar si queda pendiente alguna corrección visual tras las pruebas en el móvil.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
