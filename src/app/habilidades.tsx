@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
-import { Glass, useGlass } from '@/components/glass';
+import { Glass } from '@/components/glass';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -25,7 +25,6 @@ export default function Habilidades() {
   const [busy, setBusy] = useState<string | null>(null);
   const [installing, setInstalling] = useState(false);
   const installed = useSettings((s) => s.skills);
-  const look = useGlass();
 
   /** Se instala aquí mismo y se dice cómo fue: antes se dejaba escrito en una terminal y a veces no llegaba a ejecutarse. */
   const install = async (list: CatalogSkill[], label: string) => {
@@ -93,14 +92,14 @@ export default function Habilidades() {
               </View>
             ) : null}
             {c.skills.map((k) => (
-              <View key={k.name} style={{ gap: 6, borderRadius: 16, borderWidth: 1, borderColor: look.border, backgroundColor: look.chip, padding: 12 }}>
+              <Glass key={k.name} style={{ borderRadius: 16, padding: 12, gap: 6 }}>
                 <T weight="semibold" size={14}>{k.what}</T>
                 <T size={11} tone="muted">{`${k.name} · ${SOURCES[k.source].license}`}</T>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                   <Pill small primary={!installed.some((x) => x.id === k.name)} label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} onPress={() => void toChat(k)} />
                   {Platform.OS === 'android' ? <Pill small label="Al Taller" onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}
                 </View>
-              </View>
+              </Glass>
             ))}
           </Collapsible>
         ))}

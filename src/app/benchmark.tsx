@@ -3,6 +3,7 @@ import { ModelTile } from '@/components/model-tile';
 import { useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { Glass } from '@/components/glass';
 import { Card, Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -62,7 +63,6 @@ export default function Benchmark() {
   const log = useBench((s) => s.log);
   const inProgress = useBench((s) => s.inProgress);
   const [, setTick] = useState(0);
-  const pal = usePalette();
 
   // Los archivos pueden cambiar (importar un modelo): se vuelve a comprobar al abrir la pantalla.
   useEffect(() => setTick((t) => t + 1), []);
@@ -91,7 +91,7 @@ export default function Benchmark() {
       <BackHeader title="Prueba de rendimiento" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         {!running && inProgress ? (
-          <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12, gap: 8 }}>
+          <Glass style={{ borderRadius: 14, padding: 12, gap: 8 }}>
             <T weight="semibold">La app se cerró durante una prueba</T>
             <T size={13} tone="muted">
               {inProgress}. Suele ser falta de memoria: mira Ajustes → Diagnóstico del motor para ver el motivo que registró Android.
@@ -101,19 +101,19 @@ export default function Benchmark() {
                 Entendido
               </T>
             </Card>
-          </View>
+          </Glass>
         ) : null}
 
         <T size={13} tone="muted">
           Mide cuánto tarda en cargar cada modelo, el primer token (TTFT), la velocidad de prefill y de generación (128 tokens) y la RAM pico, con
           3 repeticiones por prueba. La pantalla se mantiene encendida mientras dura. Objetivo: primer token en menos de 1,5 s con un prompt de 1K, y 10 tok/s o más.
         </T>
-        <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12, gap: 6 }}>
+        <Glass style={{ borderRadius: 14, padding: 12, gap: 6 }}>
           <T size={13}>Ahora: {describeDevice(now)}</T>
           <T size={12} tone="muted">
             Para medir con precisión: sin cargador, con el ahorro de energía desactivado y el equipo a temperatura normal. El informe anota la temperatura y el estado térmico antes y después de cada prueba.
           </T>
-        </View>
+        </Glass>
 
         <SectionLabel>Preajustes</SectionLabel>
         <Card center onPress={running ? undefined : () => useBench.getState().setConfig(PRESETS.rapida)}>
@@ -191,19 +191,19 @@ export default function Benchmark() {
           </T>
         ) : null}
         {log.length > 0 ? (
-          <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12 }}>
+          <Glass style={{ borderRadius: 14, padding: 12 }}>
             <T size={12} tone="muted" selectable style={mono}>
               {log.join('\n')}
             </T>
-          </View>
+          </Glass>
         ) : null}
 
         <SectionLabel>Resultados</SectionLabel>
-        <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12 }}>
+        <Glass style={{ borderRadius: 14, padding: 12 }}>
           <T size={12} selectable style={mono}>
             {report}
           </T>
-        </View>
+        </Glass>
         <Card
           center
           onPress={async () => {

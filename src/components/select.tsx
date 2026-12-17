@@ -6,7 +6,7 @@ import { Button, Input } from 'heroui-native';
 import { useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
 import { usePalette } from '@/theme/use-palette';
-import { useGlass } from './glass';
+import { Glass, useGlass } from './glass';
 import { T } from './text';
 
 const fold = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
@@ -66,7 +66,8 @@ export function Select({ label, value, placeholder, options, selected, onPick, m
       <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
         <Pressable onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 }}>
           {/* El toque dentro de la lista no la cierra. */}
-          <Pressable onPress={() => undefined} style={{ backgroundColor: glass.base, borderColor: glass.border, borderWidth: 1, borderRadius: 20, padding: 14, gap: 8, maxHeight: '80%' }}>
+          <Glass style={{ borderRadius: 20, maxHeight: '80%' }}>
+          <Pressable onPress={() => undefined} style={{ padding: 14, gap: 8 }}>
             <T weight="semibold">{label}</T>
             {all.length > 8 || custom ? (
               <Input value={query} onChangeText={setQuery} placeholder={custom ? 'Buscar o escribir otro' : 'Buscar'} accessibilityLabel={`Buscar en ${label}`} />
@@ -108,6 +109,7 @@ export function Select({ label, value, placeholder, options, selected, onPick, m
               </Button>
             </View>
           </Pressable>
+          </Glass>
         </Pressable>
       </Modal>
     </View>

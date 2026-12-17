@@ -1,10 +1,13 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · Plasma DS 2.0 Fase 2: TabBar en Proyectos, Modelos y Ajustes
+**Última actualización:** 2026-12-17 · Plasma DS 2.0 Fase 3: normalización de tarjetas a Glass
 
+- **2026-12-17, Plasma DS 2.0 Fase 3 (151/151 OK, sin probar en el móvil):** 6 tarjetas manuales → `Glass` en 4 archivos:
+  `diagnostico.tsx` (2 paneles de texto monoespaciado), `benchmark.tsx` (4 tarjetas de estado/resultados),
+  `habilidades.tsx` (tarjeta de habilidad), `select.tsx` (panel modal desplegable). Fase 4 pendiente de autorización.
 - **2026-12-17, Plasma DS 2.0 Fase 2 (151/151 OK, sin probar en el móvil):** `projects.tsx`, `models.tsx` y `settings.tsx` usan `<Screen tabs>`.
-  Cambio mínimo (una línea por archivo); toda la lógica intacta. Fases 3–4 pendientes de autorización.
+  Cambio mínimo (una línea por archivo); toda la lógica intacta.
 - **2026-12-17, Plasma DS 2.0 Fase 1 (151/151 OK, sin probar en el móvil):** `TabBar` de 5 accesos (Chat/Proyectos/Modelos/Herramientas/Ajustes)
   y `SidebarNav` (mismo strip en tablet) en `bottom-bar.tsx`. `Screen` recibe prop `tabs` que sustituye BackBar por TabBar; en tablet muestra
   SidebarNav sobre el MenuContent. `chat.tsx` usa `<Screen tabs>`: gestión del menú unificada en Screen; Buscar y Nueva permanecen sobre el
@@ -62,10 +65,10 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Compilar APK con la Fase 2 (GitHub Actions, rama `main`).
-2. Probar en el móvil: TabBar visible en Proyectos, Modelos y Ajustes; BackBar desaparece en esas 3 pantallas; menú y tablet sin cambios.
-3. Autorizar Fase 3 (si todo OK): pantallas secundarias del Taller (`taller.tsx`, `taller-chat.tsx`) o las que se acuerden.
-4. Instalar el APK p541 anterior y probar: huella, Node, Nube API, chooser de archivos, Mi PC con Kubuntu.
+1. Compilar APK con la Fase 3 (GitHub Actions, rama `main`).
+2. Probar en el móvil: tarjetas de Diagnóstico, Benchmark, Habilidades y selector desplegable con vidrio satinado (coherentes con el resto).
+3. Autorizar Fase 4.
+4. Probar Fases 2 y 3 juntas: TabBar en Proyectos/Modelos/Ajustes + tarjetas normalizadas.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría

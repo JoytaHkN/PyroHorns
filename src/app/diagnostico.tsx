@@ -1,7 +1,8 @@
 import * as Clipboard from 'expo-clipboard';
 import { Switch, useToast } from 'heroui-native';
 import { useCallback, useState } from 'react';
-import { ScrollView, Share, View } from 'react-native';
+import { ScrollView, Share } from 'react-native';
+import { Glass } from '@/components/glass';
 import { Card, Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -12,7 +13,6 @@ import { reportFileName } from '@/lib/full-report';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { useSettings } from '@/store/settings';
-import { usePalette } from '@/theme/use-palette';
 import { clearDiagnostics, clearDiagTexts, hasAllFilesAccess, readDiagnostics, writeTextFile } from '@pyrohorns/llama';
 
 /** Vista previa del informe completo: entero sería demasiado texto para la pantalla. */
@@ -30,7 +30,6 @@ function Button({ label, onPress }: { label: string; onPress: () => void }) {
 
 /** Rastros del motor y cierres que registró Android; el informe completo reúne todo lo técnico (P36). */
 export default function Diagnostico() {
-  const pal = usePalette();
   const { toast } = useToast();
   const [diag, setDiag] = useState<Diagnostics | null>(() => parseDiagnostics(readDiagnostics()));
   const reload = useCallback(() => setDiag(parseDiagnostics(readDiagnostics())), []);
@@ -101,19 +100,19 @@ export default function Diagnostico() {
                 <Button label="Guardar en APK IA/diagnosticos" onPress={() => void save(full)} />
                 <Button label="Copiar" onPress={() => void Clipboard.setStringAsync(full).then(() => toast.show({ label: 'Informe copiado' }))} />
                 <Button label="Compartir" onPress={() => void Share.share({ message: full }).catch(() => {})} />
-                <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12 }}>
+                <Glass style={{ borderRadius: 14, padding: 12 }}>
                   <T size={11} selectable style={{ fontFamily: 'JetBrainsMono_400Regular', lineHeight: 15 }}>
                     {full.length > PREVIEW ? `${full.slice(0, PREVIEW)}\n… (${Math.round(full.length / 1000)} mil caracteres en total)` : full}
                   </T>
-                </View>
+                </Glass>
               </>
             ) : null}
             <SectionLabel>Resumen del motor</SectionLabel>
-            <View style={{ backgroundColor: pal.surface, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 12 }}>
+            <Glass style={{ borderRadius: 14, padding: 12 }}>
               <T size={12} selectable style={{ fontFamily: 'JetBrainsMono_400Regular', lineHeight: 17 }}>
                 {formatReport(diag, APP_BUILD)}
               </T>
-            </View>
+            </Glass>
             <Card center onPress={reload}>
               <T weight="semibold" tone="ink">
                 Actualizar
