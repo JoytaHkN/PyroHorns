@@ -5,7 +5,8 @@
 
 - **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
   Auditoría en Group+Item prominente, resto en TileGrid 3 col); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
-  Menú solo para historial de conversaciones. Commit `596732b` → APK p546 en compilación.
+  Menú solo para historial de conversaciones. Commit `596732b`.
+- **APK vigente:** p546 (`596732b`), SHA-256 `cdfd8e1520e3d8efa86f1e16da441f16500db8ecfff464b0766841dd0209e743`, en `APK IA/apk/PyroHorns-p546.apk`. Sin probar en el móvil.
 
 - **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
   Glass: bordes y brillo más definidos, sombra `0 16px 40px`, radio 22, Aurora reposicionada (magenta arriba-izq, violeta dcha, ámbar abajo). TabBar:
