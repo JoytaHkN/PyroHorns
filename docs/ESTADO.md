@@ -64,7 +64,7 @@
 - En el mismo APK: «léeme la página» abre la fuente de la respuesta anterior y la app contesta ella si puede llamar. Sin probar.
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
-- **APK vigente:** p535 (`fb20ddd`), artefacto de CI descargado y `check-apk.py` correcto; lleva el lote UX del Taller: flujo tipo AndCode, adjuntos/cámara, selector de agente-modelo y micrófono. Sin probar en el móvil.
+- **APK vigente:** p539 (`87c5d88`), SHA-256 `400a6d7037ee51dc373b295e93e467488977cf627230c88f62a888e17a3b5194`, en `APK IA/apk/PyroHorns-p539.apk`. Lleva: chooser nativo de archivos (gestor propio), popup Archivo/Cámara/Galería sin fondo cuadrado en Taller y chat general. Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
 - **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
