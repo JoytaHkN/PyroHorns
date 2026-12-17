@@ -42,7 +42,8 @@ export default function NuevaBiblioteca() {
   const last = useLibrary((s) => s.last);
   const active = useDownloads((s) => s.active[EMBED_MODEL_ID] ?? null);
   // Las fuentes de un Cuaderno no son «bibliotecas»: viven en su propio apartado (Cuadernos), no aquí.
-  const docs = useChat((s) => s.docs.filter((d) => d.scope !== 'notebook'));
+  const allDocs = useChat((s) => s.docs);
+  const docs = useMemo(() => allDocs.filter((d) => d.scope !== 'notebook'), [allDocs]);
 
   const library = name.trim();
   const all = useMemo(() => sources.flatMap((s) => s.files), [sources]);

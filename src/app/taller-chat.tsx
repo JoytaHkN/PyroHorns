@@ -35,7 +35,9 @@ import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
 import { findMatches, stepMatch } from '@/lib/chat-search';
-import { AGENTS_CLI, type AgentId } from '@/data/agent-clis';
+import { AGENTS_CLI } from '@/data/agent-clis';
+import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
+import { type WorkshopAgent } from '@/store/agent';
 import { asksForPreview } from '@/lib/preview-ask';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
@@ -287,7 +289,7 @@ function Preview({ initial, path, share, onClose }: { initial: number[]; path: s
   );
 }
 
-const AGENT_EMOJI: Record<AgentId, string> = { claude: '🟠', codex: '🟢', opencode: '🔵', agy: '🅰️' };
+const AGENT_EMOJI: Record<WorkshopAgent, string> = { claude: '🟠', codex: '🟢', opencode: '🔵', agy: '🅰️', cloud: '☁️' };
 
 /** Ideas para empezar (como la pantalla de inicio de and-code): tocar una la manda directo, sin tener que escribirla. */
 const STARTERS = [
@@ -298,7 +300,7 @@ const STARTERS = [
 ];
 
 /** Pantalla de un cuadro vacío: de qué agente es, el nombre y 4 ideas para no partir de la nada. */
-function Welcome({ agent, agentName, onPick }: { agent: AgentId; agentName: string; onPick: (text: string) => void }) {
+function Welcome({ agent, agentName, onPick }: { agent: WorkshopAgent; agentName: string; onPick: (text: string) => void }) {
   return (
     <View style={{ alignItems: 'center', paddingTop: 36, paddingHorizontal: 16, gap: 14 }}>
       <Tile3D emoji={AGENT_EMOJI[agent]} size={52} />
@@ -371,6 +373,7 @@ export default function WorkshopChat() {
   useEffect(() => {
     if (settingsOpen && agent === 'codex') loadCodexModels(share);
   }, [settingsOpen, agent, share, loadCodexModels]);
+  const cloudProvider = CLOUD_COMPANIES.find((c) => c.id === (options.cloudProvider ?? ''));
   const modelChoices =
     agent === 'claude'
       ? [{ id: '', label: 'El de Claude Code' }, ...(models.length ? models.map((m) => ({ id: m.value, label: m.name })) : MODELS.map((m) => ({ id: m, label: m })))]
@@ -378,7 +381,9 @@ export default function WorkshopChat() {
         ? agyModels.map((m) => ({ id: m.id, label: m.name }))
         : agent === 'opencode'
           ? openCodeModels.map((m) => ({ id: m.id, label: m.name }))
-          : codexModels.map((m) => ({ id: m.id, label: m.name }));
+          : agent === 'cloud'
+            ? (cloudProvider?.models ?? []).map((m) => ({ id: m.apiModel, label: m.name }))
+            : codexModels.map((m) => ({ id: m.id, label: m.name }));
   const chosenModel = modelChoices.find((m) => m.id === (options.model ?? ''))?.label;
   const paused = useClaude((s) => s.paused[path]);
   // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
@@ -430,7 +435,7 @@ export default function WorkshopChat() {
     }
   }, [restartAfter, busy, path, refresh]);
   /** Cambia de agente en el mismo chat; el modelo se elige en las opciones de cada uno. */
-  const pickAgent = (id: AgentId) => {
+  const pickAgent = (id: WorkshopAgent) => {
     // Cada agente tiene sus propios modelos: el que estaba elegido no vale en otro.
     change({ agent: id, model: undefined });
   };
@@ -593,7 +598,7 @@ export default function WorkshopChat() {
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
           <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir entorno, agente y modelo" style={{ alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 9, paddingVertical: 3 }}>
-            <T size={11} tone="muted" numberOfLines={1}>{`${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+            <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : `${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
           </Pressable>
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />
@@ -774,23 +779,38 @@ export default function WorkshopChat() {
       <Sheet open={settingsOpen} onClose={closeSettings}>
         <View style={{ gap: 10, paddingBottom: 8 }}>
           <T weight="semibold">Agente</T>
-          <Chips values={AGENTS_CLI} value={options.agent ?? 'claude'} onPick={pickAgent} />
-          <T weight="semibold">Nivel de acceso</T>
-          <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
-          <T size={11} tone="muted">
-            {agent === 'claude'
-              ? 'Claude Code: en «Solo plan» no toca archivos; en «Preguntar» Pide permiso desde las tarjetas del chat.'
-              : agent === 'agy'
-                ? 'Antigravity: «Solo plan» y «Preguntar» planifican; «Aceptar ediciones» y «Acceso total» dejan cambiar archivos.'
-                : agent === 'opencode'
-                  ? 'OpenCode: en «Solo plan» trabaja con el agente de planificación; con más acceso puede cambiar archivos y pide permiso en las tarjetas.'
-                  : 'Codex: «Solo plan» rechaza los cambios; «Preguntar» te los pide en las tarjetas; «Aceptar ediciones» y «Acceso total» los aprueban solos.'}
-          </T>
+          <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }]} value={options.agent ?? 'claude'} onPick={pickAgent} />
+          {agent !== 'cloud' ? (
+            <>
+              <T weight="semibold">Nivel de acceso</T>
+              <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
+              <T size={11} tone="muted">
+                {agent === 'claude'
+                  ? 'Claude Code: en «Solo plan» no toca archivos; en «Preguntar» Pide permiso desde las tarjetas del chat.'
+                  : agent === 'agy'
+                    ? 'Antigravity: «Solo plan» y «Preguntar» planifican; «Aceptar ediciones» y «Acceso total» dejan cambiar archivos.'
+                    : agent === 'opencode'
+                      ? 'OpenCode: en «Solo plan» trabaja con el agente de planificación; con más acceso puede cambiar archivos y pide permiso en las tarjetas.'
+                      : 'Codex: «Solo plan» rechaza los cambios; «Preguntar» te los pide en las tarjetas; «Aceptar ediciones» y «Acceso total» los aprueban solos.'}
+              </T>
+            </>
+          ) : (
+            <>
+              <T weight="semibold">Proveedor</T>
+              <Chips
+                values={CLOUD_COMPANIES.map((c) => ({ id: c.id, label: c.name }))}
+                value={options.cloudProvider ?? ''}
+                onPick={(p) => change({ cloudProvider: p || undefined, model: undefined })}
+              />
+              <T size={11} tone="muted">Llama directamente a la API del proveedor. Las claves se guardan en Ajustes → Agente en la nube. No tiene acceso al código: puedes pedirle ayuda, pero los cambios los aplicas tú o con otro agente.</T>
+            </>
+          )}
           <T weight="semibold">Modelo</T>
           <Chips values={modelChoices} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
           {agent === 'codex' && !codexModels.length ? <T size={11} tone="muted">Codex aún no dio sus modelos (necesita estar instalado y con sesión): se usará el suyo por defecto.</T> : null}
           {agent === 'agy' && !agyModels.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
           {agent === 'opencode' && !openCodeModels.length ? <T size={11} tone="muted">Enciende OpenCode y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
+          {agent === 'cloud' && !modelChoices.length ? <T size={11} tone="muted">Elige primero un proveedor para ver sus modelos.</T> : null}
           {isClaude ? (
             <>
               {models.find((m) => m.value === options.model)?.hint ? <T size={11} tone="muted">{models.find((m) => m.value === options.model)!.hint}</T> : null}

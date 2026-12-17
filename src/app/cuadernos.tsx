@@ -49,7 +49,8 @@ function byLibrary(docs: Doc[]): [string, Doc[]][] {
 
 function Shelf() {
   // Solo las fuentes de un Cuaderno: una biblioteca RAG creada en «Mis documentos» no debe aparecer aquí (son apartados independientes).
-  const docs = useChat((s) => s.docs.filter((d) => d.scope === 'notebook'));
+  const allDocs = useChat((s) => s.docs);
+  const docs = useMemo(() => allDocs.filter((d) => d.scope === 'notebook'), [allDocs]);
   const decks = useMazos((s) => s.decks);
   const books = useCuadernos((s) => s.books);
   const notebooks = useMemo(() => byLibrary(docs), [docs]);

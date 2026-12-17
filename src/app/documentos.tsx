@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { Switch, useToast } from 'heroui-native';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -44,7 +44,8 @@ function Documents() {
   const { toast } = useToast();
   const pal = usePalette();
   // Las fuentes de un Cuaderno no son «bibliotecas»: viven en su propio apartado (Cuadernos), no aquí.
-  const docs = useChat((s) => s.docs.filter((d) => d.scope !== 'notebook'));
+  const allDocs = useChat((s) => s.docs);
+  const docs = useMemo(() => allDocs.filter((d) => d.scope !== 'notebook'), [allDocs]);
   const useDocs = useSettings((s) => s.useDocs);
   const active = useDownloads((s) => s.active[EMBED_MODEL_ID] ?? null);
   const progress = useLibrary((s) => s.progress);
