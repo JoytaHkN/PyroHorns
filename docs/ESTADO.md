@@ -1,10 +1,10 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · cloud API integrado · CI local OK
+**Última actualización:** 2026-12-17 · p537 cloud API en CI · APK descargado
 
 - **2026-12-16, Mi PC (→ p537, 148/148 pruebas OK, sin probar en el móvil):** pasos detallados en el flujo de instalación (paso 1-A: gh auth login; paso 1-B: curl al script sin clonar el repo); paso 2 explica cómo abrir y arrancar el motor; paso 3 avisa de mantener la terminal abierta y da mensajes de error concretos. `instalar-app.sh` verifica sesión de gh y la existencia del .deb antes de instalar. `desktop-engine.tsx`: todos los modelos con URL de descarga organizados en tres secciones (Chat, Visión, Imágenes) en vez de solo 2.
-- **2026-12-17, Taller — Nube (API):** nuevo agente cloud con proveedor/modelo seleccionables, streaming SSE, historial de la conversación y claves desde Ajustes → Agente en la nube; sin terminal, permisos ni acceso al proyecto. `sync-build.sh`: typecheck, bundle Android y 148/148 pruebas OK; sin probar en el móvil.
+- **2026-12-17, Taller — Nube (API):** nuevo agente cloud con proveedor/modelo seleccionables, streaming SSE, historial de la conversación y claves desde Ajustes → Agente en la nube; sin terminal, permisos ni acceso al proyecto. `sync-build.sh`: typecheck, bundle Android y 148/148 pruebas OK. CI Android `49950321345` correcto; APK p537 descargado y comprobado, SHA-256 `5df99e1778215100635be70e9d5d9646f608ff555bedab9e13bef78f16816da1`; falta probarlo en el móvil.
 - **2026-12-16, limpieza visual (propuesta aprobada → p536):** sombra de color en la burbuja del usuario (rgba(255,90,40,0.22)), sombra suave de profundidad en el compositor, inner glow + scale en el botón enviar, apertura del menú con withSpring (damping 22, stiffness 180) y fade+up al aparecer cada burbuja (opacity + translateY con Animated.spring, useNativeDriver). 148/148 pruebas OK; sin probar en el móvil.
 - **Progreso de trabajos largos:** las descargas y tareas del Taller (incluido clonar/subir GitHub) aparecen en el aviso global con porcentaje y barra cuando el proceso lo informa; en caso contrario muestran un indicador activo y la última fase recibida.
 - **Repositorios:** se eliminó la copia antigua `Pyrohorn` (singular) y el Taller la excluye aunque reaparezca; la app usa `PyroHorns` (plural).
@@ -71,7 +71,7 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Esperar el APK de CI del commit `223b222`; instalarlo y probar Taller → Nube (API) con Pollinations y un proveedor con clave.
+1. Instalar el APK p537 y probar Taller → Nube (API) con Pollinations y un proveedor con clave.
 2. Probar Mi PC con Kubuntu y conservar como pendientes todas las validaciones que solo pueden hacerse en el móvil.
 3. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 
