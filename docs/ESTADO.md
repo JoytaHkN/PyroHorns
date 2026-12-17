@@ -1,7 +1,11 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · APK p545 (Plasma DS 3.0) disponible · Auditoría funcional completa en `docs/AUDITORIA_INVENTARIO_FUNCIONAL_PYROHORNS.md`
+**Última actualización:** 2026-12-17 · APK p546 en compilación · Reorganización de navegación completa
+
+- **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
+  Auditoría en Group+Item prominente, resto en TileGrid 3 col); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
+  Menú solo para historial de conversaciones. Commit `596732b` → APK p546 en compilación.
 
 - **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
   Glass: bordes y brillo más definidos, sombra `0 16px 40px`, radio 22, Aurora reposicionada (magenta arriba-izq, violeta dcha, ámbar abajo). TabBar:
@@ -70,9 +74,10 @@
 
 ## Siguiente paso (orden)
 1. ~~Compilar APK p545 (Plasma DS 3.0)~~ ✓ Disponible en `APK IA/apk/PyroHorns-p545.apk`
-2. Probar en el móvil: Chat con header rediseñado y sugerencias compactas, Modelos con chips en fila horizontal, Proyectos con botón Plasma, TabBar con glow.
-3. Comprobar los 8 temas (especialmente Firma Plasma) con la nueva paleta de fondo `#101014`.
-4. Revisar si se cierra el Plasma DS 3.0 tras las pruebas en el móvil.
+2. Descargar APK p546 (reorganización de navegación) cuando GitHub Actions termine.
+3. Probar en el móvil: pestaña Explorar con sus 5 secciones, pestaña Perfil con Mi información y preferencias,
+   menú sin grupos (solo conversaciones), Auditoría accesible desde Explorar en 2 toques.
+4. Revisar si el Plasma DS 3.0 y la reorganización de navegación quedan cerrados tras las pruebas.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
