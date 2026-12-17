@@ -1,0 +1,162 @@
+/**
+ * Agente, acceso y modelo del Taller: lo mismo antes de entrar al proyecto y dentro del chat. Los proveedores y modelos van
+ * en lista, una fila cada uno (antes eran decenas de botones sueltos que no dejaban llegar al modelo).
+ */
+import { hasAllFilesAccess } from '@pyrohorns/llama';
+import { cliInstalled } from '@pyrohorns/llama/src/terminal';
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
+import { AGENTS_CLI } from '@/data/agent-clis';
+import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
+import { CLOUD_MODELS } from '@/data/models';
+import { getCloudKey } from '@/lib/cloud';
+import { refreshOpenCodeModels } from '@/lib/opencode-local';
+import { ACCESS, EFFORTS, MODELS, type WorkshopOptions } from '@/lib/workshop';
+import { useAgent } from '@/store/agent';
+import { useClaude } from '@/store/claude';
+import { useLocalAgents } from '@/store/local-agents';
+import { useSettings } from '@/store/settings';
+import { usePalette } from '@/theme/use-palette';
+import { Chips } from './chips';
+import { Chip } from './premium';
+import { T } from './text';
+
+interface Choice {
+  id: string;
+  label: string;
+  hint?: string;
+}
+
+const SHOWN = 30;
+
+/** Lista de opciones con buscador cuando son muchas. */
+function Rows({ values, value, onPick }: { values: Choice[]; value: string; onPick: (id: string) => void }) {
+  const pal = usePalette();
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const found = values.filter((v) => !q || `${v.label} ${v.hint ?? ''} ${v.id}`.toLowerCase().includes(q));
+  const shown = found.slice(0, SHOWN);
+  return (
+    <View style={{ borderRadius: 16, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' }}>
+      {values.length > 8 ? (
+        <TextInput value={query} onChangeText={setQuery} placeholder="Buscar" placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Buscar en la lista" style={{ color: pal.text, paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: 1, borderColor: pal.line }} />
+      ) : null}
+      {shown.map((v) => (
+        <Pressable key={v.id} onPress={() => onPick(v.id)} accessibilityRole="radio" accessibilityState={{ checked: v.id === value }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: v.id === value ? pal.surface2 : 'transparent' }}>
+          <View style={{ flex: 1 }}>
+            <T size={14} weight={v.id === value ? 'semibold' : 'regular'}>{v.label}</T>
+            {v.hint ? <T size={11} tone="muted" numberOfLines={1}>{v.hint}</T> : null}
+          </View>
+          {v.id === value ? <T size={15}>✓</T> : null}
+        </Pressable>
+      ))}
+      {found.length > shown.length ? <T size={11} tone="muted" style={{ padding: 10 }}>{`Hay ${found.length - shown.length} más: usa el buscador.`}</T> : null}
+      {!found.length ? <T size={12} tone="muted" style={{ padding: 12 }}>Nada que mostrar.</T> : null}
+    </View>
+  );
+}
+
+/** Los modelos del agente elegido. */
+export function useModelChoices(options: WorkshopOptions): Choice[] {
+  const claude = useClaude((s) => s.models);
+  const openCode = useLocalAgents((s) => s.openCode);
+  const agy = useLocalAgents((s) => s.agy);
+  const codex = useLocalAgents((s) => s.codex);
+  const agent = options.agent ?? 'claude';
+  if (agent === 'claude') return [{ id: '', label: 'El de Claude Code' }, ...(claude.length ? claude.map((m) => ({ id: m.value, label: m.name, hint: m.hint })) : MODELS.map((m) => ({ id: m, label: m })))];
+  if (agent === 'agy') return agy.map((m) => ({ id: m.id, label: m.name }));
+  if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.providerName }));
+  if (agent === 'cloud') return CLOUD_MODELS.filter((m) => m.cloud?.provider === options.cloudProvider).map((m) => ({ id: m.cloud!.apiModel, label: m.name }));
+  return codex.map((m) => ({ id: m.id, label: m.name }));
+}
+
+/** Cambiar de proveedor: los que ya tienen clave (o no la piden) van primero. */
+function Providers({ value, onPick }: { value: string; onPick: (id: string) => void }) {
+  const [withKey, setWithKey] = useState<string[]>([]);
+  const [open, setOpen] = useState(!value);
+  useEffect(() => {
+    void Promise.all(CLOUD_COMPANIES.map(async (c) => ((await getCloudKey(c.id).catch(() => null)) ? c.id : null))).then((ids) => setWithKey(ids.filter((id): id is (typeof CLOUD_COMPANIES)[number]['id'] => !!id)));
+  }, []);
+  const ready = (c: (typeof CLOUD_COMPANIES)[number]) => (withKey.includes(c.id) ? 0 : c.keyless ? 1 : 2);
+  const values = [...CLOUD_COMPANIES]
+    .sort((a, b) => ready(a) - ready(b))
+    .map((c) => ({ id: c.id as string, label: c.name, hint: ready(c) === 0 ? 'Con tu clave' : ready(c) === 1 ? 'No pide clave' : 'Falta la clave' }));
+  const chosen = values.find((v) => v.id === value);
+  if (!open && chosen)
+    return (
+      <Rows values={[{ ...chosen, hint: `${chosen.hint} · toca para cambiar` }]} value={value} onPick={() => setOpen(true)} />
+    );
+  return <Rows values={values} value={value} onPick={(id) => (onPick(id), setOpen(false))} />;
+}
+
+export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptions>) => void }) {
+  const options = useSettings((s) => s.workshop);
+  const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
+  const agent = options.agent ?? 'claude';
+  const models = useModelChoices(options);
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const openCodeReady = agent === 'opencode' && cliInstalled('opencode');
+
+  const loadOpenCode = () => {
+    if (busy) return;
+    setBusy(true);
+    setProblem(null);
+    void refreshOpenCodeModels()
+      .then((list) => setProblem(list.length ? null : 'OpenCode arrancó pero no ofreció modelos. Espera un momento y vuelve a actualizar.'))
+      .catch((e: unknown) => setProblem(e instanceof Error ? e.message : 'No se pudo encender OpenCode.'))
+      .finally(() => setBusy(false));
+  };
+  useEffect(() => {
+    // Codex solo puede decir sus modelos con su servidor: se piden al abrir sus opciones.
+    if (agent === 'codex') useAgent.getState().codexModels(share);
+    if (openCodeReady && !useLocalAgents.getState().openCode.length) loadOpenCode();
+  }, [agent]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <View style={{ gap: 10 }}>
+      <T weight="semibold">Agente</T>
+      <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }]} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
+      <T weight="semibold">Nivel de acceso</T>
+      <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
+      <T size={11} tone="muted">
+        {agent === 'claude'
+          ? 'En «Solo plan» no toca archivos; en «Preguntar» pide permiso desde las tarjetas del chat.'
+          : agent === 'agy'
+            ? '«Solo plan» y «Preguntar» planifican; «Aceptar ediciones» y «Acceso total» dejan cambiar archivos.'
+            : agent === 'opencode'
+              ? 'En «Solo plan» usa el agente de planificación; con más acceso puede cambiar archivos y pide permiso en las tarjetas.'
+              : agent === 'cloud'
+                ? 'Trabaja en la carpeta del proyecto. «Preguntar» pide permiso para cambiar o ejecutar; «Aceptar ediciones», solo para ejecutar. Los archivos que lea se envían al proveedor.'
+                : '«Solo plan» rechaza los cambios; «Preguntar» te los pide en las tarjetas; «Aceptar ediciones» y «Acceso total» los aprueban solos.'}
+      </T>
+      {agent === 'cloud' ? (
+        <>
+          <T weight="semibold">Proveedor</T>
+          <Providers value={options.cloudProvider ?? ''} onPick={(p) => change({ cloudProvider: p, model: undefined })} />
+        </>
+      ) : null}
+      <T weight="semibold">Modelo</T>
+      {agent === 'opencode' ? (
+        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+          {openCodeReady ? <Chip label={busy ? 'Encendiendo OpenCode…' : '↻ Actualizar modelos'} soft onPress={loadOpenCode} /> : <Chip label="Instalar OpenCode" onPress={() => router.push('/inicio-sesion')} />}
+        </View>
+      ) : null}
+      {problem ? <T size={12} selectable>{problem}</T> : null}
+      {agent === 'cloud' && !options.cloudProvider ? (
+        <T size={11} tone="muted">Elige primero un proveedor para ver sus modelos.</T>
+      ) : (
+        <Rows values={models} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
+      )}
+      {agent === 'codex' && !models.length ? <T size={11} tone="muted">Codex aún no dio sus modelos (necesita estar instalado y con sesión): se usará el suyo por defecto.</T> : null}
+      {agent === 'agy' && !models.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
+      {agent === 'claude' ? (
+        <>
+          <T weight="semibold">Pensamiento</T>
+          <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: (e || undefined) as WorkshopOptions['effort'] })} />
+        </>
+      ) : null}
+    </View>
+  );
+}

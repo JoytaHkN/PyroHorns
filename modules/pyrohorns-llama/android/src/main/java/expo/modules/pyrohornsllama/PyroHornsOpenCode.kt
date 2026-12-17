@@ -17,12 +17,12 @@ import java.util.concurrent.TimeUnit
  */
 object PyroHornsOpenCode {
   private const val USERNAME = "opencode"
-  private const val STARTUP_TIMEOUT_MS = 35_000L
+  private const val STARTUP_TIMEOUT_MS = 120_000L
   private const val MAX_LOG_BYTES = 512 * 1024L
 
-  private var process: Process? = null
-  private var port: Int = 0
-  private var password: String = ""
+  @Volatile private var process: Process? = null
+  @Volatile private var port: Int = 0
+  @Volatile private var password: String = ""
 
   @Synchronized
   fun start(context: Context, shareStorage: Boolean): Map<String, Any> {
@@ -100,7 +100,7 @@ object PyroHornsOpenCode {
     error("OpenCode tardó demasiado en responder en el puerto local.")
   }
 
-  @Synchronized
+  // Sin cerrojo: la pantalla lo pregunta mientras `start` arranca, y esperar ahí la congelaba.
   fun status(): Map<String, Any> {
     val current = process
     return if (current != null && current.isAlive && port > 0 && password.isNotEmpty() && probe(port, password)) {

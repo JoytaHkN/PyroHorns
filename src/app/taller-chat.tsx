@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, BackHandler, FlatList, Image, Keyboard, Modal, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Image, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,9 @@ import { QuotaCard } from '@/components/quota-card';
 import { tapFeedback } from '@/lib/haptic';
 import { useFollow } from '@/lib/use-follow';
 import { ChatSearchBar } from '@/components/chat-search';
-import { Chips } from '@/components/chips';
+import { AgentOptions, useModelChoices } from '@/components/agent-options';
+import { AddButton, AttachMenu, ComposerShell, MicButton, SendButton, useComposerInput } from '@/components/composer-parts';
+import { Action, ReplyActions, useCopy } from '@/components/message-actions';
 import { Chip } from '@/components/premium';
 import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
@@ -29,13 +31,12 @@ import { useClaude } from '@/store/claude';
 import { QueueList } from '@/components/queue-list';
 import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
-import { ColorTile, Icon, Tile3D } from '@/components/icons';
+import { Icon, Tile3D } from '@/components/icons';
 import { Markdown } from '@/components/markdown';
 import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
 import { findMatches, stepMatch } from '@/lib/chat-search';
-import { AGENTS_CLI } from '@/data/agent-clis';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { type WorkshopAgent } from '@/store/agent';
 import { asksForPreview } from '@/lib/preview-ask';
@@ -45,18 +46,17 @@ import { cleanTranscript } from '@/lib/voice/text';
 import { ATTACH_DIR, attachName, hostPath, withAttachments } from '@/lib/attachments';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
-import { ACCESS, EFFORTS, MODELS, claudeCommand, sessionName } from '@/lib/workshop';
+import { ACCESS, claudeCommand, sessionName } from '@/lib/workshop';
 import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { dueNext, useQueue } from '@/store/queue';
 import { useSettings } from '@/store/settings';
-import { sessionOf, useLocalAgents } from '@/store/local-agents';
+import { sessionOf } from '@/store/local-agents';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
 import { useTheme } from '@/theme/use-palette';
-import { speakText, stopSpeaking } from '@/lib/voice/speak';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
 
@@ -67,16 +67,6 @@ function Button({ label, onPress, strong, name }: { label: string; onPress: () =
   return (
     <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name ?? label} style={{ borderRadius: 999, paddingHorizontal: 16, paddingVertical: 7, backgroundColor: strong ? pal.ink : pal.surface2 }}>
       <T size={13} weight="semibold" style={strong ? { color: pal.bg } : undefined}>{label}</T>
-    </Pressable>
-  );
-}
-
-/** Botón redondo junto al cuadro de escribir (enviar, dejar en la lista o detener). */
-function Round({ label, name, onPress, dim }: { label: string; name: string; onPress: () => void; dim?: boolean }) {
-  const pal = usePalette();
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.ink, opacity: dim ? 0.45 : 1 }}>
-      <T size={20} weight="bold" style={{ color: pal.bg }}>{label}</T>
     </Pressable>
   );
 }
@@ -104,71 +94,31 @@ function ThinkingBlock({ text }: { text: string }) {
   );
 }
 
-/** Una respuesta del modelo: se puede seleccionar parte de cada párrafo, copiar todo o abrir el texto entero para elegir un trozo. */
+/** Una respuesta del agente, con los mismos iconos que el chat. */
 function Answer({ text }: { text: string }) {
-  const pal = usePalette();
-  const insets = useSafeAreaInsets();
-  const [copied, setCopied] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
-  const copy = () => {
-    void Clipboard.setStringAsync(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
   return (
     <View style={{ gap: 2 }}>
       <Markdown text={text} selectable />
-      <View style={{ flexDirection: 'row', gap: 14, paddingVertical: 2 }}>
-        <Pressable
-          onPress={() => {
-            if (speaking) {
-              stopSpeaking();
-              setSpeaking(false);
-            } else {
-              speakText(text);
-              setSpeaking(true);
-            }
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={speaking ? 'Detener lectura' : 'Escuchar respuesta'}
-          hitSlop={8}
-        >
-          <T size={12} tone="muted">{speaking ? '■ Detener' : '🔊 Escuchar'}</T>
-        </Pressable>
-        <Pressable onPress={copy} accessibilityRole="button" accessibilityLabel="Copiar la respuesta completa" hitSlop={8}>
-          <T size={12} tone="muted">{copied ? '✓ Copiado' : '📋 Copiar respuesta completa'}</T>
-        </Pressable>
-        <Pressable onPress={() => setPicking(true)} accessibilityRole="button" accessibilityLabel="Seleccionar texto de la respuesta" hitSlop={8}>
-          <T size={12} tone="muted">✂ Seleccionar</T>
-        </Pressable>
-      </View>
-      <Modal visible={picking} animationType="slide" onRequestClose={() => setPicking(false)} transparent={false}>
-        <View style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 8, paddingBottom: Math.max(12, insets.bottom) }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingBottom: 8 }}>
-            <T weight="semibold" style={{ flex: 1 }}>Mantén pulsado para elegir un trozo</T>
-            <Button label={copied ? '✓ Copiado' : 'Copiar respuesta completa'} onPress={copy} />
-            <Button label="Cerrar" strong onPress={() => setPicking(false)} />
-          </View>
-          <ScrollView contentContainerStyle={{ padding: 14 }}>
-            <T selectable size={15} style={{ lineHeight: 23 }}>{text}</T>
-          </ScrollView>
-        </View>
-      </Modal>
+      <ReplyActions text={text} />
     </View>
   );
 }
 
-function Row({ item, path }: { item: AgentItem; path: string }) {
+function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (text: string) => void }) {
   const pal = usePalette();
+  const copy = useCopy();
   const answer = useAgent((s) => s.answer);
   const [all, setAll] = useState(false);
   const [details, setDetails] = useState(false);
   if (item.kind === 'user')
     return (
-      <Glass fire style={{ alignSelf: 'flex-end', maxWidth: '90%', borderRadius: 16, padding: 10 }}>
-        <T selectable>{item.text}</T>
-      </Glass>
+      <View style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'flex-end', gap: 2, maxWidth: '92%' }}>
+        <Action icon="edit" label="Editar y reenviar" onPress={() => onEdit(item.text)} />
+        <Action icon="copy" label="Copiar mensaje" onPress={() => copy(item.text, 'Mensaje copiado')} />
+        <Glass fire style={{ flexShrink: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <T selectable style={{ lineHeight: 22 }}>{item.text}</T>
+        </Glass>
+      </View>
     );
   if (item.kind === 'text') return <Answer text={item.text} />;
   if (item.kind === 'thinking') return <ThinkingBlock text={item.text} />;
@@ -337,6 +287,7 @@ export default function WorkshopChat() {
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
   const [more, setMore] = useState(false);
+  const input = useComposerInput();
   const [preview, setPreview] = useState<number[] | null>(null);
   const [offer, setOffer] = useState<number | null>(null);
   // La pestañita de vista previa solo aparece cuando el último mensaje la pidió, y se va al tocarla o cerrarla.
@@ -357,7 +308,6 @@ export default function WorkshopChat() {
   const [usage, setUsage] = useState(false);
   const limits = useClaude((s) => s.limits);
   const spent = useClaude((s) => s.spent[path]);
-  const models = useClaude((s) => s.models);
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
   const isClaude = agent === 'claude';
@@ -365,25 +315,8 @@ export default function WorkshopChat() {
   const consumption = spent && spent.turns > 0
     ? `${thousands(spent.read)} leídos · ${thousands(spent.written)} escritos · US$${spent.cost.toFixed(2).replace('.', ',')}`
     : 'Aún sin respuestas';
-  const openCodeModels = useLocalAgents((s) => s.openCode);
-  const agyModels = useLocalAgents((s) => s.agy);
-  const codexModels = useLocalAgents((s) => s.codex);
-  const loadCodexModels = useAgent((s) => s.codexModels);
-  // Codex solo puede decir sus modelos con su servidor: se piden al abrir sus opciones.
-  useEffect(() => {
-    if (settingsOpen && agent === 'codex') loadCodexModels(share);
-  }, [settingsOpen, agent, share, loadCodexModels]);
+  const modelChoices = useModelChoices(options);
   const cloudProvider = CLOUD_COMPANIES.find((c) => c.id === (options.cloudProvider ?? ''));
-  const modelChoices =
-    agent === 'claude'
-      ? [{ id: '', label: 'El de Claude Code' }, ...(models.length ? models.map((m) => ({ id: m.value, label: m.name })) : MODELS.map((m) => ({ id: m, label: m })))]
-      : agent === 'agy'
-        ? agyModels.map((m) => ({ id: m.id, label: m.name }))
-        : agent === 'opencode'
-          ? openCodeModels.map((m) => ({ id: m.id, label: m.name }))
-          : agent === 'cloud'
-            ? (cloudProvider?.models ?? []).map((m) => ({ id: m.apiModel, label: m.name }))
-            : codexModels.map((m) => ({ id: m.id, label: m.name }));
   const chosenModel = modelChoices.find((m) => m.id === (options.model ?? ''))?.label;
   const paused = useClaude((s) => s.paused[path]);
   // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
@@ -434,12 +367,6 @@ export default function WorkshopChat() {
       setRestartAfter(false);
     }
   }, [restartAfter, busy, path, refresh]);
-  /** Cambia de agente en el mismo chat; el modelo se elige en las opciones de cada uno. */
-  const pickAgent = (id: WorkshopAgent) => {
-    // Cada agente tiene sus propios modelos: el que estaba elegido no vale en otro.
-    change({ agent: id, model: undefined });
-  };
-
   /** Dictado: un toque empieza, otro termina; lo dicho entra en el cuadro para revisarlo antes de enviar. */
   const dictate = () => {
     if (rec === 'listening') {
@@ -635,10 +562,10 @@ export default function WorkshopChat() {
           renderItem={({ item, index }) =>
             matches.includes(index) ? (
               <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? ring : `${ring}59`, padding: 2 }}>
-                <Row item={item} path={path} />
+                <Row item={item} path={path} onEdit={setText} />
               </View>
             ) : (
-              <Row item={item} path={path} />
+              <Row item={item} path={path} onEdit={setText} />
             )
           }
           onScrollToIndexFailed={(info) => {
@@ -652,7 +579,7 @@ export default function WorkshopChat() {
           ListFooterComponent={
             <View style={{ gap: 2, paddingTop: 4, paddingHorizontal: 4 }}>
               {chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : null}
-              <T size={11} tone="muted" accessibilityLabel={`Consumo del agente: ${consumption}`}>{`Consumo del agente · ${consumption}`}</T>
+              {spent && spent.turns > 0 ? <T size={11} tone="muted" accessibilityLabel={`Consumo del agente: ${consumption}`}>{`Consumo del agente · ${consumption}`}</T> : null}
             </View>
           }
         />
@@ -707,57 +634,40 @@ export default function WorkshopChat() {
             ))}
           </View>
         ) : null}
-        <View style={{ paddingHorizontal: 8, paddingTop: 4, paddingBottom: Math.max(8, insets.bottom), gap: 8 }}>
-          {/* El botón de enviar va junto al cuadro: se ve y se toca con el teclado abierto. */}
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              multiline
-              placeholder={`Mensaje para ${agentName}`}
-              placeholderTextColor={pal.muted}
-              accessibilityLabel={`Mensaje para ${agentName}`}
-              style={{ flex: 1, minHeight: 48, maxHeight: 140, borderRadius: 18, backgroundColor: pal.surface, color: pal.text, fontFamily: fonts.ui, fontSize: 15, lineHeight: 21, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 12, textAlignVertical: 'top' }}
-            />
-            {chat?.busy ? (
-              <>
-                {text.trim() || attached.length ? <Round label="＋" name="Dejar en la lista de espera" onPress={submit} /> : null}
-                <Round label="■" name="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
-              </>
-            ) : (
-              <Round label="➤" name="Enviar" onPress={submit} dim={!text.trim() && !attached.length} />
-            )}
-          </View>
-          <Modal visible={more} transparent animationType="fade" onRequestClose={() => setMore(false)}>
-            <Pressable style={{ flex: 1 }} onPress={() => setMore(false)} accessibilityLabel="Cerrar el menú de adjuntos">
-              <Glass unclipped style={{ position: 'absolute', left: 14, bottom: insets.bottom + 62, minWidth: 190, borderRadius: 18, paddingVertical: 6 }}>
-                {([
-                  { emoji: '📄', label: 'Archivo', run: () => attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name }))) },
-                  { emoji: '📷', label: 'Cámara', run: () => takePhoto() },
-                  { emoji: '🖼️', label: 'Galería', run: () => pickGallery() },
-                ]).map((o) => (
-                  <Pressable key={o.label} onPress={() => { setMore(false); void o.run(); }} accessibilityRole="button" accessibilityLabel={o.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
-                    <T size={20}>{o.emoji}</T>
-                    <T size={16}>{o.label}</T>
-                  </Pressable>
-                ))}
-              </Glass>
-            </Pressable>
-          </Modal>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Pressable onPress={() => { Keyboard.dismiss(); setMore((v) => !v); }} accessibilityRole="button" accessibilityLabel="Añadir archivo, cámara o galería" accessibilityState={{ expanded: more }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.surface2 }}>
-              <Icon name={more ? 'close' : 'plus'} size={20} />
-            </Pressable>
-            <View style={{ flex: 1 }} />
-            <Pressable onPress={dictate} accessibilityRole="button" accessibilityLabel={rec === 'listening' ? 'Terminar de dictar' : 'Dictar por voz'} accessibilityState={{ selected: rec === 'listening' }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: rec === 'listening' ? pal.surface2 : 'transparent' }}>
-              {rec === 'transcribing' ? <ActivityIndicator color={pal.ink} /> : rec === 'listening' ? <Icon name="stop" size={20} plasma /> : <ColorTile name="mic" size={34} />}
-            </Pressable>
-            {isClaude ? (
-              <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8}>
-                <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
+        <View style={{ paddingBottom: insets.bottom }}>
+          <ComposerShell>
+            <TextInput value={text} onChangeText={setText} multiline placeholder={`Mensaje para ${agentName}`} placeholderTextColor={pal.muted} accessibilityLabel={`Mensaje para ${agentName}`} style={input} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <AddButton open={more} onPress={() => { Keyboard.dismiss(); setMore((v) => !v); }} />
+              <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir agente y modelo" style={{ flexShrink: 1, borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 12, paddingVertical: 7 }}>
+                <T size={13} weight="medium" numberOfLines={1}>{`${agentName}${chosenModel && options.model ? ` · ${chosenModel}` : ''}`}</T>
               </Pressable>
-            ) : null}
-          </View>
+              <View style={{ flex: 1 }} />
+              {isClaude ? (
+                <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8}>
+                  <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
+                </Pressable>
+              ) : null}
+              <MicButton listening={rec === 'listening'} working={rec === 'transcribing'} onPress={dictate} />
+              {chat?.busy ? (
+                <>
+                  {text.trim() || attached.length ? <SendButton icon="plus" label="Dejar en la lista de espera" onPress={submit} /> : null}
+                  <SendButton icon="stop" label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
+                </>
+              ) : (
+                <SendButton icon="up" label="Enviar" onPress={submit} dim={!text.trim() && !attached.length} />
+              )}
+            </View>
+          </ComposerShell>
+          <AttachMenu
+            visible={more}
+            onClose={() => setMore(false)}
+            options={[
+              { emoji: '📄', label: 'Archivo', run: () => void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name }))) },
+              { emoji: '📷', label: 'Cámara', run: () => void takePhoto() },
+              { emoji: '🖼️', label: 'Galería', run: () => void pickGallery() },
+            ]}
+          />
         </View>
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
@@ -793,49 +703,10 @@ export default function WorkshopChat() {
       </SidePanel>
       <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
       <Sheet open={settingsOpen} onClose={closeSettings}>
-        <View style={{ gap: 10, paddingBottom: 8 }}>
-          <T weight="semibold">Agente</T>
-          <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }]} value={options.agent ?? 'claude'} onPick={pickAgent} />
-          {agent !== 'cloud' ? (
-            <>
-              <T weight="semibold">Nivel de acceso</T>
-              <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
-              <T size={11} tone="muted">
-                {agent === 'claude'
-                  ? 'Claude Code: en «Solo plan» no toca archivos; en «Preguntar» Pide permiso desde las tarjetas del chat.'
-                  : agent === 'agy'
-                    ? 'Antigravity: «Solo plan» y «Preguntar» planifican; «Aceptar ediciones» y «Acceso total» dejan cambiar archivos.'
-                    : agent === 'opencode'
-                      ? 'OpenCode: en «Solo plan» trabaja con el agente de planificación; con más acceso puede cambiar archivos y pide permiso en las tarjetas.'
-                      : 'Codex: «Solo plan» rechaza los cambios; «Preguntar» te los pide en las tarjetas; «Aceptar ediciones» y «Acceso total» los aprueban solos.'}
-              </T>
-            </>
-          ) : (
-            <>
-              <T weight="semibold">Proveedor</T>
-              <Chips
-                values={CLOUD_COMPANIES.map((c) => ({ id: c.id, label: c.name }))}
-                value={options.cloudProvider ?? ''}
-                onPick={(p) => change({ cloudProvider: p || undefined, model: undefined })}
-              />
-              <T size={11} tone="muted">Llama directamente a la API del proveedor. Las claves se guardan en Ajustes → Agente en la nube. No tiene acceso al código: puedes pedirle ayuda, pero los cambios los aplicas tú o con otro agente.</T>
-            </>
-          )}
-          <T weight="semibold">Modelo</T>
-          <Chips values={modelChoices} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
-          {agent === 'codex' && !codexModels.length ? <T size={11} tone="muted">Codex aún no dio sus modelos (necesita estar instalado y con sesión): se usará el suyo por defecto.</T> : null}
-          {agent === 'agy' && !agyModels.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
-          {agent === 'opencode' && !openCodeModels.length ? <T size={11} tone="muted">Enciende OpenCode y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
-          {agent === 'cloud' && !modelChoices.length ? <T size={11} tone="muted">Elige primero un proveedor para ver sus modelos.</T> : null}
-          {isClaude ? (
-            <>
-              {models.find((m) => m.value === options.model)?.hint ? <T size={11} tone="muted">{models.find((m) => m.value === options.model)!.hint}</T> : null}
-              <T weight="semibold">Pensamiento</T>
-              <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: e || undefined })} />
-            </>
-          ) : null}
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+          <AgentOptions change={change} />
           <T size={12} tone="muted">El cambio vale desde el siguiente mensaje y la conversación sigue donde estaba.</T>
-        </View>
+        </ScrollView>
       </Sheet>
     </Screen>
   );

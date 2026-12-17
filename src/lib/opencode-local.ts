@@ -10,6 +10,7 @@ import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/ty
 import { unloadLlamaModel } from '@/providers/llama';
 import { saveSession, sessionOf, useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
+import { diag } from './diag-log';
 import { base64, openCodeCatalog, promptFrom, translateOpenCodeEvent, type AgentModelEntry, type OpenCodeTool, type TokenCounts } from './local-agents';
 
 export interface OpenCodeServer {
@@ -62,15 +63,28 @@ async function request<T = unknown>(server: OpenCodeServer, path: string, init: 
 /** Los modelos que el servidor ofrece hoy, ya agrupados por empresa. */
 export async function fetchOpenCodeModels(): Promise<AgentModelEntry[]> {
   const server = await ensureOpenCodeServer();
-  const [providers, models] = await Promise.all([request(server, 'api/provider'), request(server, 'api/model')]);
-  return openCodeCatalog(providers, models);
+  // Recién encendido puede contestar antes de tener su catálogo: se insiste un poco antes de darlo por vacío.
+  for (let attempt = 0; ; attempt++) {
+    const [providers, models] = await Promise.all([request(server, 'api/provider'), request(server, 'api/model')]);
+    const list = openCodeCatalog(providers, models);
+    if (list.length || attempt >= 5) return list;
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+  }
 }
 
 /** Los pide y los guarda para el selector. */
 export async function refreshOpenCodeModels(): Promise<AgentModelEntry[]> {
-  const models = await fetchOpenCodeModels();
-  useLocalAgents.getState().setOpenCode(models);
-  return models;
+  try {
+    const models = await fetchOpenCodeModels();
+    diag('opencode', 'modelos', { cuantos: models.length });
+    // Una respuesta vacía no borra los que ya se conocían.
+    if (models.length) useLocalAgents.getState().setOpenCode(models);
+    return models;
+  } catch (e) {
+    // El mensaje es del servidor local, no de la conversación (S9): sin él no se puede saber por qué falla en un equipo.
+    diag('opencode', 'fallo', { error: (e instanceof Error ? e.message : String(e)).slice(0, 300) });
+    throw e;
+  }
 }
 
 /* ---------- Conectar proveedores dentro de OpenCode ---------- */

@@ -1,4 +1,4 @@
-import { terminalQueue } from '@pyrohorns/llama/src/terminal';
+import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
@@ -11,6 +11,7 @@ import { T } from '@/components/text';
 import { CATALOG, installScript, SOURCES, type CatalogSkill } from '@/data/skill-catalog';
 import { estimateTokens } from '@/lib/context';
 import { diag } from '@/lib/diag-log';
+import { runJob } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
 import { installForChat } from '@/lib/skill-fetch';
 import { READ_TOKENS_PER_SECOND } from '@/lib/skills';
@@ -22,20 +23,31 @@ const ALL = CATALOG.flatMap((c) => c.skills);
 export default function Habilidades() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [installing, setInstalling] = useState(false);
   const installed = useSettings((s) => s.skills);
   const look = useGlass();
 
+  /** Se instala aquí mismo y se dice cómo fue: antes se dejaba escrito en una terminal y a veces no llegaba a ejecutarse. */
+  const install = async (list: CatalogSkill[], label: string) => {
+    if (!linuxState('debian').installed) return Alert.alert('Falta Debian', 'Instálalo primero en Menú → Terminal (se hace una sola vez).');
+    if (installing) return Alert.alert('Espera un momento', 'Ya hay una instalación en curso.');
+    setInstalling(true);
+    diag('habilidades', 'taller', { cuantas: list.length });
+    try {
+      const { code, output } = await runJob(installScript(list), false, `Instalando ${label}…`);
+      diag('habilidades', 'taller_fin', { codigo: code });
+      if (code === 0) Alert.alert('Instalada en el Taller', `${label}: lista para Claude Code.`);
+      else Alert.alert('No se pudo instalar', output.split('\n').filter(Boolean).slice(-6).join('\n') || `Código ${code}.`);
+    } catch (e) {
+      Alert.alert('No se pudo instalar', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setInstalling(false);
+    }
+  };
   const toWorkshop = (list: CatalogSkill[], label: string) =>
-    Alert.alert('Instalar en el Taller', `Se abre la terminal de Debian y descarga ${label} para Claude Code.`, [
+    Alert.alert('Instalar en el Taller', `Descarga ${label} para Claude Code.`, [
       { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Instalar',
-        onPress: () => {
-          diag('habilidades', 'taller', { cuantas: list.length });
-          terminalQueue('debian#habilidades', `${installScript(list)}\r`);
-          router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: 'habilidades' } });
-        },
-      },
+      { text: 'Instalar', onPress: () => void install(list, label) },
     ]);
 
   const toChat = async (k: CatalogSkill) => {

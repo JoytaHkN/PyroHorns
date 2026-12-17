@@ -4,7 +4,7 @@ import { useChat } from '@/store/chat';
 import { router } from 'expo-router';
 import { PERMISSIONS } from '@/lib/tools';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Image, Keyboard, Modal, Platform, Pressable, TextInput, View } from 'react-native';
+import { Alert, Image, Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
@@ -16,14 +16,12 @@ import { useIncoming } from '@/store/incoming';
 import { useQueue } from '@/store/queue';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
-import { fonts } from '@/theme/tokens';
-import { usePalette, useTheme } from '@/theme/use-palette';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { usePalette } from '@/theme/use-palette';
 import { QueueList } from './queue-list';
-import { Glass, useGlass } from './glass';
+import { AddButton, AttachMenu, ComposerShell, MicButton, SendButton, useComposerInput } from './composer-parts';
+import { useGlass } from './glass';
 import { ColorTile, Icon } from './icons';
 import { Orb } from './orb';
-import { PlasmaGradient } from './plasma';
 import { SiriOrb } from './siri-orb';
 import { T } from './text';
 
@@ -61,10 +59,9 @@ function Chip({ label, onPress }: { label: string; onPress: () => void }) {
 }
 
 export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent, listening, onMic, onVoiceMode, orbPaused, onSendImage, meter }: Props) {
-  const theme = useTheme();
+  const input = useComposerInput();
   const pal = usePalette();
   const look = useGlass();
-  const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
   const [web, setWeb] = useState(false);
   const [cloud, setCloud] = useState(false);
@@ -176,7 +173,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
   };
 
   return (
-    <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6, boxShadow: '0 8px 28px rgba(255,60,40,0.10), 0 2px 8px rgba(0,0,0,0.25)' }}>
+    <ComposerShell>
       <QueueList
         queueKey={queueKey}
         onEdit={(q) => {
@@ -212,16 +209,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
             submit();
           }
         }}
-        style={{
-          color: pal.text,
-          fontFamily: fonts.ui,
-          fontSize: 16,
-          maxHeight: 140,
-          minHeight: 24,
-          padding: 0,
-          // Solo en la web: en Android React Native avisa en cada arranque («Could not parse OutlineStyle:none»).
-          ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
-        } as object}
+        style={input}
         accessibilityLabel="Mensaje"
       />
       {image ? (
@@ -302,48 +290,24 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           {useDocs && docCount ? <Chip label={`📄 Documentos (${docCount}) ✕`} onPress={() => useSettings.getState().setUseDocs(false)} /> : null}
         </View>
       ) : null}
-      <Modal visible={more} transparent animationType="fade" onRequestClose={() => { setMore(false); setPickingLibs(false); }}>
-        <Pressable style={{ flex: 1 }} onPress={() => { setMore(false); setPickingLibs(false); }} accessibilityLabel="Cerrar el menú">
-          <Glass unclipped style={{ position: 'absolute', left: 10, bottom: insets.bottom + 54, minWidth: 190, borderRadius: 18, paddingVertical: 6 }}>
-            {Platform.OS !== 'web' ? (
-              [
-                { emoji: '📄', label: 'Archivo', run: () => pickWithAlert(pickImage) },
-                { emoji: '📷', label: 'Cámara', run: () => pickWithAlert(takePhoto) },
-                { emoji: '🖼️', label: 'Galería', run: () => pickWithAlert(pickGallery) },
-              ].map((o) => (
-                <Pressable key={o.label} onPress={() => { setMore(false); void o.run(); }} accessibilityRole="button" accessibilityLabel={o.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
-                  <T size={20}>{o.emoji}</T>
-                  <T size={16}>{o.label}</T>
-                </Pressable>
-              ))
-            ) : null}
-            <View style={{ height: 1, backgroundColor: look.border, marginHorizontal: 12, marginVertical: 2 }} />
-            <Pressable onPress={() => { setMore(false); setText((t) => `@dibuja ${t}`); }} accessibilityRole="button" accessibilityLabel="Dibujar" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
-              <T size={20}>🎨</T>
-              <T size={16}>Dibujar</T>
-            </Pressable>
-            <Pressable
-              onPress={() => { setMore(false); if (docCount) useSettings.getState().setUseDocs(!useDocs); else router.push('/documentos'); }}
-              accessibilityRole="button"
-              accessibilityLabel={docCount ? 'Documentos' : 'Añadir documentos'}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}
-            >
-              <T size={20}>📄</T>
-              <T size={16}>{docCount ? `Documentos: ${useDocs ? 'sí' : 'no'}` : 'Añadir documentos'}</T>
-            </Pressable>
-            <Pressable onPress={() => { setMore(false); setPickingTools(true); }} accessibilityRole="button" accessibilityLabel="Herramientas" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
-              <T size={20}>🛠</T>
-              <T size={16}>Herramientas</T>
-            </Pressable>
-            {libraries.length ? (
-              <Pressable onPress={() => { setMore(false); setPickingLibs((v) => !v); }} accessibilityRole="button" accessibilityLabel="Bibliotecas" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 14 }}>
-                <T size={20}>📚</T>
-                <T size={16}>{`Bibliotecas: ${scope === null ? 'todas' : scope.length}`}</T>
-              </Pressable>
-            ) : null}
-          </Glass>
-        </Pressable>
-      </Modal>
+      <AttachMenu
+        visible={more}
+        onClose={() => setMore(false)}
+        options={[
+          ...(Platform.OS !== 'web'
+            ? [
+                { emoji: '📄', label: 'Archivo', run: () => void pickWithAlert(pickImage) },
+                { emoji: '📷', label: 'Cámara', run: () => void pickWithAlert(takePhoto) },
+                { emoji: '🖼️', label: 'Galería', run: () => void pickWithAlert(pickGallery) },
+                null,
+              ]
+            : []),
+          { emoji: '🎨', label: 'Dibujar', run: () => setText((t) => `@dibuja ${t}`) },
+          { emoji: '📚', label: docCount ? `Documentos: ${useDocs ? 'sí' : 'no'}` : 'Añadir documentos', run: () => (docCount ? useSettings.getState().setUseDocs(!useDocs) : router.push('/documentos')) },
+          { emoji: '🛠', label: 'Herramientas', run: () => setPickingTools(true) },
+          ...(libraries.length ? [{ emoji: '🗂️', label: `Bibliotecas: ${scope === null ? 'todas' : scope.length}`, run: () => setPickingLibs((v) => !v) }] : []),
+        ]}
+      />
       {pickingLibs ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <Chip label={`${scope === null ? '✓ ' : ''}Todas`} onPress={() => useSettings.getState().setRagLibraries(null)} />
@@ -386,21 +350,15 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <Pressable
+        <AddButton
+          open={more}
           onPress={() => {
             Keyboard.dismiss();
             setMore((v) => !v);
             setPickingTools(false);
             setPickingLibs(false);
           }}
-          accessibilityRole="button"
-          accessibilityLabel="Archivo, cámara, galería y más"
-          accessibilityState={{ expanded: more }}
-          hitSlop={6}
-          style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip }}
-        >
-          <Icon name={more ? 'close' : 'plus'} size={20} />
-        </Pressable>
+        />
         <Pressable
           onPress={onOpenAgent}
           accessibilityRole="button"
@@ -444,56 +402,26 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
         ) : null}
         <View style={{ flex: 1 }} />
         {meter}
-        {desktop ? null : <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={listening ? 'Terminar de dictar' : 'Dictar por voz'}
-          accessibilityState={{ selected: listening }}
-          onPress={onMic}
-          style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? look.chip : 'transparent' }}
-        >
-          {listening ? <Icon name="stop" size={20} plasma /> : <ColorTile name="mic" size={34} />}
-        </Pressable>}
-        <Pressable
-          onPress={
-            busy
-              ? canQueue
-                ? submit
-                : onStop
-              : voiceEntry
-                ? () => {
-                    onVoiceMode(web);
-                    setWeb(false); // sigue encendido dentro del modo de voz
-                  }
-                : submit
-          }
-          accessibilityRole="button"
-          accessibilityLabel={busy ? (canQueue ? 'Poner en la lista de espera' : 'Detener') : voiceEntry ? 'Modo de voz' : 'Enviar'}
-          // P10: el botón se ve de 40 dp, pero se toca en 48 dp (mínimo recomendado por Android).
-          hitSlop={voiceEntry ? undefined : 4}
-          // Con el orbe, el botón mide lo mismo que él (58) y los márgenes negativos devuelven la fila a 40: antes el orbe vivía
-          // en una caja de 40 y Android recortaba su borde derecho e inferior (P50).
-          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], ...(voiceEntry ? { margin: -9 } : null) })}
-        >
-          {voiceEntry ? (
-            // Tapado (modo de voz u otra pantalla) no se monta: crear y destruir su superficie en ese momento coincidía con la
-            // desaparición del orbe grande.
-            orbPaused ? <View style={{ width: 58, height: 58 }} /> : <SiriOrb size={58} state="idle" />
-          ) : (
-            <PlasmaGradient
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: `0 4px 18px ${pal.glow}, inset 0 1px 0 rgba(255,255,255,0.28)`,
-              }}
-            >
-              <Icon name={busy && !canQueue ? 'stop' : 'up'} size={20} color={theme.onPlasma} strokeWidth={2.4} />
-            </PlasmaGradient>
-          )}
-        </Pressable>
+        {desktop ? null : <MicButton listening={listening} onPress={onMic} />}
+        {voiceEntry ? (
+          <Pressable
+            onPress={() => {
+              onVoiceMode(web);
+              setWeb(false); // sigue encendido dentro del modo de voz
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="Modo de voz"
+            // El botón mide lo mismo que el orbe (58) y los márgenes negativos devuelven la fila a 40: antes el orbe vivía en
+            // una caja de 40 y Android recortaba su borde derecho e inferior (P50).
+            style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], margin: -9 })}
+          >
+            {/* Tapado (modo de voz u otra pantalla) no se monta: crear y destruir su superficie en ese momento coincidía con la desaparición del orbe grande. */}
+            {orbPaused ? <View style={{ width: 58, height: 58 }} /> : <SiriOrb size={58} state="idle" />}
+          </Pressable>
+        ) : (
+          <SendButton icon={busy && !canQueue ? 'stop' : 'up'} label={busy ? (canQueue ? 'Poner en la lista de espera' : 'Detener') : 'Enviar'} onPress={busy && !canQueue ? onStop : submit} />
+        )}
       </View>
-    </Glass>
+    </ComposerShell>
   );
 }

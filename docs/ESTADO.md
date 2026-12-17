@@ -1,8 +1,17 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · popup de adjuntos con Glass (estilo vidrio satinado de la app)
+**Última actualización:** 2026-12-17 · Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode
 
+- **2026-12-17, errores avisados desde el móvil (149/149 OK, bundle Android, sin probar en el móvil):**
+  - **Nube (API) trabaja en el repo** (`lib/cloud-agent.ts`): herramientas para listar, buscar, leer, editar, escribir y ejecutar, con
+    los 4 niveles de acceso. El modelo debe admitir «tools»; lo que lee se envía al proveedor.
+  - **Cuadro de escribir e iconos iguales** en chat y Taller (`composer-parts.tsx`, `message-actions.tsx`); opciones del Taller en
+    lista con buscador y desplazamiento (`agent-options.tsx`).
+  - **Habilidades:** se instalan dentro de la app con resultado; `queue()` de la terminal ya no descarta órdenes con la sesión abierta.
+  - **OpenCode en el teléfono, causa sin confirmar** (el informe solo decía `error=Error`): arranque 35 → 120 s, `status` sin cerrojo,
+    reintento si no hay modelos, error visible y en el informe (`opencode fallo`). Pedir informe si sigue.
+  - Propuesto sin hacer: «Archivo» del chat general solo admite imágenes (el Taller, cualquiera); repasar el resto de pantallas.
 - **2026-12-17, popup adjuntos con Glass (p540, 148/148 OK, sin probar en el móvil):** el popup usaba `pal.surface2` (crema en modo claro); ahora usa el componente `Glass unclipped` igual que el compositor y el resto de la app: vidrio satinado con borde brillante, coherente en claro y oscuro. Separador usa `look.border`.
 - **2026-12-17, selector de archivos con gestor propio (p539, 148/148 OK, sin probar en el móvil):** `expo-document-picker` usaba `ACTION_OPEN_DOCUMENT` que no muestra gestores de terceros. Nuevo `AsyncFunction("pickFileChooser")` en el módulo nativo: `Intent.ACTION_GET_CONTENT` + `Intent.createChooser` → el sistema muestra todos los gestores instalados (incluido el del usuario terminado en «+»); `OnActivityResult` recoge los URIs con nombre, tamaño y MIME. `pick.ts` lo usa en Android; en web sigue con expo-document-picker.
 - **2026-12-17, popup adjuntos (p538, 148/148 pruebas OK, sin probar en el móvil):** el menú del Taller tenía `elevation:8` que proyectaba sombra rectangular en Android; eliminado. El chat general tenía chips en línea sin cámara ni galería; ahora usa el mismo popup flotante (Modal transparente, sin elevation) con Archivo/Cámara/Galería y Dibujar/Documentos/Herramientas/Bibliotecas. Añadida `pickGallery()` en `vision-pick.ts`.
@@ -19,43 +28,7 @@
   desplazamiento consciente del teclado; el único `ScrollView` restante es la fila horizontal de pestañas. Sin probar en el móvil.
 - **2026-12-16, adjuntos del Taller:** las imágenes y archivos se guardan en `.pyrohorns/adjuntos` con la API de almacenamiento que
   funciona en Android con acceso al proyecto, igual que Escáner y Firmas. Sin probar en el móvil; npm bloqueó la verificación local.
-- **2026-12-16, brechas de Ajustes vs and-code (auditoría pedida por el usuario sobre capturas de and-code; compila, 147/147
-  pruebas OK, sin probar en el móvil):**
-  - **Taller, bienvenida:** chat nuevo del Taller muestra avatar del agente, «¿En qué trabajamos?» y 4 ideas para tocar y mandar
-    directo, en vez de una línea gris (`Welcome` en `taller-chat.tsx`).
-  - **Proveedores de OpenCode:** pantalla nueva `/opencode-proveedores` (fila «🔑 Proveedores de OpenCode» en el panel del Taller,
-    solo con OpenCode activo) conecta clave o inicia OAuth con cada proveedor; el backend (`listIntegrations`/`connectProviderKey`/
-    `startProviderOAuth`/`completeProviderOAuth` en `opencode-local.ts`) ya existía sin ninguna pantalla que lo usara.
-  - **Versión de los agentes del Taller:** pantalla nueva `/agentes-cli` (Ajustes → «Agentes del Taller») compara la versión fijada
-    de Codex/OpenCode/Antigravity con la última de GitHub y muestra el changelog (`lib/agent-cli-updates.ts`); no instala sola una
-    versión nueva (se mantiene el pin de huella S12-C, requiere revisión humana antes de subirlo). De paso, bug real corregido en
-    `agent-clis.ts`: `installCli()` nunca reinstalaba si el binario ya existía, aunque la app subiera la versión fijada en un commit
-    futuro; ahora guarda la versión instalada y reinstala si no coincide (`reinstallCli()` es el «revertir» real y seguro).
-  - **Servidores MCP por proyecto:** pantalla nueva `/mcp-servidores` (fila «🧩 Servidores MCP» en el panel del Taller) lee y escribe
-    el `.mcp.json` del proyecto sin tener que editarlo a mano en la terminal (`lib/mcp-config.ts`, `lib/mcp-servers.ts`); por ahora
-    solo el formato de Claude Code (Codex usa TOML, OpenCode el suyo; quedan fuera de esta vuelta).
-  - **Sesiones:** Ajustes → «Sesiones» — archivar chats inactivos solos (a los N días) y limitar cuántos quedan activos a la vez,
-    archivando los más antiguos (`lib/chat-archive.ts`, se corre una vez al abrir el chat).
-  - **Tamaño de letra:** Ajustes → Apariencia, interfaz y código por separado, con chips (Pequeña/Normal/Grande/Muy grande); aplica
-    en el propio componente `T` según el peso «mono» sea código o no.
-  - Descartado tras comparar con and-code (no aplica a la arquitectura de PyroHorns o choca con decisiones ya tomadas): voz en la
-    nube (voz 100 % local a propósito), palabra de activación/wake word (escucha continua, pendiente de decidir si se quiere),
-    navegador controlado por el agente (el WebView actual es solo vista previa).
-- **2026-12-16, menú reorganizado (P142) y Cuadernos Premium (pedido explícito: superar a NotebookLM; compila, 143/143 pruebas OK, sin
-  probar en el móvil):**
-  - **Menú en 5 grupos parejos** (`src/components/menu.tsx`): nuevo grupo «Medios» (Escáner, Firmas y huellas, Transcribir, Transmitir,
-    Torrents); Conectores y Nubes pasan a Sistema; Auditoría pasa a Ajustes → Privacidad y datos. El rail fijo de tablet (`Screen.tsx`)
-    ya mostraba el menú completo; con grupos parejos se hojea sin desplazar tanto.
-  - **Cuadernos — artefactos visuales nuevos**: `diagrama` (flujo, comparación, pirámide, ciclo, SVG real, nunca ASCII — nuevo tipo en
-    `estudio.ts`), línea de tiempo visual (`cuaderno/timeline.tsx`, antes texto plano), mapa conceptual en red con zoom/pan
-    (`cuaderno/mindmap-graph.tsx`, alternable con el árbol de siempre), tarjetas con volteo 3D (`cuaderno/flashcard-3d.tsx`, conectado en
-    `deck-review.tsx`; la repetición espaciada SM-2 ya existía en `lib/srs.ts` y no se tocó).
-  - **Exportación premium**: PDF editorial con portada y fuentes numeradas, PDF de diagramas/mapas/líneas de tiempo (captura con
-    `react-native-view-shot` + `expo-print`), mazo de tarjetas imprimible 2×3 con líneas de corte (`lib/cuaderno-pdf.ts`). Audio con
-    capítulos reales (ID3/FFMETADATA1) vía espeak-ng + ffmpeg en el Debian de la app (`lib/cuaderno-audio*.ts`; la síntesis propia no
-    guarda a archivo). Presentación (`cuaderno/slides.tsx`) rediseñada con fondo degradado y animaciones de entrada; exportación a
-    `.mp4` con ffmpeg (`lib/cuaderno-video*.ts`, sin sincronía palabra a palabra, puede tardar varios minutos en gama media).
-  - Nuevas dependencias: `expo-print`, `react-native-view-shot`.
+- **2026-12-16, brechas de Ajustes, menú y Cuadernos Premium (sin probar en el móvil):** `docs/historial/bitacora-2026-12-16b.md`.
 - **2026-12-16, brechas del asistente (cámara, abrir apps, ajustes, SMS y notificaciones):** integrado el puente nativo y el
   enrutamiento del asistente; SMS de envío queda siempre pendiente de toque, cámara abre la cámara real, wifi abre el panel del
   sistema y el acceso de notificaciones se reutiliza. Typecheck, bundle Android y 148/148 pruebas OK; sin probar en el móvil.
@@ -73,8 +46,8 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Instalar el APK p540 y probar: popup con vidrio satinado en Chat y Taller, Cámara/Galería en chat general, y chooser de archivos con tu gestor preferido.
-2. Probar Taller → Nube (API) con Pollinations y un proveedor con clave.
+1. Instalar el APK nuevo y probar: Nube (API) sobre un repo, cuadro de escribir, instalar habilidades y OpenCode en el teléfono.
+2. Probar el chooser de archivos con tu gestor preferido.
 3. Probar Mi PC con Kubuntu y conservar como pendientes todas las validaciones que solo pueden hacerse en el móvil.
 4. Lo que falta de la v1 está abajo (depende de cuentas o equipo del usuario).
 

@@ -25,3 +25,6 @@ desktop/llama/
 desktop/dist/
 desktop/node_modules/
 __pycache__/
+
+# Adjuntos del Taller (capturas y archivos del usuario): no se publican
+.pyrohorns/

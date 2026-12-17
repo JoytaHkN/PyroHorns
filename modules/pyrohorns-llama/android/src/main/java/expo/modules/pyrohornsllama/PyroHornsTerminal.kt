@@ -48,7 +48,9 @@ object PyroHornsShell : TerminalSessionClient {
   }
 
   fun queue(key: String, text: String) {
-    if (sessions[key]?.isRunning != true) queued[key] = text
+    // Con la sesión ya abierta se escribe en ella: antes la orden se descartaba sin avisar.
+    val running = sessions[key]?.takeIf { it.isRunning }
+    if (running != null) running.write(text) else queued[key] = text
   }
 
   fun open(context: Context, distro: String, shareStorage: Boolean): TerminalSession {

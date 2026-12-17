@@ -5,7 +5,7 @@ import { router } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { BarButton } from '@/components/bottom-bar';
-import { Chips } from '@/components/chips';
+import { AgentOptions } from '@/components/agent-options';
 import { Sheet } from '@/components/sheet';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -34,7 +34,7 @@ import {
 } from '@/lib/projects';
 import { AGENTS_CLI } from '@/data/agent-clis';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
-import { ACCESS, EFFORTS, MODELS } from '@/lib/workshop';
+import { ACCESS } from '@/lib/workshop';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
@@ -227,34 +227,8 @@ export default function Taller() {
           open={panel === 'options'}
           onToggle={() => setPanel(panel === 'options' ? null : 'options')}
         >
-          <SectionLabel>Agente</SectionLabel>
-          <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }]} value={agent} onPick={(a) => set({ agent: a as typeof options.agent, model: undefined })} />
-          {agent === 'cloud' ? (
-            <>
-              <SectionLabel>Proveedor</SectionLabel>
-              <Chips values={CLOUD_COMPANIES.map((c) => ({ id: c.id, label: c.name }))} value={options.cloudProvider ?? ''} onPick={(p) => set({ cloudProvider: p || undefined, model: undefined })} />
-              <SectionLabel>Modelo</SectionLabel>
-              {cloudProvider ? (
-                <Chips values={cloudProvider.models.map((m) => ({ id: m.apiModel, label: m.name }))} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
-              ) : (
-                <T size={12} tone="muted">Elige primero un proveedor para ver sus modelos. La clave se pone en Ajustes → Agente en la nube.</T>
-              )}
-            </>
-          ) : (
-            <>
-              <SectionLabel>Acceso</SectionLabel>
-              <Chips values={ACCESS} value={options.access} onPick={(access) => set({ access })} />
-            </>
-          )}
-          {agent === 'claude' ? (
-            <>
-              <SectionLabel>Modelo</SectionLabel>
-              <Chips values={[{ id: '', label: 'El de Claude Code' }, ...MODELS.map((m) => ({ id: m, label: m }))]} value={options.model ?? ''} onPick={(m) => set({ model: m || undefined })} />
-              <SectionLabel>Pensamiento</SectionLabel>
-              <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => set({ effort: e || undefined })} />
-            </>
-          ) : null}
-          <T size={12} tone="muted">Los modelos de cada agente y el resto de opciones se eligen dentro del chat, en ☰ → Opciones. La primera vez inicia sesión en Ajustes → Inicio de sesión.</T>
+          <AgentOptions change={set} />
+          <T size={12} tone="muted">También se cambia dentro del chat. La primera vez inicia sesión en Ajustes → Inicio de sesión.</T>
         </Collapsible>
 
         {panel === 'new' ? (

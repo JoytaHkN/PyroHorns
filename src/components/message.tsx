@@ -1,11 +1,9 @@
-import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
-import { useToast } from 'heroui-native';
 import { memo, useEffect, useRef, useState } from 'react';
 import { filterObscuredTouches } from '@pyrohorns/llama';
 import { TOOL_MARK, describeTool, type ToolCallRequest } from '@/lib/tools';
 import type { ToolCall } from '@/types/chat';
-import { Animated, Pressable, Share, View } from 'react-native';
+import { Animated, Pressable, View } from 'react-native';
 import { LOCAL_MODELS, canChat, modelById } from '@/data/models';
 import { describeAction, extractActions, type Action as AssistantAction } from '@/lib/assistant/actions';
 import { canUndo } from '@/lib/assistant/run';
@@ -19,23 +17,13 @@ import { useChat, type Message } from '@/store/chat';
 import { useEngine } from '@/store/engine';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
-import { speakText, stopSpeaking } from '@/lib/voice/speak';
 import { Glass } from './glass';
 import { Icon, type IconName } from './icons';
 import { Markdown, openUrl } from './markdown';
+import { Action, ReplyActions, useCopy } from './message-actions';
 import { isOpenableUrl } from './markdown-parse';
 import { Orb } from './orb';
 import { T } from './text';
-
-/** Copia un texto al portapapeles y avisa. */
-function useCopy() {
-  const { toast } = useToast();
-  return (text: string, done: string) =>
-    void Clipboard.setStringAsync(text).then(
-      () => toast.show(done),
-      () => toast.show('No se pudo copiar'),
-    );
-}
 
 function UserBubble({ m, convId }: { m: Message; convId: string }) {
   const copy = useCopy();
@@ -107,22 +95,6 @@ function Thinking({ m }: { m: Message }) {
   );
 }
 
-function Action({ icon, label, on, onPress }: { icon: IconName; label: string; on?: boolean; onPress: () => void }) {
-  const pal = usePalette();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected: !!on }}
-      hitSlop={6}
-      style={({ pressed }) => ({ padding: 7, borderRadius: 999, backgroundColor: pressed || on ? pal.surface2 : 'transparent' })}
-    >
-      <Icon name={icon} size={18} {...(on ? { plasma: true } : { color: pal.muted })} />
-    </Pressable>
-  );
-}
-
 function MenuItem({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
@@ -135,39 +107,21 @@ function MenuItem({ icon, label, onPress }: { icon: IconName; label: string; onP
 /** Compartir, copiar, 👍, 👎 y ⋮ bajo cada respuesta terminada. */
 function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; isLast: boolean; footer: string }) {
   const pal = usePalette();
-  const copy = useCopy();
   const [menu, setMenu] = useState(false);
-  const [speaking, setSpeaking] = useState(false);
   const rate = (value: 'up' | 'down') =>
     useChat.getState().patchMessage(convId, m.id, { feedback: m.feedback === value ? null : value });
   return (
     <View style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Action icon="share" label="Compartir respuesta" onPress={() => void Share.share({ message: m.content }).catch(() => {})} />
-        <Action icon="copy" label="Copiar respuesta" onPress={() => copy(m.content, 'Respuesta copiada')} />
-        <Action
-          icon="wave"
-          label={speaking ? 'Detener lectura' : 'Escuchar respuesta'}
-          on={speaking}
-          onPress={() => {
-            if (speaking) {
-              stopSpeaking();
-              setSpeaking(false);
-            } else {
-              speakText(m.content);
-              setSpeaking(true);
-            }
-          }}
-        />
+      <ReplyActions text={m.content}>
         <Action icon="thumbUp" label="Me gusta" on={m.feedback === 'up'} onPress={() => rate('up')} />
         <Action icon="thumbDown" label="No me gusta" on={m.feedback === 'down'} onPress={() => rate('down')} />
         <Action icon="more" label="Más opciones" on={menu} onPress={() => setMenu((v) => !v)} />
-        {footer ? (
-          <T size={11} tone="muted" numberOfLines={2} style={{ flex: 1, textAlign: 'right', marginLeft: 4, lineHeight: 14 }}>
-            {footer}
-          </T>
-        ) : null}
-      </View>
+      </ReplyActions>
+      {footer ? (
+        <T size={11} tone="muted" numberOfLines={2} style={{ marginLeft: 8, lineHeight: 14 }}>
+          {footer}
+        </T>
+      ) : null}
       {menu ? (
         <View
           style={{

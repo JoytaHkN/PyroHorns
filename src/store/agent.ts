@@ -3,7 +3,8 @@
  * el chat y sin terminal. El historial de verdad lo guarda cada CLI; aquí se llevan los elementos que se pintan y el
  * proceso de cada turno.
  */
-import { addAgentListener, agentRunning, agentSend, agentStart, agentStop, agyPrepare, cliInstalled } from '@pyrohorns/llama/src/terminal';
+import { addAgentListener, agentRunning, agentSend, agentStart, agentStop, agyPrepare, cliInstalled, linuxRun } from '@pyrohorns/llama/src/terminal';
+import { fetch as expoFetch } from 'expo/fetch';
 import { create } from 'zustand';
 import { endWait } from '@/lib/quota-wait';
 import { tallerRoute } from '@/lib/notice-route';
@@ -13,11 +14,13 @@ import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
+import { runCloudAgent, type AgentFetch, type WireMsg } from '@/lib/cloud-agent';
 import { hostPath } from '@/lib/attachments';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { agyTurnScript, parseAgyLine } from '@/lib/local-agents';
 import { modelById } from '@/data/models';
 import { acquireAgy } from '@/lib/agy-local';
+import { resolveCloudApiModel } from '@/lib/claude-router';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
 import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
@@ -86,6 +89,9 @@ const textKeys = new Map<string, Map<string, string>>();
 /** Permisos de OpenCode que esperan la respuesta del usuario. */
 const openCodeAsks = new Map<string, { sessionId: string; permissionId: string; resolve: (decision: 'always' | 'reject') => void }>();
 let listening = false;
+/** «Nube (API)»: permisos pendientes y la conversación que se le manda, por proyecto. */
+const cloudAsks = new Map<string, (allow: boolean) => void>();
+const cloudHistory = new Map<string, { which: string; messages: WireMsg[] }>();
 
 export const useAgent = create<Store>()((set, get) => {
   const update = (path: string, change: (s: AgentState) => AgentState) =>
@@ -127,7 +133,7 @@ export const useAgent = create<Store>()((set, get) => {
     });
   };
 
-  const applyTool = (path: string, ev: { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'done' | 'error' | 'ask'; output?: string; requestId?: string }) => {
+  const applyTool = (path: string, ev: { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'done' | 'error' | 'ask' | 'denied'; output?: string; requestId?: string }) => {
     update(path, (s) => {
       if (!s.items.some((x) => x.id === ev.id)) {
         return { ...s, items: [...s.items, { kind: 'tool', id: ev.id, name: ev.name, detail: ev.detail, status: ev.status, ...(ev.output ? { output: ev.output } : {}), ...(ev.requestId ? { requestId: ev.requestId } : {}) }] };
@@ -347,7 +353,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   /* ---------- API en la nube (DeepSeek, Gemini, OpenRouter…) ---------- */
 
-  const cloudSend = (path: string, text: string) => {
+  const cloudSend = (path: string, text: string, share: boolean) => {
     const o = useSettings.getState().workshop;
     const providerId = o.cloudProvider;
     const apiModel = o.model;
@@ -355,6 +361,20 @@ export const useAgent = create<Store>()((set, get) => {
       note(path, 'Elige un proveedor y un modelo en las opciones del Taller (☰ → Opciones).');
       return;
     }
+    // La conversación con sus herramientas se conserva mientras no cambie de modelo; si no, se rehace con lo que se ve.
+    const which = `${providerId}/${apiModel}`;
+    let history = cloudHistory.get(path);
+    if (!history || history.which !== which) {
+      const messages: WireMsg[] = [];
+      for (const x of get().chats[path]?.items ?? []) {
+        if (x.kind === 'user') messages.push({ role: 'user', content: x.text });
+        else if (x.kind === 'text') messages.push({ role: 'assistant', content: x.text });
+      }
+      history = { which, messages };
+      cloudHistory.set(path, history);
+    }
+    history.messages.push({ role: 'user', content: text });
+    const messages = history.messages;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
     if (!working.has(path)) working.set(path, keepWorking('Nube trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
@@ -364,56 +384,51 @@ export const useAgent = create<Store>()((set, get) => {
       try {
         const provider = CLOUD_COMPANIES.find((c) => c.id === providerId);
         if (!provider) throw new Error(`Proveedor «${providerId}» no encontrado.`);
-        const key = await getCloudKey(providerId);
+        const key = await getCloudKey(provider.id);
         if (!key && !provider.keyless) throw new Error(`Falta la clave de ${provider.name}. Añádela en Ajustes → Agente en la nube.`);
-        // Construye el historial desde los elementos de chat actuales.
-        const items = get().chats[path]?.items ?? [];
-        const messages: { role: string; content: string }[] = [];
-        for (const x of items) {
-          if (x.kind === 'user') messages.push({ role: 'user', content: x.text });
-          else if (x.kind === 'text') messages.push({ role: 'assistant', content: x.text });
-        }
-        const headers: Record<string, string> = {
-          'Content-Type': 'application/json',
-          ...(key ? { Authorization: `Bearer ${key}` } : {}),
-        };
-        const body = JSON.stringify({ model: apiModel, messages, stream: true, max_tokens: 4096 });
-        const resp = await fetch(provider.chatUrl, { method: 'POST', headers, body, signal: ctrl.signal });
-        if (!resp.ok) {
-          const errText = await resp.text().catch(() => '');
-          throw new Error(`${provider.name} respondió ${resp.status}${errText ? `: ${errText.slice(0, 200)}` : ''}.`);
-        }
-        if (!resp.body) throw new Error(`${provider.name} no devolvió respuesta.`);
-        const textId = `cloud-${Date.now().toString(36)}`;
-        update(path, (s) => ({ ...s, items: [...s.items, { kind: 'text', id: textId, text: '' }] }));
-        const reader = resp.body.getReader();
-        const decoder = new TextDecoder();
-        let buf = '';
-        let full = '';
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          buf += decoder.decode(value, { stream: true });
-          const lines = buf.split('\n');
-          buf = lines.pop() ?? '';
-          for (const ln of lines) {
-            if (!ln.startsWith('data: ')) continue;
-            const d = ln.slice(6).trim();
-            if (d === '[DONE]') continue;
-            try {
-              const chunk = JSON.parse(d) as { choices?: { delta?: { content?: string | null; reasoning_content?: string | null } }[] };
-              const delta = chunk.choices?.[0]?.delta?.content ?? '';
-              if (delta) {
-                full += delta;
-                update(path, (s) => ({ ...s, items: s.items.map((x) => (x.id === textId && x.kind === 'text' ? { ...x, text: full } : x)) }));
-              }
-            } catch { /* línea parcial: ignorar */ }
-          }
-        }
+        if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Menú → Terminal.');
+        await runCloudAgent({
+          url: provider.chatUrl,
+          providerId: provider.id,
+          providerName: provider.name,
+          // «Claude · automático» se resuelve con el mensaje, igual que en el chat.
+          apiModel: resolveCloudApiModel(provider.id, apiModel, text),
+          key,
+          access: o.access,
+          directory: path,
+          messages,
+          fetcher: expoFetch as unknown as AgentFetch,
+          shell: async (script, seconds) => {
+            const raw = await linuxRun(script, share, seconds);
+            const cut = raw.indexOf('\n');
+            return { code: Number(raw.slice(0, cut)), output: raw.slice(cut + 1) };
+          },
+          signal: ctrl.signal,
+          sink: {
+            text: (chunk, id) => applyText(path, { kind: 'text', text: chunk, id }),
+            reasoning: (chunk, id) => applyThinking(path, chunk, id),
+            tool: (card) => applyTool(path, { kind: 'tool', ...card }),
+            note: (message) => addNote(path, message),
+            permission: (id) =>
+              new Promise<boolean>((resolve) => {
+                cloudAsks.set(id, resolve);
+                ctrl.signal.addEventListener('abort', () => {
+                  cloudAsks.delete(id);
+                  resolve(false);
+                }, { once: true });
+              }),
+          },
+        });
         idle(path);
       } catch (e) {
         if (ctrl.signal.aborted) idle(path);
-        else fail(path, e);
+        else {
+          diag('taller', 'nube_fallo', { error: errorSummary(e) });
+          rest(path);
+          note(path, e instanceof Error ? e.message : errorSummary(e));
+        }
+      } finally {
+        running.delete(path);
       }
     })();
   };
@@ -507,12 +522,19 @@ export const useAgent = create<Store>()((set, get) => {
       if (agent === 'claude') claudeSend(path, text, share);
       else if (agent === 'agy') agySend(path, text, share);
       else if (agent === 'opencode') openCodeSend(path, text);
-      else if (agent === 'cloud') cloudSend(path, text);
+      else if (agent === 'cloud') cloudSend(path, text, share);
       else codexSend(path, text, share);
     },
     answer: (path, toolId, allow) => {
       const item = get().chats[path]?.items.find((x) => x.kind === 'tool' && x.id === toolId);
       if (item?.kind !== 'tool' || item.status !== 'ask') return;
+      const cloudAsk = cloudAsks.get(toolId);
+      if (cloudAsk) {
+        cloudAsks.delete(toolId);
+        cloudAsk(allow);
+        update(path, (s) => ({ ...s, items: s.items.map((x) => (x.id === toolId && x.kind === 'tool' ? { ...x, status: allow ? 'running' : 'denied' } : x)) }));
+        return;
+      }
       const agent = agentOf();
       if (agent === 'opencode') {
         const ask = openCodeAsks.get(toolId);
@@ -564,6 +586,7 @@ export const useAgent = create<Store>()((set, get) => {
       saveSession('agy', `taller:${path}`, null);
       saveSession('opencode', `taller:${path}`, null);
       codex?.threads.delete(path);
+      cloudHistory.delete(path);
       useClaude.getState().forget(path);
       textKeys.delete(path);
       update(path, () => emptyAgent);

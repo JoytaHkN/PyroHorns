@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHEET_WIDTH } from '@/lib/layout';
 import { Aurora, useGlass } from './glass';
@@ -34,7 +35,7 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
   if (!mounted) return null;
   return (
     // En una pantalla ancha la hoja queda centrada en su columna, no estirada de lado a lado.
-    <View style={{ position: 'absolute', inset: 0, zIndex: 50, alignItems: 'center', justifyContent: 'flex-end' } as object}>
+    <KeyboardAvoidingView behavior="padding" style={{ position: 'absolute', inset: 0, zIndex: 50, alignItems: 'center', justifyContent: 'flex-end' } as object}>
       <Pressable style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.55)' } as object} onPress={onClose} accessibilityLabel="Cerrar" />
       <Animated.View
         style={[
@@ -59,6 +60,6 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
         <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: look.border, marginBottom: 8 }} />
         {children}
       </Animated.View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }

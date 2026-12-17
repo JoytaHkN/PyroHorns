@@ -47,6 +47,7 @@ export const ICON_PATHS = {
   note: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5',
   calendar: 'M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM4 10h16M8 3v4M16 3v4',
   image: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM4 16l5-5 4 4 3-3 4 4M9 8.5h.01',
+  select: 'M5 4h3M5 4v3M19 4h-3M19 4v3M5 20h3M5 20v-3M19 20h-3M19 20v-3M8 10h8M8 14h5',
   lock: 'M8 11V8a4 4 0 0 1 8 0v3M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2zM12 15v2',
 } as const;
 
