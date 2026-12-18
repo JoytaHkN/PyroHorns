@@ -1,14 +1,16 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-18 · APK p548 descargado · Refinamiento visual post-p547
+**Última actualización:** 2026-12-18 · APK p549 en compilación · Legibilidad Glass
 
-- **2026-12-18, Refinamiento visual p548 (151/151 OK, sin probar en el móvil):** 1. AttachMenu: altura del teclado en la posición
-  (`keyboardH`) + `statusBarTranslucent`; ya no queda oculto detrás del compositor. 2. `Item` en listas: `end` alineado con el
-  título en fila propia; `numberOfLines={2}` evita que nombres largos desorganicen el indicador. 3. `ComposerShell` y glow del
-  indicador activo de `TabBar` usan `pal.glow` (tono del tema activo, no naranja Plasma). 4. `/tareas` y `/defaults` mapeados
-  a pestaña `profile`. Commit `e150f35`.
-- **APK vigente:** p548 (`e150f35`), SHA-256 `50d0cc43007e9d4a0f7afaea68a97423ff0cda8ced66fe1a716d34451b6bf8f2`, en `APK IA/apk/PyroHorns-p548.apk`. Sin probar en el móvil.
+- **2026-12-18, Legibilidad Glass p549 (151/151 OK, sin probar en el móvil):** `glass.tsx` único archivo. `chip` oscuro
+  0.09→0.12. `useGlass()` añade `baseBg` semi-opaco adaptado al tema: temas cálidos (plasma/brass/cherry/signature) 0.62,
+  fríos (aurora/ocean/nebula/graphite) 0.55, claro 0.68. `Glass` card usa `backgroundColor: glass.baseBg` → atenúa la
+  Aurora detrás del contenido sin perder profundidad. Commit `8e9a162`.
+- **2026-12-18, Refinamiento visual p548 (151/151 OK, sin probar en el móvil):** AttachMenu con `keyboardH`; `Item` end
+  alineado al título; glow TabBar usa `pal.glow`; `/tareas`+`/defaults`→`profile`. Commit `e150f35`.
+  APK p548 en `APK IA/apk/PyroHorns-p548.apk`.
+- **APK p549 en compilación (`8e9a162`). APK vigente por ahora:** p548 (`e150f35`), SHA-256 `50d0cc43…`, en `APK IA/apk/PyroHorns-p548.apk`. Sin probar en el móvil.
 - **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
   Auditoría en Group+Item prominente, resto en TileGrid); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
   Menú solo para historial. Commit `596732b`. APK p546 en `APK IA/apk/PyroHorns-p546.apk`.
@@ -74,9 +76,9 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. ~~Descargar APK p548~~ ✓ En `APK IA/apk/PyroHorns-p548.apk`
-2. Probar en el móvil: menú adjuntos, tarjetas de modelos, identidad de temas (glow), pestaña Perfil al ir a Ajustes.
-3. Revisar si queda pendiente alguna corrección visual tras las pruebas en el móvil.
+1. Descargar APK p549 cuando GitHub Actions termine (compilación `8e9a162` en curso).
+2. Probar en el móvil: legibilidad de textos en Glass (Chat, compositor, sugerencias, menús), contraste de chips.
+3. Revisar si queda pendiente alguna corrección visual tras las pruebas.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
