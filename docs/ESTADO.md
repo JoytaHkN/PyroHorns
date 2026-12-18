@@ -1,14 +1,14 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-18 · APK p548 en compilación · Refinamiento visual post-p547
+**Última actualización:** 2026-12-18 · APK p548 descargado · Refinamiento visual post-p547
 
 - **2026-12-18, Refinamiento visual p548 (151/151 OK, sin probar en el móvil):** 1. AttachMenu: altura del teclado en la posición
   (`keyboardH`) + `statusBarTranslucent`; ya no queda oculto detrás del compositor. 2. `Item` en listas: `end` alineado con el
   título en fila propia; `numberOfLines={2}` evita que nombres largos desorganicen el indicador. 3. `ComposerShell` y glow del
   indicador activo de `TabBar` usan `pal.glow` (tono del tema activo, no naranja Plasma). 4. `/tareas` y `/defaults` mapeados
   a pestaña `profile`. Commit `e150f35`.
-- **APK vigente:** p547 (`a6d22a3`), SHA-256 `2a0618c0c23b23c724c2ce2328182b289b9c0333c3e3641d1748f62134fa9a49`, en `APK IA/apk/PyroHorns-p547.apk`. Sin probar en el móvil.
+- **APK vigente:** p548 (`e150f35`), SHA-256 `50d0cc43007e9d4a0f7afaea68a97423ff0cda8ced66fe1a716d34451b6bf8f2`, en `APK IA/apk/PyroHorns-p548.apk`. Sin probar en el móvil.
 - **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
   Auditoría en Group+Item prominente, resto en TileGrid); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
   Menú solo para historial. Commit `596732b`. APK p546 en `APK IA/apk/PyroHorns-p546.apk`.
@@ -74,7 +74,7 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Descargar APK p548 cuando GitHub Actions termine (compilación `e150f35` en curso).
+1. ~~Descargar APK p548~~ ✓ En `APK IA/apk/PyroHorns-p548.apk`
 2. Probar en el móvil: menú adjuntos, tarjetas de modelos, identidad de temas (glow), pestaña Perfil al ir a Ajustes.
 3. Revisar si queda pendiente alguna corrección visual tras las pruebas en el móvil.
 
