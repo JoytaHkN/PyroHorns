@@ -19,7 +19,7 @@ const GLASS = {
     sheen: ['rgba(255,255,255,0.20)', 'rgba(255,255,255,0.09)', 'rgba(255,255,255,0.05)'],
     border: 'rgba(255,255,255,0.22)',
     shine: 'rgba(255,255,255,0.46)',
-    chip: 'rgba(255,255,255,0.09)',
+    chip: 'rgba(255,255,255,0.12)',
     satin: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0)'],
     shadow: '0 16px 40px rgba(0,0,0,0.60)',
     // Brasa del tema (dinámica), violeta, ámbar y segundo acento cromático del tema.
@@ -57,7 +57,12 @@ export function useGlass() {
   const [, s3] = glass.lights[3];
   const first = [scheme === 'dark' ? theme.ember : theme.tint, s0] as const;
   const fourth = [scheme === 'dark' ? theme.accent2 : glass.lights[3][0], s3] as const;
-  return { ...glass, lights: [first, glass.lights[1], glass.lights[2], fourth] as const };
+  // Fondo semi-opaco adaptado al tema: atenúa la luz Aurora detrás del contenido sin perder profundidad.
+  // Los temas cálidos (brasa/ámbar/rojo) tienen Aurora más intensa y necesitan más cobertura.
+  const warmThemes = ['plasma', 'brass', 'cherry', 'signature'];
+  const bgOpacity = scheme === 'dark' ? (warmThemes.includes(theme.id) ? 0.62 : 0.55) : 0.68;
+  const baseBg = scheme === 'dark' ? `rgba(16,16,20,${bgOpacity})` : `rgba(244,240,242,${bgOpacity})`;
+  return { ...glass, lights: [first, glass.lights[1], glass.lights[2], fourth] as const, baseBg };
 }
 
 /** Manchas de luz del fondo: centro (x, y), radios y cuál de las cuatro luces. */
@@ -114,7 +119,7 @@ export function Glass({ children, style, fire, unclipped, raised }: { children: 
     ? { flex: flex === undefined ? undefined : 1, flexGrow: undefined, flexShrink: undefined, alignSelf: undefined, width: width === undefined ? undefined : '100%', margin: 0, marginTop: 0, marginBottom: 0, marginHorizontal: 0, marginVertical: 0 }
     : null;
   const card = (
-    <View style={[{ borderRadius: 22, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden' }, style, fill]}>
+    <View style={[{ borderRadius: 22, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden', backgroundColor: glass.baseBg }, style, fill]}>
       <Sheen radius={unclipped ? (flat.borderRadius as number) : undefined} />
       {fire ? (
         <LinearGradient pointerEvents="none" colors={theme.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.18 }]} />
