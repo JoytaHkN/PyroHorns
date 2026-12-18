@@ -1,16 +1,16 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-17 · APK p547 en compilación · Plasma Visual Enhancement + correcciones
+**Última actualización:** 2026-12-18 · APK p547 descargado · Plasma Visual Enhancement + correcciones
 
 - **2026-12-17, Plasma Visual Enhancement + correcciones (151/151 OK, sin probar en el móvil):** Aurora con 4 luces activas y más
   intensas; nuevo `accent2` por tema (magenta/cian/púrpura…). `TileGrid` 4 columnas responsivo (≥400 px). Explorar ampliado
   con Diagnóstico, Mis repos y Agentes CLI; columnas 3→4 según ancho. C3 Taller: chips en `ScrollView` horizontal.
-  C7 Ajustes: `SectionLabel` entre secciones. Commit `a6d22a3` → APK p547 en compilación.
+  C7 Ajustes: `SectionLabel` entre secciones. Commit `a6d22a3`.
+- **APK vigente:** p547 (`a6d22a3`), SHA-256 `2a0618c0c23b23c724c2ce2328182b289b9c0333c3e3641d1748f62134fa9a49`, en `APK IA/apk/PyroHorns-p547.apk`. Sin probar en el móvil.
 - **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
   Auditoría en Group+Item prominente, resto en TileGrid); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
-  Menú solo para historial. Commit `596732b`.
-- **APK vigente:** p546 (`596732b`), SHA-256 `cdfd8e1520e3d8efa86f1e16da441f16500db8ecfff464b0766841dd0209e743`, en `APK IA/apk/PyroHorns-p546.apk`. Sin probar en el móvil.
+  Menú solo para historial. Commit `596732b`. APK p546 en `APK IA/apk/PyroHorns-p546.apk`.
 
 - **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
   Glass: bordes y brillo más definidos, sombra `0 16px 40px`, radio 22, Aurora reposicionada (magenta arriba-izq, violeta dcha, ámbar abajo). TabBar:
@@ -73,11 +73,10 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. ~~Compilar APK p545 (Plasma DS 3.0)~~ ✓ Disponible en `APK IA/apk/PyroHorns-p545.apk`
-2. Descargar APK p547 cuando GitHub Actions termine.
-3. Probar en el móvil: Aurora más intensa (4 luces activas), Explorar con columnas responsivas y nuevos accesos,
+1. ~~Descargar APK p547~~ ✓ En `APK IA/apk/PyroHorns-p547.apk`
+2. Probar en el móvil: Aurora más intensa (4 luces activas), Explorar con columnas responsivas y nuevos accesos,
    Taller con chips horizontales, Ajustes con jerarquía de secciones, pestaña Perfil.
-4. Revisar si queda pendiente alguna corrección visual tras las pruebas en el móvil.
+3. Revisar si queda pendiente alguna corrección visual tras las pruebas en el móvil.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
