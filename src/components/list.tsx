@@ -57,9 +57,14 @@ export function Item({ icon, tile, title, subtitle, end, children, onPress, onLo
       {first ? null : <View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 66, right: 0, height: 1, backgroundColor: pal.line }} />}
       {tile ?? <IconTile name={icon} />}
       <View style={{ flex: 1, gap: 3 }}>
-        <T weight="semibold" size={16}>
-          {title}
-        </T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <T weight="semibold" size={16} numberOfLines={2} style={{ flex: 1 }}>
+            {title}
+          </T>
+          <View style={{ flexShrink: 0 }}>
+            {end ?? (onPress ? <Icon name="chevron" size={18} color={pal.muted} /> : null)}
+          </View>
+        </View>
         {subtitle ? (
           <T size={13} tone="muted" style={{ lineHeight: 18 }}>
             {subtitle}
@@ -67,7 +72,6 @@ export function Item({ icon, tile, title, subtitle, end, children, onPress, onLo
         ) : null}
         {children}
       </View>
-      {end ?? (onPress ? <Icon name="chevron" size={18} color={pal.muted} /> : null)}
     </Pressable>
   );
 }

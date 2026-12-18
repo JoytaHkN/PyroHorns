@@ -53,7 +53,7 @@ type TabId = (typeof TAB_ITEMS)[number]['id'];
 function tabIdFor(pathname: string): TabId {
   if (pathname === '/models' || pathname === '/modos' || pathname === '/defaults' || pathname === '/benchmark' || pathname === '/modelos-hf') return 'models';
   if (pathname === '/projects' || pathname === '/proyecto-archivos' || pathname === '/taller' || pathname === '/taller-chat' || pathname === '/mis-repos' || pathname === '/mcp-servidores' || pathname === '/opencode-proveedores') return 'projects';
-  if (pathname === '/mi-perfil' || pathname === '/perfil-asistente' || pathname === '/aprendizaje' || pathname === '/inicio-sesion' || pathname === '/settings' || pathname === '/vpn' || pathname === '/agentes-cli' || pathname === '/cloud') return 'profile';
+  if (pathname === '/mi-perfil' || pathname === '/perfil-asistente' || pathname === '/aprendizaje' || pathname === '/inicio-sesion' || pathname === '/settings' || pathname === '/vpn' || pathname === '/agentes-cli' || pathname === '/cloud' || pathname === '/tareas' || pathname === '/defaults') return 'profile';
   if (pathname === '/explorar' || pathname === '/ciberseguridad' || pathname === '/auditoria' || pathname === '/privacidad' || pathname === '/cuadernos' || pathname === '/idiomas' || pathname === '/idioma' || pathname === '/supervivencia' || pathname === '/materia-drive' || pathname === '/agenda' || pathname === '/calendario' || pathname === '/finanzas' || pathname === '/salud' || pathname === '/escaner' || pathname === '/sellos' || pathname === '/transcribir' || pathname === '/transmitir' || pathname === '/torrents' || pathname === '/modelo3d' || pathname === '/artefactos' || pathname === '/habilidades' || pathname === '/mi-pc' || pathname === '/conectores' || pathname === '/nubes' || pathname === '/uso' || pathname === '/diagnostico' || pathname === '/search' || pathname === '/documentos') return 'explorar';
   return 'chat';
 }
@@ -89,7 +89,7 @@ export function TabBar({ insetBottom = 0 }: { onMenu?: () => void; insetBottom?:
               {item.label}
             </T>
             {isActive ? (
-              <View style={{ boxShadow: '0 0 10px rgba(255,120,30,0.5)' }}>
+              <View style={{ boxShadow: `0 0 10px ${pal.glow}` }}>
                 <PlasmaGradient style={{ width: 20, height: 3, borderRadius: 2 }} />
               </View>
             ) : (

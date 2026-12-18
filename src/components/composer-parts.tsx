@@ -1,6 +1,6 @@
 /** Piezas del cuadro de escribir, iguales en el chat y en el Taller: todo va dentro de una sola caja. */
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, View, type TextStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Keyboard, Modal, Platform, Pressable, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@/theme/tokens';
 import { usePalette, useTheme } from '@/theme/use-palette';
@@ -10,8 +10,9 @@ import { PlasmaGradient } from './plasma';
 import { T } from './text';
 
 export function ComposerShell({ children }: { children: ReactNode }) {
+  const pal = usePalette();
   return (
-    <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6, boxShadow: '0 8px 28px rgba(255,60,40,0.10), 0 2px 8px rgba(0,0,0,0.25)' }}>
+    <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6, boxShadow: `0 8px 28px ${pal.glow}, 0 2px 8px rgba(0,0,0,0.25)` }}>
       {children}
     </Glass>
   );
@@ -52,10 +53,16 @@ export interface MenuOption {
 export function AttachMenu({ visible, onClose, options }: { visible: boolean; onClose: () => void; options: (MenuOption | null)[] }) {
   const look = useGlass();
   const insets = useSafeAreaInsets();
+  const [keyboardH, setKeyboardH] = useState(0);
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardH(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardH(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Cerrar el menú">
-        <Glass unclipped style={{ position: 'absolute', left: 14, bottom: insets.bottom + 62, minWidth: 190, borderRadius: 18, paddingVertical: 6 }}>
+        <Glass unclipped style={{ position: 'absolute', left: 14, bottom: insets.bottom + 62 + keyboardH, minWidth: 190, borderRadius: 18, paddingVertical: 6 }}>
           {options.map((o, i) =>
             o ? (
               <Pressable key={o.label} onPress={() => { onClose(); o.run(); }} accessibilityRole="button" accessibilityLabel={o.label} style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 18, paddingVertical: 13 }}>
