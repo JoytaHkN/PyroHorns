@@ -1,6 +1,6 @@
-import { linuxState } from '@pyrohorns/llama/src/terminal';
+import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -15,6 +15,7 @@ import { runJob } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
 import { installForChat } from '@/lib/skill-fetch';
 import { READ_TOKENS_PER_SECOND } from '@/lib/skills';
+import { SKILLS_STATUS_SCRIPT, agentsOf, installedCount, parseSkillStatus, type SkillStatus } from '@/lib/skill-status';
 import { useSettings } from '@/store/settings';
 
 const ALL = CATALOG.flatMap((c) => c.skills);
@@ -25,6 +26,25 @@ export default function Habilidades() {
   const [busy, setBusy] = useState<string | null>(null);
   const [installing, setInstalling] = useState(false);
   const installed = useSettings((s) => s.skills);
+  /** Lo que hay en el Taller: null mientras se lee, 'no' si Debian no está o no responde (la pantalla sigue usable). */
+  const [workshop, setWorkshop] = useState<SkillStatus | 'no' | null>(null);
+
+  // Solo lectura, con tiempo máximo: no instala ni cambia carpetas.
+  useEffect(() => {
+    let alive = true;
+    if (Platform.OS !== 'android' || !linuxState('debian').installed) {
+      setWorkshop('no');
+      return;
+    }
+    const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('sin respuesta')), 15000));
+    Promise.race([linuxRun(SKILLS_STATUS_SCRIPT, false, 10), timeout])
+      .then((out) => alive && setWorkshop(parseSkillStatus(out)))
+      .catch(() => alive && setWorkshop('no'));
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const status = workshop && workshop !== 'no' ? workshop : null;
 
   /** Se instala aquí mismo y se dice cómo fue: antes se dejaba escrito en una terminal y a veces no llegaba a ejecutarse. */
   const install = async (list: CatalogSkill[], label: string) => {
@@ -73,12 +93,18 @@ export default function Habilidades() {
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
         <Glass raised fire style={{ borderRadius: 24, padding: 16, gap: 8 }}>
           <T weight="semibold">{`${ALL.length} habilidades elegidas`}</T>
+          <T size={13} weight="semibold">{`Taller: ${workshop === null ? 'leyendo…' : status ? installedCount(status, ALL.map((k) => k.name)) : 'No disponible'} · Chat: ${installed.length}`}</T>
           <T size={13} tone="muted">En el Taller, Claude Code las usa enteras y solo cuando hacen falta: ahí rinden de verdad. En el chat del teléfono pesan en cada respuesta.</T>
           {Platform.OS === 'android' ? (
             <View style={{ flexDirection: 'row' }}>
               <Pill primary label="Instalar todas en el Taller" icon="down" onPress={() => toWorkshop(ALL, 'todas')} />
             </View>
           ) : null}
+        </Glass>
+        <Glass style={{ borderRadius: 20, padding: 14, gap: 6 }}>
+          <T weight="semibold" size={14}>Cómo se usan</T>
+          <T size={12} tone="muted">{'Chat: botón de modo → habilidades → tocar una la enciende solo en esa conversación (aparece el chip «✨ nombre ✕»).'}</T>
+          <T size={12} tone="muted">{'Taller: el agente las usa solo cuando la tarea coincide con su descripción, o se las pides por su nombre («usa la habilidad systematic-debugging»).'}</T>
         </Glass>
         <Group>
           <Item first icon="spark" title="Mis habilidades del chat" subtitle={installed.length ? `${installed.length} añadidas` : 'Ninguna todavía'} onPress={() => router.push('/modos')} />
@@ -95,6 +121,7 @@ export default function Habilidades() {
               <Glass key={k.name} style={{ borderRadius: 16, padding: 12, gap: 6 }}>
                 <T weight="semibold" size={14}>{k.what}</T>
                 <T size={11} tone="muted">{`${k.name} · ${SOURCES[k.source].license}`}</T>
+                <T size={11} tone="muted">{`Taller: ${workshop === null ? '…' : status ? (agentsOf(status, k.name).join(' y ') || 'sin instalar') : 'No disponible'} · Chat: ${installed.some((x) => x.id === k.name) ? '✓' : 'no'}`}</T>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                   <Pill small primary={!installed.some((x) => x.id === k.name)} label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} onPress={() => void toChat(k)} />
                   {Platform.OS === 'android' ? <Pill small label="Al Taller" onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}

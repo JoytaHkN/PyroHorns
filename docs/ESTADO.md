@@ -14,6 +14,9 @@
   (`store/taller-conversaciones.ts`, persistente) y, si no puede guardar, no toca mensajes ni ids de sesión. Guardado continuo con espera de 1,5 s. Panel del Taller →
   «Conversaciones» (`/taller-conversaciones`): Activas/Archivadas, búsqueda, abrir, renombrar, archivar y eliminar (solo con confirmación). Al abrir una se restauran
   mensajes e ids (Claude, OpenCode, Antigravity; Codex intenta `thread/resume`, **sin verificar**; Nube rehace su historial). Pendiente: H, auditoría/F0, L, F5.
+- **2026-12-19, bloque H, solo parte visual (tipos OK, 154 archivos de pruebas OK; sin probar en el móvil):** `habilidades.tsx` muestra «Taller: N · Chat: M» (Taller «No disponible» si
+  Debian no está o no responde en 15 s), una guía fija «Cómo se usan» y, en cada habilidad, a qué agentes llegó. Lectura de solo `ls` (`lib/skill-status.ts`). **La lógica de instalación
+  («Al Taller», `installScript`) no se tocó**: espera el informe del APK p550 (`habilidades taller` / `taller_fin`). Pendiente de H: quitar, `~/.agents/skills`, tiempos máximos y `diag`.
 - **APK vigente: p550** (`36e5111`), SHA-256 `0fd253985eb2886892aa9a07662e605b22758a7588ed228976eb948dc79db7c8`, en `APK IA/apk/PyroHorns-p550.apk`. Lleva: AttachMenu opaco (menuBg). Sin probar en el móvil.
 - **2026-12-17 a 2026-12-19, visual (p546–p550, 151/151 OK, sin probar en el móvil):** reorganización de navegación («Explorar», «Perfil»), Plasma (Aurora, `accent2`,
   TileGrid 4 columnas), Glass y AttachMenu más legibles (`baseBg` semi-opaco por tema), AttachMenu con `keyboardH`. Commits `596732b`, `a6d22a3`, `e150f35`, `8e9a162`, `36e5111`.
