@@ -1,8 +1,11 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-18 · APK p549 descargado · Legibilidad Glass
+**Última actualización:** 2026-12-19 · APK p550 en compilación · Legibilidad AttachMenu
 
+- **2026-12-19, Legibilidad AttachMenu p550 (151/151 OK, sin probar en el móvil):** `composer-parts.tsx` único archivo.
+  `AttachMenu` recibe `backgroundColor: menuBg` en el `style` del `Glass`: `rgba(16,16,20,0.90)` oscuro,
+  `rgba(244,240,242,0.93)` claro, vía `useColorScheme()`. Borde, brillo y profundidad Glass sin cambios. Commit `36e5111`.
 - **2026-12-18, Legibilidad Glass p549 (151/151 OK, sin probar en el móvil):** `glass.tsx` único archivo. `chip` oscuro
   0.09→0.12. `useGlass()` añade `baseBg` semi-opaco adaptado al tema: temas cálidos (plasma/brass/cherry/signature) 0.62,
   fríos (aurora/ocean/nebula/graphite) 0.55, claro 0.68. `Glass` card usa `backgroundColor: glass.baseBg` → atenúa la
@@ -10,8 +13,7 @@
 - **2026-12-18, Refinamiento visual p548 (151/151 OK, sin probar en el móvil):** AttachMenu con `keyboardH`; `Item` end
   alineado al título; glow TabBar usa `pal.glow`; `/tareas`+`/defaults`→`profile`. Commit `e150f35`.
   APK p548 en `APK IA/apk/PyroHorns-p548.apk`.
-- **APK vigente: p549** (`8e9a162`), SHA-256 `2b169b66874aa67eefa26249b8a8f17aba9ece62148a8a61b5572ba99f970c51`, en `APK IA/apk/PyroHorns-p549.apk`. Lleva: Legibilidad Glass (baseBg). Sin probar en el móvil.
-- APK p548 (`e150f35`), SHA-256 `50d0cc43…`, en `APK IA/apk/PyroHorns-p548.apk`.
+- **APK p550 en compilación (`36e5111`). APK vigente por ahora:** p549 (`8e9a162`), SHA-256 `2b169b66…`, en `APK IA/apk/PyroHorns-p549.apk`. Sin probar en el móvil.
 - **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
   Auditoría en Group+Item prominente, resto en TileGrid); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
   Menú solo para historial. Commit `596732b`. APK p546 en `APK IA/apk/PyroHorns-p546.apk`.
@@ -77,8 +79,9 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: legibilidad de textos en Glass (Chat, compositor, sugerencias, menús), contraste de chips.
-2. Revisar si queda pendiente alguna corrección visual tras las pruebas.
+1. Descargar APK p550 cuando GitHub Actions termine (compilación `36e5111` en curso).
+2. Probar en el móvil: menú de adjuntos (legibilidad sobre contenido del chat), Glass general (textos, chips).
+3. Revisar si queda pendiente alguna corrección visual tras las pruebas.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
