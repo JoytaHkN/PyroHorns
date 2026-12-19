@@ -10,6 +10,10 @@
   y huella fijados, botón 🧠): instalación bajo demanda. Nube (API): herramienta `graph_query` de solo lectura. Claude Code: proxy opcional
   (`ANTHROPIC_BASE_URL`, clave en el llavero). Pendiente: proxy para Codex/OpenCode/Antigravity, pantalla «Elegir agente» (F5), probar en Debian
   del móvil (que `graphify hook`/`claude install` y el instalador de Understand Anything funcionen allí). El catálogo de OpenCode Zen ya traía los modelos gratis.
+- **2026-12-19, bloque C (conversaciones del Taller; tipos OK, 153 archivos de pruebas OK; sin probar en el móvil):** «Nueva conversación» ya no borra: guarda la actual
+  (`store/taller-conversaciones.ts`, persistente) y, si no puede guardar, no toca mensajes ni ids de sesión. Guardado continuo con espera de 1,5 s. Panel del Taller →
+  «Conversaciones» (`/taller-conversaciones`): Activas/Archivadas, búsqueda, abrir, renombrar, archivar y eliminar (solo con confirmación). Al abrir una se restauran
+  mensajes e ids (Claude, OpenCode, Antigravity; Codex intenta `thread/resume`, **sin verificar**; Nube rehace su historial). Pendiente: H, auditoría/F0, L, F5.
 - **APK vigente: p550** (`36e5111`), SHA-256 `0fd253985eb2886892aa9a07662e605b22758a7588ed228976eb948dc79db7c8`, en `APK IA/apk/PyroHorns-p550.apk`. Lleva: AttachMenu opaco (menuBg). Sin probar en el móvil.
 - **2026-12-17 a 2026-12-19, visual (p546–p550, 151/151 OK, sin probar en el móvil):** reorganización de navegación («Explorar», «Perfil»), Plasma (Aurora, `accent2`,
   TileGrid 4 columnas), Glass y AttachMenu más legibles (`baseBg` semi-opaco por tema), AttachMenu con `keyboardH`. Commits `596732b`, `a6d22a3`, `e150f35`, `8e9a162`, `36e5111`.
@@ -19,13 +23,7 @@
   fondo semiopaco, iconos 22 px, indicador activo 20 px con glow naranja. Títulos de pantalla 24 px. `Chip` compacto (chips de modelos en fila horizontal,
   sin salto de línea). `EmptyState` más proporcionado (padding 20, icono 44). Chat: cabecera con nombre de modelo+modo bajo el título y `Ring` integrado;
   `Mascot` 110 px; sugerencias compactas (padding 10, 3 líneas). «Nuevo proyecto» → `Pill primary` con degradado Plasma. `Card` con scale al presionar.
-- **2026-12-17, Plasma DS 2.1 (151/151 OK, sin probar en el móvil):** rediseño visual de Modelos, Proyectos, Chat y Taller + 8.º tema «Firma
-  Plasma» (`signature`). Modelos: `SearchBar` + chips de spec (`Chip soft`) + `Collapsible` HF + `EmptyState icon="chip"`. Proyectos: `Sheet` +
-  `GlassInput` + `Pill` + `EmptyState icon="folder"`; sin dependencia de heroui-native. Chat: `RoundButton` menú, título 16 px, sugerencias
-  compactas, `Pill` para acciones. Taller: chips de agente/proveedor bajo la cabecera, `GlassInput` en formularios, `Icon name="more"`, `Pill`
-  en la barra inferior. `tokens.ts` + `theme.test.ts` actualizados para 8 temas (contraste verificado).
-- **2026-12-17, Plasma DS 2.0–2.1 (ver historial):** TabBar de 5 accesos, Glass en 8+ pantallas, 8 temas + Firma Plasma, chips, SearchBar, EmptyState.
-  Detalle completo en commits `848e5ed`–`ee3bc05`.
+- **2026-12-17, Plasma DS 2.0–2.1:** detalle en `docs/historial/bitacora-2026-12-19.md` y commits `848e5ed`–`ee3bc05`.
 - **2026-12-17, Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode**
 
 - **2026-12-17, huella para entrar (elegido por el usuario):** por defecto solo al abrir la app desde cero; en Ajustes → Privacidad y

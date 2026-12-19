@@ -718,7 +718,8 @@ export default function WorkshopChat() {
         {agent === 'opencode' ? <PanelRow emoji="🔑" title="Proveedores de OpenCode" subtitle="Claves y cuentas para los modelos que no son gratis" onPress={() => (closePanel(), router.push('/opencode-proveedores'))} /> : null}
         <PanelRow emoji="⚙️" title="Opciones" subtitle="Agente, acceso, modelo y pensamiento" onPress={() => (closePanel(), setSettingsOpen(true))} />
         <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={() => (closePanel(), setFinding(true))} />
-        <PanelRow emoji="🆕" title="Nueva conversación" onPress={() => (closePanel(), reset(path))} />
+        <PanelRow emoji="🕘" title="Conversaciones" subtitle="Retomar, renombrar, archivar o eliminar" onPress={() => (closePanel(), router.push({ pathname: '/taller-conversaciones', params: { path, name } }))} />
+        <PanelRow emoji="🆕" title="Nueva conversación" subtitle="Guarda la actual en Conversaciones y empieza otra" onPress={() => (closePanel(), reset(path))} />
       </SidePanel>
       <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
       <Sheet open={settingsOpen} onClose={closeSettings}>

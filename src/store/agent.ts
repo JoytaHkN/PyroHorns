@@ -29,6 +29,8 @@ import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { getCloudKey } from '@/lib/cloud';
 import { useClaude } from './claude';
+import { useConvs } from './taller-conversaciones';
+import type { SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 
 export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud';
@@ -40,7 +42,12 @@ interface Store {
   stop: (path: string) => void;
   /** Cierra el proceso sin avisar: el siguiente mensaje lo abre de nuevo con las opciones actuales, retomando la conversación. */
   refresh: (path: string) => void;
+  /** «Nueva conversación»: guarda la actual en la lista y empieza otra. Si no puede guardar, no borra nada. */
   reset: (path: string) => void;
+  /** Vacía el chat vivo sin guardarlo (solo al eliminar la conversación que estaba abierta). */
+  discard: (path: string) => void;
+  /** Abre una conversación guardada: guarda la actual, restaura mensajes e ids de sesión. Falso si no pudo. */
+  openConv: (path: string, id: string) => boolean;
   /** Pide a Codex sus modelos (enciende su servidor si hace falta) para el selector. */
   codexModels: (share: boolean) => void;
 }
@@ -94,6 +101,22 @@ let listening = false;
 /** «Nube (API)»: permisos pendientes y la conversación que se le manda, por proyecto. */
 const cloudAsks = new Map<string, (allow: boolean) => void>();
 const cloudHistory = new Map<string, { which: string; messages: WireMsg[] }>();
+/** Hilo de Codex de una conversación reabierta: el primer mensaje intenta retomarlo. */
+const codexResume = new Map<string, string>();
+
+/** Ids con los que cada CLI retoma el hilo del proyecto (para guardarlos junto a la conversación). */
+const sessionIdsOf = (path: string): SessionIds => {
+  const ids: SessionIds = {};
+  const claude = useSettings.getState().agentSessions[path];
+  if (claude) ids.claude = claude;
+  const opencode = sessionOf('opencode', `taller:${path}`);
+  if (opencode) ids.opencode = opencode;
+  const agy = sessionOf('agy', `taller:${path}`);
+  if (agy) ids.agy = agy;
+  const thread = codex?.threads.get(path);
+  if (thread) ids.codex = thread;
+  return ids;
+};
 
 export const useAgent = create<Store>()((set, get) => {
   const update = (path: string, change: (s: AgentState) => AgentState) =>
@@ -108,6 +131,28 @@ export const useAgent = create<Store>()((set, get) => {
   const fail = (path: string, e: unknown) => {
     rest(path);
     note(path, errorSummary(e));
+  };
+
+  /** Guarda el chat vivo en la lista de conversaciones. Falso si no pudo. */
+  const persistLive = (path: string): boolean => {
+    const live = get().chats[path];
+    if (!live) return true;
+    return useConvs.getState().save(path, agentOf(), live.items, sessionIdsOf(path));
+  };
+  /** Vacía el estado vivo y olvida los ids de sesión (lo guardado en la lista no se toca). */
+  const wipe = (path: string) => {
+    endWait(path);
+    cut(path);
+    rest(path);
+    useSettings.getState().setAgentSession(path, null);
+    saveSession('agy', `taller:${path}`, null);
+    saveSession('opencode', `taller:${path}`, null);
+    codex?.threads.delete(path);
+    codexResume.delete(path);
+    cloudHistory.delete(path);
+    useClaude.getState().forget(path);
+    textKeys.delete(path);
+    update(path, () => emptyAgent);
   };
 
   const applyText = (path: string, ev: Extract<WorkshopEvent, { kind: 'text' }>) => {
@@ -335,6 +380,18 @@ export const useAgent = create<Store>()((set, get) => {
       try {
         const state = await codexEnsure(share);
         let thread = state.threads.get(path);
+        const hint = codexResume.get(path);
+        if (!thread && hint) {
+          codexResume.delete(path);
+          try {
+            const back = (await codexCall('thread/resume', { threadId: hint })) as { thread?: { id?: string } } | null;
+            thread = back?.thread?.id ?? hint;
+            state.threads.set(path, thread);
+            state.projects.set(thread, path);
+          } catch {
+            // Codex ya no conserva ese hilo: se empieza uno nuevo.
+          }
+        }
         if (!thread) {
           const result = (await codexCall('thread/start', { cwd: hostPath(path, linuxState('debian').workspace) })) as { thread?: { id?: string } } | null;
           thread = result?.thread?.id;
@@ -583,17 +640,53 @@ export const useAgent = create<Store>()((set, get) => {
       })();
     },
     reset: (path) => {
-      endWait(path);
-      cut(path);
-      rest(path);
-      useSettings.getState().setAgentSession(path, null);
-      saveSession('agy', `taller:${path}`, null);
-      saveSession('opencode', `taller:${path}`, null);
-      codex?.threads.delete(path);
-      cloudHistory.delete(path);
-      useClaude.getState().forget(path);
-      textKeys.delete(path);
-      update(path, () => emptyAgent);
+      // Primero se guarda; si falla, ni los mensajes ni los ids de sesión se tocan.
+      if (!persistLive(path)) {
+        addNote(path, 'No se pudo guardar la conversación, así que no se borró nada. Inténtalo de nuevo.');
+        return;
+      }
+      useConvs.getState().detach(path);
+      wipe(path);
+    },
+    discard: (path) => {
+      useConvs.getState().detach(path);
+      wipe(path);
+    },
+    openConv: (path, id) => {
+      const conv = useConvs.getState().list.find((c) => c.id === id && c.path === path);
+      const live = get().chats[path];
+      if (!conv || live?.busy) return false;
+      if (useConvs.getState().active[path] === id) return true;
+      if (!persistLive(path)) return false;
+      wipe(path);
+      const ids = conv.sessionIds;
+      if (ids.claude) useSettings.getState().setAgentSession(path, ids.claude);
+      if (ids.opencode) saveSession('opencode', `taller:${path}`, ids.opencode);
+      if (ids.agy) saveSession('agy', `taller:${path}`, ids.agy);
+      if (ids.codex) codexResume.set(path, ids.codex);
+      useSettings.getState().setWorkshop({ agent: conv.agent });
+      useConvs.getState().setActive(path, id);
+      update(path, () => ({ items: conv.items, busy: false, ...(ids.claude ? { sessionId: ids.claude } : {}) }));
+      return true;
     },
   };
+});
+
+/* ---------- Guardado continuo de la conversación activa (con espera corta, como el chat general) ---------- */
+
+const SAVE_MS = 1500;
+const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+useAgent.subscribe((st, prev) => {
+  for (const path of Object.keys(st.chats)) {
+    if (st.chats[path] === prev.chats[path]) continue;
+    clearTimeout(saveTimers.get(path));
+    saveTimers.set(
+      path,
+      setTimeout(() => {
+        saveTimers.delete(path);
+        const live = useAgent.getState().chats[path];
+        if (live) useConvs.getState().save(path, agentOf(), live.items, sessionIdsOf(path));
+      }, SAVE_MS),
+    );
+  }
 });
