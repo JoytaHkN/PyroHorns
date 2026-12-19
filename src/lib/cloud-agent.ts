@@ -4,6 +4,7 @@
  * Aquí no hay nada de la app: la red y la shell llegan de fuera, para poder probarlo.
  */
 import { base64 } from './local-agents';
+import { graphQueryScript } from './metodologia';
 import type { Access } from './workshop';
 
 /** Corre un guion de shell en Debian y devuelve su código y lo que escribió (el puente corta salidas de más de ~10 000). */
@@ -64,20 +65,25 @@ const WRITE_TOOLS = [
   fn('run_command', 'Ejecuta una orden de shell en la carpeta del proyecto (git, npm, pruebas…).', { command: str('La orden.') }, ['command']),
 ];
 
-export const toolsFor = (access: Access) => (access === 'plan' ? READ_TOOLS : [...READ_TOOLS, ...WRITE_TOOLS]);
+/** Solo con la metodología aplicada al proyecto: consulta el mapa (Graphify) en vez de leer archivo por archivo. */
+const GRAPH_TOOL = fn('graph_query', 'Pregunta al mapa del proyecto (Graphify) en lenguaje natural: qué hace algo, qué lo usa, cómo se conectan. Úsala antes de buscar o leer archivos.', { question: str('La pregunta.') }, ['question']);
+
+export const toolsFor = (access: Access, graph = false) => [...(graph ? [GRAPH_TOOL] : []), ...(access === 'plan' ? READ_TOOLS : [...READ_TOOLS, ...WRITE_TOOLS])];
 
 /** Qué hacer con una herramienta según el nivel de acceso elegido (S1). */
 export function gate(access: Access, name: string): 'auto' | 'ask' | 'no' {
-  if (READ_TOOLS.some((t) => t.function.name === name)) return 'auto';
+  if (name === 'graph_query' || READ_TOOLS.some((t) => t.function.name === name)) return 'auto';
   if (!WRITE_TOOLS.some((t) => t.function.name === name) || access === 'plan') return 'no';
   if (access === 'full') return 'auto';
   if (access === 'edits') return name === 'run_command' ? 'ask' : 'auto';
   return 'ask';
 }
 
-export const systemPrompt = (directory: string, access: Access): string =>
+export const systemPrompt = (directory: string, access: Access, graph = false): string =>
   `Eres un agente de programación que trabaja en el repositorio de la carpeta ${directory}. Tienes herramientas para verlo${access === 'plan' ? ' (modo «solo plan»: no puedes cambiar nada, propón un plan)' : ', cambiarlo y ejecutar órdenes'}. ` +
-  'Antes de responder sobre el código, míralo con las herramientas; no pidas al usuario que lo pegue. Si hay AGENTS.md o CLAUDE.md, léelos primero. Responde en el idioma del usuario y sé breve.';
+  'Antes de responder sobre el código, míralo con las herramientas; no pidas al usuario que lo pegue. Si hay AGENTS.md o CLAUDE.md, léelos primero. ' +
+  (graph ? 'Hay un mapa del proyecto: usa graph_query antes de buscar o leer archivos uno por uno. ' : '') +
+  'Responde en el idioma del usuario y sé breve.';
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
@@ -137,7 +143,7 @@ async function writeWhole(shell: Shell, directory: string, path: string, content
 
 /** Lo que se enseña en la tarjeta. */
 export function toolTitle(name: string, args: Record<string, unknown>): string {
-  const value = name === 'run_command' ? args.command : name === 'search' ? args.query : args.path;
+  const value = name === 'run_command' ? args.command : name === 'search' ? args.query : name === 'graph_query' ? args.question : args.path;
   const text = typeof value === 'string' && value ? value : '.';
   return text.length > 600 ? `${text.slice(0, 600)}…` : text;
 }
@@ -148,6 +154,10 @@ export async function runTool(name: string, args: Record<string, unknown>, direc
     if (typeof value !== 'string') throw new Error(`Falta «${key}».`);
     return value;
   };
+  if (name === 'graph_query') {
+    const { code, output } = await shell(graphQueryScript(directory, text('question')), COMMAND_SECONDS);
+    return code === 0 ? output || '(sin resultados)' : `Código ${code}.\n${output.slice(-PAGE)}`;
+  }
   if (name === 'run_command') {
     const { code, output } = await shell(`cd ${quote(directory)} || exit 2; ${text('command')}`, COMMAND_SECONDS);
     return `Código ${code}.\n${output.slice(-PAGE)}`;
@@ -277,11 +287,13 @@ export interface CloudAgentOptions {
   shell: Shell;
   sink: AgentSink;
   signal?: AbortSignal;
+  /** El proyecto tiene el mapa (metodología aplicada): se ofrece `graph_query`. */
+  graph?: boolean;
 }
 
 /** Turnos de modelo y herramientas hasta que contesta sin pedir nada más. */
 export async function runCloudAgent(o: CloudAgentOptions): Promise<void> {
-  const system: WireMsg = { role: 'system', content: systemPrompt(o.directory, o.access) };
+  const system: WireMsg = { role: 'system', content: systemPrompt(o.directory, o.access, o.graph) };
   const stopped = () => {
     if (o.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
   };
@@ -294,7 +306,7 @@ export async function runCloudAgent(o: CloudAgentOptions): Promise<void> {
       body: JSON.stringify({
         model: o.apiModel,
         messages: [system, ...o.messages],
-        tools: toolsFor(o.access),
+        tools: toolsFor(o.access, o.graph),
         stream: true,
         // OpenAI ya no admite «max_tokens» en sus modelos actuales.
         ...(o.providerId === 'openai' ? { max_completion_tokens: 8192 } : { max_tokens: 8192 }),

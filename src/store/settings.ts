@@ -13,6 +13,15 @@ import { persistStorage } from './storage';
 
 export type SchemePref = 'dark' | 'light';
 
+export interface Methodology {
+  /** Mapa del proyecto siempre activo (Graphify). */
+  map: boolean;
+  /** Understand Anything disponible. */
+  understand: boolean;
+  /** Dirección de un proxy compatible con Anthropic para Claude Code (vacía = no se usa); la clave va en el llavero. */
+  proxyUrl: string;
+}
+
 interface SettingsState {
   scheme: SchemePref;
   /** Color de la marca (ver `THEMES`). */
@@ -152,6 +161,12 @@ interface SettingsState {
   /** Carpetas del teléfono añadidas al «Taller» (rutas de /sdcard). */
   workshopFolders: string[];
   setWorkshopFolder: (path: string, listed: boolean) => void;
+  /** Metodología común del Taller (mapa del proyecto, Understand Anything, proxy); todo apagado por defecto. */
+  methodology: Methodology;
+  setMethodology: (o: Partial<Methodology>) => void;
+  /** Proyectos del Taller a los que ya se les aplicó la metodología. */
+  methodProjects: string[];
+  setMethodProject: (path: string, applied: boolean) => void;
   /** Proyectos abiertos, el último primero. */
   workshopRecent: string[];
   openedProject: (path: string) => void;
@@ -249,6 +264,10 @@ export const useSettings = create<SettingsState>()(
         }),
       workshop: { access: 'edits' },
       setWorkshop: (o) => set((s) => ({ workshop: { ...s.workshop, ...o } })),
+      methodology: { map: false, understand: false, proxyUrl: '' },
+      setMethodology: (o) => set((s) => ({ methodology: { ...s.methodology, ...o } })),
+      methodProjects: [],
+      setMethodProject: (path, applied) => set((s) => ({ methodProjects: [...s.methodProjects.filter((p) => p !== path), ...(applied ? [path] : [])] })),
       workshopRecent: [],
       openedProject: (path) => set((s) => ({ workshopRecent: [path, ...s.workshopRecent.filter((p) => p !== path)].slice(0, 30) })),
       workshopFolders: [],

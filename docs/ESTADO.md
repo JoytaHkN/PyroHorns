@@ -1,22 +1,18 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-19 · APK p550 descargado · Legibilidad AttachMenu
+**Última actualización:** 2026-12-19 · metodología común para todos los agentes del Taller (sin probar en el móvil) · APK vigente p550
 
-- **2026-12-19, Legibilidad AttachMenu p550 (151/151 OK, sin probar en el móvil):** `composer-parts.tsx` único archivo.
-  `AttachMenu` recibe `backgroundColor: menuBg` en el `style` del `Glass`: `rgba(16,16,20,0.90)` oscuro,
-  `rgba(244,240,242,0.93)` claro, vía `useColorScheme()`. Borde, brillo y profundidad Glass sin cambios. Commit `36e5111`.
-- **2026-12-18, Legibilidad Glass p549 (151/151 OK, sin probar en el móvil):** `glass.tsx` único archivo. `chip` oscuro
-  0.09→0.12. `useGlass()` añade `baseBg` semi-opaco adaptado al tema: temas cálidos (plasma/brass/cherry/signature) 0.62,
-  fríos (aurora/ocean/nebula/graphite) 0.55, claro 0.68. `Glass` card usa `backgroundColor: glass.baseBg` → atenúa la
-  Aurora detrás del contenido sin perder profundidad. Commit `8e9a162`.
-- **2026-12-18, Refinamiento visual p548 (151/151 OK, sin probar en el móvil):** AttachMenu con `keyboardH`; `Item` end
-  alineado al título; glow TabBar usa `pal.glow`; `/tareas`+`/defaults`→`profile`. Commit `e150f35`.
-  APK p548 en `APK IA/apk/PyroHorns-p548.apk`.
+- **2026-12-19, metodología común del Taller (pedido explícito; plan en `docs/planes/metodologia-agentes.md`; tipos OK, 152 pruebas: todas OK salvo `cloud-agent.test.ts` que aquí falla por `realpath -m` de BusyBox, ajeno al cambio; sin probar en el móvil):**
+  Ajustes → «Metodología» (y fila 🧭 en el panel del Taller), todo **apagado por defecto**. Mapa siempre activo (Graphify 0.9.131 fijado): al abrir un
+  proyecto con la opción activa se aplica una vez (`lib/metodologia.ts`): bloque con marcas en `AGENTS.md`, `CLAUDE.md` con `@AGENTS.md`, hook de git,
+  `graphify claude install`, mapa inicial; `graphify-out/` y `.ua/` van a `.git/info/exclude`; «Quitar» lo deshace. Entender (Understand Anything, commit
+  y huella fijados, botón 🧠): instalación bajo demanda. Nube (API): herramienta `graph_query` de solo lectura. Claude Code: proxy opcional
+  (`ANTHROPIC_BASE_URL`, clave en el llavero). Pendiente: proxy para Codex/OpenCode/Antigravity, pantalla «Elegir agente» (F5), probar en Debian
+  del móvil (que `graphify hook`/`claude install` y el instalador de Understand Anything funcionen allí). El catálogo de OpenCode Zen ya traía los modelos gratis.
 - **APK vigente: p550** (`36e5111`), SHA-256 `0fd253985eb2886892aa9a07662e605b22758a7588ed228976eb948dc79db7c8`, en `APK IA/apk/PyroHorns-p550.apk`. Lleva: AttachMenu opaco (menuBg). Sin probar en el móvil.
-- **2026-12-17, Reorganización de navegación (151/151 OK, sin probar en el móvil):** «Herramientas»→«Explorar» (5 secciones + buscador;
-  Auditoría en Group+Item prominente, resto en TileGrid); «Ajustes»→«Perfil» (Mi información, Memoria, Preferencias).
-  Menú solo para historial. Commit `596732b`. APK p546 en `APK IA/apk/PyroHorns-p546.apk`.
+- **2026-12-17 a 2026-12-19, visual (p546–p550, 151/151 OK, sin probar en el móvil):** reorganización de navegación («Explorar», «Perfil»), Plasma (Aurora, `accent2`,
+  TileGrid 4 columnas), Glass y AttachMenu más legibles (`baseBg` semi-opaco por tema), AttachMenu con `keyboardH`. Commits `596732b`, `a6d22a3`, `e150f35`, `8e9a162`, `36e5111`.
 
 - **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
   Glass: bordes y brillo más definidos, sombra `0 16px 40px`, radio 22, Aurora reposicionada (magenta arriba-izq, violeta dcha, ámbar abajo). TabBar:
@@ -79,8 +75,9 @@
 - **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: menú de adjuntos (legibilidad sobre contenido del chat), Glass general (textos, chips).
-2. Revisar si queda pendiente alguna corrección visual tras las pruebas.
+1. Probar en el móvil el APK que compile con la metodología: Ajustes → Metodología, activar «Mapa», abrir un proyecto del Taller y comprobar `AGENTS.md`, `graphify-out/` y el aviso en Claude Code.
+2. Probar Entender (Understand Anything) en un repo pequeño y el proxy de Claude Code con FreeLLMAPI en Mi PC.
+3. Pantalla «Elegir agente» (F5) y proxy para los otros agentes: `docs/planes/metodologia-agentes.md`. Además: menú de adjuntos y Glass (p550) en el móvil.
 
 - **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
   Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría

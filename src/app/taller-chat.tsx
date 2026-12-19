@@ -25,6 +25,7 @@ import { UsageSheet } from '@/components/usage-sheet';
 import { RESUME_MESSAGE, current, thousands } from '@/lib/claude-usage';
 import { GRAPHIFY_COMMAND, graphifyInstallScript } from '@/lib/graphify';
 import { runJob } from '@/lib/linux-job';
+import { applyMethodology } from '@/lib/metodologia-run';
 import { scriptsOf } from '@/lib/project-actions';
 import { GH_ACTIONS, ghScript, publishScript } from '@/lib/projects';
 import { useClaude } from '@/store/claude';
@@ -271,6 +272,9 @@ function Welcome({ agent, agentName, onPick }: { agent: WorkshopAgent; agentName
 }
 
 /** Chat del Taller: Claude Code en un proyecto, separado de las conversaciones generales. */
+/** Proyectos a los que ya se intentó aplicar la metodología en esta sesión de la app. */
+const autoTried = new Set<string>();
+
 export default function WorkshopChat() {
   const ring = useTheme().colors[1];
   const { path = '', name = '' } = useLocalSearchParams<{ path: string; name?: string }>();
@@ -486,6 +490,19 @@ export default function WorkshopChat() {
     terminalQueue(`debian#${key}`, `${command}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: key } });
   };
+  const method = useSettings((s) => s.methodology);
+  const methodApplied = useSettings((s) => s.methodProjects.includes(path));
+  // Con la metodología activada, cada proyecto la recibe una vez al abrirlo (un intento por sesión: si falla, se puede aplicar a mano).
+  useEffect(() => {
+    if (!path || !(method.map || method.understand) || methodApplied || autoTried.has(path)) return;
+    autoTried.add(path);
+    void applyMethodology(path, share).catch(() => {});
+  }, [path, method.map, method.understand, methodApplied, share]);
+  const understandProject = () => {
+    closePanel();
+    if (!method.understand) return router.push({ pathname: '/metodologia', params: { path, name } });
+    send(path, agent === 'claude' ? '/understand' : 'Usa tu habilidad «understand» (Understand Anything) para analizar este proyecto y guardar su grafo.', share);
+  };
   const mapProject = () => {
     closePanel();
     void runJob(graphifyInstallScript(), share, 'Preparando el mapa del proyecto…').then(
@@ -690,6 +707,8 @@ export default function WorkshopChat() {
         {scripts.map((s) => (
           <PanelRow key={s.name} emoji="▶️" title={s.name} subtitle={s.command} onPress={() => run(`run-${sessionName(path)}`, `cd '${path.replace(/'/g, `'\\''`)}' && npm run ${s.name}`)} />
         ))}
+        <PanelRow emoji="🧭" title="Metodología" subtitle="Mapa, entender y proxy para todos los agentes" onPress={() => (closePanel(), router.push({ pathname: '/metodologia', params: { path, name } }))} />
+        <PanelRow emoji="🧠" title="Entender este proyecto" subtitle="Understand Anything: explica la arquitectura y los cambios" onPress={understandProject} />
         <PanelRow emoji="🗺️" title="Mapear este proyecto" subtitle="Grafo de dependencias (Graphify) para que no releas todo cada vez" onPress={mapProject} />
         <PanelRow emoji="🐙" title="Subir a GitHub" subtitle="Guarda y envía los cambios" onPress={publish} />
         {GH_ACTIONS.map((a) => (

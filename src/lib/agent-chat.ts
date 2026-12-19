@@ -23,7 +23,7 @@ const MODE: Record<Access, string> = { plan: 'plan', ask: 'default', edits: 'acc
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 /** Lo que se ejecuta en Debian: una conversación que recibe mensajes por la entrada y puede pedir permiso. */
-export function agentScript(path: string, o: WorkshopOptions, sessionId?: string): string {
+export function agentScript(path: string, o: WorkshopOptions, sessionId?: string, env = ''): string {
   const flags = [
     '-p --input-format stream-json --output-format stream-json --verbose --permission-prompt-tool stdio',
     `--permission-mode ${MODE[o.access]}`,
@@ -31,7 +31,7 @@ export function agentScript(path: string, o: WorkshopOptions, sessionId?: string
     o.effort ? `--effort ${o.effort}` : '',
     sessionId && /^[\w-]+$/.test(sessionId) ? `--resume ${sessionId}` : '',
   ].filter(Boolean).join(' ');
-  return `cd ${quote(path)} && ${o.access === 'full' ? 'IS_SANDBOX=1 ' : ''}exec claude ${flags}`;
+  return `${env}cd ${quote(path)} && ${o.access === 'full' ? 'IS_SANDBOX=1 ' : ''}exec claude ${flags}`;
 }
 
 export const userLine = (text: string) => JSON.stringify({ type: 'user', message: { role: 'user', content: text } });

@@ -15,6 +15,8 @@ import { diag } from '@/lib/diag-log';
 import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
 import { runCloudAgent, type AgentFetch, type WireMsg } from '@/lib/cloud-agent';
+import { proxyEnv } from '@/lib/metodologia';
+import { getProxyKey } from '@/lib/metodologia-key';
 import { hostPath } from '@/lib/attachments';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { agyTurnScript, parseAgyLine } from '@/lib/local-agents';
@@ -183,7 +185,8 @@ export const useAgent = create<Store>()((set, get) => {
       try {
         if (!agentRunning(path)) {
           const settings = useSettings.getState();
-          await agentStart(path, agentScript(path, settings.workshop, settings.agentSessions[path]), share);
+          const key = settings.methodology.proxyUrl ? ((await getProxyKey().catch(() => null)) ?? '') : '';
+          await agentStart(path, agentScript(path, settings.workshop, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
           // Pide la lista de modelos de la cuenta; no gasta cuota.
           agentSend(path, initializeLine);
         }
@@ -396,6 +399,7 @@ export const useAgent = create<Store>()((set, get) => {
           key,
           access: o.access,
           directory: path,
+          graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
           messages,
           fetcher: expoFetch as unknown as AgentFetch,
           shell: async (script, seconds) => {

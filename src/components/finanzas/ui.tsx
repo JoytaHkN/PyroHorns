@@ -90,7 +90,7 @@ export function AmountField({ value, onChange, placeholder = 'Monto en pesos', a
   );
 }
 
-export function TextField({ value, onChange, placeholder, label, ...rest }: { value: string; onChange: (text: string) => void; placeholder: string; label?: string; multiline?: boolean }) {
+export function TextField({ value, onChange, placeholder, label, ...rest }: { value: string; onChange: (text: string) => void; placeholder: string; label?: string; multiline?: boolean; secureTextEntry?: boolean; autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters'; autoCorrect?: boolean }) {
   const pal = usePalette();
   return (
     <View style={{ gap: 4 }}>
