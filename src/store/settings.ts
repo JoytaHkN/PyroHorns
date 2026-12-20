@@ -8,6 +8,8 @@ import { LOCAL_MODELS } from '@/data/models';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
 import { isImageModel } from '@/lib/vision';
 import type { SearchEngine } from '@/lib/search/engines';
+import { DEFAULT_PREFS, type ProfilePrefs } from '@/lib/profile-prefs';
+import type { ProfileScope } from '@/data/profile';
 import { persistStorage } from './storage';
 
 export type SchemePref = 'dark' | 'light';
@@ -38,6 +40,12 @@ interface SettingsState {
   modelAccess: ModelAccess;
   /** Responder en voz alta cuando la pregunta llegó por voz. */
   voiceReply: boolean;
+  /** «Mi perfil» → Preferencias: cómo responde el asistente. */
+  prefs: ProfilePrefs;
+  setPrefs: (p: Partial<ProfilePrefs>) => void;
+  /** «Mi perfil» → Privacidad: qué apartados del perfil puede usar el asistente (apagado = no llegan al modelo). */
+  profileUse: Record<ProfileScope, boolean>;
+  setProfileUse: (scope: ProfileScope, on: boolean) => void;
   setVoiceReply: (v: boolean) => void;
   /** Voz que lee las respuestas (P44, P47): null = la incluida; «app:…» otra de PyroHorns; «sistema» o su nombre, del teléfono. */
   speechVoice: string | null;
@@ -274,6 +282,10 @@ export const useSettings = create<SettingsState>()(
       modelAccess: DEFAULT_MODEL_ACCESS,
       assistant: 'auto',
       voiceReply: true,
+      prefs: DEFAULT_PREFS,
+      setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
+      profileUse: { identidad: true, contexto: true },
+      setProfileUse: (scope, on) => set((s) => ({ profileUse: { ...s.profileUse, [scope]: on } })),
       diagTexts: false,
               visionModelId: null,
       setVisionModelId: (visionModelId) => set({ visionModelId }),

@@ -27,7 +27,7 @@ check(q('cuál es mi correo y envíalo a Ana') === null, 'si pide algo más, no 
 check(privateAnswer(['telefono'], profile).includes('+56 9 1234 5678'), 'la app lo contesta');
 const both = privateAnswer(['correo', 'telefono'], profile);
 check(both.includes('ana.prueba@correo.cl') && both.includes('1234 5678'), 'contesta los dos');
-check(privateAnswer(['correo'], []).includes('Ajustes'), 'si no está, dice dónde escribirlo');
+check(privateAnswer(['correo'], []).includes('Mi perfil'), 'si no está, dice dónde escribirlo');
 
 const leaked = 'Ana: ANA.PRUEBA@correo.cl, +56912345678, calle inventada 123, 987654321.';
 check(!/prueba|912345678|inventada|987654/i.test(hidePrivate(leaked, profile)), 'se oculta aunque cambie la forma de escribirlo');

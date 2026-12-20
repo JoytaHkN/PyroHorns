@@ -60,7 +60,7 @@ La navegación usa Expo Router con un Stack raíz (`src/app/_layout.tsx`). Las p
   ↳ /conectores               → Mapa de conectores (calendario, Drive, banco, GitHub, MCP)
   ↳ /mcp-servidores           → Servidores MCP (también accesible desde Taller)
   ↳ /defaults                 → Apps predeterminadas (notas, archivos)
-  ↳ /perfil-asistente         → Lo que el asistente sabe del usuario
+  ↳ (Mi perfil, pestaña «Perfil»): /mi-perfil → /perfil-identidad, /perfil-asistente (lo que el asistente sabe de mí), /perfil-preferencias, /perfil-privacidad, /settings
   ↳ /inicio-sesion            → Gestión de sesiones (Claude, Codex, Antigravity, banca)
 
 /agenda                        → Notas (estilo Google Keep, cifradas)
@@ -163,7 +163,7 @@ La navegación usa Expo Router con un Stack raíz (`src/app/_layout.tsx`). Las p
 | `conectores.tsx` | Conectores | Settings | Mapa de integraciones: calendario, nube, banco, GitHub, MCP |
 | `mcp-servidores.tsx` | Servidores MCP | /taller, Settings | Gestión de `.mcp.json` por proyecto |
 | `defaults.tsx` | Apps predeterminadas | Settings | Notas y archivos: app del teléfono o PyroHorns |
-| `perfil-asistente.tsx` | Perfil del asistente | Settings | Lo que el asistente sabe del usuario; cifrado local |
+| `mi-perfil.tsx`, `perfil-identidad.tsx`, `perfil-asistente.tsx`, `perfil-preferencias.tsx`, `perfil-privacidad.tsx` | Mi perfil | Pestaña «Perfil» | Centro de cinco apartados (2026-12-20); `perfil-asistente` = lo que el asistente sabe de mí |
 | `inicio-sesion.tsx` | Inicio de sesión | Settings | Claude, Codex, Antigravity, banca; OAuth y tokens |
 | `search.tsx` | Búsqueda web | /chat | Motor de búsqueda y probador de fuentes |
 | `modelos-hf.tsx` | Explorador Hugging Face | /models | Buscar y descargar modelos GGUF desde HF |
@@ -450,7 +450,7 @@ Las siguientes funcionalidades están implementadas y compilan correctamente, pe
 - **`/files.tsx`**: el menú lateral abre el gestor de archivos del sistema con `openFiles()` en lugar de navegar a esta ruta. `/files` es accesible pero no tiene entrada directa en el menú principal.
 - **`/biblioteca-nueva.tsx` y `/documentos.tsx`**: accesibles desde Ajustes o desde la navegación interna de Cuadernos; no figuran en el menú lateral.
 - **`/aprendizaje.tsx`**: accesible desde Settings (informe semanal); no figura en el menú lateral.
-- **`/defaults.tsx`, `/perfil-asistente.tsx`, `/inicio-sesion.tsx`**: accesibles solo desde Ajustes (secciones colapsables).
+- **`/defaults.tsx`, `/inicio-sesion.tsx`**: accesibles solo desde Ajustes (secciones colapsables). `/perfil-asistente.tsx` ya se alcanza desde Mi perfil.
 
 ### Seguridad y privacidad
 - Todas las medidas de seguridad implementadas son las elegidas en `PLAN.md` §4 (S1–S19); no se detectaron restricciones no aprobadas.

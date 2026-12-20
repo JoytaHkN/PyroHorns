@@ -25,13 +25,17 @@ export interface Surroundings {
   hidden?: boolean;
 }
 
+/** La frase con lo que el usuario escribió sobre sí mismo: es exactamente la que recibe el modelo (y la que muestra «Mi perfil» → Privacidad). */
+export const profileText = (profile?: string[]): string =>
+  profile?.length ? `Lo que el usuario escribió sobre sí mismo (es suyo; úsalo sin repetirlo de más): ${profile.slice(0, 12).map((t) => t.slice(0, 200)).join(' | ')}.` : '';
+
 export function environmentText(now: Date, s: Surroundings): string {
   return [
     dateText(now),
     `Estás en un teléfono (${s.device}) dentro de la app PyroHorns, versión ${s.build}, escrita en React Native y Expo, con un motor de inferencia propio en C++ (llama.cpp y whisper).`,
     `El dictado usa ${s.voice}. Tú no ves la pantalla ni el micrófono: recibes el texto que la app te da.`,
     'No conoces la ubicación del usuario ni su nombre salvo que lo diga en la conversación o aparezca abajo; no los inventes.',
-    s.profile?.length ? `Lo que el usuario escribió sobre sí mismo (es suyo; úsalo sin repetirlo de más): ${s.profile.slice(0, 12).map((t) => t.slice(0, 200)).join(' | ')}.` : '',
+    profileText(s.profile),
     s.hidden ? 'Su correo, teléfono y dirección los guarda la app y los contesta ella; tú no los tienes.' : '',
   ].filter(Boolean).join(' ');
 }

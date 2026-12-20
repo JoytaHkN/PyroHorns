@@ -2,7 +2,7 @@
  * Datos de contacto del perfil (P61, opción c): correo, teléfono y dirección no llegan a ningún modelo (un modelo pequeño
  * los recitaba ante una frase mal oída). Si se preguntan, los contesta la app. Puro, sin el teléfono.
  */
-import { fieldLabel } from '@/data/profile';
+import { fieldLabel, scopeOf, type ProfileScope } from '@/data/profile';
 import type { ProfileEntry } from '@/types/chat';
 
 export type PrivateField = 'correo' | 'telefono' | 'direccion' | 'codigo_postal';
@@ -14,8 +14,10 @@ const PHONE = /\+?\d(?:[ .-]?\d){8,}/g;
 
 const mask = (text: string) => text.replace(EMAIL, HIDDEN).replace(PHONE, HIDDEN);
 
-/** Lo del perfil que sí recibe el modelo. */
-export function sharedProfile(profile: ProfileEntry[]): string[] {
+/** Lo del perfil que sí recibe el modelo. `use`: apartados que el usuario deja usar al asistente (sin él, los dos, como siempre). */
+export function sharedProfile(profile: ProfileEntry[], use: Record<ProfileScope, boolean> = { identidad: true, contexto: true }): string[] {
+  // Primero lo que el usuario no comparte (apartado apagado o nota marcada); después, las reglas de siempre (P61 incluida).
+  profile = profile.filter((p) => use[scopeOf(p.field)] && p.share !== false);
   // Nombre y apellidos van juntos: por separado el modelo repetía el apellido (y si el nombre ya lo trae, no se duplica).
   const surname = profile.find((p) => p.field === 'apellidos')?.text.trim();
   const named = profile.some((p) => p.field === 'nombre');
@@ -87,7 +89,7 @@ export function privateAnswer(fields: PrivateField[], profile: ProfileEntry[]): 
     .map((field) => {
       const value = profile.find((p) => p.field === field)?.text.trim();
       const label = fieldLabel(field).toLowerCase();
-      return value ? `Tu ${label}: ${value}.` : `No tengo tu ${label}. Puedes escribirlo en Ajustes → «Lo que el asistente sabe de ti».`;
+      return value ? `Tu ${label}: ${value}.` : `No tengo tu ${label}. Puedes escribirlo en Mi perfil → Mi identidad.`;
     })
     .join('\n');
 }

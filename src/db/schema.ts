@@ -157,6 +157,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE docs ADD COLUMN scope TEXT NOT NULL DEFAULT 'library';
   `,
+  // v19: «Mi perfil»: el usuario decide si el asistente usa cada nota libre. Solo se agrega una columna: lo guardado queda igual y se sigue usando (1).
+  `
+  ALTER TABLE perfil ADD COLUMN compartir INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

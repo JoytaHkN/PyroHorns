@@ -166,6 +166,8 @@ export interface ProfileEntry {
   createdAt: number;
   /** Campo del formulario (nombre, ciudad, foto…); sin campo, es una nota libre. */
   field?: string;
+  /** Solo notas libres: `false` si el usuario no quiere que el asistente la use. Sin valor, se usa. */
+  share?: boolean;
 }
 
 /**

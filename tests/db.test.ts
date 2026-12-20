@@ -82,6 +82,11 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
     await old.run("INSERT INTO conversations (id, title, project_id, created_at, updated_at, mode, deep, model_id) VALUES ('c', 'Charla', NULL, 1, 2, 'general', 0, 'lfm3-1.7b')");
     await old.run("INSERT INTO messages (id, conversation_id, role, content, created_at) VALUES ('m', 'c', 'user', 'la cita del viernes', 3)");
     if (from >= 4) await old.run("INSERT INTO items (id, kind, text, done, created_at) VALUES ('i', 'note', 'comprar pan', 0, 4)");
+    // «Mi perfil»: lo guardado antes de la columna `compartir` se conserva igual y se sigue usando.
+    if (from >= 7) {
+      await old.run("INSERT INTO perfil (id, texto, created_at, campo) VALUES ('p1', 'Ana', 1, 'nombre')");
+      await old.run("INSERT INTO perfil (id, texto, created_at, campo) VALUES ('p2', 'Me gusta el ajedrez', 2, NULL)");
+    }
     const copies: number[] = [];
     await backupBeforeMigrate(old, async (v) => void copies.push(v));
     await migrate(old);
@@ -98,6 +103,16 @@ async function sqlRepo(): Promise<{ db: SqlDb; repo: SqlChatRepo }> {
     await repo.deleteEvent('e');
     check(((await repo.loadAll()).events ?? []).length === 0, `desde la versión ${from}: la agenda propia borra`);
     if (from >= 4) check(data.items?.[0]?.text === 'comprar pan', `desde la versión ${from}: las notas se conservan`);
+    if (from >= 7) {
+      const prof = data.profile ?? [];
+      check(prof.length === 2 && prof[0]!.text === 'Ana' && prof[0]!.field === 'nombre' && prof[1]!.text === 'Me gusta el ajedrez' && !prof[1]!.field, `desde la versión ${from}: el perfil se conserva`);
+      check(prof.every((x) => x.share === undefined), `desde la versión ${from}: lo guardado antes se sigue compartiendo`);
+      await repo.saveProfile({ ...prof[1]!, share: false });
+      const off = ((await repo.loadAll()).profile ?? []).find((x) => x.id === 'p2');
+      check(off?.share === false && off.text === 'Me gusta el ajedrez', `desde la versión ${from}: dejar de compartir una nota se guarda`);
+      await repo.saveProfile({ id: 'p2', text: prof[1]!.text, createdAt: prof[1]!.createdAt });
+      check((((await repo.loadAll()).profile ?? []).find((x) => x.id === 'p2'))?.share === undefined, `desde la versión ${from}: volver a compartir la nota se guarda`);
+    }
     if (from >= 4) check(data.items?.[0]?.title === undefined && data.items?.[0]?.updatedAt === undefined, `desde la versión ${from}: sin título ni fecha de cambio todavía`);
   }
   const fresh = nodeDb();

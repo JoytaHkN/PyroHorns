@@ -114,7 +114,7 @@ export class SqlChatRepo implements ChatRepo {
       'SELECT * FROM items ORDER BY created_at',
     );
     const events = await this.db.all<{ id: string; title: string; start_at: number; end_at: number; all_day: number; notes: string | null; created_at: number }>('SELECT * FROM events ORDER BY start_at');
-    const profile = await this.db.all<{ id: string; texto: string; created_at: number; campo: string | null }>('SELECT * FROM perfil ORDER BY created_at');
+    const profile = await this.db.all<{ id: string; texto: string; created_at: number; campo: string | null; compartir: number | null }>('SELECT * FROM perfil ORDER BY created_at');
     const learned = await this.db.all<{ id: string; heard: string; meant: string; confirmed: number; uses: number; created_at: number }>(
       'SELECT * FROM learned ORDER BY created_at',
     );
@@ -126,7 +126,7 @@ export class SqlChatRepo implements ChatRepo {
       automations: automations.map((a) => JSON.parse(a.data) as Automation).sort((a, b) => a.createdAt - b.createdAt),
       docs: docs.map((d) => ({ id: d.id, name: d.name, active: d.active === 1, chunks: d.chunks, createdAt: d.created_at, ...(d.library ? { library: d.library } : {}), scope: d.scope === 'notebook' ? 'notebook' : 'library', ...(d.source ? { source: d.source } : {}), ...(d.stamp ? { stamp: d.stamp } : {}) })),
       learned: learned.map((l) => ({ id: l.id, heard: l.heard, meant: l.meant, confirmed: l.confirmed === 1, uses: l.uses, createdAt: l.created_at })),
-      profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at, ...(p.campo ? { field: p.campo } : {}) })),
+      profile: profile.map((p) => ({ id: p.id, text: p.texto, createdAt: p.created_at, ...(p.campo ? { field: p.campo } : {}), ...(p.compartir === 0 ? { share: false } : {}) })),
       events: events.map((e) => ({
         id: e.id,
         title: e.title,
@@ -319,8 +319,8 @@ export class SqlChatRepo implements ChatRepo {
 
   async saveProfile(e: ProfileEntry): Promise<void> {
     await this.db.run(
-      'INSERT INTO perfil (id, texto, created_at, campo) VALUES (?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET texto = excluded.texto',
-      [e.id, e.text, e.createdAt, e.field ?? null],
+      'INSERT INTO perfil (id, texto, created_at, campo, compartir) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET texto = excluded.texto, compartir = excluded.compartir',
+      [e.id, e.text, e.createdAt, e.field ?? null, e.share === false ? 0 : 1],
     );
   }
 

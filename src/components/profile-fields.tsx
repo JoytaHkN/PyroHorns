@@ -1,24 +1,32 @@
 import { useUndo } from '@/components/use-undo';
 import { pickDocuments } from '@/lib/pick';
 /**
- * «Lo que el asistente sabe de ti» (P55-A): un formulario con los datos típicos de un registro, una foto y notas libres.
- * Todo es opcional; se guarda cifrado en el teléfono, se edita y se borra cuando quieras.
+ * Formularios de «Mi perfil» (P55-A): los datos de un registro, la foto y las notas libres. Todo es opcional; se guarda cifrado en el
+ * teléfono, se edita y se borra cuando quieras. «Mi identidad» y «Lo que el asistente sabe de mí» usan estos mismos campos, pero cada uno
+ * muestra solo los suyos (`scope` en `data/profile.ts`).
  */
 import { File, Paths } from 'expo-file-system';
 import { Button, Input } from 'heroui-native';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { dialOf } from '@/data/countries';
-import { PROFILE_FIELDS, type ProfileFieldDef } from '@/data/profile';
+import { fieldsOf, type ProfileFieldDef } from '@/data/profile';
 import { errorSummary } from '@/lib/log';
 import { MONTHS, daysIn, emailSuggestions, formatBirth, formatPhone, inList, normalizeWeb, parseBirth, parseList, toggleInList, type DateParts } from '@/lib/profile-format';
 import { useChat } from '@/store/chat';
-import { Collapsible } from './list';
 import { Select } from './select';
 import { T } from './text';
 import { Heading, Row } from './voice-settings';
 
-const PHOTO = () => new File(Paths.document, 'perfil', 'foto.jpg');
+export const PHOTO = () => new File(Paths.document, 'perfil', 'foto.jpg');
+/** Borra el archivo de la foto (los datos de la tabla los quita quien llama). */
+export const deletePhotoFile = () => {
+  try {
+    if (PHOTO().exists) PHOTO().delete();
+  } catch {
+    // Sin archivo o sin permiso: no hay nada más que quitar.
+  }
+};
 
 interface FieldProps {
   field: ProfileFieldDef;
@@ -114,16 +122,16 @@ function Field({ field, value, onSave, dial }: FieldProps & { dial?: string }) {
   return <TextField field={field} value={value} onSave={onSave} dial={dial} />;
 }
 
-export function ProfileSettings() {
-  const [open, setOpen] = useState(false);
-  const [note, setNote] = useState('');
-  const [photoError, setPhotoError] = useState<string | null>(null);
+const useValue = () => {
   const profile = useChat((s) => s.profile);
-  const undo = useUndo();
-  const { addProfile, removeProfile, setProfileField } = useChat.getState();
-  const value = (key: string) => profile.find((p) => p.field === key)?.text ?? '';
-  const filled = PROFILE_FIELDS.filter((f) => value(f.key)).length;
-  const notes = profile.filter((p) => !p.field);
+  return { profile, value: (key: string) => profile.find((p) => p.field === key)?.text ?? '' };
+};
+
+/** «Mi identidad»: quién soy. La foto y los datos que me identifican. */
+export function IdentityForm() {
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const { profile, value } = useValue();
+  const { setProfileField } = useChat.getState();
   const hasPhoto = !!profile.find((p) => p.field === 'foto');
 
   const pickPhoto = async () => {
@@ -142,50 +150,69 @@ export function ProfileSettings() {
   };
 
   return (
-    <Collapsible
-      title="Lo que el asistente sabe de ti"
-      detail={filled || hasPhoto || notes.length ? `${filled} datos${hasPhoto ? ' · con foto' : ''}${notes.length ? ` · ${notes.length} notas` : ''} · cifrado en este teléfono` : 'Vacío: tú decides qué poner'}
-      open={open}
-      onToggle={() => setOpen(!open)}
-    >
-      <View style={{ gap: 10 }}>
-        <Heading>Foto de perfil (opcional)</Heading>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          {hasPhoto ? <Image source={{ uri: PHOTO().uri }} style={{ width: 64, height: 64, borderRadius: 32 }} accessibilityLabel="Tu foto" /> : null}
-          <Button variant="ghost" onPress={() => void pickPhoto()}>
-            <Button.Label>{hasPhoto ? 'Cambiar foto' : 'Elegir foto'}</Button.Label>
-          </Button>
-          {hasPhoto ? (
-            <Button variant="ghost" onPress={() => { setProfileField('foto', ''); if (PHOTO().exists) PHOTO().delete(); }}>
-              <Button.Label>Quitar</Button.Label>
-            </Button>
-          ) : null}
-        </View>
-        {photoError ? <T size={12}>{photoError}</T> : null}
-
-        <Heading>Datos (todos opcionales)</Heading>
-        {PROFILE_FIELDS.map((f) => (
-          <View key={f.key} style={{ gap: 4 }}>
-            <T size={12} tone="muted">
-              {f.label}
-            </T>
-            <Field field={f} value={value(f.key)} onSave={setProfileField} dial={dialOf(value('pais'))} />
-          </View>
-        ))}
-
-        <Heading>Notas libres</Heading>
-        <Input value={note} onChangeText={setNote} placeholder="Algo más que quieras que sepa" maxLength={300} accessibilityLabel="Nota para el asistente" />
-        <Button isDisabled={!note.trim()} onPress={() => { addProfile(note); setNote(''); }}>
-          <Button.Label>Guardar nota</Button.Label>
+    <View style={{ gap: 10 }}>
+      <Heading>Foto de perfil (opcional)</Heading>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        {hasPhoto ? <Image source={{ uri: PHOTO().uri }} style={{ width: 64, height: 64, borderRadius: 32 }} accessibilityLabel="Tu foto" /> : null}
+        <Button variant="ghost" onPress={() => void pickPhoto()}>
+          <Button.Label>{hasPhoto ? 'Cambiar foto' : 'Elegir foto'}</Button.Label>
         </Button>
-        {notes.map((p) => (
-          <Row key={p.id} title={p.text} detail="Mantén pulsado para borrarla" chosen={false} onPress={() => undefined} onLongPress={() => undo('Dato borrado', removeProfile(p.id))} />
-        ))}
-        <T size={11} tone="muted">
-          Se guarda cifrado en este teléfono y no sale de él. El asistente lo lee en cada respuesta, y no guarda nada que no escribas tú. La
-          foto se guarda en la carpeta de la app. Puedes borrar cualquier dato.
-        </T>
+        {hasPhoto ? (
+          <Button variant="ghost" onPress={() => { setProfileField('foto', ''); if (PHOTO().exists) PHOTO().delete(); }}>
+            <Button.Label>Quitar</Button.Label>
+          </Button>
+        ) : null}
       </View>
-    </Collapsible>
+      {photoError ? <T size={12}>{photoError}</T> : null}
+
+      <Heading>Datos (todos opcionales)</Heading>
+      {fieldsOf('identidad').map((f) => (
+        <View key={f.key} style={{ gap: 4 }}>
+          <T size={12} tone="muted">
+            {f.label}
+          </T>
+          <Field field={f} value={value(f.key)} onSave={setProfileField} dial={dialOf(value('pais'))} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** «Lo que el asistente sabe de mí»: el contexto que el asistente usa para personalizar (datos de contexto y notas). */
+export function ContextForm() {
+  const [note, setNote] = useState('');
+  const { profile, value } = useValue();
+  const undo = useUndo();
+  const { addProfile, removeProfile, setProfileField, setProfileShare } = useChat.getState();
+  const notes = profile.filter((p) => !p.field);
+
+  return (
+    <View style={{ gap: 10 }}>
+      <Heading>Datos de contexto (todos opcionales)</Heading>
+      {fieldsOf('contexto').map((f) => (
+        <View key={f.key} style={{ gap: 4 }}>
+          <T size={12} tone="muted">
+            {f.label}
+          </T>
+          <Field field={f} value={value(f.key)} onSave={setProfileField} />
+        </View>
+      ))}
+
+      <Heading>Notas libres</Heading>
+      <Input value={note} onChangeText={setNote} placeholder="Algo más que quieras que sepa" maxLength={300} accessibilityLabel="Nota para el asistente" />
+      <Button isDisabled={!note.trim()} onPress={() => { addProfile(note); setNote(''); }}>
+        <Button.Label>Guardar nota</Button.Label>
+      </Button>
+      {notes.map((p) => (
+        <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View style={{ flex: 1 }}>
+            <Row title={p.text} detail={p.share === false ? 'El asistente no la usa · mantén pulsado para borrarla' : 'Mantén pulsado para borrarla'} chosen={false} onPress={() => undefined} onLongPress={() => undo('Dato borrado', removeProfile(p.id))} />
+          </View>
+          <Button variant="ghost" size="sm" onPress={() => setProfileShare(p.id, p.share === false)} accessibilityLabel={p.share === false ? 'Dejar que el asistente use esta nota' : 'Que el asistente no use esta nota'}>
+            <Button.Label>{p.share === false ? 'No se usa' : 'Se usa'}</Button.Label>
+          </Button>
+        </View>
+      ))}
+    </View>
   );
 }

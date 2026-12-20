@@ -1,5 +1,5 @@
 import { a11yEnabled, openAccessibilitySettings, openBackgroundSettings } from '@pyrohorns/llama';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { ModelTile } from '@/components/model-tile';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
@@ -18,7 +18,6 @@ import { APP_BUILD } from '@/lib/app-build';
 import { errorSummary } from '@/lib/log';
 import { chosenAppVoice, spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
 import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
-import { useAppLock, type LockAfter } from '@/store/app-lock';
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
@@ -44,32 +43,6 @@ const fontSizeId = (scale: number): (typeof FONT_SIZES)[number]['id'] =>
 
 const ARCHIVE_DAYS = [7, 14, 30, 90];
 const ARCHIVE_LIMITS = [20, 50, 100, 200];
-
-const LOCK_OPTIONS: { id: string; label: string; after?: LockAfter }[] = [
-  { id: 'no', label: 'Desactivada' },
-  { id: 'inicio', label: 'Solo al abrir', after: 'inicio' },
-  { id: '15', label: 'Tras 15 min', after: 15 },
-  { id: '5', label: 'Tras 5 min', after: 5 },
-  { id: '1', label: 'Tras 1 min', after: 1 },
-];
-
-function AppLockItem() {
-  const { enabled, after, set } = useAppLock();
-  return (
-    <Item first icon="lock" title="Huella para entrar" subtitle="«Solo al abrir»: mirar otra app no la bloquea. También sirve la clave de tu teléfono.">
-      <View style={{ marginTop: 10 }}>
-        <Chips
-          values={LOCK_OPTIONS}
-          value={enabled ? String(after) : 'no'}
-          onPick={(id) => {
-            const picked = LOCK_OPTIONS.find((o) => o.id === id)!.after;
-            set(picked === undefined ? { enabled: false } : { enabled: true, after: picked });
-          }}
-        />
-      </View>
-    </Item>
-  );
-}
 
 /** P56: confirma en el Reloj las alarmas que pides. Lo enciende el usuario en Accesibilidad. */
 function AlarmControl() {
@@ -238,7 +211,9 @@ function Settings() {
     speakText('Hola, soy PyroHorns. Puedo ayudarte también con la voz.');
   };
   // Un grupo abierto a la vez: se dibuja solo lo que se mira.
-  const [section, setSection] = useState<string | null>(null);
+  // «Mi perfil» abre Ajustes ya desplegado en la sección que enlaza (voz, datos).
+  const { section: wanted } = useLocalSearchParams<{ section?: string }>();
+  const [section, setSection] = useState<string | null>(wanted ?? null);
   const toggle = (key: string) => setSection((s) => (s === key ? null : key));
 
   return (
@@ -301,9 +276,6 @@ function Settings() {
           En el chat, el micrófono escribe lo que dictas en el cuadro y, con el cuadro vacío, el botón de ondas abre el modo de voz. Todo se transcribe en el teléfono, sin conexión.
         </T>
 
-        <Group>
-          <Item first icon="spark" title="Mi perfil" subtitle="Nombre, apodo, foto y datos opcionales" onPress={() => router.push('/mi-perfil')} />
-        </Group>
         <Group>
           {ASSISTANT_MODES.map((a, i) => (
             <Item
@@ -423,7 +395,6 @@ function Settings() {
         </Collapsible>
         <Collapsible title="Privacidad y datos" detail="VPN, copia de seguridad y borrar" tile={<Tile3D emoji="🔒" size={38} />} open={section === 'datos'} onToggle={() => toggle('datos')}>
         <Group>
-          <AppLockItem />
           <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o todo menos algunas apps" onPress={() => router.push('/vpn')} />
           <Item icon="search" title="Auditoría" subtitle="Qué permisos y conexiones usa la app" onPress={() => router.push('/auditoria')} />
         </Group>

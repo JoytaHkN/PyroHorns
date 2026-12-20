@@ -183,7 +183,7 @@ export function registerPhone(): void {
   });
   setSurroundings(() => {
     const { profile } = useChat.getState();
-    return { device: deviceModel(), build: APP_BUILD, voice: dictationName(), profile: sharedProfile(profile), hidden: hasPrivate(profile) };
+    return { device: deviceModel(), build: APP_BUILD, voice: dictationName(), profile: sharedProfile(profile, useSettings.getState().profileUse), hidden: hasPrivate(profile) };
   });
   // P47: la voz incluida se prepara en segundo plano para que la primera lectura no espere.
   if (Platform.OS === 'android') void ensureBundledVoice().catch((e) => diag('voz', 'preparar_fallo', { error: errorSummary(e) }));

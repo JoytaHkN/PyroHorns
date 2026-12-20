@@ -5,6 +5,7 @@ import { create } from 'zustand';
 import type { ChatRepo, ConversationMeta } from '@/db/repo';
 import { fold } from '@/db/repo';
 import { log } from '@/lib/log';
+import { scopeOf, type ProfileScope } from '@/data/profile';
 import type { AgendaEvent, AgendaItem, AgentSnapshot, ChatData, Conversation, Message, Project, ProfileEntry, LearnedPhrase, Summary } from '@/types/chat';
 
 export type { AgentSnapshot, Conversation, Message, Project } from '@/types/chat';
@@ -107,6 +108,10 @@ interface ChatState {
   /** Pone o cambia un campo del formulario; texto vacío lo quita. */
   setProfileField: (field: string, text: string) => void;
   removeProfile: (id: string) => () => void;
+  /** Una nota libre: que el asistente la use o no. */
+  setProfileShare: (id: string, share: boolean) => void;
+  /** Borra de un apartado todo lo guardado (identidad o contexto). Devuelve lo borrado para poder reponerlo. */
+  clearProfile: (scope: ProfileScope) => ProfileEntry[];
   hydrate: (data: ChatData) => void;
   newConversation: (agent: AgentSnapshot, projectId?: string | null) => string;
   select: (id: string | null) => void;
@@ -226,6 +231,20 @@ export const useChat = create<ChatState>()((set, get) => ({
       set((s) => ({ profile: [...s.profile, old] }));
       enqueue((r) => r.saveProfile(old));
     };
+  },
+
+  setProfileShare: (id, share) => {
+    const old = get().profile.find((p) => p.id === id);
+    if (!old || old.field) return; // solo las notas libres; los datos se controlan por apartado
+    const next: ProfileEntry = share ? (({ share: _s, ...rest }) => rest)(old) : { ...old, share: false };
+    set((s) => ({ profile: s.profile.map((p) => (p.id === id ? next : p)) }));
+    enqueue((r) => r.saveProfile(next));
+  },
+  clearProfile: (scope) => {
+    const gone = get().profile.filter((p) => scopeOf(p.field) === scope);
+    set((s) => ({ profile: s.profile.filter((p) => scopeOf(p.field) !== scope) }));
+    for (const p of gone) enqueue((r) => r.deleteProfile(p.id));
+    return gone;
   },
 
   hydrate: (data) =>

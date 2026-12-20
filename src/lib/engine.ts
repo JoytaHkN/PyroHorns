@@ -27,6 +27,7 @@ import { hidePrivate, privateAnswer, privateQuestion } from './profile-private';
 import { errorSummary, log } from './log';
 import { cleanQuery, needsRewrite, queryMessages } from './search-query';
 import { systemPrompt } from './system-prompt';
+import { preferencesPrompt } from './profile-prefs';
 import type { ModeId } from '@/data/agents';
 import { bestChunks, docContext, docsInScope } from './documents';
 import {
@@ -39,7 +40,7 @@ import { viewRequest, type ViewRequest } from './assistant/views';
 import { pairToLearn, recall } from './learning';
 import { TRANSLATORS, cleanPrompt, englishPrompt, imagePrompt, imageRequest, looksSpanish, refusedImage } from './imagegen';
 import { fetchPage, pageContext, pageFollowUp, wantsPage } from './search/page';
-import { environmentText, type Surroundings } from './environment';
+import { environmentText, profileText, type Surroundings } from './environment';
 import { agendaQuery } from './assistant/agenda';
 import { noteQuery } from './assistant/notes-query';
 import { notesAnswer } from './notes';
@@ -600,9 +601,20 @@ export const instructionFor = (
   return systemPrompt(
     modelId,
     environment(),
-    [modePrompt(mode, settings.modePrompts), skillsPrompt(settings.skills, mode, settings.chatSkills[conversation]), toolInstructions(tools, !!toolHost?.linux?.())].filter(Boolean).join('\n'),
+    [modePrompt(mode, settings.modePrompts), skillsPrompt(settings.skills, mode, settings.chatSkills[conversation]), toolInstructions(tools, !!toolHost?.linux?.()), preferencesText()].filter(Boolean).join('\n'),
+    settings.prefs.detail,
   );
 };
+
+/** Frases de «Mi perfil» → Preferencias tal como entran en la instrucción (el tratamiento solo usa lo que el asistente puede ver del perfil). */
+export const preferencesText = (): string => preferencesPrompt(useSettings.getState().prefs, surroundings().profile ?? []);
+
+/** Lo que el modelo recibe hoy del perfil: la misma frase y las mismas preferencias que `instructionFor` (sin reconstruir nada aparte). */
+export const profileContextForModel = (): { profile: string; preferences: string; hidden: boolean } => ({
+  profile: profileText(surroundings().profile),
+  preferences: preferencesText(),
+  hidden: !!surroundings().hidden,
+});
 
 /** Respuesta de la app a «¿dónde estoy?» (null si la pregunta es otra). */
 let locator: (question: string) => Promise<string | null> = async () => null;
