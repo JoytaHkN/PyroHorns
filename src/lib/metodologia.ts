@@ -60,9 +60,17 @@ export function applyScript(dir: string, o: MethodOptions): string {
     'exec 2>&1 </dev/null; export DEBIAN_FRONTEND=noninteractive',
     `cd ${quote(dir)} || { echo "No existe la carpeta del proyecto."; exit 2; }`,
   ];
-  if (o.map) parts.push(graphifyInstallScript());
+  if (o.map) {
+    parts.push(
+      graphifyInstallScript(),
+      'export PATH="$HOME/.local/bin:$PATH"',
+      // Sin Graphify no hay mapa: no se toca el proyecto ni se marca como aplicada (sale con error).
+      'command -v graphify >/dev/null 2>&1 || { echo "Graphify no quedó instalado: no se aplicó la metodología."; exit 3; }',
+    );
+  }
   parts.push(
     'export PATH="$HOME/.local/bin:$PATH"',
+    'warn=0',
     'f=AGENTS.md',
     stripBlock,
     endNewline,
@@ -73,12 +81,12 @@ export function applyScript(dir: string, o: MethodOptions): string {
     parts.push(
       // El mapa y su caché son locales: no deben colarse en los commits del usuario.
       `if [ -d .git ]; then mkdir -p .git/info; for p in graphify-out/ .ua/; do grep -qxF "$p" .git/info/exclude 2>/dev/null || echo "$p" >> .git/info/exclude; done; fi`,
-      'graphify claude install || echo "(aviso) no se pudo dejar el aviso de Claude Code"',
-      '[ -d .git ] && { graphify hook install || echo "(aviso) no se pudo instalar el hook de git"; }',
-      'graphify update . || echo "(aviso) el mapa se construirá al pedirlo con /graphify ."',
+      'graphify claude install || { warn=1; echo "(aviso) no se pudo dejar el aviso de Claude Code"; }',
+      '[ -d .git ] && { graphify hook install || { warn=1; echo "(aviso) no se pudo instalar el hook de git"; }; }',
+      'graphify update . || { warn=1; echo "(aviso) el mapa se construirá al pedirlo con /graphify ."; }',
     );
   }
-  parts.push('echo "Metodología aplicada."');
+  parts.push('[ "$warn" = 0 ] && echo "Metodología aplicada." || echo "Metodología aplicada con avisos (mira arriba)."');
   return parts.join('\n');
 }
 

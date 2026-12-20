@@ -74,3 +74,7 @@ done();
   if (fs.readFileSync(f, 'utf8') !== `a\n${METHOD_START}\nsin fin\nb\n`) throw new Error('sin marca de fin no debe borrar nada');
   console.log('ok    - AGENTS.md sin salto final y sin marca de fin no pierde texto');
 }
+
+check(apply.includes('exit 3') && apply.indexOf('exit 3') < apply.indexOf('cat >> "$f"'), 'sin Graphify instalado sale con error antes de tocar AGENTS.md');
+check(apply.includes('warn=1') && apply.includes('con avisos'), 'los avisos cambian el mensaje final');
+check(!noMap.includes('exit 3'), 'sin mapa no exige Graphify');
