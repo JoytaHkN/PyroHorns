@@ -124,6 +124,8 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   showAlarms(): Promise<void>;
   isAssistant(): boolean;
   openAssistantSettings(): void;
+  ignoringBatteryOptimizations(): boolean;
+  requestIgnoreBatteryOptimizations(): boolean;
   takeIncoming(): Promise<string>;
   findLauncherApp(labels: string[]): string;
   launchApp(packageName: string): boolean;

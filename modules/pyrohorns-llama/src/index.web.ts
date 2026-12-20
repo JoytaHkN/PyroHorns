@@ -188,6 +188,12 @@ export function isAssistant(): boolean {
 }
 
 export function openAssistantSettings(): void {}
+export function ignoringBatteryOptimizations(): boolean {
+  return false;
+}
+export function requestIgnoreBatteryOptimizations(): boolean {
+  return false;
+}
 
 export function findLauncherApp(_labels: string[]): string {
   return '';

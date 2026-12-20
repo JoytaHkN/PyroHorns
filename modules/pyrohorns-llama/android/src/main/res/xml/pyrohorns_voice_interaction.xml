@@ -1,0 +1,5 @@
+<voice-interaction-service xmlns:android="http://schemas.android.com/apk/res/android"
+  android:sessionService="expo.modules.pyrohornsllama.PyroHornsVoiceSessionService"
+  android:recognitionService="expo.modules.pyrohornsllama.PyroHornsRecognitionService"
+  android:supportsAssist="true"
+  android:supportsLaunchVoiceAssistFromKeyguard="true" />

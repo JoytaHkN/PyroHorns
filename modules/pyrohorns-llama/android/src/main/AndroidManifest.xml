@@ -7,6 +7,8 @@
   <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
   <!-- Voz (P25): dictado con whisper.cpp; el audio no sale del teléfono. -->
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- Pedir al usuario (con su toque) que el ahorro de batería no cierre el asistente. -->
+  <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
   <!-- Transmitir: encontrar televisores en la wifi (SSDP y mDNS). -->
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -94,6 +96,31 @@
         <category android:name="android.intent.category.DEFAULT" />
       </intent-filter>
     </activity>
+    <!-- Asistente digital del sistema (reemplazo de Celia). Lo enlaza el sistema, no otras apps. -->
+    <service
+      android:name="expo.modules.pyrohornsllama.PyroHornsVoiceInteractionService"
+      android:exported="true"
+      android:label="PyroHorns"
+      android:permission="android.permission.BIND_VOICE_INTERACTION">
+      <meta-data android:name="android.voice_interaction" android:resource="@xml/pyrohorns_voice_interaction" />
+      <intent-filter>
+        <action android:name="android.service.voice.VoiceInteractionService" />
+      </intent-filter>
+    </service>
+    <service
+      android:name="expo.modules.pyrohornsllama.PyroHornsVoiceSessionService"
+      android:exported="true"
+      android:permission="android.permission.BIND_VOICE_INTERACTION" />
+    <service
+      android:name="expo.modules.pyrohornsllama.PyroHornsRecognitionService"
+      android:exported="true"
+      android:label="PyroHorns (asistente)">
+      <intent-filter>
+        <action android:name="android.speech.RecognitionService" />
+        <category android:name="android.intent.category.DEFAULT" />
+      </intent-filter>
+      <meta-data android:name="android.speech" android:resource="@xml/pyrohorns_recognition" />
+    </service>
     <service
       android:name="expo.modules.pyrohornsllama.PyroHornsTileService"
       android:exported="true"

@@ -28,6 +28,17 @@ Fase 2b — palabra de activación propia («Hola Pyro», no se puede usar «Hol
 - Costos reales a medir antes de dejarlo encendido: batería, RAM (Android ya cerró la app a 5,4 GB) y la restricción de micrófono en segundo plano de Android 12. **Apagado por defecto**, con interruptor en Ajustes → Asistente.
 - S1–S19: no se añade ninguna restricción nueva sin elegirla.
 
+## Cómo sobrevive Celia al ahorro de batería (investigado el 2026-12-20)
+Celia es app de sistema: Huawei la tiene en sus listas internas de protección, algo que una app instalada no puede copiar ni pedir. Lo que sí hace una app instalada:
+1. **Ser el asistente elegido.** El sistema enlaza el `VoiceInteractionService` desde el arranque y lo mantiene vivo mientras sea el asistente (documentación de AOSP: «bound from system service on boot, always running»). No encontré una fuente que diga que además lo exime de Doze/ahorro; no se da por hecho.
+2. **Optimización de batería: «No optimizar»** (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, diálogo del sistema, lo acepta el usuario).
+3. **Huawei, «Inicio de aplicaciones»:** desactivar «Gestionar automáticamente» y activar «Inicio automático», «Inicio secundario» y «Ejecutar en segundo plano» (guía de Huawei; HarmonyOS 5 cambia los textos). Candado en recientes.
+4. Servicio en primer plano con micrófono: solo para la palabra de activación (fase 2b), con su aviso permanente.
+Fuentes: consumer.huawei.com/en/support/content/en-us00428704, en-us15850069; source.android.com/docs/core/power/platform_mgmt.
+
+## Fase 2a (hecha, sin compilar el Kotlin aquí ni probar)
+`PyroHornsVoiceInteraction.kt` (servicio, sesión y reconocedor mínimo), manifiesto y `pyrohorns_voice_interaction.xml`; Ajustes → Asistente: estado del rol y de la batería con diálogo de un toque (`AssistantControl`).
+
 ## Límites honestos
 - Nada de esto está probado en el móvil. La planilla se prueba en `tests/assistant-extras.test.ts`.
 - Una app no puede encender Bluetooth/wifi/datos sola en Android 10+: se abre el panel.

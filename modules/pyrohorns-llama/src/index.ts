@@ -453,6 +453,24 @@ export function openAssistantSettings(): void {
   Native.openAssistantSettings();
 }
 
+/** ¿El ahorro de batería ya no puede cerrar la app? */
+export function ignoringBatteryOptimizations(): boolean {
+  try {
+    return Native.ignoringBatteryOptimizations();
+  } catch {
+    return false;
+  }
+}
+
+/** Abre el diálogo del sistema «¿Permitir que PyroHorns ignore la optimización de batería?». false si no se pudo abrir. */
+export function requestIgnoreBatteryOptimizations(): boolean {
+  try {
+    return Native.requestIgnoreBatteryOptimizations();
+  } catch {
+    return false;
+  }
+}
+
 /** Una app del teléfono por su nombre visible (JSON {package, label}), o vacío si no está o no se puede ver. */
 export function findLauncherApp(labels: string[]): string {
   try {

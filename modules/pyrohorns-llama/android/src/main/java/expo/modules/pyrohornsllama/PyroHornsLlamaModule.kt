@@ -1311,6 +1311,16 @@ class PyroHornsLlamaModule : Module() {
       "ninguna"
     }
 
+    // Sin ahorro de batería: ¿ya está exento? y el diálogo del sistema para pedirlo con un toque (el ajuste lo cambia el usuario).
+    Function("ignoringBatteryOptimizations") {
+      (appCtx().getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(appCtx().packageName)
+    }
+    Function("requestIgnoreBatteryOptimizations") {
+      val ctx = appCtx()
+      val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try { ctx.startActivity(intent); true } catch (e: Exception) { false }
+    }
+
     // Donde el teléfono deja elegir el asistente (gesto o botón).
     Function("openAssistantSettings") {
       val open = { action: String -> appCtx().startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }

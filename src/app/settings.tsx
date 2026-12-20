@@ -1,4 +1,4 @@
-import { a11yEnabled, openAccessibilitySettings, openBackgroundSettings } from '@pyrohorns/llama';
+import { a11yEnabled, ignoringBatteryOptimizations, isAssistant, openAccessibilitySettings, openBackgroundSettings, requestIgnoreBatteryOptimizations } from '@pyrohorns/llama';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ModelTile } from '@/components/model-tile';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
@@ -43,6 +43,45 @@ const fontSizeId = (scale: number): (typeof FONT_SIZES)[number]['id'] =>
 
 const ARCHIVE_DAYS = [7, 14, 30, 90];
 const ARCHIVE_LIMITS = [20, 50, 100, 200];
+
+/**
+ * Reemplazo de Celia: ¿PyroHorns es el asistente digital? ¿El ahorro de batería puede cerrarlo? Se vuelve a mirar al volver de los ajustes.
+ * Cuando es el asistente, el sistema mantiene enlazado su servicio; aun así, en Huawei se pide quitar la optimización de batería.
+ */
+function AssistantControl() {
+  const read = () => ({ role: isAssistant(), battery: ignoringBatteryOptimizations() });
+  const [state, setState] = useState(read);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (a) => a === 'active' && setState(read()));
+    return () => sub.remove();
+  }, []);
+  return (
+    <>
+      <Item
+        icon="spark"
+        title="Asistente del teléfono"
+        subtitle={
+          state.role
+            ? 'Es tu asistente digital: el botón de encendido mantenido o el gesto de asistente abren PyroHorns. Si Celia sigue saliendo, quítala del botón en Ajustes → Asistencia inteligente.'
+            : 'Elige PyroHorns en «Asistente digital» (Apps predeterminadas) para usar el botón de encendido mantenido o el gesto. Toca para abrir los ajustes.'
+        }
+        onPress={() => openAssistantSettings()}
+      />
+      <Item
+        icon="sliders"
+        title="Que la batería no lo cierre"
+        subtitle={
+          state.battery
+            ? 'Listo: el ahorro de batería no cierra PyroHorns. Falta, solo en Huawei, «Inicio de aplicaciones» → gestionar a mano y activar las tres opciones.'
+            : 'Toca y permite «Ignorar la optimización de batería». Después, en Huawei, «Seguir en segundo plano» (más abajo).'
+        }
+        onPress={() => {
+          if (!requestIgnoreBatteryOptimizations()) openBackgroundSettings('battery');
+        }}
+      />
+    </>
+  );
+}
 
 /** P56: confirma en el Reloj las alarmas que pides. Lo enciende el usuario en Accesibilidad. */
 function AlarmControl() {
@@ -263,12 +302,7 @@ function Settings() {
             title="Botón en ajustes rápidos"
             subtitle="Desliza la barra de arriba → editar (lápiz) → arrastra «PyroHorns». También: mantén pulsado el icono de la app → «Hablar»."
           />
-          <Item
-            icon="spark"
-            title="Asistente del teléfono"
-            subtitle="Para llamarlo con el gesto o botón de asistente: elige PyroHorns, si tu teléfono lo ofrece. Toca para abrir los ajustes."
-            onPress={() => openAssistantSettings()}
-          />
+          <AssistantControl />
         </Group>
         <DictationSettings />
         <VoiceSettings />
