@@ -32,7 +32,7 @@
 - **2026-12-19, bloque H, solo parte visual (tipos OK, 154 archivos de pruebas OK; sin probar en el móvil):** `habilidades.tsx` muestra «Taller: N · Chat: M» (Taller «No disponible» si
   Debian no está o no responde en 15 s), una guía fija «Cómo se usan» y, en cada habilidad, a qué agentes llegó. Lectura de solo `ls` (`lib/skill-status.ts`). **La lógica de instalación
   («Al Taller», `installScript`) no se tocó**: espera el informe del APK p550 (`habilidades taller` / `taller_fin`). Pendiente de H: quitar, `~/.agents/skills`, tiempos máximos y `diag`.
-- **APK vigente: p551** (`9f9ec84`), SHA-256 `e0d96956a854366fcbece6150e729b0f5913878d22b7859e9bbf377046116c05`, en `APK IA/apk/PyroHorns-p551.apk`. Lleva: skills tipo Celia (fase 1) y asistente digital (fase 2a). Las dos compilaciones anteriores fallaron por «Method too large» en `definition()` del módulo: las funciones nuevas van en `defineCeliaFunctions()`. Sin probar en el móvil.
+- **APK vigente: p552** (`8ddbe91`), SHA-256 `c7697caa2c6eecafe998f297b490c4e21d7418958cec65d5de71733330316fd4`, en `APK IA/apk/PyroHorns-p552.apk`. Lleva: skills tipo Celia, asistente digital y el icono «PyroHorns Voz» (abre el orbe; para asignarlo a la doble pulsación del botón de huella). Probado en el móvil con p551: el gesto de esquina del asistente funciona; mantener el botón de encendido no se puede (EMUI lo liga a Celia). Lo demás, sin probar.
 - **2026-12-17 a 2026-12-19, visual (p546–p550, 151/151 OK, sin probar en el móvil):** reorganización de navegación («Explorar», «Perfil»), Plasma (Aurora, `accent2`,
   TileGrid 4 columnas), Glass y AttachMenu más legibles (`baseBg` semi-opaco por tema), AttachMenu con `keyboardH`. Commits `596732b`, `a6d22a3`, `e150f35`, `8e9a162`, `36e5111`.
 
