@@ -684,6 +684,11 @@ export default function WorkshopChat() {
                 <T size={11} tone="muted">▾</T>
               </Pressable>
               <View style={{ flex: 1 }} />
+              {isClaude ? (
+                <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8}>
+                  <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
+                </Pressable>
+              ) : null}
               <MicButton listening={rec === 'listening'} working={rec === 'transcribing'} onPress={dictate} />
               {chat?.busy ? (
                 <>
@@ -695,18 +700,6 @@ export default function WorkshopChat() {
               )}
             </View>
           </ComposerShell>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: 4 }}>
-            <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Cambiar nivel de acceso" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 12, paddingVertical: 6 }}>
-              <Icon name="lock" size={14} color={pal.text} />
-              <T size={12} weight="medium">{`${ACCESS.find((a) => a.id === options.access)!.label} ▾`}</T>
-            </Pressable>
-            <View style={{ flex: 1 }} />
-            {isClaude ? (
-              <Pressable onPress={() => setUsage(true)} accessibilityRole="button" accessibilityLabel={five ? `Uso de 5 horas: ${five.percent} por ciento` : 'Uso del plan'} hitSlop={8}>
-                <Ring percent={five?.percent ?? 0} size={26} color={theme.colors[1]} />
-              </Pressable>
-            ) : null}
-          </View>
           <AttachMenu
             visible={more}
             onClose={() => setMore(false)}
