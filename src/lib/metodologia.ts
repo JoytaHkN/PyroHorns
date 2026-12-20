@@ -100,7 +100,10 @@ export function removeScript(dir: string): string {
     stripBlock,
     // Si AGENTS.md quedó vacío porque lo creó la app, no se deja un archivo hueco.
     '[ -s "$f" ] || rm -f "$f"',
+    // CLAUDE.md solo se borra si contiene únicamente la línea que puso la app; si tiene algo más, no se toca.
+    `[ -f CLAUDE.md ] && [ "$(tr -d ' \\t\\r\\n' < CLAUDE.md)" = '@AGENTS.md' ] && rm -f CLAUDE.md`,
     'command -v graphify >/dev/null && { graphify claude uninstall || true; graphify hook uninstall || true; }',
+    'rmdir .claude 2>/dev/null || true',
     'echo "Metodología quitada."',
   ].join('\n');
 }

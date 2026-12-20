@@ -78,3 +78,21 @@ done();
 check(apply.includes('exit 3') && apply.indexOf('exit 3') < apply.indexOf('cat >> "$f"'), 'sin Graphify instalado sale con error antes de tocar AGENTS.md');
 check(apply.includes('warn=1') && apply.includes('con avisos'), 'los avisos cambian el mensaje final');
 check(!noMap.includes('exit 3'), 'sin mapa no exige Graphify');
+
+// «Quitar» deshace CLAUDE.md solo si lo creó la app.
+{
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const run = (claude: string) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pyro-'));
+    fs.writeFileSync(path.join(dir, 'CLAUDE.md'), claude);
+    const script = removeScript(dir).split('\n').filter((l: string) => !l.startsWith('command -v graphify')).join('\n');
+    execFileSync('sh', ['-c', script]);
+    return fs.existsSync(path.join(dir, 'CLAUDE.md')) ? fs.readFileSync(path.join(dir, 'CLAUDE.md'), 'utf8') : null;
+  };
+  if (run('\n@AGENTS.md\n') !== null) throw new Error('Quitar debía borrar el CLAUDE.md creado por la app');
+  if (run('# mío\n@AGENTS.md\n') !== '# mío\n@AGENTS.md\n') throw new Error('Quitar no debe tocar un CLAUDE.md con contenido del usuario');
+  console.log('ok    - Quitar borra solo el CLAUDE.md que creó la app');
+}

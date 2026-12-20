@@ -107,7 +107,7 @@ export default function MetodologiaScreen() {
         <Glass raised style={{ borderRadius: 20, padding: 14, gap: 6 }}>
           <T size={13}>
             Todo está apagado por defecto y no toca ningún proyecto hasta que lo actives. Al aplicarla, el proyecto recibe un bloque en AGENTS.md
-            (con marcas, se puede quitar) y un mapa local que se rehace en cada commit. Lo que se genera no entra en tus commits.
+            (con marcas, se puede quitar) y un mapa local que se rehace en cada commit. El mapa (`graphify-out/`) no entra en tus commits, pero `AGENTS.md`, `CLAUDE.md`, `.claude/` y `.gitattributes` sí aparecerán como cambios.
           </T>
         </Glass>
 
