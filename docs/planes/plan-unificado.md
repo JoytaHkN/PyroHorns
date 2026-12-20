@@ -304,3 +304,7 @@ Fases propuestas (cada una cierra con pruebas + ESTADO.md + commit + push):
 - Qué sumar al plan: (a) revisar y refrescar el catálogo de modelos gratis de OpenCode; (b) hacer que «OpenCode con modelo gratis» sea la vía recomendada de la metodología (§4) para todos los agentes que admitan endpoint OpenAI-compatible, porque no exige tarjeta; (c) integrarlo con el proxy gratuito de §3 como una opción más («Zen gratis» vs «FreeLLMAPI»). Riesgos a decir claro: cupos y modelos gratis cambian sin aviso; con cuenta hay límites; tu código pasa por ese proveedor.
 - Decisión del usuario: ¿OpenCode Zen gratis como modelo por defecto de la metodología, o solo como opción manual?
 
+
+## Bloque M — Conversaciones en paralelo en el Taller (2026-12-20)
+Decisiones del usuario: (1) solo una conversación del proyecto edita a la vez, las demás en «Solo plan»; (2) máximo 3 por proyecto; (3) Codex limitado a una conversación por proyecto hasta verificar sus hilos en paralelo.
+Hecho (sin probar en el móvil): claves por conversación (`slotKey`, la 1 = la ruta), `grantAccess`, `openSlot`/`closeSlot`, pestañas en `taller-chat.tsx`, `taller-conversaciones.tsx` abre en la conversación que la llamó. Limitaciones: agente, modelo y nivel de acceso pedido son ajustes globales; el servidor de Codex es único; la 2 y la 3 no sobreviven a reiniciar la app abiertas (quedan guardadas en Conversaciones).

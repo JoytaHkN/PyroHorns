@@ -34,7 +34,8 @@ import { LOCAL_MODELS } from '@/data/models';
 import { getCloudKey } from '@/lib/cloud';
 import { useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
-import type { SessionIds } from '@/lib/taller-conversaciones';
+import type { Access } from '@/lib/workshop';
+import { freeSlot, grantAccess, projectOf, slotKey, slotOf, slotsOf, type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 
 export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud' | 'local';
@@ -52,6 +53,10 @@ interface Store {
   discard: (path: string) => void;
   /** Abre una conversación guardada: guarda la actual, restaura mensajes e ids de sesión. Falso si no pudo. */
   openConv: (path: string, id: string) => boolean;
+  /** Abre otra conversación en paralelo del mismo proyecto (hasta MAX_SLOTS). Devuelve su clave, o null si ya están todas. */
+  openSlot: (path: string) => string | null;
+  /** Guarda y cierra una conversación en paralelo (2 o 3). Falso si está trabajando o no se pudo guardar. */
+  closeSlot: (key: string) => boolean;
   /** Pide a Codex sus modelos (enciende su servidor si hace falta) para el selector. */
   codexModels: (share: boolean) => void;
 }
@@ -64,8 +69,8 @@ const agentOf = (): WorkshopAgent => useSettings.getState().workshop.agent ?? 'c
 const working = new Map<string, (info?: DoneInfo) => void>();
 /** Lo que cuenta el aviso «terminó» de un turno: el agente y el proyecto, y el comienzo de lo último que dijo (o el error). */
 function finishedInfo(path: string): DoneInfo {
-  const name = path.split('/').filter(Boolean).pop() ?? 'proyecto';
-  const title = `${AGENT_NAME[agentOf()]} · ${name}`;
+  const name = projectOf(path).split('/').filter(Boolean).pop() ?? 'proyecto';
+  const title = `${AGENT_NAME[agentOf()]} · ${name}${slotOf(path) > 1 ? ` (conversación ${slotOf(path)})` : ''}`;
   const items = useAgent.getState().chats[path]?.items ?? [];
   const after = items.slice(items.map((x) => x.kind).lastIndexOf('user') + 1);
   const lastText = after.map((x) => x.kind).lastIndexOf('text');
@@ -76,7 +81,13 @@ function finishedInfo(path: string): DoneInfo {
   return { title, text: text?.kind === 'text' ? text.text : 'Terminó el turno.' };
 }
 
+/** Acceso con que corre el turno de cada conversación (clave → acceso): base de «solo una edita a la vez». */
+const turnAccess = new Map<string, string>();
+/** Acceso con que se abrió el proceso persistente de Claude Code de cada conversación. */
+const startedAccess = new Map<string, string>();
+
 const rest = (path: string) => {
+  turnAccess.delete(path);
   const release = working.get(path);
   working.delete(path);
   release?.(finishedInfo(path));
@@ -162,11 +173,21 @@ export const useAgent = create<Store>()((set, get) => {
     note(path, errorSummary(e));
   };
 
+  /** Acceso real de este turno: si otra conversación del proyecto ya edita, esta queda en «Solo plan» (y lo dice). */
+  const grant = (path: string, wanted: Access): Access => {
+    const eff = grantAccess([...turnAccess], path, wanted) as Access;
+    turnAccess.set(path, eff);
+    if (eff !== wanted) addNote(path, 'Otra conversación de este proyecto está editando: esta va en «Solo plan» hasta que termine.');
+    return eff;
+  };
+  /** ¿Otra conversación del mismo proyecto está trabajando? */
+  const otherBusy = (path: string): boolean => Object.entries(get().chats).some(([k, c]) => k !== path && projectOf(k) === projectOf(path) && c.busy);
+
   /** Guarda el chat vivo en la lista de conversaciones. Falso si no pudo. */
   const persistLive = (path: string): boolean => {
     const live = get().chats[path];
     if (!live) return true;
-    return useConvs.getState().save(path, agentOf(), live.items, sessionIdsOf(path));
+    return useConvs.getState().save(projectOf(path), agentOf(), live.items, sessionIdsOf(path), path);
   };
   /** Vacía el estado vivo y olvida los ids de sesión (lo guardado en la lista no se toca). */
   const wipe = (path: string) => {
@@ -178,6 +199,7 @@ export const useAgent = create<Store>()((set, get) => {
     saveSession('opencode', `taller:${path}`, null);
     codex?.threads.delete(path);
     codexResume.delete(path);
+    startedAccess.delete(path);
     cloudHistory.delete(path);
     localHistory.delete(path);
     useClaude.getState().forget(path);
@@ -255,13 +277,20 @@ export const useAgent = create<Store>()((set, get) => {
 
   const claudeSend = (path: string, text: string, share: boolean) => {
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
-    if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(projectOf(path))));
+    const eff = grant(path, useSettings.getState().workshop.access);
     void (async () => {
       try {
+        // El proceso conserva el modo con que se abrió: si ahora toca otro acceso, se reabre (retoma la conversación).
+        if (agentRunning(path) && startedAccess.get(path) !== eff) {
+          agentStop(path);
+          for (let i = 0; i < 30 && agentRunning(path); i++) await new Promise((r) => setTimeout(r, 100));
+        }
         if (!agentRunning(path)) {
+          startedAccess.set(path, eff);
           const settings = useSettings.getState();
           const key = settings.methodology.proxyUrl ? ((await getProxyKey().catch(() => null)) ?? '') : '';
-          await agentStart(path, agentScript(path, settings.workshop, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
+          await agentStart(path, agentScript(projectOf(path), { ...settings.workshop, access: eff }, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
           // Pide la lista de modelos de la cuenta; no gasta cuota.
           agentSend(path, initializeLine);
         }
@@ -279,8 +308,9 @@ export const useAgent = create<Store>()((set, get) => {
     const saved = o.model ? useLocalAgents.getState().agy.find((m) => m.id === o.model) : undefined;
     const model = saved?.technical ?? useLocalAgents.getState().agy[0]?.technical;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
-    if (!working.has(path)) working.set(path, keepWorking('Antigravity trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking('Antigravity trabajando…', tallerRoute(projectOf(path))));
     textKeys.get(path)?.clear();
+    const access = grant(path, o.access);
     void (async () => {
       const release = await acquireAgy();
       const id = `agy:taller:${Date.now()}`;
@@ -289,8 +319,8 @@ export const useAgent = create<Store>()((set, get) => {
       agyReleases.set(id, release);
       try {
         if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Ajustes → Inicio de sesión.');
-        agyPrepare(hostPath(path, linuxState('debian').workspace));
-        await agentStart(id, agyTurnScript({ prompt: text, ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access: o.access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
+        agyPrepare(hostPath(projectOf(path), linuxState('debian').workspace));
+        await agentStart(id, agyTurnScript({ prompt: text, ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: hostPath(projectOf(path), linuxState('debian').workspace) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         agyReleases.get(id)?.();
@@ -327,8 +357,9 @@ export const useAgent = create<Store>()((set, get) => {
     const first = useLocalAgents.getState().openCode[0];
     const chosen = ref && ref.runtime === 'opencode' ? ref : first?.providerId && first.modelId ? { runtime: 'opencode' as const, provider: first.providerId, model: first.modelId } : undefined;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
-    if (!working.has(path)) working.set(path, keepWorking('OpenCode trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking('OpenCode trabajando…', tallerRoute(projectOf(path))));
     textKeys.get(path)?.clear();
+    const access = grant(path, o.access);
     const ctrl = new AbortController();
     running.set(path, { agent: 'opencode', abort: ctrl });
     void (async () => {
@@ -338,8 +369,8 @@ export const useAgent = create<Store>()((set, get) => {
           ref: chosen,
           prompt: text,
           sessionKey: `taller:${path}`,
-          directory: hostPath(path, linuxState('debian').workspace),
-          ...(useSettings.getState().workshop.access === 'plan' ? { agent: 'plan' } : {}),
+          directory: hostPath(projectOf(path), linuxState('debian').workspace),
+          ...(access === 'plan' ? { agent: 'plan' } : {}),
           signal: ctrl.signal,
           sink: {
             text: (chunk, key) => applyText(path, { kind: 'text', text: chunk, id: key }),
@@ -403,8 +434,11 @@ export const useAgent = create<Store>()((set, get) => {
 
   const codexSend = (path: string, text: string, share: boolean) => {
     const o = useSettings.getState().workshop;
+    // Codex lleva un solo servidor para todo: con otra conversación del proyecto trabajando no se mezcla (decidido el 2026-12-20).
+    if (otherBusy(path)) return note(path, 'Codex solo trabaja con una conversación a la vez por proyecto. Espera a que termine la otra o usa Claude Code, OpenCode, Antigravity, la Nube o el Agente local.');
+    turnAccess.set(path, o.access);
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
-    if (!working.has(path)) working.set(path, keepWorking('Codex trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking('Codex trabajando…', tallerRoute(projectOf(path))));
     textKeys.get(path)?.clear();
     void (async () => {
       try {
@@ -423,7 +457,7 @@ export const useAgent = create<Store>()((set, get) => {
           }
         }
         if (!thread) {
-          const result = (await codexCall('thread/start', { cwd: hostPath(path, linuxState('debian').workspace) })) as { thread?: { id?: string } } | null;
+          const result = (await codexCall('thread/start', { cwd: hostPath(projectOf(path), linuxState('debian').workspace) })) as { thread?: { id?: string } } | null;
           thread = result?.thread?.id;
           if (!thread) throw new Error('Codex no devolvió el hilo.');
           state.threads.set(path, thread);
@@ -489,8 +523,9 @@ export const useAgent = create<Store>()((set, get) => {
     history.messages.push({ role: 'user', content: text });
     const messages = history.messages;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
-    if (!working.has(path)) working.set(path, keepWorking(target ? 'Agente local trabajando…' : 'Nube trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking(target ? 'Agente local trabajando…' : 'Nube trabajando…', tallerRoute(projectOf(path))));
     textKeys.get(path)?.clear();
+    const access = grant(path, o.access);
     const ctrl = new AbortController();
     running.set(path, { agent: target ? 'local' : 'cloud', abort: ctrl });
     void (async () => {
@@ -507,9 +542,9 @@ export const useAgent = create<Store>()((set, get) => {
           // «Claude · automático» se resuelve con el mensaje, igual que en el chat.
           apiModel: resolveCloudApiModel(provider.id, apiModel, text),
           key,
-          access: o.access,
-          directory: path,
-          graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
+          access,
+          directory: projectOf(path),
+          graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(projectOf(path)),
           messages,
           fetcher: expoFetch as unknown as AgentFetch,
           shell: debianShell(share),
@@ -550,17 +585,18 @@ export const useAgent = create<Store>()((set, get) => {
     history.messages.push({ role: 'user', content: text });
     const messages = history.messages;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
-    if (!working.has(path)) working.set(path, keepWorking('Agente local trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking('Agente local trabajando…', tallerRoute(projectOf(path))));
     textKeys.get(path)?.clear();
+    const access = grant(path, o.access);
     const ctrl = new AbortController();
     running.set(path, { agent: 'local', abort: ctrl });
     void (async () => {
       try {
         if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Menú → Terminal.');
         await runLocalAgent({
-          access: o.access,
-          directory: path,
-          graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
+          access,
+          directory: projectOf(path),
+          graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(projectOf(path)),
           messages,
           generate: phoneGenerate(model),
           shell: debianShell(share),
@@ -613,7 +649,7 @@ export const useAgent = create<Store>()((set, get) => {
           agentSend(codex.id, codexError(env.id, -32601, `No manejado: ${env.method}`));
           return;
         }
-        const access = useSettings.getState().workshop.access;
+        const access = turnAccess.get(path) ?? useSettings.getState().workshop.access;
         if (access === 'full' || access === 'plan') agentSend(codex.id, codexResult(env.id, { decision: access === 'full' ? 'accept' : 'decline' }));
         else applyTool(path, { kind: 'tool', id: item.id, name: item.name, detail: item.detail, status: 'ask', ...(item.requestId ? { requestId: item.requestId } : {}) });
         return;
@@ -745,11 +781,28 @@ export const useAgent = create<Store>()((set, get) => {
       useConvs.getState().detach(path);
       wipe(path);
     },
+    openSlot: (path) => {
+      const n = freeSlot(slotsOf(Object.keys(get().chats), path));
+      if (!n) return null;
+      const key = slotKey(path, n);
+      update(key, (s) => s);
+      return key;
+    },
+    closeSlot: (key) => {
+      if (slotOf(key) <= 1 || get().chats[key]?.busy) return false;
+      if (!persistLive(key)) return false;
+      useConvs.getState().detach(key);
+      wipe(key);
+      set((st) => ({ chats: Object.fromEntries(Object.entries(st.chats).filter(([k]) => k !== key)) }));
+      return true;
+    },
     openConv: (path, id) => {
-      const conv = useConvs.getState().list.find((c) => c.id === id && c.path === path);
+      const conv = useConvs.getState().list.find((c) => c.id === id && c.path === projectOf(path));
       const live = get().chats[path];
       if (!conv || live?.busy) return false;
       if (useConvs.getState().active[path] === id) return true;
+      // Ya está abierta en otra de las conversaciones en paralelo: no se duplica.
+      if (Object.entries(useConvs.getState().active).some(([k, v]) => v === id && k !== path)) return false;
       if (!persistLive(path)) return false;
       wipe(path);
       const ids = conv.sessionIds;
@@ -778,7 +831,7 @@ useAgent.subscribe((st, prev) => {
       setTimeout(() => {
         saveTimers.delete(path);
         const live = useAgent.getState().chats[path];
-        if (live) useConvs.getState().save(path, agentOf(), live.items, sessionIdsOf(path));
+        if (live) useConvs.getState().save(projectOf(path), agentOf(), live.items, sessionIdsOf(path), path);
       }, SAVE_MS),
     );
   }

@@ -48,6 +48,7 @@ import { ATTACH_DIR, attachName, hostPath, withAttachments } from '@/lib/attachm
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, claudeCommand, sessionName } from '@/lib/workshop';
+import { MAX_SLOTS, slotKey, slotOf, slotsOf } from '@/lib/taller-conversaciones';
 import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
@@ -280,13 +281,19 @@ export default function WorkshopChat() {
   const { path = '', name = '' } = useLocalSearchParams<{ path: string; name?: string }>();
   const pal = usePalette();
   const insets = useSafeAreaInsets();
-  const chat = useAgent((s) => s.chats[path]);
+  // Conversaciones en paralelo del proyecto: cada una tiene su chat en vivo (clave = proyecto, o proyecto + conversación 2/3).
+  const [slot, setSlot] = useState(1);
+  const key = slotKey(path, slot);
+  const chatKeys = useAgent((s) => Object.keys(s.chats).join('\n'));
+  const slots = useMemo(() => slotsOf(chatKeys ? chatKeys.split('\n') : [], path), [chatKeys, path]);
+  const busyBySlot = useAgent((s) => slots.map((n) => (s.chats[slotKey(path, n)]?.busy ? '1' : '0')).join(''));
+  const chat = useAgent((s) => s.chats[key]);
   const { send, stop, reset, refresh } = useAgent.getState();
   const setOptions = useSettings((s) => s.setWorkshop);
   const options = useSettings((s) => s.workshop);
   const agent = options.agent ?? 'claude';
-  const claudeResume = useSettings((s) => !!s.agentSessions[path]);
-  const resumes = agent === 'claude' ? claudeResume : agent === 'agy' ? !!sessionOf('agy', `taller:${path}`) : agent === 'opencode' ? !!sessionOf('opencode', `taller:${path}`) : false;
+  const claudeResume = useSettings((s) => !!s.agentSessions[key]);
+  const resumes = agent === 'claude' ? claudeResume : agent === 'agy' ? !!sessionOf('agy', `taller:${key}`) : agent === 'opencode' ? !!sessionOf('opencode', `taller:${key}`) : false;
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
@@ -299,7 +306,7 @@ export default function WorkshopChat() {
   const seen = useRef<number[]>([]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   // Lista de espera: lo que se escribe mientras trabaja sale solo, en orden, cuando queda libre.
-  const queueKey = `taller:${path}`;
+  const queueKey = `taller:${key}`;
   const armed = useRef(false);
   const queued = useQueue((q) => (q.items[queueKey] ?? []).length);
   const [editing, setEditing] = useState<string | null>(null);
@@ -311,7 +318,7 @@ export default function WorkshopChat() {
   const closePanel = useCallback(() => setPanel(false), []);
   const [usage, setUsage] = useState(false);
   const limits = useClaude((s) => s.limits);
-  const spent = useClaude((s) => s.spent[path]);
+  const spent = useClaude((s) => s.spent[key]);
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
   const isClaude = agent === 'claude';
@@ -322,7 +329,7 @@ export default function WorkshopChat() {
   const modelChoices = useModelChoices(options);
   const cloudProvider = CLOUD_COMPANIES.find((c) => c.id === (options.cloudProvider ?? ''));
   const chosenModel = modelChoices.find((m) => m.id === (options.model ?? ''))?.label;
-  const paused = useClaude((s) => s.paused[path]);
+  const paused = useClaude((s) => s.paused[key]);
   // Cambiar acceso, modelo o pensamiento: el proceso se reabre con lo nuevo (retoma la conversación) cuando no esté trabajando.
   const [restartAfter, setRestartAfter] = useState(false);
   const [rec, setRec] = useState<'idle' | 'listening' | 'transcribing'>('idle');
@@ -363,14 +370,14 @@ export default function WorkshopChat() {
   const change = (patch: Parameters<typeof setOptions>[0]) => {
     setOptions(patch);
     if (chat?.busy) setRestartAfter(true);
-    else refresh(path);
+    else refresh(key);
   };
   useEffect(() => {
     if (restartAfter && !busy) {
-      refresh(path);
+      refresh(key);
       setRestartAfter(false);
     }
-  }, [restartAfter, busy, path, refresh]);
+  }, [restartAfter, busy, key, refresh]);
   /** Dictado: un toque empieza, otro termina; lo dicho entra en el cuadro para revisarlo antes de enviar. */
   const dictate = () => {
     if (rec === 'listening') {
@@ -433,7 +440,7 @@ export default function WorkshopChat() {
 
   useEffect(() => {
     const next = dueNext(queueKey, busy, armed);
-    if (next) send(path, next.text, share);
+    if (next) send(key, next.text, share);
     const t = armed.current ? setTimeout(() => (armed.current = false), 4000) : undefined;
     return () => t && clearTimeout(t);
   }, [busy, queued]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -444,7 +451,7 @@ export default function WorkshopChat() {
     follow.resume();
     tapFeedback();
     queue_resume();
-    send(path, message, share);
+    send(key, message, share);
   };
   const submit = async () => {
     follow.resume();
@@ -470,7 +477,7 @@ export default function WorkshopChat() {
       if (!(editing && queue.update(queueKey, editing, message))) queue.add(queueKey, { text: message });
     } else {
       queue_resume();
-      send(path, message, share);
+      send(key, message, share);
     }
     setEditing(null);
     setText('');
@@ -501,13 +508,13 @@ export default function WorkshopChat() {
   const understandProject = () => {
     closePanel();
     if (!method.understand) return router.push({ pathname: '/metodologia', params: { path, name } });
-    send(path, agent === 'claude' ? '/understand' : 'Usa tu habilidad «understand» (Understand Anything) para analizar este proyecto y guardar su grafo.', share);
+    send(key, agent === 'claude' ? '/understand' : 'Usa tu habilidad «understand» (Understand Anything) para analizar este proyecto y guardar su grafo.', share);
   };
   const mapProject = () => {
     closePanel();
     void runJob(graphifyInstallScript(), share, 'Preparando el mapa del proyecto…').then(
       ({ code, output }) => {
-        if (code === 0) send(path, GRAPHIFY_COMMAND, share);
+        if (code === 0) send(key, GRAPHIFY_COMMAND, share);
         else Alert.alert('No se pudo preparar Graphify', output.split('\n').slice(-6).join('\n'));
       },
       (e: unknown) => Alert.alert('No se pudo preparar Graphify', e instanceof Error ? e.message : 'Inténtalo otra vez.'),
@@ -554,6 +561,22 @@ export default function WorkshopChat() {
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />
       </View>
+      {slots.length > 1 ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingBottom: 6 }}>
+          {slots.map((n, i) => (
+            <Chip key={n} label={`${n}${busyBySlot[i] === '1' ? ' ●' : ''}`} soft={n !== slot} onPress={() => setSlot(n)} />
+          ))}
+          {slot > 1 ? (
+            <Chip
+              label="✕ Cerrar esta"
+              onPress={() => {
+                if (!useAgent.getState().closeSlot(key)) Alert.alert('No se pudo cerrar', chat?.busy ? 'Está trabajando: deténla primero.' : 'No se pudo guardar la conversación, así que no se cerró.');
+                else setSlot(1);
+              }}
+            />
+          ) : null}
+        </View>
+      ) : null}
       {finding ? (
         <ChatSearchBar
           query={query}
@@ -579,10 +602,10 @@ export default function WorkshopChat() {
           renderItem={({ item, index }) =>
             matches.includes(index) ? (
               <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? ring : `${ring}59`, padding: 2 }}>
-                <Row item={item} path={path} onEdit={setText} />
+                <Row item={item} path={key} onEdit={setText} />
               </View>
             ) : (
-              <Row item={item} path={path} onEdit={setText} />
+              <Row item={item} path={key} onEdit={setText} />
             )
           }
           onScrollToIndexFailed={(info) => {
@@ -610,9 +633,9 @@ export default function WorkshopChat() {
             stop={paused}
             authorized={paused.authorized}
             asks={options.access === 'ask'}
-            onAuthorize={() => (tapFeedback(), startWait(path, share))}
-            onCancel={() => endWait(path)}
-            onNow={() => (queue_resume(), send(path, RESUME_MESSAGE, share))}
+            onAuthorize={() => (tapFeedback(), startWait(key, share))}
+            onCancel={() => endWait(key)}
+            onNow={() => (queue_resume(), send(key, RESUME_MESSAGE, share))}
           />
         ) : null}
         <View style={{ paddingHorizontal: 8 }}>
@@ -665,7 +688,7 @@ export default function WorkshopChat() {
               {chat?.busy ? (
                 <>
                   {text.trim() || attached.length ? <SendButton icon="plus" label="Dejar en la lista de espera" onPress={submit} /> : null}
-                  <SendButton icon="stop" label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(path); }} />
+                  <SendButton icon="stop" label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(key); }} />
                 </>
               ) : (
                 <SendButton icon="up" label="Enviar" onPress={submit} dim={!text.trim() && !attached.length} />
@@ -726,8 +749,9 @@ export default function WorkshopChat() {
         {agent === 'opencode' ? <PanelRow emoji="🔑" title="Proveedores de OpenCode" subtitle="Claves y cuentas para los modelos que no son gratis" onPress={() => (closePanel(), router.push('/opencode-proveedores'))} /> : null}
         <PanelRow emoji="⚙️" title="Opciones" subtitle="Agente, acceso, modelo y pensamiento" onPress={() => (closePanel(), setSettingsOpen(true))} />
         <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={() => (closePanel(), setFinding(true))} />
-        <PanelRow emoji="🕘" title="Conversaciones" subtitle="Retomar, renombrar, archivar o eliminar" onPress={() => (closePanel(), router.push({ pathname: '/taller-conversaciones', params: { path, name } }))} />
-        <PanelRow emoji="🆕" title="Nueva conversación" subtitle="Guarda la actual en Conversaciones y empieza otra" onPress={() => (closePanel(), reset(path))} />
+        <PanelRow emoji="🕘" title="Conversaciones" subtitle="Retomar, renombrar, archivar o eliminar" onPress={() => (closePanel(), router.push({ pathname: '/taller-conversaciones', params: { path, name, slot: String(slot) } }))} />
+        <PanelRow emoji="🆕" title="Nueva conversación" subtitle="Guarda la actual en Conversaciones y deja ésta en blanco" onPress={() => (closePanel(), reset(key))} />
+        <PanelRow emoji="➕" title="Conversación en paralelo" subtitle={slots.length >= MAX_SLOTS ? `Ya hay ${MAX_SLOTS}: cierra una` : 'Otra conversación a la vez en este proyecto; solo una edita, las demás en «Solo plan»'} onPress={() => { closePanel(); const k = useAgent.getState().openSlot(path); if (k) setSlot(slotOf(k)); }} />
       </SidePanel>
       <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
       <Sheet open={settingsOpen} onClose={closeSettings}>

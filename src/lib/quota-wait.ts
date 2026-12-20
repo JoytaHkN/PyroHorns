@@ -7,6 +7,7 @@ import { keepWaiting } from './background';
 import { resumeAt } from './claude-usage';
 import { diag } from './diag-log';
 import { tallerRoute } from './notice-route';
+import { projectOf } from './taller-conversaciones';
 import { useClaude } from '@/store/claude';
 import { useQueue } from '@/store/queue';
 
@@ -15,7 +16,7 @@ const waiting = new Map<string, () => void>();
 /** El aviso en primer plano que mantiene la app mientras espera. */
 export function holdWait(path: string): void {
   if (waiting.has(path)) return;
-  waiting.set(path, keepWaiting('Esperando que vuelva tu cupo de Claude…', tallerRoute(path)));
+  waiting.set(path, keepWaiting('Esperando que vuelva tu cupo de Claude…', tallerRoute(projectOf(path))));
 }
 
 export function startWait(path: string, share: boolean): void {
@@ -23,7 +24,7 @@ export function startWait(path: string, share: boolean): void {
   const paused = useClaude.getState().paused[path];
   if (!paused) return;
   useQueue.getState().pause(`taller:${path}`, true);
-  scheduleResume(path, resumeAt(paused), tallerRoute(path));
+  scheduleResume(path, resumeAt(paused), tallerRoute(projectOf(path)));
   holdWait(path);
   diag('taller', 'espera_cupo', { semanal: paused.weekly ? 1 : 0 });
 }

@@ -8,7 +8,7 @@ import { Chip, EmptyState, GlassInput, Pill, SearchBar } from '@/components/prem
 import { BackHeader, Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
 import { T } from '@/components/text';
-import { canResume, filterConvs, lastLine, ofProject, type TallerConv } from '@/lib/taller-conversaciones';
+import { canResume, filterConvs, lastLine, ofProject, slotKey, slotOf, type TallerConv } from '@/lib/taller-conversaciones';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { useConvs } from '@/store/taller-conversaciones';
 
@@ -19,9 +19,14 @@ const when = (t: number) => {
 };
 
 export default function TallerConversaciones() {
-  const { path = '', name = '' } = useLocalSearchParams<{ path?: string; name?: string }>();
+  const { path = '', name = '', slot = '1' } = useLocalSearchParams<{ path?: string; name?: string; slot?: string }>();
+  // Cada conversación en paralelo tiene su propio chat en vivo; esta pantalla abre en la que la llamó.
+  const key = slotKey(path, Number(slot) || 1);
   const list = useConvs((s) => s.list);
-  const activeId = useConvs((s) => s.active[path]);
+  const actives = useConvs((s) => s.active);
+  const activeId = actives[key];
+  /** Clave del chat en vivo donde está abierta una conversación (cualquiera de las del proyecto), si lo está. */
+  const liveKey = (id: string) => Object.entries(actives).find(([, v]) => v === id)?.[0];
   const [tab, setTab] = useState<'activas' | 'archivadas'>('activas');
   const [query, setQuery] = useState('');
   const [menu, setMenu] = useState<TallerConv | null>(null);
@@ -33,8 +38,10 @@ export default function TallerConversaciones() {
 
   const open = (c: TallerConv) => {
     const go = () => {
-      if (useAgent.getState().openConv(path, c.id)) router.back();
-      else Alert.alert('No se pudo abrir', useAgent.getState().chats[path]?.busy ? 'El agente está trabajando: detenlo primero.' : 'No se pudo guardar la conversación actual, así que no se cambió nada.');
+      const elsewhere = liveKey(c.id);
+      if (elsewhere && elsewhere !== key) return Alert.alert('Ya está abierta', `Esta conversación ya está abierta en la conversación ${slotOf(elsewhere)} del proyecto. Cámbiate a esa para verla.`);
+      if (useAgent.getState().openConv(key, c.id)) router.back();
+      else Alert.alert('No se pudo abrir', useAgent.getState().chats[key]?.busy ? 'El agente está trabajando: detenlo primero.' : 'No se pudo guardar la conversación actual, así que no se cambió nada.');
     };
     if (c.id === activeId || canResume(c)) return go();
     Alert.alert('Solo para leer', `${AGENT_NAME[c.agent]} ya no conserva esta sesión. Puedes leerla; si escribes, empezará una sesión nueva sin este contexto.`, [
@@ -44,13 +51,14 @@ export default function TallerConversaciones() {
   };
 
   const confirmDelete = (c: TallerConv) =>
-    Alert.alert('Eliminar conversación', `«${c.title}» se borrará de este teléfono y no se puede recuperar.${c.id === activeId ? ' Es la que tienes abierta: el chat quedará vacío.' : ''}`, [
+    Alert.alert('Eliminar conversación', `«${c.title}» se borrará de este teléfono y no se puede recuperar.${liveKey(c.id) ? ' Está abierta: ese chat quedará vacío.' : ''}`, [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Eliminar',
         style: 'destructive',
         onPress: () => {
-          if (c.id === activeId) useAgent.getState().discard(path);
+          const live = liveKey(c.id);
+          if (live) useAgent.getState().discard(live);
           useConvs.getState().remove(c.id);
         },
       },
@@ -83,7 +91,7 @@ export default function TallerConversaciones() {
                 icon="chat"
                 title={c.title}
                 subtitle={`${AGENT_NAME[c.agent]} · ${when(c.updatedAt)}${lastLine(c.items) ? `\n${lastLine(c.items)}` : ''}`}
-                end={c.id === activeId ? <Chip soft label="Abierta" /> : c.archived ? <Chip soft label="Archivada" /> : undefined}
+                end={liveKey(c.id) ? <Chip soft label={liveKey(c.id) === key ? 'Abierta' : `Abierta en la ${slotOf(liveKey(c.id)!)}`} /> : c.archived ? <Chip soft label="Archivada" /> : undefined}
                 onPress={() => open(c)}
                 onLongPress={() => setMenu(c)}
               />
@@ -106,7 +114,7 @@ export default function TallerConversaciones() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Pill small label="Abrir" icon="chat" primary onPress={() => { const c = menu; setMenu(null); open(c); }} />
               <Pill small label="Renombrar" icon="edit" onPress={() => { setTitle(menu.title); setRenaming(menu); setMenu(null); }} />
-              {menu.id !== activeId ? (
+              {!liveKey(menu.id) ? (
                 <Pill small label={menu.archived ? 'Desarchivar' : 'Archivar'} icon="box" onPress={() => { useConvs.getState().archive(menu.id, !menu.archived); setMenu(null); }} />
               ) : null}
             </View>
