@@ -114,12 +114,15 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
   const [details, setDetails] = useState(false);
   if (item.kind === 'user')
     return (
-      <View style={{ alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'flex-end', gap: 2, maxWidth: '92%' }}>
-        <Action icon="edit" label="Editar y reenviar" onPress={() => onEdit(item.text)} />
-        <Action icon="copy" label="Copiar mensaje" onPress={() => copy(item.text, 'Mensaje copiado')} />
-        <Glass fire style={{ flexShrink: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
+      // La burbuja usa todo el ancho (mismos bordes que la respuesta); editar y copiar van debajo, a la derecha.
+      <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '100%', gap: 2 }}>
+        <Glass fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
           <T selectable style={{ lineHeight: 22 }}>{item.text}</T>
         </Glass>
+        <View style={{ flexDirection: 'row', gap: 2 }}>
+          <Action icon="edit" label="Editar y reenviar" onPress={() => onEdit(item.text)} />
+          <Action icon="copy" label="Copiar mensaje" onPress={() => copy(item.text, 'Mensaje copiado')} />
+        </View>
       </View>
     );
   if (item.kind === 'text') return <Answer text={item.text} />;

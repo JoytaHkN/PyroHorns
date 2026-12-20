@@ -35,15 +35,16 @@ function UserBubble({ m, convId }: { m: Message; convId: string }) {
       </T>
     );
   return (
-    <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '92%', gap: 2 }}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2 }}>
+    <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '100%', gap: 2 }}>
+      {/* La burbuja usa todo el ancho (mismos bordes que la respuesta); editar y copiar van debajo, a la derecha. */}
+      <Glass fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8, boxShadow: '0 4px 16px rgba(255,90,40,0.22)' }}>
+        <T selectable style={{ lineHeight: 22 }}>
+          {m.content}
+        </T>
+      </Glass>
+      <View style={{ flexDirection: 'row', gap: 2 }}>
         <Action icon="edit" label="Editar y reenviar" onPress={() => editMessage(convId, m.id)} />
         <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.content, 'Mensaje copiado')} />
-        <Glass fire style={{ flexShrink: 1, borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8, boxShadow: '0 4px 16px rgba(255,90,40,0.22)' }}>
-          <T selectable style={{ lineHeight: 22 }}>
-            {m.content}
-          </T>
-        </Glass>
       </View>
       {m.heard ? (
         <T selectable style={{ fontSize: 12, opacity: 0.6 }}>
