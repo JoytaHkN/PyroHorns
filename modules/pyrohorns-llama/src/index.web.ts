@@ -211,6 +211,23 @@ export function adjustBrightness(_direction: 'subir' | 'bajar'): boolean {
 
 export function openWifiPanel(): void {}
 
+export interface IntentSpec {
+  action: string;
+  data?: string;
+  type?: string;
+  package?: string;
+  extras?: Record<string, string>;
+}
+export function startIntent(_spec: IntentSpec): boolean {
+  return false;
+}
+export function setTorch(_on: boolean): boolean {
+  return false;
+}
+export function takeScreenshot(): boolean {
+  return false;
+}
+
 export interface AssistantNotification {
   key: string;
   package: string;

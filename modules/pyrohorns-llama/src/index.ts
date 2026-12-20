@@ -502,6 +502,41 @@ export function adjustBrightness(direction: 'subir' | 'bajar'): boolean {
   }
 }
 
+export interface IntentSpec {
+  action: string;
+  data?: string;
+  type?: string;
+  package?: string;
+  extras?: Record<string, string>;
+}
+
+/** Lanza una intención de Android (música, mapas, búsqueda, ajustes…). `false` si ninguna app la atiende. */
+export function startIntent(spec: IntentSpec): boolean {
+  try {
+    return Native.startIntent(JSON.stringify(spec));
+  } catch {
+    return false;
+  }
+}
+
+/** Enciende o apaga la linterna. `false` si el teléfono no tiene flash. */
+export function setTorch(on: boolean): boolean {
+  try {
+    return Native.setTorch(on);
+  } catch {
+    return false;
+  }
+}
+
+/** Captura de pantalla con el servicio de accesibilidad (Android 9+). `false` si no está activo. */
+export function takeScreenshot(): boolean {
+  try {
+    return Native.takeScreenshot();
+  } catch {
+    return false;
+  }
+}
+
 /** Abre el panel rápido de wifi (desde Android 10 ninguna app puede encenderlo o apagarlo sola). */
 export function openWifiPanel(): void {
   Native.openWifiPanel();

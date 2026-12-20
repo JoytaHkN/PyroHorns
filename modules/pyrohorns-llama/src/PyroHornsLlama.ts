@@ -127,6 +127,9 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   takeIncoming(): Promise<string>;
   findLauncherApp(labels: string[]): string;
   launchApp(packageName: string): boolean;
+  startIntent(spec: string): boolean;
+  setTorch(on: boolean): boolean;
+  takeScreenshot(): boolean;
   adjustVolume(direction: string): void;
   canWriteSettings(): boolean;
   openWriteSettings(): void;

@@ -87,6 +87,9 @@ const block = (body: string) => '```accion\n' + body + '\n```';
     readNotifications: async () => [],
     readSms: async () => [],
     sendSms: async () => true,
+    launch: async () => true,
+    torch: async () => true,
+    screenshot: async () => true,
   });
   let answer = '';
   setProvider({

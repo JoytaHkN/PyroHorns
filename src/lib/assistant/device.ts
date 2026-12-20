@@ -23,6 +23,9 @@ import {
   setAlarm,
   showAlarms,
   setTimer,
+  setTorch,
+  startIntent,
+  takeScreenshot,
 } from '@pyrohorns/llama';
 import type { CalendarEvent } from './agenda';
 import { searchContactIndex, type ContactEntry } from './contact-search';
@@ -70,6 +73,9 @@ export function registerDevice() {
       if (!permission.granted) throw new Error('Sin permiso de SMS no puedo leer tus mensajes.');
       return readRecentSms(limit);
     },
+    launch: async (spec) => startIntent(spec),
+    torch: async (on) => setTorch(on),
+    screenshot: async () => takeScreenshot(),
     async sendSms(number, body) {
       const permission = await requestSmsPermission();
       if (!permission.granted) throw new Error('Sin permiso de SMS no puedo enviar mensajes.');

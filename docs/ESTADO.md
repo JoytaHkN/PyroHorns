@@ -3,6 +3,7 @@
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
 **Última actualización:** 2026-12-19 · metodología común para todos los agentes del Taller (sin probar en el móvil) · APK vigente p550
 
+- **2026-12-20, reemplazo de Celia (pedido; plan `docs/planes/reemplazo-celia.md`; tipos OK, 160 archivos de pruebas OK; Kotlin sin compilar aquí; sin probar en el móvil):** fase 1 hecha: skills nuevas en la planilla (música/vídeo con app nombrable, navegar y «a casa», clima, deportes, compras, buscar, linterna, captura, ajustes, cámara) con `startIntent`/`setTorch`/`takeScreenshot` nativos. **Falta** (aprobado B): fase 2 `VoiceInteractionService` para ser el «Asistente digital» y botón de encendido, y palabra propia con escucha continua (apagada por defecto); fase 3 más apps de Google. AI Lens/Touch y «Traducir» directo, pendientes.
 - **2026-12-19, metodología común del Taller (pedido explícito; plan en `docs/planes/metodologia-agentes.md`; tipos OK, 152 pruebas: todas OK salvo `cloud-agent.test.ts` que aquí falla por `realpath -m` de BusyBox, ajeno al cambio; sin probar en el móvil):**
   Ajustes → «Metodología» (y fila 🧭 en el panel del Taller), todo **apagado por defecto**. Mapa siempre activo (Graphify 0.9.131 fijado): al abrir un
   proyecto con la opción activa se aplica una vez (`lib/metodologia.ts`): bloque con marcas en `AGENTS.md`, `CLAUDE.md` con `@AGENTS.md`, hook de git,
@@ -66,8 +67,6 @@
 - En el mismo APK: «léeme la página» abre la fuente de la respuesta anterior y la app contesta ella si puede llamar. Sin probar.
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
-- **APK vigente:** p543 (`848e5ed`), SHA-256 `2de8e34680ed3e25d462ecc58ad106c5500c7f99d0a1115f56b1f772beee2c2b`, en `APK IA/apk/PyroHorns-p543.apk`. Lleva: Plasma DS 2.0 completo (fases 1–4). Sin probar en el móvil.
-- **APK vigente:** p544 (`ee3bc05`), SHA-256 `52244d8d25af163d0135a4927015b707a6d76bb40e1c23dce766f67f36def9e6`, en `APK IA/apk/PyroHorns-p544.apk`. Lleva: Plasma DS 2.1 completo. Sin probar en el móvil.
 - **APK vigente:** p545 (`066f09b`), SHA-256 `5e14c469197fc271680f70e6101542ad6ca0bd127483e52d3061fdc79d66a9ba`, en `APK IA/apk/PyroHorns-p545.apk`. Lleva: Plasma DS 3.0 (chips adaptables). Sin probar en el móvil.
 - **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
   cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.

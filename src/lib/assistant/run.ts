@@ -8,6 +8,8 @@ import { diag } from '@/lib/diag-log';
 import { withOwnAgenda } from '@/lib/events';
 import { pickContact } from './contacts';
 import { dayLabel } from './slots';
+import type { IntentSpec } from '@pyrohorns/llama';
+import { cameraIntents, launchFirst, mediaIntents, navigationIntents, searchIntents, searchQuery, settingIntents, settingLabel } from './extras';
 
 export interface PhoneContact {
   name: string;
@@ -57,6 +59,10 @@ export interface Device {
   readNotifications(limit: number): Promise<PhoneNotification[]>;
   readSms(limit: number): Promise<SmsMessage[]>;
   sendSms(number: string, body: string): Promise<boolean>;
+  /** Lanza una intención de Android; false si ninguna app la atiende. */
+  launch(spec: IntentSpec): Promise<boolean>;
+  torch(on: boolean): Promise<boolean>;
+  screenshot(): Promise<boolean>;
 }
 
 let device: Device | null = null;
@@ -227,6 +233,45 @@ export async function runAction(a: Action): Promise<Outcome> {
       const number = pick.contact.phones[0]!;
       if (!(await phone().sendSms(number, a.body))) throw new Error('Android no pudo enviar el SMS.');
       return { result: `SMS enviado a ${pick.contact.name}.` };
+    }
+    case 'media': {
+      const ok = await launchFirst(mediaIntents(a.kind, a.query, a.pkg), (s) => phone().launch(s));
+      if (!ok) throw new Error(`No encontré una app para ${a.kind === 'music' ? 'música' : 'vídeo'}${a.pkg ? ' con ese nombre' : ''}.`);
+      return { result: a.query ? `Busqué «${a.query}» en ${a.kind === 'music' ? 'música' : 'vídeo'}.` : `Abrí ${a.kind === 'music' ? 'la música' : 'el vídeo'}.` };
+    }
+    case 'navigate': {
+      let dest = a.destination;
+      if (a.home) {
+        dest = useChat.getState().profile.find((p) => p.field === 'direccion')?.text?.trim() ?? '';
+        if (!dest) return { result: 'No tengo tu dirección de casa. Escríbela en Mi perfil → Mi identidad → Dirección.' };
+      }
+      const ok = await launchFirst(navigationIntents(dest), (s) => phone().launch(s));
+      if (!ok) throw new Error('No encontré una app de mapas para navegar.');
+      // La dirección de casa no se repite en el chat (P61): solo la ve la app de mapas.
+      return { result: a.home ? 'Abrí el mapa hacia tu casa.' : `Abrí el mapa hacia ${a.destination}.` };
+    }
+    case 'search': {
+      const ok = await launchFirst(searchIntents(a.kind, a.query), (s) => phone().launch(s));
+      if (!ok) throw new Error('No encontré una app para buscar.');
+      return { result: `Busqué «${searchQuery(a.kind, a.query)}».` };
+    }
+    case 'torch': {
+      if (!(await phone().torch(a.on))) throw new Error('No pude usar la linterna de este teléfono.');
+      return { result: a.on ? 'Linterna encendida.' : 'Linterna apagada.' };
+    }
+    case 'screenshot': {
+      if (!(await phone().screenshot())) return { result: 'Para la captura necesito el servicio de accesibilidad: actívalo en Ajustes → Alarmas sin tocar nada.' };
+      return { result: 'Captura hecha.' };
+    }
+    case 'setting': {
+      const ok = await launchFirst(settingIntents(a.which), (s) => phone().launch(s));
+      if (!ok) throw new Error('No pude abrir ese ajuste.');
+      return { result: `Abrí los ajustes de ${settingLabel(a.which)}: Android no deja cambiarlo a una app, tócalo tú.` };
+    }
+    case 'camera': {
+      const ok = await launchFirst(cameraIntents(a.mode), (s) => phone().launch(s));
+      if (!ok) throw new Error('No pude abrir la cámara.');
+      return { result: 'Cámara abierta.' };
     }
   }
 }

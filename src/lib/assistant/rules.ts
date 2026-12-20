@@ -23,5 +23,9 @@ export const RULES: Rules = {
   marcar: ['marca', 'marcar', 'completa', 'completar', 'tacha', 'tachar'],
   hecho: ['hecho', 'hecha', 'completado', 'completada', 'terminado', 'terminada'],
   cancelar: ['cancela', 'cancelar', 'elimina', 'eliminar', 'quita', 'quitar', 'para', 'parar'],
+  reproducir: ['reproduce', 'reproducir', 'reproduceme', 'pon', 'poner', 'ponme', 'toca', 'tocar', 'escuchar', 'quiero escuchar', 'quiero oir', 'quiero ver', 'ver', 'mira', 'mirar'],
+  buscar: ['busca', 'buscar', 'buscame', 'googlea', 'investiga'],
+  encender: ['enciende', 'encender', 'prende', 'prender', 'activa', 'activar'],
+  apagar: ['apaga', 'apagar', 'desactiva', 'desactivar'],
   agendar: ['agenda', 'agendar', 'agendame', 'agendeme'],
 };

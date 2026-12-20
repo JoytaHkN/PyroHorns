@@ -7,6 +7,7 @@
  */
 import type { Action } from './actions';
 import { foldText } from './template';
+import { splitApp, type SettingKind } from './extras';
 import { dateFromText, dayLabel, durationSeconds, dayOf, hhmm, labelOf, stripHonorifics, timeOf } from './slots';
 
 export type Route =
@@ -215,6 +216,141 @@ export const CATALOG: Intent[] = [
       const seconds = durationSeconds(resto);
       if (seconds === null) return ask('¿De cuánto tiempo?');
       return act({ type: 'timer', seconds, label: labelOf(resto) });
+    },
+  },
+  // Habilidades tipo Celia (2026-12-20): vídeo antes que música para que «pon un vídeo de…» no caiga en la música.
+  {
+    name: 'PyroPlayVideo',
+    source: 'pyrohorns',
+    templates: ['<reproducir> [(un|el|los|unos|mi) ](video|videos|pelicula|serie|trailer)[ (de|del|sobre|llamado|llamada)] {texto}', '<reproducir> [(un|el|mi) ](video|videos|pelicula|serie)'],
+    build: (s) => {
+      const { query, pkg } = splitApp(s.texto ?? '', 'video');
+      return act({ type: 'media', kind: 'video', query, ...(pkg ? { pkg } : {}) });
+    },
+  },
+  {
+    name: 'PyroPlayMusic',
+    source: 'pyrohorns',
+    templates: [
+      '<reproducir> [(una|la|el|mi|unas|algo de) ](cancion|canciones|musica|tema|playlist|lista de reproduccion|album|disco)[ (de|del|llamada|llamado)] {texto}',
+      '<reproducir> [(una|la|el|mi|unas|algo de) ](cancion|canciones|musica|tema|playlist|lista de reproduccion|album|disco)',
+      '(reproduce|reproducir|toca|tocar|escuchar|quiero escuchar|quiero oir) {texto}',
+    ],
+    build: (s) => {
+      const { query, pkg } = splitApp(s.texto ?? '', 'music');
+      return act({ type: 'media', kind: 'music', query, ...(pkg ? { pkg } : {}) });
+    },
+  },
+  {
+    name: 'PyroNavigateHome',
+    source: 'pyrohorns',
+    templates: ['(llevame|lleva me|llevarme|navega|navegar|ir|vamos|como llego|ruta) a casa', '(llevame|llevarme) a mi casa', 'navega a mi casa'],
+    build: () => act({ type: 'navigate', destination: 'casa', home: true }),
+  },
+  {
+    name: 'PyroNavigate',
+    source: 'pyrohorns',
+    templates: [
+      '(llevame|llevarme|navega|navegar|dirigeme|como llego|ruta|indicame como llegar|como ir) (a|al|a la|hasta|hacia) {lugar}',
+      '(abre|abrir|muestrame|mostrar) (el )?mapa[ (de|a|hacia)] {lugar}',
+      'navegacion (a|al|a la|hacia) {lugar}',
+    ],
+    build: (s) => {
+      const destination = (s.lugar ?? '').trim().replace(/^(?:la|el|los|las)\s+(?=\S+\s)/i, '');
+      if (!destination) return ask('¿A dónde quieres ir?');
+      return act({ type: 'navigate', destination, ...(/^(?:mi\s+)?casa$/i.test(destination) ? { home: true } : {}) });
+    },
+  },
+  {
+    name: 'PyroWeather',
+    source: 'pyrohorns',
+    templates: ['[(como|que) ]esta el (tiempo|clima)[ (hoy|ahora|en|de|para) ][{lugar}]', '(que|como) (tiempo|clima) (hace|va a hacer)[ (hoy|ahora|manana|en) ][{lugar}]', '(clima|el tiempo)[ (en|de|para) ]{lugar}', 'va a llover[ (hoy|manana|en) ][{lugar}]'],
+    build: (s) => act({ type: 'search', kind: 'weather', query: (s.lugar ?? '').trim().replace(/^(?:hoy|ahora|manana|mañana)$/i, '') }),
+  },
+  {
+    name: 'PyroSports',
+    source: 'pyrohorns',
+    templates: ['(resultados|marcador|como (quedo|va|quedaron)|cuanto (quedo|va|quedaron)) [(del|de la|de los|de las|de) ]{texto}', 'resultados (deportivos|de futbol|de deportes)'],
+    build: (s) => act({ type: 'search', kind: 'sports', query: (s.texto ?? '').trim() }),
+  },
+  {
+    name: 'PyroShop',
+    source: 'pyrohorns',
+    templates: ['(busca|buscar|compra|comprar|quiero comprar) [(un|una|unos|unas|el|la|los|las) ]{texto} (para comprar|en tiendas|en oferta|barato)', '(busca|buscar) productos [(de|nuevos de|sobre) ]{texto}'],
+    build: (s) => {
+      const q = (s.texto ?? '').trim();
+      return q ? act({ type: 'search', kind: 'shop', query: q }) : ask('¿Qué producto buscas?');
+    },
+  },
+  {
+    name: 'PyroSearch',
+    source: 'pyrohorns',
+    templates: ['<buscar> [en (internet|google|la web)] {texto}', '<buscar> {texto} en (internet|google|la web)'],
+    build: (s) => {
+      const q = (s.texto ?? '').trim();
+      // «busca a Pedro» o «busca mis notas» no son de internet: eso lo atienden contactos y notas, o el modelo.
+      if (!q || /^(?:a\s|mis\s|mi\s|en mis\s|la nota|las notas|el correo)/i.test(q)) return null;
+      return act({ type: 'search', kind: 'web', query: q });
+    },
+  },
+  {
+    name: 'PyroTorchOn',
+    source: 'pyrohorns',
+    templates: ['<encender> la linterna', '<encender> [(el|la) ](flash|luz)[ del telefono]', 'linterna'],
+    build: () => act({ type: 'torch', on: true }),
+  },
+  {
+    name: 'PyroTorchOff',
+    source: 'pyrohorns',
+    templates: ['<apagar> la linterna', '<apagar> [(el|la) ](flash|luz)[ del telefono]'],
+    build: () => act({ type: 'torch', on: false }),
+  },
+  {
+    name: 'PyroScreenshot',
+    source: 'pyrohorns',
+    templates: ['(haz|hacer|toma|tomar|saca|sacar) [(una|la) ]captura[ de pantalla]', 'captura de pantalla', 'screenshot'],
+    build: () => act({ type: 'screenshot' }),
+  },
+  {
+    name: 'PyroSetting',
+    source: 'pyrohorns',
+    templates: ['<encender> [(el|la|los|las|mi) ]{cosa}', '<apagar> [(el|la|los|las|mi) ]{cosa}', '(abre|abrir|ajustes de) [(el|la|los|las|mi) ]{cosa}'],
+    build: (s) => {
+      const c = foldText(s.cosa ?? '');
+      const which: SettingKind | null = /bluetooth/.test(c)
+        ? 'bluetooth'
+        : /ubicacion|gps/.test(c)
+          ? 'location'
+          : /modo avion|avion/.test(c)
+            ? 'airplane'
+            : /zona wifi|hotspot|compartir internet|punto de acceso/.test(c)
+              ? 'hotspot'
+              : /\bnfc\b/.test(c)
+                ? 'nfc'
+                : /^(?:sonido|sonidos)$/.test(c)
+                  ? 'sound'
+                  : /^pantalla$/.test(c)
+                    ? 'display'
+                    : /^bateria$/.test(c)
+                      ? 'battery'
+                      : null;
+      return which ? act({ type: 'setting', which }) : null;
+    },
+  },
+  {
+    name: 'PyroCamera',
+    source: 'pyrohorns',
+    templates: [
+      '(quiero|vamos a|voy a) (hacer|tomar|sacar|grabar) (una|un) {modo}',
+      '(haz|hacer|toma|tomar|saca|sacar|graba|grabar) (una|un) {modo}',
+      '(abre|abrir) la camara {modo}',
+    ],
+    build: (s) => {
+      const m = foldText(s.modo ?? '');
+      if (/selfie|frontal|delantera/.test(m)) return act({ type: 'camera', mode: 'selfie' });
+      if (/^video/.test(m)) return act({ type: 'camera', mode: 'video' });
+      if (/^foto/.test(m)) return act({ type: 'camera', mode: 'photo' });
+      return null;
     },
   },
 ];

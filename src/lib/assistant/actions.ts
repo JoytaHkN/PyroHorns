@@ -5,6 +5,7 @@
 
 import { normalizeOrder } from './normalize';
 import { stripHonorifics } from './slots';
+import { settingLabel, type SearchKind, type SettingKind } from './extras';
 
 export type Action =
   | { type: 'note'; text: string }
@@ -27,7 +28,15 @@ export type Action =
   | { type: 'notifications'; limit: number }
   /** P20 (SMS): leer es libre; enviar siempre se confirma antes (nunca se manda solo). `number`/`exact`: ver run.ts. */
   | { type: 'sms_read'; limit: number }
-  | { type: 'sms_send'; name: string; body: string; exact?: boolean; number?: string };
+  | { type: 'sms_send'; name: string; body: string; exact?: boolean; number?: string }
+  /** Habilidades tipo Celia (2026-12-20): se abren apps o ajustes; nada que confirmar (ver `extras.ts`). */
+  | { type: 'media'; kind: 'music' | 'video'; query: string; pkg?: string }
+  | { type: 'navigate'; destination: string; home?: boolean }
+  | { type: 'search'; kind: SearchKind; query: string }
+  | { type: 'torch'; on: boolean }
+  | { type: 'screenshot' }
+  | { type: 'setting'; which: SettingKind }
+  | { type: 'camera'; mode: 'photo' | 'video' | 'selfie' };
 
 const INTENT =
   /(an[oó]ta|ap[uú]nta|recu[eé]rda|recordatorio|ag[eé]nda|calendario|\bevento\b|reuni[oó]n|\bcita\b|\b\w?larma|despi[eé]rta|temporizador|av[ií]same|\btareas?\b|\bpendientes?\b|\bnotas?\b|\babre\b|\babrir\b|\bvolumen\b|\bbrillo\b|\bwifi\b|\bwi-fi\b|\bsms\b|mensajes? de texto|notificaciones?)/i;
@@ -275,6 +284,20 @@ export function describeAction(a: Action): string {
       return `Leer los últimos ${a.limit} SMS`;
     case 'sms_send':
       return `Enviar un SMS a ${a.name}: «${a.body}»`;
+    case 'media':
+      return `${a.kind === 'music' ? 'Música' : 'Vídeo'}: ${a.query || 'abrir la app'}`;
+    case 'navigate':
+      return a.home ? 'Navegar a casa' : `Navegar a ${a.destination}`;
+    case 'search':
+      return `Buscar: ${a.query}`;
+    case 'torch':
+      return a.on ? 'Encender la linterna' : 'Apagar la linterna';
+    case 'screenshot':
+      return 'Captura de pantalla';
+    case 'setting':
+      return `Abrir ajustes de ${settingLabel(a.which)}`;
+    case 'camera':
+      return a.mode === 'video' ? 'Grabar un vídeo' : a.mode === 'selfie' ? 'Hacer un selfie' : 'Hacer una foto';
   }
 }
 
