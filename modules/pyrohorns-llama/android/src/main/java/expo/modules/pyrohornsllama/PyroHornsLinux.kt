@@ -1,6 +1,7 @@
 package expo.modules.pyrohornsllama
 
 import android.content.Context
+import android.net.ConnectivityManager
 import android.system.Os
 import android.system.OsConstants
 import java.io.File
@@ -167,8 +168,36 @@ object PyroHornsLinux {
     return synchronized(output) { "$code\n$output" }
   }
 
+  /**
+   * Las DNS de Debian son las de la red que hay AHORA (wifi o datos móviles), con 1.1.1.1 y 8.8.8.8 de respaldo. Antes eran siempre
+   * las públicas, escritas al instalar: algunas redes móviles no dejan salir a DNS ajenas (o solo resuelven bien con las de la
+   * operadora, p. ej. DNS64 en redes solo IPv6), y todo lo que usa Debian (git, apt, el Taller) parecía bloqueado con datos.
+   * Se rehace cada vez que se abre una sesión; si algo falla se deja el archivo como estaba.
+   */
+  private fun refreshDns(context: Context, distro: String) {
+    try {
+      val file = File(rootfs(context, distro), "etc/resolv.conf")
+      if (file.parentFile?.isDirectory != true) return
+      val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+      val network = cm.activeNetwork
+      val own = (if (network != null) cm.getLinkProperties(network)?.dnsServers else null)
+        ?.filter { !it.isLinkLocalAddress && !it.isLoopbackAddress && !it.isAnyLocalAddress }
+        ?.mapNotNull { it.hostAddress?.substringBefore('%') }
+        ?: emptyList()
+      // glibc solo usa tres.
+      val servers = (own.take(2) + listOf("1.1.1.1", "8.8.8.8")).distinct().take(3)
+      val text = servers.joinToString("") { "nameserver $it\n" }
+      if (file.exists() && !java.nio.file.Files.isSymbolicLink(file.toPath()) && file.readText() == text) return
+      file.delete()
+      file.writeText(text)
+    } catch (_: Exception) {
+      // Sin permiso o sin red: se queda con lo que había.
+    }
+  }
+
   /** Programa, argumentos (el primero es el nombre) y entorno para abrir una shell dentro del sistema. */
   fun command(context: Context, distro: String, shareStorage: Boolean): Triple<String, Array<String>, Array<String>> {
+    refreshDns(context, distro)
     val libs = context.applicationInfo.nativeLibraryDir
     val tmp = File(context.cacheDir, "proot").apply { mkdirs() }
     val args = mutableListOf(

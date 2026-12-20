@@ -4,13 +4,11 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DOWNLOADS, downloadUrl } from '@/data/downloads';
 import { modelById, type LocalModel } from '@/data/models';
-import { Alert } from '@/components/dialog';
 import { keepWorking } from '@/lib/background';
-import { meteredDecision } from '@/lib/metered';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { appModelsPath } from '@/lib/model-import';
-import { addDownloadListener, cancelDownload, downloadFile, fileSha256, hasAllFilesAccess, isMetered } from '@pyrohorns/llama';
+import { addDownloadListener, cancelDownload, downloadFile, fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
 import { useSettings } from './settings';
 import { persistStorage } from './storage';
 
@@ -46,14 +44,6 @@ const destinations: Record<string, string> = {};
 /** Descargas pedidas que esperan un puesto libre. */
 const queue: (() => void)[] = [];
 let running = 0;
-
-const confirmData = (bytes: number) =>
-  new Promise<boolean>((resolve) =>
-    Alert.alert('Estás con datos móviles', `La descarga pesa ${(bytes / 1e9).toFixed(1).replace('.', ',')} GB.`, [
-      { text: 'Ahora no', style: 'cancel', onPress: () => resolve(false) },
-      { text: 'Descargar', onPress: () => resolve(true) },
-    ], { cancelable: true, onDismiss: () => resolve(false) }),
-  );
 
 /** Donde la app ya busca los modelos: la carpeta del proyecto si hay acceso a todo (S3), o la suya. */
 function folder(): string {
@@ -104,10 +94,6 @@ async function run(id: string, url: string, file: string, bytes: number, sha256:
 /** Baja un archivo a la carpeta de modelos y comprueba su huella (S12-B). Varias llamadas corren a la vez (hasta MAX_CONCURRENT). */
 async function fetchFile(id: string, url: string, file: string, bytes: number, sha256: string): Promise<void> {
   if (useDownloads.getState().active[id]) return;
-  // Con datos móviles se pregunta, se espera al wifi o se baja, según lo elegido en Ajustes.
-  const decision = meteredDecision(useSettings.getState().mobileData, isMetered(), bytes);
-  if (decision === 'wait') return Alert.alert('Esperando wifi', 'Estás con datos móviles y elegiste bajar los modelos solo con wifi (Ajustes → Descargas).');
-  if (decision === 'ask' && !(await confirmData(bytes))) return;
   if (useDownloads.getState().active[id]) return;
   await new Promise<void>((resolve) => {
     queue.push(() => {

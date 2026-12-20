@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { MobileData } from '@/lib/metered';
 import { modelForMode, type ModeId } from '@/data/agents';
 import type { ToolPermission } from '@/lib/tools';
 import type { WorkshopOptions } from '@/lib/workshop';
@@ -121,8 +120,6 @@ interface SettingsState {
   saveSkill: (skill: Skill) => void;
   removeSkill: (id: string) => void;
   /** Descargas grandes cuando la red cobra por uso. */
-  mobileData: MobileData;
-  setMobileData: (policy: MobileData) => void;
   /** Conversaciones guardadas fuera de la lista (no se borran). */
   archived: string[];
   toggleArchived: (id: string) => void;
@@ -231,8 +228,6 @@ export const useSettings = create<SettingsState>()(
       codeFontScale: 1,
       setUiFontScale: (uiFontScale) => set({ uiFontScale }),
       setCodeFontScale: (codeFontScale) => set({ codeFontScale }),
-      mobileData: 'ask',
-      setMobileData: (mobileData) => set({ mobileData }),
       chatSkills: {},
       setChatSkill: (conversation, skill) =>
         set((s) => {

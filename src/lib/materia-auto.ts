@@ -1,5 +1,5 @@
-/** Revisar sola la materia de Drive: cargando y con wifi (no con datos), a lo sumo cada 12 horas por carpeta. */
-import { isCharging, isMetered } from '@pyrohorns/llama';
+/** Revisar sola la materia de Drive: cargando (con la conexión que haya: wifi o datos), a lo sumo cada 12 horas por carpeta. */
+import { isCharging } from '@pyrohorns/llama';
 import { cancelNotice, scheduleNotice } from '@pyrohorns/llama/src/automations';
 import { diag } from './diag-log';
 import { errorSummary } from './log';
@@ -13,7 +13,6 @@ const NOTICE = 'materia-drive';
 /** ¿Se dan las condiciones para trabajar sola? */
 export function conditions(): { ok: boolean; why: string } {
   if (!isCharging()) return { ok: false, why: 'El teléfono no está cargando.' };
-  if (isMetered()) return { ok: false, why: 'Hace falta wifi (no datos móviles).' };
   return { ok: true, why: '' };
 }
 
@@ -43,5 +42,5 @@ export function refreshNotice(): void {
   const at = new Date();
   at.setHours(22, 0, 0, 0);
   if (at.getTime() < Date.now()) at.setDate(at.getDate() + 1);
-  scheduleNotice(NOTICE, 'Tu materia', 'Deja el teléfono cargando con wifi: PyroHorns revisa tu Drive y crea material nuevo.', at.getTime(), true, '/materia-drive?auto=1');
+  scheduleNotice(NOTICE, 'Tu materia', 'Deja el teléfono cargando: PyroHorns revisa tu Drive y crea material nuevo.', at.getTime(), true, '/materia-drive?auto=1');
 }

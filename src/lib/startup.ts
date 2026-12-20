@@ -175,7 +175,7 @@ export function registerPhone(): void {
   AppState.addEventListener('change', (s) => {
     diag('app', 'estado', { valor: s });
     if (s !== 'active') void flushWrites();
-    // La materia de Drive se actualiza sola al abrir la app cargando y con wifi (si la pediste).
+    // La materia de Drive se actualiza sola al abrir la app cargando (si la pediste), con la conexión que haya.
     else if (Platform.OS === 'android') {
       void maybeAutoSync().catch((e) => diag('materia_drive', 'auto_fallo', { error: errorSummary(e) }));
       void maybeAutoFinanzas().catch((e) => diag('finanzas_auto', 'fallo', { error: errorSummary(e) }));

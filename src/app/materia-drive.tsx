@@ -42,7 +42,7 @@ export default function MateriaDrive() {
   useEffect(() => {
     void runJob(statusScript(), false, 'Mirando tus cuentas…').then((r) => setConnected(connectedClouds(r.output).includes('drive')), () => setConnected(false));
   }, []);
-  // El aviso de la noche abre esto: si el teléfono carga con wifi, se revisa solo.
+  // El aviso de la noche abre esto: si el teléfono carga, se revisa solo.
   useEffect(() => {
     if (auto === '1') void maybeAutoSync(true);
   }, [auto]);
@@ -124,7 +124,7 @@ export default function MateriaDrive() {
               <Chip label="Ajustes" soft onPress={() => setEditing(editing === l.id ? null : l.id)} />
               <Chip label="Quitar" soft onPress={() => Alert.alert('Quitar la carpeta', 'Se deja de vigilar. No se borra nada de tu Drive ni lo que ya agregaste o generó la app.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Quitar', style: 'destructive', onPress: () => (useMateriaNube.getState().remove(l.id), refreshNotice()) }])} />
             </View>
-            {l.auto ? <T size={11} tone="muted">Trabaja sola cuando el teléfono carga y hay wifi, y avisa a las 22:00 para que lo dejes cargando.</T> : null}
+            {l.auto ? <T size={11} tone="muted">Trabaja sola cuando el teléfono carga (con wifi o con datos), y avisa a las 22:00 para que lo dejes cargando.</T> : null}
             {editing === l.id ? (
               <View style={{ gap: 8 }}>
                 <T size={12} weight="semibold">Qué generar</T>
@@ -180,7 +180,7 @@ export default function MateriaDrive() {
         )}
 
         <T size={11} tone="muted">
-          {`Lo que genera queda en el Cuaderno de cada asignatura, marcado como automático; tus archivos y el Drive no se tocan. Se revisa a mano con «Revisar ahora» o sola cuando el teléfono carga con wifi${conditions().ok ? ' (ahora se dan las dos)' : ''}.`}
+          {`Lo que genera queda en el Cuaderno de cada asignatura, marcado como automático; tus archivos y el Drive no se tocan. Se revisa a mano con «Revisar ahora» o sola cuando el teléfono está cargando${conditions().ok ? " (ahora se da)" : ""}.`}
         </T>
       </ScrollView>
     </Screen>

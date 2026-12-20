@@ -18,6 +18,9 @@
   Taller, con «Este teléfono» (`lib/local-agent.ts`, protocolo en texto, modelos GGUF descargados) y «Mi PC» (bucle de la Nube contra el motor del PC). Mismas herramientas, accesos, permisos,
   `graph_query` y conversaciones. Limitaciones documentadas en `docs/planes/plan-unificado.md` (bloque L). Auditoría de `71e7051`: `docs/auditoria-metodologia-2026-12-19.md` (2 fallos que pierden datos
   en `AGENTS.md`, sin corregir: esperan decisión). L0 parcial solo como antecedente en `docs/mediciones.md`.
+- **2026-12-20, red móvil (pedido explícito; tipos OK, 155 pruebas OK, bundle Android OK; Kotlin sin compilar aquí, lo compila Actions; sin probar en el móvil):** se quitó la opción «Descargas grandes con datos
+  móviles» y toda decisión por red que cobra (descargas y materia de Drive): se usa la conexión que haya. Causa probable de que Debian/Taller parecieran bloqueados con datos: `resolv.conf` fijo en 1.1.1.1/8.8.8.8;
+  ahora se rehace en cada sesión con las DNS de la red activa (+ públicas de respaldo) en `PyroHornsLinux.refreshDns`. Sin informe del teléfono que lo confirme; si sigue fallando, pedir informe con datos móviles.
 - **2026-12-19, bloque H, solo parte visual (tipos OK, 154 archivos de pruebas OK; sin probar en el móvil):** `habilidades.tsx` muestra «Taller: N · Chat: M» (Taller «No disponible» si
   Debian no está o no responde en 15 s), una guía fija «Cómo se usan» y, en cada habilidad, a qué agentes llegó. Lectura de solo `ls` (`lib/skill-status.ts`). **La lógica de instalación
   («Al Taller», `installScript`) no se tocó**: espera el informe del APK p550 (`habilidades taller` / `taller_fin`). Pendiente de H: quitar, `~/.agents/skills`, tiempos máximos y `diag`.
@@ -31,7 +34,6 @@
   sin salto de línea). `EmptyState` más proporcionado (padding 20, icono 44). Chat: cabecera con nombre de modelo+modo bajo el título y `Ring` integrado;
   `Mascot` 110 px; sugerencias compactas (padding 10, 3 líneas). «Nuevo proyecto» → `Pill primary` con degradado Plasma. `Card` con scale al presionar.
 - **2026-12-17, Plasma DS 2.0–2.1:** detalle en `docs/historial/bitacora-2026-12-19.md` y commits `848e5ed`–`ee3bc05`.
-- **2026-12-17, Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode**
 
 - **2026-12-17, huella para entrar:** detalle en `docs/historial/bitacora-2026-12-19.md`.
 - **2026-12-17, Node automático:** detalle en `docs/historial/bitacora-2026-12-19.md`.
@@ -47,8 +49,6 @@
   - **OpenCode en el teléfono, causa sin confirmar** (el informe solo decía `error=Error`): arranque 35 → 120 s, `status` sin cerrojo,
     reintento si no hay modelos, error visible y en el informe (`opencode fallo`). Pedir informe si sigue.
   - Propuesto sin hacer: «Archivo» del chat general solo admite imágenes (el Taller, cualquiera); repasar el resto de pantallas.
-- **2026-12-17, adjuntos (p538–540):** popup Glass; selector con gestor propio (`ACTION_GET_CONTENT`+`createChooser`); popup unificado en chat general (Archivo/Cámara/Galería/…); `pickGallery()` en vision-pick.ts.
-- **2026-12-17, imágenes en Mi PC y nube, modelos por tipo, Nube (API) previa al chat:** `sendImage` como `image_url` a Mi PC y API; `mmproj` emparejado; sugerencias HF en «💬 Conversar» y «👁️ Imágenes»; Taller: chip Nube previa al chat. Detalle: `bitacora-2026-12-15-16.md`.
 - **2026-12-16, Mi PC (p537):** flujo de instalación detallado; `instalar-app.sh` verifica sesión gh. Taller Nube (API): agente cloud con streaming SSE. Limpieza visual p536: sombras, glow, animaciones.
 ## Dónde estamos
 - **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
