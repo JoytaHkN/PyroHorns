@@ -43,3 +43,34 @@ Fuentes: consumer.huawei.com/en/support/content/en-us00428704, en-us15850069; so
 - Nada de esto está probado en el móvil. La planilla se prueba en `tests/assistant-extras.test.ts`.
 - Una app no puede encender Bluetooth/wifi/datos sola en Android 10+: se abre el panel.
 - «Hola Celia» y el gesto de Huawei pertenecen al sistema: solo se reemplazan eligiendo PyroHorns como asistente.
+
+## Fase 4 — lo que aportan el Asistente de Google, Gemini y Gemini Enterprise (investigado el 2026-12-20)
+Estado: **propuesta, pendiente del visto bueno del usuario** (no se implementa nada sin elegir qué ideas). Las fuentes son blogs y prensa, no documentación oficial: fechas y nombres por confirmar.
+
+**Qué hacen los tres**
+- **Asistente de Google (clásico):** órdenes cortas por voz («Hey Google», botón de encendido), acciones del sistema y de apps (App Actions), rutinas. Sin conversación real.
+- **Gemini (móvil):** lo sustituye en Android (según las fuentes, desde el 3–4 de septiembre de 2026, sin vuelta atrás). Conversación abierta, Gemini Live (voz continua), entiende la pantalla, Circle to Search ampliado, Gmail/Drive/Calendar/Maps/Keep, lanza rutinas del Asistente (no por hora ni lugar) y desde febrero de 2026 automatiza tareas de varios pasos en apps.
+- **Gemini Business / Enterprise (antes Agentspace; de pago, empresas):** búsqueda unificada con conectores (Drive, SharePoint, Jira, Slack…; algunos escriben), creador de agentes sin código (Workflow Builder), agentes hechos (Deep Research, NotebookLM Enterprise), permisos y cumplimiento. No es un asistente de teléfono.
+
+**Ideas, por provecho frente a esfuerzo**
+| # | Idea | Origen | Encaje en PyroHorns |
+|---|---|---|---|
+| 1 | Rutinas propias: una frase dispara varias acciones; también por hora, lugar y alarma | Asistente / Gemini | planilla (`catalog.ts`); Gemini lo hace mal |
+| 2 | Preguntar por la pantalla («¿qué es esto?», resumir, traducir) | Circle to Search / Gemini | cubre AI Lens y AI Touch (pendientes); OCR y Escáner de la app, desde el orbe |
+| 3 | Conversación de voz continua tipo Live | Gemini Live | junto a la fase 2b; voz local sin nube |
+| 4 | Tareas de varios pasos dentro de apps | Gemini (feb. 2026) | servicio de accesibilidad existente; **decidir permisos antes (S1–S19)** |
+| 5 | Conectores de lectura/escritura a Drive, Calendar, Gmail, Keep con consulta natural | Gemini / Enterprise | ya hay Drive y agenda; falta la consulta unificada |
+| 6 | Búsqueda unificada sobre notas, archivos, agenda y conversaciones | Enterprise | en local |
+| 7 | Automatizaciones sin código (disparador → pasos → acciones) | Workflow Builder | Taller y habilidades |
+| 8 | Agente de investigación con salida citada; cuaderno de estudio sobre tus fuentes | Enterprise | Cuadernos y Bibliotecas existentes |
+| 9 | Resumen proactivo: parte matutino, «resume mis notificaciones» | Gemini | acceso a notificaciones y agenda |
+Descartado por ser de organización: permisos corporativos, marketplace de agentes, ADK/A2A, cumplimiento.
+
+**Orden recomendado**
+- **4a:** 1, 2 y 9 (mayor valor, menor riesgo).
+- **4b:** 3, junto con la fase 2b.
+- **4c:** 5 y 6.
+- **4d:** 4, 7 y 8 (segunda etapa; 4 exige decidir permisos).
+Primer paso al retomar: que el usuario confirme qué ideas entran; después, plan detallado de 4a antes de escribir código.
+
+Fuentes: 9to5google.com/2025/12/19/google-assistant-gemini-2026/, androidheadlines.com/2026/09/google-assistant-killed-android-gemini.html, techcrunch.com/2026/02/25/gemini-can-now-automate-some-multi-step-tasks-on-android, 9to5google.com/2024/08/14/gemini-google-assistant-routines/, cloud.google.com/gemini-enterprise/faq, atlan.com/know/ai-agent/ai-agent-applications/google-agentspace/.
