@@ -52,7 +52,6 @@ const calls: string[] = [];
 const shell: Shell = async (s) => (calls.push(s), { code: 0, output: 'respuesta del mapa' });
 const out = await runTool('graph_query', { question: 'cómo se conecta A con B' }, '/p', shell);
 check(out === 'respuesta del mapa' && calls[0]?.includes('graphify query'), 'graph_query ejecuta graphify query');
-done();
 
 // Pérdida de datos: AGENTS.md sin salto final y bloque sin marca de fin.
 {
@@ -96,3 +95,24 @@ check(!noMap.includes('exit 3'), 'sin mapa no exige Graphify');
   if (run('# mío\n@AGENTS.md\n') !== '# mío\n@AGENTS.md\n') throw new Error('Quitar no debe tocar un CLAUDE.md con contenido del usuario');
   console.log('ok    - Quitar borra solo el CLAUDE.md que creó la app');
 }
+
+// Estado del proyecto: el guion se ejecuta sobre una carpeta temporal.
+{
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { parseStatus, statusScript } = require('@/lib/metodologia');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pyro-'));
+  const read = () => parseStatus(execFileSync('sh', ['-c', statusScript(dir)]).toString());
+  const vacio = read();
+  if (vacio.block || vacio.claude || vacio.hook || vacio.graph !== 0) throw new Error('proyecto vacío: nada aplicado');
+  fs.writeFileSync(path.join(dir, 'AGENTS.md'), `${METHOD_START}\nx\n${METHOD_END}\n`);
+  fs.writeFileSync(path.join(dir, 'CLAUDE.md'), '@AGENTS.md\n');
+  fs.mkdirSync(path.join(dir, 'graphify-out'));
+  fs.writeFileSync(path.join(dir, 'graphify-out', 'graph.json'), '{}');
+  const lleno = read();
+  if (!lleno.block || !lleno.claude || lleno.graph <= 0) throw new Error('el estado no detecta lo aplicado');
+  console.log('ok    - el estado del proyecto lee bloque, CLAUDE.md y mapa');
+}
+done();

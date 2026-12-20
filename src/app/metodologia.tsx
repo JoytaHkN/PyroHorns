@@ -12,9 +12,10 @@ import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { runJob } from '@/lib/linux-job';
-import { understandInstallScript } from '@/lib/metodologia';
+import { GRAPHIFY_VERSION } from '@/lib/graphify';
+import { UNDERSTAND, understandInstallScript, type MethodStatus } from '@/lib/metodologia';
 import { deleteProxyKey, getProxyKey, saveProxyKey } from '@/lib/metodologia-key';
-import { applyMethodology, removeMethodology } from '@/lib/metodologia-run';
+import { applyMethodology, confirmMethodology, methodologyStatus, removeMethodology, updateMap } from '@/lib/metodologia-run';
 import { useSettings } from '@/store/settings';
 
 const AGENTS: { name: string; how: string }[] = [
@@ -65,12 +66,34 @@ export default function MetodologiaScreen() {
     );
   };
 
-  const apply = () => {
-    setBusy('apply');
-    applyMethodology(path, share)
-      .then(({ ok, output }) => Alert.alert(ok ? 'Listo' : 'No se pudo aplicar', ok ? `La metodología quedó en ${name || path}.` : output))
-      .catch((e: unknown) => fail('No se pudo aplicar', e))
-      .finally(() => setBusy(null));
+  const [status, setStatus] = useState<MethodStatus | null>(null);
+  const refresh = () => {
+    if (!path) return;
+    methodologyStatus(path, share).then(setStatus, () => setStatus(null));
+  };
+  useEffect(refresh, [path, applied]);
+
+  const apply = () =>
+    confirmMethodology(name || path.split('/').filter(Boolean).pop() || path, () => {
+      setBusy('apply');
+      applyMethodology(path, share)
+        .then(({ ok, output }) => Alert.alert(ok ? 'Listo' : 'No se pudo aplicar', ok ? `La metodología quedó en ${name || path}.` : output))
+        .catch((e: unknown) => fail('No se pudo aplicar', e))
+        .finally(() => {
+          setBusy(null);
+          refresh();
+        });
+    });
+
+  const refreshMap = () => {
+    setBusy('map');
+    updateMap(path, share)
+      .then(({ ok, output }) => Alert.alert(ok ? 'Mapa actualizado' : 'No se pudo actualizar el mapa', ok ? 'El mapa se rehízo con el estado actual del proyecto.' : output))
+      .catch((e: unknown) => fail('No se pudo actualizar el mapa', e))
+      .finally(() => {
+        setBusy(null);
+        refresh();
+      });
   };
 
   const remove = () => {
@@ -136,7 +159,18 @@ export default function MetodologiaScreen() {
                 <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
                   <Pill small primary label={applied ? 'Volver a aplicar' : 'Aplicar a este proyecto'} onPress={busy || !(m.map || m.understand) ? undefined : apply} />
                   {applied ? <Pill small label="Quitar" onPress={busy ? undefined : remove} /> : null}
+                  {applied && m.map ? <Pill small label={busy === 'map' ? 'Actualizando…' : 'Actualizar mapa'} onPress={busy ? undefined : refreshMap} /> : null}
                 </View>
+                {status ? (
+                  <View style={{ marginTop: 8, gap: 2 }}>
+                    <T size={11} tone="muted">{`Bloque en AGENTS.md (Codex, OpenCode, Antigravity): ${status.block ? 'sí' : 'no'}`}</T>
+                    <T size={11} tone="muted">{`CLAUDE.md importa AGENTS.md (Claude Code): ${status.claude ? 'sí' : 'no'}`}</T>
+                    <T size={11} tone="muted">{`Hook de git que rehace el mapa: ${status.hook ? 'instalado' : 'no instalado'}`}</T>
+                    <T size={11} tone="muted">{`Mapa: ${status.graph ? new Date(status.graph * 1000).toLocaleString('es') : 'aún no existe'}`}</T>
+                    <T size={11} tone="muted">{`Versiones fijadas: Graphify ${GRAPHIFY_VERSION} · Understand Anything ${UNDERSTAND.commit.slice(0, 7)}`}</T>
+                    {!status.graphify && m.map ? <T size={11} tone="muted">Graphify no está instalado en el Debian de la app.</T> : null}
+                  </View>
+                ) : null}
                 {!(m.map || m.understand) ? <T size={11} tone="muted">Activa al menos una opción para poder aplicarla.</T> : null}
               </Item>
             </Group>

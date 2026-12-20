@@ -79,3 +79,7 @@ cuenta al proxy. `http://` envía código y clave en claro por la red.
 4. **I5/I6:** corregir el texto, y que «Quitar» deshaga `CLAUDE.md`/`.claude` creados por la app.
 5. **I7, I8, I10:** completar F4 y F3; pruebas que ejecuten los guiones sobre carpetas temporales.
 6. **I9:** opciones (de la más libre a la más protegida) cuando se decida: dejar como está · avisar si la URL es `http://` · exigir `https://` o red local confirmada · exigir clave antes de usar el proxy.
+
+
+## 6. Seguimiento (2026-12-20)
+Corregidos: I1, I2, I4, I5, I6. I3: aviso «Crear/Cancelar» (decidido por el usuario). I7: estado y «Actualizar mapa» en la pantalla. I8: catálogo de OpenCode Zen actualizado; proxy para otros agentes pendiente (Codex ignora `OPENAI_BASE_URL`; con `-c 'model_providers.x={base_url,env_key,wire_api="responses"}'` sí usa la URL, pero solo habla `/v1/responses`, que un proxy tipo FreeLLMAPI puede no ofrecer). I9: se deja como está (decidido). I10: los guiones ahora se ejecutan en carpetas temporales; además se corrigió que las pruebas añadidas tras `done()` no se ejecutaban.

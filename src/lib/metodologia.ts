@@ -136,3 +136,35 @@ export function proxyEnv(url: string, key: string): string {
   if (!/^https?:\/\/[^\s'"]+$/.test(u)) return '';
   return `export ANTHROPIC_BASE_URL=${quote(u)}${key.trim() ? ` ANTHROPIC_AUTH_TOKEN=${quote(key.trim())}` : ''}; `;
 }
+
+/** Estado de la metodología en un proyecto (solo lectura): una línea `clave=valor` por dato. */
+export function statusScript(dir: string): string {
+  return [
+    'exec 2>&1 </dev/null',
+    `cd ${quote(dir)} || { echo "error=carpeta"; exit 2; }`,
+    `grep -qsx '${METHOD_START}' AGENTS.md && echo block=1 || echo block=0`,
+    `grep -qs '@AGENTS.md' CLAUDE.md && echo claude=1 || echo claude=0`,
+    `grep -qsi graphify .git/hooks/post-commit && echo hook=1 || echo hook=0`,
+    `[ -f graphify-out/graph.json ] && echo "graph=$(stat -c %Y graphify-out/graph.json)" || echo graph=0`,
+    `command -v graphify >/dev/null 2>&1 && echo graphify=1 || echo graphify=0`,
+  ].join('\n');
+}
+
+export interface MethodStatus {
+  block: boolean;
+  claude: boolean;
+  hook: boolean;
+  /** Segundos Unix de la última vez que se hizo el mapa; 0 si no existe. */
+  graph: number;
+  graphify: boolean;
+}
+
+export function parseStatus(output: string): MethodStatus {
+  const v = (k: string) => new RegExp(`^${k}=(\\d+)\\s*$`, 'm').exec(output)?.[1] ?? '0';
+  return { block: v('block') === '1', claude: v('claude') === '1', hook: v('hook') === '1', graph: Number(v('graph')), graphify: v('graphify') === '1' };
+}
+
+/** Rehace el mapa del proyecto (sin modelo). */
+export function updateMapScript(dir: string): string {
+  return ['exec 2>&1 </dev/null', 'export PATH="$HOME/.local/bin:$PATH"', `cd ${quote(dir)} || exit 2`, 'graphify update .'].join('\n');
+}

@@ -25,7 +25,7 @@ import { UsageSheet } from '@/components/usage-sheet';
 import { RESUME_MESSAGE, current, thousands } from '@/lib/claude-usage';
 import { GRAPHIFY_COMMAND, graphifyInstallScript } from '@/lib/graphify';
 import { runJob } from '@/lib/linux-job';
-import { applyMethodology } from '@/lib/metodologia-run';
+import { applyMethodology, confirmMethodology } from '@/lib/metodologia-run';
 import { scriptsOf } from '@/lib/project-actions';
 import { GH_ACTIONS, ghScript, publishScript } from '@/lib/projects';
 import { useClaude } from '@/store/claude';
@@ -496,7 +496,7 @@ export default function WorkshopChat() {
   useEffect(() => {
     if (!path || !(method.map || method.understand) || methodApplied || autoTried.has(path)) return;
     autoTried.add(path);
-    void applyMethodology(path, share).catch(() => {});
+    confirmMethodology(path.split('/').filter(Boolean).pop() ?? path, () => void applyMethodology(path, share).catch(() => {}));
   }, [path, method.map, method.understand, methodApplied, share]);
   const understandProject = () => {
     closePanel();
