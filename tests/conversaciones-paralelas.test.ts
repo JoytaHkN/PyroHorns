@@ -1,4 +1,4 @@
-import { MAX_SLOTS, freeSlot, grantAccess, projectOf, saveInto, slotKey, slotOf, slotsOf } from '@/lib/taller-conversaciones';
+import { MAX_SLOTS, PARALLEL, freeSlot, grantAccess, projectOf, saveInto, slotKey, slotOf, slotsOf } from '@/lib/taller-conversaciones';
 import type { AgentItem } from '@/lib/agent-chat';
 import { check, done } from './helpers';
 
@@ -34,3 +34,4 @@ check(b.active['/p'] !== b.active['/p::c2'], 'cada clave tiene la suya activa');
 const c = saveInto(b.list, b.active, '/p', 'claude', [user('1', 'dos'), user('2', 'más')], {}, 3, mk, '/p::c2');
 check(c.list.length === 2 && c.list.find((x) => x.id === b.active['/p::c2'])!.items.length === 2, 'guardar la 2 no toca la 1');
 done();
+check(PARALLEL === false, 'las conversaciones en paralelo están apagadas');

@@ -75,6 +75,11 @@ export const newConvId = () => `tc${Date.now().toString(36)}${Math.random().toSt
  */
 /** Máximo de conversaciones en vivo a la vez por proyecto (decidido el 2026-12-20). */
 export const MAX_SLOTS = 3;
+/**
+ * Conversaciones en paralelo APAGADAS (2026-12-20, pedido del usuario): se mezclaban al trabajar a la vez y no se encontró la causa sin el teléfono.
+ * Con `false` el Taller trabaja con una sola conversación en vivo; las guardadas siguen en «Conversaciones». Para reactivarlas hace falta reproducir el fallo.
+ */
+export const PARALLEL = false;
 /** Clave del chat en vivo: la conversación 1 conserva la ruta del proyecto (así nada de lo guardado cambia); la 2 y la 3 añaden un sufijo. */
 export const slotKey = (path: string, slot: number): string => (slot <= 1 ? path : `${path}::c${Math.min(slot, MAX_SLOTS)}`);
 export const projectOf = (key: string): string => key.replace(/::c[23]$/, '');

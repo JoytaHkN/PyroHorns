@@ -48,7 +48,7 @@ import { ATTACH_DIR, attachName, hostPath, withAttachments } from '@/lib/attachm
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, claudeCommand, sessionName } from '@/lib/workshop';
-import { MAX_SLOTS, slotKey, slotOf, slotsOf } from '@/lib/taller-conversaciones';
+import { MAX_SLOTS, PARALLEL, slotKey, slotOf, slotsOf } from '@/lib/taller-conversaciones';
 import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
@@ -291,6 +291,10 @@ export default function WorkshopChat() {
   const slots = useMemo(() => slotsOf(chatKeys ? chatKeys.split('\n') : [], path), [chatKeys, path]);
   const busyBySlot = useAgent((s) => slots.map((n) => (s.chats[slotKey(path, n)]?.busy ? '1' : '0')).join(''));
   const chat = useAgent((s) => s.chats[key]);
+  // Tras cerrar la app, recupera lo guardado antes de que un mensaje nuevo lo pise.
+  useEffect(() => {
+    if (path) useAgent.getState().restore(key);
+  }, [key, path]);
   const { send, stop, reset, refresh } = useAgent.getState();
   const setOptions = useSettings((s) => s.setWorkshop);
   const options = useSettings((s) => s.workshop);
@@ -747,7 +751,9 @@ export default function WorkshopChat() {
         <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={() => (closePanel(), setFinding(true))} />
         <PanelRow emoji="🕘" title="Conversaciones" subtitle="Retomar, renombrar, archivar o eliminar" onPress={() => (closePanel(), router.push({ pathname: '/taller-conversaciones', params: { path, name, slot: String(slot) } }))} />
         <PanelRow emoji="🆕" title="Nueva conversación" subtitle="Guarda la actual en Conversaciones y deja ésta en blanco" onPress={() => (closePanel(), reset(key))} />
-        <PanelRow emoji="➕" title="Conversación en paralelo" subtitle={slots.length >= MAX_SLOTS ? `Ya hay ${MAX_SLOTS}: cierra una` : 'Otra conversación a la vez en este proyecto; solo una edita, las demás en «Solo plan»'} onPress={() => { closePanel(); const k = useAgent.getState().openSlot(path); if (k) setSlot(slotOf(k)); }} />
+        {PARALLEL ? (
+          <PanelRow emoji="➕" title="Conversación en paralelo" subtitle={slots.length >= MAX_SLOTS ? `Ya hay ${MAX_SLOTS}: cierra una` : 'Otra conversación a la vez en este proyecto; solo una edita, las demás en «Solo plan»'} onPress={() => { closePanel(); const k = useAgent.getState().openSlot(path); if (k) setSlot(slotOf(k)); }} />
+        ) : null}
       </SidePanel>
       <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
       <Sheet open={settingsOpen} onClose={closeSettings}>

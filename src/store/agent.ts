@@ -5,6 +5,7 @@
  */
 import { addAgentListener, agentRunning, agentSend, agentStart, agentStop, agyPrepare, cliInstalled, linuxRun } from '@pyrohorns/llama/src/terminal';
 import { fetch as expoFetch } from 'expo/fetch';
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { endWait } from '@/lib/quota-wait';
 import { tallerRoute } from '@/lib/notice-route';
@@ -35,7 +36,7 @@ import { getCloudKey } from '@/lib/cloud';
 import { useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
 import type { Access } from '@/lib/workshop';
-import { freeSlot, grantAccess, projectOf, slotKey, slotOf, slotsOf, type SessionIds } from '@/lib/taller-conversaciones';
+import { PARALLEL, freeSlot, grantAccess, projectOf, slotKey, slotOf, slotsOf, type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 
 export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud' | 'local';
@@ -55,6 +56,8 @@ interface Store {
   openConv: (path: string, id: string) => boolean;
   /** Abre otra conversación en paralelo del mismo proyecto (hasta MAX_SLOTS). Devuelve su clave, o null si ya están todas. */
   openSlot: (path: string) => string | null;
+  /** Tras cerrar la app el chat en vivo está vacío: recupera la conversación activa guardada para no perderla ni sobrescribirla. */
+  restore: (path: string) => void;
   /** Guarda y cierra una conversación en paralelo (2 o 3). Falso si está trabajando o no se pudo guardar. */
   closeSlot: (key: string) => boolean;
   /** Pide a Codex sus modelos (enciende su servidor si hace falta) para el selector. */
@@ -782,6 +785,7 @@ export const useAgent = create<Store>()((set, get) => {
       wipe(path);
     },
     openSlot: (path) => {
+      if (!PARALLEL) return null;
       const n = freeSlot(slotsOf(Object.keys(get().chats), path));
       if (!n) return null;
       const key = slotKey(path, n);
@@ -795,6 +799,20 @@ export const useAgent = create<Store>()((set, get) => {
       wipe(key);
       set((st) => ({ chats: Object.fromEntries(Object.entries(st.chats).filter(([k]) => k !== key)) }));
       return true;
+    },
+    restore: (path) => {
+      if (get().chats[path]?.items.length) return;
+      const id = useConvs.getState().active[path];
+      const conv = id ? useConvs.getState().list.find((c) => c.id === id) : undefined;
+      if (!conv) return;
+      const ids = conv.sessionIds;
+      if (ids.codex) codexResume.set(path, ids.codex);
+      // Si la app se cerró a mitad de respuesta, el último mensaje quedó sin contestar: se dice, para que no parezca que se perdió.
+      const last = conv.items[conv.items.length - 1];
+      const items: AgentState['items'] = last?.kind === 'user' || last?.kind === 'tool'
+        ? [...conv.items, { kind: 'note', id: `restore-${Date.now().toString(36)}`, text: 'La app se cerró mientras trabajaba: esta respuesta pudo quedar a medias. Escribe «continúa» para retomarla.' }]
+        : conv.items;
+      update(path, () => ({ items, busy: false, ...(ids.claude ? { sessionId: ids.claude } : {}) }));
     },
     openConv: (path, id) => {
       const conv = useConvs.getState().list.find((c) => c.id === id && c.path === projectOf(path));
@@ -820,19 +838,29 @@ export const useAgent = create<Store>()((set, get) => {
 
 /* ---------- Guardado continuo de la conversación activa (con espera corta, como el chat general) ---------- */
 
-const SAVE_MS = 1500;
+const SAVE_MS = 400;
 const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const saveNow = (path: string) => {
+  clearTimeout(saveTimers.get(path));
+  saveTimers.delete(path);
+  const live = useAgent.getState().chats[path];
+  if (live) useConvs.getState().save(projectOf(path), agentOf(), live.items, sessionIdsOf(path), path);
+};
 useAgent.subscribe((st, prev) => {
   for (const path of Object.keys(st.chats)) {
-    if (st.chats[path] === prev.chats[path]) continue;
+    const now = st.chats[path];
+    if (now === prev.chats[path]) continue;
+    // El mensaje del usuario se guarda al instante; lo demás, con una espera corta.
+    if (now?.items[now.items.length - 1]?.kind === 'user' && now.items.length !== prev.chats[path]?.items.length) {
+      saveNow(path);
+      continue;
+    }
     clearTimeout(saveTimers.get(path));
-    saveTimers.set(
-      path,
-      setTimeout(() => {
-        saveTimers.delete(path);
-        const live = useAgent.getState().chats[path];
-        if (live) useConvs.getState().save(projectOf(path), agentOf(), live.items, sessionIdsOf(path), path);
-      }, SAVE_MS),
-    );
+    saveTimers.set(path, setTimeout(() => saveNow(path), SAVE_MS));
   }
+});
+// Al pasar la app a segundo plano (o cerrarse), lo pendiente se guarda ya.
+AppState.addEventListener('change', (state) => {
+  if (state === 'active') return;
+  for (const path of [...saveTimers.keys()]) saveNow(path);
 });
