@@ -15,7 +15,7 @@ check(!methodBlock({ map: false, understand: true }).includes('graphify query'),
 // Aplicar: idempotente, no pisa lo del usuario, no ensucia los commits.
 const apply = applyScript("/workspace/repos/mi proyecto's", { map: true, understand: false });
 check(apply.includes("cd '/workspace/repos/mi proyecto'\\''s'"), 'la ruta se cita bien');
-check(apply.includes(`sed '/${METHOD_START}/,/${METHOD_END}/d'`) && apply.includes("cat >> \"$f\" <<'PYROHORNS_EOF'"), 'quita el bloque viejo y escribe el nuevo');
+check(apply.includes(`sed '/^${METHOD_START}$/,/^${METHOD_END}$/d'`) && apply.includes("cat >> \"$f\" <<'PYROHORNS_EOF'"), 'quita el bloque viejo y escribe el nuevo');
 check(apply.includes("grep -qs '@AGENTS.md' CLAUDE.md ||"), 'Claude importa AGENTS.md solo si falta');
 check(apply.includes('graphify-out/') && apply.includes('.git/info/exclude'), 'el mapa no entra en los commits');
 check(apply.includes('graphify hook install') && apply.includes('graphify claude install') && apply.includes('graphify update .'), 'hook, aviso de Claude y primer mapa');
@@ -53,3 +53,24 @@ const shell: Shell = async (s) => (calls.push(s), { code: 0, output: 'respuesta 
 const out = await runTool('graph_query', { question: 'cómo se conecta A con B' }, '/p', shell);
 check(out === 'respuesta del mapa' && calls[0]?.includes('graphify query'), 'graph_query ejecuta graphify query');
 done();
+
+// Pérdida de datos: AGENTS.md sin salto final y bloque sin marca de fin.
+{
+  const { execFileSync } = require('node:child_process');
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pyro-'));
+  const f = path.join(dir, 'AGENTS.md');
+  const sh = (cmd: string) => execFileSync('sh', ['-c', `cd '${dir}'; f=AGENTS.md; ${cmd}`]).toString();
+  fs.writeFileSync(f, 'linea1\nultima sin salto');
+  const strip = removeScript('/x').split('\n').find((l: string) => l.startsWith('[ -f')) as string;
+  const nl = applyScript('/x', { map: false, understand: false }).split('\n').find((l: string) => l.startsWith('[ -s "$f" ] && [ -n')) as string;
+  sh(`${nl}; printf '%s\\n' '${METHOD_START}' x '${METHOD_END}' >> AGENTS.md; ${strip}`);
+  const out = fs.readFileSync(f, 'utf8');
+  if (out !== 'linea1\nultima sin salto\n') throw new Error(`se perdió texto del usuario: ${JSON.stringify(out)}`);
+  fs.writeFileSync(f, `a\n${METHOD_START}\nsin fin\nb\n`);
+  sh(strip);
+  if (fs.readFileSync(f, 'utf8') !== `a\n${METHOD_START}\nsin fin\nb\n`) throw new Error('sin marca de fin no debe borrar nada');
+  console.log('ok    - AGENTS.md sin salto final y sin marca de fin no pierde texto');
+}

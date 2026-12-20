@@ -46,7 +46,10 @@ export function methodBlock(o: MethodOptions): string {
 }
 
 /** Quita del archivo `$f` el bloque entre marcas, sin tocar lo demás ni renombrar archivos (vale en /sdcard). */
-const stripBlock = `[ -f "$f" ] && sed '/${METHOD_START}/,/${METHOD_END}/d' "$f" > "$f.pyro" && cat "$f.pyro" > "$f"; rm -f "$f.pyro"`;
+const stripBlock = `[ -f "$f" ] && grep -qx '${METHOD_END}' "$f" && sed '/^${METHOD_START}$/,/^${METHOD_END}$/d' "$f" > "$f.pyro" && cat "$f.pyro" > "$f"; rm -f "$f.pyro"`;
+
+/** Si `$f` no acaba en salto de línea, lo añade: así la marca de inicio no se pega a la última línea del usuario (y `sed` no la borra con el bloque). */
+const endNewline = `[ -s "$f" ] && [ -n "$(tail -c1 "$f")" ] && echo >> "$f"`;
 
 /**
  * Aplica la metodología a un proyecto (idempotente): instala lo que falte, escribe/actualiza el bloque en AGENTS.md, deja
@@ -62,6 +65,7 @@ export function applyScript(dir: string, o: MethodOptions): string {
     'export PATH="$HOME/.local/bin:$PATH"',
     'f=AGENTS.md',
     stripBlock,
+    endNewline,
     `cat >> "$f" <<'PYROHORNS_EOF'\n${methodBlock(o)}\nPYROHORNS_EOF`,
     `grep -qs '@AGENTS.md' CLAUDE.md || printf '\\n@AGENTS.md\\n' >> CLAUDE.md`,
   );

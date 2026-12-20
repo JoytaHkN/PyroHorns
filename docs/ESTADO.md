@@ -18,6 +18,7 @@
   Taller, con «Este teléfono» (`lib/local-agent.ts`, protocolo en texto, modelos GGUF descargados) y «Mi PC» (bucle de la Nube contra el motor del PC). Mismas herramientas, accesos, permisos,
   `graph_query` y conversaciones. Limitaciones documentadas en `docs/planes/plan-unificado.md` (bloque L). Auditoría de `71e7051`: `docs/auditoria-metodologia-2026-12-19.md` (2 fallos que pierden datos
   en `AGENTS.md`, sin corregir: esperan decisión). L0 parcial solo como antecedente en `docs/mediciones.md`.
+- **2026-12-20, corrección de la auditoría (I1/I2; 156 pruebas OK; sin probar en el móvil):** la metodología ya no pierde la última línea de `AGENTS.md` si no acaba en salto de línea, y «Quitar» solo borra si existe la marca de fin y las marcas ocupan línea completa (`lib/metodologia.ts`). Siguen sin corregir I3–I10.
 - **2026-12-20, compositor como la captura (tipos OK, 156 pruebas OK; sin probar en el móvil):** la píldora de modelo lleva ▾ en el chat general y el Taller; en el Taller, bajo la caja, píldora «nivel de acceso ▾» (abre opciones) y el anillo de uso a la derecha. Colores Plasma, no el fondo claro de la captura.
 - **2026-12-20, avisos «terminó» (pedido explícito; siempre activos; tipos OK, 156 archivos de pruebas OK, bundle Android OK; Kotlin sin compilar aquí; sin probar en el móvil):** toda tarea que usa `keepWorking`
   (chat, turnos del Taller, descargas, instalaciones y trabajos de Debian, importaciones…) avisa al terminar con título y resumen si la app no está a la vista (`lib/done-notice.ts`, `background.ts`, canal «Tareas terminadas»
