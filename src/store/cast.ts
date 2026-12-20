@@ -122,7 +122,7 @@ export const useCast = create<Store>((set, get) => ({
     const current = () => mine === run;
     const image = item.mime.startsWith('image/');
     letGo();
-    release = keepWorking(`Transmitiendo a ${tv.name}`, castRoute);
+    release = keepWorking(`Transmitiendo a ${tv.name}`, castRoute, { notify: false });
     set({ busy: `Enviando a ${tv.name}…`, playing: null, status: null });
     let failure: unknown;
     let remuxFailure: unknown;

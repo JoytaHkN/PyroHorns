@@ -59,7 +59,7 @@ export async function runBench(groups: BenchGroup[]): Promise<void> {
   try {
     await unloadLlamaModel(); // el chat puede tener un modelo cargado: solo uno a la vez en RAM
     keepScreenOn(true);
-    release = keepWorking('Prueba de rendimiento…');
+    release = keepWorking('Prueba de rendimiento…', '', { notify: false });
 
     for (const group of groups) {
       if (stopRequested) break;

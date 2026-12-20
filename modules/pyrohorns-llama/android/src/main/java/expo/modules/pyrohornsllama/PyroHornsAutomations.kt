@@ -200,6 +200,7 @@ class PyroHornsAutomationsModule : Module() {
       PyroHornsNotices.schedule(ctx(), id, title, text, at.toLong(), repeatDaily, route)
     }
     Function("cancelNotice") { id: String -> PyroHornsNotices.cancel(ctx(), id) }
+    Function("showDone") { id: String, title: String, text: String, route: String -> PyroHornsNotices.done(ctx(), id, title, text, route) }
     Function("setNotesWidget") { json: String -> PyroHornsNotesWidget.save(ctx(), json) }
     Function("setFinanceWidget") { spent: String, balance: String, day: String -> PyroHornsFinanceWidget.save(ctx(), spent, balance, day) }
     OnNewIntent { intent -> read(intent) }

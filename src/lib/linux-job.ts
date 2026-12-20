@@ -42,8 +42,17 @@ export function runJob(script: string, share: boolean, title: string, onLine?: (
       listener.remove();
       reject(error);
     });
-  }).finally(() => {
-    useTransfers.getState().end(transferId);
-    done();
-  });
+  }).then(
+    (r) => {
+      useTransfers.getState().end(transferId);
+      // Código 130 = lo detuviste tú.
+      done(r.code === 130 ? { skip: true } : r.code === 0 ? { text: r.output.split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? '' } : { failed: true, text: `Código ${r.code}. ${r.output.split('\n').map((l) => l.trim()).filter(Boolean).pop() ?? ''}` });
+      return r;
+    },
+    (e: unknown) => {
+      useTransfers.getState().end(transferId);
+      done({ failed: true, text: e instanceof Error ? e.message : 'No se pudo ejecutar.' });
+      throw e;
+    },
+  );
 }

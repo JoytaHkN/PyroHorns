@@ -9,6 +9,7 @@ const native = requireNativeModule<{
   cancelResume(path: string): void;
   scheduleNotice(id: string, title: string, text: string, at: number, repeatDaily: boolean, route: string): void;
   cancelNotice(id: string): void;
+  showDone(id: string, title: string, text: string, route: string): void;
   setFinanceWidget(spent: string, balance: string, day: string): void;
   setNotesWidget(json: string): void;
   addListener(event: 'onResume', listener: () => void): { remove(): void };
@@ -22,6 +23,7 @@ export const scheduleResume = (path: string, at: number, route: string) => nativ
 export const cancelResume = (path: string) => native.cancelResume(path);
 export const scheduleNotice = (id: string, title: string, text: string, at: number, repeatDaily: boolean, route: string) => native.scheduleNotice(id, title, text, at, repeatDaily, route);
 export const cancelNotice = (id: string) => native.cancelNotice(id);
+export const showDone = (id: string, title: string, text: string, route: string) => native.showDone(id, title, text, route);
 export const setNotesWidget = (json: string) => native.setNotesWidget(json);
 export const setFinanceWidget = (spent: string, balance: string, day: string) => native.setFinanceWidget(spent, balance, day);
 export const addResumeListener = (listener: () => void) => native.addListener('onResume', listener);

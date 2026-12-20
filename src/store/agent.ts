@@ -10,7 +10,7 @@ import { endWait } from '@/lib/quota-wait';
 import { tallerRoute } from '@/lib/notice-route';
 import { initializeLine } from '@/lib/claude-usage';
 import { agentScript, applyLine, emptyAgent, permissionLine, userLine, type AgentState } from '@/lib/agent-chat';
-import { keepWorking } from '@/lib/background';
+import { keepWorking, type DoneInfo } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
@@ -61,10 +61,25 @@ export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code'
 const agentOf = (): WorkshopAgent => useSettings.getState().workshop.agent ?? 'claude';
 
 /** Mientras trabaja, Android no debe cerrar la app. */
-const working = new Map<string, () => void>();
+const working = new Map<string, (info?: DoneInfo) => void>();
+/** Lo que cuenta el aviso «terminó» de un turno: el agente y el proyecto, y el comienzo de lo último que dijo (o el error). */
+function finishedInfo(path: string): DoneInfo {
+  const name = path.split('/').filter(Boolean).pop() ?? 'proyecto';
+  const title = `${AGENT_NAME[agentOf()]} · ${name}`;
+  const items = useAgent.getState().chats[path]?.items ?? [];
+  const after = items.slice(items.map((x) => x.kind).lastIndexOf('user') + 1);
+  const lastText = after.map((x) => x.kind).lastIndexOf('text');
+  const lastNote = after.map((x) => x.kind).lastIndexOf('note');
+  const note = lastNote >= 0 ? after[lastNote] : undefined;
+  if (note?.kind === 'note' && lastNote > lastText) return /^Detenido/.test(note.text) ? { skip: true } : { title: `${title} · se detuvo`, text: note.text, failed: true };
+  const text = lastText >= 0 ? after[lastText] : undefined;
+  return { title, text: text?.kind === 'text' ? text.text : 'Terminó el turno.' };
+}
+
 const rest = (path: string) => {
-  working.get(path)?.();
+  const release = working.get(path);
   working.delete(path);
+  release?.(finishedInfo(path));
 };
 
 const nextId = (s: AgentState) => `n${s.items.length}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;

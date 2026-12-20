@@ -18,6 +18,9 @@
   Taller, con «Este teléfono» (`lib/local-agent.ts`, protocolo en texto, modelos GGUF descargados) y «Mi PC» (bucle de la Nube contra el motor del PC). Mismas herramientas, accesos, permisos,
   `graph_query` y conversaciones. Limitaciones documentadas en `docs/planes/plan-unificado.md` (bloque L). Auditoría de `71e7051`: `docs/auditoria-metodologia-2026-12-19.md` (2 fallos que pierden datos
   en `AGENTS.md`, sin corregir: esperan decisión). L0 parcial solo como antecedente en `docs/mediciones.md`.
+- **2026-12-20, avisos «terminó» (pedido explícito; siempre activos; tipos OK, 156 archivos de pruebas OK, bundle Android OK; Kotlin sin compilar aquí; sin probar en el móvil):** toda tarea que usa `keepWorking`
+  (chat, turnos del Taller, descargas, instalaciones y trabajos de Debian, importaciones…) avisa al terminar con título y resumen si la app no está a la vista (`lib/done-notice.ts`, `background.ts`, canal «Tareas terminadas»
+  en `PyroHornsNotices.done`). Se silencia desde los ajustes de Android. No avisa si la detuviste tú ni en voz, transmitir, vista previa, inicio de sesión y pruebas. Pide el permiso de avisos al abrir (Android 13+).
 - **2026-12-20, red móvil (pedido explícito; tipos OK, 155 pruebas OK, bundle Android OK; Kotlin sin compilar aquí, lo compila Actions; sin probar en el móvil):** se quitó la opción «Descargas grandes con datos
   móviles» y toda decisión por red que cobra (descargas y materia de Drive): se usa la conexión que haya. Causa probable de que Debian/Taller parecieran bloqueados con datos: `resolv.conf` fijo en 1.1.1.1/8.8.8.8;
   ahora se rehace en cada sesión con las DNS de la red activa (+ públicas de respaldo) en `PyroHornsLinux.refreshDns`. Escritorio: `lib/pick.ts` cargaba el módulo nativo al abrir (fallaba el flujo desde 87c5d88); ahora lo carga solo en Android. Sin informe del teléfono que lo confirme; si sigue fallando, pedir informe con datos móviles.
@@ -49,10 +52,7 @@
   - **OpenCode en el teléfono, causa sin confirmar** (el informe solo decía `error=Error`): arranque 35 → 120 s, `status` sin cerrojo,
     reintento si no hay modelos, error visible y en el informe (`opencode fallo`). Pedir informe si sigue.
   - Propuesto sin hacer: «Archivo» del chat general solo admite imágenes (el Taller, cualquiera); repasar el resto de pantallas.
-- **2026-12-16, Mi PC (p537):** flujo de instalación detallado; `instalar-app.sh` verifica sesión gh. Taller Nube (API): agente cloud con streaming SSE. Limpieza visual p536: sombras, glow, animaciones.
 ## Dónde estamos
-- **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
-  el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown. Sin probar en el móvil; la verificación automática quedó bloqueada porque npm falla al reconstruir su caché con `ENOENT`.
 - **2026-12-16, teclado y Finanzas:** detalle en `docs/historial/bitacora-2026-12-19.md`.
 - **2026-12-16, adjuntos del Taller:** las imágenes y archivos se guardan en `.pyrohorns/adjuntos` con la API de almacenamiento que
   funciona en Android con acceso al proyecto, igual que Escáner y Firmas. Sin probar en el móvil; npm bloqueó la verificación local.

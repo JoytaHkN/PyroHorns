@@ -7,6 +7,22 @@ export interface WorkService {
   stop(): void;
 }
 
+/** Lo que quien hizo la tarea cuenta al terminarla, para el aviso «terminó». */
+export interface DoneInfo {
+  /** Título del aviso (por defecto, «Terminó: <rótulo>»). */
+  title?: string;
+  /** Resumen o detalle (por defecto, cuánto tardó). */
+  text?: string;
+  failed?: boolean;
+  /** No avisar (la detuviste tú). */
+  skip?: boolean;
+}
+export type DoneHandler = (e: { label: string; route: string; ms: number; info?: DoneInfo }) => void;
+let doneHandler: DoneHandler | null = null;
+export const setDoneHandler = (value: DoneHandler | null) => {
+  doneHandler = value;
+};
+
 let service: WorkService | null = null;
 let next = 0;
 const active = new Map<number, { label: string; route: string; awake: boolean }>();
@@ -29,12 +45,15 @@ function refresh(): void {
   safely(() => (rest ? service?.start(rest.label, rest.route, [...active.values()].some((x) => x.awake)) : service?.stop()));
 }
 
-function hold(label: string, route: string, awake: boolean): () => void {
+function hold(label: string, route: string, awake: boolean, notify: boolean): (info?: DoneInfo) => void {
   const id = ++next;
+  const started = Date.now();
   active.set(id, { label, route, awake });
   refresh();
-  return () => {
-    if (active.delete(id)) refresh();
+  return (info) => {
+    if (!active.delete(id)) return;
+    refresh();
+    if (notify && !info?.skip) safely(() => doneHandler?.({ label, route, ms: Date.now() - started, ...(info ? { info } : {}) }));
   };
 }
 
@@ -42,7 +61,7 @@ function hold(label: string, route: string, awake: boolean): () => void {
  * Marca el comienzo de un trabajo; devuelve cómo marcar que terminó. El aviso muestra `label`, nunca textos del usuario;
  * `route` es adónde lleva tocarlo (ver `notice-route.ts`).
  */
-export const keepWorking = (label: string, route = ''): (() => void) => hold(label, route, true);
+export const keepWorking = (label: string, route = '', opts: { notify?: boolean } = {}): ((info?: DoneInfo) => void) => hold(label, route, true, opts.notify !== false);
 
 /** Solo esperar (a que vuelva el cupo): la app sigue viva, pero sin gastar batería con la CPU despierta. */
-export const keepWaiting = (label: string, route = ''): (() => void) => hold(label, route, false);
+export const keepWaiting = (label: string, route = ''): (() => void) => hold(label, route, false, false);

@@ -1161,7 +1161,10 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     summaryTimer = setTimeout(() => void summarize(convId_), SUMMARY_DELAY_MS);
     summaryTimer.unref?.();
     controllers.delete(convId_);
-    done();
+    // «Terminó»: el título del chat y el comienzo de la respuesta (o el error). Si la detuviste tú, no se avisa.
+    const last = findMessage(convId_, aiId);
+    const chatTitle = useChat.getState().conversations.find((c) => c.id === convId_)?.title;
+    done(last?.status === 'stopped' ? { skip: true } : { title: chatTitle ? `Respuesta lista · ${chatTitle}` : 'Respuesta lista', text: last?.content ?? '', failed: last?.status === 'error' });
   }
 }
 

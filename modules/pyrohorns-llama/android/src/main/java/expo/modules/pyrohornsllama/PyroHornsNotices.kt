@@ -18,6 +18,7 @@ object PyroHornsNotices {
   const val EXTRA_ID = "pyrohorns_notice_id"
   private const val PREFS = "pyrohorns-notices"
   private const val CHANNEL = "pyrohorns-notices"
+  private const val DONE_CHANNEL = "pyrohorns-done"
   private const val DAY = 24L * 60 * 60 * 1000
 
   private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -77,6 +78,29 @@ object PyroHornsNotices {
         .setContentTitle(data.getString("title"))
         .setContentText(data.getString("text"))
         .setContentIntent(PendingIntent.getActivity(context, "notice:$id".hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        .setAutoCancel(true)
+        .build(),
+    )
+  }
+
+  /**
+   * «Terminó»: aviso inmediato de una tarea que acabó (chat, Taller, descargas, instalaciones…) con su título y un resumen.
+   * Canal propio («Tareas terminadas»): se silencia desde los ajustes de Android, como en cualquier app. El mismo `id` reemplaza al anterior.
+   */
+  fun done(context: Context, id: String, title: String, text: String, route: String) {
+    val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+    if (Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(DONE_CHANNEL, "Tareas terminadas", NotificationManager.IMPORTANCE_DEFAULT))
+    val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
+    open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(PyroHornsWorkService.EXTRA_ROUTE, route)
+    val key = "done:$id".hashCode()
+    val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, DONE_CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
+    manager.notify(
+      key,
+      builder.setSmallIcon(context.applicationInfo.icon)
+        .setContentTitle(title)
+        .setContentText(text)
+        .setStyle(android.app.Notification.BigTextStyle().bigText(text))
+        .setContentIntent(PendingIntent.getActivity(context, key, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         .setAutoCancel(true)
         .build(),
     )

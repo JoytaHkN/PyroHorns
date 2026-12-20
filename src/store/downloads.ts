@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DOWNLOADS, downloadUrl } from '@/data/downloads';
 import { modelById, type LocalModel } from '@/data/models';
+import type { DoneInfo } from '@/lib/background';
 import { keepWorking } from '@/lib/background';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
@@ -73,16 +74,20 @@ async function run(id: string, url: string, file: string, bytes: number, sha256:
     if (e.path !== destination) return;
     set((s) => (s.active[id] ? { active: { ...s.active, [id]: { id, done: e.done, total: e.total || bytes, checking: false } } } : s));
   });
+  // Lo que se cuenta en el aviso «terminó»: sin valor = la detuviste tú.
+  let result: DoneInfo = { skip: true };
   try {
     if (!(await downloadFile(url, destination))) return;
     set((s) => ({ active: { ...s.active, [id]: { id, done: bytes, total: bytes, checking: true } } }));
     const ok = (await fileSha256(destination)) === sha256;
     set((s) => ({ unverified: [...s.unverified.filter((x) => x !== id), ...(ok ? [] : [id])] }));
+    result = { title: `Descarga lista · ${file}`, text: ok ? 'Descargada y verificada. Ya puedes usarla en Modelos.' : 'Descargada, pero la huella no coincide: revísala en Modelos.', failed: !ok };
   } catch (e) {
     set({ error: errorSummary(e) });
+    result = { title: `Falló la descarga · ${file}`, text: errorSummary(e), failed: true };
   } finally {
     off();
-    done();
+    done(result);
     delete destinations[id];
     set((s) => {
       const { [id]: _drop, ...rest } = s.active;
@@ -93,7 +98,6 @@ async function run(id: string, url: string, file: string, bytes: number, sha256:
 
 /** Baja un archivo a la carpeta de modelos y comprueba su huella (S12-B). Varias llamadas corren a la vez (hasta MAX_CONCURRENT). */
 async function fetchFile(id: string, url: string, file: string, bytes: number, sha256: string): Promise<void> {
-  if (useDownloads.getState().active[id]) return;
   if (useDownloads.getState().active[id]) return;
   await new Promise<void>((resolve) => {
     queue.push(() => {

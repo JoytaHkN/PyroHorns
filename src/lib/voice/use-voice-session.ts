@@ -60,7 +60,7 @@ function phoneDeps(globe: { current: boolean }): VoiceDeps {
     watch: (onChange) => useChat.subscribe(onChange),
     // La lectura sigue aunque se bloquee el teléfono (P41); el micrófono no.
     say: (sentence, ended) => {
-      const done = keepWorking('Leyendo la respuesta…');
+      const done = keepWorking('Leyendo la respuesta…', '', { notify: false });
       queueSpeech(sentence, () => {
         done();
         ended();

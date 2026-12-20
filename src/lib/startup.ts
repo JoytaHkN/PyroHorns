@@ -2,10 +2,12 @@
  * Lo que necesita la app para funcionar, la abra la pantalla principal o el orbe fuera de la app (P40). Se hace una sola vez.
  */
 import { useLiveModels } from '@/store/live-models';
-import { AppState, Platform } from 'react-native';
+import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
-import { setWorkService } from '@/lib/background';
+import { setDoneHandler, setWorkService } from '@/lib/background';
+import { buildNotice } from '@/lib/done-notice';
+import { showDone } from '@pyrohorns/llama/src/automations';
 import { registerCloud } from '@/lib/cloud';
 import { registerWebSearch } from '@/lib/search/phone';
 import { canChat, LOCAL_MODELS } from '@/data/models';
@@ -75,7 +77,21 @@ export function registerPhone(): void {
   // Los modelos que haya en tus carpetas, en cuanto se sepa cuál elegiste.
   if (useSettings.persist.hasHydrated()) scanUserModels();
   else useSettings.persist.onFinishHydration(() => void scanUserModels());
-  if (Platform.OS === 'android') setWorkService({ start: startWork, stop: stopWork });
+  if (Platform.OS === 'android') {
+    setWorkService({ start: startWork, stop: stopWork });
+    // «Terminó»: cada tarea que acaba avisa con su título y un resumen si la app no está a la vista (siempre activo; se silencia en los ajustes de Android).
+    setDoneHandler(({ label, route, ms, info }) => {
+      if (AppState.currentState === 'active') return;
+      const n = buildNotice(label, ms, info);
+      showDone(route || label, n.title, n.text, route);
+    });
+    // Android 13+ pide permiso para mostrar avisos; si ya se dio o se negó con «no volver a preguntar», no hace nada.
+    if (Number(Platform.Version) >= 33) {
+      void PermissionsAndroid.check('android.permission.POST_NOTIFICATIONS')
+        .then((ok) => (ok ? null : PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS')))
+        .catch(() => {});
+    }
+  }
   registerCloud();
   // Agentes locales sin terminal (OpenCode y Antigravity): su chat y los modelos ya descubiertos.
   setLocalAgentProvider(createLocalAgentProvider());
