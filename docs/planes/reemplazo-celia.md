@@ -39,6 +39,11 @@ Fuentes: consumer.huawei.com/en/support/content/en-us00428704, en-us15850069; so
 ## Fase 2a (hecha, sin compilar el Kotlin aquí ni probar)
 `PyroHornsVoiceInteraction.kt` (servicio, sesión y reconocedor mínimo), manifiesto y `pyrohorns_voice_interaction.xml`; Ajustes → Asistente: estado del rol y de la batería con diálogo de un toque (`AssistantControl`).
 
+## Resultado de la prueba en el Huawei (2026-12-20, p551)
+- PyroHorns quedó como «Aplicación de asistencia» e «Ingreso por voz». **El gesto de esquina del asistente funciona.**
+- **Mantener el botón de encendido NO se puede:** EMUI lo liga al interruptor «Activar con el botón de encendido/apagado» de Celia (AI Voice), no al rol de Android. Se descarta.
+- La doble pulsación del botón de huella con «PyroHorns» asignado siguió abriendo Celia (el lanzador normal no basta). Se añade el icono «PyroHorns Voz» (`activity-alias` al orbe) para asignarlo ahí; sin probar.
+
 ## Límites honestos
 - Nada de esto está probado en el móvil. La planilla se prueba en `tests/assistant-extras.test.ts`.
 - Una app no puede encender Bluetooth/wifi/datos sola en Android 10+: se abre el panel.
