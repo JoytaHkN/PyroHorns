@@ -20,7 +20,7 @@
   en `AGENTS.md`, sin corregir: esperan decisión). L0 parcial solo como antecedente en `docs/mediciones.md`.
 - **2026-12-20, red móvil (pedido explícito; tipos OK, 155 pruebas OK, bundle Android OK; Kotlin sin compilar aquí, lo compila Actions; sin probar en el móvil):** se quitó la opción «Descargas grandes con datos
   móviles» y toda decisión por red que cobra (descargas y materia de Drive): se usa la conexión que haya. Causa probable de que Debian/Taller parecieran bloqueados con datos: `resolv.conf` fijo en 1.1.1.1/8.8.8.8;
-  ahora se rehace en cada sesión con las DNS de la red activa (+ públicas de respaldo) en `PyroHornsLinux.refreshDns`. Sin informe del teléfono que lo confirme; si sigue fallando, pedir informe con datos móviles.
+  ahora se rehace en cada sesión con las DNS de la red activa (+ públicas de respaldo) en `PyroHornsLinux.refreshDns`. Escritorio: `lib/pick.ts` cargaba el módulo nativo al abrir (fallaba el flujo desde 87c5d88); ahora lo carga solo en Android. Sin informe del teléfono que lo confirme; si sigue fallando, pedir informe con datos móviles.
 - **2026-12-19, bloque H, solo parte visual (tipos OK, 154 archivos de pruebas OK; sin probar en el móvil):** `habilidades.tsx` muestra «Taller: N · Chat: M» (Taller «No disponible» si
   Debian no está o no responde en 15 s), una guía fija «Cómo se usan» y, en cada habilidad, a qué agentes llegó. Lectura de solo `ls` (`lib/skill-status.ts`). **La lógica de instalación
   («Al Taller», `installScript`) no se tocó**: espera el informe del APK p550 (`habilidades taller` / `taller_fin`). Pendiente de H: quitar, `~/.agents/skills`, tiempos máximos y `diag`.

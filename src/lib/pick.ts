@@ -5,7 +5,6 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
-import Native from '@pyrohorns/llama/src/PyroHornsLlama';
 
 export interface PickedDoc {
   /** `file://…` en la caché de la app; `content://…` si no se copió. */
@@ -28,6 +27,8 @@ export async function pickDocuments(options: { multiple?: boolean; types?: strin
 
 async function pickWithChooser(options: { multiple?: boolean; types?: string[]; copy?: boolean }): Promise<PickedDoc[]> {
   const type = options.types?.[0] ?? '*/*';
+  // Solo en Android: el módulo nativo no existe en el escritorio y, importado arriba, tumbaba la app al abrirla.
+  const Native = (require('@pyrohorns/llama/src/PyroHornsLlama') as typeof import('@pyrohorns/llama/src/PyroHornsLlama')).default;
   const json = await Native.pickFileChooser(type, !!options.multiple);
   if (!json) return [];
   const items = JSON.parse(json) as { uri: string; name?: string; size?: number; mimeType?: string }[];
