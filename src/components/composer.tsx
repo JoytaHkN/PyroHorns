@@ -378,6 +378,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           <T size={13} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>
             {mode.label} · {model.name}
           </T>
+          <T size={11} tone="muted">▾</T>
         </Pressable>
         <Pressable
           onPress={settings.toggleDeep}

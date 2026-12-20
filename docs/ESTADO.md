@@ -18,6 +18,7 @@
   Taller, con «Este teléfono» (`lib/local-agent.ts`, protocolo en texto, modelos GGUF descargados) y «Mi PC» (bucle de la Nube contra el motor del PC). Mismas herramientas, accesos, permisos,
   `graph_query` y conversaciones. Limitaciones documentadas en `docs/planes/plan-unificado.md` (bloque L). Auditoría de `71e7051`: `docs/auditoria-metodologia-2026-12-19.md` (2 fallos que pierden datos
   en `AGENTS.md`, sin corregir: esperan decisión). L0 parcial solo como antecedente en `docs/mediciones.md`.
+- **2026-12-20, compositor como la captura (tipos OK, 156 pruebas OK; sin probar en el móvil):** la píldora de modelo lleva ▾ en el chat general y el Taller; en el Taller, bajo la caja, píldora «nivel de acceso ▾» (abre opciones) y el anillo de uso a la derecha. Colores Plasma, no el fondo claro de la captura.
 - **2026-12-20, avisos «terminó» (pedido explícito; siempre activos; tipos OK, 156 archivos de pruebas OK, bundle Android OK; Kotlin sin compilar aquí; sin probar en el móvil):** toda tarea que usa `keepWorking`
   (chat, turnos del Taller, descargas, instalaciones y trabajos de Debian, importaciones…) avisa al terminar con título y resumen si la app no está a la vista (`lib/done-notice.ts`, `background.ts`, canal «Tareas terminadas»
   en `PyroHornsNotices.done`). Se silencia desde los ajustes de Android. No avisa si la detuviste tú ni en voz, transmitir, vista previa, inicio de sesión y pruebas. Pide el permiso de avisos al abrir (Android 13+).
@@ -40,10 +41,6 @@
 
 - **2026-12-17, huella para entrar:** detalle en `docs/historial/bitacora-2026-12-19.md`.
 - **2026-12-17, Node automático:** detalle en `docs/historial/bitacora-2026-12-19.md`.
-- **2026-12-17, repaso de pantallas (149/149 OK, bundle Android, sin probar en el móvil):** 18 pantallas con campos de texto se apartan
-  del teclado (`Screen keyboard`); «Proveedores de OpenCode» y «Proyectos» se desplazan; el chat de Cuadernos usa la misma caja e
-  iconos que los otros dos. Sin cambiar: botones con emoji y texto en Notas, Agenda, Escáner, etc. (pendiente de que el usuario decida).
-- **2026-12-17, errores avisados desde el móvil (149/149 OK, bundle Android, sin probar en el móvil):**
   - **Nube (API) trabaja en el repo** (`lib/cloud-agent.ts`): herramientas para listar, buscar, leer, editar, escribir y ejecutar, con
     los 4 niveles de acceso. El modelo debe admitir «tools»; lo que lee se envía al proveedor.
   - **Cuadro de escribir e iconos iguales** en chat y Taller (`composer-parts.tsx`, `message-actions.tsx`); opciones del Taller en
