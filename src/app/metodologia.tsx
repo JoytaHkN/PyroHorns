@@ -21,7 +21,7 @@ const AGENTS: { name: string; how: string }[] = [
   { name: 'Claude Code', how: 'Lee CLAUDE.md (que importa AGENTS.md) y recibe el aviso de Graphify antes de buscar o leer archivos.' },
   { name: 'Codex, OpenCode y Antigravity', how: 'Leen el bloque de AGENTS.md y preguntan al mapa con graphify query.' },
   { name: 'Nube (API)', how: 'Recibe la regla en su instrucción y una herramienta graph_query para consultar el mapa.' },
-  { name: 'Agentes locales', how: 'Por ahora solo con lo que lean de AGENTS.md; sin probar.' },
+  { name: 'Agente local (teléfono o Mi PC)', how: 'Recibe la regla en su instrucción y la herramienta graph_query, igual que la Nube (API); sin probar en el móvil.' },
 ];
 
 export default function MetodologiaScreen() {

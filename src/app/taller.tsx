@@ -158,7 +158,7 @@ export default function Taller() {
 
   // Todo se trabaja desde el chat del proyecto (los cuatro agentes); la terminal queda como extra dentro de él.
   const agent = options.agent ?? 'claude';
-  const agentName = agent === 'cloud' ? '☁️ Nube (API)' : AGENTS_CLI.find((a) => a.id === agent)?.label ?? 'Claude Code';
+  const agentName = agent === 'cloud' ? '☁️ Nube (API)' : agent === 'local' ? '🧠 Agente local' : AGENTS_CLI.find((a) => a.id === agent)?.label ?? 'Claude Code';
   const cloudProvider = CLOUD_COMPANIES.find((c) => c.id === (options.cloudProvider ?? ''));
   const open = (project: Project) => {
     useSettings.getState().openedProject(project.path);
@@ -183,6 +183,7 @@ export default function Taller() {
       <BackHeader title="Taller" />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingBottom: 8 }}>
         <Chip soft label={agentName} />
+        {agent === 'local' ? <Chip soft label={options.localWhere === 'pc' ? 'Mi PC' : 'Teléfono'} /> : null}
         {agent !== 'cloud' ? (
           <Chip soft label={ACCESS.find((a) => a.id === options.access)!.label} />
         ) : cloudProvider ? (
@@ -231,7 +232,7 @@ export default function Taller() {
         ) : null}
         <Collapsible
           title="Agente, acceso y modelo"
-          detail={agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'}${options.model ? ` · ${cloudProvider?.models.find((m) => m.apiModel === options.model)?.name ?? options.model}` : ''}` : `${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label}${agent === 'claude' && options.model ? ` · ${options.model}` : ''}`}
+          detail={agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : 'Teléfono'} · ${ACCESS.find((a) => a.id === options.access)!.label}` : agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'}${options.model ? ` · ${cloudProvider?.models.find((m) => m.apiModel === options.model)?.name ?? options.model}` : ''}` : `${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label}${agent === 'claude' && options.model ? ` · ${options.model}` : ''}`}
           open={panel === 'options'}
           onToggle={() => setPanel(panel === 'options' ? null : 'options')}
         >

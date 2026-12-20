@@ -9,7 +9,8 @@ import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { AGENTS_CLI } from '@/data/agent-clis';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
-import { CLOUD_MODELS } from '@/data/models';
+import { CLOUD_MODELS, estimateRamGiB, contextTokens } from '@/data/models';
+import { phoneAgentModels } from '@/lib/local-agent-engine';
 import { getCloudKey } from '@/lib/cloud';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { ACCESS, EFFORTS, MODELS, type WorkshopOptions } from '@/lib/workshop';
@@ -65,6 +66,7 @@ export function useModelChoices(options: WorkshopOptions): Choice[] {
   const codex = useLocalAgents((s) => s.codex);
   const agent = options.agent ?? 'claude';
   if (agent === 'claude') return [{ id: '', label: 'El de Claude Code' }, ...(claude.length ? claude.map((m) => ({ id: m.value, label: m.name, hint: m.hint })) : MODELS.map((m) => ({ id: m, label: m })))];
+  if (agent === 'local') return options.localWhere === 'pc' ? [] : phoneAgentModels().map((m) => ({ id: m.id, label: m.name, hint: `${m.tools ? 'plantilla con herramientas · ' : ''}≈ ${estimateRamGiB(m, contextTokens(m, false, false)).toFixed(1)} GiB de RAM` }));
   if (agent === 'agy') return agy.map((m) => ({ id: m.id, label: m.name }));
   if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.providerName }));
   if (agent === 'cloud') return CLOUD_MODELS.filter((m) => m.cloud?.provider === options.cloudProvider).map((m) => ({ id: m.cloud!.apiModel, label: m.name }));
@@ -117,7 +119,7 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
   return (
     <View style={{ gap: 10 }}>
       <T weight="semibold">Agente</T>
-      <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }]} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
+      <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }, { id: 'local', label: '🧠 Agente local' }]} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
       <T weight="semibold">Nivel de acceso</T>
       <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
       <T size={11} tone="muted">
@@ -127,6 +129,8 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
             ? '«Solo plan» y «Preguntar» planifican; «Aceptar ediciones» y «Acceso total» dejan cambiar archivos.'
             : agent === 'opencode'
               ? 'En «Solo plan» usa el agente de planificación; con más acceso puede cambiar archivos y pide permiso en las tarjetas.'
+              : agent === 'local'
+                ? 'Usa las mismas herramientas y permisos que la Nube (API), pero con un modelo tuyo: nada sale de tus equipos. «Preguntar» pide permiso para cambiar o ejecutar.'
               : agent === 'cloud'
                 ? 'Trabaja en la carpeta del proyecto. «Preguntar» pide permiso para cambiar o ejecutar; «Aceptar ediciones», solo para ejecutar. Los archivos que lea se envían al proveedor.'
                 : '«Solo plan» rechaza los cambios; «Preguntar» te los pide en las tarjetas; «Aceptar ediciones» y «Acceso total» los aprueban solos.'}
@@ -137,7 +141,19 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
           <Providers value={options.cloudProvider ?? ''} onPick={(p) => change({ cloudProvider: p, model: undefined })} />
         </>
       ) : null}
-      <T weight="semibold">Modelo</T>
+      {agent === 'local' ? (
+        <>
+          <T weight="semibold">Dónde corre</T>
+          <Chips values={[{ id: 'phone', label: '📱 Este teléfono' }, { id: 'pc', label: '🖥️ Mi PC' }]} value={options.localWhere ?? 'phone'} onPick={(w) => change({ localWhere: w as 'phone' | 'pc', model: undefined })} />
+          <T size={11} tone="muted">
+            {options.localWhere === 'pc'
+              ? 'Usa el motor de tu computador (Menú → Mi PC): modelos grandes y herramientas nativas (el motor debe tener soporte de herramientas, llama-server con --jinja). Necesita el túnel abierto.'
+              : 'Usa un modelo descargado en el teléfono. Los modelos pequeños sirven para tareas cortas y guiadas; pueden equivocarse al editar o dar vueltas, y con modelos grandes el teléfono se calienta y es lento. Con «Preguntar» revisas cada cambio.'}
+          </T>
+          {options.localWhere === 'pc' ? <Chip label="Configurar Mi PC" soft onPress={() => router.push('/mi-pc')} /> : null}
+        </>
+      ) : null}
+      {agent === 'local' && options.localWhere === 'pc' ? null : <T weight="semibold">Modelo</T>}
       {agent === 'opencode' ? (
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {openCodeReady ? <Chip label={busy ? 'Encendiendo OpenCode…' : '↻ Actualizar modelos'} soft onPress={loadOpenCode} /> : <Chip label="Instalar OpenCode" onPress={() => router.push('/inicio-sesion')} />}
@@ -146,6 +162,11 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
       {problem ? <T size={12} selectable>{problem}</T> : null}
       {agent === 'cloud' && !options.cloudProvider ? (
         <T size={11} tone="muted">Elige primero un proveedor para ver sus modelos.</T>
+      ) : agent === 'local' && options.localWhere === 'pc' ? null : agent === 'local' && !models.length ? (
+        <>
+          <T size={12} tone="muted">No hay modelos de chat descargados en el teléfono.</T>
+          <Chip label="Ir a Modelos" soft onPress={() => router.push('/models')} />
+        </>
       ) : (
         <Rows values={models} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
       )}

@@ -4,7 +4,7 @@
  */
 import type { AgentItem } from './agent-chat';
 
-export type ConvAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud';
+export type ConvAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud' | 'local';
 
 /** Ids con los que cada CLI retoma su hilo. Nube (API) no necesita: su historial se rehace de `items`. */
 export interface SessionIds {
@@ -105,9 +105,9 @@ export function detach(active: Record<string, string>, path: string): Record<str
 /** Solo se elimina la elegida. */
 export const removeConv = (list: TallerConv[], id: string): TallerConv[] => list.filter((c) => c.id !== id);
 
-/** ¿Hay forma de retomar el hilo del CLI? Nube (API) siempre puede: su historial se rehace de los mensajes. */
+/** ¿Hay forma de retomar el hilo del CLI? Nube (API) y el Agente local siempre pueden: su historial se rehace de los mensajes. */
 export function canResume(c: TallerConv): boolean {
-  if (c.agent === 'cloud') return true;
+  if (c.agent === 'cloud' || c.agent === 'local') return true;
   return Boolean(c.sessionIds[c.agent]);
 }
 

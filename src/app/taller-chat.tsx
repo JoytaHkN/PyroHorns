@@ -240,7 +240,7 @@ function Preview({ initial, path, share, onClose }: { initial: number[]; path: s
   );
 }
 
-const AGENT_EMOJI: Record<WorkshopAgent, string> = { claude: '🟠', codex: '🟢', opencode: '🔵', agy: '🅰️', cloud: '☁️' };
+const AGENT_EMOJI: Record<WorkshopAgent, string> = { claude: '🟠', codex: '🟢', opencode: '🔵', agy: '🅰️', cloud: '☁️', local: '🧠' };
 
 /** Ideas para empezar (como la pantalla de inicio de and-code): tocar una la manda directo, sin tener que escribirla. */
 const STARTERS = [
@@ -549,7 +549,7 @@ export default function WorkshopChat() {
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
           <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir entorno, agente y modelo" style={{ alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 9, paddingVertical: 3 }}>
-            <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : `${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+            <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : `Teléfono · ${chosenModel ?? 'elige modelo'}`} · ${ACCESS.find((a) => a.id === options.access)!.label}` : `${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
           </Pressable>
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />

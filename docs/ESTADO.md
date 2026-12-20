@@ -14,6 +14,10 @@
   (`store/taller-conversaciones.ts`, persistente) y, si no puede guardar, no toca mensajes ni ids de sesión. Guardado continuo con espera de 1,5 s. Panel del Taller →
   «Conversaciones» (`/taller-conversaciones`): Activas/Archivadas, búsqueda, abrir, renombrar, archivar y eliminar (solo con confirmación). Al abrir una se restauran
   mensajes e ids (Claude, OpenCode, Antigravity; Codex intenta `thread/resume`, **sin verificar**; Nube rehace su historial). Pendiente: H, auditoría/F0, L, F5.
+- **2026-12-20, Agente local habilitado (pedido explícito; L0 cancelada; tipos OK, bundle Android OK, 155 archivos de pruebas OK; sin probar en el móvil):** «🧠 Agente local» en el selector del
+  Taller, con «Este teléfono» (`lib/local-agent.ts`, protocolo en texto, modelos GGUF descargados) y «Mi PC» (bucle de la Nube contra el motor del PC). Mismas herramientas, accesos, permisos,
+  `graph_query` y conversaciones. Limitaciones documentadas en `docs/planes/plan-unificado.md` (bloque L). Auditoría de `71e7051`: `docs/auditoria-metodologia-2026-12-19.md` (2 fallos que pierden datos
+  en `AGENTS.md`, sin corregir: esperan decisión). L0 parcial solo como antecedente en `docs/mediciones.md`.
 - **2026-12-19, bloque H, solo parte visual (tipos OK, 154 archivos de pruebas OK; sin probar en el móvil):** `habilidades.tsx` muestra «Taller: N · Chat: M» (Taller «No disponible» si
   Debian no está o no responde en 15 s), una guía fija «Cómo se usan» y, en cada habilidad, a qué agentes llegó. Lectura de solo `ls` (`lib/skill-status.ts`). **La lógica de instalación
   («Al Taller», `installScript`) no se tocó**: espera el informe del APK p550 (`habilidades taller` / `taller_fin`). Pendiente de H: quitar, `~/.agents/skills`, tiempos máximos y `diag`.
@@ -29,10 +33,8 @@
 - **2026-12-17, Plasma DS 2.0–2.1:** detalle en `docs/historial/bitacora-2026-12-19.md` y commits `848e5ed`–`ee3bc05`.
 - **2026-12-17, Nube (API) con acceso al repo; chat y Taller iguales; habilidades y OpenCode**
 
-- **2026-12-17, huella para entrar (elegido por el usuario):** por defecto solo al abrir la app desde cero; en Ajustes → Privacidad y
-  datos se puede elegir desactivada o tras 15, 5 o 1 minuto fuera. Sin probar en el móvil.
-- **2026-12-17, Node automático (sin probar en el móvil):** al preparar Debian, o al abrir la terminal si falta, se baja Node 24.24.0
-  (huella fijada en `data/linux.ts`) y queda en `/usr/local`.
+- **2026-12-17, huella para entrar:** detalle en `docs/historial/bitacora-2026-12-19.md`.
+- **2026-12-17, Node automático:** detalle en `docs/historial/bitacora-2026-12-19.md`.
 - **2026-12-17, repaso de pantallas (149/149 OK, bundle Android, sin probar en el móvil):** 18 pantallas con campos de texto se apartan
   del teclado (`Screen keyboard`); «Proveedores de OpenCode» y «Proyectos» se desplazan; el chat de Cuadernos usa la misma caja e
   iconos que los otros dos. Sin cambiar: botones con emoji y texto en Notas, Agenda, Escáner, etc. (pendiente de que el usuario decida).
@@ -51,9 +53,7 @@
 ## Dónde estamos
 - **2026-12-16, lectura y consumo en los chats:** cada respuesta terminada del chat general y del Taller tiene «Escuchar»/«Detener»;
   el Taller muestra al pie el consumo del agente y permite «Copiar respuesta completa». Reutiliza la voz local y limpia el Markdown. Sin probar en el móvil; la verificación automática quedó bloqueada porque npm falla al reconstruir su caché con `ENOENT`.
-- **2026-12-16, teclado:** el desplazamiento automático usa la posición real de la pantalla en Chat, Taller, Cuadernos y Terminal. Sin probar en el móvil.
-- **2026-12-16, Finanzas:** pantalla principal y formularios de gastos, transferencias, ajustes, cuentas, préstamos y activos usan
-  desplazamiento consciente del teclado; el único `ScrollView` restante es la fila horizontal de pestañas. Sin probar en el móvil.
+- **2026-12-16, teclado y Finanzas:** detalle en `docs/historial/bitacora-2026-12-19.md`.
 - **2026-12-16, adjuntos del Taller:** las imágenes y archivos se guardan en `.pyrohorns/adjuntos` con la API de almacenamiento que
   funciona en Android con acceso al proyecto, igual que Escáner y Firmas. Sin probar en el móvil; npm bloqueó la verificación local.
 - **2026-12-16, brechas de Ajustes, menú y Cuadernos Premium (sin probar en el móvil):** `docs/historial/bitacora-2026-12-16b.md`.

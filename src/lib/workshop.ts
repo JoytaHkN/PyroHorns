@@ -22,12 +22,14 @@ export const MODELS: ClaudeModel[] = ['sonnet', 'opus', 'haiku', 'fable'];
 export interface WorkshopOptions {
   access: Access;
   /** Sin valor: Claude Code, el único con chat propio; los demás se abren en la terminal. cloud = API directa del proveedor, sin terminal. */
-  agent?: 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud';
+  agent?: 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud' | 'local';
   /** Sin valor: el que tenga puesto Claude Code. Para cloud: el apiModel del proveedor elegido. */
   model?: ClaudeModel;
   effort?: Effort;
   /** Solo cuando agent = 'cloud': id del proveedor (deepseek, gemini, openrouter…). */
   cloudProvider?: string;
+  /** Solo cuando agent = 'local': dónde corre el modelo. Sin valor: en el teléfono. Con 'phone', `model` es un modelo GGUF descargado. */
+  localWhere?: 'phone' | 'pc';
 }
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;

@@ -27,13 +27,17 @@ import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
 import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
+import { MY_PC } from '@/data/my-pc';
+import { runLocalAgent, type LocalMsg } from '@/lib/local-agent';
+import { phoneGenerate, phoneModelProblem } from '@/lib/local-agent-engine';
+import { LOCAL_MODELS } from '@/data/models';
 import { getCloudKey } from '@/lib/cloud';
 import { useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
 import type { SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 
-export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud';
+export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud' | 'local';
 
 interface Store {
   chats: Record<string, AgentState>;
@@ -52,7 +56,7 @@ interface Store {
   codexModels: (share: boolean) => void;
 }
 
-export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity', cloud: 'API en la nube' };
+export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity', cloud: 'API en la nube', local: 'Agente local' };
 
 const agentOf = (): WorkshopAgent => useSettings.getState().workshop.agent ?? 'claude';
 
@@ -101,6 +105,8 @@ let listening = false;
 /** «Nube (API)»: permisos pendientes y la conversación que se le manda, por proyecto. */
 const cloudAsks = new Map<string, (allow: boolean) => void>();
 const cloudHistory = new Map<string, { which: string; messages: WireMsg[] }>();
+/** Agente local del teléfono: su conversación en texto (sin llamadas estructuradas), por proyecto. */
+const localHistory = new Map<string, { which: string; messages: LocalMsg[] }>();
 /** Hilo de Codex de una conversación reabierta: el primer mensaje intenta retomarlo. */
 const codexResume = new Map<string, string>();
 
@@ -117,6 +123,14 @@ const sessionIdsOf = (path: string): SessionIds => {
   if (thread) ids.codex = thread;
   return ids;
 };
+
+/** Mensaje claro cuando el Agente local en Mi PC no responde (el error de red crudo no dice qué hacer). */
+const pcProblem = (message: string): string =>
+  /herramientas/i.test(message)
+    ? `${message}\nEl motor de tu PC debe arrancar con soporte de herramientas (llama-server con --jinja) y un modelo cuya plantilla las admita.`
+    : /network|fetch|conn|refused|abort|timed? ?out|failed/i.test(message)
+      ? 'No se alcanza Mi PC. Enciende el motor en el computador y abre el túnel (Menú → Mi PC); luego vuelve a enviar.'
+      : message;
 
 export const useAgent = create<Store>()((set, get) => {
   const update = (path: string, change: (s: AgentState) => AgentState) =>
@@ -150,6 +164,7 @@ export const useAgent = create<Store>()((set, get) => {
     codex?.threads.delete(path);
     codexResume.delete(path);
     cloudHistory.delete(path);
+    localHistory.delete(path);
     useClaude.getState().forget(path);
     textKeys.delete(path);
     update(path, () => emptyAgent);
@@ -413,10 +428,33 @@ export const useAgent = create<Store>()((set, get) => {
 
   /* ---------- API en la nube (DeepSeek, Gemini, OpenRouter…) ---------- */
 
-  const cloudSend = (path: string, text: string, share: boolean) => {
+  /** La shell de Debian que usan los agentes que trabajan en el repositorio (Nube y Agente local). */
+  const debianShell = (share: boolean) => async (script: string, seconds: number) => {
+    const raw = await linuxRun(script, share, seconds);
+    const cut = raw.indexOf('\n');
+    return { code: Number(raw.slice(0, cut)), output: raw.slice(cut + 1) };
+  };
+  /** Lo que ve el usuario de un agente propio: texto, razonamiento, tarjetas de herramientas y permisos. */
+  const agentSink = (path: string, ctrl: AbortController) => ({
+    text: (chunk: string, id: string) => applyText(path, { kind: 'text', text: chunk, id }),
+    reasoning: (chunk: string, id: string) => applyThinking(path, chunk, id),
+    tool: (card: { id: string; name: string; detail: string; status: 'running' | 'ask' | 'done' | 'error' | 'denied'; output?: string }) => applyTool(path, { kind: 'tool', ...card }),
+    note: (message: string) => addNote(path, message),
+    permission: (id: string) =>
+      new Promise<boolean>((resolve) => {
+        cloudAsks.set(id, resolve);
+        ctrl.signal.addEventListener('abort', () => {
+          cloudAsks.delete(id);
+          resolve(false);
+        }, { once: true });
+      }),
+  });
+
+  /** «target»: el Agente local en Mi PC usa este mismo bucle con el motor del ordenador como proveedor. */
+  const cloudSend = (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }) => {
     const o = useSettings.getState().workshop;
-    const providerId = o.cloudProvider;
-    const apiModel = o.model;
+    const providerId = target?.providerId ?? o.cloudProvider;
+    const apiModel = target?.apiModel ?? o.model;
     if (!providerId || !apiModel) {
       note(path, 'Elige un proveedor y un modelo en las opciones del Taller (☰ → Opciones).');
       return;
@@ -436,13 +474,13 @@ export const useAgent = create<Store>()((set, get) => {
     history.messages.push({ role: 'user', content: text });
     const messages = history.messages;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
-    if (!working.has(path)) working.set(path, keepWorking('Nube trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking(target ? 'Agente local trabajando…' : 'Nube trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const ctrl = new AbortController();
-    running.set(path, { agent: 'cloud', abort: ctrl });
+    running.set(path, { agent: target ? 'local' : 'cloud', abort: ctrl });
     void (async () => {
       try {
-        const provider = CLOUD_COMPANIES.find((c) => c.id === providerId);
+        const provider = [...CLOUD_COMPANIES, MY_PC].find((c) => c.id === providerId);
         if (!provider) throw new Error(`Proveedor «${providerId}» no encontrado.`);
         const key = await getCloudKey(provider.id);
         if (!key && !provider.keyless) throw new Error(`Falta la clave de ${provider.name}. Añádela en Ajustes → Agente en la nube.`);
@@ -459,32 +497,66 @@ export const useAgent = create<Store>()((set, get) => {
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
           messages,
           fetcher: expoFetch as unknown as AgentFetch,
-          shell: async (script, seconds) => {
-            const raw = await linuxRun(script, share, seconds);
-            const cut = raw.indexOf('\n');
-            return { code: Number(raw.slice(0, cut)), output: raw.slice(cut + 1) };
-          },
+          shell: debianShell(share),
           signal: ctrl.signal,
-          sink: {
-            text: (chunk, id) => applyText(path, { kind: 'text', text: chunk, id }),
-            reasoning: (chunk, id) => applyThinking(path, chunk, id),
-            tool: (card) => applyTool(path, { kind: 'tool', ...card }),
-            note: (message) => addNote(path, message),
-            permission: (id) =>
-              new Promise<boolean>((resolve) => {
-                cloudAsks.set(id, resolve);
-                ctrl.signal.addEventListener('abort', () => {
-                  cloudAsks.delete(id);
-                  resolve(false);
-                }, { once: true });
-              }),
-          },
+          sink: agentSink(path, ctrl),
         });
         idle(path);
       } catch (e) {
         if (ctrl.signal.aborted) idle(path);
         else {
-          diag('taller', 'nube_fallo', { error: errorSummary(e) });
+          diag('taller', target ? 'local_pc_fallo' : 'nube_fallo', { error: errorSummary(e) });
+          rest(path);
+          const message = e instanceof Error ? e.message : errorSummary(e);
+          note(path, target ? pcProblem(message) : message);
+        }
+      } finally {
+        running.delete(path);
+      }
+    })();
+  };
+
+  /** Agente local en el teléfono: el modelo del propio motor trabaja en el proyecto con las herramientas de la Nube. */
+  const localPhoneSend = (path: string, text: string, share: boolean) => {
+    const o = useSettings.getState().workshop;
+    const problem = phoneModelProblem(o.model);
+    if (problem) return note(path, problem);
+    const model = LOCAL_MODELS.find((m) => m.id === o.model)!;
+    let history = localHistory.get(path);
+    if (!history || history.which !== model.id) {
+      const messages: LocalMsg[] = [];
+      for (const x of get().chats[path]?.items ?? []) {
+        if (x.kind === 'user') messages.push({ role: 'user', content: x.text });
+        else if (x.kind === 'text') messages.push({ role: 'assistant', content: x.text });
+      }
+      history = { which: model.id, messages };
+      localHistory.set(path, history);
+    }
+    history.messages.push({ role: 'user', content: text });
+    const messages = history.messages;
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    if (!working.has(path)) working.set(path, keepWorking('Agente local trabajando…', tallerRoute(path)));
+    textKeys.get(path)?.clear();
+    const ctrl = new AbortController();
+    running.set(path, { agent: 'local', abort: ctrl });
+    void (async () => {
+      try {
+        if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Menú → Terminal.');
+        await runLocalAgent({
+          access: o.access,
+          directory: path,
+          graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
+          messages,
+          generate: phoneGenerate(model),
+          shell: debianShell(share),
+          signal: ctrl.signal,
+          sink: agentSink(path, ctrl),
+        });
+        idle(path);
+      } catch (e) {
+        if (ctrl.signal.aborted) idle(path);
+        else {
+          diag('taller', 'local_telefono_fallo', { error: errorSummary(e) });
           rest(path);
           note(path, e instanceof Error ? e.message : errorSummary(e));
         }
@@ -492,6 +564,11 @@ export const useAgent = create<Store>()((set, get) => {
         running.delete(path);
       }
     })();
+  };
+
+  const localSend = (path: string, text: string, share: boolean) => {
+    if ((useSettings.getState().workshop.localWhere ?? 'phone') === 'pc') cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' });
+    else localPhoneSend(path, text, share);
   };
 
   const codexEvent = (line: string | undefined, code: number | undefined) => {
@@ -584,6 +661,7 @@ export const useAgent = create<Store>()((set, get) => {
       else if (agent === 'agy') agySend(path, text, share);
       else if (agent === 'opencode') openCodeSend(path, text);
       else if (agent === 'cloud') cloudSend(path, text, share);
+      else if (agent === 'local') localSend(path, text, share);
       else codexSend(path, text, share);
     },
     answer: (path, toolId, allow) => {

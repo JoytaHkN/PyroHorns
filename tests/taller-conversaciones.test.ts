@@ -48,6 +48,7 @@ check(titleOf([user('1', 'a'.repeat(200))]).length === 60, 'título recortado');
 // Retomar: según el agente.
 const conv = (over: Partial<TallerConv>): TallerConv => ({ ...a.list[0]!, ...over });
 check(canResume(conv({ agent: 'cloud', sessionIds: {} })), 'Nube siempre se puede retomar');
+check(canResume(conv({ agent: 'local', sessionIds: {} })), 'el Agente local siempre se puede retomar');
 check(canResume(conv({ agent: 'claude', sessionIds: { claude: 's' } })), 'con id se retoma');
 check(!canResume(conv({ agent: 'opencode', sessionIds: { claude: 's' } })), 'sin el id de su agente, solo lectura');
 

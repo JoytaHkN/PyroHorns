@@ -137,3 +137,12 @@ Evaluador: `scripts/eval-ordenes.ts` (mismo orden que el motor). Criterio fijado
 | LFM3 1.7B sin restricciones | 3/12 | 12/12 |
 | Qwen3 1.7B | 9/12 | 10/12 |
 | Qwen3 1.7B sin restricciones | 9/12 | 10/12 |
+
+## L0 parcial (2026-12-19/20) — solo antecedente; **cancelada por el usuario**, no se continúa
+Qué es: el bucle real de la app (`lib/cloud-agent.ts`) contra un `llama-server` b13526 (MIT, aarch64, `--jinja`, 1 ranura, contexto 8 192, sin razonamiento) en un Debian 13 aarch64 de desarrollo (CPU, 8 hilos; **no** el teléfono). Proyecto de prueba de 4 archivos JS con una prueba que falla; 10 tareas (listar, buscar, leer, cambio de una línea, correr pruebas, arreglar una prueba, cambio en 2 archivos, quién llama, añadir función, quién usa). Tiempo máximo 420 s por tarea. Comprobación automática del resultado. Material en `/workspace/audit-f0/` (fuera del repo).
+| Modelo | Mapa | Tareas | Llamadas (mal formadas / errores) | Generar | Leer prompt |
+|---|---|---|---|---|---|
+| Qwen3 1.7B Q4_K_M | con `graph_query` | 5/10 | 22 (0 / 1) | ≈ 10 tok/s | ≈ 29 tok/s |
+| Qwen3 1.7B Q4_K_M | sin | 5/10 | 21 (0 / 1) | ≈ 12 tok/s | ≈ 31 tok/s |
+| Qwen3.8 4B Q4_K_M | con | 6/7 (incompleta) | 21 (0 / 0) | ≈ 6 tok/s | ≈ 13 tok/s |
+Fallos del 1.7B: cambios de archivo, tareas de varios pasos, una respuesta sin usar herramientas. Sin llamadas mal formadas en ningún caso. Límites: el comprobador de T4/T9 no se revisó; una sola pasada por tarea; sin repeticiones; RAM del servidor hasta 4,4 GB (1.7B) y 5,4 GB (4B) por el mapeo del modelo. No generalizar al teléfono.
