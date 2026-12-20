@@ -24,6 +24,7 @@ check(targets.length >= 8 && targets.every((t) => existsSync(routeOf(t))), `todo
 // Sin duplicados: Ajustes ya no enlaza «Mi perfil»; la huella vive en Privacidad; «Privacidad de mi información» no es /privacidad.
 const settings = read('settings.tsx');
 check(!settings.includes("'/mi-perfil'") && !settings.includes('AppLockItem'), 'Ajustes no duplica Mi perfil ni la huella');
+check(settings.includes("router.push('/perfil-privacidad')"), 'Ajustes → Privacidad y datos enlaza a Privacidad de mi información (sin duplicar la huella)');
 check(read('perfil-privacidad.tsx').includes('<AppLockItem />'), 'la huella está en Privacidad de mi información');
 check(!read('perfil-privacidad.tsx').includes("'/privacidad'") && read('privacidad.tsx').includes('Privacidad'), '/privacidad queda independiente');
 check(!hub.includes('ProfileSettings') && !PROFILE.some((f) => read(`${f}.tsx`).includes('profile-settings')), 'ya no hay un formulario compartido por dos pantallas');
