@@ -1092,6 +1092,50 @@ class PyroHornsLlamaModule : Module() {
     intent.removeExtra(PyroHornsWorkService.EXTRA_ROUTE)
   }
 
+  // Habilidades tipo Celia y batería: aparte porque `definition()` ya rozaba el límite de 64 KB de la JVM («Method too large»).
+  private fun ModuleDefinitionBuilder.defineCeliaFunctions() {
+    // Asistente tipo Celia (2026-12-20): una intención genérica (música, mapas, buscar, ajustes…), linterna y captura.
+    // `spec` es JSON: {action, data?, type?, package?, extras?{clave:texto}}. Devuelve false si ninguna app la atiende.
+    Function("startIntent") { spec: String ->
+      val o = JSONObject(spec)
+      val intent = Intent(o.getString("action"))
+      val data = o.optString("data")
+      val type = o.optString("type")
+      if (data.isNotEmpty() && type.isNotEmpty()) intent.setDataAndType(Uri.parse(data), type)
+      else if (data.isNotEmpty()) intent.data = Uri.parse(data)
+      else if (type.isNotEmpty()) intent.type = type
+      o.optString("package").takeIf { it.isNotEmpty() }?.let { intent.setPackage(it) }
+      o.optJSONObject("extras")?.let { e -> e.keys().forEach { k -> intent.putExtra(k, e.getString(k)) } }
+      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        if (intent.resolveActivity(appCtx().packageManager) == null) false else { appCtx().startActivity(intent); true }
+      } catch (e: Exception) { false }
+    }
+    Function("setTorch") { on: Boolean ->
+      val cm = appCtx().getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
+      val id = cm.cameraIdList.firstOrNull {
+        cm.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+      }
+      if (id == null) false else { cm.setTorchMode(id, on); true }
+    }
+    Function("takeScreenshot") {
+      val svc = PyroHornsAccessibilityService.instance
+      if (svc == null || android.os.Build.VERSION.SDK_INT < 28) false
+      else svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
+    }
+
+    // Sin ahorro de batería: ¿ya está exento? y el diálogo del sistema para pedirlo con un toque (el ajuste lo cambia el usuario).
+    Function("ignoringBatteryOptimizations") {
+      (appCtx().getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(appCtx().packageName)
+    }
+    Function("requestIgnoreBatteryOptimizations") {
+      val ctx = appCtx()
+      val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+      try { ctx.startActivity(intent); true } catch (e: Exception) { false }
+    }
+
+  }
+
   /** Mantiene pequeño el método generado por Expo que registra todas las funciones del módulo. */
   private fun ModuleDefinitionBuilder.defineAssistantDeviceFunctions() {
     Function("adjustVolume") { direction: String ->
@@ -1234,37 +1278,8 @@ class PyroHornsLlamaModule : Module() {
       }
     }
 
-    // Asistente tipo Celia (2026-12-20): una intención genérica (música, mapas, buscar, ajustes…), linterna y captura.
-    // `spec` es JSON: {action, data?, type?, package?, extras?{clave:texto}}. Devuelve false si ninguna app la atiende.
-    Function("startIntent") { spec: String ->
-      val o = JSONObject(spec)
-      val intent = Intent(o.getString("action"))
-      val data = o.optString("data")
-      val type = o.optString("type")
-      if (data.isNotEmpty() && type.isNotEmpty()) intent.setDataAndType(Uri.parse(data), type)
-      else if (data.isNotEmpty()) intent.data = Uri.parse(data)
-      else if (type.isNotEmpty()) intent.type = type
-      o.optString("package").takeIf { it.isNotEmpty() }?.let { intent.setPackage(it) }
-      o.optJSONObject("extras")?.let { e -> e.keys().forEach { k -> intent.putExtra(k, e.getString(k)) } }
-      intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      try {
-        if (intent.resolveActivity(appCtx().packageManager) == null) false else { appCtx().startActivity(intent); true }
-      } catch (e: Exception) { false }
-    }
-    Function("setTorch") { on: Boolean ->
-      val cm = appCtx().getSystemService(Context.CAMERA_SERVICE) as android.hardware.camera2.CameraManager
-      val id = cm.cameraIdList.firstOrNull {
-        cm.getCameraCharacteristics(it).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
-      }
-      if (id == null) false else { cm.setTorchMode(id, on); true }
-    }
-    Function("takeScreenshot") {
-      val svc = PyroHornsAccessibilityService.instance
-      if (svc == null || android.os.Build.VERSION.SDK_INT < 28) false
-      else svc.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_TAKE_SCREENSHOT)
-    }
-
     defineAssistantDeviceFunctions()
+    defineCeliaFunctions()
 
     // Apps predeterminadas del teléfono (P28-F5). El rol «Notas» existe desde Android 14.
     Function("openDefaultAppsSettings") {
@@ -1309,16 +1324,6 @@ class PyroHornsLlamaModule : Module() {
         }
       }
       "ninguna"
-    }
-
-    // Sin ahorro de batería: ¿ya está exento? y el diálogo del sistema para pedirlo con un toque (el ajuste lo cambia el usuario).
-    Function("ignoringBatteryOptimizations") {
-      (appCtx().getSystemService(Context.POWER_SERVICE) as PowerManager).isIgnoringBatteryOptimizations(appCtx().packageName)
-    }
-    Function("requestIgnoreBatteryOptimizations") {
-      val ctx = appCtx()
-      val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-      try { ctx.startActivity(intent); true } catch (e: Exception) { false }
     }
 
     // Donde el teléfono deja elegir el asistente (gesto o botón).
