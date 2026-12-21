@@ -1,4 +1,5 @@
 import type { Automation } from '@/lib/automations';
+import { deleteChatImages } from '@/lib/chat-images';
 import type { MoneyRecord } from '@/lib/finanzas';
 import type { Doc, DocChunk } from '@/lib/documents';
 import { create } from 'zustand';
@@ -273,6 +274,7 @@ export const useChat = create<ChatState>()((set, get) => ({
   select: (activeId) => set({ activeId }),
 
   remove: (id) => {
+    deleteChatImages(get().conversations.find((c) => c.id === id)?.messages.map((m) => m.id) ?? []);
     set((s) => ({
       conversations: s.conversations.filter((c) => c.id !== id),
       activeId: s.activeId === id ? null : s.activeId,
@@ -281,6 +283,7 @@ export const useChat = create<ChatState>()((set, get) => ({
   },
 
   removeAll: () => {
+    deleteChatImages(get().conversations.flatMap((c) => c.messages.map((m) => m.id)));
     set({ conversations: [], activeId: null });
     enqueue((r) => r.deleteAll());
   },

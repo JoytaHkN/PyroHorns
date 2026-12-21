@@ -28,6 +28,8 @@ try {
       alias: {
         // Los ajustes usan AsyncStorage; en node se sustituye por un almacén en memoria.
         '@react-native-async-storage/async-storage': join(root, 'tests/shims/async-storage.ts'),
+        // Los archivos de la app (miniaturas del chat) no existen en node.
+        'expo-file-system': join(root, 'tests/shims/expo-file-system.ts'),
       },
       define: { __DEV__: 'false' },
       banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },

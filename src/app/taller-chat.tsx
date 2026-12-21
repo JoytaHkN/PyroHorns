@@ -44,7 +44,7 @@ import { asksForPreview } from '@/lib/preview-ask';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { cleanTranscript } from '@/lib/voice/text';
-import { ImageViewer } from '@/components/image-viewer';
+import { FileChip, ImageThumb, ThumbRow } from '@/components/attachment-thumbs';
 import { ATTACH_DIR, attachName, hostPath, isImageFile, splitAttachments, withAttachments } from '@/lib/attachments';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
@@ -113,7 +113,6 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
   const answer = useAgent((s) => s.answer);
   const [all, setAll] = useState(false);
   const [details, setDetails] = useState(false);
-  const [big, setBig] = useState<string | null>(null);
   const shown = useMemo(() => (item.kind === 'user' ? splitAttachments(item.text) : { body: '', files: [] as string[] }), [item]);
   if (item.kind === 'user')
     return (
@@ -122,24 +121,15 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
         <Glass fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
           {shown.body ? <T selectable style={{ lineHeight: 22 }}>{shown.body}</T> : null}
           {shown.files.length ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: shown.body ? 8 : 0 }}>
+            <ThumbRow topGap={!!shown.body}>
               {shown.files.map((f) => {
                 const name = f.split('/').pop() ?? f;
                 const url = `file://${hostPath(projectOf(path), linuxState('debian').workspace)}/${f}`;
-                return isImageFile(name) ? (
-                  <Pressable key={f} onPress={() => setBig(url)} accessibilityRole="imagebutton" accessibilityLabel={`Ver la imagen ${name} en grande`}>
-                    <Image source={{ uri: url }} style={{ width: 112, height: 112, borderRadius: 12, backgroundColor: pal.line }} resizeMode="cover" />
-                  </Pressable>
-                ) : (
-                  <View key={f} style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 10, paddingVertical: 8, maxWidth: 220 }}>
-                    <T size={12} numberOfLines={2}>{`📎 ${name.replace(/^\d+-/, '')}`}</T>
-                  </View>
-                );
+                return isImageFile(name) ? <ImageThumb key={f} url={url} name={name} /> : <FileChip key={f} name={name} />;
               })}
-            </View>
+            </ThumbRow>
           ) : null}
         </Glass>
-        {big ? <ImageViewer url={big} alt="Imagen adjunta" onClose={() => setBig(null)} /> : null}
         <View style={{ flexDirection: 'row', gap: 2 }}>
           <Action icon="edit" label="Editar y reenviar" onPress={() => onEdit(item.text)} />
           <Action icon="copy" label="Copiar mensaje" onPress={() => copy(item.text, 'Mensaje copiado')} />

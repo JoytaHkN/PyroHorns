@@ -15,6 +15,7 @@ import { activeModelId, useSettings } from '@/store/settings';
 import { uid, useChat, activeDocChunks, type AgentSnapshot, type Message } from '@/store/chat';
 import type { ToolCall } from '@/types/chat';
 import { keepWorking } from './background';
+import { saveChatImage } from './chat-images';
 import { withoutEcho } from './echo';
 import { appAnswer, appQuestion } from './app-answers';
 import { aliasKey, isAlias, resolveAlias, teachesAlias } from './contact-alias';
@@ -707,7 +708,9 @@ export async function sendImage(
   const conv = useChat.getState().conversations.find((c) => c.id === cid)!;
   if (conv.messages.length === 0) chat.rename(cid, titleFrom(ocr ? 'Texto de una imagen' : typed.trim() || 'Imagen'));
   chat.setAgent(cid, agent);
-  chat.addMessage(cid, { id: uid(), role: 'user', content: imageMessage(typed, ocr), createdAt: Date.now() });
+  const imageId = uid();
+  saveChatImage(imageId, imagePath);
+  chat.addMessage(cid, { id: imageId, role: 'user', content: imageMessage(typed, ocr), createdAt: Date.now() });
 
   // Mi PC y los modelos en la nube miran la imagen ellos mismos (la mandan como data URI); si el modelo no ve, el proveedor lo dice.
   if (modelById(agent.modelId).cloud) return sendImageToCloud(cid, agent, imagePath, imageQuestion(typed, ocr), readImage);

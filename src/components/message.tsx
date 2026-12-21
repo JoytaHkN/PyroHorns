@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { chatImageUri } from '@/lib/chat-images';
+import { ImageThumb, ThumbRow } from './attachment-thumbs';
 import { filterObscuredTouches } from '@pyrohorns/llama';
 import { TOOL_MARK, describeTool, type ToolCallRequest } from '@/lib/tools';
 import type { ToolCall } from '@/types/chat';
@@ -27,6 +29,9 @@ import { T } from './text';
 
 function UserBubble({ m, convId }: { m: Message; convId: string }) {
   const copy = useCopy();
+  // Una imagen mandada al modelo de visión: miniatura (ampliable) en vez de solo «📷 …».
+  const photo = useMemo(() => (m.content.startsWith('📷') ? chatImageUri(m.id) : null), [m.id, m.content]);
+  const text = m.content.replace(/^📷\s*/, '').replace(/^Imagen adjunta$/, '');
   // Resultado que vuelve al modelo: una línea discreta, no un mensaje tuyo.
   if (m.assist?.startsWith(TOOL_MARK))
     return (
@@ -38,9 +43,18 @@ function UserBubble({ m, convId }: { m: Message; convId: string }) {
     <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '100%', gap: 2 }}>
       {/* La burbuja usa todo el ancho (mismos bordes que la respuesta); editar y copiar van debajo, a la derecha. */}
       <Glass fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8, boxShadow: '0 4px 16px rgba(255,90,40,0.22)' }}>
-        <T selectable style={{ lineHeight: 22 }}>
-          {m.content}
-        </T>
+        {photo ? (
+          <>
+            {text ? <T selectable style={{ lineHeight: 22 }}>{text}</T> : null}
+            <ThumbRow topGap={!!text}>
+              <ImageThumb url={photo} name="imagen" />
+            </ThumbRow>
+          </>
+        ) : (
+          <T selectable style={{ lineHeight: 22 }}>
+            {m.content}
+          </T>
+        )}
       </Glass>
       <View style={{ flexDirection: 'row', gap: 2 }}>
         <Action icon="edit" label="Editar y reenviar" onPress={() => editMessage(convId, m.id)} />
