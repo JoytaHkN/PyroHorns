@@ -10,7 +10,7 @@ SRC="$(cd "$(dirname "$0")/.." && pwd)"
 DST="${PYROHORNS_BUILD:-/workspace/pyrohorns-build}"
 mkdir -p "$DST"
 
-for item in src tests docs scripts plugins companion .github assets index.js app.json app.config.js babel.config.js metro.config.js global.css tsconfig.json package.json package-lock.json; do
+for item in src tests docs scripts plugins companion kubuntu .github assets index.js app.json app.config.js babel.config.js metro.config.js global.css tsconfig.json package.json package-lock.json; do
   rm -rf "${DST:?}/$item"
   if [ -e "$SRC/$item" ]; then cp -r "$SRC/$item" "$DST/$item"; fi
 done

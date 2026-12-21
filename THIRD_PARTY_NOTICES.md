@@ -184,3 +184,13 @@ GPL-2.0-or-later. No se empaqueta en el APK: «Torrents» la instala con `apt` d
 
 ## Open Keep (HotshotJacko1/Open-Keep) — solo ideas
 AGPL-3.0. No se copió código ni recursos: las notas «tipo Keep» de PyroHorns (tarjetas de color, fijar, etiquetas, listas con casillas, archivo, papelera, orden propio) se escribieron desde cero a partir de su lista pública de funciones.
+
+## Herramientas externas de «Fotos pro» (se descargan al usarlas; no se empaquetan en el APK)
+
+Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia visible. Versiones fijadas en `src/lib/fotos-pro.ts` y `kubuntu/fotos-pro.sh`.
+
+| Proyecto | Licencia declarada | Uso |
+|---|---|---|
+| IOPaint (`Sanster/IOPaint` 1.6.0, archivado) | Apache-2.0 | «Todo en uno»: editor con LaMa. |
+| WatermarkRemover-AI (`D-Ogi`, commit `127108a`) | MIT | «Quitar marcas»: Florence-2 + LaMa. |
+| Image Extender (`boona13`, commit `4a8d674`) | MIT | «Cambiar orientación»: Gemini vía OpenRouter (las fotos salen del equipo, con llave del usuario). |
