@@ -682,14 +682,26 @@ export default function WorkshopChat() {
           </View>
         ) : null}
         {attached.length ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: 8, paddingBottom: 4 }}>
-            {attached.map((a, i) => (
-              <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 5 }}>
-                {imageAttachment(a.name) ? <Image source={{ uri: a.uri }} style={{ width: 34, height: 34, borderRadius: 8 }} /> : <T size={18}>📄</T>}
-                <T size={12} numberOfLines={1} style={{ maxWidth: 145 }}>{a.name}</T>
-                <T size={13} tone="muted">✕</T>
-              </Pressable>
-            ))}
+          // Una sola fila que se desliza hacia los lados: con muchas imágenes la caja de escribir no se queda sin sitio.
+          <View style={{ paddingBottom: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
+              <T size={11} tone="muted">{`${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca uno para quitarlo`}</T>
+              {attached.length > 1 ? (
+                <Pressable onPress={() => setAttached([])} accessibilityRole="button" accessibilityLabel="Quitar todos los adjuntos" hitSlop={8}>
+                  <T size={11} weight="semibold">Quitar todos</T>
+                </Pressable>
+              ) : null}
+            </View>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 76, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 8, paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
+              {attached.map((a, i) => (
+                <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ width: 60, height: 60, borderRadius: 12, borderWidth: 1, borderColor: pal.line, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+                  {imageAttachment(a.name) ? <Image source={{ uri: a.uri }} style={{ width: 60, height: 60 }} resizeMode="cover" /> : <T size={22}>📄</T>}
+                  <View style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}>
+                    <T size={11} style={{ color: '#FFF' }}>✕</T>
+                  </View>
+                </Pressable>
+              ))}
+            </ScrollView>
           </View>
         ) : null}
         <View style={{ paddingBottom: insets.bottom }}>
