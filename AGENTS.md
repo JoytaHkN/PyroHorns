@@ -75,3 +75,8 @@ zustand · expo-sqlite con SQLCipher. Estructura de carpetas: `README.md`.
 - Si tocas código de plataforma o módulos nativos, genera también el bundle de Android:
   `sh scripts/sync-build.sh sh -c 'npx expo export --platform android --no-bytecode --output-dir dist-android'`.
 - Cambios solo de documentación no recompilan el APK (paths-ignore en los workflows).
+<!-- PYROHORNS-METODO:INICIO -->
+## Metodología de trabajo (la pone PyroHorns; no la edites a mano)
+- **Mapa del proyecto (Graphify).** Antes de buscar o leer archivos uno por uno, pregunta al mapa: `graphify query "<pregunta>"`, `graphify explain "<símbolo>"` o `graphify path "A" "B"`. Para la arquitectura general lee `graphify-out/GRAPH_REPORT.md`.
+- Si el mapa no existe o está viejo, se arregla sin modelo y sin costo con `graphify update .`.
+<!-- PYROHORNS-METODO:FIN -->
