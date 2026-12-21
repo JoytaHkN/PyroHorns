@@ -5,7 +5,7 @@
 
 import { normalizeOrder } from './normalize';
 import { stripHonorifics } from './slots';
-import { settingLabel, type SearchKind, type SettingKind } from './extras';
+import { APPS, settingLabel, type AppId, type AppVerb, type SearchKind, type SettingKind } from './extras';
 
 export type Action =
   | { type: 'note'; text: string }
@@ -36,7 +36,9 @@ export type Action =
   | { type: 'torch'; on: boolean }
   | { type: 'screenshot' }
   | { type: 'setting'; which: SettingKind }
-  | { type: 'camera'; mode: 'photo' | 'video' | 'selfie' };
+  | { type: 'camera'; mode: 'photo' | 'video' | 'selfie' }
+  /** Apps de Google y mensajería con acción propia (fase 3, 2026-12-21). Redactar nunca envía: deja el borrador. */
+  | { type: 'appTask'; app: AppId; verb: AppVerb; text?: string };
 
 const INTENT =
   /(an[oó]ta|ap[uú]nta|recu[eé]rda|recordatorio|ag[eé]nda|calendario|\bevento\b|reuni[oó]n|\bcita\b|\b\w?larma|despi[eé]rta|temporizador|av[ií]same|\btareas?\b|\bpendientes?\b|\bnotas?\b|\babre\b|\babrir\b|\bvolumen\b|\bbrillo\b|\bwifi\b|\bwi-fi\b|\bsms\b|mensajes? de texto|notificaciones?)/i;
@@ -298,6 +300,8 @@ export function describeAction(a: Action): string {
       return `Abrir ajustes de ${settingLabel(a.which)}`;
     case 'camera':
       return a.mode === 'video' ? 'Grabar un vídeo' : a.mode === 'selfie' ? 'Hacer un selfie' : 'Hacer una foto';
+    case 'appTask':
+      return a.verb === 'search' ? `Buscar «${a.text ?? ''}» en ${APPS[a.app].label}` : a.verb === 'compose' ? `Redactar en ${APPS[a.app].label}` : a.verb === 'newContact' ? 'Crear un contacto' : a.verb === 'stopwatch' ? 'Abrir el cronómetro' : `Abrir ${APPS[a.app].label}`;
   }
 }
 

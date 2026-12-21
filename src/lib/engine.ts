@@ -20,7 +20,9 @@ import { withoutEcho } from './echo';
 import { appAnswer, appQuestion } from './app-answers';
 import { aliasKey, isAlias, resolveAlias, teachesAlias } from './contact-alias';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
-import { canUndo, runAction, undoAction, readAgenda, openAlarms } from './assistant/run';
+import { canUndo, runAction, undoAction, readAgenda, openAlarms, gatherBrief } from './assistant/run';
+import { NO_SCREEN, briefAsk, briefContext, screenAsk, screenContext } from './assistant/proactive';
+import { screenText } from '@pyrohorns/llama/src/screen';
 import { foldText } from './assistant/template';
 import { buildContext, estimateTokens, summaryDue } from './context';
 import { MemoryDeclined } from './memory-rule';
@@ -247,8 +249,22 @@ export async function send(
   const lastReply = [...conv.messages].reverse().find((m) => m.role === 'assistant');
   const lastAsk = [...conv.messages].reverse().find((m) => m.role === 'user');
   const followUp = !!lastReply?.content.includes('?') && !!lastAsk?.assist;
-  const assist =
-    useSettings.getState().assistant !== 'off' && (wantsAction(text) || followUp) ? assistContext(new Date()) : undefined;
+  // Fase 4a: «¿qué es esto?» (pantalla) y el resumen del día o de las notificaciones. Los datos viajan con el mensaje, no se escriben en el chat.
+  const wantsScreen = screenAsk(text);
+  const wantsBrief = wantsScreen ? null : briefAsk(text);
+  let proactive: string | undefined;
+  if (wantsScreen) {
+    const seen = screenText();
+    if (!seen) return answerNow(convId_, agent.modelId, NO_SCREEN, opts.voice);
+    proactive = screenContext(wantsScreen, seen);
+  } else if (wantsBrief) {
+    try {
+      proactive = briefContext(wantsBrief, await gatherBrief(wantsBrief));
+    } catch (e) {
+      return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude reunir los datos.', opts.voice, true);
+    }
+  }
+  const assist = proactive ?? (useSettings.getState().assistant !== 'off' && (wantsAction(text) || followUp) ? assistContext(new Date()) : undefined);
   chat.addMessage(convId_, {
     id: uid(),
     role: 'user',
@@ -401,7 +417,7 @@ export async function send(
     }
   }
 
-  const route = mode !== 'off' && !web && !opts.cloud ? parseRoute(text, new Date()) : null;
+  const route = mode !== 'off' && !web && !opts.cloud && !proactive ? parseRoute(text, new Date()) : null;
   // «Mamá la tengo guardada como Ma» (sin pedir una llamada): se aprende y se confirma al momento.
   const alias = !opts.cloud ? teachesAlias(text) : null;
   if (alias) {

@@ -113,3 +113,51 @@ export async function launchFirst(specs: IntentSpec[], launch: (s: IntentSpec) =
   for (const s of specs) if (await launch(s)) return true;
   return false;
 }
+
+/** Apps de Google y de mensajería con acciones propias (fase 3, pedido el 2026-12-21). */
+export type AppId = 'maps' | 'gmail' | 'drive' | 'photos' | 'clock' | 'contacts' | 'whatsapp' | 'telegram';
+export type AppVerb = 'open' | 'search' | 'compose' | 'stopwatch' | 'newContact';
+
+export const APPS: Record<AppId, { label: string; pkg: string; words: RegExp }> = {
+  maps: { label: 'Maps', pkg: 'com.google.android.apps.maps', words: /^(?:google )?maps?$|^mapas?$/ },
+  gmail: { label: 'Gmail', pkg: 'com.google.android.gm', words: /^(?:gmail|google mail)$/ },
+  drive: { label: 'Drive', pkg: 'com.google.android.apps.docs', words: /^(?:google )?drive$/ },
+  photos: { label: 'Fotos', pkg: 'com.google.android.apps.photos', words: /^(?:google )?fotos$/ },
+  clock: { label: 'Reloj', pkg: 'com.google.android.deskclock', words: /^(?:reloj|relojes|google reloj)$/ },
+  contacts: { label: 'Contactos', pkg: 'com.google.android.contacts', words: /^(?:google )?contactos$/ },
+  whatsapp: { label: 'WhatsApp', pkg: 'com.whatsapp', words: /^(?:whats ?app|wasap)$/ },
+  telegram: { label: 'Telegram', pkg: 'org.telegram.messenger', words: /^telegram$/ },
+};
+
+/** «Google Maps», «fotos», «gmail»… → la app, o null. */
+export function appFromWords(text: string): AppId | null {
+  const t = foldApp(text.trim());
+  return (Object.keys(APPS) as AppId[]).find((id) => APPS[id].words.test(t)) ?? null;
+}
+
+/**
+ * Acciones propias por app. Android solo expone búsqueda pública en Maps; en Gmail, Drive y Fotos «buscar» abre la app
+ * (sin acción de búsqueda disponible para terceros) y la respuesta lo dice. Redactar usa `mailto:` o el enlace de la app.
+ */
+export function appIntents(app: AppId, verb: AppVerb, text = ''): IntentSpec[] {
+  const { pkg } = APPS[app];
+  const q = text.trim();
+  const open: IntentSpec = { action: 'android.intent.action.MAIN', package: pkg };
+  if (verb === 'search' && app === 'maps') return [{ action: 'android.intent.action.VIEW', data: `geo:0,0?q=${enc(q)}`, package: pkg }, { action: 'android.intent.action.VIEW', data: `geo:0,0?q=${enc(q)}` }];
+  if (verb === 'compose' && app === 'gmail') return [{ action: 'android.intent.action.SENDTO', data: `mailto:?body=${enc(q)}`, package: pkg }, { action: 'android.intent.action.SENDTO', data: `mailto:?body=${enc(q)}` }];
+  if (verb === 'compose' && app === 'whatsapp') return [{ action: 'android.intent.action.VIEW', data: `https://wa.me/?text=${enc(q)}`, package: pkg }];
+  if (verb === 'compose' && app === 'telegram') return [{ action: 'android.intent.action.VIEW', data: `tg://msg?text=${enc(q)}`, package: pkg }, { action: 'android.intent.action.VIEW', data: `https://t.me/share/url?url=%20&text=${enc(q)}` }];
+  if (verb === 'newContact') return [{ action: 'android.intent.action.INSERT', data: 'content://com.android.contacts/contacts', ...(q ? { extras: { name: q } } : {}) }];
+  return [open];
+}
+
+/** Lo que se dice al terminar (honesto cuando solo se pudo abrir la app). */
+export function appResult(app: AppId, verb: AppVerb, text: string): string {
+  const { label } = APPS[app];
+  if (verb === 'search' && app === 'maps') return `Busqué «${text}» en Maps.`;
+  if (verb === 'search') return `Abrí ${label}: Android no deja a otra app buscar dentro de ${label}, escribe «${text}» en su buscador.`;
+  if (verb === 'compose') return `Abrí ${label} con el mensaje escrito; revísalo y envíalo tú.`;
+  if (verb === 'newContact') return 'Abrí el formulario de contacto nuevo.';
+  if (verb === 'stopwatch') return 'Abrí el Reloj: Android no deja a otra app iniciar el cronómetro, tócalo tú.';
+  return `Abrí ${label}.`;
+}

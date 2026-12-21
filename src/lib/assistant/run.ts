@@ -3,13 +3,14 @@ import { LOCKED_MESSAGE, notesForAssistant } from '@/lib/notes-access';
 import { uid, useChat } from '@/store/chat';
 import type { AgendaItem } from '@/types/chat';
 import { dayText, durationText, when, type Action } from './actions';
-import { agendaAnswer, type AgendaRange, type CalendarEvent } from './agenda';
+import { agendaAnswer, agendaQuery, type AgendaRange, type CalendarEvent } from './agenda';
+import type { BriefAsk, BriefData } from './proactive';
 import { diag } from '@/lib/diag-log';
 import { withOwnAgenda } from '@/lib/events';
 import { pickContact } from './contacts';
 import { dayLabel } from './slots';
 import type { IntentSpec } from '@pyrohorns/llama';
-import { cameraIntents, launchFirst, mediaIntents, navigationIntents, searchIntents, searchQuery, settingIntents, settingLabel } from './extras';
+import { APPS, appIntents, appResult, cameraIntents, launchFirst, mediaIntents, navigationIntents, searchIntents, searchQuery, settingIntents, settingLabel } from './extras';
 
 export interface PhoneContact {
   name: string;
@@ -78,6 +79,17 @@ const phone = (): Device => {
 
 /** La respuesta a «¿qué tengo mañana?», con lo que haya en el calendario del teléfono. */
 export const readAgenda = async (range: AgendaRange) => agendaAnswer(range, await phone().events(range.from, range.to));
+
+/** Datos del parte del día o del resumen de notificaciones (solo lectura; nada se escribe ni se envía). */
+export async function gatherBrief(kind: BriefAsk): Promise<BriefData> {
+  const now = new Date();
+  const notifications = await phone().readNotifications(10).catch(() => []);
+  if (kind === 'notifications') return { now, agenda: '', tasks: [], notifications };
+  const today = agendaQuery('qué tengo hoy', now)!;
+  const agenda = await readAgenda(today).catch(() => 'No pude leer el calendario.');
+  const tasks = useChat.getState().items.filter((i) => i.kind === 'task' && !i.done).map((i) => ({ text: i.text, ...(i.due ? { due: i.due } : {}) }));
+  return { now, agenda, tasks, notifications };
+}
 
 export async function openAlarms(): Promise<string> {
   await phone().showAlarms();
@@ -267,6 +279,11 @@ export async function runAction(a: Action): Promise<Outcome> {
       const ok = await launchFirst(settingIntents(a.which), (s) => phone().launch(s));
       if (!ok) throw new Error('No pude abrir ese ajuste.');
       return { result: `Abrí los ajustes de ${settingLabel(a.which)}: Android no deja cambiarlo a una app, tócalo tú.` };
+    }
+    case 'appTask': {
+      const ok = await launchFirst(appIntents(a.app, a.verb, a.text), (s) => phone().launch(s));
+      if (!ok) throw new Error(`No pude abrir ${APPS[a.app].label}: ¿está instalada?`);
+      return { result: appResult(a.app, a.verb, a.text ?? '') };
     }
     case 'camera': {
       const ok = await launchFirst(cameraIntents(a.mode), (s) => phone().launch(s));

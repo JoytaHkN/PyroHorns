@@ -1,0 +1,22 @@
+import { NO_SCREEN, briefAsk, briefContext, screenAsk, screenContext } from '@/lib/assistant/proactive';
+import { check, done } from './helpers';
+
+check(screenAsk('¿Qué es esto?') === 'explain', 'qué es esto');
+check(screenAsk('qué hay en la pantalla') === 'explain', 'qué hay en la pantalla');
+check(screenAsk('resume esta pantalla') === 'summarize', 'resume esta pantalla');
+check(screenAsk('traduce lo que veo') === 'translate', 'traduce lo que veo');
+check(screenAsk('traduce esto') === 'translate', 'traduce esto');
+check(screenAsk('léeme la pantalla') === 'read', 'léeme la pantalla');
+check(screenAsk('qué es la fotosíntesis') === null, 'una pregunta normal no es de pantalla');
+check(screenAsk('abre la cámara') === null, 'una orden no es de pantalla');
+check(briefAsk('resume mis notificaciones') === 'notifications', 'resume mis notificaciones');
+check(briefAsk('dame mi parte del día') === 'day', 'parte del día');
+check(briefAsk('resumen de hoy') === 'day', 'resumen de hoy');
+check(briefAsk('qué tengo mañana') === null, 'la agenda sigue siendo de la planilla');
+check(briefAsk('resume este texto largo') === null, 'resumir texto ajeno no es un parte');
+check(screenContext('translate', ' hola ').includes('Traduce') && screenContext('translate', ' hola ').includes('hola'), 'contexto de pantalla');
+check(NO_SCREEN.includes('Usar texto de la pantalla'), 'avisa cómo activar el texto de pantalla');
+const ctx = briefContext('day', { now: new Date(2026, 11, 21), agenda: 'Hoy: dentista 10:00', tasks: [{ text: 'comprar pan' }], notifications: [{ appLabel: 'Gmail', title: 'Hola', text: 'x' }] });
+check(ctx.includes('dentista') && ctx.includes('comprar pan') && ctx.includes('Gmail'), 'parte del día con agenda, tareas y avisos');
+check(briefContext('notifications', { now: new Date(), agenda: '', tasks: [], notifications: [] }).includes('no hay notificaciones'), 'sin notificaciones lo dice');
+done();

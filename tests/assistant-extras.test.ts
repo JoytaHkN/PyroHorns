@@ -37,6 +37,15 @@ is('activa el bluetooth', 'setting', { which: 'bluetooth' });
 is('abre los ajustes de ubicación', 'setting', { which: 'location' });
 is('quiero hacer una foto', 'camera', { mode: 'photo' });
 is('haz un selfie', 'camera', { mode: 'selfie' });
+// Apps de Google y mensajería (fase 3)
+is('busca pizzerías en Maps', 'appTask', { app: 'maps', verb: 'search', text: 'pizzerías' });
+is('busca farmacias cerca de mí', 'appTask', { app: 'maps', verb: 'search' });
+is('redacta un correo sobre la reunión', 'appTask', { app: 'gmail', verb: 'compose', text: 'la reunión' });
+is('escribe un mensaje por WhatsApp que diga llego tarde', 'appTask', { app: 'whatsapp', verb: 'compose', text: 'llego tarde' });
+is('manda un mensaje por Telegram diciendo hola', 'appTask', { app: 'telegram', verb: 'compose', text: 'hola' });
+is('abre el cronómetro', 'appTask', { app: 'clock', verb: 'stopwatch' });
+is('crea un contacto llamado Pedro', 'appTask', { app: 'contacts', verb: 'newContact', text: 'Pedro' });
+is('busca recetas de arroz en internet', 'search', { kind: 'web' });
 // No se pisa lo que ya había
 is('pon una alarma a las 7', 'alarm');
 is('pon un temporizador de 5 minutos', 'timer');

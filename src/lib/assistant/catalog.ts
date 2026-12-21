@@ -7,7 +7,7 @@
  */
 import type { Action } from './actions';
 import { foldText } from './template';
-import { splitApp, type SettingKind } from './extras';
+import { appFromWords, splitApp, type AppId, type SettingKind } from './extras';
 import { dateFromText, dayLabel, durationSeconds, dayOf, hhmm, labelOf, stripHonorifics, timeOf } from './slots';
 
 export type Route =
@@ -240,6 +240,45 @@ export const CATALOG: Intent[] = [
       const { query, pkg } = splitApp(s.texto ?? '', 'music');
       return act({ type: 'media', kind: 'music', query, ...(pkg ? { pkg } : {}) });
     },
+  },
+  {
+    name: 'PyroAppSearch',
+    source: 'pyrohorns',
+    templates: ['<buscar> {texto} en [(google|la app de) ]{app}', '<buscar> {texto} (cerca|cerca de mi|cerca de aqui|cerca de casa)'],
+    build: (s) => {
+      const q = (s.texto ?? '').trim();
+      const nearby = !s.app;
+      const app: AppId | null = nearby ? 'maps' : appFromWords(s.app!);
+      if (!app || !q) return null;
+      return act({ type: 'appTask', app, verb: 'search', text: nearby ? `${q} cerca de mí` : q });
+    },
+  },
+  {
+    name: 'PyroEmailCompose',
+    source: 'pyrohorns',
+    templates: ['(redacta|redactar|escribe|escribir|manda|mandar|envia|enviar|prepara|preparar) (un|otro|el) (correo|email|mail)[ (sobre|acerca de|que diga|con|diciendo) {texto}]'],
+    build: (s) => act({ type: 'appTask', app: 'gmail', verb: 'compose', text: (s.texto ?? '').trim() }),
+  },
+  {
+    name: 'PyroMessageCompose',
+    source: 'pyrohorns',
+    templates: ['(redacta|redactar|escribe|escribir|manda|mandar|envia|enviar) (un|el) mensaje (por|en|de|con) {app}[ (que diga|diciendo|sobre) {texto}]'],
+    build: (s) => {
+      const app = appFromWords(s.app ?? '');
+      return app === 'whatsapp' || app === 'telegram' ? act({ type: 'appTask', app, verb: 'compose', text: (s.texto ?? '').trim() }) : null;
+    },
+  },
+  {
+    name: 'PyroStopwatch',
+    source: 'pyrohorns',
+    templates: ['(abre|abrir|inicia|iniciar|pon|poner|activa|activar) (el|un) cronometro'],
+    build: () => act({ type: 'appTask', app: 'clock', verb: 'stopwatch' }),
+  },
+  {
+    name: 'PyroNewContact',
+    source: 'pyrohorns',
+    templates: ['<crear> [un ]contacto[ nuevo][ (llamado|de|con nombre) {texto}]', '(guarda|guardar) (un )?contacto[ (llamado|de|con nombre) {texto}]'],
+    build: (s) => act({ type: 'appTask', app: 'contacts', verb: 'newContact', text: (s.texto ?? '').trim() }),
   },
   {
     name: 'PyroNavigateHome',

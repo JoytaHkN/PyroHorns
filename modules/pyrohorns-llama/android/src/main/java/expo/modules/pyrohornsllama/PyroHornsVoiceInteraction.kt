@@ -1,8 +1,12 @@
 package expo.modules.pyrohornsllama
 
+import android.app.assist.AssistContent
+import android.app.assist.AssistStructure
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.service.voice.VoiceInteractionService
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
@@ -24,9 +28,17 @@ class PyroHornsVoiceSessionService : VoiceInteractionSessionService() {
 class PyroHornsVoiceSession(private val context: Context) : VoiceInteractionSession(context) {
   override fun onShow(args: Bundle?, showFlags: Int) {
     super.onShow(args, showFlags)
-    // El orbe es una actividad propia (transparente); la sesión no dibuja nada y se cierra enseguida.
+    // El orbe es una actividad propia (transparente); la sesión no dibuja nada. Se cierra con un pequeño margen para que
+    // Android alcance a entregar el contenido de la pantalla (onHandleAssist), que se usa para «¿qué es esto?».
+    PyroHornsScreen.clear()
     context.startActivity(PyroHornsAssistActivity.intent(context).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
-    hide()
+    Handler(Looper.getMainLooper()).postDelayed({ hide() }, 2500)
+  }
+
+  @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+  override fun onHandleAssist(data: Bundle?, structure: AssistStructure?, content: AssistContent?) {
+    super.onHandleAssist(data, structure, content)
+    PyroHornsScreen.store(structure, content)
   }
 }
 
