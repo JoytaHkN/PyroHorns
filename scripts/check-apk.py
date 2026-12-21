@@ -11,13 +11,13 @@ import sys
 import zipfile
 
 LIBS = ['libpyrohorns_llama.so', 'libpyrohorns_whisper.so', 'libpyrohorns_whisper_fast.so', 'libllama.so', 'libggml.so', 'libggml-base.so', 'libexpo-sqlite.so', 'libcrypto.so', 'libsherpa-onnx-jni.so']
-ASSETS = ['assets/voices/davefx.tar.bz2', 'assets/places/cities.tsv']  # P47: la voz incluida; P55-E: localidades
+ASSETS = ['assets/voices/davefx.tar.bz2', 'assets/places/cities.tsv', 'assets/voz/pyrohorns-voz.apk']  # P47: la voz incluida; P55-E: localidades; acceso «PyroHorns Voz»
 MIN_CPU_VARIANTS = 5
 PERMISSIONS = [
     'android.permission.' + p
     for p in 'INTERNET MANAGE_EXTERNAL_STORAGE READ_CALENDAR WRITE_CALENDAR READ_CONTACTS ACCESS_COARSE_LOCATION RECORD_AUDIO '
     'READ_EXTERNAL_STORAGE WRITE_EXTERNAL_STORAGE SYSTEM_ALERT_WINDOW USE_BIOMETRIC USE_FINGERPRINT VIBRATE '
-    'FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC WAKE_LOCK'.split()
+    'FOREGROUND_SERVICE FOREGROUND_SERVICE_DATA_SYNC WAKE_LOCK REQUEST_INSTALL_PACKAGES'.split()
 ] + ['com.android.alarm.permission.SET_ALARM']
 PKG = 'Lexpo/modules/pyrohornsllama/'
 # Clases que el código nativo busca por nombre, con los métodos que deben conservarlo.

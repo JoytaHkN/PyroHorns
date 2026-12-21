@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.application'
+}
+
+// Mini-app «PyroHorns Voz»: solo abre el orbe de PyroHorns. Sin dependencias ni código de React.
+android {
+  namespace 'io.github.joytahkn.pyrohorns.voz'
+  compileSdk 35
+
+  defaultConfig {
+    applicationId 'io.github.joytahkn.pyrohorns.voz'
+    minSdk 24
+    targetSdk 35
+    // Crece con cada commit, igual que la app principal (la CI da PYROHORNS_BUILD_NUMBER).
+    versionCode (System.getenv('PYROHORNS_BUILD_NUMBER') ?: '1').toInteger()
+    versionName '1.0'
+  }
+
+  buildTypes {
+    release {
+      minifyEnabled false
+    }
+  }
+}

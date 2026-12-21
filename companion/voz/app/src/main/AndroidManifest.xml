@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- Otro paquete = otra «app» para el menú del botón de huella de Huawei, que no distingue iconos del mismo paquete. -->
+  <application
+    android:allowBackup="false"
+    android:icon="@drawable/ic_voz"
+    android:label="PyroHorns Voz">
+    <activity
+      android:name=".VozActivity"
+      android:exported="true"
+      android:excludeFromRecents="true"
+      android:noHistory="true"
+      android:theme="@android:style/Theme.Translucent.NoTitleBar">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN" />
+        <category android:name="android.intent.category.LAUNCHER" />
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- Instalar la mini-app «PyroHorns Voz» que viaja dentro de esta app (Android pide confirmar cada instalación). -->
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <!-- Asistente (P20): crear eventos en el calendario y poner alarmas en la app de reloj. -->
   <uses-permission android:name="android.permission.READ_CONTACTS" />
   <uses-permission android:name="android.permission.READ_SMS" />
@@ -32,6 +34,7 @@
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <!-- P45: saber qué apps son el marcador, el reloj, el calendario, el inicio y los ajustes de este teléfono. -->
   <queries>
+    <package android:name="io.github.joytahkn.pyrohorns.voz" />
     <intent><action android:name="android.intent.action.DIAL" /></intent>
     <intent><action android:name="android.intent.action.SHOW_ALARMS" /></intent>
     <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="content" /></intent>

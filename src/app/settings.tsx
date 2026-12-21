@@ -1,3 +1,4 @@
+import { installVoiceAccessFlow, voiceAccessStatus, voiceAccessText } from '@/lib/voice-access';
 import { a11yEnabled, ignoringBatteryOptimizations, isAssistant, openAccessibilitySettings, openBackgroundSettings, requestIgnoreBatteryOptimizations } from '@pyrohorns/llama';
 import { router, useLocalSearchParams } from 'expo-router';
 import { ModelTile } from '@/components/model-tile';
@@ -49,7 +50,7 @@ const ARCHIVE_LIMITS = [20, 50, 100, 200];
  * Cuando es el asistente, el sistema mantiene enlazado su servicio; aun así, en Huawei se pide quitar la optimización de batería.
  */
 function AssistantControl() {
-  const read = () => ({ role: isAssistant(), battery: ignoringBatteryOptimizations() });
+  const read = () => ({ role: isAssistant(), battery: ignoringBatteryOptimizations(), voice: voiceAccessStatus() });
   const [state, setState] = useState(read);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (a) => a === 'active' && setState(read()));
@@ -67,6 +68,14 @@ function AssistantControl() {
         }
         onPress={() => openAssistantSettings()}
       />
+      {state.voice !== 'unavailable' ? (
+        <Item
+          icon="mic"
+          title={voiceAccessText(state.voice).title}
+          subtitle={voiceAccessText(state.voice).subtitle}
+          onPress={() => (state.voice === 'installed' ? undefined : installVoiceAccessFlow())}
+        />
+      ) : null}
       <Item
         icon="sliders"
         title="Que la batería no lo cierre"

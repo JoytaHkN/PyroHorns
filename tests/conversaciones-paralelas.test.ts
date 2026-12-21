@@ -33,5 +33,5 @@ check(b.list.length === 2 && b.list.every((c) => c.path === '/p'), 'dos conversa
 check(b.active['/p'] !== b.active['/p::c2'], 'cada clave tiene la suya activa');
 const c = saveInto(b.list, b.active, '/p', 'claude', [user('1', 'dos'), user('2', 'más')], {}, 3, mk, '/p::c2');
 check(c.list.length === 2 && c.list.find((x) => x.id === b.active['/p::c2'])!.items.length === 2, 'guardar la 2 no toca la 1');
-done();
 check(PARALLEL === false, 'las conversaciones en paralelo están apagadas');
+done();

@@ -32,6 +32,8 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: 8.10.2
       - name: Instalar NDK y CMake para el motor llama.cpp
         run: |
           "$ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" \
@@ -51,6 +53,20 @@ jobs:
           path: ~/.ccache
           key: ccache-android-${{ github.run_id }}
           restore-keys: ccache-android-
+      # Acceso «PyroHorns Voz» (otro paquete, para el botón de huella de Huawei): se compila, se firma con la misma clave
+      # y va dentro del APK principal; la app lo instala con un toque de confirmación.
+      - name: Compilar la mini-app PyroHorns Voz
+        run: gradle -p companion/voz assembleRelease --no-daemon
+      - name: Firmar la mini-app e incluirla en la app
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          sh scripts/sign-apk.sh companion/voz/app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/voz.apk"
+          mkdir -p modules/pyrohorns-llama/android/src/main/assets/voz
+          cp "$RUNNER_TEMP/voz.apk" modules/pyrohorns-llama/android/src/main/assets/voz/pyrohorns-voz.apk
       - name: Motor de voz y voz incluida (huellas fijadas, P47)
         run: sh scripts/fetch-voice-engine.sh
       - name: Localidades para la ubicación (GeoNames, P55-E)
