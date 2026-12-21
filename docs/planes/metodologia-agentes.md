@@ -139,6 +139,6 @@ Decisiones tomadas por el usuario el 2026-12-19: «implementa el plan con lo que
 - **F2 hecha:** Understand Anything en el commit `a8e7295…` con huella del `install.sh` verificada antes de ejecutar; botón «🧠 Entender este proyecto». Para Claude Code usa `claude plugin marketplace add` (ese paso **no** está fijado por commit).
 - **F3 parcial:** `graph_query` para la Nube (API) y proxy opcional para Claude Code (`ANTHROPIC_BASE_URL`; clave en el llavero). Faltan Codex, OpenCode y Antigravity.
 - **F4 hecha (versión simple):** pantalla `Ajustes → Metodología` con interruptores, estado por proyecto, aplicar/quitar y cómo la recibe cada agente.
-- **F5 pendiente:** pantalla «Elegir agente» con guía de instalación. El catálogo de modelos gratis de OpenCode Zen ya estaba completo.
+- **F5 hecha (2026-12-21):** pantalla `Ajustes → Elegir agente` con guía por agente. El catálogo de modelos gratis de OpenCode Zen ya estaba completo. F0 parcial: `docs/historial/f0-metodologia-2026-12-21.md`.
 - **Sin probar en el móvil:** que `graphify hook install`, `graphify claude install`, `graphify hook uninstall` (el último no está documentado) y el instalador de Understand Anything funcionen en el Debian aarch64 del teléfono; el proxy con FreeLLMAPI; el efecto real sobre cada agente.
 - **Prueba automática:** `tests/metodologia.test.ts`. `cloud-agent.test.ts` falla en el Alpine de desarrollo por `realpath -m` (BusyBox), no en la app (Debian con coreutils).

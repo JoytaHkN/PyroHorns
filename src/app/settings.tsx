@@ -319,6 +319,7 @@ function Settings() {
           <Item first icon="lock" title="Inicio de sesión" subtitle="GitHub, Claude, ChatGPT, nubes, correo y llaves: una sola vez para toda la app" onPress={() => router.push('/inicio-sesion')} />
           <Item icon="folder" title="Mis repositorios de GitHub" subtitle="Clonar todos o solo los que elijas en el Taller" onPress={() => router.push('/mis-repos')} />
           <Item icon="chip" title="Agentes del Taller" subtitle="Versión y actualizaciones de Codex, OpenCode y Antigravity" onPress={() => router.push('/agentes-cli')} />
+          <Item icon="chip" title="Elegir agente" subtitle="Guía para instalar, entrar y usar cada agente del Taller" onPress={() => router.push('/elegir-agente')} />
           <Item icon="chip" title="Metodología" subtitle="Mapa del proyecto, Understand Anything y proxy para todos los agentes" onPress={() => router.push('/metodologia')} />
         </Group>
         <SectionLabel>Configuración</SectionLabel>

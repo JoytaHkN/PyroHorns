@@ -79,8 +79,8 @@ export function applyScript(dir: string, o: MethodOptions): string {
   );
   if (o.map) {
     parts.push(
-      // El mapa y su caché son locales: no deben colarse en los commits del usuario.
-      `if [ -d .git ]; then mkdir -p .git/info; for p in graphify-out/ .ua/; do grep -qxF "$p" .git/info/exclude 2>/dev/null || echo "$p" >> .git/info/exclude; done; fi`,
+      // El mapa y su caché son locales: no deben colarse en los commits del usuario. `graphify hook install` también crea .gitattributes (su driver de fusión).
+      `if [ -d .git ]; then mkdir -p .git/info; for p in graphify-out/ .ua/ .gitattributes; do grep -qxF "$p" .git/info/exclude 2>/dev/null || echo "$p" >> .git/info/exclude; done; fi`,
       'graphify claude install || { warn=1; echo "(aviso) no se pudo dejar el aviso de Claude Code"; }',
       '[ -d .git ] && { graphify hook install || { warn=1; echo "(aviso) no se pudo instalar el hook de git"; }; }',
       'graphify update . || { warn=1; echo "(aviso) el mapa se construirá al pedirlo con /graphify ."; }',

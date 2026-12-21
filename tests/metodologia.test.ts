@@ -18,6 +18,7 @@ check(apply.includes("cd '/workspace/repos/mi proyecto'\\''s'"), 'la ruta se cit
 check(apply.includes(`sed '/^${METHOD_START}$/,/^${METHOD_END}$/d'`) && apply.includes("cat >> \"$f\" <<'PYROHORNS_EOF'"), 'quita el bloque viejo y escribe el nuevo');
 check(apply.includes("grep -qs '@AGENTS.md' CLAUDE.md ||"), 'Claude importa AGENTS.md solo si falta');
 check(apply.includes('graphify-out/') && apply.includes('.git/info/exclude'), 'el mapa no entra en los commits');
+check(apply.includes('.gitattributes'), 'el .gitattributes que crea el hook de Graphify tampoco');
 check(apply.includes('graphify hook install') && apply.includes('graphify claude install') && apply.includes('graphify update .'), 'hook, aviso de Claude y primer mapa');
 check(apply.includes(`pipx install graphifyy==${GRAPHIFY_VERSION}`), 'Graphify en la versión fijada');
 const noMap = applyScript('/p', { map: false, understand: true });

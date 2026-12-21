@@ -15,8 +15,7 @@
   proyecto con la opción activa se aplica una vez (`lib/metodologia.ts`): bloque con marcas en `AGENTS.md`, `CLAUDE.md` con `@AGENTS.md`, hook de git,
   `graphify claude install`, mapa inicial; `graphify-out/` y `.ua/` van a `.git/info/exclude`; «Quitar» lo deshace. Entender (Understand Anything, commit
   y huella fijados, botón 🧠): instalación bajo demanda. Nube (API): herramienta `graph_query` de solo lectura. Claude Code: proxy opcional
-  (`ANTHROPIC_BASE_URL`, clave en el llavero). Pendiente: proxy para Codex/OpenCode/Antigravity, pantalla «Elegir agente» (F5), probar en Debian
-  del móvil (que `graphify hook`/`claude install` y el instalador de Understand Anything funcionen allí). El catálogo de OpenCode Zen ya traía los modelos gratis.
+  (`ANTHROPIC_BASE_URL`, clave en el llavero). **2026-12-21:** F5 hecha (Ajustes → «Elegir agente», `lib/elegir-agente.ts`, 169 pruebas OK); F0 probada en el Alpine de desarrollo (hooks, install/uninstall, `.gitattributes` al `exclude`: `docs/historial/f0-metodologia-2026-12-21.md`). Pendiente: proxy para Codex/OpenCode/Antigravity (decisión abierta) y probar todo en el Debian del móvil. El catálogo de OpenCode Zen ya traía los modelos gratis.
 - **2026-12-19, bloque C (conversaciones del Taller; tipos OK, 153 archivos de pruebas OK; sin probar en el móvil):** «Nueva conversación» ya no borra: guarda la actual
   (`store/taller-conversaciones.ts`, persistente) y, si no puede guardar, no toca mensajes ni ids de sesión. Guardado continuo con espera de 1,5 s. Panel del Taller →
   «Conversaciones» (`/taller-conversaciones`): Activas/Archivadas, búsqueda, abrir, renombrar, archivar y eliminar (solo con confirmación). Al abrir una se restauran
