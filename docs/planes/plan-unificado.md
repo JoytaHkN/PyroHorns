@@ -18,7 +18,7 @@ El commit `71e7051` (ya en `main`, hecho en otra sesión) implementó parte de l
 - **F4 hecha (versión simple):** `Ajustes → Metodología` con interruptores, estado por proyecto, aplicar/quitar y cómo la recibe cada agente.
 - **F5 hecha (2026-12-21):** `Ajustes → Elegir agente` (`src/app/elegir-agente.tsx`, `src/lib/elegir-agente.ts`). **F0 parcial** en el Alpine de desarrollo: `docs/historial/f0-metodologia-2026-12-21.md`.
 - **C hecha (2026-12-19, `e2b7fa9`)**: «Nueva conversación» guarda en vez de borrar; pantalla «Conversaciones» (Activas/Archivadas). Sin probar en el móvil; `thread/resume` de Codex sin verificar.
-- **H, parte visual hecha (`756a2a7`)**: contador, guía y estado por habilidad. La lógica de instalación no se toca hasta el informe del APK p550.
+- **H hecha (2026-12-21)**: contador, guía y estado por habilidad (`756a2a7`); el informe del 2026-12-20 confirmó `taller_fin codigo=0`, así que se completó la lógica: instalación también en `~/.agents/skills`, «Quitar del Taller», tiempo máximo de 90 s y `diag` de fallos. Sin probar en el móvil.
 - **L implementada y habilitada (2026-12-20, por decisión del usuario):** «Agente local» en el selector del Taller, en dos sitios (Teléfono y Mi PC). Ver bloque L. Sin probar en el móvil.
 - **Auditoría de `71e7051`:** `docs/auditoria-metodologia-2026-12-19.md` (dos fallos que pierden datos del usuario en `AGENTS.md`; sin corregir, esperan decisión).
 - **Sin probar en el móvil:** `graphify hook install`, `graphify claude install`, `graphify hook uninstall` (no documentado) y el instalador de Understand Anything en el Debian aarch64; el proxy con FreeLLMAPI; el efecto real sobre cada agente.

@@ -114,8 +114,19 @@ export function installScript(skills: CatalogSkill[]): string {
   for (const k of skills) bySource.set(k.source, [...(bySource.get(k.source) ?? []), k]);
   const parts = [...bySource].map(([id, list]) => {
     const { repo, commit } = SOURCES[id];
-    const copies = list.map((k) => `rm -rf ~/.claude/skills/${k.name} && cp -rL "$d/${k.folder}" ~/.claude/skills/${k.name}`).join(' && ');
+    // A las dos carpetas: la de Claude Code y la que leen Codex y OpenCode (bloque H, paso 5).
+    const copies = list
+      .map((k) => `rm -rf ~/.claude/skills/${k.name} ~/.agents/skills/${k.name} && cp -rL "$d/${k.folder}" ~/.claude/skills/${k.name} && cp -rL "$d/${k.folder}" ~/.agents/skills/${k.name}`)
+      .join(' && ');
     return `d=$(mktemp -d) && git -C "$d" init -q && git -C "$d" -c core.createObject=rename fetch -q --depth 1 https://github.com/${repo}.git ${commit} && git -C "$d" checkout -q FETCH_HEAD && ${copies}`;
   });
-  return `( command -v git >/dev/null || { apt-get update && apt-get install -y git ca-certificates; } ) && ( mkdir -p ~/.claude/skills && ${parts.join(' && ')} && echo "Listo: ${skills.length} habilidades en ~/.claude/skills" )`;
+  return `( command -v git >/dev/null || { apt-get update && apt-get install -y git ca-certificates; } ) && ( mkdir -p ~/.claude/skills ~/.agents/skills && ${parts.join(' && ')} && echo "Listo: ${skills.length} habilidades en ~/.claude/skills y ~/.agents/skills" )`;
+}
+
+/** Quita solo las habilidades pedidas (por nombre del catálogo) de las dos carpetas; nada más. */
+export function removeScript(skills: CatalogSkill[]): string {
+  const safe = skills.map((k) => k.name).filter((n) => /^[a-z0-9-]+$/.test(n));
+  if (!safe.length) return 'true';
+  const targets = safe.flatMap((n) => [`~/.claude/skills/${n}`, `~/.agents/skills/${n}`]).join(' ');
+  return `rm -rf ${targets} && echo "Quitadas: ${safe.length} habilidades"`;
 }

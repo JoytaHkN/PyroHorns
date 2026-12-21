@@ -8,7 +8,7 @@ import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { CATALOG, installScript, SOURCES, type CatalogSkill } from '@/data/skill-catalog';
+import { CATALOG, installScript, removeScript, SOURCES, type CatalogSkill } from '@/data/skill-catalog';
 import { estimateTokens } from '@/lib/context';
 import { diag } from '@/lib/diag-log';
 import { runJob } from '@/lib/linux-job';
@@ -20,6 +20,12 @@ import { useSettings } from '@/store/settings';
 
 const ALL = CATALOG.flatMap((c) => c.skills);
 
+/** Si el trabajo no responde en este tiempo se libera la pantalla (antes los toques siguientes se ignoraban sin avisar). */
+const DEADLINE_MS = 90_000;
+class DeadlineError extends Error {}
+const withDeadline = <T,>(work: Promise<T>): Promise<T> =>
+  Promise.race([work, new Promise<never>((_, reject) => setTimeout(() => reject(new DeadlineError('tiempo')), DEADLINE_MS))]);
+
 /** Habilidades: instalar en el Taller (Claude Code) o añadir al chat del teléfono. */
 export default function Habilidades() {
   const [open, setOpen] = useState<string | null>(null);
@@ -30,18 +36,21 @@ export default function Habilidades() {
   const [workshop, setWorkshop] = useState<SkillStatus | 'no' | null>(null);
 
   // Solo lectura, con tiempo máximo: no instala ni cambia carpetas.
-  useEffect(() => {
-    let alive = true;
+  const readStatus = (alive: () => boolean = () => true) => {
     if (Platform.OS !== 'android' || !linuxState('debian').installed) {
       setWorkshop('no');
       return;
     }
     const timeout = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('sin respuesta')), 15000));
     Promise.race([linuxRun(SKILLS_STATUS_SCRIPT, false, 10), timeout])
-      .then((out) => alive && setWorkshop(parseSkillStatus(out)))
-      .catch(() => alive && setWorkshop('no'));
+      .then((out) => alive() && setWorkshop(parseSkillStatus(out)))
+      .catch(() => alive() && setWorkshop('no'));
+  };
+  useEffect(() => {
+    let live = true;
+    readStatus(() => live);
     return () => {
-      alive = false;
+      live = false;
     };
   }, []);
   const status = workshop && workshop !== 'no' ? workshop : null;
@@ -53,18 +62,43 @@ export default function Habilidades() {
     setInstalling(true);
     diag('habilidades', 'taller', { cuantas: list.length });
     try {
-      const { code, output } = await runJob(installScript(list), false, `Instalando ${label}…`);
+      const { code, output } = await withDeadline(runJob(installScript(list), false, `Instalando ${label}…`));
       diag('habilidades', 'taller_fin', { codigo: code });
-      if (code === 0) Alert.alert('Instalada en el Taller', `${label}: lista para Claude Code.`);
+      if (code === 0) Alert.alert('Instalada en el Taller', `${label}: lista para Claude Code, Codex y OpenCode.`);
       else Alert.alert('No se pudo instalar', output.split('\n').filter(Boolean).slice(-6).join('\n') || `Código ${code}.`);
     } catch (e) {
-      Alert.alert('No se pudo instalar', e instanceof Error ? e.message : errorSummary(e));
+      diag('habilidades', 'fallo', { paso: 'instalar', error: e instanceof DeadlineError ? 'tiempo' : e instanceof Error ? e.name : 'desconocido' });
+      Alert.alert('No se pudo instalar', e instanceof DeadlineError ? 'No terminó a tiempo: revisa la conexión y vuelve a intentarlo.' : e instanceof Error ? e.message : errorSummary(e));
     } finally {
       setInstalling(false);
+      readStatus();
     }
   };
+  const uninstall = (list: CatalogSkill[], label: string) =>
+    Alert.alert('Quitar del Taller', `Se borra ${label} de las carpetas de Claude Code, Codex y OpenCode (no toca el chat).`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Quitar',
+        style: 'destructive',
+        onPress: () => {
+          if (installing) return Alert.alert('Espera un momento', 'Hay una instalación en curso.');
+          setInstalling(true);
+          diag('habilidades', 'quitar', { cuantas: list.length });
+          withDeadline(runJob(removeScript(list), false, `Quitando ${label}…`))
+            .then(({ code }) => diag('habilidades', 'quitar_fin', { codigo: code }))
+            .catch((e: unknown) => {
+              diag('habilidades', 'fallo', { paso: 'quitar', error: e instanceof DeadlineError ? 'tiempo' : 'desconocido' });
+              Alert.alert('No se pudo quitar', e instanceof DeadlineError ? 'No terminó a tiempo.' : errorSummary(e));
+            })
+            .finally(() => {
+              setInstalling(false);
+              readStatus();
+            });
+        },
+      },
+    ]);
   const toWorkshop = (list: CatalogSkill[], label: string) =>
-    Alert.alert('Instalar en el Taller', `Descarga ${label} para Claude Code.`, [
+    Alert.alert('Instalar en el Taller', `Descarga ${label} para Claude Code, Codex y OpenCode.`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Instalar', onPress: () => void install(list, label) },
     ]);
@@ -124,7 +158,8 @@ export default function Habilidades() {
                 <T size={11} tone="muted">{`Taller: ${workshop === null ? '…' : status ? (agentsOf(status, k.name).join(' y ') || 'sin instalar') : 'No disponible'} · Chat: ${installed.some((x) => x.id === k.name) ? '✓' : 'no'}`}</T>
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                   <Pill small primary={!installed.some((x) => x.id === k.name)} label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} onPress={() => void toChat(k)} />
-                  {Platform.OS === 'android' ? <Pill small label="Al Taller" onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}
+                  {Platform.OS === 'android' ? <Pill small label={status && agentsOf(status, k.name).length ? 'Reinstalar' : 'Al Taller'} onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}
+                  {Platform.OS === 'android' && status && agentsOf(status, k.name).length ? <Pill small label="Quitar del Taller" onPress={() => uninstall([k], `«${k.name}»`)} /> : null}
                 </View>
               </Glass>
             ))}
