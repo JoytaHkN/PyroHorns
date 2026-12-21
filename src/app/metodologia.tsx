@@ -14,7 +14,8 @@ import { T } from '@/components/text';
 import { runJob } from '@/lib/linux-job';
 import { GRAPHIFY_VERSION } from '@/lib/graphify';
 import { UNDERSTAND, understandInstallScript, type MethodStatus } from '@/lib/metodologia';
-import { deleteProxyKey, getProxyKey, saveProxyKey } from '@/lib/metodologia-key';
+import { deleteOpencodeKey, deleteProxyKey, getOpencodeKey, getProxyKey, saveOpencodeKey, saveProxyKey } from '@/lib/metodologia-key';
+import { opencodeProxyConfig } from '@/lib/opencode-proxy';
 import { applyMethodology, confirmMethodology, methodologyStatus, removeMethodology, updateMap } from '@/lib/metodologia-run';
 import { useSettings } from '@/store/settings';
 
@@ -35,9 +36,14 @@ export default function MetodologiaScreen() {
   const [proxyUrl, setProxyUrl] = useState(m.proxyUrl);
   const [proxyKey, setProxyKey] = useState('');
   const [hasKey, setHasKey] = useState(false);
+  const [ocUrl, setOcUrl] = useState(m.opencodeUrl ?? '');
+  const [ocModel, setOcModel] = useState(m.opencodeModel ?? '');
+  const [ocKey, setOcKey] = useState('');
+  const [hasOcKey, setHasOcKey] = useState(false);
 
   useEffect(() => {
     void getProxyKey().then((k) => setHasKey(Boolean(k)), () => {});
+    void getOpencodeKey().then((k) => setHasOcKey(Boolean(k)), () => {});
   }, []);
 
   const fail = (title: string, e: unknown) => Alert.alert(title, e instanceof Error ? e.message : 'Inténtalo otra vez.');
@@ -46,7 +52,7 @@ export default function MetodologiaScreen() {
     if (!on) return setM({ understand: false });
     Alert.alert(
       'Entender este proyecto (Understand Anything)',
-      'Se instala en el Debian de la app en una versión revisada (huella fijada). Después, /understand gasta modelo en el primer análisis: pídelo solo cuando lo necesites.',
+      'Se instala en el Debian de la app en una versión revisada (huella fijada). Ojo: el paso del plugin de Claude Code (`claude plugin install`) no está fijado a una versión; lo demás sí. Después, /understand gasta modelo en el primer análisis: pídelo solo cuando lo necesites.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -104,6 +110,28 @@ export default function MetodologiaScreen() {
       .finally(() => setBusy(null));
   };
 
+  const saveOpencodeProxy = async () => {
+    try {
+      const url = ocUrl.trim();
+      const model = ocModel.trim();
+      if (url || model) {
+        if (!opencodeProxyConfig(url, model, '')) return Alert.alert('Datos no válidos', 'Escribe la dirección (http:// o https://) y el nombre exacto del modelo que ofrece el proxy.');
+      }
+      setM({ opencodeUrl: url, opencodeModel: model });
+      if (ocKey.trim()) {
+        await saveOpencodeKey(ocKey);
+        setHasOcKey(true);
+        setOcKey('');
+      } else if (!url) {
+        await deleteOpencodeKey();
+        setHasOcKey(false);
+      }
+      Alert.alert('Guardado', url ? 'OpenCode mostrará «Proxy gratuito (PyroHorns)» entre sus modelos la próxima vez que se encienda (si ya estaba abierto, se reinicia solo).' : 'OpenCode vuelve a sus modelos de siempre.');
+    } catch (e) {
+      fail('No se pudo guardar', e);
+    }
+  };
+
   const saveProxy = async () => {
     try {
       const url = proxyUrl.trim();
@@ -146,7 +174,7 @@ export default function MetodologiaScreen() {
           <Item
             icon="chip"
             title="Entender bajo demanda"
-            subtitle={busy === 'understand' ? 'Instalando…' : 'Understand Anything: explicaciones y panel. El primer análisis gasta modelo.'}
+            subtitle={busy === 'understand' ? 'Instalando…' : 'Understand Anything: explicaciones y panel. El primer análisis gasta modelo. En Claude Code, el paso del plugin no está fijado a una versión.'}
             end={<Switch isSelected={m.understand} isDisabled={busy === 'understand'} onSelectedChange={toggleUnderstand} />}
           />
         </Group>
@@ -198,7 +226,20 @@ export default function MetodologiaScreen() {
             <Pill small primary label="Guardar" onPress={() => void saveProxy()} />
           </View>
         </Glass>
-        <T size={11} tone="muted">Solo se aplica a Claude Code. Codex, OpenCode y Antigravity siguen con su cuenta; la Nube (API) ya tiene sus propios proveedores.</T>
+        <SectionLabel>OpenCode con un proxy gratuito (opcional)</SectionLabel>
+        <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
+          <T size={12} tone="muted">
+            Para que OpenCode use un servidor compatible con OpenAI (por ejemplo FreeLLMAPI en tu PC) además de sus modelos. Escribe el nombre exacto del modelo que
+            ese servidor ofrece. Los modelos son más débiles y con cupos que cambian; tu código pasa por ese servidor y sus proveedores. La clave se guarda en el llavero y solo viaja en memoria. Déjalo vacío para no usarlo.
+          </T>
+          <TextField value={ocUrl} onChange={setOcUrl} label="Dirección" placeholder="http://192.168.1.10:3001" autoCapitalize="none" autoCorrect={false} />
+          <TextField value={ocModel} onChange={setOcModel} label="Modelo" placeholder="nombre del modelo en el proxy" autoCapitalize="none" autoCorrect={false} />
+          <TextField value={ocKey} onChange={setOcKey} label={hasOcKey ? 'Clave (ya guardada; escribe una nueva para cambiarla)' : 'Clave'} placeholder="clave del proxy" secureTextEntry autoCapitalize="none" />
+          <View style={{ flexDirection: 'row' }}>
+            <Pill small primary label="Guardar" onPress={() => void saveOpencodeProxy()} />
+          </View>
+        </Glass>
+        <T size={11} tone="muted">Claude Code y OpenCode pueden usar un proxy. Codex no (solo acepta proveedores con la API «Responses», que estos proxies no ofrecen) y Antigravity tampoco (no admite un servidor propio). La Nube (API) ya tiene sus propios proveedores.</T>
       </ScrollView>
     </Screen>
   );

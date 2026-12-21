@@ -8,7 +8,7 @@ import { Chip, EmptyState, GlassInput, Pill, SearchBar } from '@/components/prem
 import { BackHeader, Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
 import { T } from '@/components/text';
-import { canResume, filterConvs, lastLine, ofProject, slotKey, slotOf, type TallerConv } from '@/lib/taller-conversaciones';
+import { canResume, filterConvs, lastLine, ofProject, type TallerConv } from '@/lib/taller-conversaciones';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { useConvs } from '@/store/taller-conversaciones';
 
@@ -19,9 +19,8 @@ const when = (t: number) => {
 };
 
 export default function TallerConversaciones() {
-  const { path = '', name = '', slot = '1' } = useLocalSearchParams<{ path?: string; name?: string; slot?: string }>();
-  // Cada conversación en paralelo tiene su propio chat en vivo; esta pantalla abre en la que la llamó.
-  const key = slotKey(path, Number(slot) || 1);
+  const { path = '', name = '' } = useLocalSearchParams<{ path?: string; name?: string }>();
+  const key = path;
   const list = useConvs((s) => s.list);
   const actives = useConvs((s) => s.active);
   const activeId = actives[key];
@@ -38,8 +37,6 @@ export default function TallerConversaciones() {
 
   const open = (c: TallerConv) => {
     const go = () => {
-      const elsewhere = liveKey(c.id);
-      if (elsewhere && elsewhere !== key) return Alert.alert('Ya está abierta', `Esta conversación ya está abierta en la conversación ${slotOf(elsewhere)} del proyecto. Cámbiate a esa para verla.`);
       if (useAgent.getState().openConv(key, c.id)) router.back();
       else Alert.alert('No se pudo abrir', useAgent.getState().chats[key]?.busy ? 'El agente está trabajando: detenlo primero.' : 'No se pudo guardar la conversación actual, así que no se cambió nada.');
     };
@@ -91,7 +88,7 @@ export default function TallerConversaciones() {
                 icon="chat"
                 title={c.title}
                 subtitle={`${AGENT_NAME[c.agent]} · ${when(c.updatedAt)}${lastLine(c.items) ? `\n${lastLine(c.items)}` : ''}`}
-                end={liveKey(c.id) ? <Chip soft label={liveKey(c.id) === key ? 'Abierta' : `Abierta en la ${slotOf(liveKey(c.id)!)}`} /> : c.archived ? <Chip soft label="Archivada" /> : undefined}
+                end={liveKey(c.id) ? <Chip soft label="Abierta" /> : c.archived ? <Chip soft label="Archivada" /> : undefined}
                 onPress={() => open(c)}
                 onLongPress={() => setMenu(c)}
               />

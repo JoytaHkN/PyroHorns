@@ -305,6 +305,13 @@ Fases propuestas (cada una cierra con pruebas + ESTADO.md + commit + push):
 - Decisión del usuario: ¿OpenCode Zen gratis como modelo por defecto de la metodología, o solo como opción manual?
 
 
-## Bloque M — Conversaciones en paralelo en el Taller (2026-12-20)
+## Bloque M — Conversaciones en paralelo en el Taller (2026-12-20) — **ELIMINADO el 2026-12-21** (decisión del usuario: una sola conversación en vivo; el código se borró)
 Decisiones del usuario: (1) solo una conversación del proyecto edita a la vez, las demás en «Solo plan»; (2) máximo 3 por proyecto; (3) Codex limitado a una conversación por proyecto hasta verificar sus hilos en paralelo.
 Hecho (sin probar en el móvil): claves por conversación (`slotKey`, la 1 = la ruta), `grantAccess`, `openSlot`/`closeSlot`, pestañas en `taller-chat.tsx`, `taller-conversaciones.tsx` abre en la conversación que la llamó. Limitaciones: agente, modelo y nivel de acceso pedido son ajustes globales; el servidor de Codex es único; la 2 y la 3 no sobreviven a reiniciar la app abiertas (quedan guardadas en Conversaciones).
+
+
+## Decisiones del 2026-12-21
+- **Proxy para otros agentes (1A):** hecho para OpenCode (`lib/opencode-proxy.ts`; Ajustes → Metodología). Codex (exige API «Responses») y Antigravity (sin endpoint propio): no.
+- **Conversaciones en paralelo (2C):** código eliminado.
+- **L3 (3C), servidor de llama.cpp dentro del APK: NO hecho.** Motivo: `modules/pyrohorns-llama/cpp/llama.cpp` es una copia recortada (sin `tools/server`; el árbol fijado está verificado por SHA-256) y el servidor de ese commit son ≈1,2 MB de fuentes que dependen de `common` (hoy `LLAMA_BUILD_COMMON=OFF`), MCP, tiempo real y la interfaz web, para 7 variantes de CPU, sin poder compilar aquí. Alternativas (ver ESTADO): un puente HTTP propio en Kotlin con herramientas emuladas en texto, o dejarlo como está.
+- **Understand Anything (4A):** el paso del plugin de Claude Code sigue sin fijar; la pantalla Metodología y el aviso de instalación lo dicen.

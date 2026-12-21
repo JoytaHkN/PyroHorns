@@ -4,7 +4,9 @@
  */
 import { fetch as expoFetch } from 'expo/fetch';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
-import { cliInstalled, linuxRun, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
+import { getOpencodeKey } from '@/lib/metodologia-key';
+import { opencodeProxyConfig } from '@/lib/opencode-proxy';
+import { cliInstalled, linuxRun, openCodeConfig, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
 import type { LocalAgentRef } from '@/data/models';
 import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/types';
 import { unloadLlamaModel } from '@/providers/llama';
@@ -32,6 +34,10 @@ const auth = (server: OpenCodeServer): string => `Basic ${base64(`${server.usern
 /** El servidor que ya corre, o se enciende (tarda hasta medio minuto la primera vez). */
 export async function ensureOpenCodeServer(): Promise<OpenCodeServer> {
   if (!cliInstalled('opencode')) throw new Error('OpenCode no está instalado en Debian. Instálalo en Ajustes → Inicio de sesión.');
+  // Proxy gratuito opcional (Ajustes → Metodología): si cambió, el servidor se reinicia con él.
+  const { opencodeUrl, opencodeModel } = useSettings.getState().methodology;
+  const key = opencodeUrl ? ((await getOpencodeKey().catch(() => null)) ?? '') : '';
+  openCodeConfig(opencodeUrl && opencodeModel ? opencodeProxyConfig(opencodeUrl, opencodeModel, key) : '');
   const status = openCodeStatus();
   if (status.running && status.port && status.password) return { port: status.port, username: status.username ?? 'opencode', password: status.password };
   return openCodeStart(shareStorage());

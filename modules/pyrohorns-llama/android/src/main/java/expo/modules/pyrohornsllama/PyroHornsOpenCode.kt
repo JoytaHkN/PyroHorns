@@ -23,6 +23,16 @@ object PyroHornsOpenCode {
   @Volatile private var process: Process? = null
   @Volatile private var port: Int = 0
   @Volatile private var password: String = ""
+  /** Configuración extra de OpenCode (JSON), p. ej. un proveedor propio con proxy gratuito. Solo en memoria; se aplica al arrancar el servidor. */
+  @Volatile private var configContent: String = ""
+
+  /** Cambia la configuración; si el servidor ya corre con otra, se detiene para que arranque con la nueva. */
+  @Synchronized
+  fun setConfig(json: String) {
+    if (json == configContent) return
+    configContent = json
+    if (process?.isAlive == true) stop()
+  }
 
   @Synchronized
   fun start(context: Context, shareStorage: Boolean): Map<String, Any> {
@@ -75,6 +85,7 @@ object PyroHornsOpenCode {
       put("SSL_CERT_FILE", "/etc/ssl/certs/ca-certificates.crt")
       put("SSL_CERT_DIR", "/etc/ssl/certs")
       put("USE_BUILTIN_RIPGREP", "0")
+      if (configContent.isNotBlank()) put("OPENCODE_CONFIG_CONTENT", configContent)
     }
 
     val started = builder.start()

@@ -21,6 +21,9 @@ export interface Methodology {
   understand: boolean;
   /** Dirección de un proxy compatible con Anthropic para Claude Code (vacía = no se usa); la clave va en el llavero. */
   proxyUrl: string;
+  /** Proxy gratuito compatible con OpenAI para OpenCode (2026-12-21): dirección y nombre del modelo; la clave va en el llavero. Vacío = no se usa. */
+  opencodeUrl?: string;
+  opencodeModel?: string;
 }
 
 interface SettingsState {

@@ -13,7 +13,7 @@ interface State {
   /** Clave del chat en vivo (el proyecto, o proyecto + conversación 2/3) → conversación que se está escribiendo ahora. */
   active: Record<string, string>;
   /** Guarda el estado vivo. Devuelve false si no pudo (entonces quien llama no debe borrar nada). */
-  save: (path: string, agent: ConvAgent, items: AgentItem[], ids: SessionIds, key?: string) => boolean;
+  save: (path: string, agent: ConvAgent, items: AgentItem[], ids: SessionIds) => boolean;
   /** «Nueva conversación»: la actual queda en la lista y el proyecto queda sin activa. */
   detach: (path: string) => void;
   setActive: (path: string, id: string) => void;
@@ -27,13 +27,13 @@ export const useConvs = create<State>()(
     (set, get) => ({
       list: [],
       active: {},
-      save: (path, agent, items, ids, key = path) => {
+      save: (path, agent, items, ids) => {
         try {
-          const next = saveInto(get().list, get().active, path, agent, items, ids, Date.now(), undefined, key);
+          const next = saveInto(get().list, get().active, path, agent, items, ids, Date.now());
           if (next.list !== get().list || next.active !== get().active) set({ list: next.list, active: next.active });
           // Sin mensajes no hay nada que guardar y eso no es un fallo.
           if (!items.some((x) => x.kind === 'user')) return true;
-          const id = get().active[key];
+          const id = get().active[path];
           return Boolean(id && get().list.some((c) => c.id === id));
         } catch {
           return false;

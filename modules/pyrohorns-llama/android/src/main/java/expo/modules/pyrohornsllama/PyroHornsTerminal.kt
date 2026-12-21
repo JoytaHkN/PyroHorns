@@ -222,6 +222,7 @@ class PyroHornsTerminalModule : Module() {
     AsyncFunction("openCodeStart") { share: Boolean -> PyroHornsOpenCode.start(ctx(), share) }
     Function("openCodeStatus") { PyroHornsOpenCode.status() }
     Function("openCodeStop") { PyroHornsOpenCode.stop() }
+    Function("openCodeConfig") { json: String -> PyroHornsOpenCode.setConfig(json) }
 
     Function("linuxState") { distro: String ->
       PyroHornsLinux.removeAlpine(ctx())

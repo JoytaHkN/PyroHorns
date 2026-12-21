@@ -49,7 +49,6 @@ import { ATTACH_DIR, attachName, hostPath, isImageFile, splitAttachments, withAt
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, claudeCommand, sessionName } from '@/lib/workshop';
-import { MAX_SLOTS, PARALLEL, projectOf, slotKey, slotOf, slotsOf } from '@/lib/taller-conversaciones';
 import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
@@ -124,7 +123,7 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
             <ThumbRow topGap={!!shown.body}>
               {shown.files.map((f) => {
                 const name = f.split('/').pop() ?? f;
-                const url = `file://${hostPath(projectOf(path), linuxState('debian').workspace)}/${f}`;
+                const url = `file://${hostPath(path, linuxState('debian').workspace)}/${f}`;
                 return isImageFile(name) ? <ImageThumb key={f} url={url} name={name} /> : <FileChip key={f} name={name} />;
               })}
             </ThumbRow>
@@ -295,12 +294,8 @@ export default function WorkshopChat() {
   const { path = '', name = '' } = useLocalSearchParams<{ path: string; name?: string }>();
   const pal = usePalette();
   const insets = useSafeAreaInsets();
-  // Conversaciones en paralelo del proyecto: cada una tiene su chat en vivo (clave = proyecto, o proyecto + conversación 2/3).
-  const [slot, setSlot] = useState(1);
-  const key = slotKey(path, slot);
-  const chatKeys = useAgent((s) => Object.keys(s.chats).join('\n'));
-  const slots = useMemo(() => slotsOf(chatKeys ? chatKeys.split('\n') : [], path), [chatKeys, path]);
-  const busyBySlot = useAgent((s) => slots.map((n) => (s.chats[slotKey(path, n)]?.busy ? '1' : '0')).join(''));
+  // Una sola conversación en vivo por proyecto: su clave es la ruta. Las demás quedan guardadas en «Conversaciones».
+  const key = path;
   const chat = useAgent((s) => s.chats[key]);
   // Tras cerrar la app, recupera lo guardado antes de que un mensaje nuevo lo pise.
   useEffect(() => {
@@ -579,22 +574,6 @@ export default function WorkshopChat() {
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />
       </View>
-      {slots.length > 1 ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingBottom: 6 }}>
-          {slots.map((n, i) => (
-            <Chip key={n} label={`${n}${busyBySlot[i] === '1' ? ' ●' : ''}`} soft={n !== slot} onPress={() => setSlot(n)} />
-          ))}
-          {slot > 1 ? (
-            <Chip
-              label="✕ Cerrar esta"
-              onPress={() => {
-                if (!useAgent.getState().closeSlot(key)) Alert.alert('No se pudo cerrar', chat?.busy ? 'Está trabajando: deténla primero.' : 'No se pudo guardar la conversación, así que no se cerró.');
-                else setSlot(1);
-              }}
-            />
-          ) : null}
-        </View>
-      ) : null}
       {finding ? (
         <ChatSearchBar
           query={query}
@@ -772,11 +751,8 @@ export default function WorkshopChat() {
         {agent === 'opencode' ? <PanelRow emoji="🔑" title="Proveedores de OpenCode" subtitle="Claves y cuentas para los modelos que no son gratis" onPress={() => (closePanel(), router.push('/opencode-proveedores'))} /> : null}
         <PanelRow emoji="⚙️" title="Opciones" subtitle="Agente, acceso, modelo y pensamiento" onPress={() => (closePanel(), setSettingsOpen(true))} />
         <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={() => (closePanel(), setFinding(true))} />
-        <PanelRow emoji="🕘" title="Conversaciones" subtitle="Retomar, renombrar, archivar o eliminar" onPress={() => (closePanel(), router.push({ pathname: '/taller-conversaciones', params: { path, name, slot: String(slot) } }))} />
+        <PanelRow emoji="🕘" title="Conversaciones" subtitle="Retomar, renombrar, archivar o eliminar" onPress={() => (closePanel(), router.push({ pathname: '/taller-conversaciones', params: { path, name } }))} />
         <PanelRow emoji="🆕" title="Nueva conversación" subtitle="Guarda la actual en Conversaciones y deja ésta en blanco" onPress={() => (closePanel(), reset(key))} />
-        {PARALLEL ? (
-          <PanelRow emoji="➕" title="Conversación en paralelo" subtitle={slots.length >= MAX_SLOTS ? `Ya hay ${MAX_SLOTS}: cierra una` : 'Otra conversación a la vez en este proyecto; solo una edita, las demás en «Solo plan»'} onPress={() => { closePanel(); const k = useAgent.getState().openSlot(path); if (k) setSlot(slotOf(k)); }} />
-        ) : null}
       </SidePanel>
       <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
       <Sheet open={settingsOpen} onClose={closeSettings}>

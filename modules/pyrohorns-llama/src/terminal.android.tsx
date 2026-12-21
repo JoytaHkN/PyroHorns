@@ -28,6 +28,7 @@ interface Native {
   openCodeStart(shareStorage: boolean): Promise<OpenCodeServerInfo>;
   openCodeStatus(): { running: boolean; port?: number; username?: string; password?: string };
   openCodeStop(): void;
+  openCodeConfig(json: string): void;
   addListener(name: 'onAgent', listener: (event: AgentEvent) => void): { remove(): void };
   linuxState(distro: string): { supported: boolean; installed: boolean; workspace: string };
   linuxRun(script: string, shareStorage: boolean, seconds: number): Promise<string>;
@@ -73,6 +74,7 @@ export const agyLogout = () => native.agyLogout();
 export const openCodeStart = (shareStorage: boolean) => native.openCodeStart(shareStorage);
 export const openCodeStatus = () => native.openCodeStatus();
 export const openCodeStop = () => native.openCodeStop();
+export const openCodeConfig = (json: string) => native.openCodeConfig(json);
 export const addAgentListener = (listener: (event: AgentEvent) => void) => native.addListener('onAgent', listener);
 export const terminalQueue = (key: string, text: string) => native.terminalQueue(key, text);
 export const terminalFloat = (distro: string, shareStorage: boolean) => native.terminalFloat(distro, shareStorage);

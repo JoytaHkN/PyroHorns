@@ -33,6 +33,7 @@ export const openCodeStart = async (_shareStorage: boolean): Promise<OpenCodeSer
 };
 export const openCodeStatus = (): { running: boolean; port?: number; username?: string; password?: string } => ({ running: false });
 export const openCodeStop = () => {};
+export const openCodeConfig = (_json: string) => {};
 export const addAgentListener = (_listener: (event: AgentEvent) => void) => ({ remove() {} });
 export const terminalQueue = (_key: string, _text: string) => {};
 export const terminalFloat = async (_distro: string, _shareStorage: boolean): Promise<'ok' | 'permiso'> => 'permiso';

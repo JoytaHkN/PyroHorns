@@ -73,33 +73,6 @@ export const newConvId = () => `tc${Date.now().toString(36)}${Math.random().toSt
  * Guarda el estado vivo en la conversación activa del proyecto (o crea una). Sin mensajes no crea nada.
  * El agente que la creó no cambia aunque después se cambie de agente.
  */
-/** Máximo de conversaciones en vivo a la vez por proyecto (decidido el 2026-12-20). */
-export const MAX_SLOTS = 3;
-/**
- * Conversaciones en paralelo APAGADAS (2026-12-20, pedido del usuario): se mezclaban al trabajar a la vez y no se encontró la causa sin el teléfono.
- * Con `false` el Taller trabaja con una sola conversación en vivo; las guardadas siguen en «Conversaciones». Para reactivarlas hace falta reproducir el fallo.
- */
-export const PARALLEL = false;
-/** Clave del chat en vivo: la conversación 1 conserva la ruta del proyecto (así nada de lo guardado cambia); la 2 y la 3 añaden un sufijo. */
-export const slotKey = (path: string, slot: number): string => (slot <= 1 ? path : `${path}::c${Math.min(slot, MAX_SLOTS)}`);
-export const projectOf = (key: string): string => key.replace(/::c[23]$/, '');
-export const slotOf = (key: string): number => Number(/::c([23])$/.exec(key)?.[1] ?? 1);
-/** Conversaciones en vivo de un proyecto (siempre incluye la 1), ordenadas. */
-export const slotsOf = (keys: string[], path: string): number[] =>
-  [...new Set([1, ...keys.filter((k) => projectOf(k) === path).map(slotOf)])].sort((a, b) => a - b);
-/** Primer hueco libre para abrir otra conversación en paralelo; 0 si ya están las 3. */
-export const freeSlot = (open: number[]): number => [2, 3].find((n) => !open.includes(n)) ?? 0;
-
-/**
- * Regla «solo una edita a la vez» (decidida el 2026-12-20): si otra conversación del mismo proyecto ya trabaja con un acceso que
- * puede cambiar archivos, esta queda en «Solo plan». `turns`: clave → acceso con que corre el turno de cada conversación.
- */
-export function grantAccess(turns: [string, string][], key: string, wanted: string): string {
-  if (wanted === 'plan') return 'plan';
-  const project = projectOf(key);
-  return turns.some(([k, a]) => k !== key && projectOf(k) === project && a !== 'plan') ? 'plan' : wanted;
-}
-
 export function saveInto(
   list: TallerConv[],
   active: Record<string, string>,
@@ -109,18 +82,17 @@ export function saveInto(
   sessionIds: SessionIds,
   now: number,
   makeId: () => string = newConvId,
-  key: string = path,
 ): { list: TallerConv[]; active: Record<string, string> } {
   if (!items.some((x) => x.kind === 'user')) return { list, active };
   const trimmed = trimItems(items);
-  const id = active[key];
+  const id = active[path];
   const current = id ? list.find((c) => c.id === id) : undefined;
   if (current) {
     const merged: SessionIds = { ...current.sessionIds, ...sessionIds };
     return { list: list.map((c) => (c.id === current.id ? { ...c, items: trimmed, sessionIds: merged, updatedAt: now } : c)), active };
   }
   const fresh: TallerConv = { id: makeId(), path, title: titleOf(items), agent, createdAt: now, updatedAt: now, items: trimmed, sessionIds, archived: false };
-  return { list: [fresh, ...list], active: { ...active, [key]: fresh.id } };
+  return { list: [fresh, ...list], active: { ...active, [path]: fresh.id } };
 }
 
 /** «Nueva conversación»: la actual queda guardada en la lista y el proyecto queda sin conversación activa. Nada se borra. */
