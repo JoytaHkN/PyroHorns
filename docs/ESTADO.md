@@ -52,8 +52,6 @@
   - **Cuadro de escribir e iconos iguales** en chat y Taller (`composer-parts.tsx`, `message-actions.tsx`); opciones del Taller en
     lista con buscador y desplazamiento (`agent-options.tsx`).
   - **Habilidades:** se instalan dentro de la app con resultado; `queue()` de la terminal ya no descarta órdenes con la sesión abierta.
-  - **OpenCode en el teléfono, causa sin confirmar** (el informe solo decía `error=Error`): arranque 35 → 120 s, `status` sin cerrojo,
-    reintento si no hay modelos, error visible y en el informe (`opencode fallo`). Pedir informe si sigue.
   - Propuesto sin hacer: «Archivo» del chat general solo admite imágenes (el Taller, cualquiera); repasar el resto de pantallas.
 ## Dónde estamos
 - **2026-12-16, adjuntos del Taller:** las imágenes y archivos se guardan en `.pyrohorns/adjuntos` con la API de almacenamiento que
@@ -96,25 +94,18 @@
   automática, Notas estilo Keep con PIN/huella/sincronía, huella para entrar a la app, Escáner y Firmas y huellas): detalle completo en
   `docs/historial/bitacora-2026-12-14.md`.
 - **2026-12-16, enrutamiento de modelos de Claude:** subagentes nativos en Taller; chat «Claude · automático» vía `lib/claude-router.ts`.
-- **Codex, error 400 de OAuth:** bug de la CLI (falta `response_type`); revisar si versión nueva lo resuelve (aviso en Ajustes → Taller).
 ## Avisos para el agente
 - El 2026-11-29 hubo dos sesiones a la vez: revisar `git status`, `git log` y procesos antes de editar.
 - Las capturas de `APK IA/diagnosticos/capturas-*` pueden llevar datos personales: leer solo lo necesario y nunca subirlas.
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
+- **2026-12-21, cerrado por el usuario (descartado):** datos móviles habilitados, modelos OK, cierres de la app por memoria (descartado), OpenCode que no arrancaba y error 400 de OAuth de Codex: resueltos.
 - **Propuesta visual p535:** no aprobada ni aplicada. Las capturas enviadas por el usuario son la referencia visual real del APK; conservar el inicio oscuro, Chat, Taller, Materia y navegación actuales. Evaluar una propuesta opcional en un único móvil legible antes de tocar código, CI o móvil. Detalle en `docs/ESTADO-PROPUESTA-VISUAL-P535.md`.
 - F-Droid no admite la biblioteca de voz precompilada: antes de publicar allí hay que compilarla desde el código.
-- 26 falla a veces: el modelo enumera los resultados. 40 mezcla a veces chino o inglés.
-- Android cerró la app con 5,4 GB de RAM (2026-11-28 17:59). Es el caso de la regla de memoria de M6.
-- Nemotron 3 Nano 4B: respuesta colgada (causa sin confirmar); plantilla de razonamiento no coincide. Pasa a M6.
-- Qwen3 respondió en portugués con Profundo apagado; LFM3 mezcla a veces su razonamiento en la respuesta.
 - 2026-12-17, diagnóstico de motor y agentes: el catálogo mostraba modelos aunque no estuvieran descargados; las descargas con «Todo el almacenamiento» quedaban fuera de la búsqueda del motor. Se corrigió la búsqueda compartida, el guardado del error real de carga, el intento de iniciar OpenCode sin instalar y el puerto OAuth huérfano de rclone. **Pendiente validar en APK/móvil**.
 - NVIDIA bloqueó la cuenta (verificación del teléfono en build.nvidia.com); el usuario escribió a help@build.nvidia.com el 2026-12-13 y espera. Gemini (Google), OpenRouter y NVIDIA ya están en Ajustes → Agente en la nube: pegar la llave y tocar «Actualizar modelos» (`src/lib/cloud-models.ts`, `src/store/live-models.ts`) trae los que el proveedor ofrece hoy al selector.
 - Dory (parche propio) sin probar en el móvil.
-- Compilación 152: Android cerró la app estando visible (19:35, PSS 3,2 GB). Entra en la regla de memoria de M6.
-- 44 con voz sintética sigue fallando (falta saber qué oye; a mano sí funcionó con otras frases).
-- MiniCPM-V «sin restricciones» responde con errores de español; no sirve para conversar.
 
 ## Entorno y claves
 - Verificar: `sh scripts/sync-build.sh`; APK solo en GitHub Actions y en `APK IA/apk/`; modelos y datos están fuera del repo. Clave de prelanzamiento: `APK IA/firma-prelanzamiento/` (fuera del repo).
