@@ -5,7 +5,8 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Group, Item, ProgressBar, SectionLabel } from '@/components/list';
+import { percent, type ImportProgress } from '@/lib/import-progress';
 import { NotebookChat } from '@/components/cuaderno/chat';
 import { AddText, useGuide } from '@/components/cuaderno/fuentes';
 import { LEVELS, TRANSFORMS, type Level } from '@/lib/cuaderno';
@@ -147,7 +148,8 @@ function Notebook({ library }: { library: string }) {
   const mine = useMemo(() => docs.filter((d) => (d.library ?? '') === library && d.scope === 'notebook'), [docs, library]);
   const notes = notesOf(items, name).length;
   const [tab, setTab] = useState<Tab>(mine.length ? 'Chat' : 'Fuentes');
-  const [status, setStatus] = useState<string | null>(null);
+  const [load, setLoad] = useState<ImportProgress | null>(null);
+  const status = load?.text ?? null;
   const [question, setQuestion] = useState('');
   const [found, setFound] = useState<Found[] | null>(null);
   const [searching, setSearching] = useState(false);
@@ -175,9 +177,9 @@ function Notebook({ library }: { library: string }) {
       const picked = await pickDocuments({ multiple: true });
       if (!picked.length) return;
       stop.current = false;
-      setStatus('Revisando los archivos…');
+      setLoad({ text: 'Revisando los archivos…', fraction: 0, file: 0, files: picked.length });
       const files = picked.map((d) => ({ name: d.name, uri: d.uri, source: `${d.name}|${d.size}|${d.modified}`, stamp: `${d.size}:${d.modified}` }));
-      const report = await addMaterial(library, files, setStatus, () => stop.current);
+      const report = await addMaterial(library, files, () => {}, () => stop.current, setLoad);
       Alert.alert(
         stop.current ? 'Detenido' : 'Fuentes',
         [`${report.added} añadidas${report.same ? `, ${report.same} ya estaban` : ''}.`, ...report.unreadable.slice(0, 5).map((u) => `${u.name}: ${u.why}`), ...report.failed.slice(0, 5)].join('\n'),
@@ -185,7 +187,7 @@ function Notebook({ library }: { library: string }) {
     } catch (e) {
       fail(e);
     } finally {
-      setStatus(null);
+      setLoad(null);
     }
   };
   const search = async () => {
@@ -274,10 +276,20 @@ function Notebook({ library }: { library: string }) {
             </Group>
             <AddText library={library} />
             {status ? (
-              <Glass style={{ borderRadius: 18, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                <ActivityIndicator />
-                <T size={13} style={{ flex: 1 }}>{status}</T>
-                <Pill small label="Detener" onPress={() => (stop.current = true)} />
+              <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
+                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
+                  <ActivityIndicator />
+                  <T size={13} style={{ flex: 1 }} numberOfLines={2}>{status}</T>
+                  <Pill small label="Detener" onPress={() => (stop.current = true)} />
+                </View>
+                {load && load.fraction !== null ? (
+                  <>
+                    <ProgressBar value={load.fraction} />
+                    <T size={11} tone="muted" accessibilityLabel={`Avance ${percent(load.fraction)}`}>
+                      {`${percent(load.fraction)}${load.files > 1 && load.file ? ` · archivo ${load.file} de ${load.files}` : ''}`}
+                    </T>
+                  </>
+                ) : null}
               </Glass>
             ) : null}
             {mine.length ? (
