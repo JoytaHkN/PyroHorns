@@ -1,12 +1,13 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
-import { Group, Item, ProgressBar, SectionLabel } from '@/components/list';
-import { percent, type ImportProgress } from '@/lib/import-progress';
+import { ImportBar } from '@/components/import-bar';
+import { Group, Item, SectionLabel } from '@/components/list';
+import type { ImportProgress } from '@/lib/import-progress';
 import { NotebookChat } from '@/components/cuaderno/chat';
 import { AddText, useGuide } from '@/components/cuaderno/fuentes';
 import { LEVELS, TRANSFORMS, type Level } from '@/lib/cuaderno';
@@ -275,23 +276,7 @@ function Notebook({ library }: { library: string }) {
               <Item first icon="plus" title="Añadir archivos" subtitle="PDF, Word, PowerPoint, texto, audios, videos, fotos, .pkt o .zip" onPress={() => void upload()} />
             </Group>
             <AddText library={library} />
-            {status ? (
-              <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
-                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                  <ActivityIndicator />
-                  <T size={13} style={{ flex: 1 }} numberOfLines={2}>{status}</T>
-                  <Pill small label="Detener" onPress={() => (stop.current = true)} />
-                </View>
-                {load && load.fraction !== null ? (
-                  <>
-                    <ProgressBar value={load.fraction} />
-                    <T size={11} tone="muted" accessibilityLabel={`Avance ${percent(load.fraction)}`}>
-                      {`${percent(load.fraction)}${load.files > 1 && load.file ? ` · archivo ${load.file} de ${load.files}` : ''}`}
-                    </T>
-                  </>
-                ) : null}
-              </Glass>
-            ) : null}
+            {load ? <ImportBar text={load.text} fraction={load.fraction} file={load.file} files={load.files} onStop={() => (stop.current = true)} /> : null}
             {mine.length ? (
               <Group>
                 {mine.map((d, i) => {

@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { Switch, useToast } from 'heroui-native';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
-import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
+import { ImportBar } from '@/components/import-bar';
+import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { installOcr, ocrInstalled } from '@/lib/ocr';
@@ -119,17 +120,14 @@ function Documents() {
           )}
         </Group>
         {progress ? (
-          <Group>
-            <Item
-              first
-              icon="note"
-              title={progress.total ? `Leyendo ${Math.min(progress.total, Math.floor(progress.done) + 1)} de ${progress.total}` : 'Preparando…'}
-              subtitle={progress.name}
-              end={<Action label={stopping ? 'Deteniendo…' : 'Detener'} onPress={() => useLibrary.getState().stop()} />}
-            >
-              <ProgressBar value={progress.total ? progress.done / progress.total : 0} />
-            </Item>
-          </Group>
+          <ImportBar
+            text={progress.total ? `Leyendo «${progress.name}»` : 'Preparando…'}
+            fraction={progress.total ? progress.done / progress.total : null}
+            file={Math.min(progress.total, Math.floor(progress.done) + 1)}
+            files={progress.total}
+            onStop={() => useLibrary.getState().stop()}
+            stopLabel={stopping ? 'Deteniendo…' : 'Detener'}
+          />
         ) : model ? (
           <>
             <Group>

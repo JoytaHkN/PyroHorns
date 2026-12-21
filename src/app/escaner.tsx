@@ -8,6 +8,7 @@ import Svg, { Polygon } from 'react-native-svg';
 import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProcess, scanStamps } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
+import { ImportBar } from '@/components/import-bar';
 import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -62,6 +63,12 @@ export default function Escaner() {
   const [editing, setEditing] = useState<Page | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
+  const [frac, setFrac] = useState<number | null>(null);
+  /** Dice qué está haciendo y, si se sabe, cuánto lleva (0 a 1). */
+  const say = (text: string, fraction: number | null = null) => {
+    setBusy(text);
+    setFrac(fraction);
+  };
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [library, setLibrary] = useState('');
@@ -88,7 +95,7 @@ export default function Escaner() {
       }
       const shot = source === 'camera' ? await ImagePicker.launchCameraAsync({ quality: 1 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: m.sides === 1 });
       if (shot.canceled || !shot.assets.length) return;
-      setBusy('Buscando el papel…');
+      say('Buscando el papel…');
       if (shot.assets.length > 1) {
         const list: Page[] = [];
         for (const a of shot.assets) list.push((await addPhoto(a.uri)).page);
@@ -107,7 +114,7 @@ export default function Escaner() {
   };
 
   const accept = async (page: Page) => {
-    setBusy('Guardando la página…');
+    say('Guardando la página…');
     try {
       const thumb = `${work()}/mini-${page.id}.jpg`;
       await render(page, thumb, 420);
@@ -133,7 +140,7 @@ export default function Escaner() {
     const out: { id: string; path: string }[] = [];
     const rendered = new Map<string, string>();
     for (const [i, p] of pages.entries()) {
-      setBusy(`Preparando la página ${i + 1} de ${pages.length}…`);
+      say(`Preparando la página ${i + 1} de ${pages.length}…`, i / pages.length);
       const path = `${work()}/final-${p.id}.jpg`;
       await render(p, path, 2400);
       rendered.set(p.id, path);
@@ -143,7 +150,7 @@ export default function Escaner() {
     for (const p of pages) {
       if (p.side && front && back) {
         if (p.id !== front.id) continue;
-        setBusy('Juntando frente y reverso…');
+        say('Juntando frente y reverso…');
         const sheet = `${work()}/hoja-${front.id}.jpg`;
         await scanCompose(rendered.get(front.id)!, rendered.get(back.id)!, sheet);
         out.push({ id: front.id, path: sheet });
@@ -154,12 +161,12 @@ export default function Escaner() {
 
   const readText = async (list: { id: string; path: string }[]): Promise<string[]> => {
     if (!ocrInstalled()) {
-      setBusy('Instalando el lector de texto (una sola vez)…');
+      say('Instalando el lector de texto (una sola vez)…');
       await installOcr();
     }
     const texts: string[] = [];
     for (const [i, f] of list.entries()) {
-      setBusy(`Leyendo el texto de la página ${i + 1} de ${list.length}…`);
+      say(`Leyendo el texto de la página ${i + 1} de ${list.length}…`, i / list.length);
       texts.push((await ocrImage(`file://${f.path}`, dataDir(), 'spa').catch(() => ({ text: '' }))).text);
     }
     return texts;
@@ -170,7 +177,7 @@ export default function Escaner() {
     try {
       const list = await finals();
       const texts = await readText(list);
-      setBusy('Armando el PDF…');
+      say('Armando el PDF…');
       const name = pdfName(new Date());
       const dir = hasAllFilesAccess() ? '/storage/emulated/0/Documents/PyroHorns/Escaneos' : plain(new Directory(Paths.document, 'escaneos').uri);
       await legacyMkdir(`file://${dir}`, { intermediates: true });
@@ -208,7 +215,7 @@ export default function Escaner() {
   const toLibrary = async () => {
     if (!saved || !library.trim()) return Alert.alert('Asignatura', 'Escribe a qué asignatura o cuaderno lo mandas.');
     try {
-      setBusy('Agregando al material…');
+      say('Agregando al material…');
       const info = new File(`file://${saved.path}`);
       const r = await addMaterial(library.trim(), [{ name: saved.name, uri: `file://${saved.path}`, source: `escaner:${saved.name}`, stamp: `${info.size ?? 0}` }], setBusy, () => false);
       Alert.alert('Material', r.added ? `Quedó en «${library.trim()}», listo para estudiar y preguntarle.` : r.same ? 'Ya estaba.' : 'No se pudo leer el PDF.');
@@ -246,12 +253,7 @@ export default function Escaner() {
             <T weight="semibold">Desde la galería</T>
           </Pressable>
         </View>
-        {busy ? (
-          <Glass style={{ borderRadius: 16, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <ActivityIndicator />
-            <T size={13} style={{ flex: 1 }}>{busy}</T>
-          </Glass>
-        ) : null}
+        {busy ? <ImportBar text={busy} fraction={frac} /> : null}
 
         {pages.length ? (
           <>

@@ -2,11 +2,13 @@
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import type { Subject } from '@/data/ciber';
 import { embedModelPath, matchTopics, type Found } from '@/lib/doc-index';
 import { errorSummary } from '@/lib/log';
 import { excerpt, folderName } from '@/lib/materia';
+import { ImportBar } from '@/components/import-bar';
+import type { ImportProgress } from '@/lib/import-progress';
 import { addMaterial } from '@/lib/materia-import';
 import { pickDocuments } from '@/lib/pick';
 import { useChat } from '@/store/chat';
@@ -20,7 +22,8 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
   const docs = useChat((s) => s.docs);
   const unread = useSettings((s) => s.unreadMaterial[subject.id]);
   const mine = useMemo(() => docs.filter((d) => d.library === subject.name && d.scope === 'notebook'), [docs, subject.name]);
-  const [status, setStatus] = useState<string | null>(null);
+  const [load, setLoad] = useState<ImportProgress | null>(null);
+  const status = load?.text ?? null;
   const [matches, setMatches] = useState<Found[][] | null>(null);
   const [all, setAll] = useState(false);
   const stop = useRef(false);
@@ -42,7 +45,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
     return false;
   };
   const join = async () => {
-    setStatus('Uniendo tu material con los temas…');
+    setLoad({ text: 'Uniendo tu material con los temas…', fraction: null, file: 0, files: 0 });
     setMatches(await matchTopics(subject.name, subject.topics));
   };
   const upload = async () => {
@@ -51,9 +54,9 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
       const picked = await pickDocuments({ multiple: true });
       if (!picked.length) return;
       stop.current = false;
-      setStatus('Revisando los archivos…');
+      setLoad({ text: 'Revisando los archivos…', fraction: 0, file: 0, files: picked.length });
       const files = picked.map((d) => ({ name: d.name, uri: d.uri, source: `${d.name}|${d.size}|${d.modified}`, stamp: `${d.size}:${d.modified}` }));
-      const report = await addMaterial(subject.name, files, setStatus, () => stop.current);
+      const report = await addMaterial(subject.name, files, () => {}, () => stop.current, setLoad);
       if (report.unreadable.length) useSettings.getState().addUnreadMaterial(subject.id, report.unreadable.map((u) => u.name));
       if (!stop.current && report.added) await join();
       const lines = [
@@ -65,7 +68,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
     } catch (e) {
       fail(e);
     } finally {
-      setStatus(null);
+      setLoad(null);
     }
   };
   const ask = () => {
@@ -80,19 +83,13 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
         <Chip label="📎 Subir mi material" onPress={() => void upload()} />
         {mine.length ? (
           <>
-            <Chip label="🔗 Ver por temas" soft onPress={() => (status || !ready() ? undefined : void join().catch(fail).finally(() => setStatus(null)))} />
+            <Chip label="🔗 Ver por temas" soft onPress={() => (status || !ready() ? undefined : void join().catch(fail).finally(() => setLoad(null)))} />
             <Chip label="📝 Resumen y tarjetas" soft onPress={() => router.push({ pathname: '/cuadernos', params: { c: subject.name } })} />
             <Chip label="💬 Preguntarle" soft onPress={ask} />
           </>
         ) : null}
       </View>
-      {status ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <ActivityIndicator />
-          <T size={12} style={{ flex: 1 }}>{status}</T>
-          <Chip label="Detener" onPress={() => (stop.current = true)} />
-        </View>
-      ) : null}
+      {load ? <ImportBar text={load.text} fraction={load.fraction} file={load.file} files={load.files} onStop={() => (stop.current = true)} /> : null}
       {mine.length ? (
         <>
           <T size={12} tone="muted">{`Mi material (${mine.length})`}</T>

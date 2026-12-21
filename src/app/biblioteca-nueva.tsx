@@ -3,7 +3,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
-import { Group, Item, ProgressBar, SectionLabel } from '@/components/list';
+import { ImportBar } from '@/components/import-bar';
+import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { addFiles, embedModelPath, pickFiles, pickFolderFiles, searchLibrary, type Found, type Picked } from '@/lib/doc-index';
@@ -227,21 +228,14 @@ export default function NuevaBiblioteca() {
         {step === 3 ? (
           <>
             {progress ? (
-              <Group>
-                <Item
-                  first
-                  icon="note"
-                  title={progress.total ? `Leyendo ${Math.min(progress.total, Math.floor(progress.done) + 1)} de ${progress.total}` : 'Preparando…'}
-                  subtitle={progress.name}
-                  end={
-                    <Pressable onPress={() => useLibrary.getState().stop()} accessibilityRole="button" hitSlop={10}>
-                      <T size={13} tone="muted">{stopping ? 'Deteniendo…' : 'Detener'}</T>
-                    </Pressable>
-                  }
-                >
-                  <ProgressBar value={progress.total ? progress.done / progress.total : 0} />
-                </Item>
-              </Group>
+              <ImportBar
+                text={progress.total ? `Leyendo «${progress.name}»` : 'Preparando…'}
+                fraction={progress.total ? progress.done / progress.total : null}
+                file={Math.min(progress.total, Math.floor(progress.done) + 1)}
+                files={progress.total}
+                onStop={() => useLibrary.getState().stop()}
+                stopLabel={stopping ? 'Deteniendo…' : 'Detener'}
+              />
             ) : (
               <>
                 {last.length ? <T size={13}>{last.join('\n')}</T> : null}
