@@ -1,0 +1,127 @@
+/**
+ * Descarga masiva de imágenes de una página web. Parte pura (sin red ni archivos): saca las direcciones de imágenes del HTML,
+ * las vuelve absolutas, quita repetidas y da nombres de archivo únicos. Solo ve lo que trae el HTML; lo que una página
+ * dibuja con JavaScript después no aparece.
+ */
+export const MAX_IMAGES = 500;
+export const MAX_IMAGE_BYTES = 25 * 1024 * 1024;
+
+const IMAGE_EXT = /\.(jpe?g|png|gif|webp|bmp|avif|svg|heic)(?:$|[?#])/i;
+const EXT_BY_TYPE: Record<string, string> = {
+  'image/jpeg': 'jpg', 'image/jpg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp',
+  'image/bmp': 'bmp', 'image/avif': 'avif', 'image/svg+xml': 'svg', 'image/heic': 'heic',
+};
+
+const decode = (s: string): string => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&#x2F;/gi, '/').trim();
+
+/** Dirección absoluta http(s) o null (data:, javascript:, vacías…). */
+export function resolveUrl(raw: string, base: string): string | null {
+  const value = decode(raw);
+  if (!value || /^(data|javascript|blob|about|mailto):/i.test(value)) return null;
+  try {
+    const url = new URL(value, base);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+    url.hash = '';
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+/** De un `srcset` toma la candidata más grande (por ancho `w` o densidad `x`). */
+export function largestFromSrcset(srcset: string): string | null {
+  let best: { url: string; score: number } | null = null;
+  for (const part of srcset.split(/,\s+|,(?=\S+\s+\d)/)) {
+    const bits = part.trim().split(/\s+/);
+    if (!bits[0]) continue;
+    const m = /^(\d+(?:\.\d+)?)[wx]$/.exec(bits[1] ?? '');
+    const score = m ? Number(m[1]) : 1;
+    if (!best || score > best.score) best = { url: bits[0], score };
+  }
+  return best?.url ?? null;
+}
+
+const attr = (tag: string, name: string): string | null => {
+  const m = new RegExp(`[\\s"']${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? '') : null;
+};
+
+/** Todas las imágenes que el HTML nombra, ya absolutas y sin repetir, en orden de aparición. */
+export function extractImageUrls(html: string, pageUrl: string): string[] {
+  const baseTag = /<base\b[^>]*>/i.exec(html);
+  const base = (baseTag && resolveUrl(attr(baseTag[0], 'href') ?? '', pageUrl)) || pageUrl;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const add = (raw: string | null | undefined) => {
+    if (!raw) return;
+    const url = resolveUrl(raw, base);
+    if (url && !seen.has(url)) {
+      seen.add(url);
+      out.push(url);
+    }
+  };
+
+  for (const m of html.matchAll(/<(img|source|meta|link|a|video)\b[^>]*>/gi)) {
+    const tag = m[0];
+    const kind = (m[1] ?? '').toLowerCase();
+    if (kind === 'img' || kind === 'source') {
+      const srcset = attr(tag, 'srcset') ?? attr(tag, 'data-srcset');
+      if (srcset) add(largestFromSrcset(srcset));
+      for (const n of ['data-src', 'data-lazy-src', 'data-original', 'data-full-url', 'data-large-file', 'src']) {
+        const v = attr(tag, n);
+        if (v && kind === 'img') add(v);
+      }
+    } else if (kind === 'meta') {
+      const key = (attr(tag, 'property') ?? attr(tag, 'name') ?? '').toLowerCase();
+      if (/^(og:image(:url|:secure_url)?|twitter:image(:src)?)$/.test(key)) add(attr(tag, 'content'));
+    } else if (kind === 'link') {
+      const rel = (attr(tag, 'rel') ?? '').toLowerCase();
+      if (rel === 'image_src' || rel === 'apple-touch-icon') add(attr(tag, 'href'));
+    } else if (kind === 'video') {
+      add(attr(tag, 'poster'));
+    } else {
+      const href = attr(tag, 'href');
+      if (href && IMAGE_EXT.test(href)) add(href);
+    }
+  }
+  for (const m of html.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^)\s]+))\s*\)/gi)) {
+    const v = m[1] ?? m[2] ?? m[3] ?? '';
+    if (IMAGE_EXT.test(v)) add(v);
+  }
+  return out.slice(0, MAX_IMAGES);
+}
+
+/** Extensión según el tipo que dijo el servidor; si no, la de la dirección; si no, jpg. */
+export function extensionFor(contentType: string | null, url: string): string {
+  const type = (contentType ?? '').split(';')[0]?.trim().toLowerCase() ?? '';
+  if (EXT_BY_TYPE[type]) return EXT_BY_TYPE[type];
+  const m = /\.([a-z0-9]{3,4})(?:$|[?#])/i.exec(url.split('?')[0] ?? '');
+  const ext = m?.[1]?.toLowerCase();
+  return ext && Object.values(EXT_BY_TYPE).includes(ext === 'jpeg' ? 'jpg' : ext) ? (ext === 'jpeg' ? 'jpg' : ext) : 'jpg';
+}
+
+/** Nombre de archivo seguro y único: «sitio-001-nombre.ext». */
+export function fileNameFor(url: string, index: number, ext: string, host: string): string {
+  let last = '';
+  try {
+    last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '');
+  } catch {
+    last = '';
+  }
+  const stem = last.replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+  const site = host.replace(/^www\./, '').replace(/[^A-Za-z0-9-]+/g, '_').slice(0, 24) || 'web';
+  return `${site}-${String(index + 1).padStart(3, '0')}${stem ? `-${stem}` : ''}.${ext}`;
+}
+
+/** Acepta «ejemplo.com/galeria» sin esquema. */
+export function normalizePageUrl(input: string): string | null {
+  const text = input.trim();
+  if (!text || /\s/.test(text)) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`;
+  try {
+    const url = new URL(withScheme);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && url.hostname.includes('.') ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
