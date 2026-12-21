@@ -57,3 +57,10 @@ Quitar marcas → Intermedio · Todo en uno (IOPaint) y Cambiar orientación (Im
 2. **Licencias AGPL (Plane, Heyform, Nextcloud, Vaultwarden, Upscayl, RustDesk, GHunt):** A (recomendada) no integrar ninguna: reemplazos propios o con licencia permisiva/GPL; B instalarlas como programas externos que el usuario descarga (no se copian ni enlazan) ; C ambas.
 3. **Qué construir primero:** A (recomendada) «Instalar todo» + lotes + Ampliar + geo-sleuth en Habilidades; B además Proyectos y Borrar mis datos; C solo los lotes.
 4. **GHunt y Frigate (reconocimiento de personas):** A (recomendada) fuera de los lotes, solo bajo petición expresa; B incluirlos en Completo.
+
+## 6. Decisiones del 2026-12-21 (respuestas del titular) y estado
+1. **Básico: A, B y C** → tres niveles elegibles: mínimo (B), estándar (A), con visión (C). **Hecho.**
+2. **AGPL: C** → reemplazos propios *y* programas externos que el usuario descarga. GHunt queda como externo; Plane, Heyform, Nextcloud, Vaultwarden, Upscayl y RustDesk se resuelven con los reemplazos (no se instalan).
+3. **Construir: B** → lotes + «Instalar todo» + Ampliar + geo-sleuth + «Proyectos» + «Borrar mis datos». **Hecho** (sin probar en el móvil).
+4. **GHunt y Frigate: B** → dentro de Completo. GHunt en teléfono y PC; Frigate solo en el PC (prepara el `compose.yml`, no enciende nada: faltan las cámaras).
+Pendiente: probar en el móvil y en un PC; medir tamaños reales; VNC por el túnel de «Mi PC», Hermes en «Elegir agente», plantilla ampliada de Metodología y Chrome DevTools MCP quedan como propuestas sin construir.

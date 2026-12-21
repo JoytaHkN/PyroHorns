@@ -194,3 +194,9 @@ Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia
 | IOPaint (`Sanster/IOPaint` 1.6.0, archivado) | Apache-2.0 | «Todo en uno»: editor con LaMa. |
 | WatermarkRemover-AI (`D-Ogi`, commit `127108a`) | MIT | «Quitar marcas»: Florence-2 + LaMa. |
 | Image Extender (`boona13`, commit `4a8d674`) | MIT | «Cambiar orientación»: Gemini vía OpenRouter (las fotos salen del equipo, con llave del usuario). |
+| Real-ESRGAN (`xinntao`, pesos `RealESRGAN_x4plus.pth` v0.1.0, SHA-256 `4fa0d389…`) | BSD-3-Clause | «Ampliar» en Fotos pro, cargado con Spandrel 0.4.2 (MIT). |
+| Syncthing 2.2.0 | MPL-2.0 | Se descarga al instalar el lote Completo (con su huella). |
+| copyparty 1.20.29 | MIT | Se descarga con pipx al instalar el lote Completo. |
+| geo-sleuth (`Oldcircle`, commit `4f62919`) | MIT | Habilidad de agente; se clona al instalar el lote Intermedio. |
+| GHunt 2.3.4 (`mxrch`) | AGPL-3.0 | Programa externo: se descarga con pipx al instalar el lote Completo; no se copia ni se enlaza en la app. Para revisar tu propia cuenta. |
+| Frigate 0.18.x (imagen `ghcr.io/blakeblackshear/frigate`) | MIT | Solo PC: se prepara un `compose.yml`; la imagen la baja Podman/Docker al encenderlo. |
