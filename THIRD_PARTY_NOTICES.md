@@ -198,5 +198,6 @@ Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia
 | Syncthing 2.2.0 | MPL-2.0 | Se descarga al instalar el lote Completo (con su huella). |
 | copyparty 1.20.29 | MIT | Se descarga con pipx al instalar el lote Completo. |
 | geo-sleuth (`Oldcircle`, commit `4f62919`) | MIT | Habilidad de agente; se clona al instalar el lote Intermedio. |
+| gallery-dl 1.32.22 (`mikf`) | GPL-2.0 | Programa externo: se instala con pipx (lote Intermedio) y se ejecuta aparte para «Descargar imágenes → Sitios de galerías»; no se copia ni se enlaza en la app. |
 | GHunt 2.3.4 (`mxrch`) | AGPL-3.0 | Programa externo: se descarga con pipx al instalar el lote Completo; no se copia ni se enlaza en la app. Para revisar tu propia cuenta. |
 | Frigate 0.18.x (imagen `ghcr.io/blakeblackshear/frigate`) | MIT | Solo PC: se prepara un `compose.yml`; la imagen la baja Podman/Docker al encenderlo. |

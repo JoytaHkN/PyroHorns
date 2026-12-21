@@ -1,4 +1,4 @@
-import { extensionFor, extractImageUrls, fileNameFor, largestFromSrcset, normalizePageUrl, resolveUrl } from '../src/lib/imagenes-web';
+import { CAPTURE_JS, GALLERY_DL_VERSION, galleryRunScript, parseCapture, extensionFor, extractImageUrls, fileNameFor, largestFromSrcset, normalizePageUrl, resolveUrl } from '../src/lib/imagenes-web';
 import { check, done } from './helpers';
 
 const page = 'https://ej.com/galeria/index.html';
@@ -26,4 +26,11 @@ check(extensionFor(null, 'https://a/b.webp?z') === 'webp' && extensionFor(null, 
 check(fileNameFor('https://ej.com/a/Mi%20foto.png', 2, 'png', 'www.ej.com') === 'ej_com-003-Mi_foto.png', 'nombre');
 check(fileNameFor('https://ej.com/', 0, 'jpg', 'ej.com') === 'ej_com-001.jpg', 'nombre sin ruta');
 check(normalizePageUrl('ejemplo.com/x') === 'https://ejemplo.com/x' && normalizePageUrl('a b') === null && normalizePageUrl('ftp://x.com') === null && normalizePageUrl('localhost') === null, 'normaliza');
+const g = galleryRunScript("https://x.com/a'b", '/sdcard/Pictures/PyroHorns/Descargas');
+check(g.includes(`gallery-dl==${GALLERY_DL_VERSION}`) && g.includes("'https://x.com/a'\\''b'"), 'gallery-dl: versión fijada y dirección escapada');
+check(galleryRunScript('https://x.com', '$HOME/descargas-web').includes('"$HOME/descargas-web"'), 'gallery-dl: $HOME se expande');
+const cap = parseCapture(JSON.stringify({ type: 'imgs', urls: ['/a.jpg', 'a.jpg', 'data:x', 'https://c.com/z.png'], page: 'https://ej.com/p/', cookie: 'k=1' }));
+check(cap?.type === 'imgs' && cap.urls.length === 3 && cap.cookie === 'k=1', 'captura: absolutas, sin repetidas ni data:');
+check(parseCapture('basura') === null && parseCapture('{"type":"x"}') === null, 'captura: ignora mensajes ajenos');
+check(CAPTURE_JS.includes('scrollTo') && CAPTURE_JS.includes('ReactNativeWebView'), 'captura: recorre y avisa');
 done();

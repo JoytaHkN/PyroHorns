@@ -1,7 +1,9 @@
-import { saveImageToGallery } from '@pyrohorns/llama';
+import { hasAllFilesAccess, saveImageToGallery } from '@pyrohorns/llama';
+import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Directory, File, Paths } from 'expo-file-system';
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentType } from 'react';
 import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { WebView as NativeWebView } from 'react-native-webview';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { ImageViewer } from '@/components/image-viewer';
@@ -9,11 +11,14 @@ import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { keepWorking } from '@/lib/background';
-import { extensionFor, extractImageUrls, fileNameFor, MAX_IMAGE_BYTES, normalizePageUrl } from '@/lib/imagenes-web';
+import { CAPTURE_JS, extensionFor, extractImageUrls, fileNameFor, GALLERY_OUT, galleryRunScript, MAX_IMAGE_BYTES, normalizePageUrl, parseCapture } from '@/lib/imagenes-web';
+import { runJob } from '@/lib/linux-job';
+import { useSettings } from '@/store/settings';
 import { errorSummary } from '@/lib/log';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
+const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown>>;
 const UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
 
 /** Descarga masiva: baja todas las imágenes que una página trae en su HTML y las guarda en la galería. */
@@ -27,6 +32,10 @@ export default function DescargarImagenes() {
   const [progress, setProgress] = useState('');
   const [view, setView] = useState<string | null>(null);
   const cancel = useRef(false);
+  const web = useRef<{ injectJavaScript: (js: string) => void } | null>(null);
+  const [browser, setBrowser] = useState<string | null>(null);
+  const [cookie, setCookie] = useState('');
+  const [note, setNote] = useState('');
   const box = { color: pal.text, fontFamily: fonts.ui, fontSize: 15, backgroundColor: pal.surface, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 };
 
   const search = async () => {
@@ -40,6 +49,7 @@ export default function DescargarImagenes() {
       const type = res.headers.get('content-type') ?? '';
       const found = /^image\//i.test(type) ? [target] : extractImageUrls(await res.text(), res.url || target);
       setPage(target);
+      setCookie('');
       setUrls(found);
       setPicked(new Set(found));
       if (!found.length) Alert.alert('Sin imágenes', 'El HTML de la página no trae imágenes. Si las carga con JavaScript, esta forma no las ve.');
@@ -68,7 +78,7 @@ export default function DescargarImagenes() {
         if (i >= chosen.length) return;
         const url = chosen[i]!;
         try {
-          const res = await fetch(url, { headers: { 'User-Agent': UA, Referer: page, Accept: 'image/*,*/*' } });
+          const res = await fetch(url, { headers: { 'User-Agent': UA, Referer: page, Accept: 'image/*,*/*', ...(cookie ? { Cookie: cookie } : {}) } });
           if (!res.ok) throw new Error(String(res.status));
           const type = res.headers.get('content-type') ?? '';
           if (type && !/^image\//i.test(type)) throw new Error('no es imagen');
@@ -97,7 +107,64 @@ export default function DescargarImagenes() {
     Alert.alert(cancel.current ? 'Detenido' : 'Listo', `${ok} guardadas en la galería${failed ? ` y ${failed} que no se pudieron bajar (la página las protege o ya no existen)` : ''}.`);
   };
 
+
+  const gallery = async () => {
+    const target = normalizePageUrl(input);
+    if (!target) return Alert.alert('Dirección no válida', 'Escribe algo como ejemplo.com/galeria.');
+    if (!linuxState('debian').installed) return Alert.alert('Falta Linux', 'Instálalo en Explorar → Instalar todo (o en la Terminal) y vuelve.');
+    const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
+    const out = share ? GALLERY_OUT : '$HOME/descargas-web';
+    const end = keepWorking('Descargando con gallery-dl', '/descargar-imagenes');
+    setBusy('gallery-dl trabajando… (la primera vez se instala)');
+    setNote('');
+    let last = '';
+    try {
+      const { code, output } = await runJob(galleryRunScript(target, out), share, 'Descargando imágenes…', (l) => { last = l.trim().slice(-90); setProgress(last); });
+      if (code !== 0) throw new Error(output.split('\n').filter(Boolean).slice(-3).join(' ') || `Código ${code}`);
+      setNote(share ? `Listo. Carpeta: ${GALLERY_OUT}` : 'Listo, pero dentro del Linux de la app ($HOME/descargas-web): para tenerlas en la galería activa «Todo el almacenamiento» en Ajustes.');
+      end({ text: 'Descarga terminada' });
+    } catch (e) {
+      setNote(`No se pudo: ${errorSummary(e)}. Si el sitio no está entre los que gallery-dl conoce, usa el navegador.`);
+      end({ failed: true, text: 'La descarga falló' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const onMessage = (data: string) => {
+    const m = parseCapture(data);
+    if (!m) return;
+    if (m.type === 'progress') setProgress(m.text);
+    else if (m.type === 'error') { setBusy(null); Alert.alert('No se pudo capturar', m.text); }
+    else {
+      setBusy(null);
+      setPage(m.page);
+      setCookie(m.cookie);
+      setUrls(m.urls);
+      setPicked(new Set(m.urls));
+      setBrowser(null);
+      setProgress('');
+      if (!m.urls.length) Alert.alert('Sin imágenes', 'No se encontró ninguna en la página abierta.');
+    }
+  };
+
   const toggle = (u: string) => setPicked((p) => { const n = new Set(p); if (n.has(u)) n.delete(u); else n.add(u); return n; });
+
+  if (browser) {
+    return (
+      <Screen>
+        <BackHeader title="Navegador" subtitle="Entra a tu cuenta si hace falta; luego captura" />
+        <View style={{ flex: 1 }}>
+          <WebView ref={web} source={{ uri: browser }} style={{ flex: 1 }} javaScriptEnabled domStorageEnabled thirdPartyCookiesEnabled sharedCookiesEnabled setSupportMultipleWindows={false} userAgent={UA} onMessage={(e: { nativeEvent: { data: string } }) => onMessage(e.nativeEvent.data)} />
+        </View>
+        <View style={{ padding: 10, gap: 6 }}>
+          {progress && busy ? <T size={12} tone="muted">{progress}</T> : null}
+          <Pill label={busy ? 'Recorriendo la página…' : 'Capturar imágenes de esta página'} onPress={() => { if (!busy) { setBusy('capturando'); web.current?.injectJavaScript(CAPTURE_JS); } }} />
+          <Pill small label="Cerrar sin capturar" onPress={() => { setBrowser(null); setBusy(null); setProgress(''); }} />
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <Screen keyboard>
@@ -106,11 +173,15 @@ export default function DescargarImagenes() {
         <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
           <T size={12} tone="muted">
             Pega la dirección de una página: la app busca las imágenes que trae (fotos, miniaturas a su mayor tamaño, fondos y enlaces a imágenes), las ves y bajas las que marques a la galería.
-            Solo ve lo que está en el HTML; lo que la página carga después con JavaScript, o detrás de un inicio de sesión, no aparece. Respeta los derechos de autor de lo que bajes.
+            «Rápido» lee el HTML. Si la página carga con JavaScript o pide sesión, usa el navegador: la recorre hasta el final y captura lo que tú ves (las cookies que comparte son las que la página deja leer). «gallery-dl» conoce unos 300 sitios (solo contenido público). No salta protecciones ni DRM. Respeta los derechos de autor de lo que bajes.
           </T>
         </Glass>
         <TextInput value={input} onChangeText={setInput} placeholder="ejemplo.com/galeria" placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} keyboardType="url" style={box} accessibilityLabel="Dirección de la página" onSubmitEditing={() => void search()} />
-        <Pill label={busy && !urls.length ? busy : 'Buscar imágenes'} onPress={() => { if (!busy) void search(); }} />
+        <Pill label={busy && !urls.length ? busy : 'Buscar imágenes (rápido)'} onPress={() => { if (!busy) void search(); }} />
+        <Pill small label="Abrir en navegador y capturar (JavaScript, con tu sesión)" onPress={() => { const t = normalizePageUrl(input); if (!t) Alert.alert('Dirección no válida', 'Escribe algo como ejemplo.com/galeria.'); else setBrowser(t); }} />
+        <Pill small label="Sitios de galerías con gallery-dl (Linux de la app)" onPress={() => { if (!busy) void gallery(); }} />
+        {note ? <T size={12} tone="muted">{note}</T> : null}
+        {busy && !urls.length ? <T size={12} tone="muted">{progress}</T> : null}
 
         {urls.length ? (
           <>

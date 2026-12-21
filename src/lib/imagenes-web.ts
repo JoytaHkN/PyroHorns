@@ -125,3 +125,81 @@ export function normalizePageUrl(input: string): string | null {
     return null;
   }
 }
+
+/** gallery-dl (GPL-2.0, programa externo en Debian/Linux; no se copia ni se enlaza en la app). Versión fijada. */
+export const GALLERY_DL_VERSION = '1.32.22';
+export const GALLERY_DL_ID = 'gallery-dl';
+/** Carpeta de salida en el teléfono (el Debian de la app la ve con «Todo el almacenamiento»). */
+export const GALLERY_OUT = '/sdcard/Pictures/PyroHorns/Descargas';
+
+const sq = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+export const galleryInstallScript = (): string =>
+  `export PATH="$HOME/.local/bin:$PATH"; command -v gallery-dl >/dev/null 2>&1 || { export DEBIAN_FRONTEND=noninteractive; command -v pipx >/dev/null 2>&1 || { apt-get update && apt-get install -y --no-install-recommends python3 python3-venv pipx ca-certificates; }; pipx install gallery-dl==${GALLERY_DL_VERSION}; }`;
+
+/** Baja con gallery-dl todo lo que ofrece esa dirección. Sin cookies ni cuentas: solo lo público. */
+export function galleryRunScript(url: string, out: string): string {
+  // `$HOME` debe expandirse; el resto va entre comillas simples.
+  const dir = out.startsWith('$HOME/') ? `"$HOME/${out.slice(6).replace(/["`\\$]/g, '\\$&')}"` : sq(out);
+  return `${galleryInstallScript()} && mkdir -p ${dir} && gallery-dl --no-input -d ${dir} ${sq(url)}`;
+}
+
+/**
+ * Se inyecta en el navegador interno: baja la página hasta el final (para que cargue lo perezoso y el scroll infinito) y junta
+ * todas las imágenes del DOM ya armado. Devuelve por `postMessage` un JSON `{type:'imgs', urls, page, cookie}`.
+ * Solo ve lo que la página le muestra a quien la abrió; no salta protecciones.
+ */
+export const CAPTURE_JS = `(async function(){
+  var post=function(o){window.ReactNativeWebView.postMessage(JSON.stringify(o));};
+  try{
+    var last=-1,still=0;
+    for(var i=0;i<80&&still<3;i++){
+      window.scrollTo(0,document.documentElement.scrollHeight);
+      post({type:'progress',text:'Recorriendo la página… '+(i+1)});
+      await new Promise(function(r){setTimeout(r,700);});
+      var h=document.documentElement.scrollHeight;
+      still=h===last?still+1:0;last=h;
+    }
+    var set=[],add=function(u){if(u&&typeof u==='string')set.push(u);};
+    var big=function(s){var best='',w=-1;String(s||'').split(',').forEach(function(p){var b=p.trim().split(/\\s+/);if(!b[0])return;var m=/^(\\d+(?:\\.\\d+)?)[wx]$/.exec(b[1]||'');var sc=m?parseFloat(m[1]):1;if(sc>w){w=sc;best=b[0];}});return best;};
+    document.querySelectorAll('img').forEach(function(e){
+      add(e.currentSrc);add(big(e.getAttribute('srcset')));
+      ['data-src','data-lazy-src','data-original','data-full-url','data-large-file','src'].forEach(function(n){add(e.getAttribute(n));});
+    });
+    document.querySelectorAll('source').forEach(function(e){add(big(e.getAttribute('srcset')||e.getAttribute('data-srcset')));});
+    document.querySelectorAll('video[poster]').forEach(function(e){add(e.poster);});
+    document.querySelectorAll('meta[property="og:image"],meta[name="twitter:image"]').forEach(function(e){add(e.content);});
+    document.querySelectorAll('a[href]').forEach(function(e){if(/\\.(jpe?g|png|gif|webp|bmp|avif|heic)(\\?|#|$)/i.test(e.href))add(e.href);});
+    var all=document.querySelectorAll('*'),n=Math.min(all.length,6000);
+    for(var k=0;k<n;k++){var bg=getComputedStyle(all[k]).backgroundImage;if(bg&&bg.indexOf('url(')>=0){var re=/url\\((?:"([^"]+)"|'([^']+)'|([^)]+))\\)/g,m2;while((m2=re.exec(bg)))add(m2[1]||m2[2]||m2[3]);}}
+    post({type:'imgs',urls:set,page:location.href,cookie:document.cookie});
+  }catch(e){post({type:'error',text:String(e&&e.message||e)});}
+})();true;`;
+
+export type CaptureMessage =
+  | { type: 'progress'; text: string }
+  | { type: 'error'; text: string }
+  | { type: 'imgs'; urls: string[]; page: string; cookie: string };
+
+export function parseCapture(data: string): CaptureMessage | null {
+  try {
+    const m = JSON.parse(data) as Partial<CaptureMessage> & { urls?: unknown };
+    if (m.type === 'progress' || m.type === 'error') return typeof m.text === 'string' ? { type: m.type, text: m.text } : null;
+    if (m.type === 'imgs' && Array.isArray(m.urls) && typeof m.page === 'string') {
+      const page = m.page;
+      const seen = new Set<string>();
+      const urls: string[] = [];
+      for (const raw of m.urls) {
+        const u = typeof raw === 'string' ? resolveUrl(raw, page) : null;
+        if (u && !seen.has(u)) {
+          seen.add(u);
+          urls.push(u);
+        }
+      }
+      return { type: 'imgs', urls: urls.slice(0, MAX_IMAGES), page, cookie: typeof m.cookie === 'string' ? m.cookie : '' };
+    }
+  } catch {
+    // Mensaje ajeno: se ignora.
+  }
+  return null;
+}

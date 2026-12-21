@@ -20,6 +20,7 @@ SYNCTHING_VERSION=v2.2.0
 SYNCTHING_SHA256=7482a95771c7ac7adf1b59dd1c471ca11ab54387c35557a209d09a7b363dcda4
 COPYPARTY_VERSION=1.20.29
 GHUNT_VERSION=2.3.4
+GALLERY_DL_VERSION=1.32.22
 GEO_SLEUTH_COMMIT=4f62919e0df45241148ccdd681bf51521a644534
 FRIGATE_IMAGE=ghcr.io/blakeblackshear/frigate:0.18.4
 FALLOS=()
@@ -58,6 +59,7 @@ s_fotos-orientacion() { bash "$HERE/fotos-pro.sh" instalar orientacion; }
 s_fotos-ampliar()     { bash "$HERE/fotos-pro.sh" instalar ampliar; }
 s_syncthing() { command -v syncthing >/dev/null 2>&1 || bin_tgz syncthing "https://github.com/syncthing/syncthing/releases/download/$SYNCTHING_VERSION/syncthing-linux-amd64-$SYNCTHING_VERSION.tar.gz" "$SYNCTHING_SHA256" syncthing; }
 s_copyparty() { command -v copyparty >/dev/null 2>&1 || pipx_ "copyparty==$COPYPARTY_VERSION"; }
+s_gallery-dl() { command -v gallery-dl >/dev/null 2>&1 || pipx_ "gallery-dl==$GALLERY_DL_VERSION"; }
 s_ghunt()     { command -v ghunt >/dev/null 2>&1 || pipx_ "ghunt==$GHUNT_VERSION"; }
 s_frigate()   {
   apt_ podman && mkdir -p "$HOME/frigate/config" "$HOME/frigate/media" &&
@@ -65,9 +67,9 @@ s_frigate()   {
 }
 
 # id:rango del lote en el que entra (0 mínimo … 4 completo)
-PASOS=(claude:0 codex:0 opencode:0 agy:0 apt-base:1 graphify:1 seg-basicas:3 geo-sleuth:3 fotos-marcas:3 fotos-todo:4 fotos-orientacion:4 fotos-ampliar:4 syncthing:4 copyparty:4 ghunt:4 frigate:4)
+PASOS=(claude:0 codex:0 opencode:0 agy:0 apt-base:1 graphify:1 seg-basicas:3 geo-sleuth:3 gallery-dl:3 fotos-marcas:3 fotos-todo:4 fotos-orientacion:4 fotos-ampliar:4 syncthing:4 copyparty:4 ghunt:4 frigate:4)
 # apt-base antes que lo que necesita git/pipx
-ORDEN=(apt-base claude codex opencode agy graphify seg-basicas geo-sleuth fotos-marcas fotos-todo fotos-orientacion fotos-ampliar syncthing copyparty ghunt frigate)
+ORDEN=(apt-base claude codex opencode agy graphify seg-basicas geo-sleuth gallery-dl fotos-marcas fotos-todo fotos-orientacion fotos-ampliar syncthing copyparty ghunt frigate)
 rango() { for p in "${PASOS[@]}"; do [ "${p%%:*}" = "$1" ] && echo "${p##*:}"; done; }
 
 for id in "${ORDEN[@]}"; do

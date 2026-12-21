@@ -4,6 +4,7 @@
  * El mismo catálogo, para Linux de escritorio, está en `kubuntu/instalar-todo.sh` (una prueba comprueba que usan las mismas versiones).
  * Decidido el 2026-12-21: sin restricciones por red (datos o wifi), solo se muestra el tamaño; un paso que falla no detiene el resto.
  */
+import { GALLERY_DL_VERSION, galleryInstallScript } from '@/lib/imagenes-web';
 import { CLI, installCli } from '@/data/agent-clis';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { NODE } from '@/data/linux';
@@ -115,6 +116,7 @@ export const STEPS: Step[] = [
   { id: 'model-img', label: 'Imágenes rápidas (SDXS)', tier: 'intermedio', kind: 'model', ref: 'sdxs-512', megabytes: 683 },
   { id: 'model-taesd', label: 'Vista previa de imágenes (TAESD)', tier: 'intermedio', kind: 'model', ref: 'taesd-sd15', megabytes: 10 },
   { id: 'seg-basicas', label: 'Seguridad: redes, web y defensa', tier: 'intermedio', kind: 'script', script: `export DEBIAN_FRONTEND=noninteractive; apt-get update && apt-get install -y --no-install-recommends nmap ncat bind9-dnsutils whois traceroute socat lynis chkrootkit rkhunter clamav && ${mark('seg-basicas')}`, check: done('seg-basicas'), megabytes: 350 },
+  { id: 'gallery-dl', label: `gallery-dl ${GALLERY_DL_VERSION} (descargar imágenes de sitios de galerías)`, tier: 'intermedio', kind: 'script', script: `${galleryInstallScript()} && ${mark('gallery-dl')}`, check: done('gallery-dl'), megabytes: 25, external: 'gallery-dl (GPL-2.0)' },
   { id: 'geo-sleuth', label: 'geo-sleuth (ubicar una foto)', tier: 'intermedio', kind: 'script', script: geoScript, check: done('geo-sleuth'), megabytes: 5, external: 'geo-sleuth (MIT)' },
   fotoStep('marcas', 'intermedio', 4000),
   fotoStep('todo', 'completo', 3500),
