@@ -14,3 +14,4 @@
 - Android no instala sin confirmación: un toque en «Instalar» y, la primera vez, permitir la fuente. Sin root/Shizuku no hay forma silenciosa.
 - Para F-Droid, instalar APK desde la app puede no aceptarse: revisar antes de publicar.
 - Sin compilar Kotlin ni Gradle aquí (lo hace Actions); sin probar en el móvil ni en el menú de Huawei.
+- 2026-12-21: se quitó el alias viejo «PyroHorns Voz» de la app principal; solo queda la mini-app.
