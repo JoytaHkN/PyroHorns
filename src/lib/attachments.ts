@@ -17,3 +17,20 @@ export function withAttachments(text: string, names: string[]): string {
   const list = names.map((n) => `${ATTACH_DIR}/${n}`).join('\n');
   return `${text.trim() || 'Mira lo que adjunto.'}\n\nArchivos adjuntos en el proyecto (ábrelos con tus herramientas; las imágenes se pueden ver):\n${list}`;
 }
+
+const ATTACH_HEADER = 'Archivos adjuntos en el proyecto (ábrelos con tus herramientas; las imágenes se pueden ver):';
+
+/** Separa un mensaje enviado con `withAttachments`: el texto del usuario y las rutas (relativas al proyecto) de sus adjuntos. */
+export function splitAttachments(text: string): { body: string; files: string[] } {
+  const at = text.lastIndexOf(ATTACH_HEADER);
+  if (at < 0) return { body: text, files: [] };
+  const files = text
+    .slice(at + ATTACH_HEADER.length)
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (!files.length || !files.every((f) => f.startsWith(`${ATTACH_DIR}/`))) return { body: text, files: [] };
+  return { body: text.slice(0, at).trim(), files };
+}
+
+export const isImageFile = (name: string): boolean => /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(name);
