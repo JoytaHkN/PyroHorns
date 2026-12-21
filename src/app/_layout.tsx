@@ -16,7 +16,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { takeNotices } from '@/lib/bank-sync';
-import { installVoiceAccessFlow, voiceAccessStatus } from '@/lib/voice-access';
+import { installVoiceAccessFlow, voiceAccessOffered, voiceAccessStatus } from '@/lib/voice-access';
+import { voiceAccessPrompt } from '@/lib/voice-access-prompt';
 import { watchNotesWidget } from '@/lib/notas-widget-sync';
 import { openNoticeRoute } from '@/lib/open-notice';
 import { watchResumes } from '@/lib/quota-resume';
@@ -189,19 +190,22 @@ export default function RootLayout() {
     return () => clearTimeout(t);
   }, [ready]);
 
-  // Acceso «PyroHorns Voz» (botón de huella): se ofrece instalarlo una vez; después, desde Ajustes → Asistente.
+  // Acceso «PyroHorns Voz» (botón de huella): se ofrece instalarlo una vez y, si la app trae una versión más nueva, actualizarlo (una vez por versión).
   useEffect(() => {
     if (!ready || Platform.OS !== 'android') return;
     const t = setTimeout(() => {
-      const status = voiceAccessStatus();
-      if ((status !== 'missing' && status !== 'outdated') || useSettings.getState().voiceAccessAsked === status) return;
-      useSettings.getState().setVoiceAccessAsked(status);
+      const prompt = voiceAccessPrompt(voiceAccessStatus(), voiceAccessOffered(), useSettings.getState().voiceAccessAsked);
+      if (!prompt) return;
+      useSettings.getState().setVoiceAccessAsked(prompt.key);
+      const update = prompt.kind === 'update';
       Alert.alert(
-        status === 'missing' ? 'Acceso de voz para el botón de huella' : 'Actualizar el acceso de voz',
-        'Instala la mini-app «PyroHorns Voz»: así el botón de huella abre solo el orbe de voz, sin la app completa. Android te pedirá confirmar la instalación.',
-        [{ text: 'Ahora no', style: 'cancel' }, { text: status === 'missing' ? 'Instalar' : 'Actualizar', onPress: installVoiceAccessFlow }],
+        update ? 'Actualizar el acceso de voz' : 'Acceso de voz para el botón de huella',
+        update
+          ? 'Hay una versión nueva de la mini-app «PyroHorns Voz». Actualízala para que el botón de huella siga abriendo el orbe. Android te pedirá confirmar.'
+          : 'Instala la mini-app «PyroHorns Voz»: así el botón de huella abre solo el orbe de voz, sin la app completa. Android te pedirá confirmar la instalación.',
+        [{ text: 'Ahora no', style: 'cancel' }, { text: update ? 'Actualizar' : 'Instalar', onPress: installVoiceAccessFlow }],
       );
-    }, 20000);
+    }, 10000);
     return () => clearTimeout(t);
   }, [ready]);
 

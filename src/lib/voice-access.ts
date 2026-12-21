@@ -2,7 +2,7 @@
  * Acceso «PyroHorns Voz» (mini-app con otro paquete que abre solo el orbe). Huawei no distingue dos iconos de un mismo paquete,
  * así que el botón de huella solo puede apuntar al orbe si es otra app. Android no instala apps sin confirmación: aquí se pide.
  */
-import { installVoiceAccess, voiceAccessStatus, type VoiceAccessStatus } from '@pyrohorns/llama/src/voice-access';
+import { installVoiceAccess, voiceAccessOffered, voiceAccessStatus, type VoiceAccessStatus } from '@pyrohorns/llama/src/voice-access';
 import { Alert } from '@/components/dialog';
 
 export type { VoiceAccessStatus };
@@ -33,4 +33,4 @@ export function installVoiceAccessFlow(): void {
   }
 }
 
-export { voiceAccessStatus };
+export { voiceAccessOffered, voiceAccessStatus };

@@ -11,9 +11,11 @@ android {
     applicationId 'io.github.joytahkn.pyrohorns.voz'
     minSdk 24
     targetSdk 35
-    // Crece con cada commit, igual que la app principal (la CI da PYROHORNS_BUILD_NUMBER).
-    versionCode = Integer.parseInt(System.getenv('PYROHORNS_BUILD_NUMBER') ?: '1')
-    versionName '1.0'
+    // Fijo a propósito: la app principal solo ofrece actualizar el acceso cuando este número sube. Súbelo SOLO cuando cambie el código
+    // de esta mini-app (si crece con cada commit, cada actualización de PyroHorns la daría por desactualizada). Debe ser mayor que
+    // cualquier versión ya instalada: las anteriores usaban el número de compilación (hasta 678).
+    versionCode 700
+    versionName '1.1'
   }
 
   buildTypes {

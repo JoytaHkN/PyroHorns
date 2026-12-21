@@ -6,7 +6,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
-import { ActivityIndicator, BackHandler, FlatList, Image, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActivityIndicator, BackHandler, FlatList, Keyboard, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -44,7 +44,7 @@ import { asksForPreview } from '@/lib/preview-ask';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { cleanTranscript } from '@/lib/voice/text';
-import { FileChip, ImageThumb, ThumbRow } from '@/components/attachment-thumbs';
+import { FileChip, ImageThumb, PendingThumb, ThumbRow } from '@/components/attachment-thumbs';
 import { ATTACH_DIR, attachName, hostPath, isImageFile, splitAttachments, withAttachments } from '@/lib/attachments';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
@@ -664,7 +664,7 @@ export default function WorkshopChat() {
           // Una sola fila que se desliza hacia los lados: con muchas imágenes la caja de escribir no se queda sin sitio.
           <View style={{ paddingBottom: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-              <T size={11} tone="muted">{`${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca uno para quitarlo`}</T>
+              <T size={11} tone="muted">{`${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca una imagen para verla · ✕ para quitarla`}</T>
               {attached.length > 1 ? (
                 <Pressable onPress={() => setAttached([])} accessibilityRole="button" accessibilityLabel="Quitar todos los adjuntos" hitSlop={8}>
                   <T size={11} weight="semibold">Quitar todos</T>
@@ -673,12 +673,7 @@ export default function WorkshopChat() {
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 76, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 8, paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
               {attached.map((a, i) => (
-                <Pressable key={`${a.uri}-${i}`} onPress={() => setAttached((list) => list.filter((_, j) => j !== i))} accessibilityRole="button" accessibilityLabel={`Quitar ${a.name}`} style={{ width: 60, height: 60, borderRadius: 12, borderWidth: 1, borderColor: pal.line, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
-                  {imageAttachment(a.name) ? <Image source={{ uri: a.uri }} style={{ width: 60, height: 60 }} resizeMode="cover" /> : <T size={22}>📄</T>}
-                  <View style={{ position: 'absolute', top: 2, right: 2, width: 18, height: 18, borderRadius: 9, backgroundColor: 'rgba(0,0,0,0.65)', alignItems: 'center', justifyContent: 'center' }}>
-                    <T size={11} style={{ color: '#FFF' }}>✕</T>
-                  </View>
-                </Pressable>
+                <PendingThumb key={`${a.uri}-${i}`} url={a.uri} name={a.name} size={60} image={imageAttachment(a.name)} onRemove={() => setAttached((list) => list.filter((_, j) => j !== i))} />
               ))}
             </ScrollView>
           </View>

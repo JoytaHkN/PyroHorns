@@ -1,10 +1,11 @@
+import { PendingThumb } from '@/components/attachment-thumbs';
 import { tapFeedback } from '@/lib/haptic';
 import { desktop } from '@/lib/desktop';
 import { useChat } from '@/store/chat';
 import { router } from 'expo-router';
 import { PERMISSIONS } from '@/lib/tools';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Image, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
@@ -216,7 +217,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
         <View style={{ gap: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <T size={12} tone="muted" style={{ flex: 1 }}>
-              {images.length === 1 ? images[0]!.name : `${images.length} imágenes · toca una para quitarla`}
+              {images.length === 1 ? images[0]!.name : `${images.length} imágenes · toca una para verla · ✕ para quitarla`}
               {'\n'}{ocr ? 'Se transcribirá el texto.' : 'Escribe qué quieres saber o envíalas sin texto para que las describa.'}
             </T>
             {/* P89: las dos opciones a la vista, como en Archivos («Describir» / «Transcribir texto»). */}
@@ -241,9 +242,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           {/* Una sola fila que se desliza: con muchas imágenes la caja de escribir sigue a la vista. */}
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 64, flexGrow: 0 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
             {images.map((im, i) => (
-              <Pressable key={`${im.path}-${i}`} onPress={() => { discardImage(im.path); setImages((list) => list.filter((_, j) => j !== i)); }} accessibilityRole="button" accessibilityLabel={`Quitar ${im.name}`}>
-                <Image source={{ uri: `file://${im.path}` }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityLabel="Imagen adjunta" />
-              </Pressable>
+              <PendingThumb key={`${im.path}-${i}`} url={`file://${im.path}`} name={im.name} size={56} image onRemove={() => { discardImage(im.path); setImages((list) => list.filter((_, j) => j !== i)); }} />
             ))}
           </ScrollView>
         </View>

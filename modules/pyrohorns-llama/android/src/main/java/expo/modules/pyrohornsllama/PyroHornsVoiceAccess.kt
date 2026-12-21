@@ -47,6 +47,12 @@ object PyroHornsVoiceAccess {
     return if (have < offered) "outdated" else "installed"
   }
 
+  /** Versión de la mini-app que trae esta compilación (0 si no la trae). */
+  fun offered(context: Context): Long {
+    val file = bundled(context) ?: return 0
+    return context.packageManager.getPackageArchiveInfo(file.path, 0)?.let { versionOf(it) } ?: 0
+  }
+
   fun canInstall(context: Context): Boolean = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
 
   fun openPermission(context: Context) {
@@ -75,6 +81,7 @@ class PyroHornsVoiceAccessModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("PyroHornsVoiceAccess")
     Function("voiceAccessStatus") { PyroHornsVoiceAccess.status(ctx()) }
+    Function("voiceAccessOffered") { PyroHornsVoiceAccess.offered(ctx()).toInt() }
     Function("installVoiceAccess") { PyroHornsVoiceAccess.install(ctx()) }
   }
 }
