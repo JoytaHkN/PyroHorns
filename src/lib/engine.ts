@@ -646,7 +646,7 @@ function answerNow(convId: string, modelId: string, text: string, voice?: boolea
 }
 
 /** Imagen para un modelo de la nube o de Mi PC: va dentro del mensaje, en base64. Sin ella, el motor del PC no la ve. */
-async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePath: string, question: string, readImage: (path: string) => Promise<string>): Promise<string> {
+async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePaths: string[], question: string, readImage: (path: string) => Promise<string>): Promise<string> {
   const model = modelById(agent.modelId);
   const aiId = uid();
   const started = Date.now();
@@ -654,11 +654,14 @@ async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePath: st
   const controller = new AbortController();
   controllers.set(cid, controller);
   try {
-    const dataUrl = await readImage(imagePath);
-    const mime = /^data:([^;]+);/.exec(dataUrl)?.[1] ?? 'image/jpeg';
+    const attachments: { kind: 'image'; uri: string; name: string; mime: string }[] = [];
+    for (const [i, path] of imagePaths.entries()) {
+      const dataUrl = await readImage(path);
+      attachments.push({ kind: 'image', uri: dataUrl, name: `imagen ${i + 1}`, mime: /^data:([^;]+);/.exec(dataUrl)?.[1] ?? 'image/jpeg' });
+    }
     let text = '';
     const stream = engineFor(model.id).stream(
-      [{ role: 'user', content: question, attachments: [{ kind: 'image', uri: dataUrl, name: 'imagen', mime }] }],
+      [{ role: 'user', content: question, attachments }],
       { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: controller.signal },
     );
     for await (const ev of stream) {
@@ -699,6 +702,8 @@ export async function sendImage(
   ocr = false,
   /** Lee la imagen como `data:…;base64,…` (se inyecta: el motor no toca archivos). Hace falta para Mi PC y la nube. */
   readImage: (path: string) => Promise<string> = () => Promise.reject(new Error('No se pudo leer la imagen.')),
+  /** Más imágenes de la misma pregunta: solo las usan los modelos de la nube y Mi PC (juntas, en un solo envío). */
+  more: string[] = [],
 ): Promise<string> {
   const chat = useChat.getState();
   const agent = currentAgent();
@@ -711,9 +716,17 @@ export async function sendImage(
   const imageId = uid();
   saveChatImage(imageId, imagePath);
   chat.addMessage(cid, { id: imageId, role: 'user', content: imageMessage(typed, ocr), createdAt: Date.now() });
+  const cloud = modelById(agent.modelId).cloud;
+  if (cloud) {
+    for (const extra of more) {
+      const extraId = uid();
+      saveChatImage(extraId, extra);
+      chat.addMessage(cid, { id: extraId, role: 'user', content: '📷 Imagen adjunta', createdAt: Date.now() });
+    }
+  }
 
   // Mi PC y los modelos en la nube miran la imagen ellos mismos (la mandan como data URI); si el modelo no ve, el proveedor lo dice.
-  if (modelById(agent.modelId).cloud) return sendImageToCloud(cid, agent, imagePath, imageQuestion(typed, ocr), readImage);
+  if (cloud) return sendImageToCloud(cid, agent, [imagePath, ...more], imageQuestion(typed, ocr), readImage);
 
   // El modelo de imágenes va aparte (2026-12-03): el chat sigue con el suyo y la foto la mira Qwen3-VL u otro de imágenes.
   const chosen = pickImageModel(agent.modelId, useSettings.getState().visionModelId, LOCAL_MODELS, (mid) => locate(mid) !== null);
@@ -749,6 +762,29 @@ export async function sendImage(
     log.error('engine.vision', e, { model: model.id });
   } finally {
     controllers.delete(cid);
+  }
+  return cid;
+}
+
+/**
+ * Varias imágenes con la misma pregunta. La nube y Mi PC las miran juntas en un solo envío; un modelo local ve una a la vez,
+ * así que las responde una tras otra (el motor nativo recibe una imagen por pregunta).
+ */
+export async function sendImages(
+  paths: string[],
+  typed: string,
+  locate: (modelId: string) => string | null,
+  convId: string | null | undefined,
+  ocr: boolean,
+  readImage: (path: string) => Promise<string>,
+): Promise<string | null> {
+  const [first, ...rest] = paths;
+  if (!first) return null;
+  if (modelById(currentAgent().modelId).cloud || rest.length === 0) return sendImage(first, typed, locate, convId, ocr, readImage, rest);
+  let cid = await sendImage(first, typed, locate, convId, ocr, readImage);
+  for (const path of rest) {
+    if (useChat.getState().conversations.find((c) => c.id === cid)?.messages.at(-1)?.status === 'stopped') break;
+    cid = await sendImage(path, typed, locate, cid, ocr, readImage);
   }
   return cid;
 }

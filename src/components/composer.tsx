@@ -4,13 +4,13 @@ import { useChat } from '@/store/chat';
 import { router } from 'expo-router';
 import { PERMISSIONS } from '@/lib/tools';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Alert, Image, Keyboard, Platform, Pressable, TextInput, View } from 'react-native';
+import { Alert, Image, Keyboard, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { modeById } from '@/data/agents';
 import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
 import { availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateModel } from '@/lib/native';
-import { pickImage, pickGallery, takePhoto } from '@/lib/vision-pick';
+import { discardImage, pickImages, pickGalleryMany, takePhoto } from '@/lib/vision-pick';
 import type { PickedImage } from '@/lib/vision-pick';
 import { useIncoming } from '@/store/incoming';
 import { useQueue } from '@/store/queue';
@@ -46,7 +46,7 @@ interface Props {
   /** Visión (P77): abre el selector de imágenes (la pantalla avisa si algo falla); null si se cancela. */
   onPickImage?: () => Promise<PickedImage | null>;
   /** Visión: envía la imagen con la pregunta escrita (puede ir vacía). */
-  onSendImage?: (image: PickedImage, text: string, ocr: boolean) => void;
+  onSendImage?: (images: PickedImage[], text: string, ocr: boolean) => void;
 }
 
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
@@ -69,14 +69,14 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
   const model = modelById(activeModelId(settings));
   const mode = modeById(settings.mode);
   const deep = settings.deep;
-  const [image, setImage] = useState<PickedImage | null>(null);
+  const [images, setImages] = useState<PickedImage[]>([]);
   const [ocr, setOcr] = useState(false);
   // Una imagen compartida desde otra app («Compartir → PyroHorns») entra como adjunto; no se envía sola.
   const shared = useIncoming((s) => s.image);
   useEffect(() => {
     // Solo el chat que se ve la recoge: si no, la tomaba un chat de debajo y la pantalla nueva quedaba vacía (compilación 244).
     if (!shared || orbPaused) return;
-    setImage(shared);
+    setImages((list) => [...list, shared]);
     setOcr(false);
     useIncoming.getState().setImage(null);
   }, [shared, orbPaused]);
@@ -88,9 +88,9 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
   }, [draft, orbPaused]);
   // Mientras trabaja, lo que se escribe no se pierde: queda en la lista de espera y sale solo, en orden.
   const [editing, setEditing] = useState<string | null>(null);
-  const canSend = (text.trim().length > 0 || !!image) && !busy;
-  const canQueue = busy && text.trim().length > 0 && !image;
-  const voiceEntry = !desktop && !busy && !text.trim() && !image;
+  const canSend = (text.trim().length > 0 || images.length > 0) && !busy;
+  const canQueue = busy && text.trim().length > 0 && images.length === 0;
+  const voiceEntry = !desktop && !busy && !text.trim() && images.length === 0;
   // Lo dictado con el micrófono entra en el cuadro para revisarlo antes de enviar.
   const dictated = useEngine((s) => s.dictated);
   const transcribing = useEngine((s) => s.transcribing);
@@ -147,9 +147,9 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
     }
     if (!canSend) return;
     useQueue.getState().pause(queueKey, false);
-    if (image && onSendImage) {
-      onSendImage(image, text.trim(), ocr);
-      setImage(null);
+    if (images.length > 0 && onSendImage) {
+      onSendImage(images, text.trim(), ocr);
+      setImages([]);
       setOcr(false);
       setText('');
       setSpoken(null);
@@ -163,10 +163,10 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
     setCloud(false);
   };
 
-  const pickWithAlert = async (pick: () => Promise<PickedImage | null>) => {
+  const pickWithAlert = async (pick: () => Promise<PickedImage[]>) => {
     try {
       const picked = await pick();
-      if (picked) setImage(picked);
+      if (picked.length) setImages((list) => [...list, ...picked]);
     } catch (e) {
       Alert.alert('No se pudo adjuntar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
     }
@@ -212,31 +212,40 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
         style={input}
         accessibilityLabel="Mensaje"
       />
-      {image ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Image source={{ uri: `file://${image.path}` }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityLabel="Imagen adjunta" />
-          <T size={12} tone="muted" numberOfLines={2} style={{ flex: 1 }}>
-            {image.name}
-            {'\n'}{ocr ? 'Se transcribirá el texto de la imagen.' : 'Escribe qué quieres saber o envíala sin texto para que la describa.'}
-          </T>
-          {/* P89: las dos opciones a la vista, como en Archivos («Describir» / «Transcribir texto»). */}
-          {([['Describir', false], ['Transcribir', true]] as const).map(([label, value]) => (
-            <Pressable
-              key={label}
-              onPress={() => setOcr(value)}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: ocr === value }}
-              accessibilityLabel={value ? 'Transcribir el texto de la imagen' : 'Describir la imagen'}
-              style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: ocr === value ? pal.text : look.chip }}
-            >
-              <T size={12} weight="semibold" style={ocr === value ? { color: pal.bg } : undefined}>
-                {label}
-              </T>
+      {images.length > 0 ? (
+        <View style={{ gap: 6 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <T size={12} tone="muted" style={{ flex: 1 }}>
+              {images.length === 1 ? images[0]!.name : `${images.length} imágenes · toca una para quitarla`}
+              {'\n'}{ocr ? 'Se transcribirá el texto.' : 'Escribe qué quieres saber o envíalas sin texto para que las describa.'}
+            </T>
+            {/* P89: las dos opciones a la vista, como en Archivos («Describir» / «Transcribir texto»). */}
+            {([['Describir', false], ['Transcribir', true]] as const).map(([label, value]) => (
+              <Pressable
+                key={label}
+                onPress={() => setOcr(value)}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: ocr === value }}
+                accessibilityLabel={value ? 'Transcribir el texto de la imagen' : 'Describir la imagen'}
+                style={{ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6, backgroundColor: ocr === value ? pal.text : look.chip }}
+              >
+                <T size={12} weight="semibold" style={ocr === value ? { color: pal.bg } : undefined}>
+                  {label}
+                </T>
+              </Pressable>
+            ))}
+            <Pressable onPress={() => { images.forEach((i) => discardImage(i.path)); setImages([]); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar todas las imágenes" style={{ padding: 8 }}>
+              <Icon name="close" size={18} color={pal.muted} />
             </Pressable>
-          ))}
-          <Pressable onPress={() => { setImage(null); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar la imagen" style={{ padding: 8 }}>
-            <Icon name="close" size={18} color={pal.muted} />
-          </Pressable>
+          </View>
+          {/* Una sola fila que se desliza: con muchas imágenes la caja de escribir sigue a la vista. */}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 64, flexGrow: 0 }} contentContainerStyle={{ gap: 8 }} keyboardShouldPersistTaps="handled">
+            {images.map((im, i) => (
+              <Pressable key={`${im.path}-${i}`} onPress={() => { discardImage(im.path); setImages((list) => list.filter((_, j) => j !== i)); }} accessibilityRole="button" accessibilityLabel={`Quitar ${im.name}`}>
+                <Image source={{ uri: `file://${im.path}` }} style={{ width: 56, height: 56, borderRadius: 14 }} accessibilityLabel="Imagen adjunta" />
+              </Pressable>
+            ))}
+          </ScrollView>
         </View>
       ) : null}
       {drawing && imageProfiles.length > 1 ? (
@@ -296,9 +305,9 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
         options={[
           ...(Platform.OS !== 'web'
             ? [
-                { emoji: '📄', label: 'Archivo', run: () => void pickWithAlert(pickImage) },
-                { emoji: '📷', label: 'Cámara', run: () => void pickWithAlert(takePhoto) },
-                { emoji: '🖼️', label: 'Galería', run: () => void pickWithAlert(pickGallery) },
+                { emoji: '📄', label: 'Archivo', run: () => void pickWithAlert(pickImages) },
+                { emoji: '📷', label: 'Cámara', run: () => void pickWithAlert(async () => { const shot = await takePhoto(); return shot ? [shot] : []; }) },
+                { emoji: '🖼️', label: 'Galería', run: () => void pickWithAlert(pickGalleryMany) },
                 null,
               ]
             : []),

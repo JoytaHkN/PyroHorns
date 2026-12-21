@@ -30,7 +30,7 @@ import { findMatches, stepMatch } from '@/lib/chat-search';
 import { conversationTokens, formatTokens } from '@/lib/context';
 import { cloudAvailable } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
-import { send, sendImage, stop, instructionFor } from '@/lib/engine';
+import { send, sendImages, stop, instructionFor } from '@/lib/engine';
 import { visionReady } from '@/lib/native';
 import { discardImage, pickImage, readImageDataUrl, takePhoto, type PickedImage } from '@/lib/vision-pick';
 import { cameraRequest } from '@/lib/camera-request';
@@ -222,7 +222,7 @@ export default function ChatScreen() {
     // P20 (cámara): «sácame una foto» abre la cámara real en vez de mandar el texto a un modelo.
     if (!cloud && !web && cameraRequest(text)) {
       void takePhoto()
-        .then((image) => image && onSendImage(image, '', false))
+        .then((image) => image && onSendImage([image], '', false))
         .catch((e: unknown) => toast.show({ variant: 'danger', label: 'No se pudo usar la cámara', description: errorSummary(e).split(':').pop()?.trim() ?? 'error' }));
       return;
     }
@@ -239,8 +239,8 @@ export default function ChatScreen() {
       return null;
     }
   };
-  const onSendImage = (image: PickedImage, text: string, ocr: boolean) => {
-    void sendImage(image.path, text, visionReady, conv?.id, ocr, readImageDataUrl).finally(() => discardImage(image.path));
+  const onSendImage = (images: PickedImage[], text: string, ocr: boolean) => {
+    void sendImages(images.map((i) => i.path), text, visionReady, conv?.id, ocr, readImageDataUrl).finally(() => images.forEach((i) => discardImage(i.path)));
   };
 
   // Cuánto de la memoria del modelo ocupa ya esta conversación.

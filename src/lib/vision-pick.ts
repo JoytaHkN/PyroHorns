@@ -43,6 +43,23 @@ export async function pickGallery(): Promise<PickedImage | null> {
   return cacheImage(new File(picked.assets[0]!.uri));
 }
 
+/** Varias imágenes de cualquier carpeta (selector de archivos). Vacío: canceló. */
+export async function pickImages(): Promise<PickedImage[]> {
+  const picked = await pickDocuments({ types: ['image/*'], multiple: true });
+  const out: PickedImage[] = [];
+  for (const d of picked) out.push(await cacheImage(new File(d.uri)));
+  return out;
+}
+
+/** Varias imágenes de la galería. Vacío: canceló. */
+export async function pickGalleryMany(): Promise<PickedImage[]> {
+  const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9, allowsMultipleSelection: true });
+  if (picked.canceled) return [];
+  const out: PickedImage[] = [];
+  for (const a of picked.assets) out.push(await cacheImage(new File(a.uri)));
+  return out;
+}
+
 /** Copia una imagen (de cualquier carpeta) a la caché con ruta normal. Lanza con un mensaje claro si no sirve. */
 export async function cacheImage(source: File): Promise<PickedImage> {
   if (isUnreadableImage(source.name)) throw new Error(`UNREADABLE:${source.name}`);
