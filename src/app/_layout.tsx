@@ -1,4 +1,5 @@
 import { useChat } from '@/store/chat';
+import { startWakeWord } from '@/lib/wake-word-service';
 import { takeAutomation } from '@pyrohorns/llama/src/automations';
 import { runAutomation } from '@/lib/engine';
 import '../../global.css';
@@ -157,6 +158,10 @@ export default function RootLayout() {
     const sub = AppState.addEventListener('change', (s) => s === 'active' && setTimeout(check, 300));
     return () => sub.remove();
   }, [ready, boot]);
+  // Palabra de activación: si estaba encendida, se retoma al abrir la app (Android solo deja arrancar el servicio con la app a la vista).
+  useEffect(() => {
+    if (ready && Platform.OS === 'android' && useSettings.getState().wakeWord) void startWakeWord();
+  }, [ready]);
   // Contactos desde la primera vez, para reconocer nombres al llamar (P37-6). Si se niega, se vuelve a pedir al llamar.
   useEffect(() => {
     if (!ready || Platform.OS !== 'android' || useSettings.getState().contactsAsked) return;

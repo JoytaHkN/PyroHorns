@@ -28,6 +28,7 @@ import { useTheme } from '@/theme/use-palette';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePalette } from '@/theme/use-palette';
 import { openAssistantSettings } from '@pyrohorns/llama';
+import { startWakeWord, stopWakeWord } from '@/lib/wake-word-service';
 
 /** Qué hacer con los modelos grandes cuando la red cobra por uso: se toca para cambiar. */
 /** La huella para entrar a la app: activada por defecto. */
@@ -76,6 +77,7 @@ function AssistantControl() {
           onPress={() => (state.voice === 'installed' ? undefined : installVoiceAccessFlow())}
         />
       ) : null}
+      <WakeWordItem />
       <Item
         icon="sliders"
         title="Que la batería no lo cierre"
@@ -89,6 +91,38 @@ function AssistantControl() {
         }}
       />
     </>
+  );
+}
+
+/** Palabra de activación «Hola Pyro»: escucha continua con aviso permanente. Apagada por defecto; el costo real se mide en el teléfono. */
+function WakeWordItem() {
+  const on = useSettings((s) => s.wakeWord);
+  const set = useSettings((s) => s.setWakeWord);
+  const { toast } = useToast();
+  const change = async (next: boolean) => {
+    if (!next) {
+      set(false);
+      stopWakeWord();
+      return;
+    }
+    const problem = await startWakeWord();
+    if (problem) {
+      toast.show({ variant: 'danger', label: 'No se pudo encender', description: problem });
+      return;
+    }
+    set(true);
+  };
+  return (
+    <Item
+      icon="mic"
+      title="Palabra de activación «Hola Pyro»"
+      subtitle={
+        on
+          ? 'Encendida: escucha con la pantalla apagada o en otra app, sin nube, y abre el orbe. Gasta batería y deja un aviso permanente.'
+          : 'Apagada. Al encenderla PyroHorns escucha de forma continua en el teléfono (sin nube) y deja un aviso permanente. «Hola Celia» no se puede usar: es del sistema.'
+      }
+      end={<Switch isSelected={on} onSelectedChange={(v) => void change(v)} />}
+    />
   );
 }
 

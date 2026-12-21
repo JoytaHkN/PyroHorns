@@ -24,6 +24,7 @@
   <!-- Taller: seguir a la hora en que vuelve el cupo, si el usuario lo autoriza. -->
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <!-- P94: VPN propia (WireGuard) en su propio proceso y en primer plano. -->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -67,6 +68,11 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
+    <!-- Palabra de activación «Hola Pyro» (opcional, apagada por defecto): solo mantiene viva la escucha con aviso permanente. -->
+    <service
+      android:name="expo.modules.pyrohornsllama.PyroHornsWakeService"
+      android:exported="false"
+      android:foregroundServiceType="microphone" />
     <service
       android:name="expo.modules.pyrohornsllama.PyroHornsWorkService"
       android:exported="false"

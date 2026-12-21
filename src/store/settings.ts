@@ -104,6 +104,9 @@ interface SettingsState {
   contactsAsked: boolean;
   /** Último estado del acceso «PyroHorns Voz» sobre el que ya se preguntó al abrir (para no insistir). */
   voiceAccessAsked: string;
+  /** Palabra de activación «Hola Pyro» (fase 2b): apagada por defecto. */
+  wakeWord: boolean;
+  setWakeWord: (on: boolean) => void;
   setVoiceAccessAsked: (status: string) => void;
   setContactsAsked: () => void;
   /** Compilación en la que se vio la intro (P83): sale la primera vez y tras cada actualización. */
@@ -319,6 +322,8 @@ export const useSettings = create<SettingsState>()(
       setSpeech: (speech) => set(speech),
       setVoiceLarge: (voiceLarge) => set({ voiceLarge }),
       voiceAccessAsked: '',
+      wakeWord: false,
+      setWakeWord: (on) => set({ wakeWord: on }),
       setVoiceAccessAsked: (status) => set({ voiceAccessAsked: status }),
       contactsAsked: false,
       setContactsAsked: () => set({ contactsAsked: true }),
