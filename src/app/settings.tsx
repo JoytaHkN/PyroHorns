@@ -312,6 +312,7 @@ function Settings() {
             subtitle="Desliza la barra de arriba → editar (lápiz) → arrastra «PyroHorns». También: mantén pulsado el icono de la app → «Hablar»."
           />
           <AssistantControl />
+          <Item icon="spark" title="Rutinas" subtitle="Una frase que hace varias cosas seguidas" onPress={() => router.push('/rutinas')} />
         </Group>
         <DictationSettings />
         <VoiceSettings />

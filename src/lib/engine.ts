@@ -21,6 +21,8 @@ import { appAnswer, appQuestion } from './app-answers';
 import { aliasKey, isAlias, resolveAlias, teachesAlias } from './contact-alias';
 import { assistContext, describeAction, extractActions, problemOf, wantsAction, type Action } from './assistant/actions';
 import { canUndo, runAction, undoAction, readAgenda, openAlarms, gatherBrief } from './assistant/run';
+import { matchRoutine, parseStep, type Routine } from './rutinas-propias';
+import { useRoutines } from '@/store/rutinas';
 import { NO_SCREEN, briefAsk, briefContext, screenAsk, screenContext } from './assistant/proactive';
 import { screenText } from '@pyrohorns/llama/src/screen';
 import { foldText } from './assistant/template';
@@ -417,6 +419,10 @@ export async function send(
     }
   }
 
+  // Rutinas propias: su frase corre todas sus órdenes (cada una es una orden normal de la planilla).
+  const routine = mode !== 'off' && !web && !opts.cloud && !proactive ? matchRoutine(text, useRoutines.getState().routines) : null;
+  if (routine) return answerNow(convId_, agent.modelId, await runRoutine(routine), opts.voice);
+
   const route = mode !== 'off' && !web && !opts.cloud && !proactive ? parseRoute(text, new Date()) : null;
   // «Mamá la tengo guardada como Ma» (sin pedir una llamada): se aprende y se confirma al momento.
   const alias = !opts.cloud ? teachesAlias(text) : null;
@@ -803,6 +809,29 @@ export async function sendImages(
     cid = await sendImage(path, typed, locate, cid, ocr, readImage);
   }
   return cid;
+}
+
+/** Corre las órdenes de una rutina una tras otra; si una falla, sigue con las demás y lo cuenta. */
+async function runRoutine(r: Routine): Promise<string> {
+  const lines: string[] = [];
+  for (const step of r.steps) {
+    const parsed = parseStep(step, new Date());
+    if (!parsed.ok) {
+      lines.push(`• ${step}: ${parsed.why}`);
+      continue;
+    }
+    const problem = problemOf(parsed.action, new Date());
+    if (problem) {
+      lines.push(`• ${step}: ${problem}`);
+      continue;
+    }
+    try {
+      lines.push(`• ${(await runAction(parsed.action)).result}`);
+    } catch (e) {
+      lines.push(`• ${step}: ${e instanceof Error ? e.message : 'falló'}`);
+    }
+  }
+  return `Rutina «${r.name}»:\n${lines.join('\n')}`;
 }
 
 /** Lo que se lee de una respuesta: su texto y, si hay una acción esperando un toque, la pregunta de confirmación. */
