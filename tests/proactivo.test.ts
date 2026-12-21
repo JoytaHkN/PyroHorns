@@ -19,4 +19,8 @@ check(NO_SCREEN.includes('Usar texto de la pantalla'), 'avisa cómo activar el t
 const ctx = briefContext('day', { now: new Date(2026, 11, 21), agenda: 'Hoy: dentista 10:00', tasks: [{ text: 'comprar pan' }], notifications: [{ appLabel: 'Gmail', title: 'Hola', text: 'x' }] });
 check(ctx.includes('dentista') && ctx.includes('comprar pan') && ctx.includes('Gmail'), 'parte del día con agenda, tareas y avisos');
 check(briefContext('notifications', { now: new Date(), agenda: '', tasks: [], notifications: [] }).includes('no hay notificaciones'), 'sin notificaciones lo dice');
+import { rewriteCommand } from '@/lib/assistant/intents';
+check(rewriteCommand('investiga el efecto del café').research === true, 'investiga X abre una investigación');
+check(rewriteCommand('@investiga energía solar').research === true && rewriteCommand('@investiga energía solar').web, '@investiga usa internet');
+check(!rewriteCommand('busca el clima').research, 'una búsqueda normal no investiga');
 done();

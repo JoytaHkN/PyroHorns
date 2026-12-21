@@ -23,13 +23,17 @@ export const COMMANDS: { id: string; hint: string }[] = [
   { id: 'tarea', hint: 'Anotar una tarea' },
   { id: 'nota', hint: 'Tomar una nota' },
   { id: 'buscar', hint: 'Buscar en internet y responder' },
+  { id: 'investiga', hint: 'Investigar un tema con varias fuentes citadas' },
 ];
 
 /** «@llamar Ana» → «llama a Ana». `web` indica que hay que buscar en internet. */
-export function rewriteCommand(input: string): { text: string; web: boolean } {
+export function rewriteCommand(input: string): { text: string; web: boolean; research?: boolean } {
   const m = input.trim().match(/^@(\w+)\s*([\s\S]*)$/);
   if (!m) {
     // P95: «busca en internet qué es…» funciona como el globo.
+    // Fase 4d: «investiga el efecto del café» abre las primeras páginas y pide un informe con citas.
+    const study = input.trim().match(/^(?:(?:oye|por favor)[,\s]+)?(?:investiga(?:me)?|haz (?:una )?investigaci[oó]n (?:sobre|de|acerca de))\s+(.{3,})$/i);
+    if (study) return { text: study[1]!.trim(), web: true, research: true };
     const ask = webAsk(normalizeOrder(input));
     return ask ? { text: ask, web: true } : { text: input, web: false };
   }
@@ -53,6 +57,8 @@ export function rewriteCommand(input: string): { text: string; web: boolean } {
       return { text: `anota ${rest}`, web: false };
     case 'buscar':
       return { text: rest, web: true };
+    case 'investiga':
+      return rest ? { text: rest, web: true, research: true } : { text: input, web: false };
     default:
       return { text: input, web: false };
   }

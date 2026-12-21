@@ -96,6 +96,8 @@ export interface WebInfo {
   context?: string;
   /** Solo usuario: «léeme la página»: la fuente de la respuesta anterior que se abre, sin buscar. */
   page?: WebSource;
+  /** Solo usuario: «investiga X» (fase 4d): además de los resultados se leen las tres primeras páginas y se pide un informe con citas. */
+  deep?: boolean;
   /** Solo IA: lo que se envió al buscador, y a cuál (sin él, DuckDuckGo). */
   query?: string;
   via?: string;
