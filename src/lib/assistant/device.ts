@@ -29,10 +29,22 @@ import {
 } from '@pyrohorns/llama';
 import type { CalendarEvent } from './agenda';
 import { searchContactIndex, type ContactEntry } from './contact-search';
-import { setDevice, type PhoneContact, type SavedEvent } from './run';
+import { Alert, AppState } from 'react-native';
+import { setDevice, setUiConfirm, type PhoneContact, type SavedEvent } from './run';
 
 export function registerDevice() {
   if (Platform.OS !== 'android') return;
+  // Un paso que envía, paga, borra o publica solo corre si el usuario lo confirma con la app a la vista.
+  setUiConfirm((label) =>
+    AppState.currentState !== 'active'
+      ? Promise.resolve(false)
+      : new Promise((resolve) =>
+          Alert.alert('¿Tocar este botón?', `La rutina quiere tocar «${label}». Puede enviar, pagar, borrar o publicar.`, [
+            { text: 'No', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Sí, tocar', onPress: () => resolve(true) },
+          ], { cancelable: true, onDismiss: () => resolve(false) }),
+        ),
+  );
   setDevice({
     async addEvent(title, start, end) {
       if (!(await requestCalendarPermission())) throw new Error('Sin permiso de calendario no puedo crear el evento.');

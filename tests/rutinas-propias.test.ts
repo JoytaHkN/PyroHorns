@@ -10,4 +10,11 @@ check(matchRoutine('buenos días', [{ ...r, enabled: false }]) === null, 'apagad
 check(parseStep('enciende la linterna', now).ok, 'orden válida');
 check(!parseStep('cuéntame un chiste', now).ok, 'lo que la planilla no entiende se rechaza');
 check(!parseStep('manda un sms a Ana que diga hola', now).ok, 'enviar SMS no entra en una rutina');
+import { DANGEROUS_TAP, parseUiStep } from '@/lib/assistant/extras';
+check(parseUiStep('toca «Redactar»')?.step === 'tap' && parseUiStep('toca «Redactar»')?.text === 'Redactar', 'toca «X»');
+check(parseUiStep('escribe «hola»')?.text === 'hola', 'escribe «X»');
+check(parseUiStep('escribe un correo a Ana') === null, 'escribe sin comillas es otra orden');
+check(parseUiStep('atrás')?.step === 'back' && parseUiStep('espera 3')?.seconds === 3, 'atrás y espera');
+check(DANGEROUS_TAP.test('Enviar') && DANGEROUS_TAP.test('Pagar ahora') && !DANGEROUS_TAP.test('Redactar'), 'botones peligrosos');
+check(parseStep('toca «Enviar»', now).ok, 'un paso de pantalla es un paso válido');
 done();

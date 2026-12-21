@@ -53,5 +53,10 @@ class PyroHornsScreenModule : Module() {
     Name("PyroHornsScreen")
     Function("screenText") { maxAgeMs: Long -> PyroHornsScreen.latest(maxAgeMs) }
     Function("clearScreenText") { PyroHornsScreen.clear() }
+    // Pasos dentro de otras apps por accesibilidad (4d). Devuelven false si el servicio no está encendido o no hay coincidencia.
+    Function("uiTap") { text: String -> PyroHornsAccessibilityService.instance?.tapByText(text) ?: false }
+    Function("uiType") { text: String -> PyroHornsAccessibilityService.instance?.typeText(text) ?: false }
+    Function("uiBack") { PyroHornsAccessibilityService.instance?.goBack() ?: false }
+    Function("uiTexts") { PyroHornsAccessibilityService.instance?.visibleTexts() ?: "" }
   }
 }

@@ -10,7 +10,8 @@ import { withOwnAgenda } from '@/lib/events';
 import { pickContact } from './contacts';
 import { dayLabel } from './slots';
 import type { IntentSpec } from '@pyrohorns/llama';
-import { APPS, appIntents, appResult, cameraIntents, launchFirst, mediaIntents, navigationIntents, searchIntents, searchQuery, settingIntents, settingLabel } from './extras';
+import { uiBack, uiTap, uiType } from '@pyrohorns/llama/src/screen';
+import { DANGEROUS_TAP, APPS, appIntents, appResult, cameraIntents, launchFirst, mediaIntents, navigationIntents, searchIntents, searchQuery, settingIntents, settingLabel } from './extras';
 
 export interface PhoneContact {
   name: string;
@@ -89,6 +90,24 @@ export async function gatherBrief(kind: BriefAsk): Promise<BriefData> {
   const agenda = await readAgenda(today).catch(() => 'No pude leer el calendario.');
   const tasks = useChat.getState().items.filter((i) => i.kind === 'task' && !i.done).map((i) => ({ text: i.text, ...(i.due ? { due: i.due } : {}) }));
   return { now, agenda, tasks, notifications };
+}
+
+/** Quien pregunta al usuario antes de un paso peligroso (lo pone la app; sin él, nunca se hace). */
+let uiConfirm: ((label: string) => Promise<boolean>) | null = null;
+export const setUiConfirm = (fn: ((label: string) => Promise<boolean>) | null) => {
+  uiConfirm = fn;
+};
+
+async function runUi(a: Extract<Action, { type: 'ui' }>): Promise<Outcome> {
+  if (a.step === 'wait') {
+    await new Promise((resolve) => setTimeout(resolve, (a.seconds ?? 1) * 1000));
+    return { result: `Esperé ${a.seconds ?? 1} s.` };
+  }
+  if (a.step === 'back') return { result: uiBack() ? 'Volví atrás.' : 'No pude volver atrás: enciende el servicio de accesibilidad de PyroHorns.' };
+  if (a.step === 'type') return { result: uiType(a.text ?? '') ? 'Escribí el texto.' : 'No encontré un campo donde escribir (¿está encendida la accesibilidad de PyroHorns?).' };
+  const label = a.text ?? '';
+  if (DANGEROUS_TAP.test(label) && !(uiConfirm && (await uiConfirm(label)))) return { result: `No toqué «${label}»: enviar, pagar, borrar o publicar necesita tu confirmación con la app a la vista.` };
+  return { result: uiTap(label) ? `Toqué «${label}».` : `No encontré «${label}» en la pantalla (¿está encendida la accesibilidad de PyroHorns?).` };
 }
 
 export async function openAlarms(): Promise<string> {
@@ -280,6 +299,8 @@ export async function runAction(a: Action): Promise<Outcome> {
       if (!ok) throw new Error('No pude abrir ese ajuste.');
       return { result: `Abrí los ajustes de ${settingLabel(a.which)}: Android no deja cambiarlo a una app, tócalo tú.` };
     }
+    case 'ui':
+      return runUi(a);
     case 'appTask': {
       const ok = await launchFirst(appIntents(a.app, a.verb, a.text), (s) => phone().launch(s));
       if (!ok) throw new Error(`No pude abrir ${APPS[a.app].label}: ¿está instalada?`);

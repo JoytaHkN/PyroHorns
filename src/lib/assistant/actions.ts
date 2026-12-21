@@ -38,7 +38,9 @@ export type Action =
   | { type: 'setting'; which: SettingKind }
   | { type: 'camera'; mode: 'photo' | 'video' | 'selfie' }
   /** Apps de Google y mensajería con acción propia (fase 3, 2026-12-21). Redactar nunca envía: deja el borrador. */
-  | { type: 'appTask'; app: AppId; verb: AppVerb; text?: string };
+  | { type: 'appTask'; app: AppId; verb: AppVerb; text?: string }
+  /** Pasos dentro de otras apps por accesibilidad (4d): solo desde una rutina, nunca el modelo. */
+  | { type: 'ui'; step: 'tap' | 'type' | 'back' | 'wait'; text?: string; seconds?: number };
 
 const INTENT =
   /(an[oó]ta|ap[uú]nta|recu[eé]rda|recordatorio|ag[eé]nda|calendario|\bevento\b|reuni[oó]n|\bcita\b|\b\w?larma|despi[eé]rta|temporizador|av[ií]same|\btareas?\b|\bpendientes?\b|\bnotas?\b|\babre\b|\babrir\b|\bvolumen\b|\bbrillo\b|\bwifi\b|\bwi-fi\b|\bsms\b|mensajes? de texto|notificaciones?)/i;
@@ -300,6 +302,8 @@ export function describeAction(a: Action): string {
       return `Abrir ajustes de ${settingLabel(a.which)}`;
     case 'camera':
       return a.mode === 'video' ? 'Grabar un vídeo' : a.mode === 'selfie' ? 'Hacer un selfie' : 'Hacer una foto';
+    case 'ui':
+      return a.step === 'tap' ? `Tocar «${a.text ?? ''}»` : a.step === 'type' ? `Escribir «${a.text ?? ''}»` : a.step === 'back' ? 'Volver atrás' : `Esperar ${a.seconds ?? 1} s`;
     case 'appTask':
       return a.verb === 'search' ? `Buscar «${a.text ?? ''}» en ${APPS[a.app].label}` : a.verb === 'compose' ? `Redactar en ${APPS[a.app].label}` : a.verb === 'newContact' ? 'Crear un contacto' : a.verb === 'stopwatch' ? 'Abrir el cronómetro' : `Abrir ${APPS[a.app].label}`;
   }

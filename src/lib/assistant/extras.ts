@@ -161,3 +161,26 @@ export function appResult(app: AppId, verb: AppVerb, text: string): string {
   if (verb === 'stopwatch') return 'Abrí el Reloj: Android no deja a otra app iniciar el cronómetro, tócalo tú.';
   return `Abrí ${label}.`;
 }
+
+/** Pasos que tocan botones con estas palabras no corren solos: enviar, pagar, borrar o publicar se confirman (elegido el 2026-12-21). */
+export const DANGEROUS_TAP = /\b(enviar|envia|send|pagar|pago|comprar|compra|buy|pay|borrar|eliminar|elimina|delete|remove|publicar|publica|post|transferir|confirmar pedido|place order)\b/i;
+
+/** «toca «Redactar»», «escribe «hola»», «atrás», «espera 3»: los pasos de una rutina que actúan dentro de otra app. */
+export function parseUiStep(line: string): { step: 'tap' | 'type' | 'back' | 'wait'; text?: string; seconds?: number } | null {
+  const t = line.trim();
+  const quoted = (rest: string) => /^[«"“](.+)[»"”]$/.exec(rest.trim())?.[1]?.trim();
+  let m = /^(?:toca|pulsa|presiona|haz clic en|aprieta)\s+(.+)$/i.exec(t);
+  if (m) {
+    const text = quoted(m[1]!) ?? m[1]!.trim();
+    return text ? { step: 'tap', text } : null;
+  }
+  m = /^(?:escribe|teclea|pon el texto)\s+(.+)$/i.exec(t);
+  if (m) {
+    const text = quoted(m[1]!);
+    return text ? { step: 'type', text } : null; // sin comillas, «escribe…» es otra orden (notas, correo…)
+  }
+  if (/^(?:atras|vuelve|volver|regresa)(?: atras)?$/i.test(foldApp(t))) return { step: 'back' };
+  m = /^espera\s+(\d{1,2})(?:\s*(?:s|seg|segundos?))?$/i.exec(t);
+  if (m) return { step: 'wait', seconds: Math.min(30, Number(m[1])) };
+  return null;
+}

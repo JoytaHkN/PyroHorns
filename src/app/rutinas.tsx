@@ -41,7 +41,7 @@ export default function Rutinas() {
       <BackHeader title="Rutinas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">
-          Una frase que hace varias cosas seguidas. Dila (o escríbela) en el chat o con el orbe y se ejecutan todas las órdenes. Para que corra a una hora, prográmala en «Tareas programadas» escribiendo la misma frase. Por lugar todavía no: Android pide un permiso de ubicación permanente que no se ha elegido.
+          Una frase que hace varias cosas seguidas. Dila (o escríbela) en el chat o con el orbe y se ejecutan todas las órdenes. Para que corra a una hora, prográmala en «Tareas programadas» escribiendo la misma frase. Además de órdenes normales, una línea puede actuar dentro de otra app: toca «Redactar», escribe «hola», atrás, espera 2 (necesita encender «PyroHorns · alarmas» en Accesibilidad; enviar, pagar, borrar o publicar siempre piden tu confirmación). Por lugar todavía no: Android pide un permiso de ubicación permanente que no se ha elegido.
         </T>
         {routines.length ? (
           <Group>

@@ -7,6 +7,7 @@
 import { foldText } from './assistant/template';
 import type { Action } from './assistant/actions';
 import { parseRoute } from './assistant/intents';
+import { parseUiStep } from './assistant/extras';
 
 export interface Routine {
   id: string;
@@ -23,6 +24,8 @@ const NEEDS_CONFIRM: Action['type'][] = ['sms_send'];
 export type StepResult = { text: string; ok: true; action: Action } | { text: string; ok: false; why: string };
 
 export function parseStep(text: string, now: Date): StepResult {
+  const ui = parseUiStep(text);
+  if (ui) return { text, ok: true, action: { type: 'ui', ...ui } };
   const route = parseRoute(text, now);
   if (!route) return { text, ok: false, why: 'La planilla no entiende esta orden.' };
   if (route.kind !== 'action') return { text, ok: false, why: route.kind === 'question' ? route.text : 'Eso es una respuesta, no una acción.' };
