@@ -23,3 +23,9 @@
 
 ## Recomendación
 A primero (rápido, útil ya) y B después. C solo si hay dos teléfonos con PyroHorns y se necesita funcionar sin Wi-Fi. D no.
+
+## B elegida (2026-12-21): protocolo LocalSend v2 — decisiones abiertas antes de programar
+- **Licencia (corrección):** la app LocalSend es Apache-2.0, pero el repositorio del protocolo (`localsend/protocol`) **no trae archivo de licencia**. Se implementaría de forma independiente desde la descripción del protocolo (sin copiar código ni texto), no se empaqueta nada suyo; avisado al titular.
+- **Resumen del protocolo:** descubrimiento por multicast UDP `224.0.0.167:53317` (anuncio JSON), registro `POST /api/localsend/v2/register`; envío `prepare-upload` (metadatos, el receptor acepta o rechaza, PIN opcional) → `upload?sessionId&fileId&token` (binario, `sha256` opcional) → `cancel`. Huella = SHA-256 del certificado (HTTPS) o texto al azar (HTTP).
+- **A decidir:** (1) HTTPS (recomendado; certificado propio con Bouncy Castle) o HTTP; (2) recibir solo con la pantalla «Compartir cerca» abierta (recomendado) o con servicio en segundo plano; (3) destino: `Documentos/PyroHorns/Recibidos` con abrir/compartir/adjuntar (recomendado) o solo la carpeta.
+- Siempre: el receptor confirma cada envío; PIN opcional. Kotlin sin compilar aquí: se hará por fases (recibir → enviar → destino de «Compartir» (A)) con build de Actions entre cada una.
