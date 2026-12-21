@@ -4,13 +4,54 @@
  * Versiones fijadas a una versión/commit concretos. El dueño del proyecto decidió integrarlas sin comprobar la licencia visible
  * (IOPaint está archivado y el borrador de Real-ESRGAN/otros no se usa); ver THIRD_PARTY_NOTICES.md.
  */
-export type FotoTool = 'todo' | 'marcas' | 'orientacion';
+export type FotoTool = 'todo' | 'marcas' | 'orientacion' | 'ampliar';
 
 export const IOPAINT_VERSION = '1.6.0';
 export const WMR_REPO = 'https://github.com/D-Ogi/WatermarkRemover-AI';
 export const WMR_COMMIT = '127108a5bff1b880ad34ba26ac8b60710b69bb3b';
+export const SPANDREL_VERSION = '0.4.2';
+export const ESRGAN_URL = 'https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth';
+export const ESRGAN_SHA256 = '4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1';
 export const EXT_REPO = 'https://github.com/boona13/image-extender';
 export const EXT_COMMIT = '4a8d674cf887b9ab53733cc88f29c5a123f5cbe7';
+/** Programa que amplía una carpeta de fotos con Real-ESRGAN (Spandrel carga el modelo; se procesa por teselas para no agotar la memoria). */
+export const ESRGAN_SCRIPT = `import sys, os, glob
+import numpy as np
+import torch
+from PIL import Image
+from spandrel import ModelLoader
+
+src, dst, weights = sys.argv[1], sys.argv[2], sys.argv[3]
+dev = 'cuda' if torch.cuda.is_available() else 'cpu'
+model = ModelLoader().load_from_file(weights).to(dev).eval()
+scale = int(model.scale)
+TILE, PAD = 256, 16
+
+
+def up(img):
+    x = torch.from_numpy(np.asarray(img.convert('RGB'), dtype=np.float32) / 255).permute(2, 0, 1)[None].to(dev)
+    h, w = x.shape[2], x.shape[3]
+    out = torch.zeros(1, 3, h * scale, w * scale)
+    with torch.no_grad():
+        for y in range(0, h, TILE):
+            for xx in range(0, w, TILE):
+                y0, x0 = max(y - PAD, 0), max(xx - PAD, 0)
+                y1, x1 = min(y + TILE + PAD, h), min(xx + TILE + PAD, w)
+                t = model(x[:, :, y0:y1, x0:x1]).clamp(0, 1).cpu()
+                cy, cx = (y - y0) * scale, (xx - x0) * scale
+                ch, cw = min(TILE, h - y) * scale, min(TILE, w - xx) * scale
+                out[:, :, y * scale:y * scale + ch, xx * scale:xx * scale + cw] = t[:, :, cy:cy + ch, cx:cx + cw]
+    arr = (out[0].permute(1, 2, 0).numpy() * 255).round().astype(np.uint8)
+    return Image.fromarray(arr)
+
+
+os.makedirs(dst, exist_ok=True)
+for path in sorted(glob.glob(os.path.join(src, '*'))):
+    if path.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
+        name = os.path.splitext(os.path.basename(path))[0]
+        up(Image.open(path)).save(os.path.join(dst, '%s_x%d.png' % (name, scale)))
+        print('hecha', path, flush=True)
+`;
 export const IOPAINT_PORT = 8081;
 export const EXTENDER_PORT = 3081;
 /** Carpetas en el teléfono (el Linux de la app las ve en /sdcard con «Todo el almacenamiento»). */
@@ -51,9 +92,20 @@ export const FOTO_TOOLS: FotoTools[] = [
   },
 ];
 
+FOTO_TOOLS.push({
+  key: 'ampliar',
+  title: 'Ampliar fotos (Real-ESRGAN)',
+  what: 'Agranda fotos pequeñas ×4 sin que se vean borrosas, por carpeta. Reemplaza a Upscayl: mismo modelo, sin Electron.',
+  privacy: 'Todo ocurre en este equipo; solo se descargan los pesos del modelo la primera vez.',
+  serves: false,
+});
+
 export const toolOf = (key: FotoTool): FotoTools => FOTO_TOOLS.find((t) => t.key === key) ?? FOTO_TOOLS[0]!;
 export const toolPort = (key: FotoTool): number => (key === 'orientacion' ? EXTENDER_PORT : IOPAINT_PORT);
 export const toolUrl = (key: FotoTool): string => `http://127.0.0.1:${toolPort(key)}/`;
+
+/** Para comillas dobles de sh: deja pasar `$HOME` pero no permite salirse de las comillas. */
+export const dq = (text: string): string => text.replace(/["`\\]/g, '\\$&');
 
 /** `'` dentro de comillas simples de sh. */
 export const q = (text: string): string => `'${text.replace(/'/g, `'\\''`)}'`;
@@ -71,7 +123,7 @@ export interface FotoOpts {
 function prelude(o: FotoOpts): string[] {
   return [
     'set -e',
-    `BASE=${q(o.base)}`,
+    `BASE="${dq(o.base)}"`,
     'mkdir -p "$BASE"',
     'sudo_() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }',
     'need() { command -v "$1" >/dev/null 2>&1 || { echo "@@instalando $1"; sudo_ apt-get update -qq && sudo_ apt-get install -y --no-install-recommends "${@:2}"; }; }',
@@ -97,6 +149,19 @@ function installLines(tool: FotoTool): string[] {
       `  [ -d "$BASE/wmr/.git" ] || git clone ${WMR_REPO} "$BASE/wmr"`,
       `  git -C "$BASE/wmr" checkout -q ${WMR_COMMIT}`,
       '  uvenv wmr-env; upip wmr-env $TORCH; upip wmr-env -r "$BASE/wmr/requirements-core.txt"; touch "$BASE/wmr/.listo"; fi',
+    ];
+  }
+  if (tool === 'ampliar') {
+    return [
+      'if [ ! -f "$BASE/ampliar/.listo" ]; then echo "@@instalando Real-ESRGAN"',
+      '  uvenv ampliar-env; upip ampliar-env $TORCH; upip ampliar-env spandrel==' + SPANDREL_VERSION + ' pillow numpy',
+      '  mkdir -p "$BASE/ampliar" "$BASE/modelos"',
+      `  [ -f "$BASE/modelos/RealESRGAN_x4plus.pth" ] || curl -fL --retry 8 -C - -o "$BASE/modelos/RealESRGAN_x4plus.pth" ${ESRGAN_URL}`,
+      `  echo "${ESRGAN_SHA256}  $BASE/modelos/RealESRGAN_x4plus.pth" | sha256sum -c - || { rm -f "$BASE/modelos/RealESRGAN_x4plus.pth"; exit 1; }`,
+      "  cat > \"$BASE/ampliar/ampliar.py\" <<'PYEOF'",
+      ...ESRGAN_SCRIPT.split('\n'),
+      'PYEOF',
+      '  touch "$BASE/ampliar/.listo"; fi',
     ];
   }
   return [
@@ -128,7 +193,9 @@ export function runScript(tool: FotoTool, o: FotoOpts): string {
             `echo "@@procesando ${o.entrada}"`,
             `cd "$BASE/wmr" && exec "$BASE/wmr-env/bin/python" remwm.py ${q(o.entrada)} ${q(o.salida)} --overwrite --max-bbox-percent=${Math.max(1, Math.min(100, Math.round(o.maxBbox ?? 15)))}`,
           ]
-        : [`echo "@@listo ${toolUrl('orientacion')}"`, `cd "$BASE/ext" && exec npx next start -H 127.0.0.1 -p ${EXTENDER_PORT}`];
+        : tool === 'ampliar'
+          ? [`mkdir -p ${q(o.entrada)} ${q(o.salida)}`, `echo "@@procesando ${o.entrada}"`, `exec "$BASE/ampliar-env/bin/python" "$BASE/ampliar/ampliar.py" ${q(o.entrada)} ${q(o.salida)} "$BASE/modelos/RealESRGAN_x4plus.pth"`]
+          : [`echo "@@listo ${toolUrl('orientacion')}"`, `cd "$BASE/ext" && exec npx next start -H 127.0.0.1 -p ${EXTENDER_PORT}`];
   return [...prelude(o), ...installLines(tool), ...run].join('\n');
 }
 

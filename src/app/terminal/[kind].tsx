@@ -1,6 +1,6 @@
-import { fileSha256, hasAllFilesAccess } from '@pyrohorns/llama';
-import { TerminalView, linuxInstall, terminalLinks, linuxState, terminalAlt, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
-import { File, Paths } from 'expo-file-system';
+import { hasAllFilesAccess } from '@pyrohorns/llama';
+import { TerminalView, terminalLinks, linuxState, terminalAlt, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
+import { File } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -14,14 +14,12 @@ import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { PC_GROUPS, PHONE_GROUPS, installCommand } from '@/data/linux-tools';
-import { DISTROS, type Distro, type DistroId } from '@/data/linux';
-import { keepWorking } from '@/lib/background';
+import { DISTROS, type DistroId } from '@/data/linux';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
-import { plainPath } from '@/lib/model-files';
+import { installLinux } from '@/lib/linux-install';
 import { ensureNode } from '@/lib/node-setup';
 import { ANDCODE_SCRIPT } from '@/lib/projects';
-import { downloadWithProgress } from '@/lib/transfer';
 import { useSettings } from '@/store/settings';
 import { MAX_TABS, tabKey, useTerminalTabs } from '@/store/terminal-tabs';
 import { TEXT_MAX, TEXT_MIN, useTerminalUi } from '@/store/terminal-ui';
@@ -36,29 +34,6 @@ const ROWS: [string, string][][] = [
   [['TAB', '\t'], ['CTRL', ''], ['ALT', ''], ['←', `${ESC}[D`], ['↓', `${ESC}[B`], ['→', `${ESC}[C`], ['PGDN', `${ESC}[6~`]],
 ];
 const LONG: Record<string, string> = { '/': '|', '-': '_' };
-
-/** Descarga el sistema, comprueba la huella (S12-C) y lo instala. */
-async function install_(distro: Distro, step: (text: string) => void): Promise<void> {
-  const done = keepWorking('Instalando Linux…');
-  const file = `${distro.id}.paquete`;
-  const archive = `${plainPath(Paths.cache.uri)}/${file}`;
-  try {
-    step(`Descargando ${distro.label} ${distro.version}…`);
-    if (!(await downloadWithProgress(distro.url, archive, `Descargando ${distro.label} ${distro.version}`, distro.megabytes * 1e6))) throw new Error('No se pudo descargar.');
-    step('Comprobando…');
-    if ((await fileSha256(archive)) !== distro.sha256) {
-      // Se borra: si quedara, el reintento seguiría sobre un archivo malo.
-      new File(Paths.cache, file).delete();
-      throw new Error('La descarga no coincide con la huella esperada: no se instala.');
-    }
-    step('Instalando… (puede tardar un par de minutos)');
-    await linuxInstall(distro.id, archive);
-    new File(Paths.cache, file).delete();
-    diag('linux', 'instalado', { sistema: distro.id, version: distro.version });
-  } finally {
-    done();
-  }
-}
 
 export default function Terminal() {
   // `kind` se conserva en la dirección por compatibilidad: todo es Debian.
@@ -155,7 +130,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const install = async () => {
     setError(null);
     try {
-      await install_(distro, setStep);
+      await installLinux(distro, setStep);
       setState(linuxState(id));
     } catch (e) {
       setError(e instanceof Error ? e.message : errorSummary(e));

@@ -63,7 +63,7 @@ export default function FotosPro() {
     setUrl(null);
     setError('');
     setStatus('Preparando… (la primera vez descarga modelos y puede tardar mucho)');
-    done.current = keepWorking(`Fotos pro: ${toolOf(key).title}`, '', { notify: key === 'marcas' });
+    done.current = keepWorking(`Fotos pro: ${toolOf(key).title}`, '', { notify: !toolOf(key).serves });
     const tail: string[] = [];
     const listener = addAgentListener((e) => {
       if (e.id !== id) return;
@@ -71,7 +71,7 @@ export default function FotosPro() {
         listener.remove();
         setStatus('');
         if (e.exit && e.exit !== 130) setError(tail.slice(-6).join('\n') || `Terminó con código ${e.exit}.`);
-        else if (key === 'marcas') setStatus(`Listo. Revisa ${PHONE_OUT}`);
+        else if (!toolOf(key).serves) setStatus(`Listo. Revisa ${PHONE_OUT}`);
         setUrl(null);
         done.current?.();
         done.current = null;
@@ -84,7 +84,7 @@ export default function FotosPro() {
       if (!ev) return;
       if (ev.kind === 'installing') setStatus(`Instalando ${ev.what} (solo la primera vez)…`);
       else if (ev.kind === 'device') setEquipo(ev.device === 'cuda' ? 'GPU NVIDIA' : 'procesador (sin GPU)');
-      else if (ev.kind === 'working') setStatus('Quitando marcas de las fotos de la carpeta de entrada…');
+      else if (ev.kind === 'working') setStatus('Procesando las fotos de la carpeta de entrada…');
       else if (ev.kind === 'ready') {
         setStatus('Abriendo la página…');
         void answers(ev.url).then((ok) => {
@@ -146,7 +146,7 @@ export default function FotosPro() {
                 <Item key={t.key} first={i === 0} icon="chip" title={t.title} subtitle={`${t.what}\n${t.privacy}`} onPress={() => void start(t.key)} />
               ))}
             </Group>
-            <T size={11} tone="muted">{`Para «Quitar marcas», pon las fotos en ${PHONE_IN} (hace falta «Todo el almacenamiento»). Resultados en ${PHONE_OUT}.`}</T>
+            <T size={11} tone="muted">{`Para «Quitar marcas» y «Ampliar», pon las fotos en ${PHONE_IN} (hace falta «Todo el almacenamiento»). Resultados en ${PHONE_OUT}.`}</T>
           </>
         )}
         {tool ? (
