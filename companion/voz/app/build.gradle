@@ -12,7 +12,7 @@ android {
     minSdk 24
     targetSdk 35
     // Crece con cada commit, igual que la app principal (la CI da PYROHORNS_BUILD_NUMBER).
-    versionCode (System.getenv('PYROHORNS_BUILD_NUMBER') ?: '1').toInteger()
+    versionCode = Integer.parseInt(System.getenv('PYROHORNS_BUILD_NUMBER') ?: '1')
     versionName '1.0'
   }
 
