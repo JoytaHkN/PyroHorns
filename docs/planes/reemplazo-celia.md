@@ -79,3 +79,22 @@ Descartado por ser de organización: permisos corporativos, marketplace de agent
 Primer paso al retomar: que el usuario confirme qué ideas entran; después, plan detallado de 4a antes de escribir código.
 
 Fuentes: 9to5google.com/2025/12/19/google-assistant-gemini-2026/, androidheadlines.com/2026/09/google-assistant-killed-android-gemini.html, techcrunch.com/2026/02/25/gemini-can-now-automate-some-multi-step-tasks-on-android, 9to5google.com/2024/08/14/gemini-google-assistant-routines/, cloud.google.com/gemini-enterprise/faq, atlan.com/know/ai-agent/ai-agent-applications/google-agentspace/.
+
+## Decisiones del 2026-12-21 y estado de cierre
+Elegidas por el usuario: fase 4 **completa (4a–4d)**; palabra de activación **hecha, apagada por defecto**; apps de la fase 3 **todas**; tareas de varios pasos en apps **confirmando solo lo que envía, paga, borra o publica**.
+Todo sin probar en el móvil; el Kotlin lo compila Actions.
+
+| Pieza | Estado | Dónde |
+|---|---|---|
+| Fase 3: Maps (buscar, «cerca de mí»), Gmail (redactar), WhatsApp/Telegram (mensaje sin destinatario), Contactos (nuevo), Reloj (cronómetro) | hecho | `extras.ts` (`appIntents`), `catalog.ts` (`PyroApp…`), acción `appTask`. Gmail/Drive/Fotos: «buscar» solo abre la app (Android no da búsqueda pública) y lo dice |
+| 4a Preguntar por la pantalla (cubre AI Lens/Touch) | hecho | `PyroHornsScreen.kt` (`onHandleAssist`: solo texto, en memoria, sin contraseñas) + `assistant/proactive.ts`. Exige llamar al asistente con el gesto de esquina y «Usar texto de la pantalla» activo en Android |
+| 4a Parte del día y resumen de notificaciones | hecho | `proactive.ts`, `gatherBrief` en `run.ts` |
+| 4a Rutinas propias (frase → varias órdenes) | hecho | `rutinas-propias.ts`, `store/rutinas.ts`, pantalla `/rutinas`. Por hora: se programa la frase en «Tareas programadas». **Por lugar: no hecho** (exige ubicación permanente en segundo plano; no elegida) |
+| 2b Palabra «Hola Pyro» | hecho, apagada | `PyroHornsWake.kt` (servicio de micrófono con aviso), `lib/wake-word*.ts`. Escucha en tramos de 4 s con el dictado del teléfono; solo con la app fuera de pantalla. Abrir el orbe desde segundo plano depende del permiso de ventanas flotantes. **Costo en batería y RAM sin medir** |
+| 4b Conversación continua tipo Live | ya existía | modo de voz (`lib/voice/session.ts`: escuchar → pensar → hablar → escuchar, local). Falta solo la entrada por la palabra, ya hecha |
+| 4c Búsqueda unificada | hecho (local, sin modelo) | `assistant/busqueda-total.ts`: «busca en todo X» sobre notas, tareas, agenda propia y conversaciones. Drive y archivos: no incluidos |
+| 4d Pasos dentro de apps | hecho (solo desde rutinas) | `PyroHornsAccessibilityService` (`tapByText`, `typeText`, `goBack`), líneas «toca «X»», «escribe «X»», «atrás», «espera N». Botones con enviar/pagar/borrar/publicar piden confirmación con la app a la vista; si no, no se tocan |
+| 4d Automatizaciones sin código | cubierto | Rutinas + Tareas programadas |
+| 4d Agente de investigación con citas | hecho | `investiga X` / `@investiga X`: lee las 3 primeras páginas y pide informe con [n] |
+
+Pendiente real: medir la palabra de activación (batería/RAM), probar todo en el móvil, rutinas por lugar (si se decide), el modelo local no compara varias imágenes.
