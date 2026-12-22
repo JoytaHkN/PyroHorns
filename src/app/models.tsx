@@ -12,7 +12,9 @@ import { TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateMmproj, locateModel } from '@/lib/native';
 import { isImageModel } from '@/lib/vision';
 import { Chip, EmptyState, Pill, SearchBar } from '@/components/premium';
-import { collect, estimateGB, gigabytes, makeHub, paramsText, pickFiles, searchUrls, treeUrl, type Found } from '@/lib/hf';
+import { collect, estimateGB, gigabytes, makeHub, paramsText, pickFiles, ramFit, searchUrls, treeUrl, type Found } from '@/lib/hf';
+import { Glass } from '@/components/glass';
+import { File as FsFile } from 'expo-file-system';
 import { getCloudKey } from '@/lib/cloud';
 import { downloadFromHub, downloadMmproj, downloadModel, mmprojDownloadId, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -23,6 +25,7 @@ import { Alert } from '@/components/dialog';
 const hub = makeHub((url, init) => fetch(url, init), undefined, () => getCloudKey('huggingface'));
 
 const GIB = 1024 * 1024;
+const SECTION_EMOJI: Record<string, string> = { 'Chat (texto)': '💬', Imágenes: '👁️', 'Generar imágenes': '🎨', 'Complementos (no se usan solos)': '🧩' };
 
 export default function Models() {
   const settings = useSettings();
@@ -179,6 +182,28 @@ export default function Models() {
 
   const [openMenu, setOpenMenu] = useState<string | null>(null);
 
+  /** Borra el archivo del modelo del teléfono (con confirmación). */
+  const removeFile = (m: LocalModel) => {
+    const path = locateModel(m.file);
+    if (!path) return;
+    Alert.alert(`Eliminar «${m.name}»`, `Se borra ${m.file} (${sizeText(m)}) del teléfono. Podrás volver a descargarlo si está en la lista.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Eliminar',
+        style: 'destructive',
+        onPress: () => {
+          try {
+            new FsFile(`file://${path}`).delete();
+            if (settings.modelOverride === m.id) settings.setModelOverride(null);
+          } catch (e) {
+            Alert.alert('No se pudo eliminar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+          }
+          refresh();
+        },
+      },
+    ]);
+  };
+
   /** Una versión del modelo: estado, descarga y uso. */
   const version_ = (title: string, v: LocalModel) => {
     const here = available(v.file);
@@ -205,6 +230,7 @@ export default function Models() {
             />
           </View>
         ) : null}
+        {here && !downloading ? <Pill small danger icon="trash" label="Eliminar archivo" onPress={() => removeFile(v)} /> : null}
         {!here && !DOWNLOADS[v.id] ? (
           <T size={12} tone="muted">
             Sin descarga desde la app: impórtalo.
@@ -286,6 +312,7 @@ export default function Models() {
             <Chip soft label={m.quant} />
             <Chip soft label={sizeText(m)} />
             <Chip soft label={`≈${estimateRamGiB(m, m.defaultCtx).toFixed(1)} GB RAM`} />
+            {m.cloud ? null : <Chip soft label={`${{ comodo: '✓', justo: '⚠', no: '⛔', desconocido: '·' }[ramFit(estimateRamGiB(m, m.defaultCtx), deviceRamGiB).level]} ${ramFit(estimateRamGiB(m, m.defaultCtx), deviceRamGiB).label}`} />}
           </>
         ) : (
           <Chip soft label={`${m.quant} · ${sizeText(m)}`} />
@@ -330,6 +357,8 @@ export default function Models() {
   };
 
   const installed = LOCAL_MODELS.filter((m) => available(m.file));
+  const missing = listed.filter((m) => !available(m.file) && DOWNLOADS[m.id] && m.kind !== 'aux' && !m.optional);
+  const [catalogOpen, setCatalogOpen] = useState(false);
   const totalGB = installed.reduce((n, m) => n + sizeGB(m), 0);
   const q = filter.trim().toLowerCase();
   const matchesFilter = (m: LocalModel) => !q || m.name.toLowerCase().includes(q) || m.quant.toLowerCase().includes(q);
@@ -349,7 +378,18 @@ export default function Models() {
           </T>
         ) : null}
 
-        <SectionLabel>Mis modelos</SectionLabel>
+        <Glass raised style={{ borderRadius: 22, padding: 14, flexDirection: 'row', gap: 10 }}>
+          {[
+            { big: String(installed.length), small: installed.length === 1 ? 'modelo' : 'modelos' },
+            { big: totalGB.toFixed(1).replace('.', ','), small: 'GB en disco' },
+            { big: deviceRamGiB ? deviceRamGiB.toFixed(1).replace('.', ',') : '—', small: 'GB de RAM' },
+          ].map((x) => (
+            <View key={x.small} style={{ flex: 1, alignItems: 'center' }}>
+              <T size={22} weight="bold">{x.big}</T>
+              <T size={11} tone="muted">{x.small}</T>
+            </View>
+          ))}
+        </Glass>
         {installed.length === 0 ? (
           <EmptyState
             icon="chip"
@@ -361,13 +401,33 @@ export default function Models() {
           const mine = installed.filter(section.has).filter(matchesFilter);
           return mine.length ? (
             <View key={`mine-${section.title}`} style={{ gap: 8 }}>
-              <SectionLabel>{section.title}</SectionLabel>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 6 }}>
+                <T size={16}>{SECTION_EMOJI[section.title] ?? '📦'}</T>
+                <T weight="semibold" size={14} style={{ flex: 1 }}>{section.title}</T>
+                <T size={12} tone="muted">{`${mine.length} ${mine.length === 1 ? 'modelo' : 'modelos'}`}</T>
+              </View>
               {section.note ? <T size={12} tone="muted">{section.note}</T> : null}
               {section.extra}
               <Group>{mine.map((m, i) => row(m, i, true))}</Group>
             </View>
           ) : null;
         })}
+
+        {missing.length ? (
+          <View style={{ gap: 8 }}>
+            <Pressable onPress={() => setCatalogOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: catalogOpen }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 6 }}>
+              <T size={16}>📚</T>
+              <T weight="semibold" size={14} style={{ flex: 1 }}>Catálogo de referencia (no descargados)</T>
+              <T size={12} tone="muted">{`${missing.length} ${catalogOpen ? '▾' : '▸'}`}</T>
+            </Pressable>
+            {catalogOpen ? (
+              <>
+                <T size={12} tone="muted">Modelos que la app sabe bajar y comprobar. No aparecen en el selector del chat hasta que los descargues.</T>
+                <Group>{missing.map((m, i) => row(m, i, false))}</Group>
+              </>
+            ) : null}
+          </View>
+        ) : null}
 
         <SectionLabel>{`Hugging Face${deviceRamGiB ? ` · para tu teléfono (${deviceRamGiB.toFixed(1)} GB RAM)` : ''}`}</SectionLabel>
         {hfBusy && !hfModels ? <ActivityIndicator style={{ marginVertical: 12 }} /> : null}

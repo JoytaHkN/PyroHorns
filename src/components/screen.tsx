@@ -1,3 +1,4 @@
+import { useBannerSpace } from '@/store/banner-space';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -24,6 +25,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
   const look = useGlass();
   const scheme = useScheme();
   const insets = useSafeAreaInsets();
+  const banner = useBannerSpace((st) => st.height);
   const layout = useLayout();
   const sidebar = side && layout.sidebar;
   const body = scroll ? (
@@ -44,7 +46,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
         </View>
       ) : null}
       {/* La columna conserva su sitio al aparecer o quitarse el menú: así no se pierde lo que hay dentro al girar. */}
-      <View key="content" style={{ flex: 1, alignItems: 'center', paddingTop: insets.top }}>
+      <View key="content" style={{ flex: 1, alignItems: 'center', paddingTop: insets.top + banner }}>
         <View style={{ flex: 1, width: '100%', ...(fill ? {} : { maxWidth: layout.contentWidth }) }}>
           {tabs ? (
             <>

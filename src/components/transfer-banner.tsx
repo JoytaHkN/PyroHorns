@@ -2,6 +2,8 @@
 import { ActivityIndicator, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { progressText } from '@/lib/transfer-text';
+import { useEffect } from 'react';
+import { useBannerSpace } from '@/store/banner-space';
 import { useDownloads } from '@/store/downloads';
 import { useTransfers, type Transfer } from '@/store/transfers';
 import { modelById } from '@/data/models';
@@ -18,9 +20,13 @@ export function TransferBanner() {
     ...Object.values(models).map((model) => ({ id: `modelo:${model.id}`, label: model.checking ? 'Comprobando' : `Descargando ${safeName(model.id)}`, done: model.done, total: model.total })),
     ...own,
   ];
+  const setSpace = useBannerSpace((s) => s.set);
+  useEffect(() => {
+    if (!items.length) setSpace(0);
+  }, [items.length, setSpace]);
   if (!items.length) return null;
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 4, left: 10, right: 10, zIndex: 100, gap: 6 }}>
+    <View onLayout={(e) => setSpace(e.nativeEvent.layout.height + 6)} pointerEvents="none" style={{ position: 'absolute', top: insets.top + 4, left: 10, right: 10, zIndex: 100, gap: 6 }}>
       {items.map((t) => (
         <Glass key={t.id} raised style={{ borderRadius: 18, paddingHorizontal: 14, paddingVertical: 10 }}>
           <T size={12} weight="semibold" numberOfLines={1}>
