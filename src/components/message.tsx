@@ -22,7 +22,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
 import { Icon, type IconName } from './icons';
 import { Markdown, openUrl } from './markdown';
-import { Action, ReplyActions, useCopy } from './message-actions';
+import { Action, ReplyActions, TimeStamp, useCopy } from './message-actions';
 import { isOpenableUrl } from './markdown-parse';
 import { Orb } from './orb';
 import { T } from './text';
@@ -59,6 +59,7 @@ function UserBubble({ m, convId }: { m: Message; convId: string }) {
       <View style={{ flexDirection: 'row', gap: 2 }}>
         <Action icon="edit" label="Editar y reenviar" onPress={() => editMessage(convId, m.id)} />
         <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.content, 'Mensaje copiado')} />
+        <View style={{ justifyContent: 'center' }}><TimeStamp at={m.createdAt} /></View>
       </View>
       {m.heard ? (
         <T selectable style={{ fontSize: 12, opacity: 0.6 }}>
@@ -127,7 +128,7 @@ function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; is
     useChat.getState().patchMessage(convId, m.id, { feedback: m.feedback === value ? null : value });
   return (
     <View style={{ gap: 4 }}>
-      <ReplyActions text={m.content}>
+      <ReplyActions text={m.content} at={m.createdAt}>
         <Action icon="thumbUp" label="Me gusta" on={m.feedback === 'up'} onPress={() => rate('up')} />
         <Action icon="thumbDown" label="No me gusta" on={m.feedback === 'down'} onPress={() => rate('down')} />
         <Action icon="more" label="Más opciones" on={menu} onPress={() => setMenu((v) => !v)} />

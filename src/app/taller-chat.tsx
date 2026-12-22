@@ -17,7 +17,7 @@ import { useFollow } from '@/lib/use-follow';
 import { ChatSearchBar } from '@/components/chat-search';
 import { AgentOptions, useModelChoices } from '@/components/agent-options';
 import { AddButton, AttachMenu, ComposerShell, MicButton, SendButton, useComposerInput } from '@/components/composer-parts';
-import { Action, ReplyActions, useCopy } from '@/components/message-actions';
+import { Action, ReplyActions, TimeStamp, useCopy } from '@/components/message-actions';
 import { Chip } from '@/components/premium';
 import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
@@ -97,11 +97,11 @@ function ThinkingBlock({ text }: { text: string }) {
 }
 
 /** Una respuesta del agente, con los mismos iconos que el chat. */
-function Answer({ text }: { text: string }) {
+function Answer({ text, at }: { text: string; at?: number | undefined }) {
   return (
     <View style={{ gap: 2 }}>
       <Markdown text={text} selectable />
-      <ReplyActions text={text} />
+      <ReplyActions text={text} at={at} />
     </View>
   );
 }
@@ -132,10 +132,11 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
         <View style={{ flexDirection: 'row', gap: 2 }}>
           <Action icon="edit" label="Editar y reenviar" onPress={() => onEdit(item.text)} />
           <Action icon="copy" label="Copiar mensaje" onPress={() => copy(item.text, 'Mensaje copiado')} />
+          <View style={{ justifyContent: 'center' }}><TimeStamp at={item.at} /></View>
         </View>
       </View>
     );
-  if (item.kind === 'text') return <Answer text={item.text} />;
+  if (item.kind === 'text') return <Answer text={item.text} at={item.at} />;
   if (item.kind === 'thinking') return <ThinkingBlock text={item.text} />;
   if (item.kind === 'note') return <T size={13} tone="muted" selectable>{item.text}</T>;
   return (

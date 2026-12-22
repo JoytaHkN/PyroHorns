@@ -30,6 +30,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
 import { AppLockGate } from '@/components/app-lock';
 import { RestoreScreen } from '@/components/restore-screen';
+import { LocalPreviewHost } from '@/components/local-preview';
 import { TransferBanner } from '@/components/transfer-banner';
 import { useBoot } from '@/store/boot';
 import { registerPhone, setupDiagnostics } from '@/lib/startup';
@@ -227,6 +228,7 @@ export default function RootLayout() {
           <RestoreScreen />
         )}
         <TransferBanner />
+        {boot === 'ready' ? <LocalPreviewHost /> : null}
         {boot === 'ready' ? <AppLockGate /> : null}
         <DialogHost />
       </HeroUINativeProvider>

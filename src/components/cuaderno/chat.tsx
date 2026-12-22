@@ -8,7 +8,7 @@ import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { ComposerShell, SendButton, useComposerInput } from '@/components/composer-parts';
-import { Action, ReplyActions, useCopy } from '@/components/message-actions';
+import { Action, ReplyActions, TimeStamp, useCopy } from '@/components/message-actions';
 import { usePalette } from '@/theme/use-palette';
 import { chatPrompt, followUpPrompt, LENGTHS, overviewPrompt, parseOverview, parseQuestions, pieces, STYLES, answered, webPassages, type Length, type Passage, type Style } from '@/lib/cuaderno';
 import { searchDuckDuckGo } from '@/lib/web-search';
@@ -201,7 +201,8 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
           {m.role === 'user' ? (
             <>
               <T size={14} selectable>{m.text}</T>
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center' }}>
+                <TimeStamp at={m.at} />
                 <Action icon="edit" label="Editar y reenviar" onPress={() => setQuestion(m.text)} />
                 <Action icon="copy" label="Copiar mensaje" onPress={() => copy(m.text, 'Mensaje copiado')} />
               </View>
@@ -223,7 +224,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
                   <T size={12} selectable>{m.passages[open.n - 1]!.text}</T>
                 </Glass>
               ) : null}
-              <ReplyActions text={m.text}>
+              <ReplyActions text={m.text} at={m.at}>
                 <Action icon="note" label="Guardar en notas" onPress={() => saveNote(m, i)} />
                 {answered(m.text) ? <Action icon="spark" label="Preguntas siguientes" onPress={() => void followUps(m, i)} /> : null}
               </ReplyActions>

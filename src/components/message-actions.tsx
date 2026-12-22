@@ -4,6 +4,7 @@ import { useToast } from 'heroui-native';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { shortTime } from '@/lib/time-label';
 import { speakText, stopSpeaking } from '@/lib/voice/speak';
 import { usePalette } from '@/theme/use-palette';
 import { Icon, type IconName } from './icons';
@@ -28,8 +29,14 @@ export function Action({ icon, label, on, onPress }: { icon: IconName; label: st
   );
 }
 
+/** La hora corta de un mensaje («14:32», «ayer 14:32»…); sin hora (mensajes viejos) no se dibuja. */
+export function TimeStamp({ at }: { at?: number | undefined }) {
+  if (!at) return null;
+  return <T size={11} tone="muted" style={{ marginHorizontal: 6 }} accessibilityLabel={`Enviado ${shortTime(at)}`}>{shortTime(at)}</T>;
+}
+
 /** Compartir, copiar, escuchar y seleccionar; lo propio de cada chat va en `children`. */
-export function ReplyActions({ text, children }: { text: string; children?: ReactNode }) {
+export function ReplyActions({ text, at, children }: { text: string; at?: number | undefined; children?: ReactNode }) {
   const pal = usePalette();
   const insets = useSafeAreaInsets();
   const copy = useCopy();
@@ -51,6 +58,7 @@ export function ReplyActions({ text, children }: { text: string; children?: Reac
       />
       <Action icon="select" label="Seleccionar texto de la respuesta" onPress={() => setPicking(true)} />
       {children}
+      <TimeStamp at={at} />
       <Modal visible={picking} animationType="slide" onRequestClose={() => setPicking(false)} transparent={false}>
         <View style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 8, paddingBottom: Math.max(12, insets.bottom) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingBottom: 8 }}>

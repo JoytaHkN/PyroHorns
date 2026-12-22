@@ -128,6 +128,9 @@ function prelude(o: FotoOpts): string[] {
     'sudo_() { if [ "$(id -u)" = 0 ]; then "$@"; else sudo "$@"; fi; }',
     'need() { command -v "$1" >/dev/null 2>&1 || { echo "@@instalando $1"; sudo_ apt-get update -qq && sudo_ apt-get install -y --no-install-recommends "${@:2}"; }; }',
     'need git git ca-certificates',
+    'need curl curl ca-certificates',
+    // Clona con reintentos a una carpeta temporal: un clon cortado a medias ya no deja el proyecto roto para siempre.
+    'clonar() { if ! { [ -d "$2/.git" ] && git -C "$2" cat-file -e "$3^{commit}" 2>/dev/null; }; then rm -rf "$2" "$2.tmp"; n=0; until git clone -q "$1" "$2.tmp"; do n=$((n+1)); [ "$n" -ge 3 ] && { echo "No se pudo clonar $1 (revisa la conexión)" >&2; exit 1; }; rm -rf "$2.tmp"; sleep 3; done; mv "$2.tmp" "$2"; fi; git -C "$2" checkout -q "$3"; }',
     'need python3 python3 python3-venv python3-pip',
     // Torch: con una NVIDIA, la rueda por defecto (trae CUDA); sin ella en x86, la de CPU (mucho más ligera); en ARM ya es de CPU.
     'if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then DEV=cuda; TORCH="torch torchvision"; else DEV=cpu; TORCH="torch torchvision"; [ "$(uname -m)" = x86_64 ] && TORCH="torch torchvision --index-url https://download.pytorch.org/whl/cpu"; fi',
@@ -140,14 +143,13 @@ function prelude(o: FotoOpts): string[] {
 function installLines(tool: FotoTool): string[] {
   if (tool === 'todo') {
     return [
-      'if [ ! -x "$BASE/iopaint/bin/iopaint" ]; then echo "@@instalando IOPaint"; uvenv iopaint; upip iopaint $TORCH; upip iopaint iopaint==' + IOPAINT_VERSION + '; fi',
+      'if [ ! -f "$BASE/iopaint/.listo" ]; then echo "@@instalando IOPaint"; uvenv iopaint; upip iopaint $TORCH; upip iopaint iopaint==' + IOPAINT_VERSION + ' "pydantic<2.11"; "$BASE/iopaint/bin/python" -c "import iopaint.api" || { echo "IOPaint no arranca: dependencias incompatibles (ver arriba)" >&2; exit 1; }; touch "$BASE/iopaint/.listo"; fi',
     ];
   }
   if (tool === 'marcas') {
     return [
       'if [ ! -f "$BASE/wmr/.listo" ]; then echo "@@instalando WatermarkRemover-AI"',
-      `  [ -d "$BASE/wmr/.git" ] || git clone ${WMR_REPO} "$BASE/wmr"`,
-      `  git -C "$BASE/wmr" checkout -q ${WMR_COMMIT}`,
+      `  clonar ${WMR_REPO} "$BASE/wmr" ${WMR_COMMIT}`,
       '  uvenv wmr-env; upip wmr-env $TORCH; upip wmr-env -r "$BASE/wmr/requirements-core.txt"; touch "$BASE/wmr/.listo"; fi',
     ];
   }
@@ -167,8 +169,7 @@ function installLines(tool: FotoTool): string[] {
   return [
     'if [ ! -f "$BASE/ext/.listo" ]; then echo "@@instalando Image Extender"',
     '  need npm nodejs npm',
-    `  [ -d "$BASE/ext/.git" ] || git clone ${EXT_REPO} "$BASE/ext"`,
-    `  git -C "$BASE/ext" checkout -q ${EXT_COMMIT}`,
+    `  clonar ${EXT_REPO} "$BASE/ext" ${EXT_COMMIT}`,
     '  (cd "$BASE/ext" && npm install && npm run build) && touch "$BASE/ext/.listo"; fi',
   ];
 }
@@ -210,4 +211,12 @@ export function fotoLine(line: string): FotoEvent | null {
   if (text.startsWith('@@procesando ')) return { kind: 'working', folder: text.slice(13) };
   if (text === '@@instalado') return { kind: 'installed' };
   return null;
+}
+
+/** El mensaje de error para la persona: lo de stderr (traceback, git…) y, si no hay, las últimas líneas útiles de la salida. */
+export function errorLines(stderr: string | undefined, tail: string[]): string {
+  const clean = (text: string) => text.split('\n').map((l) => l.replace(/\u001b\[[0-9;]*m/g, '').trimEnd()).filter((l) => l.trim() && !l.startsWith('@@'));
+  const err = clean(stderr ?? '');
+  const lines = err.length ? err : clean(tail.join('\n'));
+  return lines.slice(-8).join('\n');
 }

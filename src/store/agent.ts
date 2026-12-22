@@ -209,7 +209,7 @@ export const useAgent = create<Store>()((set, get) => {
     const id = map.get(key) ?? `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
     map.set(key, id);
     update(path, (s) => {
-      if (!s.items.some((x) => x.id === id)) return { ...s, items: [...s.items, { kind: 'text', id, text: ev.text }] };
+      if (!s.items.some((x) => x.id === id)) return { ...s, items: [...s.items, { kind: 'text', id, text: ev.text, at: Date.now() }] };
       return { ...s, items: s.items.map((x) => (x.id === id && x.kind === 'text' ? { ...x, text: ev.replace ? ev.text : x.text + ev.text } : x)) };
     });
   };
@@ -271,7 +271,7 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   const claudeSend = (path: string, text: string, share: boolean) => {
-    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
     const eff = grant(path, useSettings.getState().workshop.access);
     void (async () => {
@@ -302,7 +302,7 @@ export const useAgent = create<Store>()((set, get) => {
     const o = useSettings.getState().workshop;
     const saved = o.model ? useLocalAgents.getState().agy.find((m) => m.id === o.model) : undefined;
     const model = saved?.technical ?? useLocalAgents.getState().agy[0]?.technical;
-    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Antigravity trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const access = grant(path, o.access);
@@ -351,7 +351,7 @@ export const useAgent = create<Store>()((set, get) => {
     const ref = o.model ? modelById(o.model).localAgent : undefined;
     const first = useLocalAgents.getState().openCode[0];
     const chosen = ref && ref.runtime === 'opencode' ? ref : first?.providerId && first.modelId ? { runtime: 'opencode' as const, provider: first.providerId, model: first.modelId } : undefined;
-    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('OpenCode trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const access = grant(path, o.access);
@@ -431,7 +431,7 @@ export const useAgent = create<Store>()((set, get) => {
     const o = useSettings.getState().workshop;
     // Codex lleva un solo servidor para todo: con otra conversación del proyecto trabajando no se mezcla (decidido el 2026-12-20).
     turnAccess.set(path, o.access);
-    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Codex trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     void (async () => {
@@ -516,7 +516,7 @@ export const useAgent = create<Store>()((set, get) => {
     }
     history.messages.push({ role: 'user', content: text });
     const messages = history.messages;
-    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking(target ? 'Agente local trabajando…' : 'Nube trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const access = grant(path, o.access);
@@ -578,7 +578,7 @@ export const useAgent = create<Store>()((set, get) => {
     }
     history.messages.push({ role: 'user', content: text });
     const messages = history.messages;
-    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text }] }));
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Agente local trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const access = grant(path, o.access);

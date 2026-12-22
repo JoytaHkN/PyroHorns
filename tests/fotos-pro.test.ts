@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { ESRGAN_SCRIPT, ESRGAN_SHA256, EXT_COMMIT, FOTO_TOOLS, fotoLine, installScript, IOPAINT_VERSION, q, runScript, toolUrl, WMR_COMMIT } from '@/lib/fotos-pro';
+import { errorLines, ESRGAN_SCRIPT, ESRGAN_SHA256, EXT_COMMIT, FOTO_TOOLS, fotoLine, installScript, IOPAINT_VERSION, q, runScript, toolUrl, WMR_COMMIT } from '@/lib/fotos-pro';
 import { check, done } from './helpers';
 
 const o = { base: '/root/fp', entrada: "/sdcard/in's", salida: '/sdcard/out' };
@@ -16,4 +16,9 @@ check(pc.includes(WMR_COMMIT) && pc.includes(EXT_COMMIT) && pc.includes(`IOPAINT
 check(pc.includes(ESRGAN_SHA256) && pc.includes(ESRGAN_SCRIPT), 'el script del PC amplía con el mismo programa y pesos');
 check(!installScript('ampliar', o).includes("BASE='"), 'la carpeta de trabajo deja pasar $HOME');
 check(installScript('ampliar', { ...o, base: '$HOME/fp' }).includes('BASE="$HOME/fp"'), 'BASE entre comillas dobles');
+check(installScript('marcas', o).includes('clonar ') && installScript('marcas', o).includes('git clone -q') && installScript('orientacion', o).includes('clonar '), 'clonado con reintentos');
+check(installScript('todo', o).includes('import iopaint.api') && installScript('todo', o).includes('pydantic<2.11'), 'IOPaint con prueba de humo y dependencias acotadas');
+check(pc.includes('import iopaint.api') && pc.includes('clonar '), 'el script del PC hace lo mismo');
+check(errorLines('Traceback\n  File "x"\nValueError: mal\n', ['@@equipo cpu', 'Using device: cpu']).endsWith('ValueError: mal'), 'el error viene de stderr');
+check(errorLines('', ['@@equipo cpu', 'Using device: cpu']) === 'Using device: cpu', 'sin stderr, la salida útil');
 done();

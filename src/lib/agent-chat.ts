@@ -5,8 +5,8 @@
 import { modelFlag, type Access, type WorkshopOptions } from './workshop';
 
 export type AgentItem =
-  | { kind: 'user'; id: string; text: string }
-  | { kind: 'text'; id: string; text: string }
+  | { kind: 'user'; id: string; text: string; at?: number }
+  | { kind: 'text'; id: string; text: string; at?: number }
   | { kind: 'thinking'; id: string; text: string }
   | { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'ask' | 'done' | 'error' | 'denied'; output?: string; requestId?: string; input?: unknown; steps?: string[] }
   | { kind: 'note'; id: string; text: string };

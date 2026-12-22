@@ -23,6 +23,9 @@ mkdir -p "$BASE" "$ENTRADA" "$SALIDA"
 need() { command -v "$1" >/dev/null 2>&1 || { echo "Instalando $1 (pide tu contraseña de sudo)…"; sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends "${@:2}"; }; }
 need git git ca-certificates
 need python3 python3 python3-venv python3-pip
+need curl curl ca-certificates
+# Clona con reintentos a una carpeta temporal (un clon cortado a medias no deja el proyecto roto).
+clonar() { if ! { [ -d "$2/.git" ] && git -C "$2" cat-file -e "$3^{commit}" 2>/dev/null; }; then rm -rf "$2" "$2.tmp"; n=0; until git clone -q "$1" "$2.tmp"; do n=$((n+1)); [ "$n" -ge 3 ] && { echo "No se pudo clonar $1 (revisa la conexión)" >&2; exit 1; }; rm -rf "$2.tmp"; sleep 3; done; mv "$2.tmp" "$2"; fi; git -C "$2" checkout -q "$3"; }
 if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi >/dev/null 2>&1; then DEV=cuda; TORCH="torch torchvision"
 else DEV=cpu; TORCH="torch torchvision --index-url https://download.pytorch.org/whl/cpu"; fi
 echo "Equipo: $DEV"
@@ -30,14 +33,13 @@ uvenv() { [ -x "$BASE/uv/bin/uv" ] || { python3 -m venv "$BASE/uv" && "$BASE/uv/
 upip() { "$BASE/uv/bin/uv" pip install --python "$BASE/$1/bin/python" "${@:2}"; }
 case "$TOOL" in
   todo)
-    [ -x "$BASE/iopaint/bin/iopaint" ] || { uvenv iopaint; upip iopaint $TORCH; upip iopaint "iopaint==$IOPAINT_VERSION"; }
+    if [ ! -f "$BASE/iopaint/.listo" ]; then uvenv iopaint; upip iopaint $TORCH; upip iopaint "iopaint==$IOPAINT_VERSION" "pydantic<2.11"; "$BASE/iopaint/bin/python" -c "import iopaint.api" || { echo "IOPaint no arranca: dependencias incompatibles (ver arriba)" >&2; exit 1; }; touch "$BASE/iopaint/.listo"; fi
     [ "$SOLO_INSTALAR" = 1 ] && exit 0
     echo "Abre http://127.0.0.1:8081/"
     exec "$BASE/iopaint/bin/iopaint" start --model lama --device "$DEV" --host 127.0.0.1 --port 8081 --model-dir "$BASE/modelos" --output-dir "$SALIDA" ;;
   marcas)
     if [ ! -f "$BASE/wmr/.listo" ]; then
-      [ -d "$BASE/wmr/.git" ] || git clone https://github.com/D-Ogi/WatermarkRemover-AI "$BASE/wmr"
-      git -C "$BASE/wmr" checkout -q "$WMR_COMMIT"
+      clonar https://github.com/D-Ogi/WatermarkRemover-AI "$BASE/wmr" "$WMR_COMMIT"
       uvenv wmr-env; upip wmr-env $TORCH; upip wmr-env -r "$BASE/wmr/requirements-core.txt"; touch "$BASE/wmr/.listo"
     fi
     [ "$SOLO_INSTALAR" = 1 ] && exit 0
@@ -45,8 +47,7 @@ case "$TOOL" in
   orientacion)
     need npm nodejs npm
     if [ ! -f "$BASE/ext/.listo" ]; then
-      [ -d "$BASE/ext/.git" ] || git clone https://github.com/boona13/image-extender "$BASE/ext"
-      git -C "$BASE/ext" checkout -q "$EXT_COMMIT"
+      clonar https://github.com/boona13/image-extender "$BASE/ext" "$EXT_COMMIT"
       (cd "$BASE/ext" && npm install && npm run build) && touch "$BASE/ext/.listo"
     fi
     [ "$SOLO_INSTALAR" = 1 ] && exit 0
