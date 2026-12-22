@@ -3,6 +3,7 @@ import type { ModeId } from '@/data/agents';
 import type { Automation } from '@/lib/automations';
 import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
+import type { ProcessStep } from '@/lib/process-steps';
 
 /** «interrupted»: la app se cerró mientras respondía. */
 export type MessageStatus = 'thinking' | 'streaming' | 'done' | 'stopped' | 'interrupted' | 'error';
@@ -120,6 +121,8 @@ export interface Message {
   /** Solo IA: modelo que generó este mensaje. */
   modelId?: string;
   usage?: Usage;
+  /** Solo IA: bitácora de proceso (pasos reales del motor). */
+  steps?: ProcessStep[];
   toolCalls?: ToolCall[];
   /** Solo IA: valoración del usuario. Se guarda solo en el dispositivo. */
   feedback?: 'up' | 'down' | null;

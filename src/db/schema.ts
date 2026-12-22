@@ -161,6 +161,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE perfil ADD COLUMN compartir INTEGER NOT NULL DEFAULT 1;
   `,
+  // v20: bitácora de proceso de cada respuesta (pasos reales del motor, en JSON)
+  `
+  ALTER TABLE messages ADD COLUMN steps TEXT;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

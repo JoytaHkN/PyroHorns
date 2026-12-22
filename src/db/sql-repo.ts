@@ -4,6 +4,7 @@ import type { Doc, DocChunk } from '@/lib/documents';
 import type { ToolPermission } from '@/lib/tools';
 import type { ModeId } from '@/data/agents';
 import type { AgendaEvent, AgendaItem, KeepMeta, ChatData, Conversation, Message, MessageStatus, Project, ToolCall, Usage, WebInfo, ProfileEntry, LearnedPhrase } from '@/types/chat';
+import type { ProcessStep } from '@/lib/process-steps';
 import { fold, settleStatus, type ChatRepo, type ConversationMeta } from './repo';
 import type { SqlDb } from './sql';
 
@@ -35,6 +36,7 @@ interface MessageRow {
   web: string | null;
   assist: string | null;
   heard: string | null;
+  steps: string | null;
   created_at: number;
 }
 
@@ -67,6 +69,8 @@ function toMessage(r: MessageRow): Message {
   if (web) m.web = web;
   if (r.assist) m.assist = r.assist;
   if (r.heard) m.heard = r.heard;
+  const steps = parseJson<ProcessStep[]>(r.steps);
+  if (steps?.length) m.steps = steps;
   return settleStatus(m);
 }
 
@@ -170,8 +174,8 @@ export class SqlChatRepo implements ChatRepo {
   async insertMessage(conversationId: string, m: Message): Promise<void> {
     await this.db.transaction(async () => {
       await this.db.run(
-        `INSERT INTO messages (id, conversation_id, role, content, thinking, status, think_ms, model_id, usage, tool_calls, feedback, web, assist, heard, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO messages (id, conversation_id, role, content, thinking, status, think_ms, model_id, usage, tool_calls, feedback, web, assist, heard, steps, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           m.id,
           conversationId,
@@ -187,6 +191,7 @@ export class SqlChatRepo implements ChatRepo {
           m.web ? JSON.stringify(m.web) : null,
           m.assist ?? null,
           m.heard ?? null,
+          m.steps?.length ? JSON.stringify(m.steps) : null,
           m.createdAt,
         ],
       );
@@ -196,7 +201,7 @@ export class SqlChatRepo implements ChatRepo {
 
   async updateMessage(m: Message): Promise<void> {
     await this.db.run(
-      `UPDATE messages SET content = ?, thinking = ?, status = ?, think_ms = ?, model_id = ?, usage = ?, tool_calls = ?, feedback = ?, web = ?, assist = ?
+      `UPDATE messages SET content = ?, thinking = ?, status = ?, think_ms = ?, model_id = ?, usage = ?, tool_calls = ?, feedback = ?, web = ?, assist = ?, steps = ?
        WHERE id = ?`,
       [
         m.content,
@@ -209,6 +214,7 @@ export class SqlChatRepo implements ChatRepo {
         m.feedback ?? null,
         m.web ? JSON.stringify(m.web) : null,
         m.assist ?? null,
+        m.steps?.length ? JSON.stringify(m.steps) : null,
         m.id,
       ],
     );

@@ -44,6 +44,9 @@ interface SettingsState {
   modelAccess: ModelAccess;
   /** Responder en voz alta cuando la pregunta llegó por voz. */
   voiceReply: boolean;
+  /** Bitácora de proceso («🧠 Proceso») en las respuestas; se guarda con el mensaje. */
+  processLog: boolean;
+  setProcessLog: (on: boolean) => void;
   /** «Mi perfil» → Preferencias: cómo responde el asistente. */
   prefs: ProfilePrefs;
   setPrefs: (p: Partial<ProfilePrefs>) => void;
@@ -311,6 +314,8 @@ export const useSettings = create<SettingsState>()(
       modelAccess: DEFAULT_MODEL_ACCESS,
       assistant: 'auto',
       voiceReply: true,
+      processLog: true,
+      setProcessLog: (processLog) => set({ processLog }),
       prefs: DEFAULT_PREFS,
       setPrefs: (p) => set((s) => ({ prefs: { ...s.prefs, ...p } })),
       profileUse: { identidad: true, contexto: true },

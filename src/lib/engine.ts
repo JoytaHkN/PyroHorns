@@ -28,6 +28,7 @@ import { NO_SCREEN, briefAsk, briefContext, screenAsk, screenContext } from './a
 import { screenText } from '@pyrohorns/llama/src/screen';
 import { foldText } from './assistant/template';
 import { buildContext, estimateTokens, summaryDue } from './context';
+import { addStep, firstThought, stepsOn, type StepKind } from './process-steps';
 import { MemoryDeclined } from './memory-rule';
 import { hidePrivate, privateAnswer, privateQuestion } from './profile-private';
 import { errorSummary, log } from './log';
@@ -913,6 +914,8 @@ async function searchDocuments(convId: string, aiId: string): Promise<void> {
     const found = bestChunks(vector!, (await activeDocChunks()).filter((c) => scope.has(c.docId)));
     diag('documentos', 'busqueda', { ms: Date.now() - started, hallados: found.length });
     if (!found.length) return;
+    const nDocs = new Set(found.map((f) => f.docId)).size;
+    logStep(convId, aiId, 'docs', `Consulté ${found.length} fragmento${found.length === 1 ? '' : 's'} de ${nDocs} documento${nDocs === 1 ? '' : 's'} tuyos`);
     state.patchMessage(convId, question.id, { assist: docContext(found, state.docs) });
     const sources = [...new Set(found.map((f) => f.docId))].map((id) => ({ url: `doc:${id}`, title: state.docs.find((d) => d.id === id)?.name ?? 'documento' }));
     state.patchMessage(convId, aiId, { web: { sources } });
@@ -1101,6 +1104,12 @@ export async function regenerate(convId: string): Promise<void> {
   await followTools(convId, last.id, 0, false);
 }
 
+/** Anota un paso real en la bitácora de proceso de la respuesta (si el usuario no la apagó). */
+function logStep(convId: string, aiId: string, kind: StepKind, text: string): void {
+  if (!stepsOn(useSettings.getState().processLog)) return;
+  useChat.getState().patchMessage(convId, aiId, (m) => ({ steps: addStep(m.steps, kind, text) }));
+}
+
 /** Cada cuánto se refresca la respuesta mientras llega. */
 const SCREEN_EVERY_MS = 100;
 
@@ -1192,6 +1201,15 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     // Va junto a la pregunta, al final: delante cambiaría todo el texto ya leído.
     const lastTurn = history[history.length - 1]!;
     if (place && lastTurn.role === 'user') history[history.length - 1] = { ...lastTurn, content: `${place}\n\n${lastTurn.content}` };
+    logStep(convId_, aiId, 'model', `Respondo con ${modelById(agent.modelId).name}${agent.deep ? ' en modo profundo' : ''}`);
+    if (history[1]?.content.startsWith('Resumen de lo hablado antes')) logStep(convId_, aiId, 'context', 'La charla era larga: usé un resumen de lo anterior para que quepa');
+    let thoughtLogged = false;
+    const logThought = () => {
+      if (thoughtLogged) return;
+      thoughtLogged = true;
+      const t = firstThought(findMessage(convId_, aiId)?.thinking);
+      if (t) logStep(convId_, aiId, 'thought', t);
+    };
     for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal, conversationId: convId_ })) {
       switch (ev.type) {
         case 'thinking_delta':
@@ -1206,6 +1224,8 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
             firstToken = false;
             firstTokenAt = Date.now();
             if (thinkStart !== null) patch({ thinkMs: Date.now() - thinkStart });
+            flush();
+            logThought();
           }
           pendingText += ev.text;
           flushIfDue();
@@ -1219,6 +1239,8 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
           break;
         case 'tool_call':
           flush();
+          logThought();
+          logStep(convId_, aiId, 'tool', `Pidió usar la herramienta «${ev.name}»`);
           patch((m) => ({ toolCalls: [...(m.toolCalls ?? []), { id: ev.id, name: ev.name, args: ev.args }] }));
           break;
         case 'usage':
@@ -1300,6 +1322,7 @@ async function searchIfAsked(convId: string, aiId: string, opts: StreamOptions &
     const query = datedQuery(rewritten, question.content, new Date());
     const { via, results } = await searchResults(useSettings.getState().searchEngine, query, opts.signal);
     diag('internet', 'busqueda', { via, ms: Date.now() - started, resultados: results.length });
+    logStep(convId, aiId, 'web', `Busqué «${query}» en internet (${via}): ${results.length} resultado${results.length === 1 ? '' : 's'}`);
     const chat = useChat.getState();
     let context = webContext(results, new Date(), via, via === 'Exa' ? 500 : undefined);
     // P97: solo si la pregunta pide leer la página, se abre la del primer resultado.

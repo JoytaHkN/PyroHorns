@@ -1,4 +1,5 @@
 import { filterObscuredTouches, hasAllFilesAccess } from '@pyrohorns/llama';
+import { firstThought } from '@/lib/process-steps';
 import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { File } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
@@ -76,6 +77,7 @@ function Button({ label, onPress, strong, name }: { label: string; onPress: () =
 /** Razonamiento del agente: plegado por defecto; al tocar se despliega. */
 function ThinkingBlock({ text }: { text: string }) {
   const pal = usePalette();
+  const gist = useMemo(() => firstThought(text), [text]);
   const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 4 }}>
@@ -87,6 +89,7 @@ function ThinkingBlock({ text }: { text: string }) {
       >
         <T size={13} tone="muted">{`✦ Razonó · ${open ? 'ocultar' : 'ver'}`}</T>
       </Pressable>
+      {!open && gist ? <T size={12} tone="muted" numberOfLines={2}>{`💭 ${gist}`}</T> : null}
       {open ? (
         <View style={{ borderLeftWidth: 2, borderLeftColor: pal.line, paddingLeft: 10 }}>
           <T size={12} tone="muted" selectable style={{ lineHeight: 18 }}>{text}</T>

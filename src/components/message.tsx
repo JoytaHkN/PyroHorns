@@ -25,6 +25,8 @@ import { Markdown, openUrl } from './markdown';
 import { Action, ReplyActions, TimeStamp, useCopy } from './message-actions';
 import { isOpenableUrl } from './markdown-parse';
 import { Orb } from './orb';
+import { ProcessLog } from './process-log';
+import { processText } from '@/lib/process-steps';
 import { T } from './text';
 
 function UserBubble({ m, convId }: { m: Message; convId: string }) {
@@ -124,6 +126,7 @@ function MenuItem({ icon, label, onPress }: { icon: IconName; label: string; onP
 function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; isLast: boolean; footer: string }) {
   const pal = usePalette();
   const [menu, setMenu] = useState(false);
+  const copy = useCopy();
   const rate = (value: 'up' | 'down') =>
     useChat.getState().patchMessage(convId, m.id, { feedback: m.feedback === value ? null : value });
   return (
@@ -157,6 +160,18 @@ function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; is
               onPress={() => {
                 setMenu(false);
                 void regenerate(convId);
+              }}
+            />
+          ) : null}
+          {m.steps?.length ? (
+            <MenuItem
+              icon="copy"
+              label="Copiar proceso"
+              onPress={() => {
+                setMenu(false);
+                const msgs = useChat.getState().conversations.find((c) => c.id === convId)?.messages ?? [];
+                const q = msgs[msgs.findIndex((x) => x.id === m.id) - 1]?.content ?? '';
+                copy(processText(m.steps!, q), 'Proceso copiado');
               }}
             />
           ) : null}
@@ -382,6 +397,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
   ].filter(Boolean);
   return (
     <View style={{ gap: 4, alignSelf: 'stretch' }}>
+      <ProcessLog steps={m.steps} live={m.status === 'thinking' || m.status === 'streaming'} />
       <Thinking m={m} />
       {live && showBody && !hasText ? (
         <T size={13} tone="muted">

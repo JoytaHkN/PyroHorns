@@ -255,6 +255,8 @@ function Settings() {
   const codeFontScale = useSettings((s) => s.codeFontScale);
   const setUiFontScale = useSettings((s) => s.setUiFontScale);
   const setCodeFontScale = useSettings((s) => s.setCodeFontScale);
+  const processLog = useSettings((s) => s.processLog);
+  const setProcessLog = useSettings((s) => s.setProcessLog);
   const autoArchive = useSettings((s) => s.autoArchive);
   const autoArchiveDays = useSettings((s) => s.autoArchiveDays);
   const setAutoArchive = useSettings((s) => s.setAutoArchive);
@@ -339,6 +341,13 @@ function Settings() {
             subtitle="Si envías algo dictado, el asistente contesta también en voz"
             onPress={() => setVoiceReply(!voiceReply)}
             end={<Switch isSelected={voiceReply} onSelectedChange={setVoiceReply} />}
+          />
+          <Item
+            icon="spark"
+            title="Bitácora de proceso"
+            subtitle="Pasos breves de lo que hizo la app al responder (modelo, documentos, internet, herramientas); se guardan con el mensaje"
+            onPress={() => setProcessLog(!processLog)}
+            end={<Switch isSelected={processLog} onSelectedChange={setProcessLog} />}
           />
           <Item icon="chat" title="Probar la voz" subtitle="Lee una frase con la voz elegida" onPress={() => void testVoice()} />
           <Item
