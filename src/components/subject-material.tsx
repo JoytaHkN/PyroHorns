@@ -13,6 +13,7 @@ import { addMaterial } from '@/lib/materia-import';
 import { pickDocuments } from '@/lib/pick';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
+import { ApuntePanel, useApunte } from './estudio/apunte-panel';
 import { Markdown } from './markdown';
 import { Chip } from './premium';
 import { T } from './text';
@@ -22,6 +23,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
   const docs = useChat((s) => s.docs);
   const unread = useSettings((s) => s.unreadMaterial[subject.id]);
   const mine = useMemo(() => docs.filter((d) => d.library === subject.name && d.scope === 'notebook'), [docs, subject.name]);
+  const apunte = useApunte(subject);
   const [load, setLoad] = useState<ImportProgress | null>(null);
   const status = load?.text ?? null;
   const [matches, setMatches] = useState<Found[][] | null>(null);
@@ -59,6 +61,8 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
       const report = await addMaterial(subject.name, files, () => {}, () => stop.current, setLoad);
       if (report.unreadable.length) useSettings.getState().addUnreadMaterial(subject.id, report.unreadable.map((u) => u.name));
       if (!stop.current && report.added) await join();
+      // Con internet (datos o wifi) se integra la clase en el apunte maestro y se complementa; sin él, queda pendiente en el botón.
+      if (!stop.current && report.added) void apunte.arm(true, true);
       const lines = [
         `${report.added} añadidos${report.same ? `, ${report.same} ya estaban` : ''}.`,
         ...report.unreadable.slice(0, 5).map((u) => `\n${u.name}: ${u.why}`),
@@ -81,6 +85,9 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
         <Chip label="📎 Subir mi material" onPress={() => void upload()} />
+        <Chip label="−" soft onPress={() => apunte.setClase(Math.max(1, apunte.clase - 1))} />
+        <Chip label={`Clase ${apunte.clase}`} soft />
+        <Chip label="+" soft onPress={() => apunte.setClase(Math.min(60, apunte.clase + 1))} />
         {mine.length ? (
           <>
             <Chip label="🔗 Ver por temas" soft onPress={() => (status || !ready() ? undefined : void join().catch(fail).finally(() => setLoad(null)))} />
@@ -89,6 +96,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
           </>
         ) : null}
       </View>
+      <ApuntePanel api={apunte} />
       {load ? <ImportBar text={load.text} fraction={load.fraction} file={load.file} files={load.files} onStop={() => (stop.current = true)} /> : null}
       {mine.length ? (
         <>
