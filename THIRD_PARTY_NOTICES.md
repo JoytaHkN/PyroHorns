@@ -195,6 +195,9 @@ Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia
 | WatermarkRemover-AI (`D-Ogi`, commit `127108a`) | MIT | «Quitar marcas»: Florence-2 + LaMa. |
 | Image Extender (`boona13`, commit `4a8d674`) | MIT | «Cambiar orientación»: Gemini vía OpenRouter (las fotos salen del equipo, con llave del usuario). |
 | Real-ESRGAN (`xinntao`, pesos `RealESRGAN_x4plus.pth` v0.1.0, SHA-256 `4fa0d389…`) | BSD-3-Clause | «Ampliar» en Fotos pro, cargado con Spandrel 0.4.2 (MIT). |
+| SCUNet (`cszn`, pesos `scunet_color_real_psnr.pth` de KAIR v1.0, SHA-256 `fa78899b…`) | Apache-2.0 (SCUNet) / MIT (KAIR) | «Mejorar fotos»: quitar ruido, cargado con Spandrel. |
+| GFPGAN (`TencentARC`, pesos `GFPGANv1.4.pth` v1.3.0, SHA-256 `e2cd4703…`) | Apache-2.0 con componentes de terceros (LICENSE del repo; GitHub lo marca NOASSERTION) | «Mejorar fotos»: restaurar caras. **Integrado por decisión del titular (2026-12-22)**; no se usa CodeFormer (licencia no comercial). |
+| facexlib 0.3.0 (`xinntao`) | MIT | Detecta y alinea caras; descarga solo sus pesos de detección desde sus releases de GitHub la primera vez (sin huella fijada). |
 | Syncthing 2.2.0 | MPL-2.0 | Se descarga al instalar el lote Completo (con su huella). |
 | copyparty 1.20.29 | MIT | Se descarga con pipx al instalar el lote Completo. |
 | geo-sleuth (`Oldcircle`, commit `4f62919`) | MIT | Habilidad de agente; se clona al instalar el lote Intermedio. |

@@ -1,19 +1,57 @@
 import { addAgentListener, agentRunning, agentStart, agentStop } from '@pyrohorns/llama/src/terminal';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Directory, File } from 'expo-file-system';
+import { Image, PanResponder, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
-import { Pill } from '@/components/premium';
+import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { keepWorking } from '@/lib/background';
 import { desktop } from '@/lib/desktop';
 import { diag } from '@/lib/diag-log';
-import { errorLines, FOTO_TOOLS, fotoLine, PHONE_IN, PHONE_OUT, runScript, toolOf, toolPort, toolUrl, type FotoTool } from '@/lib/fotos-pro';
+import { errorLines, FOTO_TOOLS, fotoLine, PHONE_IN, PHONE_OUT, runScript, toolOf, toolUrl, type FotoTool } from '@/lib/fotos-pro';
 import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
 import { unloadLlamaModel } from '@/providers/llama';
+import { MEJORAR_DEFAULT, MEJORAR_PASOS, type MejorarPaso } from '@/lib/mejorar-fotos';
 import { useLocalServers } from '@/store/local-servers';
+
+/** Carpetas propias de «Mejorar fotos» con una foto de la galería (aparte de las de «carpeta entera»). */
+const MEJORAR_IN = `${PHONE_IN.replace(/entrada$/, '')}mejorar/entrada`;
+const MEJORAR_OUT = `${PHONE_IN.replace(/entrada$/, '')}mejorar/salida`;
+
+/** Antes y después: arrastra la línea para comparar (la mitad izquierda es el original). */
+function BeforeAfter({ before, after }: { before: string; after: string }) {
+  const [w, setW] = useState(0);
+  const [x, setX] = useState(0.5);
+  const start = useRef(0.5);
+  const width = useRef(0);
+  width.current = w;
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onMoveShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => (start.current = x),
+      onPanResponderMove: (_e, g) => setX(Math.max(0, Math.min(1, start.current + g.dx / Math.max(width.current, 1)))),
+    }),
+  ).current;
+  return (
+    <View
+      {...pan.panHandlers}
+      onLayout={(e) => setW(e.nativeEvent.layout.width)}
+      accessibilityLabel="Antes y después. Arrastra para comparar"
+      style={{ width: '100%', aspectRatio: 1, borderRadius: 14, overflow: 'hidden', backgroundColor: '#000' }}
+    >
+      <Image source={{ uri: after }} resizeMode="contain" style={{ position: 'absolute', width: '100%', height: '100%' }} />
+      <View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: w * x, overflow: 'hidden' }}>
+        <Image source={{ uri: before }} resizeMode="contain" style={{ width: w, height: '100%' }} />
+      </View>
+      <View style={{ position: 'absolute', top: 0, bottom: 0, left: w * x - 1, width: 2, backgroundColor: '#fff' }} />
+    </View>
+  );
+}
 
 const idOf = (tool: FotoTool) => `${JOB_PREFIX}fotos-pro:${tool}`;
 
@@ -35,6 +73,11 @@ export default function FotosPro() {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [equipo, setEquipo] = useState('');
+  const [notes, setNotes] = useState<string[]>([]);
+  const [pasos, setPasos] = useState<MejorarPaso[]>(MEJORAR_DEFAULT);
+  const [panel, setPanel] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
   const busy = useRef(false);
   const stop = useRef<(() => void) | null>(null);
   const done = useRef<(() => void) | null>(null);
@@ -58,7 +101,7 @@ export default function FotosPro() {
     setStatus('');
   };
 
-  const start = async (key: FotoTool) => {
+  const start = async (key: FotoTool, run?: { entrada: string; salida: string; pasos?: string[]; after?: () => void }) => {
     // Con una herramienta en marcha, otro toque no la reinicia (relanzaba el script varias veces seguidas).
     if (busy.current) return;
     busy.current = true;
@@ -66,6 +109,7 @@ export default function FotosPro() {
     if (agentRunning(id)) agentStop(id);
     end();
     setEquipo('');
+    setNotes([]);
     setTool(key);
     setError('');
     setStatus('Preparando… (la primera vez descarga modelos y puede tardar mucho)');
@@ -82,7 +126,10 @@ export default function FotosPro() {
         // El error de verdad (traceback de Python, fallo de git…) llega aparte, en `e.error` (stderr).
         const why = errorLines(e.error, tail);
         if (e.exit && e.exit !== 130) setError(`${why || 'Sin detalle.'}\n(código ${e.exit})`);
-        else if (!toolOf(key).serves) setStatus(`Listo. Revisa ${PHONE_OUT}`);
+        else if (!toolOf(key).serves) {
+          setStatus(`Listo. Revisa ${run?.salida ?? PHONE_OUT}`);
+          run?.after?.();
+        }
         useLocalServers.getState().unregister(id);
         done.current?.();
         done.current = null;
@@ -95,6 +142,7 @@ export default function FotosPro() {
       if (!ev) return;
       if (ev.kind === 'installing') setStatus(`Instalando ${ev.what} (solo la primera vez)…`);
       else if (ev.kind === 'device') setEquipo(ev.device === 'cuda' ? 'GPU NVIDIA' : 'procesador (sin GPU)');
+      else if (ev.kind === 'warning') setNotes((n) => (n.includes(ev.text) ? n : [...n, ev.text]))
       else if (ev.kind === 'working') setStatus('Procesando las fotos de la carpeta de entrada…');
       else if (ev.kind === 'ready') {
         // La página se ve dentro de la app (vista local compartida); el botón flotante queda mientras siga encendida.
@@ -108,7 +156,7 @@ export default function FotosPro() {
     });
     stop.current = () => listener.remove();
     try {
-      await agentStart(id, runScript(key, { base: '$HOME/fotos-pro', entrada: PHONE_IN, salida: PHONE_OUT }), true);
+      await agentStart(id, runScript(key, { base: '$HOME/fotos-pro', entrada: run?.entrada ?? PHONE_IN, salida: run?.salida ?? PHONE_OUT, ...(run?.pasos ? { pasos: run.pasos } : {}) }), true);
     } catch (e) {
       busy.current = false;
       setError(errorSummary(e));
@@ -116,9 +164,33 @@ export default function FotosPro() {
     }
   };
 
+  const pickPhoto = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
+    if (r.canceled || !r.assets[0]) return;
+    setPicked(r.assets[0].uri);
+    setResult(null);
+  };
+
+  /** Copia la foto elegida a la carpeta que ve el Linux de la app y la mejora; al terminar enseña el antes y el después. */
+  const improvePicked = async () => {
+    if (!picked || busy.current) return;
+    try {
+      const inDir = new Directory(`file://${MEJORAR_IN}`);
+      inDir.create({ idempotent: true, intermediates: true });
+      for (const old of inDir.list()) old.delete();
+      const ext = (picked.match(/\.(png|jpe?g|webp)(?:\?|$)/i)?.[1] ?? 'jpg').toLowerCase();
+      const name = `foto-${Date.now()}`;
+      const copy = new File(inDir, `${name}.${ext}`);
+      new File(picked).copy(copy);
+      await start('mejorar', { entrada: MEJORAR_IN, salida: MEJORAR_OUT, pasos, after: () => setResult(`file://${MEJORAR_OUT}/${name}_mejorada.png`) });
+    } catch (e) {
+      setError(`No pude preparar la foto (¿falta «Todo el almacenamiento»?): ${errorSummary(e)}`);
+    }
+  };
+
   return (
     <Screen>
-      <BackHeader title="Fotos pro" subtitle="Quitar marcas de agua y cambiar la orientación" />
+      <BackHeader title="Fotos pro" subtitle="Quitar marcas, ampliar, mejorar y cambiar la orientación" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
         <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
           <T size={13} weight="semibold">Herramientas abiertas, en tu teléfono o en tu PC Linux</T>
@@ -141,10 +213,33 @@ export default function FotosPro() {
             <SectionLabel>Elige una herramienta</SectionLabel>
             <Group>
               {FOTO_TOOLS.map((t, i) => (
-                <Item key={t.key} first={i === 0} icon="chip" title={t.title} subtitle={`${t.what}\n${t.privacy}`} onPress={() => void start(t.key)} />
+                <Item key={t.key} first={i === 0} icon="chip" title={t.title} subtitle={`${t.what}\n${t.privacy}`} onPress={() => (t.key === 'mejorar' ? setPanel((v) => !v) : void start(t.key))} />
               ))}
             </Group>
-            <T size={11} tone="muted">{`Para «Quitar marcas» y «Ampliar», pon las fotos en ${PHONE_IN} (hace falta «Todo el almacenamiento»). Resultados en ${PHONE_OUT}.`}</T>
+            {panel ? (
+              <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
+                <T size={13} weight="semibold">Mejorar fotos</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {MEJORAR_PASOS.map((p) => (
+                    <Chip
+                      key={p.id}
+                      label={`${pasos.includes(p.id) ? '✓ ' : ''}${p.label}`}
+                      soft={!pasos.includes(p.id)}
+                      onPress={() => setPasos((cur) => (cur.includes(p.id) ? cur.filter((x) => x !== p.id) : [...cur, p.id]))}
+                    />
+                  ))}
+                </View>
+                <T size={11} tone="muted">{MEJORAR_PASOS.filter((p) => pasos.includes(p.id)).map((p) => `${p.label}: ${p.what}`).join('\n')}</T>
+                <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                  <Pill small label={picked ? 'Cambiar foto' : 'Elegir foto de la galería'} onPress={() => void pickPhoto()} />
+                  {picked ? <Pill small label="Mejorar esta foto" onPress={() => void improvePicked()} /> : null}
+                  <Pill small label="Mejorar toda la carpeta de entrada" onPress={() => void start('mejorar', { entrada: PHONE_IN, salida: PHONE_OUT, pasos })} />
+                </View>
+                {picked && result ? <BeforeAfter before={picked} after={result} /> : picked ? <Image source={{ uri: picked }} resizeMode="contain" style={{ width: '100%', height: 220, borderRadius: 14 }} /> : null}
+                {result ? <T size={11} tone="muted">{`Guardada en ${MEJORAR_OUT}`}</T> : null}
+              </Glass>
+            ) : null}
+            <T size={11} tone="muted">{`Para «Quitar marcas», «Ampliar» y la carpeta entera de «Mejorar», pon las fotos en ${PHONE_IN} (hace falta «Todo el almacenamiento»). Resultados en ${PHONE_OUT}.`}</T>
           </>
         )}
         {tool ? (
@@ -152,12 +247,13 @@ export default function FotosPro() {
             <T size={13} weight="semibold">{toolOf(tool).title}</T>
             {status ? <T size={12} tone="muted">{status}</T> : null}
             {equipo ? <T size={11} tone="muted">{`Usando: ${equipo}`}</T> : null}
+            {notes.map((n) => <T key={n} size={11} tone="muted">{`Aviso: ${n}`}</T>)}
             {error ? <T size={12} style={{ color: '#E5484D' }}>{error}</T> : null}
             {tool && toolOf(tool).serves ? <Pill small label="Ver" onPress={() => useLocalServers.getState().show(idOf(tool))} /> : null}
             <Pill small label="Detener" onPress={halt} />
           </Glass>
         ) : null}
-        {tool && toolPort(tool) ? <T size={10} tone="muted">{`Servidor local ${toolUrl(tool)}`}</T> : null}
+        {tool && toolOf(tool).serves ? <T size={10} tone="muted">{`Servidor local ${toolUrl(tool)}`}</T> : null}
       </ScrollView>
     </Screen>
   );

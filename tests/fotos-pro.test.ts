@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { errorLines, ESRGAN_SCRIPT, ESRGAN_SHA256, EXT_COMMIT, FOTO_TOOLS, fotoLine, installScript, IOPAINT_VERSION, q, runScript, toolUrl, WMR_COMMIT } from '@/lib/fotos-pro';
+import { GFPGAN_SHA256, MEJORAR_SCRIPT, SCUNET_SHA256, pasosArg } from '@/lib/mejorar-fotos';
 import { check, done } from './helpers';
 
 const o = { base: '/root/fp', entrada: "/sdcard/in's", salida: '/sdcard/out' };
-check(FOTO_TOOLS.length === 4 && FOTO_TOOLS.filter((t) => !t.serves).map((t) => t.key).join() === 'marcas,ampliar', 'cuatro herramientas; «marcas» y «ampliar» procesan carpeta');
+check(FOTO_TOOLS.length === 5 && FOTO_TOOLS.filter((t) => !t.serves).map((t) => t.key).join() === 'marcas,ampliar,mejorar', 'cinco herramientas; «marcas», «ampliar» y «mejorar» procesan carpeta');
 check(q("a'b") === `'a'\\''b'`, 'comillas de sh');
 check(installScript('todo', o).includes(`iopaint==${IOPAINT_VERSION}`), 'IOPaint con versión fijada');
 check(installScript('marcas', o).includes(WMR_COMMIT) && installScript('orientacion', o).includes(EXT_COMMIT), 'commits fijados');
@@ -21,4 +22,13 @@ check(installScript('todo', o).includes('import iopaint.api') && installScript('
 check(pc.includes('import iopaint.api') && pc.includes('clonar '), 'el script del PC hace lo mismo');
 check(errorLines('Traceback\n  File "x"\nValueError: mal\n', ['@@equipo cpu', 'Using device: cpu']).endsWith('ValueError: mal'), 'el error viene de stderr');
 check(errorLines('', ['@@equipo cpu', 'Using device: cpu']) === 'Using device: cpu', 'sin stderr, la salida útil');
+check(pasosArg(undefined) === 'luz,ruido,nitidez,caras' && pasosArg(['caras', 'luz', 'x; rm -rf /']) === 'luz,caras' && pasosArg([]) === '', 'pasos: solo los conocidos y en orden');
+const mi = installScript('mejorar', o);
+check(mi.includes(SCUNET_SHA256) && mi.includes(GFPGAN_SHA256) && mi.includes(ESRGAN_SHA256) && mi.includes('sha256sum -c'), 'mejorar verifica los tres pesos');
+check(mi.includes('facexlib==') && mi.includes('@@aviso') && mi.includes('mejorar.py'), 'las caras son opcionales y avisan');
+const mr = runScript('mejorar', { ...o, pasos: ['luz', 'ruido'] });
+check(mr.includes("'/sdcard/in'\\''s'") && mr.trimEnd().endsWith('luz,ruido'), 'mejorar corre con rutas entrecomilladas y los pasos elegidos');
+check(runScript('mejorar', { ...o, pasos: [] }).trimEnd().endsWith("''"), 'sin pasos, argumento vacío');
+check(pc.includes(MEJORAR_SCRIPT) && pc.includes(SCUNET_SHA256) && pc.includes(GFPGAN_SHA256), 'el script del PC mejora con el mismo programa y pesos');
+check(fotoLine('@@aviso sin caras')?.kind === 'warning', 'avisos del script');
 done();

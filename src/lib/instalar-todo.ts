@@ -74,6 +74,7 @@ const EXTERNAL: Record<FotoTool, string> = {
   todo: 'IOPaint (Apache-2.0, archivado)',
   marcas: 'WatermarkRemover-AI (MIT)',
   ampliar: 'Real-ESRGAN (BSD-3-Clause) vía Spandrel (MIT)',
+  mejorar: 'SCUNet (Apache-2.0), Real-ESRGAN (BSD-3-Clause), GFPGAN (Apache-2.0) y facexlib (MIT)',
 };
 const fotoStep = (tool: FotoTool, tier: Tier, megabytes: number): Step => ({
   id: `fotos-${tool}`,
@@ -122,6 +123,7 @@ export const STEPS: Step[] = [
   fotoStep('todo', 'completo', 3500),
   fotoStep('orientacion', 'completo', 400),
   fotoStep('ampliar', 'completo', 1500),
+  fotoStep('mejorar', 'completo', 2200),
   { id: 'syncthing', label: `Syncthing ${SYNCTHING.version} (sincronizar sin servidor)`, tier: 'completo', kind: 'script', script: syncthingScript, check: done('syncthing'), megabytes: 14, external: 'Syncthing (MPL-2.0)' },
   { id: 'copyparty', label: `copyparty ${COPYPARTY_VERSION} (compartir archivos por web)`, tier: 'completo', kind: 'script', script: `${pip('copyparty', `copyparty==${COPYPARTY_VERSION}`)} && ${mark('copyparty')}`, check: done('copyparty'), megabytes: 10, external: 'copyparty (MIT)' },
   { id: 'ghunt', label: `GHunt ${GHUNT.version} (revisar tu propia cuenta de Google)`, tier: 'completo', kind: 'script', script: `${pip('ghunt', `ghunt==${GHUNT.version}`)} && ${mark('ghunt')}`, check: done('ghunt'), megabytes: 80, external: 'GHunt (AGPL-3.0, programa externo que se descarga al instalarlo)' },

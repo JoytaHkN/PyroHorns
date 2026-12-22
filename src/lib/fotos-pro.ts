@@ -4,7 +4,9 @@
  * Versiones fijadas a una versión/commit concretos. El dueño del proyecto decidió integrarlas sin comprobar la licencia visible
  * (IOPaint está archivado y el borrador de Real-ESRGAN/otros no se usa); ver THIRD_PARTY_NOTICES.md.
  */
-export type FotoTool = 'todo' | 'marcas' | 'orientacion' | 'ampliar';
+import { mejorarExec, mejorarInstall, pasosArg } from './mejorar-fotos';
+
+export type FotoTool = 'todo' | 'marcas' | 'orientacion' | 'ampliar' | 'mejorar';
 
 export const IOPAINT_VERSION = '1.6.0';
 export const WMR_REPO = 'https://github.com/D-Ogi/WatermarkRemover-AI';
@@ -100,6 +102,14 @@ FOTO_TOOLS.push({
   serves: false,
 });
 
+FOTO_TOOLS.push({
+  key: 'mejorar',
+  title: 'Mejorar fotos',
+  what: 'Mejora luz y color, quita ruido (SCUNet), da nitidez (Real-ESRGAN) y restaura caras (GFPGAN). Elige una foto de la galería y mira el antes y el después.',
+  privacy: 'Todo ocurre en este equipo; solo se descargan los pesos (≈ 0,5 GB) la primera vez. Las caras y el detalle se reconstruyen: pueden cambiar rasgos finos.',
+  serves: false,
+});
+
 export const toolOf = (key: FotoTool): FotoTools => FOTO_TOOLS.find((t) => t.key === key) ?? FOTO_TOOLS[0]!;
 export const toolPort = (key: FotoTool): number => (key === 'orientacion' ? EXTENDER_PORT : IOPAINT_PORT);
 export const toolUrl = (key: FotoTool): string => `http://127.0.0.1:${toolPort(key)}/`;
@@ -117,6 +127,8 @@ export interface FotoOpts {
   salida: string;
   /** Máximo % de la foto que puede ocupar una marca detectada (WatermarkRemover-AI). */
   maxBbox?: number;
+  /** Mejorar fotos: qué pasos aplicar (por defecto todos). */
+  pasos?: string[];
 }
 
 /** Instalación común: Python 3.11 aislado con `uv` (así no importa la versión de Python del sistema) y torch según el equipo. */
@@ -166,6 +178,7 @@ function installLines(tool: FotoTool): string[] {
       '  touch "$BASE/ampliar/.listo"; fi',
     ];
   }
+  if (tool === 'mejorar') return mejorarInstall(ESRGAN_URL, ESRGAN_SHA256, SPANDREL_VERSION);
   return [
     'if [ ! -f "$BASE/ext/.listo" ]; then echo "@@instalando Image Extender"',
     '  need npm nodejs npm',
@@ -194,13 +207,15 @@ export function runScript(tool: FotoTool, o: FotoOpts): string {
             `echo "@@procesando ${o.entrada}"`,
             `cd "$BASE/wmr" && exec "$BASE/wmr-env/bin/python" remwm.py ${q(o.entrada)} ${q(o.salida)} --overwrite --max-bbox-percent=${Math.max(1, Math.min(100, Math.round(o.maxBbox ?? 15)))}`,
           ]
-        : tool === 'ampliar'
+        : tool === 'mejorar'
+          ? [`mkdir -p ${q(o.entrada)} ${q(o.salida)}`, `echo "@@procesando ${o.entrada}"`, mejorarExec(q(o.entrada), q(o.salida), pasosArg(o.pasos) || "''")]
+          : tool === 'ampliar'
           ? [`mkdir -p ${q(o.entrada)} ${q(o.salida)}`, `echo "@@procesando ${o.entrada}"`, `exec "$BASE/ampliar-env/bin/python" "$BASE/ampliar/ampliar.py" ${q(o.entrada)} ${q(o.salida)} "$BASE/modelos/RealESRGAN_x4plus.pth"`]
           : [`echo "@@listo ${toolUrl('orientacion')}"`, `cd "$BASE/ext" && exec npx next start -H 127.0.0.1 -p ${EXTENDER_PORT}`];
   return [...prelude(o), ...installLines(tool), ...run].join('\n');
 }
 
-export type FotoEvent = { kind: 'installing'; what: string } | { kind: 'device'; device: string } | { kind: 'ready'; url: string } | { kind: 'working'; folder: string } | { kind: 'installed' };
+export type FotoEvent = { kind: 'warning'; text: string } | { kind: 'installing'; what: string } | { kind: 'device'; device: string } | { kind: 'ready'; url: string } | { kind: 'working'; folder: string } | { kind: 'installed' };
 
 /** Interpreta las marcas `@@…` que imprimen los scripts. */
 export function fotoLine(line: string): FotoEvent | null {
@@ -209,6 +224,7 @@ export function fotoLine(line: string): FotoEvent | null {
   if (text.startsWith('@@equipo ')) return { kind: 'device', device: text.slice(9) };
   if (text.startsWith('@@listo ')) return { kind: 'ready', url: text.slice(8) };
   if (text.startsWith('@@procesando ')) return { kind: 'working', folder: text.slice(13) };
+  if (text.startsWith('@@aviso ')) return { kind: 'warning', text: text.slice(8) };
   if (text === '@@instalado') return { kind: 'installed' };
   return null;
 }
