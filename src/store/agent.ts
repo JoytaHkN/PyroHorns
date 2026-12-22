@@ -25,6 +25,7 @@ import { modelById } from '@/data/models';
 import { acquireAgy } from '@/lib/agy-local';
 import { dshTurnScript, dshWorkshopEvents, parseDshLine } from '@/lib/dsh';
 import { dshRouteFor } from '@/lib/dsh-route';
+import { localServerInfos } from '@/store/model-servers';
 import { resolveCloudApiModel } from '@/lib/claude-router';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
@@ -367,7 +368,7 @@ export const useAgent = create<Store>()((set, get) => {
       try {
         const installed = await linuxRun('command -v dsh >/dev/null 2>&1 && echo si || echo no', false, 20).catch(() => 'no');
         if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Ajustes → Agentes en Debian.');
-        const route = await dshRouteFor(o.model);
+        const route = await dshRouteFor(o.model, localServerInfos());
         const sessionId = sessionOf('dsh', `taller:${path}`);
         await agentStart(id, dshTurnScript({ prompt: text, route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
       } catch (e) {

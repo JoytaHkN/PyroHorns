@@ -3,6 +3,7 @@
  * en lista, una fila cada uno (antes eran decenas de botones sueltos que no dejaban llegar al modelo).
  */
 import { dshModelOptions } from '@/lib/dsh-route';
+import { localModelIds, useModelServers } from '@/store/model-servers';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { cliInstalled } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
@@ -64,13 +65,14 @@ export function useModelChoices(options: WorkshopOptions): Choice[] {
   const claude = useClaude((s) => s.models);
   const openCode = useLocalAgents((s) => s.openCode);
   const agy = useLocalAgents((s) => s.agy);
+  useModelServers((s) => s.running); // vuelve a pintar cuando se enciende o apaga un servidor local
   const codex = useLocalAgents((s) => s.codex);
   const agent = options.agent ?? 'claude';
   if (agent === 'claude') return [{ id: '', label: 'El de Claude Code' }, ...(claude.length ? claude.map((m) => ({ id: m.value, label: m.name, hint: m.hint })) : MODELS.map((m) => ({ id: m, label: m })))];
   if (agent === 'local') return options.localWhere === 'pc' ? [] : phoneAgentModels().map((m) => ({ id: m.id, label: m.name, hint: `${m.tools ? 'plantilla con herramientas · ' : ''}≈ ${estimateRamGiB(m, contextTokens(m, false, false)).toFixed(1)} GiB de RAM` }));
   if (agent === 'agy') return agy.map((m) => ({ id: m.id, label: m.name }));
   if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.providerName }));
-  if (agent === 'dsh') return dshModelOptions();
+  if (agent === 'dsh') return [...localModelIds(), ...dshModelOptions()];
   if (agent === 'cloud') return CLOUD_MODELS.filter((m) => m.cloud?.provider === options.cloudProvider).map((m) => ({ id: m.cloud!.apiModel, label: m.name }));
   return codex.map((m) => ({ id: m.id, label: m.name }));
 }

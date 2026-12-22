@@ -48,7 +48,7 @@ export function LocalPreviewHost() {
       if (!e.id.startsWith(JOB_PREFIX)) return;
       if (e.line === undefined) return useLocalServers.getState().unregister(e.id);
       // «Fotos pro» se registra por su cuenta (con su nombre y abriendo la vista sola).
-      if (e.id.startsWith(`${JOB_PREFIX}fotos-pro:`)) return;
+      if (e.id.startsWith(`${JOB_PREFIX}fotos-pro:`) || e.id.startsWith(`${JOB_PREFIX}servidores:`)) return;
       const found = localUrlFromLine(e.line);
       if (found) useLocalServers.getState().register(e.id, e.id.startsWith(`${JOB_PREFIX}preview:`) ? 'Vista previa del proyecto' : 'Servidor local', found);
     });

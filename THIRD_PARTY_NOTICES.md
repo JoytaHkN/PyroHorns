@@ -198,9 +198,14 @@ Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia
 | SCUNet (`cszn`, pesos `scunet_color_real_psnr.pth` de KAIR v1.0, SHA-256 `fa78899b…`) | Apache-2.0 (SCUNet) / MIT (KAIR) | «Mejorar fotos»: quitar ruido, cargado con Spandrel. |
 | GFPGAN (`TencentARC`, pesos `GFPGANv1.4.pth` v1.3.0, SHA-256 `e2cd4703…`) | Apache-2.0 con componentes de terceros (LICENSE del repo; GitHub lo marca NOASSERTION) | «Mejorar fotos»: restaurar caras. **Integrado por decisión del titular (2026-12-22)**; no se usa CodeFormer (licencia no comercial). |
 | facexlib 0.3.0 (`xinntao`) | MIT | Detecta y alinea caras; descarga solo sus pesos de detección desde sus releases de GitHub la primera vez (sin huella fijada). |
+| DeepSeek Harness 0.3.0-rc.4 (`deepseek-ai/deepseek-harness`, paquete npm `@deepseek-ai/dsh`, integridad fijada) | MIT | Agente del Taller; se instala con npm en el Debian de la app. Con su ruta oficial envía a DeepSeek datos de uso que su documentación describe. |
+| llama.cpp b13604 (`ggml-org`, `llama-b13604-bin-ubuntu-arm64.tar.gz`, SHA-256 `caa9179d…`) | MIT | «Servidores de modelos»: `llama-server` en 127.0.0.1. |
+| Ollama v0.40.25 (`ollama-linux-arm64.tar.zst`, SHA-256 `cdc2e8b7…`) | MIT | «Servidores de modelos»: opcional, instalación de ≈ 1,8 GB. |
 | Syncthing 2.2.0 | MPL-2.0 | Se descarga al instalar el lote Completo (con su huella). |
 | copyparty 1.20.29 | MIT | Se descarga con pipx al instalar el lote Completo. |
 | geo-sleuth (`Oldcircle`, commit `4f62919`) | MIT | Habilidad de agente; se clona al instalar el lote Intermedio. |
 | gallery-dl 1.32.22 (`mikf`) | GPL-2.0 | Programa externo: se instala con pipx (lote Intermedio) y se ejecuta aparte para «Descargar imágenes → Sitios de galerías»; no se copia ni se enlaza en la app. |
 | GHunt 2.3.4 (`mxrch`) | AGPL-3.0 | Programa externo: se descarga con pipx al instalar el lote Completo; no se copia ni se enlaza en la app. Para revisar tu propia cuenta. |
 | Frigate 0.18.x (imagen `ghcr.io/blakeblackshear/frigate`) | MIT | Solo PC: se prepara un `compose.yml`; la imagen la baja Podman/Docker al encenderlo. |
+
+Descartados por licencia (2026-12-22): koboldcpp (AGPL-3.0) y llamafile (licencia sin declarar en GitHub).

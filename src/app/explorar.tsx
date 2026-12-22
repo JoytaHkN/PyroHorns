@@ -39,6 +39,7 @@ const ALL_ITEMS: ExplorarTile[] = [
   { key: 'borrar-datos', emoji: '🧹', label: 'Borrar mis datos', onPress: () => router.push('/borrar-datos'), group: 'system' },
   { key: 'proyectos', emoji: '🗂️', label: 'Proyectos', onPress: () => router.push('/proyectos'), group: 'system' },
   { key: 'instalar', emoji: '📦', label: 'Instalar todo', onPress: () => router.push('/instalar'), group: 'system' },
+  { key: 'servidores-modelos', emoji: '🖥️', label: 'Servidores de modelos', onPress: () => router.push('/servidores-modelos'), group: 'system' },
   { key: 'fotos-pro', emoji: '🖼️', label: 'Fotos pro', onPress: () => router.push('/fotos-pro'), group: 'system' },
   { key: 'compartir-cerca', emoji: '📡', label: 'Compartir cerca', onPress: () => router.push('/compartir-cerca'), group: 'system' },
   { key: 'torrents', emoji: '🧲', label: 'Torrents', onPress: () => router.push('/torrents'), group: 'system' },
