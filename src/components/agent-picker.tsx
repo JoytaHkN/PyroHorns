@@ -22,6 +22,7 @@ import { Chip } from './premium';
 import { Collapsible, SectionLabel } from './list';
 import { T } from './text';
 import { Alert } from '@/components/dialog';
+import { locateModel } from '@/lib/native';
 import { scanUserModels } from '@/lib/user-models';
 
 /** Emoji de cada modo (P91: mismas baldosas 3D que Ajustes). */
@@ -301,7 +302,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     s.setMode(id);
   };
 
-  const phone = LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m));
+  // Solo los que están de verdad en el teléfono (el catálogo trae modelos de referencia que quizá nunca bajaste); el elegido se queda aunque falte, para poder cambiarlo.
+  const phone = LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m) && (m.id === s.modelOverride || locateModel(m.file) !== null));
   const cloudAll = CLOUD_MODELS;
   const openCodeGroups = useMemo(() => {
     const map = new Map<string, { name: string; models: typeof openCode }>();
