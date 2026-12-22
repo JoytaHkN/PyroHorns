@@ -86,3 +86,6 @@ export async function readImageDataUrl(path: string): Promise<string> {
   const mime = ext === 'png' ? 'image/png' : ext === 'gif' ? 'image/gif' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
   return `data:${mime};base64,${await new File(`file://${path}`).base64()}`;
 }
+
+/** Biblioteca donde caen los documentos adjuntados desde el chat. */
+export const CHAT_DOCS_LIBRARY = 'Adjuntos del chat';

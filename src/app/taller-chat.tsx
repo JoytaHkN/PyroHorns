@@ -712,6 +712,7 @@ export default function WorkshopChat() {
               { emoji: '📄', label: 'Archivo', run: () => void attach(async () => (await pickDocuments({ multiple: true })).map((d) => ({ uri: d.uri, name: d.name }))) },
               { emoji: '📷', label: 'Cámara', run: () => void takePhoto() },
               { emoji: '🖼️', label: 'Galería', run: () => void pickGallery() },
+              { emoji: '📷', label: 'Escanear documento', run: () => router.push('/escaner') },
             ]}
           />
         </View>

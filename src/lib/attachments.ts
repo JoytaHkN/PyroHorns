@@ -34,3 +34,9 @@ export function splitAttachments(text: string): { body: string; files: string[] 
 }
 
 export const isImageFile = (name: string): boolean => /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(name);
+
+/** Lo que se eligió con «Archivo» en el chat: las imágenes van al modelo de visión y el resto se lee como documento. */
+export function splitPicked<T extends { name: string }>(files: T[]): { images: T[]; documents: T[] } {
+  const images = files.filter((f) => isImageFile(f.name));
+  return { images, documents: files.filter((f) => !images.includes(f)) };
+}

@@ -11,7 +11,11 @@ import { modelById } from '@/data/models';
 import { COMMANDS } from '@/lib/assistant/intents';
 import { availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateModel } from '@/lib/native';
-import { discardImage, pickImages, pickGalleryMany, takePhoto } from '@/lib/vision-pick';
+import { splitPicked } from '@/lib/attachments';
+import { addFiles } from '@/lib/doc-index';
+import { pickDocuments } from '@/lib/pick';
+import { cacheImage, CHAT_DOCS_LIBRARY, discardImage, pickGalleryMany, takePhoto } from '@/lib/vision-pick';
+import { File } from 'expo-file-system';
 import type { PickedImage } from '@/lib/vision-pick';
 import { useIncoming } from '@/store/incoming';
 import { useQueue } from '@/store/queue';
@@ -173,6 +177,36 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
     }
   };
 
+  /** «Archivo»: cualquier documento. Las imágenes se adjuntan al mensaje; PDF, Word, texto… se leen y quedan en «Documentos» para que la pregunta los use. */
+  const pickAnyFile = async () => {
+    try {
+      const chosen = await pickDocuments({ multiple: true });
+      if (!chosen.length) return;
+      const { images: pics, documents } = splitPicked(chosen);
+      if (pics.length) {
+        const copies: PickedImage[] = [];
+        for (const p of pics) copies.push(await cacheImage(new File(p.uri)));
+        setImages((list) => [...list, ...copies]);
+      }
+      if (documents.length) {
+        const report = await addFiles(
+          documents.map((d) => ({ name: d.name, uri: d.uri, source: `${d.name}|${d.size}|${d.modified}`, stamp: `${d.size}:${d.modified}` })),
+          CHAT_DOCS_LIBRARY,
+          () => {},
+          () => false,
+        );
+        const settings = useSettings.getState();
+        settings.setUseDocs(true);
+        const scoped = settings.ragLibraries;
+        if (scoped !== null && !scoped.includes(CHAT_DOCS_LIBRARY)) settings.setRagLibraries([...scoped, CHAT_DOCS_LIBRARY]);
+        const bad = [...(report.unsupported ? [`${report.unsupported} con formato no admitido`] : []), ...report.failed];
+        Alert.alert(report.added ? 'Documento listo' : 'Documentos', `${report.added ? `${report.added} añadido(s): tu pregunta los usará.` : 'No se añadió ninguno nuevo.'}${bad.length ? `\n\n${bad.slice(0, 4).join('\n')}` : ''}`);
+      }
+    } catch (e) {
+      Alert.alert('No se pudo adjuntar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+    }
+  };
+
   return (
     <ComposerShell>
       <QueueList
@@ -304,12 +338,13 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
         options={[
           ...(Platform.OS !== 'web'
             ? [
-                { emoji: '📄', label: 'Archivo', run: () => void pickWithAlert(pickImages) },
+                { emoji: '📄', label: 'Archivo', run: () => void pickAnyFile() },
                 { emoji: '📷', label: 'Cámara', run: () => void pickWithAlert(async () => { const shot = await takePhoto(); return shot ? [shot] : []; }) },
                 { emoji: '🖼️', label: 'Galería', run: () => void pickWithAlert(pickGalleryMany) },
                 null,
               ]
             : []),
+          { emoji: '📷', label: 'Escanear documento', run: () => router.push('/escaner') },
           { emoji: '🎨', label: 'Dibujar', run: () => setText((t) => `@dibuja ${t}`) },
           { emoji: '📚', label: docCount ? `Documentos: ${useDocs ? 'sí' : 'no'}` : 'Añadir documentos', run: () => (docCount ? useSettings.getState().setUseDocs(!useDocs) : router.push('/documentos')) },
           { emoji: '🛠', label: 'Herramientas', run: () => setPickingTools(true) },
