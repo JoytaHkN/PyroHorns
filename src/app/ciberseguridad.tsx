@@ -2,6 +2,10 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
+import { StudySession } from '@/components/estudio/session';
+import { AreaBadge, Bar, ProgressRing, TopicRow } from '@/components/estudio/ui';
+import { Pill } from '@/components/premium';
+import { areaOf, overallStats, streakOf, topicStats } from '@/lib/estudio-progreso';
 import { DeckReview } from '@/components/deck-review';
 import { SubjectMaterial } from '@/components/subject-material';
 import { Glass } from '@/components/glass';
@@ -37,6 +41,11 @@ export default function Ciberseguridad() {
   const [answered, setAnswered] = useState<string | null>(null);
   const [openSubject, setOpenSubject] = useState<string | null>(null);
   const [review, setReview] = useState<string | null>(null);
+  const [session, setSession] = useState<Subject | null>(null);
+  const studied = useSettings((st) => st.ciberStudied);
+  const days = useSettings((st) => st.ciberDays);
+  const xp = useSettings((st) => st.ciberXp);
+  const all = MALLA.flatMap((b) => b.subjects);
 
   const startDeck = (s: Subject) => {
     const id = `ciber:${s.id}`;
@@ -66,84 +75,134 @@ export default function Ciberseguridad() {
     );
   }
 
+  if (session && DECKS[session.id]) {
+    const area = areaOf(session.name);
+    return (
+      <Screen>
+        <BackHeader title="Modo estudio" subtitle={session.name} />
+        <ScrollView contentContainerStyle={{ padding: 12 }}>
+          <StudySession name={session.name} cards={DECKS[session.id]!} colors={area.colors} onClose={() => setSession(null)} />
+        </ScrollView>
+      </Screen>
+    );
+  }
+
+  const streak = streakOf(days, Date.now());
+  const overall = overallStats(studied, all);
+
+  const subjectCard = (s: Subject) => {
+    const area = areaOf(s.name);
+    const st = topicStats(studied[s.id], s.topics);
+    const isOpen = openSubject === s.id;
+    return (
+      <Glass key={s.id} style={{ borderRadius: 18, padding: 12, gap: 10 }}>
+        <Pressable onPress={() => setOpenSubject(isOpen ? null : s.id)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <AreaBadge area={area} />
+          <View style={{ flex: 1, gap: 5 }}>
+            <T weight="semibold" size={14}>{s.name}</T>
+            <Bar pct={st.pct} colors={area.colors} />
+            <T size={11} tone="muted">{`${area.label} · ${st.done} de ${st.total} temas${s.exam ? ' · examen supervisado' : ''}`}</T>
+          </View>
+          <T size={16} tone="muted">{isOpen ? '▾' : '▸'}</T>
+        </Pressable>
+        {isOpen ? (
+          <View style={{ gap: 10 }}>
+            {s.module ? <T size={11} tone="muted">{`Diplomado ${s.module}: ${MODULES[s.module]}`}</T> : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {(DECKS[s.id]?.length ?? 0) >= 4 ? <Pill primary small icon="spark" label="Estudiar ahora" onPress={() => setSession(s)} /> : null}
+              <Pill small icon="chat" label="Tutor" onPress={() => tutor(s)} />
+              {DECKS[s.id] ? <Pill small icon="copy" label={`Tarjetas (${DECKS[s.id]!.length})`} onPress={() => startDeck(s)} /> : null}
+            </View>
+            <View>
+              <T size={12} weight="semibold" tone="muted">Marca lo que ya entiendes</T>
+              {s.topics.map((t) => (
+                <TopicRow key={t} text={t} done={(studied[s.id] ?? []).includes(t)} color={area.colors[1]} onToggle={() => { useSettings.getState().toggleCiberTopic(s.id, t); useSettings.getState().markCiberDay(); }} />
+              ))}
+            </View>
+            <SubjectMaterial subject={s} />
+            {lessonsFor(s.id).map((lesson) => {
+              const key = `${s.id}:${lesson.title}`;
+              return (
+                <View key={key} style={{ gap: 6 }}>
+                  <Chip label={`📘 ${lesson.title}`} on={openLesson === key} onPress={() => setOpenLesson(openLesson === key ? null : key)} />
+                  {openLesson === key ? (
+                    <>
+                      <Markdown text={lesson.body} />
+                      <Chip label="➕ Pasar sus preguntas al repaso" onPress={() => addLesson(s, lesson.cards)} />
+                    </>
+                  ) : null}
+                </View>
+              );
+            })}
+            {labsFor(s.id).map((lab) => (
+              <View key={lab.title} style={{ gap: 6 }}>
+                <Chip label={`🧪 Laboratorio: ${lab.title}`} on={openLab === lab.title} onPress={() => setOpenLab(openLab === lab.title ? null : lab.title)} />
+                {openLab === lab.title ? (
+                  <>
+                    <Markdown text={labText(lab)} />
+                    <Chip label={answered === lab.title ? lab.answer : 'Ver respuesta'} onPress={() => setAnswered(lab.title)} />
+                  </>
+                ) : null}
+              </View>
+            ))}
+            {(s.links ?? []).map((k) => (
+              <Pressable key={k} onPress={() => void Linking.openURL(RESOURCES[k]!.url)} accessibilityRole="link">
+                <T size={12} style={{ textDecorationLine: 'underline' }}>{`🔗 ${RESOURCES[k]!.label}`}</T>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </Glass>
+    );
+  };
+
+  const now = MALLA.find((b) => b.n === current);
+
   return (
     <Screen>
       <BackHeader title="Ciberseguridad" subtitle="Ingeniería en Ciberseguridad · Iplacex" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
-        <View style={{ flexDirection: 'row' }}>
-          <Chip label="☁️ Materia desde Drive" onPress={() => router.push('/materia-drive')} />
-        </View>
-        <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
-          <T weight="semibold">{`Vas en el bimestre ${current} de 20`}</T>
-          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-            <Chip label="− Anterior" onPress={() => setCurrent(current - 1)} />
-            <Chip label="Siguiente +" onPress={() => setCurrent(current + 1)} />
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
+        <Glass raised style={{ borderRadius: 24, padding: 16, gap: 12 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+            <ProgressRing pct={(current / 20) * 100} label={`${current}/20`} sub="bimestre" />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T size={17} weight="bold">{`Vas en el bimestre ${current}`}</T>
+              <T size={12} tone="muted">{`🔥 Racha ${streak} ${streak === 1 ? 'día' : 'días'} · ⭐ ${xp} puntos`}</T>
+              <Bar pct={overall.pct} colors={['#ff8a3d', '#e8452a']} />
+              <T size={11} tone="muted">{`${overall.done} de ${overall.total} temas entendidos`}</T>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View style={{ flex: 1 }}><Pill small label="− Anterior" onPress={() => setCurrent(current - 1)} /></View>
+            <View style={{ flex: 1 }}><Pill small label="Siguiente +" onPress={() => setCurrent(current + 1)} /></View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Pill small icon="cloud" label="Materia desde Drive" onPress={() => router.push('/materia-drive')} />
           </View>
           <T size={11} tone="muted">
             Los temas son una guía general hecha por nosotros a partir del nombre de cada asignatura: sigue el programa y el material oficial de tu universidad.
           </T>
         </Glass>
+
+        {now ? (
+          <View style={{ gap: 8 }}>
+            <SectionLabel>{`Este bimestre · ${now.subjects.length} asignaturas`}</SectionLabel>
+            {now.subjects.map(subjectCard)}
+          </View>
+        ) : null}
+
         {YEARS.map((y) => (
           <View key={y.label} style={{ gap: 6 }}>
             <SectionLabel>{y.label}</SectionLabel>
-            {MALLA.filter((b) => b.n >= y.from && b.n <= y.to).map((b) => (
+            {MALLA.filter((b) => b.n >= y.from && b.n <= y.to && b.n !== current).map((b) => (
               <Collapsible
                 key={b.n}
-                title={`Bimestre ${b.n}${b.n === current ? ' · aquí vas' : b.n < current ? ' · listo' : ''}`}
-                detail={b.subjects.map((s) => s.name).join(' · ')}
+                title={`Bimestre ${b.n}${b.n < current ? ' · listo' : ''}`}
+                detail={b.subjects.map((x) => x.name).join(' · ')}
                 open={open === `b${b.n}`}
                 onToggle={() => setOpen(open === `b${b.n}` ? null : `b${b.n}`)}
               >
-                {b.subjects.map((s) => (
-                  <View key={s.id} style={{ gap: 6 }}>
-                    <Pressable onPress={() => setOpenSubject(openSubject === s.id ? null : s.id)} accessibilityRole="button">
-                      <T weight="semibold">{`${openSubject === s.id ? '▾' : '▸'} ${s.name}${s.exam ? '  · examen supervisado' : ''}`}</T>
-                      {s.module ? <T size={11} tone="muted">{`Diplomado ${s.module}: ${MODULES[s.module]}`}</T> : null}
-                    </Pressable>
-                    {openSubject === s.id ? (
-                      <View style={{ gap: 6, paddingLeft: 10 }}>
-                        {s.topics.map((t) => (
-                          <T key={t} size={13}>{`• ${t}`}</T>
-                        ))}
-                        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                          <Chip label="🧑‍🏫 Estudiar con el tutor" onPress={() => tutor(s)} />
-                          {DECKS[s.id] ? <Chip label={`🃏 Tarjetas (${DECKS[s.id]!.length})`} on onPress={() => startDeck(s)} /> : null}
-                        </View>
-                        <SubjectMaterial subject={s} />
-                        {lessonsFor(s.id).map((lesson) => {
-                          const key = `${s.id}:${lesson.title}`;
-                          return (
-                            <View key={key} style={{ gap: 6 }}>
-                              <Chip label={`📘 ${lesson.title}`} on={openLesson === key} onPress={() => setOpenLesson(openLesson === key ? null : key)} />
-                              {openLesson === key ? (
-                                <>
-                                  <Markdown text={lesson.body} />
-                                  <Chip label="➕ Pasar sus preguntas al repaso" onPress={() => addLesson(s, lesson.cards)} />
-                                </>
-                              ) : null}
-                            </View>
-                          );
-                        })}
-                        {labsFor(s.id).map((lab) => (
-                          <View key={lab.title} style={{ gap: 6 }}>
-                            <Chip label={`🧪 Laboratorio: ${lab.title}`} on={openLab === lab.title} onPress={() => setOpenLab(openLab === lab.title ? null : lab.title)} />
-                            {openLab === lab.title ? (
-                              <>
-                                <Markdown text={labText(lab)} />
-                                <Chip label={answered === lab.title ? lab.answer : 'Ver respuesta'} onPress={() => setAnswered(lab.title)} />
-                              </>
-                            ) : null}
-                          </View>
-                        ))}
-                        {(s.links ?? []).map((k) => (
-                          <Pressable key={k} onPress={() => void Linking.openURL(RESOURCES[k]!.url)} accessibilityRole="link">
-                            <T size={12} style={{ textDecorationLine: 'underline' }}>{`🔗 ${RESOURCES[k]!.label}`}</T>
-                          </Pressable>
-                        ))}
-                      </View>
-                    ) : null}
-                  </View>
-                ))}
+                <View style={{ gap: 8, opacity: b.n > current ? 0.92 : 1 }}>{b.subjects.map(subjectCard)}</View>
               </Collapsible>
             ))}
           </View>

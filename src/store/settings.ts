@@ -1,3 +1,4 @@
+import { withDay } from '@/lib/estudio-progreso';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { modelForMode, type ModeId } from '@/data/agents';
@@ -133,6 +134,15 @@ interface SettingsState {
   /** Bimestre en que va el usuario en su carrera (Ciberseguridad). */
   ciberBimestre: number;
   setCiberBimestre: (n: number) => void;
+  /** Temas que ya entendió, por asignatura (Estudio de Ciberseguridad). */
+  ciberStudied: Record<string, string[]>;
+  toggleCiberTopic: (subject: string, topic: string) => void;
+  /** Días en que estudió (para la racha). */
+  ciberDays: string[];
+  markCiberDay: () => void;
+  /** Puntos de las sesiones de estudio. */
+  ciberXp: number;
+  addCiberXp: (n: number) => void;
   skills: Skill[];
   saveSkill: (skill: Skill) => void;
   removeSkill: (id: string) => void;
@@ -218,6 +228,16 @@ export const useSettings = create<SettingsState>()(
         }),
       ciberBimestre: 5,
       setCiberBimestre: (n) => set({ ciberBimestre: Math.max(1, Math.min(20, Math.round(n))) }),
+      ciberStudied: {},
+      toggleCiberTopic: (subject, topic) =>
+        set((s) => {
+          const list = s.ciberStudied[subject] ?? [];
+          return { ciberStudied: { ...s.ciberStudied, [subject]: list.includes(topic) ? list.filter((t) => t !== topic) : [...list, topic] } };
+        }),
+      ciberDays: [],
+      markCiberDay: () => set((s) => ({ ciberDays: withDay(s.ciberDays, Date.now()) })),
+      ciberXp: 0,
+      addCiberXp: (n) => set((s) => ({ ciberXp: s.ciberXp + Math.max(0, Math.round(n)) })),
       ragLibraries: null,
       survivalKit: [],
       calendarAccount: null,

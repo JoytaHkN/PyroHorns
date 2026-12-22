@@ -1,7 +1,13 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-21 · APK vigente p554
+**Última actualización:** 2026-12-22 · APK vigente p554
+
+- **2026-12-22, pedidos del usuario (tipos, 190 pruebas y bundle Android OK; **sin probar en el móvil**; `cloud-agent.test.ts` falla aquí por `realpath -m` de BusyBox, ajeno):**
+  **Fotos pro:** el error real (stderr) ahora se ve y va al informe; clonado con reintentos; IOPaint con `pydantic<2.11` y prueba de humo (`import iopaint.api`); descarga el modelo del chat antes.
+  **Vista local compartida** (`components/local-preview.tsx`, `store/local-servers.ts`): cualquier servidor en 127.0.0.1 (IOPaint, Image Extender, vista previa del Taller, `openLocalPreview(url)`) muestra un botón flotante «Ver…» y se abre sobre cualquier pantalla.
+  **Hora corta** (`lib/time-label.ts`) junto a los iconos de cada mensaje (chat, Taller, Cuadernos). **Escáner:** lupa al arrastrar esquinas. **«+»:** «Archivo» admite documentos (van a la biblioteca «Adjuntos del chat») y «Escanear documento».
+  **Estudio de Ciberseguridad:** tarjetas con color, anillo de avance, temas marcables, racha, puntos y «Modo estudio»; **Apunte maestro** por asignatura (`lib/apunte-maestro.ts`, `apunte-run.ts`): integra cada clase, avisa de contradicciones y complementa con internet marcado `[web]` (modelo en la nube sin clave; si no hay, pide activar OpenCode).
 
 - **2026-12-21, «Descargar imágenes» ampliado (pedido; tipos, 176 pruebas y bundle Android OK; sin probar en el móvil):** además del modo rápido (HTML), «Abrir en navegador y capturar» (WebView: entras con tu cuenta, recorre la página hasta el final y toma `img`/`srcset`/fondos/`poster`; descarga con `Referer` y las cookies que la página deja leer, **no las HttpOnly**) y «Sitios de galerías» con **gallery-dl 1.32.22** (GPL-2.0, programa externo en el Debian de la app; entra en el lote Intermedio y en `kubuntu/instalar-todo.sh`; solo contenido público, sin cookies). No salta DRM ni muros de pago.
 - **2026-12-21, «Descargar imágenes» (pedido; tipos, 176 pruebas y bundle Android OK; sin probar en el móvil):** Explorar → «Descargar imágenes» (`/descargar-imagenes`, `lib/imagenes-web.ts`). Pegas la dirección de una página; la app saca del HTML las imágenes (`img`, `srcset` al mayor tamaño, `data-src` perezosas, `og:image`, fondos CSS, enlaces a imágenes, `<base>`), muestra miniaturas con marcar/quitar todas y ver en grande, y baja las marcadas (4 a la vez, con `Referer`, máx. 500 y 25 MB c/u) a la galería. Límite: solo el HTML estático; lo que carga JavaScript o exige sesión no aparece.
@@ -46,11 +52,6 @@
 - **2026-12-17 a 2026-12-19, visual (p546–p550, 151/151 OK, sin probar en el móvil):** reorganización de navegación («Explorar», «Perfil»), Plasma (Aurora, `accent2`,
   TileGrid 4 columnas), Glass y AttachMenu más legibles (`baseBg` semi-opaco por tema), AttachMenu con `keyboardH`. Commits `596732b`, `a6d22a3`, `e150f35`, `8e9a162`, `36e5111`.
 
-- **2026-12-17, Plasma DS 3.0 (151/151 OK, sin probar en el móvil):** transformación visual premium sobre 9 archivos. Fondo `#101014` más profundo.
-  Glass: bordes y brillo más definidos, sombra `0 16px 40px`, radio 22, Aurora reposicionada (magenta arriba-izq, violeta dcha, ámbar abajo). TabBar:
-  fondo semiopaco, iconos 22 px, indicador activo 20 px con glow naranja. Títulos de pantalla 24 px. `Chip` compacto (chips de modelos en fila horizontal,
-  sin salto de línea). `EmptyState` más proporcionado (padding 20, icono 44). Chat: cabecera con nombre de modelo+modo bajo el título y `Ring` integrado;
-  `Mascot` 110 px; sugerencias compactas (padding 10, 3 líneas). «Nuevo proyecto» → `Pill primary` con degradado Plasma. `Card` con scale al presionar.
 
   - **Nube (API) trabaja en el repo** (`lib/cloud-agent.ts`): herramientas para listar, buscar, leer, editar, escribir y ejecutar, con
     los 4 niveles de acceso. El modelo debe admitir «tools»; lo que lee se envía al proveedor.
