@@ -46,5 +46,6 @@ check(!dshTurnScript({ prompt: 'a', route: { kind: 'deepseek', key: 'k1' }, acce
 check(dshTurnScript({ prompt: 'a', route: { kind: 'deepseek', key: 'k1' }, access: 'full' }).includes("DEEPSEEK_API_KEY='k1'"), 'clave de DeepSeek por entorno');
 const inst = dshInstallScript();
 check(inst.includes(DSH.integrity) && inst.includes(`@deepseek-ai/dsh@${DSH.version}`) && inst.includes('--ignore-scripts'), 'instalación con versión y huella fijadas');
+check(inst.includes('dsh --version') && inst.indexOf('dsh --version') < inst.indexOf('.dsh-version'), 'prueba de humo antes de marcar la versión');
 check(baseOf('https://opencode.ai/zen/v1/chat/completions') === 'https://opencode.ai/zen/v1' && baseOf('https://x/y') === null, 'base de la API');
 done();

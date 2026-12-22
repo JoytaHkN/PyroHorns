@@ -52,6 +52,8 @@ export function llamaInstallScript(): string {
     fetchVerified('$D/llama.tgz', LLAMA.url, LLAMA.sha256),
     `tar -xzf "$D/llama.tgz" -C "$D" --strip-components=1`,
     'rm -f "$D/llama.tgz"',
+    // Prueba de humo: el binario trae sus librerías al lado; si no arranca aquí, se dice el motivo y no se marca como instalado.
+    'LD_LIBRARY_PATH="$D" "$D/llama-server" --version >/dev/null 2>&1 || { LD_LIBRARY_PATH="$D" "$D/llama-server" --version; echo "llama-server no arranca en este Linux."; rm -f "$D/.version"; exit 1; }',
     `echo "${LLAMA.build}" > "$D/.version"`,
   ].join('\n');
 }
@@ -90,6 +92,7 @@ export function ollamaInstallScript(): string {
     fetchVerified('$D/ollama.tar.zst', OLLAMA.url, OLLAMA.sha256),
     'zstd -dc "$D/ollama.tar.zst" | tar -x -C "$D"',
     'rm -f "$D/ollama.tar.zst"',
+    '"$D/bin/ollama" --version >/dev/null 2>&1 || { "$D/bin/ollama" --version; echo "Ollama no arranca en este Linux."; rm -f "$D/.version"; exit 1; }',
     `echo "${OLLAMA.version}" > "$D/.version"`,
   ].join('\n');
 }

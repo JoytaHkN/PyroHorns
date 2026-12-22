@@ -75,6 +75,8 @@ export const dshInstallScript = (): string =>
     `got=$(npm view @deepseek-ai/dsh@${DSH.version} dist.integrity)`,
     `[ "$got" = "${DSH.integrity}" ] || { echo "La huella del paquete no coincide: no se instala."; exit 1; }`,
     `npm install -g --ignore-scripts --no-audit --no-fund @deepseek-ai/dsh@${DSH.version}`,
+    // Prueba de humo: si no arranca en este Debian, se dice el motivo real y no queda marcado como instalado.
+    'dsh --version >/dev/null || { echo "dsh se instaló pero no arranca en este Linux (ver el error de arriba)."; exit 1; }',
     `echo "${DSH.version}" > /usr/local/bin/.dsh-version`,
   ].join('\n');
 

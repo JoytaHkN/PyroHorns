@@ -11,6 +11,7 @@ const valid = (script: string) => {
   }
 };
 check(valid(llamaInstallScript()) && valid(ollamaInstallScript()) && valid(ollamaServeScript()) && valid(ollamaPullScript('qwen2.5:3b')), 'los scripts son shell válido');
+check(llamaInstallScript().includes('llama-server" --version') && ollamaInstallScript().includes('ollama" --version'), 'prueba de humo de cada servidor');
 check(llamaInstallScript().includes(LLAMA.sha256) && llamaInstallScript().includes('sha256sum -c') && ollamaInstallScript().includes(OLLAMA.sha256), 'descargas con huella');
 const s = llamaServeScript({ model: "/sdcard/Models/it's.gguf", alias: 'qwen 3b;x', context: 999999, threads: 0 });
 check(valid(s) && s.includes('--host 127.0.0.1') && s.includes(`--port ${LLAMA.port}`) && s.includes('-c 131072') && s.includes('-t 1'), 'llama-server solo en local, contexto y hilos acotados');
