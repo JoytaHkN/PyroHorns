@@ -85,6 +85,28 @@ export function fit(w: number, h: number, cw: number, ch: number): { scale: numb
 export const toView = (c: number[], f: { scale: number; ox: number; oy: number }): number[] => c.map((v, i) => (i % 2 ? v * f.scale + f.oy : v * f.scale + f.ox));
 export const fromView = (x: number, y: number, f: { scale: number; ox: number; oy: number }): [number, number] => [(x - f.ox) / f.scale, (y - f.oy) / f.scale];
 
+export const LOUPE_SIZE = 124;
+export const LOUPE_ZOOM = 3.5;
+
+/** Dónde se pone la lupa en pantalla: por encima del dedo (que no la tape) y, si no cabe arriba, a un lado; siempre dentro de la caja. */
+export function loupePlace(vx: number, vy: number, box: { w: number; h: number }, size = LOUPE_SIZE, gap = 64): { left: number; top: number } {
+  const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
+  let top = vy - gap - size;
+  let left = vx - size / 2;
+  if (top < 6) {
+    // Pegada al borde de arriba: se pasa a un lado del dedo, en el lado con más sitio.
+    top = clamp(vy - size / 2, 6, box.h - size - 6);
+    left = vx > box.w / 2 ? vx - gap - size : vx + gap;
+  }
+  return { left: clamp(left, 6, box.w - size - 6), top: clamp(top, 6, box.h - size - 6) };
+}
+
+/** Dentro de la lupa: dónde va la foto ampliada para que la esquina (en píxeles de la imagen) quede en el centro. */
+export function loupeImage(corner: [number, number], imgW: number, imgH: number, scale: number, size = LOUPE_SIZE, zoom = LOUPE_ZOOM): { left: number; top: number; width: number; height: number; k: number } {
+  const k = scale * zoom;
+  return { left: size / 2 - corner[0] * k, top: size / 2 - corner[1] * k, width: imgW * k, height: imgH * k, k };
+}
+
 /** Toda la foto menos un margen: para cuando no se encuentra el papel. */
 export const wholePhoto = (w: number, h: number, inset = 0.03): number[] => [inset * w, inset * h, (1 - inset) * w, inset * h, (1 - inset) * w, (1 - inset) * h, inset * w, (1 - inset) * h];
 

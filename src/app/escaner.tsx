@@ -13,7 +13,7 @@ import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MALLA } from '@/data/ciber';
-import { FILTERS, MODES, clampCorners, fit, fromView, modeOf, orderCorners, pdfName, searchPages, toView, validQuad, wholePhoto, type FilterId, type ModeId } from '@/lib/escaner';
+import { FILTERS, LOUPE_SIZE, MODES, clampCorners, fit, fromView, loupeImage, loupePlace, modeOf, orderCorners, pdfName, searchPages, toView, validQuad, wholePhoto, type FilterId, type ModeId } from '@/lib/escaner';
 import { errorSummary } from '@/lib/log';
 import { moveStamp, newStamp, resizeStamp, toNative, type Stamp } from '@/lib/sellos';
 import { useSellos } from '@/store/sellos';
@@ -320,6 +320,27 @@ export default function Escaner() {
   );
 }
 
+/** La lupa: un círculo con la foto ampliada alrededor de la esquina que se arrastra, con el contorno del papel encima. */
+function Loupe({ page, f, view, index, box }: { page: Page; f: { scale: number; ox: number; oy: number }; view: number[]; index: number; box: { w: number; h: number } }) {
+  const vx = view[index * 2]!;
+  const vy = view[index * 2 + 1]!;
+  const place = loupePlace(vx, vy, box);
+  const cx = page.corners[index * 2]!;
+  const cy = page.corners[index * 2 + 1]!;
+  const img = loupeImage([cx, cy], page.w, page.h, f.scale);
+  const pts = [0, 1, 2, 3].map((n) => `${LOUPE_SIZE / 2 + (page.corners[n * 2]! - cx) * img.k},${LOUPE_SIZE / 2 + (page.corners[n * 2 + 1]! - cy) * img.k}`).join(' ');
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: place.left, top: place.top, width: LOUPE_SIZE, height: LOUPE_SIZE, borderRadius: LOUPE_SIZE / 2, overflow: 'hidden', borderWidth: 3, borderColor: '#fff', backgroundColor: '#000', boxShadow: '0 6px 20px rgba(0,0,0,0.6)' } as object}>
+      <Image source={{ uri: page.src }} resizeMode="stretch" style={{ position: 'absolute', left: img.left, top: img.top, width: img.width, height: img.height }} />
+      <Svg width={LOUPE_SIZE} height={LOUPE_SIZE} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <Polygon points={pts} fill="rgba(0,209,255,0.12)" stroke="#00D1FF" strokeWidth={2} />
+      </Svg>
+      <View style={{ position: 'absolute', left: LOUPE_SIZE / 2 - 9, top: LOUPE_SIZE / 2 - 1, width: 18, height: 2, backgroundColor: '#fff' }} />
+      <View style={{ position: 'absolute', left: LOUPE_SIZE / 2 - 1, top: LOUPE_SIZE / 2 - 9, width: 2, height: 18, backgroundColor: '#fff' }} />
+    </View>
+  );
+}
+
 /** El editor de una página: esquinas que se arrastran, filtros y giro. */
 function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Page; onChange: (p: Page) => void; onAccept: () => void; onCancel: () => void; busy: string | null; isNew: boolean }) {
   const pal = usePalette();
@@ -330,6 +351,8 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
   const [size, setSize] = useState<{ w: number; h: number } | null>(null);
   const [signing, setSigning] = useState(false);
   const [sel, setSel] = useState(0);
+  /** Esquina que se está arrastrando: la lupa enseña dónde va quedando. */
+  const [dragging, setDragging] = useState<number | null>(null);
   const seals = useSellos((s) => s.seals);
   const rev = useRef(0);
   const f = box.w ? fit(page.w, page.h, box.w, box.h) : { scale: 1, ox: 0, oy: 0 };
@@ -369,7 +392,10 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
             const { page: p, f: fit_ } = live.current;
             const v = toView(p.corners, fit_);
             start.current = [v[i * 2]!, v[i * 2 + 1]!];
+            setDragging(i);
           },
+          onPanResponderRelease: () => setDragging(null),
+          onPanResponderTerminate: () => setDragging(null),
           onPanResponderMove: (_e, g) => {
             const { page: p, f: fit_ } = live.current;
             const [x, y] = fromView(start.current[0] + g.dx, start.current[1] + g.dy, fit_);
@@ -448,6 +474,7 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
                   </View>
                 ))
               : null}
+            {box.w && dragging !== null ? <Loupe page={page} f={f} view={view} index={dragging} box={box} /> : null}
           </>
         ) : preview ? (
           <>
