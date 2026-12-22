@@ -9,6 +9,7 @@ import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { installCli } from '@/data/agent-clis';
+import { dshInstallScript } from '@/lib/dsh';
 import { GUIDES, STEP_LABEL, guideOf, type GuideId, type StepId } from '@/lib/elegir-agente';
 import { runJob } from '@/lib/linux-job';
 import { useSettings } from '@/store/settings';
@@ -20,7 +21,7 @@ export default function ElegirAgente() {
   const guide = guideOf(picked);
 
   const install = async () => {
-    if (guide.id !== 'codex' && guide.id !== 'opencode' && guide.id !== 'agy') {
+    if (guide.id !== 'codex' && guide.id !== 'opencode' && guide.id !== 'agy' && guide.id !== 'dsh') {
       // Claude Code se instala al iniciar sesión.
       router.push('/inicio-sesion');
       return;
@@ -28,7 +29,7 @@ export default function ElegirAgente() {
     if (busy) return;
     setBusy(true);
     try {
-      const { code, output } = await runJob(installCli(guide.id), false, `Instalando ${guide.label}…`);
+      const { code, output } = await runJob(guide.id === 'dsh' ? dshInstallScript() : installCli(guide.id), false, `Instalando ${guide.label}…`);
       Alert.alert(code === 0 ? 'Listo' : 'No se pudo instalar', code === 0 ? `${guide.label} quedó instalado.` : output.split('\n').slice(-6).join(' ').slice(0, 200));
     } catch (e) {
       Alert.alert('No se pudo instalar', e instanceof Error ? e.message : 'Inténtalo otra vez.');

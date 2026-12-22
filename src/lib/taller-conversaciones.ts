@@ -4,7 +4,7 @@
  */
 import type { AgentItem } from './agent-chat';
 
-export type ConvAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud' | 'local';
+export type ConvAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'dsh' | 'cloud' | 'local';
 
 /** Ids con los que cada CLI retoma su hilo. Nube (API) no necesita: su historial se rehace de `items`. */
 export interface SessionIds {
@@ -12,6 +12,7 @@ export interface SessionIds {
   codex?: string;
   opencode?: string;
   agy?: string;
+  dsh?: string;
 }
 
 export interface TallerConv {

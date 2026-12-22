@@ -258,7 +258,7 @@ function Preview({ initial, path, share, onClose }: { initial: number[]; path: s
   );
 }
 
-const AGENT_EMOJI: Record<WorkshopAgent, string> = { claude: '🟠', codex: '🟢', opencode: '🔵', agy: '🅰️', cloud: '☁️', local: '🧠' };
+const AGENT_EMOJI: Record<WorkshopAgent, string> = { claude: '🟠', codex: '🟢', opencode: '🔵', agy: '🅰️', dsh: '🐋', cloud: '☁️', local: '🧠' };
 
 /** Ideas para empezar (como la pantalla de inicio de and-code): tocar una la manda directo, sin tener que escribirla. */
 const STARTERS = [
@@ -310,7 +310,7 @@ export default function WorkshopChat() {
   const options = useSettings((s) => s.workshop);
   const agent = options.agent ?? 'claude';
   const claudeResume = useSettings((s) => !!s.agentSessions[key]);
-  const resumes = agent === 'claude' ? claudeResume : agent === 'agy' ? !!sessionOf('agy', `taller:${key}`) : agent === 'opencode' ? !!sessionOf('opencode', `taller:${key}`) : false;
+  const resumes = agent === 'claude' ? claudeResume : agent === 'agy' ? !!sessionOf('agy', `taller:${key}`) : agent === 'opencode' ? !!sessionOf('opencode', `taller:${key}`) : agent === 'dsh' ? !!sessionOf('dsh', `taller:${key}`) : false;
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
@@ -559,7 +559,9 @@ export default function WorkshopChat() {
         ? claudeCommand(path, options)
         : agent === 'codex' || agent === 'opencode' || agent === 'agy'
           ? cliCommand(agent, hostPath(path, linuxState('debian').workspace), options.access)
-          : claudeCommand(path, options);
+          : agent === 'dsh'
+            ? `cd '${hostPath(path, linuxState('debian').workspace).replace(/'/g, `'\\''`)}' && dsh --profile tui`
+            : claudeCommand(path, options);
     terminalQueue(`debian#${session}`, `${cmd}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });
   };

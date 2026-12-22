@@ -2,6 +2,7 @@
  * Agente, acceso y modelo del Taller: lo mismo antes de entrar al proyecto y dentro del chat. Los proveedores y modelos van
  * en lista, una fila cada uno (antes eran decenas de botones sueltos que no dejaban llegar al modelo).
  */
+import { dshModelOptions } from '@/lib/dsh-route';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { cliInstalled } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
@@ -69,6 +70,7 @@ export function useModelChoices(options: WorkshopOptions): Choice[] {
   if (agent === 'local') return options.localWhere === 'pc' ? [] : phoneAgentModels().map((m) => ({ id: m.id, label: m.name, hint: `${m.tools ? 'plantilla con herramientas · ' : ''}≈ ${estimateRamGiB(m, contextTokens(m, false, false)).toFixed(1)} GiB de RAM` }));
   if (agent === 'agy') return agy.map((m) => ({ id: m.id, label: m.name }));
   if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.providerName }));
+  if (agent === 'dsh') return dshModelOptions();
   if (agent === 'cloud') return CLOUD_MODELS.filter((m) => m.cloud?.provider === options.cloudProvider).map((m) => ({ id: m.cloud!.apiModel, label: m.name }));
   return codex.map((m) => ({ id: m.id, label: m.name }));
 }
@@ -119,12 +121,14 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
   return (
     <View style={{ gap: 10 }}>
       <T weight="semibold">Agente</T>
-      <Chips values={[...AGENTS_CLI, { id: 'cloud', label: '☁️ Nube (API)' }, { id: 'local', label: '🧠 Agente local' }]} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
+      <Chips values={[...AGENTS_CLI, { id: 'dsh', label: '🐋 DeepSeek Harness' }, { id: 'cloud', label: '☁️ Nube (API)' }, { id: 'local', label: '🧠 Agente local' }]} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
       <T weight="semibold">Nivel de acceso</T>
       <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
       <T size={11} tone="muted">
         {agent === 'claude'
           ? 'En «Solo plan» no toca archivos; en «Preguntar» pide permiso desde las tarjetas del chat.'
+          : agent === 'dsh'
+            ? 'Solo «Solo plan» (lee) y «Acceso total» (ejecuta): en este Linux no hay aislamiento intermedio, así que «Preguntar» y «Aceptar ediciones» funcionan como «Solo plan». Usa tu clave de la nube o un modelo gratis.'
           : agent === 'agy'
             ? '«Solo plan» y «Preguntar» planifican; «Aceptar ediciones» y «Acceso total» dejan cambiar archivos.'
             : agent === 'opencode'

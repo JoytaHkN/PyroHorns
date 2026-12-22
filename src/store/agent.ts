@@ -23,6 +23,8 @@ import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { agyTurnScript, parseAgyLine } from '@/lib/local-agents';
 import { modelById } from '@/data/models';
 import { acquireAgy } from '@/lib/agy-local';
+import { dshTurnScript, dshWorkshopEvents, parseDshLine } from '@/lib/dsh';
+import { dshRouteFor } from '@/lib/dsh-route';
 import { resolveCloudApiModel } from '@/lib/claude-router';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
@@ -39,7 +41,7 @@ import type { Access } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 
-export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'cloud' | 'local';
+export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'dsh' | 'cloud' | 'local';
 
 interface Store {
   chats: Record<string, AgentState>;
@@ -60,7 +62,7 @@ interface Store {
   codexModels: (share: boolean) => void;
 }
 
-export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity', cloud: 'API en la nube', local: 'Agente local' };
+export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity', dsh: 'DeepSeek Harness', cloud: 'API en la nube', local: 'Agente local' };
 
 const agentOf = (): WorkshopAgent => useSettings.getState().workshop.agent ?? 'claude';
 
@@ -144,6 +146,8 @@ const sessionIdsOf = (path: string): SessionIds => {
   if (opencode) ids.opencode = opencode;
   const agy = sessionOf('agy', `taller:${path}`);
   if (agy) ids.agy = agy;
+  const dsh = sessionOf('dsh', `taller:${path}`);
+  if (dsh) ids.dsh = dsh;
   const thread = codex?.threads.get(path);
   if (thread) ids.codex = thread;
   return ids;
@@ -191,6 +195,7 @@ export const useAgent = create<Store>()((set, get) => {
     rest(path);
     useSettings.getState().setAgentSession(path, null);
     saveSession('agy', `taller:${path}`, null);
+    saveSession('dsh', `taller:${path}`, null);
     saveSession('opencode', `taller:${path}`, null);
     codex?.threads.delete(path);
     codexResume.delete(path);
@@ -341,6 +346,55 @@ export const useAgent = create<Store>()((set, get) => {
     agyReleases.delete(id);
     running.delete(path);
     if (code !== 0) addNote(path, `Antigravity se cerró (código ${code}). ${(error ?? '').trim().slice(0, 300)}`.trim());
+    idle(path);
+  };
+
+  /* ---------- DeepSeek Harness ---------- */
+
+  const dshCount = new Map<string, number>();
+
+  const dshSend = (path: string, text: string, share: boolean) => {
+    const o = useSettings.getState().workshop;
+    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
+    if (!working.has(path)) working.set(path, keepWorking('DeepSeek Harness trabajando…', tallerRoute(path)));
+    textKeys.get(path)?.clear();
+    const access = grant(path, o.access);
+    void (async () => {
+      const id = `dsh:taller:${Date.now()}`;
+      running.set(path, { agent: 'dsh', id });
+      pathOfProcess.set(id, path);
+      dshCount.set(id, 0);
+      try {
+        const installed = await linuxRun('command -v dsh >/dev/null 2>&1 && echo si || echo no', false, 20).catch(() => 'no');
+        if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Ajustes → Agentes en Debian.');
+        const route = await dshRouteFor(o.model);
+        const sessionId = sessionOf('dsh', `taller:${path}`);
+        await agentStart(id, dshTurnScript({ prompt: text, route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
+      } catch (e) {
+        pathOfProcess.delete(id);
+        dshCount.delete(id);
+        running.delete(path);
+        fail(path, e);
+      }
+    })();
+  };
+
+  const dshEvent = (id: string, line: string | undefined, code: number | undefined, error: string | undefined) => {
+    const path = pathOfProcess.get(id);
+    if (!path) return;
+    if (line !== undefined) {
+      const parsed = parseDshLine(line);
+      if (!parsed) return;
+      if (parsed.kind === 'session') saveSession('dsh', `taller:${path}`, parsed.sessionId);
+      const n = (dshCount.get(id) ?? 0) + (parsed.kind === 'text' ? 1 : 0);
+      dshCount.set(id, n);
+      applyWorkshop(path, dshWorkshopEvents(parsed, n));
+      return;
+    }
+    pathOfProcess.delete(id);
+    dshCount.delete(id);
+    running.delete(path);
+    if (code !== 0) addNote(path, `DeepSeek Harness se cerró (código ${code}). ${(error ?? '').trim().slice(0, 300)}`.trim());
     idle(path);
   };
 
@@ -672,6 +726,10 @@ export const useAgent = create<Store>()((set, get) => {
         agyEvent(e.id, e.line, e.exit, e.error);
         return;
       }
+      if (e.id.startsWith('dsh:')) {
+        dshEvent(e.id, e.line, e.exit, e.error);
+        return;
+      }
       if (e.id.startsWith('codex:')) {
         codexEvent(e.line, e.exit);
         return;
@@ -691,7 +749,7 @@ export const useAgent = create<Store>()((set, get) => {
     const run = running.get(path);
     running.delete(path);
     if (run?.agent === 'claude') agentStop(path);
-    else if (run?.agent === 'agy' && run.id) agentStop(run.id);
+    else if ((run?.agent === 'agy' || run?.agent === 'dsh') && run.id) agentStop(run.id);
     else if (run?.agent === 'codex' && run.thread) void codexCall('turn/interrupt', { threadId: run.thread }).catch(() => {});
     if (run?.abort) run.abort.abort();
   };
@@ -704,6 +762,7 @@ export const useAgent = create<Store>()((set, get) => {
       const agent = agentOf();
       if (agent === 'claude') claudeSend(path, text, share);
       else if (agent === 'agy') agySend(path, text, share);
+      else if (agent === 'dsh') dshSend(path, text, share);
       else if (agent === 'opencode') openCodeSend(path, text);
       else if (agent === 'cloud') cloudSend(path, text, share);
       else if (agent === 'local') localSend(path, text, share);
@@ -802,6 +861,7 @@ export const useAgent = create<Store>()((set, get) => {
       if (ids.claude) useSettings.getState().setAgentSession(path, ids.claude);
       if (ids.opencode) saveSession('opencode', `taller:${path}`, ids.opencode);
       if (ids.agy) saveSession('agy', `taller:${path}`, ids.agy);
+      if (ids.dsh) saveSession('dsh', `taller:${path}`, ids.dsh);
       if (ids.codex) codexResume.set(path, ids.codex);
       useSettings.getState().setWorkshop({ agent: conv.agent });
       useConvs.getState().setActive(path, id);
