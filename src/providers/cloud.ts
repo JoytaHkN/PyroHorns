@@ -9,6 +9,10 @@ import { modelById, type CloudProviderId } from '@/data/models';
 import { estimateTokens } from '@/lib/context';
 import { resolveCloudApiModel } from '@/lib/claude-router';
 import { ThinkSplitter } from '@/lib/think-parser';
+import { quotaManager } from '@/lib/smo/quota';
+import { availabilityMonitor } from '@/lib/smo/availability';
+import { usageAnalytics } from '@/lib/smo/analytics';
+import { notificationManager } from '@/lib/smo/notifications';
 import type { ChatProvider, ProviderMessage, StreamEvent, StreamOptions } from './types';
 
 /** Ruta de chat, nombre y si necesita clave, por empresa. */
@@ -23,7 +27,7 @@ export class CloudError extends Error {
 export type CloudFetch = (
   url: string,
   init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
-) => Promise<{ ok: boolean; status: number; body: ReadableStream<Uint8Array> | null }>;
+) => Promise<{ ok: boolean; status: number; headers?: Record<string, string>; body: ReadableStream<Uint8Array> | null }>;
 
 const MAX_ANSWER_TOKENS = 4096;
 
@@ -115,7 +119,13 @@ export function createCloudProvider(
           if (attempt < tries) continue;
           throw new CloudError(cloud.provider === MY_PC.id ? 'No hay motor en marcha: abre «Mi PC» y elige un modelo.' : `No se pudo conectar con ${provider.name}. Revisa la conexión.`);
         }
-        if (!res.ok) throw new CloudError(statusMessage(res.status, provider.name));
+        if (res.headers) quotaManager.updateFromHeaders(cloud.provider, res.headers);
+        if (!res.ok) {
+          quotaManager.recordError(cloud.provider, res.status);
+          availabilityMonitor.recordFailure(cloud.provider);
+          notificationManager.providerError(provider.name, statusMessage(res.status, provider.name));
+          throw new CloudError(statusMessage(res.status, provider.name));
+        }
         if (!res.body) throw new CloudError(`${provider.name} no envió respuesta.`);
 
         const reader = res.body.getReader();
@@ -170,8 +180,12 @@ export function createCloudProvider(
       for (const p of splitter.flush()) {
         yield p.kind === 'thinking' ? { type: 'thinking_delta', text: p.text } : { type: 'token', text: p.text };
       }
+      quotaManager.recordSuccess(cloud.provider);
+      availabilityMonitor.recordSuccess(cloud.provider);
       if (!answer.trim()) throw new CloudError(`${provider.name} no devolvió texto.`);
       const completionTokens = usage?.completion_tokens ?? estimateTokens(answer);
+      const promptTokens = usage?.prompt_tokens ?? messages.reduce((n, m) => n + estimateTokens(m.content), 0);
+      usageAnalytics.record({ agent: 'chat', provider: cloud.provider, model: opts.modelId, projectPath: null, inputTokens: promptTokens, outputTokens: completionTokens, estimatedCostUsd: null, reservationId: null, durationMs: Date.now() - started, result: 'ok' });
       const seconds = Math.max(0.001, (Date.now() - (first || started)) / 1000);
       yield {
         type: 'usage',

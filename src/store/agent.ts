@@ -27,6 +27,7 @@ import { dshTurnScript, dshWorkshopEvents, parseDshLine } from '@/lib/dsh';
 import { dshRouteFor } from '@/lib/dsh-route';
 import { localServerInfos } from '@/store/model-servers';
 import { resolveCloudApiModel } from '@/lib/claude-router';
+import { orchestrator } from '@/lib/smo/orchestrator';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
 import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
@@ -36,6 +37,8 @@ import { runLocalAgent, type LocalMsg } from '@/lib/local-agent';
 import { phoneGenerate, phoneModelProblem } from '@/lib/local-agent-engine';
 import { LOCAL_MODELS } from '@/data/models';
 import { getCloudKey } from '@/lib/cloud';
+import { accesoEfectivo } from '@/lib/permisos-agente';
+import { usePermisosAgente } from './permisos-agente';
 import { useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
 import type { Access } from '@/lib/workshop';
@@ -177,10 +180,13 @@ export const useAgent = create<Store>()((set, get) => {
     note(path, errorSummary(e));
   };
 
-  /** Acceso de este turno: una sola conversación por proyecto, así que es el que se pidió. */
+  /** Acceso de este turno, limitado por los permisos del agente activo. */
   const grant = (path: string, wanted: Access): Access => {
-    turnAccess.set(path, wanted);
-    return wanted;
+    const agent = agentOf();
+    const permisos = usePermisosAgente.getState().permisosDe(agent);
+    const eff = accesoEfectivo(agent, permisos, wanted);
+    turnAccess.set(path, eff);
+    return eff;
   };
 
   /** Guarda el chat vivo en la lista de conversaciones. Falso si no pudo. */
@@ -549,14 +555,24 @@ export const useAgent = create<Store>()((set, get) => {
   });
 
   /** «target»: el Agente local en Mi PC usa este mismo bucle con el motor del ordenador como proveedor. */
-  const cloudSend = (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }) => {
+  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }) => {
     const o = useSettings.getState().workshop;
-    const providerId = target?.providerId ?? o.cloudProvider;
-    const apiModel = target?.apiModel ?? o.model;
-    if (!providerId || !apiModel) {
-      note(path, 'Elige un proveedor y un modelo en las opciones del Taller (☰ → Opciones).');
+    // SMO-7 Orchestrator: selección + autorización + disponibilidad unificada.
+    const pre = await orchestrator.preSend({
+      text,
+      context: 'workshop',
+      agent: target ? 'local' : 'cloud',
+      projectPath: path,
+      fixedProvider: target?.providerId ?? o.cloudProvider ?? undefined,
+      fixedModel: target?.apiModel ?? o.model ?? undefined,
+    });
+    if (!pre.allowed) {
+      note(path, pre.reason ?? 'Elige un proveedor y un modelo en las opciones del Taller (☰ → Opciones).');
       return;
     }
+    let providerId = pre.providerId!;
+    let apiModel = pre.modelId!.includes(':') ? pre.modelId!.split(':').slice(1).join(':') : pre.modelId!;
+    const reservationId = pre.reservationId;
     // La conversación con sus herramientas se conserva mientras no cambie de modelo; si no, se rehace con lo que se ve.
     const which = `${providerId}/${apiModel}`;
     let history = cloudHistory.get(path);
@@ -577,6 +593,14 @@ export const useAgent = create<Store>()((set, get) => {
     const access = grant(path, o.access);
     const ctrl = new AbortController();
     running.set(path, { agent: target ? 'local' : 'cloud', abort: ctrl });
+    // SMO-5: checkpoint de continuidad para esta tarea.
+    const checkpoint = orchestrator.createCheckpoint({
+      agent: target ? 'local' : 'cloud',
+      provider: providerId,
+      model: apiModel,
+      projectPath: path,
+      reservationId: reservationId ?? undefined,
+    });
     void (async () => {
       try {
         const provider = [...CLOUD_COMPANIES, MY_PC].find((c) => c.id === providerId);
@@ -588,11 +612,11 @@ export const useAgent = create<Store>()((set, get) => {
           url: provider.chatUrl,
           providerId: provider.id,
           providerName: provider.name,
-          // «Claude · automático» se resuelve con el mensaje, igual que en el chat.
           apiModel: resolveCloudApiModel(provider.id, apiModel, text),
           key,
           access,
           directory: path,
+          agent: target ? 'local' : 'cloud',
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
           messages,
           fetcher: expoFetch as unknown as AgentFetch,
@@ -600,10 +624,16 @@ export const useAgent = create<Store>()((set, get) => {
           signal: ctrl.signal,
           sink: agentSink(path, ctrl),
         });
+        orchestrator.completeCheckpoint(checkpoint.id);
         idle(path);
       } catch (e) {
-        if (ctrl.signal.aborted) idle(path);
-        else {
+        if (ctrl.signal.aborted) {
+          orchestrator.failCheckpoint(checkpoint.id);
+          idle(path);
+        } else {
+          orchestrator.failCheckpoint(checkpoint.id);
+          // SMO-4: registrar el fallo para futuras selecciones.
+          orchestrator.onExecutionError(providerId, `${providerId}:${apiModel}`, 'server_error');
           diag('taller', target ? 'local_pc_fallo' : 'nube_fallo', { error: errorSummary(e) });
           rest(path);
           const message = e instanceof Error ? e.message : errorSummary(e);
@@ -611,6 +641,16 @@ export const useAgent = create<Store>()((set, get) => {
         }
       } finally {
         running.delete(path);
+        if (reservationId) orchestrator.settle(reservationId, null);
+        // SMO-6: registrar uso del Taller.
+        orchestrator.recordUsage({
+          agent: target ? 'local' : 'cloud',
+          provider: providerId,
+          model: apiModel,
+          projectPath: path,
+          inputTokens: 0,
+          outputTokens: 0,
+        });
       }
     })();
   };
@@ -651,6 +691,7 @@ export const useAgent = create<Store>()((set, get) => {
           shell: debianShell(share),
           signal: ctrl.signal,
           sink: agentSink(path, ctrl),
+          agent: 'local',
         });
         idle(path);
       } catch (e) {
@@ -667,7 +708,7 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   const localSend = (path: string, text: string, share: boolean) => {
-    if ((useSettings.getState().workshop.localWhere ?? 'phone') === 'pc') cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' });
+    if ((useSettings.getState().workshop.localWhere ?? 'phone') === 'pc') void cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' });
     else localPhoneSend(path, text, share);
   };
 
@@ -765,7 +806,7 @@ export const useAgent = create<Store>()((set, get) => {
       else if (agent === 'agy') agySend(path, text, share);
       else if (agent === 'dsh') dshSend(path, text, share);
       else if (agent === 'opencode') openCodeSend(path, text);
-      else if (agent === 'cloud') cloudSend(path, text, share);
+      else if (agent === 'cloud') void cloudSend(path, text, share);
       else if (agent === 'local') localSend(path, text, share);
       else codexSend(path, text, share);
     },

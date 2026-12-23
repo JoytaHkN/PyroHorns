@@ -5,7 +5,8 @@ import { useLiveModels } from '@/store/live-models';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
-import { setDoneHandler, setWorkService } from '@/lib/background';
+import { setActivityEmit, setDoneHandler, setWorkService } from '@/lib/background';
+import { depurarActividades, recuperarHuerfanas, registrarFin, registrarInicio } from '@/lib/actividad';
 import { buildNotice } from '@/lib/done-notice';
 import { showDone } from '@pyrohorns/llama/src/automations';
 import { registerCloud } from '@/lib/cloud';
@@ -39,6 +40,11 @@ import { Alert } from '@/components/dialog';
 import { scanUserModels } from '@/lib/user-models';
 import { maybeAutoSync, refreshNotice } from '@/lib/materia-auto';
 import { maybeAutoFinanzas } from '@/lib/finanzas-sync';
+import { costGuard } from '@/lib/smo/cost-guard';
+import { taskContinuity } from '@/lib/smo/continuity';
+import { usageAnalytics } from '@/lib/smo/analytics';
+import { notificationManager } from '@/lib/smo/notifications';
+import { orchestrator } from '@/lib/smo/orchestrator';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -92,6 +98,15 @@ export function registerPhone(): void {
         .catch(() => {});
     }
   }
+  recuperarHuerfanas();
+  void costGuard.restore();
+  void taskContinuity.restore();
+  void usageAnalytics.restore();
+  void notificationManager.restore();
+  taskContinuity.prune();
+  orchestrator.refreshDegradedLevel();
+  setActivityEmit({ start: registrarInicio, end: registrarFin });
+  depurarActividades();
   registerCloud();
   // Agentes locales sin terminal (OpenCode y Antigravity): su chat y los modelos ya descubiertos.
   setLocalAgentProvider(createLocalAgentProvider());

@@ -45,15 +45,24 @@ function refresh(): void {
   safely(() => (rest ? service?.start(rest.label, rest.route, [...active.values()].some((x) => x.awake)) : service?.stop()));
 }
 
+let activityEmit: { start: (id: number, label: string, route: string) => void; end: (id: number, label: string, route: string, ms: number, info?: DoneInfo) => void } | null = null;
+
+export const setActivityEmit = (value: typeof activityEmit) => {
+  activityEmit = value;
+};
+
 function hold(label: string, route: string, awake: boolean, notify: boolean): (info?: DoneInfo) => void {
   const id = ++next;
   const started = Date.now();
   active.set(id, { label, route, awake });
   refresh();
+  safely(() => activityEmit?.start(id, label, route));
   return (info) => {
     if (!active.delete(id)) return;
     refresh();
-    if (notify && !info?.skip) safely(() => doneHandler?.({ label, route, ms: Date.now() - started, ...(info ? { info } : {}) }));
+    const ms = Date.now() - started;
+    safely(() => activityEmit?.end(id, label, route, ms, info));
+    if (notify && !info?.skip) safely(() => doneHandler?.({ label, route, ms, ...(info ? { info } : {}) }));
   };
 }
 

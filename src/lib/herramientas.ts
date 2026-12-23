@@ -129,6 +129,9 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'instalar', ruta: '/instalar', titulo: 'Instalar todo', icono: '📦', categoria: 'archivos-y-datos', plataforma: 'movil', requiereDebian: true },
 
   // --- Sistema ---
+  { id: 'actividad', ruta: '/actividad', titulo: 'Centro de actividad', icono: '📋', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'smo-dashboard', ruta: '/smo-dashboard', titulo: 'Orquestador SMO', icono: '🎛️', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'permisos-agente', ruta: '/permisos-agente', titulo: 'Permisos por agente', icono: '🛡️', categoria: 'sistema', plataforma: 'todas' },
   { id: 'uso', ruta: '/uso', titulo: 'Uso', icono: '📊', categoria: 'sistema', plataforma: 'todas' },
   { id: 'diagnostico', ruta: '/diagnostico', titulo: 'Diagnostico', icono: '🩺', categoria: 'sistema', plataforma: 'todas' },
   { id: 'search', ruta: '/search', titulo: 'Busqueda web', icono: '🔎', categoria: 'sistema', plataforma: 'todas' },

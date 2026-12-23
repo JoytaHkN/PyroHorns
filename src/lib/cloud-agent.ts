@@ -6,6 +6,10 @@
 import { base64 } from './local-agents';
 import { graphQueryScript } from './metodologia';
 import type { Access } from './workshop';
+import type { WorkshopAgent } from '@/store/agent';
+import { verificarPermiso } from './permisos-agente';
+import { usePermisosAgente } from '@/store/permisos-agente';
+import { useActividad } from '@/store/actividad';
 
 /** Corre un guion de shell en Debian y devuelve su código y lo que escribió (el puente corta salidas de más de ~10 000). */
 export type Shell = (script: string, seconds: number) => Promise<{ code: number; output: string }>;
@@ -281,6 +285,8 @@ export interface CloudAgentOptions {
   key: string | null;
   access: Access;
   directory: string;
+  /** Agente que ejecuta (para permisos individuales). */
+  agent?: WorkshopAgent;
   /** Conversación con el mensaje nuevo al final; aquí se le van sumando respuestas completas. */
   messages: WireMsg[];
   fetcher: AgentFetch;
@@ -341,14 +347,28 @@ export async function runCloudAgent(o: CloudAgentOptions): Promise<void> {
       try {
         args = JSON.parse(call.function.arguments || '{}') as Record<string, unknown>;
         detail = toolTitle(name, args);
-        const decision = gate(o.access, name);
+        // Verificación de permisos por agente (Fase 4).
+        let decision = gate(o.access, name);
+        if (o.agent) {
+          const permisos = usePermisosAgente.getState().permisosDe(o.agent);
+          const v = verificarPermiso(o.agent, name, permisos, o.access);
+          if (v.resultado === 'denegado') {
+            decision = 'no';
+            usePermisosAgente.getState().registrar({ agente: o.agent, herramienta: name, resultado: 'denegado', motivo: v.motivo });
+            useActividad.getState().registrar({ titulo: `Bloqueada: ${name}`, origen: 'Permisos', estado: 'cancelada', resultado: v.motivo });
+          } else if (v.resultado === 'preguntar' && decision === 'auto') {
+            decision = 'ask';
+          }
+        }
         let allowed = decision === 'auto';
         if (decision === 'ask') {
-          // En el permiso se ve lo que se va a escribir, no solo el nombre del archivo.
           const preview = name === 'write_file' ? `${detail}\n${String(args.content ?? '').slice(0, 500)}` : name === 'edit_file' ? `${detail}\n- ${String(args.old_text ?? '').slice(0, 250)}\n+ ${String(args.new_text ?? '').slice(0, 250)}` : detail;
           o.sink.tool({ id, name, detail: preview, status: 'ask' });
           allowed = await o.sink.permission(id);
           stopped();
+          if (o.agent) {
+            usePermisosAgente.getState().registrar({ agente: o.agent, herramienta: name, resultado: allowed ? 'autorizado' : 'rechazado', motivo: allowed ? 'Autorizado por el usuario' : 'Rechazado por el usuario' });
+          }
         }
         if (!allowed) {
           status = 'denied';

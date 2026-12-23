@@ -16,8 +16,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { takeNotices } from '@/lib/bank-sync';
-import { refreshFinanceSurfaces } from '@/lib/finanzas-avisos';
-import { runAutoBackup } from '@/lib/respaldo-auto';
+const loadFinance = () => import('@/lib/finanzas-avisos');
+const loadBackup = () => import('@/lib/respaldo-auto');
 import { installVoiceAccessFlow, voiceAccessOffered, voiceAccessStatus } from '@/lib/voice-access';
 import { voiceAccessPrompt } from '@/lib/voice-access-prompt';
 import { watchNotesWidget } from '@/lib/notas-widget-sync';
@@ -125,13 +125,18 @@ export default function RootLayout() {
     return watchNotesWidget();
   }, [boot]);
 
-  // Finanzas: lo que avisó el banco mientras la app estaba cerrada o atrás.
+  // Finanzas y respaldo: carga diferida para no bloquear el arranque.
   useEffect(() => {
     if (Platform.OS !== 'android' || boot !== 'ready') return;
     takeNotices();
-    refreshFinanceSurfaces();
-    void runAutoBackup();
-    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { takeNotices(); refreshFinanceSurfaces(); } });
+    void loadFinance().then((m) => m.refreshFinanceSurfaces());
+    void loadBackup().then((m) => m.runAutoBackup());
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') {
+        takeNotices();
+        void loadFinance().then((m) => m.refreshFinanceSurfaces());
+      }
+    });
     return () => sub.remove();
   }, [boot]);
 

@@ -1,7 +1,7 @@
 import { allowedRequests } from './automations';
 import { chatRoute } from './notice-route';
 import { MY_PC } from '@/data/my-pc';
-import { CLOUD_DEFAULT_ID, LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
+import { LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
 import { matchChoice } from './assistant/contacts';
 import { diag, diagText } from './diag-log';
 import { parseRoute, rewriteCommand } from './assistant/intents';
@@ -55,6 +55,15 @@ import { LOCKED_MESSAGE, notesForAssistant } from './notes-access';
 import { engineName, type SearchEngine, type WebAnswer } from './search/engines';
 import { searchResults } from './search/sources';
 import { SearchError, datedQuery, webContext, withoutRepeats } from './web-search';
+import { smartRouter } from './smo/router';
+import { orchestrator } from './smo/orchestrator';
+
+function smartRouterSuggestChat(text: string): string | null {
+  const suggestion = smartRouter.suggest(text, 'cloud');
+  if (!suggestion || suggestion.paid) return null;
+  if (suggestion.providerId === 'local') return null;
+  return `${suggestion.providerId}:${suggestion.apiModel}`;
+}
 
 /** P53: vías de búsqueda que ya dan la respuesta (las pone la app); null = buscar y que responda el modelo. */
 type WebAnswerer = (question: string, signal: AbortSignal) => Promise<(WebAnswer & { engine: SearchEngine }) | null>;
@@ -228,7 +237,27 @@ export async function send(
   const command = rewriteCommand(input);
   let text = command.text;
   const chat = useChat.getState();
-  const base = opts.cloud ? { ...currentAgent(), modelId: CLOUD_DEFAULT_ID } : currentAgent();
+  // Si el usuario ya fijó un modelo cloud en los ajustes, se respeta su elección (selección manual).
+  const userCloudModel = opts.cloud ? activeModelId(useSettings.getState()) : undefined;
+  const hasUserChoice = userCloudModel && modelById(userCloudModel).cloud;
+  let cloudModelId: string | undefined | null = opts.cloud
+    ? (hasUserChoice ? userCloudModel : smartRouterSuggestChat(text) ?? null)
+    : undefined;
+  // SMO-7 Orchestrator: selección + autorización económica unificada.
+  let reservationId: string | null = null;
+  if (opts.cloud) {
+    const fixedProvider = hasUserChoice && userCloudModel ? userCloudModel.split(':')[0] : undefined;
+    const fixedModel = hasUserChoice && userCloudModel ? userCloudModel.split(':').slice(1).join(':') : undefined;
+    const pre = await orchestrator.preSend({ text, context: 'chat', agent: 'chat', fixedProvider, fixedModel });
+    if (!pre.allowed) {
+      const id = convId ?? chat.newConversation(currentAgent());
+      chat.addMessage(id, { id: uid(), role: 'assistant', content: pre.reason ?? 'No encontré un modelo en la nube con gratuidad confirmada. Elige un proveedor y modelo en los ajustes del chat, o configura la estrategia en las opciones.', createdAt: Date.now(), status: 'done', modelId: activeModelId(useSettings.getState()) });
+      return id;
+    }
+    reservationId = pre.reservationId;
+    cloudModelId = pre.modelId;
+  }
+  const base = opts.cloud ? { ...currentAgent(), modelId: cloudModelId! } : currentAgent();
   // Una tarea programada: solo sus herramientas (S2), sin preguntar entre ellas; sin ninguna, apagadas.
   const agent = opts.allow ? { ...base, tools: opts.allow.length ? ('full' as const) : undefined, allow: opts.allow } : base;
   let id = convId ?? null;
@@ -497,7 +526,7 @@ export async function send(
     status: 'thinking',
     modelId: agent.modelId,
   });
-  await reply(convId_, aiId, agent);
+  await reply(convId_, aiId, agent, true, reservationId);
   await followTools(convId_, aiId);
   const lastId = useChat.getState().conversations.find((c) => c.id === convId_)?.messages.at(-1)?.id ?? aiId;
   if (opts.voice) say(spokenReply(convId_, lastId));
@@ -685,11 +714,23 @@ function answerNow(convId: string, modelId: string, text: string, voice?: boolea
 /** Imagen para un modelo de la nube o de Mi PC: va dentro del mensaje, en base64. Sin ella, el motor del PC no la ve. */
 async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePaths: string[], question: string, readImage: (path: string) => Promise<string>): Promise<string> {
   const model = modelById(agent.modelId);
+  // SMO-7 Orchestrator: autorización económica para imágenes cloud.
+  let reservationId: string | null = null;
+  if (model.cloud) {
+    const pre = await orchestrator.preSend({ text: question, context: 'chat', agent: 'chat', fixedProvider: model.cloud.provider, fixedModel: model.id.split(':').slice(1).join(':') });
+    if (!pre.allowed) {
+      useChat.getState().addMessage(cid, { id: uid(), role: 'assistant', content: pre.reason ?? 'Operación bloqueada.', createdAt: Date.now(), status: 'done', modelId: model.id });
+      return cid;
+    }
+    reservationId = pre.reservationId;
+  }
   const aiId = uid();
   const started = Date.now();
   useChat.getState().addMessage(cid, { id: aiId, role: 'assistant', content: '', createdAt: started, status: 'thinking', modelId: model.id });
   const controller = new AbortController();
   controllers.set(cid, controller);
+  // Estado: 'not_sent' → la solicitud aún no se envió al proveedor.
+  let sent = false;
   try {
     const attachments: { kind: 'image'; uri: string; name: string; mime: string }[] = [];
     for (const [i, path] of imagePaths.entries()) {
@@ -697,6 +738,8 @@ async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePaths: s
       attachments.push({ kind: 'image', uri: dataUrl, name: `imagen ${i + 1}`, mime: /^data:([^;]+);/.exec(dataUrl)?.[1] ?? 'image/jpeg' });
     }
     let text = '';
+    // Estado: 'sent' → la solicitud se envía al proveedor.
+    sent = true;
     const stream = engineFor(model.id).stream(
       [{ role: 'user', content: question, attachments }],
       { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: controller.signal },
@@ -722,6 +765,10 @@ async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePaths: s
     log.error('engine.vision', e, { model: model.id });
   } finally {
     controllers.delete(cid);
+    if (reservationId) {
+      if (sent) orchestrator.settle(reservationId, null);
+      else orchestrator.release(reservationId);
+    }
   }
   return cid;
 }
@@ -1114,7 +1161,7 @@ function logStep(convId: string, aiId: string, kind: StepKind, text: string): vo
 const SCREEN_EVERY_MS = 100;
 
 /** Genera la respuesta `aiId` a partir de los mensajes anteriores a ella. */
-async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRunActions = true): Promise<void> {
+async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRunActions = true, reservationId: string | null = null): Promise<void> {
   const chat = useChat.getState();
   const started = Date.now();
   const ctx = contextTokens(modelById(agent.modelId), agent.deep, useSettings.getState().shortContext);
@@ -1280,7 +1327,12 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     flush(); // lo recibido antes de detener o fallar se conserva
     const aborted = e instanceof Error && e.name === 'AbortError';
     report(aborted ? 'detenida' : 'error', aborted ? undefined : e instanceof Error ? e.name : 'desconocido');
-    if (!aborted) log.error('engine.stream', e, { model: agent.modelId });
+    if (!aborted) {
+      log.error('engine.stream', e, { model: agent.modelId });
+      // SMO-4: registrar el fallo para futuras selecciones (no reintenta: la operación puede haber producido efectos).
+      const model = modelById(agent.modelId);
+      if (model.cloud) orchestrator.onExecutionError(model.cloud.provider, model.id, e instanceof CloudError ? 'server_error' : 'unknown');
+    }
     patch((m) => ({
       status: aborted ? 'stopped' : 'error',
       content: aborted
@@ -1297,6 +1349,10 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     const last = findMessage(convId_, aiId);
     const chatTitle = useChat.getState().conversations.find((c) => c.id === convId_)?.title;
     done(last?.status === 'stopped' ? { skip: true } : { title: chatTitle ? `Respuesta lista · ${chatTitle}` : 'Respuesta lista', text: last?.content ?? '', failed: last?.status === 'error' });
+    if (reservationId) {
+      if (last?.status === 'done' && last.usage) orchestrator.settle(reservationId, null);
+      else orchestrator.settle(reservationId, null);
+    }
   }
 }
 

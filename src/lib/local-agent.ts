@@ -10,6 +10,10 @@
  */
 import { gate, runTool, toolTitle, toolsFor, type AgentSink, type Shell } from './cloud-agent';
 import type { Access } from './workshop';
+import type { WorkshopAgent } from '@/store/agent';
+import { verificarPermiso } from './permisos-agente';
+import { usePermisosAgente } from '@/store/permisos-agente';
+import { useActividad } from '@/store/actividad';
 
 export interface LocalMsg {
   role: 'system' | 'user' | 'assistant';
@@ -170,6 +174,8 @@ export interface LocalAgentOptions {
   signal?: AbortSignal;
   /** El proyecto tiene el mapa (metodología aplicada): se ofrece `graph_query`. */
   graph?: boolean;
+  /** Agente que ejecuta (para permisos individuales). */
+  agent?: WorkshopAgent;
 }
 
 /** Turnos de modelo y herramientas hasta que contesta sin pedir nada más. */
@@ -218,13 +224,27 @@ export async function runLocalAgent(o: LocalAgentOptions): Promise<void> {
     let output: string;
     try {
       detail = toolTitle(name, args);
-      const decision = gate(o.access, name);
+      let decision = gate(o.access, name);
+      if (o.agent) {
+        const permisos = usePermisosAgente.getState().permisosDe(o.agent);
+        const v = verificarPermiso(o.agent, name, permisos, o.access);
+        if (v.resultado === 'denegado') {
+          decision = 'no';
+          usePermisosAgente.getState().registrar({ agente: o.agent, herramienta: name, resultado: 'denegado', motivo: v.motivo });
+          useActividad.getState().registrar({ titulo: `Bloqueada: ${name}`, origen: 'Permisos', estado: 'cancelada', resultado: v.motivo });
+        } else if (v.resultado === 'preguntar' && decision === 'auto') {
+          decision = 'ask';
+        }
+      }
       let allowed = decision === 'auto';
       if (decision === 'ask') {
         const preview = name === 'write_file' ? `${detail}\n${String(args.content ?? '').slice(0, 500)}` : name === 'edit_file' ? `${detail}\n- ${String(args.old_text ?? '').slice(0, 250)}\n+ ${String(args.new_text ?? '').slice(0, 250)}` : detail;
         o.sink.tool({ id, name, detail: preview, status: 'ask' });
         allowed = await o.sink.permission(id);
         stopped();
+        if (o.agent) {
+          usePermisosAgente.getState().registrar({ agente: o.agent, herramienta: name, resultado: allowed ? 'autorizado' : 'rechazado', motivo: allowed ? 'Autorizado por el usuario' : 'Rechazado por el usuario' });
+        }
       }
       if (!allowed) {
         status = 'denied';

@@ -30,6 +30,9 @@ try {
         '@react-native-async-storage/async-storage': join(root, 'tests/shims/async-storage.ts'),
         // Los archivos de la app (miniaturas del chat) no existen en node.
         'expo-file-system': join(root, 'tests/shims/expo-file-system.ts'),
+        'react-native': join(root, 'tests/shims/react-native.ts'),
+        'expo-secure-store': join(root, 'tests/shims/expo-secure-store.ts'),
+        'expo/fetch': join(root, 'tests/shims/expo-fetch.ts'),
       },
       define: { __DEV__: 'false' },
       banner: { js: "import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);" },
