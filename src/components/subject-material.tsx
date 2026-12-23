@@ -78,7 +78,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
   const ask = () => {
     useSettings.getState().setRagLibraries([subject.name]);
     useSettings.getState().setUseDocs(true);
-    router.push('/chat');
+    router.navigate('/chat');
   };
 
   return (

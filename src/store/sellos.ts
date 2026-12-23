@@ -1,4 +1,8 @@
-/** Tus firmas y huellas ya limpias (los PNG están en la carpeta de documentos de la app, fuera de las copias de seguridad). */
+/**
+ * Tus firmas y huellas ya limpias. Los PNG están en `files/sellos/`, que las reglas de copia (`plugins/with-backup-rules.js`) dejan fuera de las
+ * copias de seguridad de Android; esta lista (nombres y rutas) sí viaja con ellas. Tras restaurar en otro teléfono puede haber firmas sin imagen:
+ * la pantalla las marca como «imagen perdida» (`lostSeals`) y el Escáner no las ofrece.
+ */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Seal } from '@/lib/sellos';

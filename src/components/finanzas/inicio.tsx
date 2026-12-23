@@ -32,7 +32,8 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
   const anchor = shift(period, new Date(), -back, payDay);
   const range = rangeOf(period, anchor, payDay);
   const sp = useMemo(() => spendingIn(records, range.from, range.to), [records, range.from, range.to]);
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const now = new Date();
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const day = useMemo(() => ledger(records).filter((e) => !e.archived && (e.kind === 'gasto' || e.kind === 'ingreso') && e.at >= range.from && e.at <= range.to).slice(0, 12), [records, range.from, range.to]);
   const warnings = back === 0 ? alerts(records, new Date(), payDay) : [];
   const cats = [...CATEGORIES.gasto.map((c) => c.id).filter((c) => c !== 'Cargos'), ...custom.gasto];

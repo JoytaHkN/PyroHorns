@@ -67,7 +67,7 @@ export default function Privacidad() {
   const shown = (apps ?? []).filter((r) => !onlyRisky || r.score >= 3).slice(0, 80);
   return (
     <Screen>
-      <BackHeader title="Privacidad" subtitle="Qué ven tus apps" />
+      <BackHeader title="Privacidad de apps" subtitle="Qué ven tus apps" />
       <View style={{ flexDirection: 'row', gap: 6, paddingHorizontal: 12, paddingBottom: 6 }}>
         <Chip label="Apps del teléfono" on={tab === 'apps'} onPress={() => setTab('apps')} />
         <Chip label="Revisar un APK" on={tab === 'apk'} onPress={() => setTab('apk')} />

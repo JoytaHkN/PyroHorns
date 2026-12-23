@@ -2,6 +2,7 @@ import {
   calendarCreateLocal, calendarEvents, calendarList, calendarReminder, calendarRemove, calendarSave, isCalendarApp, pinCalendarShortcut,
   requestCalendarPermission, setCalendarApp,
 } from '@pyrohorns/llama';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -211,7 +212,7 @@ export default function Calendario() {
 
   return (
     <Screen>
-      <BackHeader title="Calendario" subtitle="Tus calendarios del teléfono, en un solo lugar" />
+      <BackHeader title="Agenda" subtitle="Los calendarios del teléfono, en un solo lugar" />
       <KeyboardAwareScrollView bottomOffset={80} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 12, gap: 10 }}>
         {granted === false ? (
           <T tone="muted">Falta el permiso de calendario: actívalo en Ajustes del teléfono → Apps → PyroHorns → Permisos.</T>
@@ -261,7 +262,7 @@ export default function Calendario() {
                 </View>
               </>
             )}
-            {problem ? <T size={13} style={{ color: '#E5484D' }}>{problem}</T> : null}
+            {problem ? <T size={13} style={{ color: COLOR_ERROR }}>{problem}</T> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               <Pill primary label="Guardar" icon="check" onPress={() => void commit()} />
               <Pill label="Cancelar" onPress={() => { setForm(null); setProblem(''); }} />
@@ -330,7 +331,7 @@ export default function Calendario() {
                       // El color de su calendario, en vez del emoji 📅 (que enseña un «17» sea el día que sea).
                       tile={<View style={{ width: 5, height: 38, borderRadius: 3, backgroundColor: e.color }} />}
                       title={e.title || 'Sin título'}
-                      subtitle={[e.allDay ? 'Todo el día' : `${clock(range.start)} – ${clock(range.end)}`, e.location, e.id.startsWith('propio:') ? 'Agenda de PyroHorns' : calendars.find((c) => c.id === e.calendarId)?.name].filter(Boolean).join(' · ')}
+                      subtitle={[e.allDay ? 'Todo el día' : `${clock(range.start)} – ${clock(range.end)}`, e.location, e.id.startsWith('propio:') ? 'Eventos de PyroHorns' : calendars.find((c) => c.id === e.calendarId)?.name].filter(Boolean).join(' · ')}
                       onPress={() => void edit(e)}
                     />
                   );
@@ -383,7 +384,7 @@ export default function Calendario() {
               <T size={12} tone="muted">Antes de desinstalar otros calendarios: la sincronización de Google u Outlook la hace su propia app. Si la quitas, esos eventos dejan de actualizarse. Prueba unos días con todo instalado (verás avisos repetidos) y revisa que sigan llegando.</T>
             </Glass>
             <Group>
-              <Item first icon="share" title="Importar, exportar y suscripciones (.ics)" subtitle="Archivos y enlaces de otros calendarios" onPress={() => router.push('/events')} />
+              <Item first icon="share" title="Importar, exportar y suscripciones (.ics)" subtitle="En Eventos de PyroHorns: archivos y enlaces de otros calendarios" onPress={() => router.push('/events')} />
             </Group>
           </>
         )}

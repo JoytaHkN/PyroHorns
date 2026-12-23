@@ -1,0 +1,227 @@
+/**
+ * Registro centralizado de herramientas/pantallas de la app.
+ * Lo consume `explorar.tsx` para renderizar baldosas, y los tests lo validan contra `src/app/`.
+ *
+ * NOTA: este modulo es puro (sin dependencias de React Native ni Expo Router)
+ * para que sea testeable en node. La navegacion la resuelve `pressHerramienta`
+ * con imports dinamicos.
+ */
+
+// ---------------------------------------------------------------------------
+// Tipos
+// ---------------------------------------------------------------------------
+
+export type Categoria =
+  | 'ia-y-modelos'
+  | 'productividad'
+  | 'multimedia'
+  | 'seguridad'
+  | 'archivos-y-datos'
+  | 'comunicacion'
+  | 'desarrollo'
+  | 'sistema'
+  | 'aprendizaje';
+
+export interface CategoriaInfo {
+  id: Categoria;
+  nombre: string;
+  orden: number;
+}
+
+export interface Herramienta {
+  id: string;
+  ruta: string;
+  titulo: string;
+  icono: string;
+  categoria: Categoria;
+  plataforma: 'todas' | 'movil' | 'escritorio';
+  requiereProyecto?: boolean;
+  requiereDebian?: boolean;
+  /** Si true, al presionar se usa `openFiles()` en vez de `router.push(ruta)`. */
+  accionEspecial?: 'archivos';
+}
+
+// ---------------------------------------------------------------------------
+// Categorias
+// ---------------------------------------------------------------------------
+
+export const CATEGORIAS: CategoriaInfo[] = [
+  { id: 'ia-y-modelos', nombre: 'IA y modelos', orden: 0 },
+  { id: 'desarrollo', nombre: 'Desarrollo y creacion', orden: 1 },
+  { id: 'aprendizaje', nombre: 'Aprendizaje', orden: 2 },
+  { id: 'productividad', nombre: 'Productividad', orden: 3 },
+  { id: 'multimedia', nombre: 'Multimedia', orden: 4 },
+  { id: 'seguridad', nombre: 'Ciberseguridad y auditoria', orden: 5 },
+  { id: 'comunicacion', nombre: 'Comunicacion y conectividad', orden: 6 },
+  { id: 'archivos-y-datos', nombre: 'Archivos y datos', orden: 7 },
+  { id: 'sistema', nombre: 'Sistema', orden: 8 },
+];
+
+// ---------------------------------------------------------------------------
+// Registro
+// ---------------------------------------------------------------------------
+
+export const HERRAMIENTAS: Herramienta[] = [
+  // --- IA y modelos ---
+  { id: 'models', ruta: '/models', titulo: 'Modelos', icono: '🤖', categoria: 'ia-y-modelos', plataforma: 'todas' },
+  { id: 'modelos-hf', ruta: '/modelos-hf', titulo: 'Explorar Hugging Face', icono: '🤗', categoria: 'ia-y-modelos', plataforma: 'todas' },
+  { id: 'servidores-modelos', ruta: '/servidores-modelos', titulo: 'Servidores de modelos', icono: '🖥️', categoria: 'ia-y-modelos', plataforma: 'movil', requiereDebian: true },
+  { id: 'modos', ruta: '/modos', titulo: 'Modos', icono: '🎭', categoria: 'ia-y-modelos', plataforma: 'todas' },
+  { id: 'defaults', ruta: '/defaults', titulo: 'Apps predeterminadas', icono: '📱', categoria: 'ia-y-modelos', plataforma: 'movil' },
+  { id: 'benchmark', ruta: '/benchmark', titulo: 'Benchmark', icono: '⏱️', categoria: 'ia-y-modelos', plataforma: 'todas' },
+  { id: 'cloud', ruta: '/cloud', titulo: 'Agente en la nube', icono: '☁️', categoria: 'ia-y-modelos', plataforma: 'todas' },
+  { id: 'elegir-agente', ruta: '/elegir-agente', titulo: 'Elegir agente', icono: '🧭', categoria: 'ia-y-modelos', plataforma: 'movil', requiereDebian: true },
+
+  // --- Desarrollo ---
+  { id: 'taller', ruta: '/taller', titulo: 'Taller', icono: '🛠️', categoria: 'desarrollo', plataforma: 'todas', requiereDebian: true },
+  { id: 'terminal', ruta: '/terminal/debian', titulo: 'Terminal', icono: '⌨️', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
+  { id: 'modelo3d', ruta: '/modelo3d', titulo: 'Modelo 3D', icono: '🧊', categoria: 'desarrollo', plataforma: 'todas' },
+  { id: 'artefactos', ruta: '/artefactos', titulo: 'Artefactos', icono: '🧩', categoria: 'desarrollo', plataforma: 'todas' },
+  { id: 'habilidades', ruta: '/habilidades', titulo: 'Habilidades', icono: '✨', categoria: 'desarrollo', plataforma: 'todas' },
+  { id: 'proyectos', ruta: '/proyectos', titulo: 'Tableros', icono: '🗂️', categoria: 'desarrollo', plataforma: 'todas' },
+  { id: 'mis-repos', ruta: '/mis-repos', titulo: 'Mis repos', icono: '🗂️', categoria: 'desarrollo', plataforma: 'todas' },
+  { id: 'agentes-cli', ruta: '/agentes-cli', titulo: 'Agentes CLI', icono: '🤖', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
+  { id: 'metodologia', ruta: '/metodologia', titulo: 'Metodologia', icono: '🧭', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
+  { id: 'mcp-servidores', ruta: '/mcp-servidores', titulo: 'Servidores MCP', icono: '🔌', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
+  { id: 'opencode-proveedores', ruta: '/opencode-proveedores', titulo: 'Proveedores OpenCode', icono: '🔑', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
+
+  // --- Aprendizaje ---
+  { id: 'cuadernos', ruta: '/cuadernos', titulo: 'Cuadernos', icono: '📓', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'idiomas', ruta: '/idiomas', titulo: 'Idiomas', icono: '🌍', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'supervivencia', ruta: '/supervivencia', titulo: 'Supervivencia', icono: '🏕️', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'materia-drive', ruta: '/materia-drive', titulo: 'Materia Drive', icono: '☁️', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'ciberseguridad', ruta: '/ciberseguridad', titulo: 'Ciberseguridad', icono: '🛡️', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'aprendizaje', ruta: '/aprendizaje', titulo: 'Aprendizaje', icono: '📚', categoria: 'aprendizaje', plataforma: 'todas' },
+
+  // --- Productividad ---
+  { id: 'agenda', ruta: '/agenda', titulo: 'Notas', icono: '📝', categoria: 'productividad', plataforma: 'todas' },
+  { id: 'calendario', ruta: '/calendario', titulo: 'Agenda', icono: '📅', categoria: 'productividad', plataforma: 'todas' },
+  { id: 'events', ruta: '/events', titulo: 'Eventos de PyroHorns', icono: '🗓️', categoria: 'productividad', plataforma: 'todas' },
+  { id: 'finanzas', ruta: '/finanzas', titulo: 'Finanzas', icono: '💰', categoria: 'productividad', plataforma: 'todas' },
+  { id: 'salud', ruta: '/salud', titulo: 'Salud', icono: '❤️', categoria: 'productividad', plataforma: 'todas' },
+  { id: 'escaner', ruta: '/escaner', titulo: 'Escaner', icono: '📷', categoria: 'productividad', plataforma: 'movil' },
+  { id: 'sellos', ruta: '/sellos', titulo: 'Firmas', icono: '✍️', categoria: 'productividad', plataforma: 'movil' },
+  { id: 'transcribir', ruta: '/transcribir', titulo: 'Transcribir', icono: '🎙️', categoria: 'productividad', plataforma: 'todas' },
+  { id: 'tareas', ruta: '/tareas', titulo: 'Tareas', icono: '✅', categoria: 'productividad', plataforma: 'todas' },
+  { id: 'rutinas', ruta: '/rutinas', titulo: 'Rutinas', icono: '🔄', categoria: 'productividad', plataforma: 'movil' },
+
+  // --- Multimedia ---
+  { id: 'fotos-pro', ruta: '/fotos-pro', titulo: 'Fotos pro', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas', requiereDebian: true },
+  { id: 'descargar-imagenes', ruta: '/descargar-imagenes', titulo: 'Descargar imagenes', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas' },
+  { id: 'transmitir', ruta: '/transmitir', titulo: 'Transmitir', icono: '📺', categoria: 'multimedia', plataforma: 'movil' },
+  { id: 'torrents', ruta: '/torrents', titulo: 'Torrents', icono: '🧲', categoria: 'multimedia', plataforma: 'movil', requiereDebian: true },
+
+  // --- Seguridad ---
+  { id: 'auditoria', ruta: '/auditoria', titulo: 'Auditoria de proyectos', icono: '🔍', categoria: 'seguridad', plataforma: 'movil', requiereDebian: true },
+  { id: 'privacidad', ruta: '/privacidad', titulo: 'Privacidad de apps', icono: '🔒', categoria: 'seguridad', plataforma: 'movil' },
+  { id: 'vpn', ruta: '/vpn', titulo: 'VPN propia', icono: '🛡️', categoria: 'seguridad', plataforma: 'movil' },
+
+  // --- Comunicacion ---
+  { id: 'compartir-cerca', ruta: '/compartir-cerca', titulo: 'Compartir cerca', icono: '📡', categoria: 'comunicacion', plataforma: 'movil' },
+  { id: 'mi-pc', ruta: '/mi-pc', titulo: 'Mi PC', icono: '🖥️', categoria: 'comunicacion', plataforma: 'todas' },
+  { id: 'conectores', ruta: '/conectores', titulo: 'Conectores', icono: '🔌', categoria: 'comunicacion', plataforma: 'todas' },
+  { id: 'nubes', ruta: '/nubes', titulo: 'Nubes', icono: '☁️', categoria: 'comunicacion', plataforma: 'todas' },
+
+  // --- Archivos y datos ---
+  { id: 'archivos', ruta: '/files', titulo: 'Archivos', icono: '📁', categoria: 'archivos-y-datos', plataforma: 'todas', accionEspecial: 'archivos' },
+  { id: 'documentos', ruta: '/documentos', titulo: 'Documentos', icono: '📄', categoria: 'archivos-y-datos', plataforma: 'todas' },
+  { id: 'borrar-datos', ruta: '/borrar-datos', titulo: 'Borrar mis datos', icono: '🧹', categoria: 'archivos-y-datos', plataforma: 'todas' },
+  { id: 'instalar', ruta: '/instalar', titulo: 'Instalar todo', icono: '📦', categoria: 'archivos-y-datos', plataforma: 'movil', requiereDebian: true },
+
+  // --- Sistema ---
+  { id: 'uso', ruta: '/uso', titulo: 'Uso', icono: '📊', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'diagnostico', ruta: '/diagnostico', titulo: 'Diagnostico', icono: '🩺', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'search', ruta: '/search', titulo: 'Busqueda web', icono: '🔎', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'settings', ruta: '/settings', titulo: 'Ajustes', icono: '⚙️', categoria: 'sistema', plataforma: 'todas' },
+];
+
+// ---------------------------------------------------------------------------
+// Busqueda
+// ---------------------------------------------------------------------------
+
+/** Busca herramientas cuyo titulo o id contenga `term` (sin tildes, minusculas). */
+export function buscarHerramientas(term: string): Herramienta[] {
+  if (!term.trim()) return HERRAMIENTAS;
+  const q = normalize(term);
+  return HERRAMIENTAS.filter((h) => normalize(h.titulo).includes(q) || normalize(h.id).includes(q));
+}
+
+/** Devuelve las herramientas de una categoria, en el orden del registro. */
+export function porCategoria(cat: Categoria): Herramienta[] {
+  return HERRAMIENTAS.filter((h) => h.categoria === cat);
+}
+
+/**
+ * Accion al presionar una herramienta.
+ * Recibe `router` y `openFiles` como parametros para evitar
+ * que el modulo dependa de expo-router/files-app a nivel de import.
+ */
+export function pressHerramienta(
+  h: Herramienta,
+  nav: { push: (ruta: string) => void },
+  extras?: { openFiles?: () => void },
+): void {
+  if (h.accionEspecial === 'archivos' && extras?.openFiles) extras.openFiles();
+  else nav.push(h.ruta);
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+function normalize(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+}
+
+// ---------------------------------------------------------------------------
+// Pantallas excluidas del registro (no son herramientas, son pantallas
+// internas, de navegacion o secundarias que no aparecen en Explorar):
+//
+//   _layout        — enrutamiento de Expo Router
+//   index          — redirige a /chat
+//   +native-intent — manejo de intents nativos
+//   chat           — pantalla principal, es una pestana
+//   projects       — pantalla principal, es una pestana
+//   mi-perfil      — pantalla principal, es una pestana
+//   note           — editor de nota individual (se abre desde notas)
+//   notas-ajustes  — ajustes de notas (se abre desde notas)
+//   material       — pantalla de material de un cuaderno
+//   biblioteca-nueva — crear biblioteca (se abre desde cuadernos)
+//   proyecto-archivos — archivos de un proyecto (se abre desde projects)
+//   taller-chat    — chat del taller (se abre desde taller)
+//   taller-conversaciones — conversaciones del taller (se abre desde taller)
+//   idioma         — pantalla de un idioma individual
+//   perfil-identidad    — sub-pantalla de mi-perfil
+//   perfil-asistente    — sub-pantalla de mi-perfil
+//   perfil-preferencias — sub-pantalla de mi-perfil
+//   perfil-privacidad   — sub-pantalla de mi-perfil
+//   inicio-sesion       — pantalla de login
+//   terminal/[kind]     — se accede como /terminal/debian desde la herramienta Terminal
+// ---------------------------------------------------------------------------
+
+/** IDs de pantallas excluidas del registro con justificacion. */
+export const PANTALLAS_EXCLUIDAS: Record<string, string> = {
+  _layout: 'Enrutamiento de Expo Router',
+  index: 'Redirige a /chat',
+  '+native-intent': 'Manejo de intents nativos',
+  chat: 'Pestana principal',
+  projects: 'Pestana principal',
+  'mi-perfil': 'Pestana principal',
+  explorar: 'Pestana principal',
+  note: 'Editor de nota individual, se abre desde notas',
+  'notas-ajustes': 'Ajustes de notas, se abre desde notas',
+  material: 'Material de un cuaderno, se abre desde cuadernos',
+  'biblioteca-nueva': 'Crear biblioteca, se abre desde cuadernos/documentos',
+  'proyecto-archivos': 'Archivos de un proyecto, se abre desde projects',
+  'taller-chat': 'Chat del taller, se abre desde taller',
+  'taller-conversaciones': 'Conversaciones del taller, se abre desde taller',
+  idioma: 'Pantalla de un idioma, se abre desde idiomas',
+  'perfil-identidad': 'Sub-pantalla de mi-perfil',
+  'perfil-asistente': 'Sub-pantalla de mi-perfil',
+  'perfil-preferencias': 'Sub-pantalla de mi-perfil',
+  'perfil-privacidad': 'Sub-pantalla de mi-perfil',
+  'inicio-sesion': 'Pantalla de login',
+};

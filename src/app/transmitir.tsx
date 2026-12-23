@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Cola } from '@/components/transmitir/cola';
 import { Historial } from '@/components/transmitir/historial';
 import { Escanear } from '@/components/transmitir/escanear';
@@ -17,9 +17,9 @@ export default function Transmitir() {
       <BackHeader title="Transmitir" subtitle="Tu teléfono en la tele, sin servicios de Google" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Tabs scroll items={[{ id: 'cola', label: 'Cola' }, { id: 'navegador', label: 'Navegador' }, { id: 'escanear', label: 'Escanear' }, { id: 'historial', label: 'Historial' }]} value={tab} onChange={setTab} />
-        {/* El navegador sigue montado al cambiar de pestaña para no perder la página. */}
+        {/* El navegador sigue montado (oculto) al cambiar de pestaña para no perder la página. */}
         {tab === 'cola' ? <Cola /> : null}
-        {tab === 'navegador' ? <Navegador /> : null}
+        <View style={tab === 'navegador' ? undefined : { display: 'none' }}><Navegador /></View>
         {tab === 'escanear' ? <Escanear /> : null}
         {tab === 'historial' ? <Historial /> : null}
       </ScrollView>

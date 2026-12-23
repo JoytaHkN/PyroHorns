@@ -42,15 +42,23 @@ export function Patrimonio({ go }: { go: Go }) {
         text: 'Borrar',
         style: 'destructive',
         onPress: () => {
-          const used = records.filter((r) => (r.type === 'mov' && r.accountId === id) || (r.type === 'transfer' && (r.from === id || r.to === id)) || (r.type === 'ajuste' && r.account === id));
-          useChat.getState().removeMoney(id);
-          // Lo anotado en esa cuenta se queda, sin cuenta (nada se pierde).
-          for (const r of used) if (r.type === 'mov') useChat.getState().saveMoney({ ...r, accountId: undefined } as typeof r);
-          for (const r of used) if (r.type === 'transfer' || r.type === 'ajuste') useChat.getState().removeMoney(r.id);
-          undo('Cuenta borrada', () => {
-            useChat.getState().saveMoney(a);
-            used.forEach((r) => useChat.getState().saveMoney(r));
-          });
+          Alert.alert('¿Borrar esta cuenta?', `Se borra «${a.name}» y sus transferencias y ajustes. Los movimientos se quedan sin cuenta (nada se pierde). Puedes deshacer.`, [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+              text: 'Borrar',
+              style: 'destructive',
+              onPress: () => {
+                const used = records.filter((r) => (r.type === 'mov' && r.accountId === id) || (r.type === 'transfer' && (r.from === id || r.to === id)) || (r.type === 'ajuste' && r.account === id));
+                useChat.getState().removeMoney(id);
+                for (const r of used) if (r.type === 'mov') useChat.getState().saveMoney({ ...r, accountId: undefined } as typeof r);
+                for (const r of used) if (r.type === 'transfer' || r.type === 'ajuste') useChat.getState().removeMoney(r.id);
+                undo('Cuenta borrada', () => {
+                  useChat.getState().saveMoney(a);
+                  used.forEach((r) => useChat.getState().saveMoney(r));
+                });
+              },
+            },
+          ]);
         },
       },
       { text: 'Cancelar', style: 'cancel' },

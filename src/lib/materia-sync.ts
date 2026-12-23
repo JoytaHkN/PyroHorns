@@ -46,7 +46,7 @@ export async function syncLink(link: DriveLink, hooks: Hooks): Promise<string> {
   const lines: string[] = [];
   try {
     const state = linuxState('debian');
-    if (!state.installed) throw new Error('Hace falta Debian: instálalo en Menú → Terminal.');
+    if (!state.installed) throw new Error('Hace falta Debian: instálalo en Explorar → Terminal.');
     const root = `file://${state.workspace}`;
 
     hooks.status('Mirando la carpeta de Drive…');

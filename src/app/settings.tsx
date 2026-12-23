@@ -5,6 +5,7 @@ import { ModelTile } from '@/components/model-tile';
 import { Button, Dialog, Input, Switch, useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Collapsible, Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { Glass } from '@/components/glass';
 import { Mascot } from '@/components/mascot';
@@ -22,7 +23,7 @@ import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { THEMES } from '@/theme/tokens';
+import { THEMES , COLOR_ERROR } from '@/theme/tokens';
 import { Chips } from '@/components/chips';
 import { useTheme } from '@/theme/use-palette';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -30,8 +31,6 @@ import { usePalette } from '@/theme/use-palette';
 import { openAssistantSettings } from '@pyrohorns/llama';
 import { startWakeWord, stopWakeWord } from '@/lib/wake-word-service';
 
-/** Qué hacer con los modelos grandes cuando la red cobra por uso: se toca para cambiar. */
-/** La huella para entrar a la app: activada por defecto. */
 /** Tamaño de letra (interfaz y código, por separado): chips en vez de deslizador, igual que velocidad/tono de voz. */
 const FONT_SIZES: { id: 'chica' | 'normal' | 'grande' | 'enorme'; label: string }[] = [
   { id: 'chica', label: 'Pequeña' },
@@ -64,8 +63,8 @@ function AssistantControl() {
         title="Asistente del teléfono"
         subtitle={
           state.role
-            ? 'Es tu asistente digital: el botón de encendido mantenido o el gesto de asistente abren PyroHorns. Si Celia sigue saliendo, quítala del botón en Ajustes → Asistencia inteligente.'
-            : 'Elige PyroHorns en «Asistente digital» (Apps predeterminadas) para usar el botón de encendido mantenido o el gesto. Toca para abrir los ajustes.'
+            ? 'Es tu asistente digital: el gesto de asistente abre PyroHorns. Si Celia sigue saliendo, quítala en Ajustes → Asistencia inteligente. En Huawei, el botón de encendido mantenido lo controla el sistema.'
+            : 'Elige PyroHorns en «Asistente digital» (Apps predeterminadas) para usar el gesto de asistente. Toca para abrir los ajustes. En Huawei, el botón de encendido mantenido lo controla EMUI.'
         }
         onPress={() => openAssistantSettings()}
       />
@@ -208,7 +207,7 @@ function BackupPasswordDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               accessibilityLabel="Repite la contraseña de copia"
             />
             {mismatch && (
-              <T size={13} style={{ color: '#E5484D' }}>
+              <T size={13} style={{ color: COLOR_ERROR }}>
                 Las contraseñas no coinciden.
               </T>
             )}
@@ -320,9 +319,15 @@ function Settings() {
         <Group>
           <Item first icon="lock" title="Inicio de sesión" subtitle="GitHub, Claude, ChatGPT, nubes, correo y llaves: una sola vez para toda la app" onPress={() => router.push('/inicio-sesion')} />
           <Item icon="folder" title="Mis repositorios de GitHub" subtitle="Clonar todos o solo los que elijas en el Taller" onPress={() => router.push('/mis-repos')} />
-          <Item icon="chip" title="Agentes del Taller" subtitle="Versión y actualizaciones de Codex, OpenCode y Antigravity" onPress={() => router.push('/agentes-cli')} />
-          <Item icon="chip" title="Elegir agente" subtitle="Guía para instalar, entrar y usar cada agente del Taller" onPress={() => router.push('/elegir-agente')} />
+        </Group>
+        <SectionLabel>Agentes y proveedores</SectionLabel>
+        <Group>
+          <Item first icon="chip" title="Agentes del Taller" subtitle="Versión y actualizaciones de Codex, OpenCode y Antigravity" onPress={() => router.push('/agentes-cli')} />
+          <Item icon="chip" title="Elegir agente" subtitle="Guia para instalar, entrar y usar cada agente del Taller" onPress={() => router.push('/elegir-agente')} />
           <Item icon="chip" title="Metodología" subtitle="Mapa del proyecto, Understand Anything y proxy para todos los agentes" onPress={() => router.push('/metodologia')} />
+          <Item icon="chip" title="Servidores de modelos" subtitle="llama.cpp y Ollama en el teléfono" onPress={() => router.push('/servidores-modelos')} />
+          <Item icon="chip" title="Proveedores de OpenCode" subtitle="Claves y cuentas para modelos de pago" onPress={() => router.push('/opencode-proveedores')} />
+          <Item icon="chip" title="Servidores MCP" subtitle="Herramientas externas para Claude Code" onPress={() => router.push('/mcp-servidores')} />
         </Group>
         <SectionLabel>Configuración</SectionLabel>
         <Collapsible title="Voz y asistente" detail="Dictado, voz alta, acciones y alarmas" tile={<Tile3D emoji="🎙️" size={38} />} open={section === 'voz'} onToggle={() => toggle('voz')}>
@@ -341,13 +346,6 @@ function Settings() {
             subtitle="Si envías algo dictado, el asistente contesta también en voz"
             onPress={() => setVoiceReply(!voiceReply)}
             end={<Switch isSelected={voiceReply} onSelectedChange={setVoiceReply} />}
-          />
-          <Item
-            icon="spark"
-            title="Bitácora de proceso"
-            subtitle="Pasos breves de lo que hizo la app al responder (modelo, documentos, internet, herramientas); se guardan con el mensaje"
-            onPress={() => setProcessLog(!processLog)}
-            end={<Switch isSelected={processLog} onSelectedChange={setProcessLog} />}
           />
           <Item icon="chat" title="Probar la voz" subtitle="Lee una frase con la voz elegida" onPress={() => void testVoice()} />
           <Item
@@ -387,9 +385,16 @@ function Settings() {
           <Item first icon="chip" title="Modelos" subtitle="Descargar, importar y elegir" onPress={() => router.push('/models')} />
           <Item icon="note" title="Mis documentos" subtitle="Pregunta sobre tus PDF, Word y textos" onPress={() => router.push('/documentos')} />
           <Item icon="sliders" title="Modos y habilidades" subtitle="Instrucciones de cada modo y archivos SKILL.md" onPress={() => router.push('/modos')} />
-          <Item icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
+          <Item icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de Gemini, NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
           <Item icon="globe" title="Búsqueda en internet" subtitle="DuckDuckGo, Gemini o Google, y comparar" onPress={() => router.push('/search')} />
           <Item icon="spark" title="Aprendizaje" subtitle="Informe semanal, sugerencias y lo que la app ha aprendido de ti" onPress={() => router.push('/aprendizaje')} />
+          <Item
+            icon="spark"
+            title="Bitácora de proceso"
+            subtitle="Pasos breves de lo que hizo la app al responder (modelo, documentos, internet, herramientas); se guardan con el mensaje"
+            onPress={() => setProcessLog(!processLog)}
+            end={<Switch isSelected={processLog} onSelectedChange={setProcessLog} />}
+          />
         </Group>
         </Collapsible>
         <Collapsible title="Apariencia" detail="Tema, color e iconos" tile={<Tile3D emoji="🎨" size={38} />} open={section === 'aspecto'} onToggle={() => toggle('aspecto')}>
@@ -512,11 +517,12 @@ function Settings() {
             icon="trash"
             title="Borrar todas las conversaciones"
             subtitle="Solo en este dispositivo"
-            onLongPress={() => {
-              removeAll();
-              toast.show({ variant: 'success', label: 'Conversaciones borradas' });
-            }}
-            onPress={() => toast.show({ label: 'Mantén pulsado para confirmar' })}
+            onPress={() =>
+              Alert.alert('¿Borrar todas las conversaciones?', 'Se pierden todas las conversaciones de este dispositivo. No se puede deshacer.', [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: 'Borrar', style: 'destructive', onPress: () => { removeAll(); toast.show({ variant: 'success', label: 'Conversaciones borradas' }); } },
+              ])
+            }
           />
         </Group>
         </Collapsible>

@@ -1,9 +1,10 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Platform, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
-import { openFiles } from '@/lib/files-app';
 import { desktop } from '@/lib/desktop';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { openFiles } from '@/lib/files-app';
+import { CATEGORIAS, buscarHerramientas, porCategoria, pressHerramienta, type Herramienta } from '@/lib/herramientas';
+import { SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { Icon } from '@/components/icons';
 import { T } from '@/components/text';
@@ -12,48 +13,17 @@ import { useGlass } from '@/components/glass';
 import { usePalette } from '@/theme/use-palette';
 import { fonts } from '@/theme/tokens';
 
-type ExplorarTile = Tile & { group: string };
-
-const terminal = () => router.push('/terminal/debian');
-
-const ALL_ITEMS: ExplorarTile[] = [
-  { key: 'taller', emoji: '🛠️', label: 'Taller', hint: 'Código con IA', onPress: () => router.push('/taller'), group: 'dev' },
-  { key: 'terminal', emoji: '⌨️', label: 'Terminal', hint: 'Linux en el móvil', onPress: terminal, group: 'dev' },
-  { key: 'modelo3d', emoji: '🧊', label: 'Modelo 3D', hint: 'OpenSCAD', onPress: () => router.push('/modelo3d'), group: 'dev' },
-  { key: 'artefactos', emoji: '🧩', label: 'Artefactos', hint: 'Páginas generadas', onPress: () => router.push('/artefactos'), group: 'dev' },
-  { key: 'habilidades', emoji: '✨', label: 'Habilidades', hint: 'Skills para Claude', onPress: () => router.push('/habilidades'), group: 'dev' },
-  { key: 'cuadernos', emoji: '📓', label: 'Cuadernos', hint: 'NotebookLM local', onPress: () => router.push('/cuadernos'), group: 'learn' },
-  { key: 'idiomas', emoji: '🌍', label: 'Idiomas', hint: 'Inglés y más', onPress: () => router.push('/idiomas'), group: 'learn' },
-  { key: 'supervivencia', emoji: '🏕️', label: 'Supervivencia', hint: 'Sin internet', onPress: () => router.push('/supervivencia'), group: 'learn' },
-  { key: 'materia', emoji: '☁️', label: 'Materia Drive', hint: 'Desde Drive', onPress: () => router.push('/materia-drive'), group: 'learn' },
-  { key: 'notas', emoji: '📝', label: 'Notas', onPress: () => router.push('/agenda'), group: 'daily' },
-  { key: 'agenda', emoji: '📅', label: 'Agenda', onPress: () => router.push('/calendario'), group: 'daily' },
-  { key: 'finanzas', emoji: '💰', label: 'Finanzas', onPress: () => router.push('/finanzas'), group: 'daily' },
-  { key: 'salud', emoji: '❤️', label: 'Salud', onPress: () => router.push('/salud'), group: 'daily' },
-  { key: 'archivos', emoji: '📁', label: 'Archivos', onPress: () => openFiles(), group: 'daily' },
-  { key: 'escaner', emoji: '📷', label: 'Escáner', onPress: () => router.push('/escaner'), group: 'daily' },
-  { key: 'firmas', emoji: '✍️', label: 'Firmas', onPress: () => router.push('/sellos'), group: 'daily' },
-  { key: 'transcribir', emoji: '🎙️', label: 'Transcribir', onPress: () => router.push('/transcribir'), group: 'daily' },
-  { key: 'transmitir', emoji: '📺', label: 'Transmitir', onPress: () => router.push('/transmitir'), group: 'system' },
-  { key: 'descargar-imagenes', emoji: '🖼️', label: 'Descargar imágenes', onPress: () => router.push('/descargar-imagenes'), group: 'system' },
-  { key: 'borrar-datos', emoji: '🧹', label: 'Borrar mis datos', onPress: () => router.push('/borrar-datos'), group: 'system' },
-  { key: 'proyectos', emoji: '🗂️', label: 'Proyectos', onPress: () => router.push('/proyectos'), group: 'system' },
-  { key: 'instalar', emoji: '📦', label: 'Instalar todo', onPress: () => router.push('/instalar'), group: 'system' },
-  { key: 'servidores-modelos', emoji: '🖥️', label: 'Servidores de modelos', onPress: () => router.push('/servidores-modelos'), group: 'system' },
-  { key: 'fotos-pro', emoji: '🖼️', label: 'Fotos pro', onPress: () => router.push('/fotos-pro'), group: 'system' },
-  { key: 'compartir-cerca', emoji: '📡', label: 'Compartir cerca', onPress: () => router.push('/compartir-cerca'), group: 'system' },
-  { key: 'torrents', emoji: '🧲', label: 'Torrents', onPress: () => router.push('/torrents'), group: 'system' },
-  { key: 'mi-pc', emoji: '🖥️', label: 'Mi PC', onPress: () => router.push('/mi-pc'), group: 'system' },
-  { key: 'nubes', emoji: '☁️', label: 'Nubes', onPress: () => router.push('/nubes'), group: 'system' },
-  { key: 'conectores', emoji: '🔌', label: 'Conectores', onPress: () => router.push('/conectores'), group: 'system' },
-  { key: 'uso', emoji: '📊', label: 'Uso', onPress: () => router.push('/uso'), group: 'system' },
-  { key: 'diagnostico', emoji: '🩺', label: 'Diagnóstico', onPress: () => router.push('/diagnostico'), group: 'system' },
-  { key: 'mis-repos', emoji: '🗂️', label: 'Mis repos', onPress: () => router.push('/mis-repos'), group: 'system' },
-  { key: 'agentes-cli', emoji: '🤖', label: 'Agentes CLI', onPress: () => router.push('/agentes-cli'), group: 'system' },
-  { key: 'ajustes', emoji: '⚙️', label: 'Ajustes', onPress: () => router.push('/settings'), group: 'system' },
-];
-
-const DESKTOP_LABELS = new Set(['Taller', 'Habilidades', 'Artefactos', 'Idiomas', 'Notas', 'Finanzas', 'Supervivencia', 'Uso', 'Ajustes', 'Ciberseguridad']);
+function toTile(h: Herramienta): Tile {
+  const soloMovil = desktop && h.plataforma === 'movil';
+  return {
+    key: h.id,
+    emoji: h.icono,
+    label: h.titulo,
+    onPress: soloMovil ? () => {} : () => pressHerramienta(h, router, { openFiles }),
+    opacity: soloMovil ? 0.4 : undefined,
+    hint: soloMovil ? 'Solo en el telefono' : undefined,
+  };
+}
 
 export default function Explorar() {
   const pal = usePalette();
@@ -62,15 +32,8 @@ export default function Explorar() {
   const { width } = useWindowDimensions();
   const cols: 3 | 4 = width >= 400 ? 4 : 3;
 
-  const items = desktop ? ALL_ITEMS.filter((it) => DESKTOP_LABELS.has(it.label)) : ALL_ITEMS;
-  const term = q.trim().toLowerCase();
-  const filtered = term ? items.filter((it) => it.label.toLowerCase().includes(term) || it.hint?.toLowerCase().includes(term)) : null;
-
-  const cyber = [
-    { title: 'Ciberseguridad', subtitle: 'Ingeniería en Ciberseguridad · Iplacex · malla completa', onPress: () => router.push('/ciberseguridad') },
-    { title: 'Auditoría de proyectos', subtitle: 'TruffleHog, Trivy, Floorplan, OSV, Lynis y Nmap', onPress: () => router.push('/auditoria') },
-    { title: 'Privacidad', subtitle: 'Apps instaladas y análisis de APK sin instalarlo', onPress: () => router.push('/privacidad') },
-  ];
+  const term = q.trim();
+  const filtered = term ? buscarHerramientas(term) : null;
 
   return (
     <Screen tabs>
@@ -94,28 +57,20 @@ export default function Explorar() {
           filtered.length === 0 ? (
             <T size={13} tone="muted">Sin resultados</T>
           ) : (
-            <TileGrid items={filtered} columns={3} />
+            <TileGrid items={filtered.map(toTile)} columns={3} />
           )
         ) : (
           <>
-            <SectionLabel>Ciberseguridad y auditoría</SectionLabel>
-            <Group>
-              {cyber.map((it, i) => (
-                <Item key={it.title} first={i === 0} icon={i === 0 ? 'chip' : i === 1 ? 'search' : 'lock'} title={it.title} subtitle={it.subtitle} onPress={it.onPress} />
-              ))}
-            </Group>
-
-            <SectionLabel>Desarrollo y creación</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'dev')} columns={cols} />
-
-            <SectionLabel>Aprendizaje</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'learn')} columns={cols} />
-
-            <SectionLabel>Productividad</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'daily')} columns={cols} />
-
-            <SectionLabel>Medios, conectividad y sistema</SectionLabel>
-            <TileGrid items={items.filter((it) => it.group === 'system')} columns={cols} />
+            {CATEGORIAS.map((cat) => {
+              const items = porCategoria(cat.id);
+              if (items.length === 0) return null;
+              return (
+                <View key={cat.id}>
+                  <SectionLabel>{cat.nombre}</SectionLabel>
+                  <TileGrid items={items.map(toTile)} columns={cols} />
+                </View>
+              );
+            })}
           </>
         )}
       </ScrollView>

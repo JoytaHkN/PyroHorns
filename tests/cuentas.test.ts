@@ -46,7 +46,7 @@ check(left[0]!.draw.id === 'd2' && left[0]!.left === 0 && left[1]!.left === 9000
 check(nextDue(borrowed) === day(20), 'próxima fecha de pago');
 check(balance('banco', [...base, borrowed]) === 108100 + 100000 - 60000, 'lo que te prestan entra a la cuenta y lo que pagas sale');
 const lent: Loan = { id: 'l2', type: 'prestamo', person: 'Luis', direction: 'me-deben', at: day(3), draws: [{ id: 'x', amount: 30000, at: day(3), account: 'efectivo' }], payments: [] };
-check(balance('efectivo', [...base, lent]) === -10000 + 0 || balance('efectivo', [...base, lent]) === 20000 - 30000, 'lo que prestas sale de la cuenta');
+check(balance('efectivo', [...base, lent]) === -10000, 'lo que prestas sale de la cuenta');
 check(remaining({ ...lent, closed: 'perdonado' }) === 0 && remaining({ ...lent, payments: [{ id: 'q', amount: 50000, at: day(4) }] }) === 0 && overpaid({ ...lent, payments: [{ id: 'q', amount: 50000, at: day(4) }] }) === 20000, 'perdonar cierra; pagar de más se detecta');
 
 // Patrimonio.

@@ -61,7 +61,7 @@ export default function Ciberseguridad() {
       `Soy estudiante de Ingeniería en Ciberseguridad (Iplacex) y voy en el bimestre ${current}. Quiero estudiar «${s.name}»: temas ${s.topics.join('; ')}. ` +
         'Explícamelo paso a paso con ejemplos simples y hazme 3 preguntas al final para comprobar que entendí. Si algo es de leyes, dime que lo confirme en la fuente oficial.',
     );
-    router.push('/chat');
+    router.navigate('/chat');
   };
 
   if (review && decks[review]) {

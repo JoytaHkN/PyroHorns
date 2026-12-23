@@ -2,6 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Switch, useToast } from 'heroui-native';
 import { useCallback, useState } from 'react';
 import { ScrollView, Share } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Card, Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -38,12 +39,14 @@ export default function Diagnostico() {
   const diagTexts = useSettings((s) => s.diagTexts);
   const toggleTexts = (on: boolean) => {
     useSettings.getState().setDiagTexts(on);
-    // Al apagarlo se borran los textos guardados y el informe que ya los llevaba.
     if (!on) {
-      clearDiagTexts();
-      setFull(null);
+      Alert.alert('¿Dejar de guardar textos?', 'Se borran los textos ya guardados y el informe que los llevaba.', [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Borrar', style: 'destructive', onPress: () => { useSettings.getState().setDiagTexts(false); clearDiagTexts(); setFull(null); toast.show({ label: 'Textos borrados' }); } },
+      ]);
+      return;
     }
-    toast.show({ label: on ? 'Se guardarán los textos desde ahora' : 'Textos borrados' });
+    toast.show({ label: 'Se guardarán los textos desde ahora' });
   };
   const build = async () => {
     setBusy(true);
@@ -120,11 +123,12 @@ export default function Diagnostico() {
             </Card>
             <Card
               center
-              onPress={() => {
-                clearDiagnostics();
-                reload();
-                toast.show({ label: 'Rastro del cierre borrado' });
-              }}
+              onPress={() =>
+                Alert.alert('¿Borrar el rastro?', 'Se pierde la información del ultimo cierre.', [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: 'Borrar', style: 'destructive', onPress: () => { clearDiagnostics(); reload(); toast.show({ label: 'Rastro del cierre borrado' }); } },
+                ])
+              }
             >
               <T weight="semibold" tone="ink">
                 Borrar el rastro del último cierre

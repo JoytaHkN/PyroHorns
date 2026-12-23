@@ -10,6 +10,8 @@ export interface Tile {
   label: string;
   hint?: string;
   onPress: () => void;
+  /** Opacidad base (1 por defecto). Usar < 1 para atenuar baldosas no disponibles. */
+  opacity?: number;
 }
 
 export function TileGrid({ items, columns = 2 }: { items: Tile[]; columns?: 2 | 3 | 4 }) {
@@ -23,7 +25,7 @@ export function TileGrid({ items, columns = 2 }: { items: Tile[]; columns?: 2 | 
             onPress={it.onPress}
             accessibilityRole="button"
             accessibilityLabel={it.hint ? `${it.label}. ${it.hint}` : it.label}
-            style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : 1 })}
+            style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.7 : (it.opacity ?? 1) })}
           >
             <Glass raised style={{ flex: 1, borderRadius: 18, paddingVertical: tight ? 10 : 12, paddingHorizontal: narrow ? 4 : 12, gap: tight ? 4 : 6, alignItems: 'center' }}>
               <Tile3D emoji={it.emoji} size={tight ? 34 : 40} />

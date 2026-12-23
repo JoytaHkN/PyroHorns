@@ -3,10 +3,13 @@ import { router, usePathname } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette } from '@/theme/use-palette';
+import { tabIdFor } from '@/lib/tab-routing';
 import { useGlass } from './glass';
 import { Icon, type IconName } from './icons';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
+
+export { tabIdFor } from '@/lib/tab-routing';
 
 export function BarButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const look = useGlass();
@@ -48,21 +51,11 @@ const TAB_ITEMS = [
   { id: 'profile', icon: 'spark' as IconName, label: 'Perfil', route: '/mi-perfil' as const },
 ] as const;
 
-type TabId = (typeof TAB_ITEMS)[number]['id'];
-
-function tabIdFor(pathname: string): TabId {
-  if (pathname === '/models' || pathname === '/modos' || pathname === '/defaults' || pathname === '/benchmark' || pathname === '/modelos-hf') return 'models';
-  if (pathname === '/projects' || pathname === '/proyecto-archivos' || pathname === '/taller' || pathname === '/taller-chat' || pathname === '/mis-repos' || pathname === '/mcp-servidores' || pathname === '/opencode-proveedores') return 'projects';
-  if (pathname === '/mi-perfil' || pathname === '/perfil-identidad' || pathname === '/perfil-asistente' || pathname === '/perfil-preferencias' || pathname === '/perfil-privacidad' || pathname === '/aprendizaje' || pathname === '/inicio-sesion' || pathname === '/settings' || pathname === '/vpn' || pathname === '/agentes-cli' || pathname === '/cloud' || pathname === '/tareas' || pathname === '/rutinas' || pathname === '/elegir-agente' || pathname === '/defaults') return 'profile';
-  if (pathname === '/explorar' || pathname === '/ciberseguridad' || pathname === '/auditoria' || pathname === '/privacidad' || pathname === '/cuadernos' || pathname === '/idiomas' || pathname === '/idioma' || pathname === '/supervivencia' || pathname === '/materia-drive' || pathname === '/agenda' || pathname === '/calendario' || pathname === '/finanzas' || pathname === '/salud' || pathname === '/escaner' || pathname === '/sellos' || pathname === '/transcribir' || pathname === '/transmitir' || pathname === '/compartir-cerca' || pathname === '/fotos-pro' || pathname === '/servidores-modelos' || pathname === '/instalar' || pathname === '/proyectos' || pathname === '/borrar-datos' || pathname === '/descargar-imagenes' || pathname === '/torrents' || pathname === '/modelo3d' || pathname === '/artefactos' || pathname === '/habilidades' || pathname === '/mi-pc' || pathname === '/conectores' || pathname === '/nubes' || pathname === '/uso' || pathname === '/diagnostico' || pathname === '/search' || pathname === '/documentos') return 'explorar';
-  return 'chat';
-}
-
 /**
  * Barra de navegación principal (Plasma Design System 2.0, Fase 1). Se muestra en los 5 accesos principales;
  * se oculta en tablet cuando el sidebar ya está visible.
  */
-export function TabBar({ insetBottom = 0 }: { onMenu?: () => void; insetBottom?: number }) {
+export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
   const pal = usePalette();
   const look = useGlass();
   const pathname = usePathname();

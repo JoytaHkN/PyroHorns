@@ -1,6 +1,6 @@
 import { File } from 'expo-file-system';
 import { Button, useToast } from 'heroui-native';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, PermissionsAndroid, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Tile3D } from '@/components/icons';
 import { pickDocuments } from '@/lib/pick';
@@ -93,15 +93,20 @@ export default function Vpn() {
     setScope({ ...scope, apps: list });
   };
 
+  const permSub = useRef<ReturnType<typeof AppState.addEventListener> | null>(null);
+  useEffect(() => () => { permSub.current?.remove(); }, []);
+
   const connect = () => {
     // Android 13+: sin este permiso no se ve la notificación de «VPN conectada» ni el aviso si se cae.
     if (Platform.OS === 'android' && Number(Platform.Version) >= 33) void PermissionsAndroid.request('android.permission.POST_NOTIFICATIONS').catch(() => null);
     if (!vpnPrepared()) {
       // Android pide permiso la primera vez; al volver se comprueba.
       vpnRequestPermission();
-      const sub = AppState.addEventListener('change', (s) => {
+      permSub.current?.remove();
+      permSub.current = AppState.addEventListener('change', (s) => {
         if (s !== 'active') return;
-        sub.remove();
+        permSub.current?.remove();
+        permSub.current = null;
         if (vpnPrepared()) vpnStart();
         else toast.show({ label: 'Sin permiso de VPN', description: 'Hace falta aceptarlo para conectar.' });
       });

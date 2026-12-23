@@ -205,7 +205,7 @@ function Notebook({ library }: { library: string }) {
   const generalChat = () => {
     useSettings.getState().setRagLibraries([library]);
     useSettings.getState().setUseDocs(true);
-    router.push('/chat');
+    router.navigate('/chat');
   };
   const exportAll = async () => {
     try {

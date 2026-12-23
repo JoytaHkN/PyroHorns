@@ -26,7 +26,7 @@ export default function Proyectos() {
   if (!board) {
     return (
       <Screen keyboard>
-        <BackHeader title="Proyectos" subtitle="Tableros de tareas, sin servidor ni cuenta" />
+        <BackHeader title="Tableros" subtitle="Tableros de tareas, sin servidor ni cuenta" />
         <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
           {boards.length ? (
             <Group>

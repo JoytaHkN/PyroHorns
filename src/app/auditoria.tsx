@@ -63,7 +63,7 @@ export default function Auditoria() {
       <BackHeader title="Auditoría" subtitle="Revisar la seguridad y la estructura de un proyecto" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
         {!state.installed ? (
-          <T tone="muted">Hace falta Debian: instálalo en Menú → Terminal.</T>
+          <T tone="muted">Hace falta Debian: instálalo en Explorar → Terminal.</T>
         ) : (
           <>
             <Group>

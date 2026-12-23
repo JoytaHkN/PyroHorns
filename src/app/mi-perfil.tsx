@@ -38,9 +38,18 @@ export default function MiPerfil() {
           <Item icon="lock" title="Privacidad de mi información" subtitle={`Qué guarda, qué usa el asistente y cómo borrarlo · ${sum.privacy}`} onPress={() => router.push('/perfil-privacidad')} />
         </Group>
 
+        <SectionLabel>Ajustes rápidos</SectionLabel>
+        <Group>
+          <Item first icon="mic" title="Voz" subtitle="Dictado, voz alta, palabra de activación y asistente" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
+          <Item icon="lock" title="Huella y acceso" subtitle="Contraseña de copia y privacidad" onPress={() => router.push('/perfil-privacidad')} />
+          <Item icon="palette" title="Apariencia y temas" subtitle="Tema, color, iconos y tamaño de letra" onPress={() => router.push({ pathname: '/settings', params: { section: 'aspecto' } })} />
+          <Item icon="cloud" title="Preferencias de nube" subtitle="Claves, modelos y proveedores" onPress={() => router.push('/cloud')} />
+          <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o por app" onPress={() => router.push('/vpn')} />
+        </Group>
+
         <SectionLabel>Aplicación</SectionLabel>
         <Group>
-          <Item first icon="gear" title="Configuración general" subtitle="Voz, apariencia, sesiones, sistema y más" onPress={() => router.push('/settings')} />
+          <Item first icon="gear" title="Configuración general" subtitle="Sesiones, sistema, diagnóstico y más" onPress={() => router.push('/settings')} />
         </Group>
       </ScrollView>
     </Screen>

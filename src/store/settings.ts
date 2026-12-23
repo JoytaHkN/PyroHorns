@@ -31,7 +31,7 @@ interface SettingsState {
   scheme: SchemePref;
   /** Color de la marca (ver `THEMES`). */
   themeId: string;
-  /** Carpeta de .gguf elegida por el usuario (ruta del teléfono). */
+  /** Carpeta de .gguf elegida por el usuario (ruta del teléfono). Solo se escribe; ninguna lógica la lee todavía. Se conserva para uso futuro. */
   modelsFolder: string | null;
   setModelsFolder: (path: string | null) => void;
   setThemeId: (id: string) => void;
@@ -87,6 +87,7 @@ interface SettingsState {
   /** Agenda propia (F28-2): el asistente crea y lee eventos en PyroHorns o en el calendario del teléfono. */
   agendaApp: 'pyrohorns' | 'sistema';
   setAgendaApp: (app: 'pyrohorns' | 'sistema') => void;
+  /** Solo se escribe desde defaults.tsx; ninguna lógica del motor la lee todavía. Se conserva para uso futuro. */
   notesApp: 'pyrohorns' | 'sistema';
   setNotesApp: (app: 'pyrohorns' | 'sistema') => void;
   fileRoots: { uri: string; name: string }[];

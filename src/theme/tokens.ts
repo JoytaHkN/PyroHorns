@@ -38,6 +38,8 @@ export const themeById = (id: string): Theme => THEMES.find((t) => t.id === id) 
 /** Paradas del degradado: 0, 55 %, 100 %, ángulo 120°. */
 export const STOPS = [0, 0.55, 1] as const;
 
+export const COLOR_ERROR = '#E5484D';
+
 export type Scheme = 'dark' | 'light';
 
 export const palette = {

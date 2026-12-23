@@ -1,5 +1,5 @@
 /** Descargas de modelos (P44): hasta 3 a la vez; siguen aunque se salga de la pantalla (P41). */
-import { Directory } from 'expo-file-system';
+import { Directory, File } from 'expo-file-system';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DOWNLOADS, downloadUrl } from '@/data/downloads';
@@ -42,6 +42,8 @@ export const useDownloads = create<DownloadsState>()(
 
 /** `id` → ruta del archivo en curso; para poder cancelar una descarga concreta. */
 const destinations: Record<string, string> = {};
+/** Ids ya encolados o en curso: evita duplicar una descarga si se llama dos veces con el mismo modelo. */
+const inflight = new Set<string>();
 /** Descargas pedidas que esperan un puesto libre. */
 const queue: (() => void)[] = [];
 let running = 0;
@@ -69,6 +71,14 @@ async function run(id: string, url: string, file: string, bytes: number, sha256:
   set((s) => ({ active: { ...s.active, [id]: { id, done: 0, total: bytes, checking: false } }, error: null }));
   const done = keepWorking('Descargando un modelo…');
   const destination = `${folder()}/${file}`;
+  // Si el archivo ya existe con la huella correcta, no se vuelve a bajar.
+  try {
+    const f = new File(`file://${destination}`);
+    if (f.exists && f.size === bytes && (await fileSha256(destination)) === sha256) {
+      set((s) => { const { [id]: _, ...rest } = s.active; return { active: rest }; });
+      return;
+    }
+  } catch { /* sigue con la descarga */ }
   destinations[id] = destination;
   const off = addDownloadListener((e) => {
     if (e.path !== destination) return;
@@ -98,17 +108,22 @@ async function run(id: string, url: string, file: string, bytes: number, sha256:
 
 /** Baja un archivo a la carpeta de modelos y comprueba su huella (S12-B). Varias llamadas corren a la vez (hasta MAX_CONCURRENT). */
 async function fetchFile(id: string, url: string, file: string, bytes: number, sha256: string): Promise<void> {
-  if (useDownloads.getState().active[id]) return;
-  await new Promise<void>((resolve) => {
-    queue.push(() => {
-      void run(id, url, file, bytes, sha256).finally(() => {
-        running--;
-        resolve();
-        runQueue();
+  if (inflight.has(id)) return;
+  inflight.add(id);
+  try {
+    await new Promise<void>((resolve) => {
+      queue.push(() => {
+        void run(id, url, file, bytes, sha256).finally(() => {
+          running--;
+          resolve();
+          runQueue();
+        });
       });
+      runQueue();
     });
-    runQueue();
-  });
+  } finally {
+    inflight.delete(id);
+  }
 }
 
 export async function downloadModel(id: string): Promise<void> {

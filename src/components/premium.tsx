@@ -9,7 +9,7 @@ import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { Glass, useGlass } from '@/components/glass';
 import { Icon, IconTile, type IconName } from '@/components/icons';
 import { T } from '@/components/text';
-import { fonts } from '@/theme/tokens';
+import { fonts , COLOR_ERROR } from '@/theme/tokens';
 import { usePalette, useTheme } from '@/theme/use-palette';
 
 /** Botón en píldora: `primary` lleva el degradado fuego; los demás, vidrio. */
@@ -33,7 +33,7 @@ export function Pill({
   const glass = useGlass();
   const pal = usePalette();
   const theme = useTheme();
-  const color = primary ? theme.onPlasma : danger ? '#E5484D' : pal.text;
+  const color = primary ? theme.onPlasma : danger ? COLOR_ERROR : pal.text;
   const pad = small ? { paddingVertical: 8, paddingHorizontal: 14 } : { paddingVertical: 12, paddingHorizontal: 20 };
   return (
     <Pressable

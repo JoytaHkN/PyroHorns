@@ -198,7 +198,7 @@ function MiPc() {
           <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid session start\nwaydroid show-full-ui'}</T>
           <Chip label="Copiar" soft onPress={() => copy('waydroid session start\nwaydroid show-full-ui')} />
           <T size={13} weight="semibold">3 · Instalar el APK</T>
-          <T size={12} tone="muted">Descarga el APK desde GitHub (Ajustes → Compilaciones) y pega esta línea con la ruta donde lo guardaste:</T>
+          <T size={12} tone="muted">Descarga el APK desde GitHub Actions y pega esta linea con la ruta donde lo guardaste:</T>
           <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid app install /ruta/al/PyroHorns.apk'}</T>
           <T size={11} tone="muted">Si Waydroid no arranca, asegúrate de tener el módulo del kernel: en Kubuntu 24.04 ya viene; en versiones anteriores puede necesitar «sudo modprobe binder_linux».</T>
         </Glass>

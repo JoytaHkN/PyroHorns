@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -104,7 +105,7 @@ function Skills() {
               {skill.description ? <T size={12} tone="muted">{skill.description}</T> : null}
               <T size={11} tone="muted">{weight(skill.body)}</T>
             </View>
-            <Pressable onPress={() => useSettings.getState().removeSkill(skill.id)} accessibilityRole="button" accessibilityLabel={`Quitar ${skill.name}`} hitSlop={8}>
+            <Pressable onPress={() => Alert.alert('¿Quitar habilidad?', `Se quita «${skill.name}» del chat.`, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Quitar', style: 'destructive', onPress: () => useSettings.getState().removeSkill(skill.id) }])} accessibilityRole="button" accessibilityLabel={`Quitar ${skill.name}`} hitSlop={8}>
               <T size={13} tone="muted">Quitar</T>
             </Pressable>
           </View>

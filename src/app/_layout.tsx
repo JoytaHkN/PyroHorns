@@ -16,6 +16,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { HeroUINativeProvider } from 'heroui-native';
 import { useEffect, useRef } from 'react';
 import { takeNotices } from '@/lib/bank-sync';
+import { refreshFinanceSurfaces } from '@/lib/finanzas-avisos';
+import { runAutoBackup } from '@/lib/respaldo-auto';
 import { installVoiceAccessFlow, voiceAccessOffered, voiceAccessStatus } from '@/lib/voice-access';
 import { voiceAccessPrompt } from '@/lib/voice-access-prompt';
 import { watchNotesWidget } from '@/lib/notas-widget-sync';
@@ -127,7 +129,9 @@ export default function RootLayout() {
   useEffect(() => {
     if (Platform.OS !== 'android' || boot !== 'ready') return;
     takeNotices();
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && takeNotices());
+    refreshFinanceSurfaces();
+    void runAutoBackup();
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') { takeNotices(); refreshFinanceSurfaces(); } });
     return () => sub.remove();
   }, [boot]);
 

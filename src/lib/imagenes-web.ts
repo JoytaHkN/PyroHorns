@@ -100,8 +100,23 @@ export function extensionFor(contentType: string | null, url: string): string {
   return ext && Object.values(EXT_BY_TYPE).includes(ext === 'jpeg' ? 'jpg' : ext) ? (ext === 'jpeg' ? 'jpg' : ext) : 'jpg';
 }
 
-/** Nombre de archivo seguro y único: «sitio-001-nombre.ext». */
-export function fileNameFor(url: string, index: number, ext: string, host: string): string {
+/** Huella corta (FNV-1a de 32 bits, 8 cifras hex) de una dirección: dos direcciones distintas dan nombres distintos. */
+export function urlHash(url: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < url.length; i++) {
+    h ^= url.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h.toString(16).padStart(8, '0');
+}
+
+/**
+ * Nombre de archivo seguro y único por dirección: «sitio-hhhhhhhh-nombre.ext». La galería (`saveImageToGallery`, Kotlin) devuelve la imagen que
+ * ya exista con el mismo nombre en vez de guardar otra: por eso el nombre lleva la huella de la dirección completa (antes llevaba la posición en
+ * la lista, y dos descargas del mismo sitio repetían nombres y se perdían imágenes nuevas). La misma dirección da siempre el mismo nombre: bajarla
+ * otra vez no la duplica.
+ */
+export function fileNameFor(url: string, ext: string, host: string): string {
   let last = '';
   try {
     last = decodeURIComponent(new URL(url).pathname.split('/').filter(Boolean).pop() ?? '');
@@ -110,7 +125,56 @@ export function fileNameFor(url: string, index: number, ext: string, host: strin
   }
   const stem = last.replace(/\.[A-Za-z0-9]{2,5}$/, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
   const site = host.replace(/^www\./, '').replace(/[^A-Za-z0-9-]+/g, '_').slice(0, 24) || 'web';
-  return `${site}-${String(index + 1).padStart(3, '0')}${stem ? `-${stem}` : ''}.${ext}`;
+  return `${site}-${urlHash(url)}${stem ? `-${stem}` : ''}.${ext}`;
+}
+
+/** Cuántos nombres de imágenes ya guardadas se recuerdan para distinguir «nuevas» de «ya estaban». */
+export const KNOWN_LIMIT = 5000;
+
+/** Añade los nombres recién guardados a los recordados (sin repetir, los más nuevos al final, con tope). */
+export function rememberSaved(known: string[], added: string[], limit = KNOWN_LIMIT): string[] {
+  const fresh = new Set(added);
+  return [...known.filter((n) => !fresh.has(n)), ...fresh].slice(-limit);
+}
+
+/** Resumen del contador: separa las que se guardaron ahora de las que la galería ya tenía (mismo nombre = misma dirección). */
+export function savedSummary(c: { done: number; total: number; added: number; existing: number; failed: number }): string {
+  return `${c.done} de ${c.total} · ${c.added} nuevas${c.existing ? ` · ${c.existing} ya estaban` : ''}${c.failed ? ` · ${c.failed} fallaron` : ''}`;
+}
+
+/**
+ * ¿Se manda la cookie de la página a esta imagen? Solo al mismo sitio: el mismo nombre de equipo, o un subdominio de él (si la página es
+ * «www.x.com», también «x.com» y sus subdominios). Nunca a terceros (CDN ajenos, rastreadores) y nunca por http si la página era https.
+ * Sin lista de sufijos públicos: un subdominio de otro dueño bajo la misma página no se distingue (caso raro, p. ej. «www.github.io»).
+ */
+export function cookieAllowed(imageUrl: string, pageUrl: string): boolean {
+  try {
+    const img = new URL(imageUrl);
+    const page = new URL(pageUrl);
+    if (img.protocol !== 'https:' && img.protocol !== 'http:') return false;
+    if (page.protocol === 'https:' && img.protocol !== 'https:') return false;
+    const host = img.hostname.toLowerCase();
+    const bases = [page.hostname.toLowerCase()];
+    if (bases[0]!.startsWith('www.') && bases[0]!.split('.').length > 2) bases.push(bases[0]!.slice(4));
+    return bases.some((b) => host === b || host.endsWith(`.${b}`));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Por dónde puede navegar el navegador de captura: https siempre; http solo si la página que abriste ya era http (la escribiste así), para no
+ * romperla. Nada de otros esquemas (intent:, file:, content:, javascript:…).
+ */
+export function browserNavAllowed(url: string, start: string): boolean {
+  if (/^about:blank$/i.test(url)) return true;
+  try {
+    const u = new URL(url);
+    if (u.protocol === 'https:') return true;
+    return u.protocol === 'http:' && new URL(start).protocol === 'http:';
+  } catch {
+    return false;
+  }
 }
 
 /** Acepta «ejemplo.com/galeria» sin esquema. */

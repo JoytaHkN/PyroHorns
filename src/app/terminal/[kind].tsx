@@ -209,10 +209,12 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
               <Key
                 wide
                 label="Reiniciar"
-                onPress={() => {
-                  terminalClose(liveKey);
-                  setSession((n) => n + 1);
-                }}
+                onPress={() =>
+                  Alert.alert('¿Reiniciar la terminal?', 'Se cierra la sesión actual y se abre una nueva.', [
+                    { text: 'Cancelar', style: 'cancel' },
+                    { text: 'Reiniciar', style: 'destructive', onPress: () => { terminalClose(liveKey); setSession((n) => n + 1); } },
+                  ])
+                }
               />
           </ScrollView>
         ) : null}

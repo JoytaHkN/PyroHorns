@@ -1,8 +1,10 @@
 import { addAgentListener, agentRunning, agentStart, agentStop } from '@pyrohorns/llama/src/terminal';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { Directory, File } from 'expo-file-system';
 import { Image, PanResponder, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
@@ -16,7 +18,7 @@ import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
 import { unloadLlamaModel } from '@/providers/llama';
 import { MEJORAR_DEFAULT, MEJORAR_PASOS, type MejorarPaso } from '@/lib/mejorar-fotos';
-import { useLocalServers } from '@/store/local-servers';
+import { useLocalServers, waitForServer } from '@/store/local-servers';
 
 /** Carpetas propias de «Mejorar fotos» con una foto de la galería (aparte de las de «carpeta entera»). */
 const MEJORAR_IN = `${PHONE_IN.replace(/entrada$/, '')}mejorar/entrada`;
@@ -55,17 +57,8 @@ function BeforeAfter({ before, after }: { before: string; after: string }) {
 
 const idOf = (tool: FotoTool) => `${JOB_PREFIX}fotos-pro:${tool}`;
 
-async function answers(url: string): Promise<boolean> {
-  for (let i = 0; i < 120; i++) {
-    try {
-      await fetch(url, { method: 'HEAD' });
-      return true;
-    } catch {
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-    }
-  }
-  return false;
-}
+// La espera de servidor viene de `local-servers.ts` (una sola fuente).
+// Se importa como `waitForServer` arriba.
 
 /** Quitar marcas de agua y cambiar la orientación de fotos con herramientas abiertas (en el Linux de la app o en tu PC). */
 export default function FotosPro() {
@@ -148,7 +141,7 @@ export default function FotosPro() {
         // La página se ve dentro de la app (vista local compartida); el botón flotante queda mientras siga encendida.
         setStatus('Abriendo la página…');
         useLocalServers.getState().register(id, toolOf(key).title, ev.url, true);
-        void answers(ev.url).then((ok) => {
+        void waitForServer(ev.url).then((ok) => {
           if (ok) setStatus('Encendida. Si cierras la vista, toca «Ver» para volver.');
           else setError('El servidor no respondió.');
         });
@@ -177,6 +170,16 @@ export default function FotosPro() {
     try {
       const inDir = new Directory(`file://${MEJORAR_IN}`);
       inDir.create({ idempotent: true, intermediates: true });
+      const existing = inDir.list();
+      if (existing.length > 0) {
+        const confirmed = await new Promise<boolean>((resolve) =>
+          Alert.alert('Carpeta de mejoras', `Hay ${existing.length} archivo(s) de antes. Se borran para preparar la foto nueva.`, [
+            { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+            { text: 'Continuar', onPress: () => resolve(true) },
+          ]),
+        );
+        if (!confirmed) return;
+      }
       for (const old of inDir.list()) old.delete();
       const ext = (picked.match(/\.(png|jpe?g|webp)(?:\?|$)/i)?.[1] ?? 'jpg').toLowerCase();
       const name = `foto-${Date.now()}`;
@@ -248,7 +251,7 @@ export default function FotosPro() {
             {status ? <T size={12} tone="muted">{status}</T> : null}
             {equipo ? <T size={11} tone="muted">{`Usando: ${equipo}`}</T> : null}
             {notes.map((n) => <T key={n} size={11} tone="muted">{`Aviso: ${n}`}</T>)}
-            {error ? <T size={12} style={{ color: '#E5484D' }}>{error}</T> : null}
+            {error ? <T size={12} style={{ color: COLOR_ERROR }}>{error}</T> : null}
             {tool && toolOf(tool).serves ? <Pill small label="Ver" onPress={() => useLocalServers.getState().show(idOf(tool))} /> : null}
             <Pill small label="Detener" onPress={halt} />
           </Glass>

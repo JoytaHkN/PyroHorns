@@ -128,8 +128,10 @@ export function parseIncoming(text: string, history: Movement[] = []): { items: 
   } else {
     const lines = body.split(/\r?\n/).filter((l) => l.trim());
     const sep = (lines[0] ?? '').includes(';') ? ';' : ',';
-    const cells = (l: string) => (l.match(/("([^"]|"")*"|[^;,]*)(?=[;,]|$)/g) ?? []).map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
-    void sep;
+    const cellRe = sep === ';'
+      ? /("([^"]|"")*"|[^;]*)(?=;|$)/g
+      : /("([^"]|"")*"|[^,]*)(?=,|$)/g;
+    const cells = (l: string) => (l.match(cellRe) ?? []).map((c) => c.replace(/^"|"$/g, '').replace(/""/g, '"').trim());
     const head = cells(lines[0] ?? '');
     rows = lines.slice(1).map((l) => Object.fromEntries(cells(l).map((c, i) => [head[i] ?? `c${i}`, c])));
   }

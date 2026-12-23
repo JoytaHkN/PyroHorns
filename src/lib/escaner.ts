@@ -134,6 +134,64 @@ export function searchPages(texts: string[], query: string): Hit[] {
   return hits.sort((a, b) => b.count - a.count);
 }
 
+/** De una URI `file://…` (con %20 y demás) a la ruta del sistema de archivos que piden los módulos nativos. */
+export const plainUri = (uri: string): string => decodeURI(uri.replace(/^file:\/\//, ''));
+
+/** Una hoja del PDF: una página suelta o, en identificaciones, un frente y un reverso juntos (en ese orden). */
+export interface Sheet {
+  /** Ids de las páginas que van en la hoja: 1 (suelta) o 2 (frente, reverso). */
+  pages: string[];
+}
+
+/**
+ * Las hojas del PDF en el orden de las páginas. En identificaciones, el frente n.º k se junta con el reverso n.º k (por orden de llegada); la
+ * hoja ocupa el lugar de la primera de sus dos caras. Los frentes o reversos que se quedan sin pareja van como hojas sueltas: ninguna página se
+ * pierde.
+ */
+export function planSheets(pages: { id: string; side?: 'frente' | 'reverso' }[]): Sheet[] {
+  const fronts = pages.filter((p) => p.side === 'frente');
+  const backs = pages.filter((p) => p.side === 'reverso');
+  const partner = new Map<string, string>();
+  const pairs = Math.min(fronts.length, backs.length);
+  for (let k = 0; k < pairs; k++) {
+    partner.set(fronts[k]!.id, backs[k]!.id);
+    partner.set(backs[k]!.id, fronts[k]!.id);
+  }
+  const used = new Set<string>();
+  const sheets: Sheet[] = [];
+  for (const p of pages) {
+    if (used.has(p.id)) continue;
+    const other = partner.get(p.id);
+    if (other) {
+      const front = p.side === 'frente' ? p.id : other;
+      const back = p.side === 'frente' ? other : p.id;
+      used.add(front).add(back);
+      sheets.push({ pages: [front, back] });
+    } else {
+      used.add(p.id);
+      sheets.push({ pages: [p.id] });
+    }
+  }
+  return sheets;
+}
+
+/**
+ * El texto reconocido de cada hoja repartido a sus páginas (por id, no por posición). Una hoja con frente y reverso da un solo texto (el de las
+ * dos caras): va al frente y el reverso queda con '' para que la búsqueda y «Texto a una nota» no lo repitan.
+ */
+export function textsByPage(sheets: Sheet[], texts: string[]): Map<string, string> {
+  const out = new Map<string, string>();
+  sheets.forEach((s, i) => s.pages.forEach((id, k) => out.set(id, k === 0 ? (texts[i] ?? '') : '')));
+  return out;
+}
+
+/** Lo que pasó al leer el texto: si el lector no se pudo instalar o falló en algunas hojas. Null si todo fue bien. */
+export function ocrNotice(r: { unavailable: string | null; failed: number; total: number }): string | null {
+  if (r.unavailable) return `El lector de texto no está disponible (${r.unavailable}), así que no tiene texto buscable.`;
+  if (r.failed) return r.failed === r.total ? 'No se pudo leer el texto de ninguna hoja: no tiene texto buscable.' : `No se pudo leer el texto de ${r.failed} de ${r.total} hojas: esas no tendrán texto buscable.`;
+  return null;
+}
+
 /** «Escaneo 2026-12-14 17-30.pdf». */
 export function pdfName(d: Date, prefix = 'Escaneo'): string {
   const p = (n: number) => String(n).padStart(2, '0');

@@ -88,7 +88,7 @@ export default function Idioma() {
   };
   const talk = () => {
     useIncoming.getState().setDraft(tutorPrompt(language));
-    router.push('/chat');
+    router.navigate('/chat');
   };
 
   return (

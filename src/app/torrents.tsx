@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Directory, File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Card, TextField } from '@/components/finanzas/ui';
 import { NavegadorTorrents } from '@/components/torrents/navegador';
@@ -63,6 +64,9 @@ export default function Torrents() {
       ]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enlace]);
+
+  // Al desmontar, cancelar si hay algo bajando para no perder la referencia.
+  useEffect(() => () => { cancel.current?.(); }, []);
 
   // Uno a la vez: al terminar uno empieza el siguiente.
   const next = nextToDownload(items);

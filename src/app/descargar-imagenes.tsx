@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { hasAllFilesAccess, saveImageToGallery } from '@pyrohorns/llama';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -11,15 +12,25 @@ import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { keepWorking } from '@/lib/background';
-import { CAPTURE_JS, extensionFor, extractImageUrls, fileNameFor, GALLERY_OUT, galleryRunScript, MAX_IMAGE_BYTES, normalizePageUrl, parseCapture } from '@/lib/imagenes-web';
+import { browserNavAllowed, CAPTURE_JS, cookieAllowed, extensionFor, extractImageUrls, fileNameFor, GALLERY_OUT, galleryRunScript, MAX_IMAGE_BYTES, normalizePageUrl, parseCapture, rememberSaved, savedSummary } from '@/lib/imagenes-web';
 import { runJob } from '@/lib/linux-job';
 import { useSettings } from '@/store/settings';
 import { errorSummary } from '@/lib/log';
-import { fonts } from '@/theme/tokens';
+import { COLOR_ERROR, fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown>>;
 const UA = 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36';
+/** Nombres de las imágenes ya guardadas en la galería (para contar «nuevas» y «ya estaban»). */
+const KNOWN_KEY = 'pyrohorns-imagenes-guardadas';
+const loadKnown = async (): Promise<string[]> => {
+  try {
+    const v = JSON.parse((await AsyncStorage.getItem(KNOWN_KEY)) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+};
 
 /** Descarga masiva: baja todas las imágenes que una página trae en su HTML y las guarda en la galería. */
 export default function DescargarImagenes() {
@@ -32,6 +43,9 @@ export default function DescargarImagenes() {
   const [progress, setProgress] = useState('');
   const [view, setView] = useState<string | null>(null);
   const cancel = useRef(false);
+  /** Detiene gallery-dl (lo da `runJob`). */
+  const stopGallery = useRef<(() => void) | null>(null);
+  const [galleryBusy, setGalleryBusy] = useState(false);
   const web = useRef<{ injectJavaScript: (js: string) => void } | null>(null);
   const [browser, setBrowser] = useState<string | null>(null);
   const [cookie, setCookie] = useState('');
@@ -69,7 +83,10 @@ export default function DescargarImagenes() {
     if (!dir.exists) dir.create({ intermediates: true });
     const end = keepWorking('Descargando imágenes', '/descargar-imagenes');
     cancel.current = false;
-    let ok = 0;
+    const known = new Set(await loadKnown());
+    const savedNames: string[] = [];
+    let added = 0;
+    let existing = 0;
     let failed = 0;
     let next = 0;
     const worker = async () => {
@@ -78,23 +95,28 @@ export default function DescargarImagenes() {
         if (i >= chosen.length) return;
         const url = chosen[i]!;
         try {
-          const res = await fetch(url, { headers: { 'User-Agent': UA, Referer: page, Accept: 'image/*,*/*', ...(cookie ? { Cookie: cookie } : {}) } });
+          // La cookie de la página solo va a imágenes del mismo sitio, nunca a terceros.
+          const res = await fetch(url, { headers: { 'User-Agent': UA, Referer: page, Accept: 'image/*,*/*', ...(cookie && cookieAllowed(url, page) ? { Cookie: cookie } : {}) } });
           if (!res.ok) throw new Error(String(res.status));
           const type = res.headers.get('content-type') ?? '';
           if (type && !/^image\//i.test(type)) throw new Error('no es imagen');
           const buf = await res.arrayBuffer();
           if (buf.byteLength > MAX_IMAGE_BYTES || buf.byteLength < 200) throw new Error('tamaño');
-          const file = new File(dir, fileNameFor(url, i, extensionFor(type, url), host));
+          const name = fileNameFor(url, extensionFor(type, url), host);
+          const file = new File(dir, name);
           if (file.exists) file.delete();
           file.create();
           file.write(new Uint8Array(buf));
           await saveImageToGallery(file.uri.replace(/^file:\/\//, ''));
           file.delete();
-          ok++;
+          // Mismo nombre = misma dirección: si ya se había guardado, la galería devuelve la que tenía.
+          if (known.has(name)) existing++;
+          else added++;
+          savedNames.push(name);
         } catch {
           failed++;
         }
-        setProgress(`${ok + failed} de ${chosen.length} · ${ok} guardadas${failed ? ` · ${failed} fallaron` : ''}`);
+        setProgress(savedSummary({ done: added + existing + failed, total: chosen.length, added, existing, failed }));
       }
     };
     setBusy('Descargando…');
@@ -102,9 +124,10 @@ export default function DescargarImagenes() {
       await Promise.all([worker(), worker(), worker(), worker()]);
     } finally {
       setBusy(null);
-      end({ text: `${ok} imágenes guardadas` });
+      end({ text: `${added} imágenes nuevas guardadas` });
+      if (savedNames.length) await AsyncStorage.setItem(KNOWN_KEY, JSON.stringify(rememberSaved([...known], savedNames))).catch(() => {});
     }
-    Alert.alert(cancel.current ? 'Detenido' : 'Listo', `${ok} guardadas en la galería${failed ? ` y ${failed} que no se pudieron bajar (la página las protege o ya no existen)` : ''}.`);
+    Alert.alert(cancel.current ? 'Detenido' : 'Listo', `${added} nuevas en la galería${existing ? `, ${existing} que ya habías bajado antes (no se duplican)` : ''}${failed ? ` y ${failed} que no se pudieron bajar (la página las protege o ya no existen)` : ''}.`);
   };
 
 
@@ -116,10 +139,16 @@ export default function DescargarImagenes() {
     const out = share ? GALLERY_OUT : '$HOME/descargas-web';
     const end = keepWorking('Descargando con gallery-dl', '/descargar-imagenes');
     setBusy('gallery-dl trabajando… (la primera vez se instala)');
+    setGalleryBusy(true);
     setNote('');
     let last = '';
     try {
-      const { code, output } = await runJob(galleryRunScript(target, out), share, 'Descargando imágenes…', (l) => { last = l.trim().slice(-90); setProgress(last); });
+      const { code, output } = await runJob(galleryRunScript(target, out), share, 'Descargando imágenes…', (l) => { last = l.trim().slice(-90); setProgress(last); }, (stop) => { stopGallery.current = stop; });
+      if (code === 130) {
+        setNote(`Detenido. Lo que alcanzó a bajar quedó en ${share ? GALLERY_OUT : '$HOME/descargas-web (Linux de la app)'}.`);
+        end({ skip: true });
+        return;
+      }
       if (code !== 0) throw new Error(output.split('\n').filter(Boolean).slice(-3).join(' ') || `Código ${code}`);
       setNote(share ? `Listo. Carpeta: ${GALLERY_OUT}` : 'Listo, pero dentro del Linux de la app ($HOME/descargas-web): para tenerlas en la galería activa «Todo el almacenamiento» en Ajustes.');
       end({ text: 'Descarga terminada' });
@@ -127,6 +156,8 @@ export default function DescargarImagenes() {
       setNote(`No se pudo: ${errorSummary(e)}. Si el sitio no está entre los que gallery-dl conoce, usa el navegador.`);
       end({ failed: true, text: 'La descarga falló' });
     } finally {
+      stopGallery.current = null;
+      setGalleryBusy(false);
       setBusy(null);
     }
   };
@@ -154,8 +185,9 @@ export default function DescargarImagenes() {
     return (
       <Screen>
         <BackHeader title="Navegador" subtitle="Entra a tu cuenta si hace falta; luego captura" />
+        {browser.startsWith('http:') ? <T size={12} style={{ color: COLOR_ERROR, paddingHorizontal: 12, paddingBottom: 6 }}>Página sin cifrar (http): lo que escribas aquí, como tu contraseña, viaja a la vista. Si el sitio tiene https, úsalo.</T> : null}
         <View style={{ flex: 1 }}>
-          <WebView ref={web} source={{ uri: browser }} style={{ flex: 1 }} javaScriptEnabled domStorageEnabled thirdPartyCookiesEnabled sharedCookiesEnabled setSupportMultipleWindows={false} userAgent={UA} onMessage={(e: { nativeEvent: { data: string } }) => onMessage(e.nativeEvent.data)} />
+          <WebView ref={web} source={{ uri: browser }} originWhitelist={browser.startsWith('http:') ? ['https://*', 'http://*'] : ['https://*']} onShouldStartLoadWithRequest={(r: { url: string }) => browserNavAllowed(r.url, browser)} style={{ flex: 1 }} javaScriptEnabled domStorageEnabled thirdPartyCookiesEnabled sharedCookiesEnabled setSupportMultipleWindows={false} userAgent={UA} onMessage={(e: { nativeEvent: { data: string } }) => onMessage(e.nativeEvent.data)} />
         </View>
         <View style={{ padding: 10, gap: 6 }}>
           {progress && busy ? <T size={12} tone="muted">{progress}</T> : null}
@@ -182,6 +214,7 @@ export default function DescargarImagenes() {
         <Pill small label="Sitios de galerías con gallery-dl (Linux de la app)" onPress={() => { if (!busy) void gallery(); }} />
         {note ? <T size={12} tone="muted">{note}</T> : null}
         {busy && !urls.length ? <T size={12} tone="muted">{progress}</T> : null}
+        {galleryBusy ? <Pill small label="Detener gallery-dl" onPress={() => stopGallery.current?.()} /> : null}
 
         {urls.length ? (
           <>

@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
@@ -7,19 +8,17 @@ import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { CATEGORIES, collect, fitOf, installedFrom, makeHub, estimateGB, gigabytes, order, paramsText, pickFiles, readmeIntro, readmeUrl, searchUrls, summarize, treeUrl, type Category, type Found, type HubFile, type Order, type Variant } from '@/lib/hf';
+import { CATEGORIES, collect, fitOf, installedFrom, estimateGB, gigabytes, order, paramsText, pickFiles, readmeIntro, readmeUrl, searchUrls, summarize, treeUrl, type Category, type Found, type HubFile, type Order, type Variant } from '@/lib/hf';
+import { hub } from '@/lib/hf-hub';
 import { LOCAL_MODELS } from '@/data/models';
 import { ModelTile } from '@/components/model-tile';
 import { ProgressBar } from '@/components/list';
 import { locateModel } from '@/lib/native';
 import { readMemoryInfo } from '@pyrohorns/llama';
-import { getCloudKey } from '@/lib/cloud';
 import { errorSummary } from '@/lib/log';
 import { scanUserModels } from '@/lib/user-models';
 import { downloadFromHub, stopDownload, useDownloads } from '@/store/downloads';
 
-/** Una consulta a la vez, con reintentos si Hugging Face pide esperar (429) y con lo ya visto guardado. Si hay llave de Hugging Face guardada, se usa: sube el límite. */
-const hub = makeHub((url, init) => fetch(url, init), undefined, () => getCloudKey('huggingface'));
 const get = (url: string, signal?: AbortSignal) => hub.get(url, signal);
 
 interface Detail {
@@ -146,7 +145,7 @@ export default function ModelosHf() {
                 const fit = fitOf(f.params, ramGiB);
                 const have = installedFrom(f.id, files);
                 const active = actives.find((a) => a.id.startsWith(`hf:${f.id}/`));
-                const fitColor = fit.level === 'comodo' ? '#2fbf71' : fit.level === 'justo' ? '#f5a524' : fit.level === 'no' ? '#E5484D' : '#8a8f98';
+                const fitColor = fit.level === 'comodo' ? '#2fbf71' : fit.level === 'justo' ? '#f5a524' : fit.level === 'no' ? COLOR_ERROR : '#8a8f98';
                 return (
                   <Glass key={f.id} raised style={{ borderRadius: 20, padding: 12, gap: 8 }}>
                     <Pressable onPress={() => void open(f)} accessibilityRole="button" accessibilityState={{ expanded: open_ }} style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>

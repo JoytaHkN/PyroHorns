@@ -139,7 +139,7 @@ function Content() {
 
   if (boot !== 'ready' && boot !== 'loading') return <Notice title="PyroHorns está bloqueada" subtitle="Abre la app para desbloquear tus conversaciones." />;
   if (!ready) return <Notice title="Abriendo…" subtitle="Un momento." />;
-  if (!voiceModelInstalled()) return <Notice title="Falta la voz" subtitle="Instálala en PyroHorns → Ajustes → Voz." />;
+  if (!voiceModelInstalled()) return <Notice title="Falta la voz" subtitle="Instálala en PyroHorns → Perfil → Voz." />;
   return <Conversation />;
 }
 

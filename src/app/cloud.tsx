@@ -1,6 +1,7 @@
 import { Button, Input, useToast } from 'heroui-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Collapsible } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -82,7 +83,7 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
           </Button>
         ) : null}
         {saved ? (
-          <Button variant="ghost" onPress={() => void run(() => deleteCloudKey(id), 'Clave borrada')}>
+          <Button variant="ghost" onPress={() => Alert.alert('¿Quitar la clave?', `Se borra la clave de ${provider.name}.`, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Quitar', style: 'destructive', onPress: () => void run(() => deleteCloudKey(id), 'Clave borrada') }])}>
             <Button.Label>Quitar</Button.Label>
           </Button>
         ) : null}

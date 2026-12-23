@@ -184,7 +184,7 @@ function Documents() {
           );
         })}
         <Group>
-          <Item first icon="chat" title="Volver al chat" onPress={() => router.push('/chat')} />
+          <Item first icon="chat" title="Volver al chat" onPress={() => router.navigate('/chat')} />
         </Group>
       </ScrollView>
     </Screen>

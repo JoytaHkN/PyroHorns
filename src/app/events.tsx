@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { Directory, File } from 'expo-file-system';
 import { useEffect } from 'react';
 import { Switch } from 'heroui-native';
@@ -154,7 +155,7 @@ export default function Events() {
 
   return (
     <Screen keyboard>
-      <BackHeader title="Agenda" subtitle="Tus eventos, sin salir del teléfono" />
+      <BackHeader title="Eventos de PyroHorns" subtitle="Tu agenda propia, cifrada en el teléfono" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 56 }} keyboardShouldPersistTaps="handled">
         {form ? (
           <View style={{ gap: 14 }}>
@@ -179,7 +180,7 @@ export default function Events() {
               </View>
             </Glass>
             <GlassInput label="Notas" value={form.notes} onChangeText={(notes) => patch({ notes })} placeholder="Opcional" accessibilityLabel="Notas del evento" multiline minHeight={90} />
-            {problem ? <T size={13} style={{ color: '#E5484D' }}>{problem}</T> : null}
+            {problem ? <T size={13} style={{ color: COLOR_ERROR }}>{problem}</T> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               <Pill primary label="Guardar" icon="check" onPress={commit} />
               <Pill label="Cancelar" onPress={() => setForm(null)} />

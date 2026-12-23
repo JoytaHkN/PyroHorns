@@ -1,5 +1,6 @@
 /** Oír una frase y grabarte repitiéndola: te dice la nota y las palabras a corregir. */
 import { useEffect, useRef, useState } from 'react';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { Pressable, View } from 'react-native';
 import { languageById } from '@/data/idiomas';
 import { hear, sayIt, stopHearing, stopSaying } from '@/lib/idiomas-voz';
@@ -76,7 +77,7 @@ export function SayPanel({ lang, target, onScore }: { lang: SpeechLang; target: 
           <T weight="semibold">{`Nota ${result.grade} de 5${result.grade === 5 ? ' · ¡muy bien!' : result.grade >= 3 ? ' · casi' : ' · sigue practicando'}`}</T>
           <T size={13}>
             {result.words.map((w, i) => (
-              <T key={i} size={13} weight={w.ok ? 'regular' : 'semibold'} style={w.ok ? undefined : { color: '#E5484D' }}>{`${w.word} `}</T>
+              <T key={i} size={13} weight={w.ok ? 'regular' : 'semibold'} style={w.ok ? undefined : { color: COLOR_ERROR }}>{`${w.word} `}</T>
             ))}
           </T>
           <T size={12} tone="muted">{result.heard.trim() ? `Se entendió: «${result.heard.trim()}»` : 'No se escuchó nada: acércate al micrófono.'}</T>

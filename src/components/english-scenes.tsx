@@ -4,6 +4,7 @@
  * Puntos, nivel, racha, meta semanal y récord por escena: todo en el teléfono, sin cuentas.
  */
 import { useEffect, useRef, useState } from 'react';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { TOPICS, type Scene } from '@/data/escenas';
 import { WEEK_GOAL, judge, levelOf, recommended, sceneResult, shown, stepXp, streak, verdict, weekScenes, type Judged, type SceneRecord, type SceneResult, type StepResult } from '@/lib/escenas';
@@ -309,7 +310,7 @@ function Play({ scene, onClose }: { scene: Scene; onClose: () => void }) {
           </T>
           <T size={13}>
             {feedback.scored.words.map((w, i) => (
-              <T key={i} size={13} weight={w.ok ? 'regular' : 'semibold'} style={w.ok ? undefined : { color: '#E5484D' }}>{`${w.word} `}</T>
+              <T key={i} size={13} weight={w.ok ? 'regular' : 'semibold'} style={w.ok ? undefined : { color: COLOR_ERROR }}>{`${w.word} `}</T>
             ))}
           </T>
           <T size={12} tone="muted">{`Se entendió: «${feedback.heard}»`}</T>

@@ -1,6 +1,6 @@
 import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -31,6 +31,7 @@ export default function Habilidades() {
   const [open, setOpen] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [installing, setInstalling] = useState(false);
+  const cancelRef = useRef<(() => void) | null>(null);
   const installed = useSettings((s) => s.skills);
   /** Lo que hay en el Taller: null mientras se lee, 'no' si Debian no está o no responde (la pantalla sigue usable). */
   const [workshop, setWorkshop] = useState<SkillStatus | 'no' | null>(null);
@@ -57,12 +58,12 @@ export default function Habilidades() {
 
   /** Se instala aquí mismo y se dice cómo fue: antes se dejaba escrito en una terminal y a veces no llegaba a ejecutarse. */
   const install = async (list: CatalogSkill[], label: string) => {
-    if (!linuxState('debian').installed) return Alert.alert('Falta Debian', 'Instálalo primero en Menú → Terminal (se hace una sola vez).');
+    if (!linuxState('debian').installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     if (installing) return Alert.alert('Espera un momento', 'Ya hay una instalación en curso.');
     setInstalling(true);
     diag('habilidades', 'taller', { cuantas: list.length });
     try {
-      const { code, output } = await withDeadline(runJob(installScript(list), false, `Instalando ${label}…`));
+      const { code, output } = await withDeadline(runJob(installScript(list), false, `Instalando ${label}…`, undefined, (c) => { cancelRef.current = c; }));
       diag('habilidades', 'taller_fin', { codigo: code });
       if (code === 0) Alert.alert('Instalada en el Taller', `${label}: lista para Claude Code, Codex y OpenCode.`);
       else Alert.alert('No se pudo instalar', output.split('\n').filter(Boolean).slice(-6).join('\n') || `Código ${code}.`);
@@ -71,6 +72,7 @@ export default function Habilidades() {
       Alert.alert('No se pudo instalar', e instanceof DeadlineError ? 'No terminó a tiempo: revisa la conexión y vuelve a intentarlo.' : e instanceof Error ? e.message : errorSummary(e));
     } finally {
       setInstalling(false);
+      cancelRef.current = null;
       readStatus();
     }
   };
@@ -84,7 +86,7 @@ export default function Habilidades() {
           if (installing) return Alert.alert('Espera un momento', 'Hay una instalación en curso.');
           setInstalling(true);
           diag('habilidades', 'quitar', { cuantas: list.length });
-          withDeadline(runJob(removeScript(list), false, `Quitando ${label}…`))
+          withDeadline(runJob(removeScript(list), false, `Quitando ${label}…`, undefined, (c) => { cancelRef.current = c; }))
             .then(({ code }) => diag('habilidades', 'quitar_fin', { codigo: code }))
             .catch((e: unknown) => {
               diag('habilidades', 'fallo', { paso: 'quitar', error: e instanceof DeadlineError ? 'tiempo' : 'desconocido' });
@@ -92,6 +94,7 @@ export default function Habilidades() {
             })
             .finally(() => {
               setInstalling(false);
+              cancelRef.current = null;
               readStatus();
             });
         },

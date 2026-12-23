@@ -121,7 +121,7 @@ export default function MisRepos() {
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         {!state.installed ? (
           <>
-            <T tone="muted">Hace falta Debian instalado (Menú → Terminal) y sesión de GitHub para usar esta pantalla.</T>
+            <T tone="muted">Hace falta Debian instalado (Explorar → Terminal) y sesión de GitHub para usar esta pantalla.</T>
             <Group>
               <Item first icon="chat" title="Conectar GitHub" subtitle="Una vez: sigue los pasos en la terminal" onPress={login} />
               <Item icon="note" title="Abrir github.com/login/device" subtitle={GITHUB_DEVICE_URL} onPress={() => void Linking.openURL(GITHUB_DEVICE_URL)} />

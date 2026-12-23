@@ -1,6 +1,7 @@
 import { Switch, useToast } from 'heroui-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Group, Item } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -55,7 +56,7 @@ export default function Rutinas() {
                 end={
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                     <Switch isSelected={r.enabled} onSelectedChange={(enabled) => useRoutines.getState().save({ ...r, enabled })} />
-                    <Pressable onPress={() => useRoutines.getState().remove(r.id)} accessibilityRole="button" accessibilityLabel={`Borrar ${r.name}`} hitSlop={8}>
+                    <Pressable onPress={() => Alert.alert('¿Borrar rutina?', `Se elimina «${r.name}».`, [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => useRoutines.getState().remove(r.id) }])} accessibilityRole="button" accessibilityLabel={`Borrar ${r.name}`} hitSlop={8}>
                       <T size={13} tone="muted">Borrar</T>
                     </Pressable>
                   </View>

@@ -83,7 +83,7 @@ export default function Files() {
     if (!open) return;
     try {
       const image = await cacheImage(new File(open.uri));
-      router.push('/chat');
+      router.navigate('/chat');
       void sendImage(image.path, '', visionReady, null, ocr, readImageDataUrl).finally(() => discardImage(image.path));
     } catch (e) {
       setMessage(e instanceof Error && e.message.startsWith('UNREADABLE:') ? unreadableImageMessage(e.message.slice(11)) : `No se pudo usar la imagen: ${errorSummary(e).split(':').pop()?.trim() ?? 'error'}`);

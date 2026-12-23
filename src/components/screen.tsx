@@ -1,11 +1,13 @@
 import { useBannerSpace } from '@/store/banner-space';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useState, type ReactNode } from 'react';
+import { usePathname } from 'expo-router';
+import { type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLayout } from '@/theme/use-layout';
 import { useScheme } from '@/theme/use-palette';
+import { historyShownAt, useUi } from '@/store/ui';
 import { BackBar, TabBar, SidebarNav } from './bottom-bar';
 import { Aurora, Sheen, useGlass } from './glass';
 import { Menu, MenuContent } from './menu';
@@ -20,8 +22,11 @@ const nothing = () => {};
  * izquierda y el contenido se centra; `side={false}` lo quita (inicio, terminal, modo de voz) y `fill` usa todo el ancho.
  */
 export function Screen({ children, scroll = false, bar = true, side = true, fill = false, keyboard = false, tabs = false }: { children: ReactNode; scroll?: boolean; bar?: boolean; side?: boolean; fill?: boolean; keyboard?: boolean; tabs?: boolean }) {
-  const [menu, setMenu] = useState(false);
-  const closeMenu = useCallback(() => setMenu(false), []);
+  // Historial de conversaciones (hoja): su estado vive en `store/ui` para que también lo abran el Chat y la pestaña Chat.
+  const pathname = usePathname();
+  const menu = useUi((st) => historyShownAt(st.historyAt, pathname));
+  const closeMenu = useUi((st) => st.closeHistory);
+  const openMenu = () => useUi.getState().openHistory(pathname);
   const look = useGlass();
   const scheme = useScheme();
   const insets = useSafeAreaInsets();
@@ -52,14 +57,14 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
             <>
               {/* `keyboard`: pantallas con campos de texto; el contenido se encoge y el campo que se escribe queda a la vista. */}
               <KeyboardAvoidingView behavior="padding" automaticOffset enabled={keyboard} style={{ flex: 1 }}>{body}</KeyboardAvoidingView>
-              {!sidebar ? <TabBar onMenu={() => setMenu(true)} insetBottom={insets.bottom} /> : null}
+              {!sidebar ? <TabBar insetBottom={insets.bottom} /> : null}
               <Menu open={menu} onClose={closeMenu} />
             </>
           ) : bar ? (
             <>
               <KeyboardAvoidingView behavior="padding" automaticOffset enabled={keyboard} style={{ flex: 1 }}>{body}</KeyboardAvoidingView>
               <View style={{ paddingBottom: Math.max(6, insets.bottom) }}>
-                <BackBar onMenu={() => setMenu(true)} />
+                <BackBar onMenu={openMenu} />
               </View>
               <Menu open={menu} onClose={closeMenu} />
             </>

@@ -19,7 +19,7 @@ export async function syncNotas(): Promise<string> {
   if (!cfg.cloud) throw new Error('Elige primero una nube.');
   if (running) throw new Error('Ya se está sincronizando.');
   const state = linuxState('debian');
-  if (!state.installed) throw new Error('Hace falta Debian: instálalo en Menú → Terminal.');
+  if (!state.installed) throw new Error('Hace falta Debian: instálalo en Explorar → Terminal.');
   running = true;
   try {
     const root = `file://${state.workspace}`;

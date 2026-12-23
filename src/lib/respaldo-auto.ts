@@ -6,12 +6,22 @@ import { dayTitle } from '@/lib/note-tools';
 import { useChat } from '@/store/chat';
 import { useFinanzas } from '@/store/finanzas';
 
-/** Escribe `text` en `name` dentro de la carpeta, reemplazando el archivo si ya estaba (así queda siempre uno solo). */
+/** Escribe `text` en `name` dentro de la carpeta. Crea un archivo nuevo y luego borra el viejo para no perder la copia anterior si falla a mitad. */
 export async function writeInFolder(folderUri: string, name: string, text: string, mime = 'application/json'): Promise<void> {
   const folder = new Directory(folderUri);
-  const old = folder.list().find((x): x is File => x instanceof File && x.name === name);
-  if (old) old.write(text);
-  else folder.createFile(name, mime).write(text);
+  const existing = folder.list();
+  const old = existing.find((x): x is File => x instanceof File && x.name === name);
+  if (old) {
+    const tmpName = `${name}.bak`;
+    const bak = existing.find((x): x is File => x instanceof File && x.name === tmpName);
+    if (bak) bak.delete();
+    const bakFile = folder.createFile(tmpName, mime);
+    bakFile.write(await old.text());
+    old.write(text);
+    bakFile.delete();
+  } else {
+    folder.createFile(name, mime).write(text);
+  }
 }
 
 /** La copia diaria: si está activada, hay carpeta y hoy aún no se hizo. Devuelve si escribió. */

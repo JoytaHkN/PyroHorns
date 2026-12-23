@@ -62,3 +62,27 @@ export const sealName = (kind: SealKind, existing: Seal[]): string => {
   const n = existing.filter((s) => s.kind === kind).length;
   return n ? `${base} ${n + 1}` : base;
 };
+
+/** Los PNG de prueba de una sesión de edición que ya no hacen falta: todos los creados menos el que se queda (el guardado o el que se ve). */
+export const leftovers = (made: string[], keep: string | null): string[] => [...new Set(made)].filter((p) => p !== keep);
+
+/**
+ * Las firmas cuya imagen ya no está. Los PNG van en `files/sellos/`, que queda fuera de las copias de seguridad de Android
+ * (`plugins/with-backup-rules.js`), pero la lista de firmas sí viaja: tras restaurar en otro teléfono quedan entradas sin imagen.
+ */
+export const lostSeals = (seals: Seal[], exists: (path: string) => boolean): Set<string> => {
+  const lost = new Set<string>();
+  for (const s of seals) {
+    let ok = false;
+    try {
+      ok = exists(s.path);
+    } catch {
+      ok = false;
+    }
+    if (!ok) lost.add(s.id);
+  }
+  return lost;
+};
+
+/** Nombre válido al renombrar: sin espacios sobrantes y nunca vacío (si queda vacío se conserva el anterior). */
+export const validSealName = (typed: string, previous: string): string => typed.replace(/\s+/g, ' ').trim() || previous;

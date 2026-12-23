@@ -111,6 +111,9 @@ export function failureReason(output: string): string {
   if (/Could not fetch|Name or service not known|resolve|Network is unreachable/i.test(output)) return 'Sin conexión o la dirección no responde.';
   if (/Not enough disk|No space|ENOSPC/i.test(output)) return 'No hay espacio suficiente en el teléfono.';
   if (/no peer|No peer|timeout/i.test(output)) return 'No hay quién comparta ese contenido ahora (sin semillas). Prueba más tarde.';
+  // El tracker puede devolver «failure reason: …» (por ejemplo, «torrent not registered»).
+  const tracker = /failure reason[:\s]+([^\n]{2,120})/i.exec(output)?.[1];
+  if (tracker) return `El tracker respondió: ${tracker.trim()}`;
   const last = output.split('\n').filter((l) => /error|ERR|fail/i.test(l)).pop();
   return last ? last.slice(0, 160) : 'aria2 terminó con un error.';
 }

@@ -107,7 +107,7 @@ export function LocalPreviewHost() {
             </View>
           ) : null}
           {current ? <T size={11} tone="muted" style={{ paddingHorizontal: 12, paddingBottom: 4 }}>{`${current.title} · sigue encendido al cerrar esta vista`}</T> : null}
-          {url ? <WebView ref={web} source={{ uri: url }} style={{ flex: 1 }} originWhitelist={['http://127.0.0.1*', 'http://localhost*']} javaScriptEnabled domStorageEnabled setSupportMultipleWindows={false} allowFileAccess /> : null}
+          {url ? <WebView ref={web} source={{ uri: url }} style={{ flex: 1 }} originWhitelist={['http://127.0.0.1:*', 'http://localhost:*', 'http://127.0.0.1', 'http://localhost']} javaScriptEnabled domStorageEnabled setSupportMultipleWindows={false} allowFileAccess /> : null}
         </View>
       </Modal>
     </>

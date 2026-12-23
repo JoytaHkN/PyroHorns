@@ -3,6 +3,7 @@ import { ModelTile } from '@/components/model-tile';
 import { useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Card, Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -216,7 +217,7 @@ export default function Benchmark() {
           </T>
         </Card>
         {results.length > 0 && !running ? (
-          <Card center onPress={() => useBench.getState().clearResults()}>
+          <Card center onPress={() => Alert.alert('¿Borrar resultados?', 'Se pierden todos los resultados guardados.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => useBench.getState().clearResults() }])}>
             <T weight="semibold" tone="ink">
               Borrar resultados
             </T>

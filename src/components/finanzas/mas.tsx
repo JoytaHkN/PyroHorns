@@ -228,7 +228,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
 
       </Fold>
       <Fold emoji="⚡" title="Obtener a mano" summary="Claude, Codex, ChatGPT o Gemini (un toque o con la orden copiada)">
-      <T size={12} tone="muted">Claude Code, con su conector de correo, lee tus avisos del banco y escribe un archivo en el espacio de trabajo; aquí lo importas, sin repetir lo que ya anotaste. Funciona con cualquier correo (también Outlook).</T>
+      <T size={12} tone="muted">Claude Code (o Codex) lee tus avisos del banco a través de su conector en la nube y escribe un archivo en el espacio de trabajo; aquí lo importa sin repetir lo que ya anotaste. Los correos pasan por los servidores de Claude para entenderlos.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <Pill small primary label={agentBusy === 'claude' ? 'Claude trabajando…' : '⚡ Obtener con Claude'} onPress={() => void runAgent('claude')} />
         <Pill small primary label={agentBusy === 'codex' ? 'Codex trabajando…' : '⚡ Obtener con Codex'} onPress={() => void runAgent('codex')} />

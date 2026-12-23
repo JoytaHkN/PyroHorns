@@ -47,7 +47,7 @@ export default function Defaults() {
       <BackHeader title="Apps predeterminadas" subtitle="Qué app usa PyroHorns para cada cosa" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <T size={13} tone="muted">
-          Elige quién se ocupa de cada cosa. Antes de cambiar algo te aviso qué se reemplaza; nada se borra.
+          Elige quién se ocupa de cada cosa. Al cambiar, el asistente usa la nueva; nada se borra.
         </T>
 
         <SectionLabel>Archivos</SectionLabel>
@@ -56,9 +56,9 @@ export default function Defaults() {
             first
             icon="folder"
             title="Gestor de archivos +"
-            subtitle={fileManager ? 'Instalado. Se abre al tocar Ajustes → Archivos' : 'No está instalado en este teléfono: se usa el explorador de PyroHorns'}
+            subtitle={fileManager ? 'Instalado. Se abre desde el explorador de PyroHorns' : 'No está instalado en este teléfono: se usa el explorador de PyroHorns'}
             onPress={() => setFilesApp('gestor')}
-            end={filesApp === 'gestor' ? <PlasmaTag>Elegido</PlasmaTag> : undefined}
+            end={filesApp === 'gestor' ? <PlasmaTag>Configurado</PlasmaTag> : undefined}
           />
           <Item icon="spark" title="Explorador de PyroHorns" subtitle="Carpetas que eliges con el selector de Android; leer, copiar y mover" onPress={() => setFilesApp('pyrohorns')} end={filesApp === 'pyrohorns' ? <PlasmaTag>Elegido</PlasmaTag> : undefined} />
         </Group>

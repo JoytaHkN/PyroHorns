@@ -51,6 +51,7 @@ import { activeModelId, useSettings } from '@/store/settings';
 import { visit, visitBack } from '@/store/visits';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
 import { useTheme } from '@/theme/use-palette';
+import { useUi } from '@/store/ui';
 
 const SUGGESTIONS = [
   '¿Qué ecuaciones describen un sistema de tres cuerpos?',
@@ -182,7 +183,7 @@ export default function ChatScreen() {
   );
   const voiceReady = () => {
     if (voiceModelInstalled()) return true;
-    toast.show({ label: 'Voz sin instalar', description: 'Instálala en Ajustes → Voz (una vez, 60 MB).' });
+    toast.show({ label: 'Voz sin instalar', description: 'Instálala en Perfil → Voz (una vez, 60 MB).' });
     return false;
   };
   const openVoiceMode = (web: boolean) => {
@@ -272,6 +273,7 @@ export default function ChatScreen() {
               </T>
             </View>
             {meter}
+            <RoundButton icon="chat" label="Historial" onPress={() => useUi.getState().openHistory('/chat')} />
             <RoundButton icon="menu" label="Menú" onPress={() => setPanel(true)} />
           </View>
           <T size={11} tone={percent >= 80 ? 'ink' : 'muted'} style={{ marginTop: 2 }}>

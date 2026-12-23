@@ -157,7 +157,7 @@ export default function Nubes() {
       <BackHeader title="Nubes" subtitle="Traer archivos de tu nube a una biblioteca" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
         {!state.installed ? (
-          <T tone="muted">Hace falta Debian: instálalo en Menú → Terminal.</T>
+          <T tone="muted">Hace falta Debian: instálalo en Explorar → Terminal.</T>
         ) : (
           <>
             {busy ? (
@@ -227,7 +227,7 @@ export default function Nubes() {
                         style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: pal.text, fontFamily: fonts.ui }}
                       />
                     ))}
-                    <T size={11} tone="muted">La clave la guarda rclone cifrada, dentro del Debian de la app. Con un NAS en casa, usa su dirección de la red (http://192.168.1.50:5005 vale; para internet, https). Más adelante basta cambiar estos datos por los de tu servidor.</T>
+                    <T size={11} tone="muted">La clave la guarda rclone ofuscada (no cifrada de verdad), dentro del Debian de la app. Con un NAS en casa, usa su dirección de la red (http://192.168.1.50:5005 vale; para internet, https). Más adelante basta cambiar estos datos por los de tu servidor.</T>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
                       <Pressable onPress={() => void connectDav()} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: pal.ink }}>
                         <T weight="semibold" style={{ color: pal.bg }}>Conectar</T>
@@ -249,7 +249,7 @@ export default function Nubes() {
                   <T size={13} style={{ flex: 1 }}>Google Drive en solo lectura (vale para la próxima vez que inicies sesión)</T>
                   <Switch isSelected={readOnly} onSelectedChange={setReadOnly} />
                 </View>
-                <T size={11} tone="muted">Se usa rclone (MIT) dentro del Debian de la app. La llave de tu cuenta queda guardada ahí, sin cifrar, y los agentes que trabajen en ese Debian podrían leerla. Los archivos traídos quedan en la carpeta de trabajo, en «nubes».</T>
+                <T size={11} tone="muted">Se usa rclone (MIT) dentro del Debian de la app. La llave de tu cuenta queda guardada ahí en texto plano, y los agentes que trabajen en ese Debian podrían leerla. Los archivos traídos quedan en la carpeta de trabajo, en «nubes».</T>
               </>
             )}
           </>

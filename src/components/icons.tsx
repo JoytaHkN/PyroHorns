@@ -137,7 +137,7 @@ export function Icon({ name, size = 22, color, plasma: usePlasma, strokeWidth = 
 export function Tile3D({ emoji, icon, size = 36, on = false, children }: { emoji?: string; icon?: IconName; size?: number; on?: boolean; children?: ReactNode }) {
   const ring = useTheme().colors[2];
   const pal = usePalette();
-  const dark = pal.page === '#0E0E12';
+  const dark = pal.page === '#101014';
   return (
     <Gradient
       colors={dark ? ['#686876', '#3f3f4a', '#2c2c35'] : ['#ffffff', '#f1edf3', '#e2dde6']}

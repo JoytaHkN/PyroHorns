@@ -153,7 +153,7 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
           <Chips values={[{ id: 'phone', label: '📱 Este teléfono' }, { id: 'pc', label: '🖥️ Mi PC' }]} value={options.localWhere ?? 'phone'} onPick={(w) => change({ localWhere: w as 'phone' | 'pc', model: undefined })} />
           <T size={11} tone="muted">
             {options.localWhere === 'pc'
-              ? 'Usa el motor de tu computador (Menú → Mi PC): modelos grandes y herramientas nativas (el motor debe tener soporte de herramientas, llama-server con --jinja). Necesita el túnel abierto.'
+              ? 'Usa el motor de tu computador (Explorar → Mi PC): modelos grandes y herramientas nativas (el motor debe tener soporte de herramientas, llama-server con --jinja). Necesita el túnel abierto.'
               : 'Usa un modelo descargado en el teléfono. Los modelos pequeños sirven para tareas cortas y guiadas; pueden equivocarse al editar o dar vueltas, y con modelos grandes el teléfono se calienta y es lento. Con «Preguntar» revisas cada cambio.'}
           </T>
           {options.localWhere === 'pc' ? <Chip label="Configurar Mi PC" soft onPress={() => router.push('/mi-pc')} /> : null}

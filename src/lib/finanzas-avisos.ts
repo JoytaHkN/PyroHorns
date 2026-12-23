@@ -96,3 +96,9 @@ export function syncWidget(now = new Date()): void {
   const t = widgetTexts(useChat.getState().money, useFinanzas.getState().hide, now);
   setFinanceWidget(t.spent, t.balance, t.day);
 }
+
+/** Refresca avisos y widget de una vez. Para que el coordinador la conecte en `_layout.tsx`/`startup.ts`. */
+export function refreshFinanceSurfaces(): void {
+  syncNotices();
+  syncWidget();
+}

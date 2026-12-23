@@ -31,7 +31,12 @@ const shareStorage = (): boolean => useSettings.getState().modelAccess === 'all'
 
 const auth = (server: OpenCodeServer): string => `Basic ${base64(`${server.username}:${server.password}`)}`;
 
-/** El servidor que ya corre, o se enciende (tarda hasta medio minuto la primera vez). */
+/**
+ * El servidor que ya corre, o se enciende (tarda hasta medio minuto la primera vez).
+ * `openCodeConfig` guarda la config en Kotlin (`PyroHornsOpenCode.kt`); si difiere de la anterior,
+ * Kotlin mata el proceso pero NO lo relanza. El relanzamiento ocurre en esta función: si el status
+ * no indica `running`, se llama a `openCodeStart`. Desde TypeScript no se puede reiniciar directamente.
+ */
 export async function ensureOpenCodeServer(): Promise<OpenCodeServer> {
   if (!cliInstalled('opencode')) throw new Error('OpenCode no está instalado en Debian. Instálalo en Ajustes → Inicio de sesión.');
   // Proxy gratuito opcional (Ajustes → Metodología): si cambió, el servidor se reinicia con él.
@@ -345,6 +350,8 @@ export async function* openCodeStream(ref: LocalAgentRef, messages: ProviderMess
         shown.set(key, full);
       },
       reasoning: (chunk) => push({ type: 'thinking_delta', text: chunk }),
+      // Decisión existente: se aceptan todos los permisos automáticamente. En el chat del teléfono el usuario no puede
+      // confirmar cada acción de OpenCode; en el Taller la moderación se hace a nivel de agente, no de herramienta.
       permission: async () => 'always',
       tokens: (t) => {
         tokens = t;

@@ -26,7 +26,7 @@ interface Store {
 const watchers = new Map<string, boolean>();
 
 /** Espera a que la dirección conteste (cualquier respuesta vale); false si no llega en ~2 minutos. */
-async function answers(url: string, alive: () => boolean): Promise<boolean> {
+export async function waitForServer(url: string, alive: () => boolean = () => true): Promise<boolean> {
   for (let i = 0; i < 120 && alive(); i++) {
     try {
       await fetch(url, { method: 'HEAD' });
@@ -45,7 +45,7 @@ export const useLocalServers = create<Store>()((set, get) => ({
     if (!previewUrl(url)) return;
     set((s) => ({ servers: [...s.servers.filter((x) => x.id !== id), { id, title, url, state: 'starting' }] }));
     watchers.set(id, true);
-    void answers(url, () => watchers.get(id) === true).then((ok) => {
+    void waitForServer(url, () => watchers.get(id) === true).then((ok) => {
       if (!ok || watchers.get(id) !== true) return;
       set((s) => ({ servers: s.servers.map((x) => (x.id === id ? { ...x, state: 'ready' } : x)), shown: open ? id : s.shown }));
     });

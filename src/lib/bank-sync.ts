@@ -60,10 +60,10 @@ export function syncMail(modelParse?: ModelParse): Promise<number> {
   running ??= (async () => {
     const box = await readMailbox();
     if (!box) return 0;
+    let last = box.last;
     try {
       const mails = await bankImap(box.host, box.user, box.password, box.last, 45, TERMS);
       let added = 0;
-      let last = box.last;
       let byModel = 0;
       // En orden: si el modelo falla en uno, se guarda hasta el anterior y el resto se vuelve a leer la próxima vez.
       for (const m of [...mails].sort((a, b) => a.uid - b.uid)) {
@@ -81,12 +81,14 @@ export function syncMail(modelParse?: ModelParse): Promise<number> {
         }
         last = Math.max(last, m.uid);
       }
-      await saveMailbox({ ...box, last });
       diag('banco', 'correo', { leidos: mails.length, nuevos: added, porModelo: byModel });
       return added;
     } catch (e) {
       diag('banco', 'correo_fallo', { error: errorSummary(e) });
       throw e;
+    } finally {
+      // Guardar el cursor aunque haya fallado a mitad de camino: lo procesado no se vuelve a leer.
+      if (last > box.last) await saveMailbox({ ...box, last }).catch(() => {});
     }
   })().finally(() => {
     running = null;

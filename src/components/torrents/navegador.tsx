@@ -59,7 +59,7 @@ export function NavegadorTorrents() {
   const addAll = () => {
     if (!found) return;
     const workspace = linuxState('debian').workspace;
-    if (found.files.length && !workspace) return Alert.alert('Torrents', 'Primero hay que instalar el Linux (menú → Terminal → Debian).');
+    if (found.files.length && !workspace) return Alert.alert('Torrents', 'Primero hay que instalar el Linux (Explorar → Terminal).');
     const sources: Source[] = [...found.magnets];
     if (found.files.length) {
       const dir = new Directory(`file://${workspace}/descargas/torrents`);

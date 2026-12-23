@@ -1,5 +1,6 @@
 /** Panel que entra desde la derecha (la idea de and-code). Se cierra tocando fuera, con ✕ o con «atrás». */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { Animated, BackHandler, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePalette } from '@/theme/use-palette';
@@ -58,7 +59,7 @@ export function PanelRow({ emoji, title, subtitle, onPress, highlight, danger }:
     >
       <Tile3D emoji={emoji} size={36} />
       <View style={{ flex: 1, gap: 1 }}>
-        <T size={14} weight="semibold" style={danger ? { color: '#E5484D' } : undefined}>{title}</T>
+        <T size={14} weight="semibold" style={danger ? { color: COLOR_ERROR } : undefined}>{title}</T>
         {subtitle ? <T size={11} tone="muted" numberOfLines={2}>{subtitle}</T> : null}
       </View>
     </Pressable>

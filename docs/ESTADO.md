@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-22 · APK vigente p554
+**Última actualización:** 2026-12-23 · APK vigente p554
 
 - **2026-12-22, DeepSeek Harness y servidores de modelos (pedido; plan aprobado «1B, todos, ambas claves»; tipos y pruebas OK, bundle Android OK; **probado aquí con el `dsh` real y un servidor falso** — ver `lib/dsh.ts`; sin probar en el móvil):** Taller → agente «🐋 DeepSeek Harness» (`dsh headless --json` por turno, sesión retomable; modelo = cualquiera de «Agente en la nube» con tu clave, o gratis de OpenCode Zen, o un servidor local). Límite real: en este Linux no hay aislamiento, así que «Preguntar/Aceptar ediciones» quedan en solo lectura y solo «Acceso total» ejecuta. Explorar → «Servidores de modelos»: llama.cpp (20 MB) y Ollama (1,8 GB, opcional), solo 127.0.0.1; «Usar en OpenCode» los **añade** como proveedor (no quita nada). Descartados: koboldcpp (AGPL), llamafile (licencia sin declarar). Sin verificar: que `dsh` y `llama-server` arranquen en el Debian del móvil, y el comportamiento de `bash` de dsh con «Acceso total» (aquí falló por una limitación de Alpine).
 - **2026-12-22, «Mejorar fotos» (pedido; tipos y pruebas OK; **el script de Python y las instalaciones no se pudieron ejecutar aquí (sin torch en aarch64)**; sin probar en el móvil):** Fotos pro → «Mejorar fotos» (`lib/mejorar-fotos.ts`, `kubuntu/fotos-pro.sh mejorar`): luz y color (probado aquí con numpy), ruido SCUNet, nitidez Real-ESRGAN ×4 reducido al tamaño original y caras GFPGAN v1.4 + facexlib (opcionales: si fallan sale un aviso y el resto sigue). Pasos elegibles; foto de la galería con vista antes/después (arrastrar la línea) o carpeta entera. Pesos con SHA-256 y dispensa de GFPGAN en `THIRD_PARTY_NOTICES.md`. Incierto: que Spandrel cargue GFPGAN con entrada 0–1 y que facexlib instale en ARM.
@@ -77,20 +77,24 @@
 - Hecho y en el APK: chat local (GGUF), descargas, asistente y planilla, voz sin nube, orbe dentro y fuera, visión, generar imágenes,
   notas, agenda, archivos, VPN propia, aprendizaje. Detalle: `docs/historial/bitacora-p77-p103.md` y anteriores.
 - **APK vigente:** p545 (`066f09b`), SHA-256 `5e14c469197fc271680f70e6101542ad6ca0bd127483e52d3061fdc79d66a9ba`, en `APK IA/apk/PyroHorns-p545.apk`. Lleva: Plasma DS 3.0 (chips adaptables). Sin probar en el móvil.
-- **2026-12-07 a 2026-12-10:** imágenes (traducción, generadores nuevos), alias de contactos, arreglos tras el APK p141 (textos
-  cortados, Claude en la nube, orbe pequeño, modelos): detalle en `docs/historial/bitacora-2026-12-07-10.md`.
-- **2026-12-15 a 2026-12-16:** agentes locales sin terminal, correcciones del Taller, Mis repos en Ajustes, modelos recomendados
-  por RAM, descargas GGUF simultáneas, Cuadernos/Bibliotecas separados, Mi PC en lenguaje simple: `docs/historial/bitacora-2026-12-15-16.md`.
-- **2026-12-16, auditoría de mezclas, fix de OpenCode y Graphify:** `docs/historial/bitacora-2026-12-16a.md`.
+- **2026-12-23, reorganización integral (rama `reorganizacion-integral`; tipos, 185 pruebas y bundle Android OK; sin probar en el móvil):**
+  Navegación: 5 pestañas (Chat, Proyectos, Modelos, Explorar, Perfil); Explorar con 9 categorías, búsqueda y todas las herramientas;
+  `tabIdFor` completo; historial en Chat desde la cabecera; escritorio muestra todo (atenuado si es solo móvil); `DESKTOP_LABELS` eliminado.
+  Títulos desambiguados: Agenda, Eventos de PyroHorns, Tableros, Privacidad de apps. Textos de rutas corregidos («Menú →» → «Explorar →»,
+  «Ajustes → Voz» → «Perfil → Voz», etc.). `push('/chat')` → `navigate` en 9 sitios. Bug de `icons.tsx` (Tile3D oscuro). Color de error
+  unificado (`COLOR_ERROR`). Alert nativo reemplazado. Seguridad TS: Escáner (PDF/OCR), Firmas (huérfanos), Imágenes (cookies/nombres),
+  Torrents (cancelación/tracker), Transmitir (navegador/posición), Finanzas (UTC/CSV/cursor/confirmaciones/pruebas/widget), Salud
+  (sondeo), VPN (TS), Vista local (whitelist), Fotos Pro (dedup/confirmación). Continuidad: `project-context.ts`, guarda de regreso en
+  Taller, OpenCode (sesión 404, documentación), Habilidades (texto), HuggingFace (cliente único, idempotencia). Ajustes reorganizados,
+  `defaults` honesto, confirmaciones de borrado en 11 pantallas, `refreshFinanceSurfaces` conectada al arranque.
+  **Limitaciones Kotlin** (no editables aquí): huella de LocalSend, cancelar espera LocalSend, certificado Chromecast, mosaico/monitor VPN,
+  reinicio OpenCode, `<queries>` de Gadgetbridge. **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
+- **2026-12-07 a 2026-12-16:** detalle en `docs/historial/bitacora-2026-12-07-10.md`, `bitacora-2026-12-15-16.md`, `bitacora-2026-12-16a.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil el APK que compile con la metodología: Ajustes → Metodología, activar «Mapa», abrir un proyecto del Taller y comprobar `AGENTS.md`, `graphify-out/` y el aviso en Claude Code.
-2. Probar Entender (Understand Anything) en un repo pequeño y el proxy de Claude Code con FreeLLMAPI en Mi PC.
-3. Pantalla «Elegir agente» (F5) y proxy para los otros agentes: `docs/planes/metodologia-agentes.md`. Además: menú de adjuntos y Glass (p550) en el móvil.
-
-- **2026-12-10 a 2026-12-13, lote grande de pedidos** (inglés sin audios, calendario, material por asignatura, Transmitir, Cuadernos,
-  Supervivencia, Finanzas = Tally v1, Habilidades, Kubuntu, diseño del menú, anillo de uso del Taller, Salud/Gadgetbridge, auditoría
-  2026-12-11, escenas de inglés, Terminal, Explorar Hugging Face): detalle completo en `docs/historial/bitacora-2026-12-10-13.md`.
+1. Revisar y fusionar la rama `reorganizacion-integral` a `main`; probar la reorganización en el móvil (navegación, Explorar, historial en Chat).
+2. Probar Metodología en el móvil, Entender y el proxy de Claude Code con FreeLLMAPI.
+3. Pantalla «Elegir agente» (F5) y proxy para los otros agentes: `docs/planes/metodologia-agentes.md`.
 
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
@@ -100,9 +104,7 @@
   (chat, clonar, subir, Codex, OpenCode), habilidades, enlaces, documentos, tareas, flotante y kit. Antigravity integrado en la terminal (modo plan), sin probar. Queda la etapa 7 (cuentas de nubes, Kaggle y export de ChatGPT, F-Droid, clave de v1 en un PC).
 - Export de ChatGPT: el 2026-12-09 el enlace le salió inválido; debe pedirlo de nuevo.
 - Tareas suyas: export de ChatGPT a `APK IA/datasets/`, sesión en Kaggle para el LoRA.
-- **2026-12-14, lote grande** (Torrents, Terminal en Debian sin Alpine, Materia desde Drive, contador de costo de API, Finanzas
-  automática, Notas estilo Keep con PIN/huella/sincronía, huella para entrar a la app, Escáner y Firmas y huellas): detalle completo en
-  `docs/historial/bitacora-2026-12-14.md`.
+- **2026-12-14, lote grande** (Torrents, Terminal, Materia, Finanzas, Notas, Escáner…): `docs/historial/bitacora-2026-12-14.md`.
 - **2026-12-16, enrutamiento de modelos de Claude:** subagentes nativos en Taller; chat «Claude · automático» vía `lib/claude-router.ts`.
 ## Avisos para el agente
 - El 2026-11-29 hubo dos sesiones a la vez: revisar `git status`, `git log` y procesos antes de editar.
@@ -110,12 +112,10 @@
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
-- **2026-12-21, cerrado por el usuario (descartado):** datos móviles habilitados, modelos OK, cierres de la app por memoria (descartado), OpenCode que no arrancaba y error 400 de OAuth de Codex: resueltos.
-- **Propuesta visual p535:** no aprobada ni aplicada. Las capturas enviadas por el usuario son la referencia visual real del APK; conservar el inicio oscuro, Chat, Taller, Materia y navegación actuales. Evaluar una propuesta opcional en un único móvil legible antes de tocar código, CI o móvil. Detalle en `docs/ESTADO-PROPUESTA-VISUAL-P535.md`.
-- F-Droid no admite la biblioteca de voz precompilada: antes de publicar allí hay que compilarla desde el código.
-- 2026-12-17, diagnóstico de motor y agentes: el catálogo mostraba modelos aunque no estuvieran descargados; las descargas con «Todo el almacenamiento» quedaban fuera de la búsqueda del motor. Se corrigió la búsqueda compartida, el guardado del error real de carga, el intento de iniciar OpenCode sin instalar y el puerto OAuth huérfano de rclone. **Pendiente validar en APK/móvil**.
-- NVIDIA bloqueó la cuenta (verificación del teléfono en build.nvidia.com); el usuario escribió a help@build.nvidia.com el 2026-12-13 y espera. Gemini (Google), OpenRouter y NVIDIA ya están en Ajustes → Agente en la nube: pegar la llave y tocar «Actualizar modelos» (`src/lib/cloud-models.ts`, `src/store/live-models.ts`) trae los que el proveedor ofrece hoy al selector.
+- **Propuesta visual p535:** no aprobada. Detalle en `docs/ESTADO-PROPUESTA-VISUAL-P535.md`.
+- F-Droid: la biblioteca de voz precompilada no se admite; compilarla desde el código antes de publicar.
+- 2026-12-17, diagnóstico de motor y agentes: corregido (búsqueda, error de carga, OpenCode sin instalar, puerto OAuth). **Pendiente validar en APK/móvil**.
+- NVIDIA bloqueó la cuenta (esperan verificación). Gemini, OpenRouter y NVIDIA en Ajustes → Agente en la nube con «Actualizar modelos».
 - Dory (parche propio) sin probar en el móvil.
-
 ## Entorno y claves
 - Verificar: `sh scripts/sync-build.sh`; APK solo en GitHub Actions y en `APK IA/apk/`; modelos y datos están fuera del repo. Clave de prelanzamiento: `APK IA/firma-prelanzamiento/` (fuera del repo).

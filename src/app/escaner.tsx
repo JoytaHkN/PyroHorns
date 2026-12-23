@@ -5,7 +5,7 @@ import { makeDirectoryAsync as legacyMkdir } from 'expo-file-system/legacy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, PanResponder, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
-import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProcess, scanStamps } from '@pyrohorns/llama';
+import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProcess, scanStamps, shareFile } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { ImportBar } from '@/components/import-bar';
@@ -13,14 +13,14 @@ import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MALLA } from '@/data/ciber';
-import { FILTERS, LOUPE_SIZE, MODES, clampCorners, fit, fromView, loupeImage, loupePlace, modeOf, orderCorners, pdfName, searchPages, toView, validQuad, wholePhoto, type FilterId, type ModeId } from '@/lib/escaner';
+import { FILTERS, LOUPE_SIZE, MODES, clampCorners, fit, fromView, loupeImage, loupePlace, modeOf, ocrNotice, orderCorners, pdfName, plainUri as plain, planSheets, searchPages, textsByPage, toView, validQuad, wholePhoto, type FilterId, type ModeId, type Sheet } from '@/lib/escaner';
 import { errorSummary } from '@/lib/log';
-import { moveStamp, newStamp, resizeStamp, toNative, type Stamp } from '@/lib/sellos';
+import { lostSeals, moveStamp, newStamp, resizeStamp, toNative, type Stamp } from '@/lib/sellos';
 import { useSellos } from '@/store/sellos';
 import { addMaterial } from '@/lib/materia-import';
 import { dataDir, installOcr, ocrInstalled } from '@/lib/ocr';
 import { uid, useChat } from '@/store/chat';
-import { fonts } from '@/theme/tokens';
+import { COLOR_ERROR, fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 interface Page {
@@ -53,7 +53,6 @@ const work = () => {
   dir.create({ idempotent: true, intermediates: true });
   return dir.uri.replace(/^file:\/\//, '').replace(/\/$/, '');
 };
-const plain = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ''));
 
 /** Escáner de documentos: foto → esquinas del papel (se ajustan con el dedo) → filtro → PDF con texto para buscar. */
 export default function Escaner() {
@@ -72,7 +71,7 @@ export default function Escaner() {
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [library, setLibrary] = useState('');
-  const [saved, setSaved] = useState<{ path: string; name: string } | null>(null);
+  const [saved, setSaved] = useState<{ path: string; name: string; shared: boolean } | null>(null);
   const m = modeOf(mode);
 
   const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
@@ -135,9 +134,11 @@ export default function Escaner() {
     }
   };
 
-  /** Las páginas ya limpias en tamaño completo; el frente y el reverso de una identificación se juntan en una hoja. */
-  const finals = async (): Promise<{ id: string; path: string }[]> => {
-    const out: { id: string; path: string }[] = [];
+  /**
+   * Las hojas del PDF ya limpias en tamaño completo (`planSheets`): cada frente se junta con su reverso en una hoja; las caras sin pareja y las
+   * demás páginas van sueltas. Ninguna página se pierde.
+   */
+  const finals = async (): Promise<{ sheets: Sheet[]; paths: string[] }> => {
     const rendered = new Map<string, string>();
     for (const [i, p] of pages.entries()) {
       say(`Preparando la página ${i + 1} de ${pages.length}…`, i / pages.length);
@@ -145,46 +146,65 @@ export default function Escaner() {
       await render(p, path, 2400);
       rendered.set(p.id, path);
     }
-    const front = pages.find((p) => p.side === 'frente');
-    const back = pages.find((p) => p.side === 'reverso');
-    for (const p of pages) {
-      if (p.side && front && back) {
-        if (p.id !== front.id) continue;
+    const sheets = planSheets(pages);
+    const paths: string[] = [];
+    for (const s of sheets) {
+      if (s.pages.length === 2) {
         say('Juntando frente y reverso…');
-        const sheet = `${work()}/hoja-${front.id}.jpg`;
-        await scanCompose(rendered.get(front.id)!, rendered.get(back.id)!, sheet);
-        out.push({ id: front.id, path: sheet });
-      } else out.push({ id: p.id, path: rendered.get(p.id)! });
+        const sheet = `${work()}/hoja-${s.pages[0]}.jpg`;
+        await scanCompose(rendered.get(s.pages[0]!)!, rendered.get(s.pages[1]!)!, sheet);
+        paths.push(sheet);
+      } else paths.push(rendered.get(s.pages[0]!)!);
     }
-    return out;
+    return { sheets, paths };
   };
 
-  const readText = async (list: { id: string; path: string }[]): Promise<string[]> => {
+  /** El texto de cada hoja. Si el lector no se puede instalar o falla en una hoja, sigue sin texto y lo cuenta (no lo calla). */
+  const readText = async (paths: string[]): Promise<{ texts: string[]; failed: number; unavailable: string | null }> => {
     if (!ocrInstalled()) {
       say('Instalando el lector de texto (una sola vez)…');
-      await installOcr();
+      try {
+        await installOcr();
+      } catch (e) {
+        return { texts: paths.map(() => ''), failed: 0, unavailable: e instanceof Error ? e.message : errorSummary(e) };
+      }
     }
     const texts: string[] = [];
-    for (const [i, f] of list.entries()) {
-      say(`Leyendo el texto de la página ${i + 1} de ${list.length}…`, i / list.length);
-      texts.push((await ocrImage(`file://${f.path}`, dataDir(), 'spa').catch(() => ({ text: '' }))).text);
+    let failed = 0;
+    for (const [i, path] of paths.entries()) {
+      say(`Leyendo el texto de la hoja ${i + 1} de ${paths.length}…`, i / paths.length);
+      try {
+        texts.push((await ocrImage(`file://${path}`, dataDir(), 'spa')).text);
+      } catch {
+        failed++;
+        texts.push('');
+      }
     }
-    return texts;
+    return { texts, failed, unavailable: null };
+  };
+
+  const applyTexts = (sheets: Sheet[], texts: string[]) => {
+    const byId = textsByPage(sheets, texts);
+    setPages((ps) => ps.map((p) => (byId.has(p.id) ? { ...p, text: byId.get(p.id) } : p)));
   };
 
   const exportPdf = async () => {
     if (!pages.length || busy) return;
     try {
-      const list = await finals();
-      const texts = await readText(list);
+      const { sheets, paths } = await finals();
+      // El PDF se guarda aunque el lector de texto falle: solo queda sin texto buscable (y se avisa).
+      const read = await readText(paths);
       say('Armando el PDF…');
       const name = pdfName(new Date());
-      const dir = hasAllFilesAccess() ? '/storage/emulated/0/Documents/PyroHorns/Escaneos' : plain(new Directory(Paths.document, 'escaneos').uri);
+      const shared = hasAllFilesAccess();
+      const dir = shared ? '/storage/emulated/0/Documents/PyroHorns/Escaneos' : plain(new Directory(Paths.document, 'escaneos').uri).replace(/\/$/, '');
       await legacyMkdir(`file://${dir}`, { intermediates: true });
       const out = `${dir}/${name}`;
-      await scanPdf(list.map((f) => f.path), texts, out);
-      setPages((ps) => ps.map((p, i) => ({ ...p, text: texts[Math.min(i, texts.length - 1)] ?? p.text })));
-      setSaved({ path: out, name });
+      await scanPdf(paths, read.texts, out);
+      applyTexts(sheets, read.texts);
+      setSaved({ path: out, name, shared });
+      const notice = ocrNotice({ ...read, total: paths.length });
+      if (notice) Alert.alert('PDF guardado', notice);
     } catch (e) {
       fail(e);
     } finally {
@@ -195,14 +215,21 @@ export default function Escaner() {
   const readAll = async () => {
     if (busy) return;
     try {
-      const list = await finals();
-      const texts = await readText(list);
-      setPages((ps) => ps.map((p, i) => ({ ...p, text: texts[i] ?? '' })));
+      const { sheets, paths } = await finals();
+      const read = await readText(paths);
+      applyTexts(sheets, read.texts);
+      const notice = ocrNotice({ ...read, total: paths.length });
+      if (notice) Alert.alert('Texto incompleto', notice);
     } catch (e) {
       fail(e);
     } finally {
       setBusy(null);
     }
+  };
+
+  const sharePdf = () => {
+    if (!saved) return;
+    void shareFile(saved.path, 'application/pdf').catch(fail);
   };
 
   const toNote = () => {
@@ -304,13 +331,14 @@ export default function Escaner() {
           <Glass raised style={{ borderRadius: 20, padding: 14, gap: 8 }}>
             <T weight="semibold">✓ PDF guardado</T>
             <T size={12} tone="muted" selectable>{saved.path}</T>
-            <T size={12} tone="muted">Búscalo en tu carpeta Documentos (Archivos del teléfono). Si lo mandas a una asignatura, queda para estudiar y preguntarle.</T>
+            <T size={12} tone="muted">{saved.shared ? 'Está en Documentos → PyroHorns → Escaneos (Archivos del teléfono). Si lo mandas a una asignatura, queda para estudiar y preguntarle.' : 'Quedó en la carpeta privada de la app (sin «Acceso a todos los archivos» no se puede guardar en Documentos): usa «Compartir» para mandarlo o guardarlo donde quieras. Si lo mandas a una asignatura, queda para estudiar y preguntarle.'}</T>
             <TextInput value={library} onChangeText={setLibrary} placeholder="Asignatura o cuaderno (por ejemplo, Redes 1)" placeholderTextColor={pal.muted} accessibilityLabel="Asignatura o cuaderno" style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: pal.text, fontFamily: fonts.ui }} />
             {suggestions.map((s) => (
               <Chip key={s} label={s} soft onPress={() => setLibrary(s)} />
             ))}
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Chip label="📚 Agregar al material" onPress={() => void toLibrary()} />
+              <Chip label="📤 Compartir" soft onPress={sharePdf} />
               <Chip label="📁 Abrir Archivos" soft onPress={() => router.push('/files')} />
             </View>
           </Glass>
@@ -353,7 +381,12 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
   const [sel, setSel] = useState(0);
   /** Esquina que se está arrastrando: la lupa enseña dónde va quedando. */
   const [dragging, setDragging] = useState<number | null>(null);
-  const seals = useSellos((s) => s.seals);
+  const allSeals = useSellos((s) => s.seals);
+  // Las firmas sin imagen (perdida tras restaurar una copia) no se ofrecen: el procesador nativo fallaría al pegarlas.
+  const seals = useMemo(() => {
+    const lost = lostSeals(allSeals, (p) => new File(`file://${p}`).exists);
+    return allSeals.filter((x) => !lost.has(x.id));
+  }, [allSeals]);
   const rev = useRef(0);
   const f = box.w ? fit(page.w, page.h, box.w, box.h) : { scale: 1, ox: 0, oy: 0 };
   const view = toView(page.corners, f);
@@ -543,7 +576,7 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
             <T>Descartar</T>
           </Pressable>
         </View>
-        {tab === 'esquinas' && !validQuad(page.corners, page.w, page.h) ? <T size={12} style={{ color: '#ff6b6b' }}>Las esquinas se cruzan: acomódalas en el orden del papel.</T> : null}
+        {tab === 'esquinas' && !validQuad(page.corners, page.w, page.h) ? <T size={12} style={{ color: COLOR_ERROR }}>Las esquinas se cruzan: acomódalas en el orden del papel.</T> : null}
       </View>
     </Screen>
   );

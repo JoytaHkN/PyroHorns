@@ -118,7 +118,7 @@ export default function Modelo3D() {
       <BackHeader title="Modelo 3D" subtitle="Describe una pieza y se genera un archivo STL" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
         {!state.installed ? (
-          <T tone="muted">Hace falta Debian: instálalo en Menú → Terminal.</T>
+          <T tone="muted">Hace falta Debian: instálalo en Explorar → Terminal.</T>
         ) : (
           <>
             <TextInput

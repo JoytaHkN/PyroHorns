@@ -192,6 +192,11 @@ export const useCast = create<Store>((set, get) => ({
     if (n !== null) await get().playAt(n);
   },
   stop: async () => {
+    const { playing, status } = get();
+    // Guardar la posición antes de limpiar, para seguir donde quedaste.
+    if (playing && status && status.duration > 0 && !playing.image) {
+      useCastLibrary.getState().progress(playing.item.uri, status.position, status.duration);
+    }
     run++;
     letGo();
     stopPolling();

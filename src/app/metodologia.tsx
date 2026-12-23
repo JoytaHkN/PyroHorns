@@ -102,13 +102,21 @@ export default function MetodologiaScreen() {
       });
   };
 
-  const remove = () => {
-    setBusy('remove');
-    removeMethodology(path, share)
-      .then(({ ok, output }) => Alert.alert(ok ? 'Quitada' : 'No se pudo quitar', ok ? 'Se quitó el bloque de AGENTS.md y los avisos de Graphify.' : output))
-      .catch((e: unknown) => fail('No se pudo quitar', e))
-      .finally(() => setBusy(null));
-  };
+  const remove = () =>
+    Alert.alert('¿Quitar la metodología?', 'Se quita el bloque de AGENTS.md y los avisos de Graphify de este proyecto.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Quitar',
+        style: 'destructive',
+        onPress: () => {
+          setBusy('remove');
+          removeMethodology(path, share)
+            .then(({ ok, output }) => Alert.alert(ok ? 'Quitada' : 'No se pudo quitar', ok ? 'Se quitó el bloque de AGENTS.md y los avisos de Graphify.' : output))
+            .catch((e: unknown) => fail('No se pudo quitar', e))
+            .finally(() => setBusy(null));
+        },
+      },
+    ]);
 
   const saveOpencodeProxy = async () => {
     try {

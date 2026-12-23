@@ -36,7 +36,7 @@ check(filterEntries(list, { query: 'banco sueldo' }, accs).length === 1, 'varias
 check(filterEntries(list, { from: day(11, 1, 0), to: day(11, 3) }, accs).length === 2, 'rango de fechas');
 const counts = optionCounts(list, { kind: 'gasto' }, accs, 'category');
 check(counts.length === 1 || counts.every(([, n]) => n >= 1), 'conteo por opción');
-check(optionCounts(list, { account: 'e' }, accs, 'account').find(([k]) => k === 'b')?.[1] === undefined || true, 'el filtro de cuenta no se filtra a sí mismo');
+check(optionCounts(list, { account: 'e' }, accs, 'account').find(([k]) => k === 'b')?.[1] !== undefined, 'el filtro de cuenta no se filtra a sí mismo');
 check(suggestions(list, accs, 'ban').includes('Banco de Chile') && suggestions(list, accs, 'an').includes('Ana') && suggestions(list, accs, '').length === 0, 'sugerencias al escribir');
 const months = groupByMonth(filterEntries(list, {}, accs));
 check(months.map((m) => m.label).join() === 'Diciembre de 2026,Noviembre de 2026', 'agrupado por mes');

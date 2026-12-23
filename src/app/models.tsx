@@ -12,17 +12,15 @@ import { TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateMmproj, locateModel } from '@/lib/native';
 import { isImageModel } from '@/lib/vision';
 import { Chip, EmptyState, Pill, SearchBar } from '@/components/premium';
-import { collect, estimateGB, gigabytes, makeHub, paramsText, pickFiles, ramFit, searchUrls, treeUrl, type Found } from '@/lib/hf';
+import { collect, estimateGB, gigabytes, paramsText, pickFiles, ramFit, searchUrls, treeUrl, type Found } from '@/lib/hf';
+import { hub } from '@/lib/hf-hub';
 import { Glass } from '@/components/glass';
 import { File as FsFile } from 'expo-file-system';
-import { getCloudKey } from '@/lib/cloud';
 import { downloadFromHub, downloadMmproj, downloadModel, mmprojDownloadId, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
 import { hasAllFilesAccess, readMemoryInfo, requestAllFilesAccess } from '@pyrohorns/llama';
 import { scanUserModels } from '@/lib/user-models';
 import { Alert } from '@/components/dialog';
-
-const hub = makeHub((url, init) => fetch(url, init), undefined, () => getCloudKey('huggingface'));
 
 const GIB = 1024 * 1024;
 const SECTION_EMOJI: Record<string, string> = { 'Chat (texto)': '💬', Imágenes: '👁️', 'Generar imágenes': '🎨', 'Complementos (no se usan solos)': '🧩' };

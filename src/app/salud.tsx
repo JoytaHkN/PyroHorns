@@ -57,9 +57,25 @@ export default function Salud() {
     }
   };
   const ask = async () => {
-    if (!healthExport()) return Alert.alert('Gadgetbridge no está', 'No encuentro Gadgetbridge instalado.');
+    if (!healthExport()) return Alert.alert('Gadgetbridge no está', 'No encuentro Gadgetbridge instalado. Instálala desde F-Droid.');
     setBusy(true);
-    await new Promise((done) => setTimeout(done, 4000));
+    // Gadgetbridge exporta tras recibir el intent; esperamos con intentos decrecientes (500, 750, 1000, 1500, 2000 ms)
+    // en vez de un retraso fijo de 4 s, para detectar cuanto antes si ya hay archivo nuevo.
+    const gaps = [500, 750, 1000, 1500, 2000];
+    for (const gap of gaps) {
+      await new Promise((done) => setTimeout(done, gap));
+      try {
+        const result = await loadHealth(folder!);
+        if (result && result.exported > (data?.exported ?? 0)) {
+          setData(result);
+          setBusy(false);
+          return;
+        }
+      } catch {
+        // Puede que aún no esté listo; seguir esperando.
+      }
+    }
+    // Último intento con la lectura completa (incluye el indicador de carga).
     await load();
   };
 

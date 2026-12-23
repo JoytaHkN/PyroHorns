@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { tabIdFor } from '@/lib/tab-routing';
 import { check, done } from './helpers';
 
 const read = (f: string) => readFileSync(`src/app/${f}`, 'utf8');
@@ -7,12 +8,10 @@ const PROFILE = ['mi-perfil', 'perfil-identidad', 'perfil-asistente', 'perfil-pr
 
 // Cada apartado tiene su pantalla y la pestaña «Perfil» se queda marcada dentro de todas.
 check(PROFILE.every((f) => existsSync(`src/app/${f}.tsx`)), 'las cinco pantallas del perfil existen');
-// (bottom-bar arrastra React Native: se lee su texto, no se importa)
+// La pestaña activa sale de `lib/tab-routing` (puro); la barra solo se lee como texto (arrastra React Native).
 const bar = readFileSync('src/components/bottom-bar.tsx', 'utf8');
-const profileLine = bar.split('\n').find((l) => l.includes("return 'profile'")) ?? '';
-const exploreLine = bar.split('\n').find((l) => l.includes("return 'explorar'")) ?? '';
-check(PROFILE.every((f) => profileLine.includes(`'/${f}'`)) && profileLine.includes("'/settings'"), 'la pestaña Perfil queda activa en las cinco pantallas y en /settings');
-check(exploreLine.includes("'/privacidad'") && !profileLine.includes("'/privacidad'"), '/privacidad sigue en Explorar');
+check(PROFILE.every((f) => tabIdFor(`/${f}`) === 'profile') && tabIdFor('/settings') === 'profile', 'la pestaña Perfil queda activa en las cinco pantallas y en /settings');
+check(tabIdFor('/privacidad') === 'explorar', '/privacidad sigue en Explorar');
 check(bar.includes("route: '/mi-perfil'"), 'la pestaña Perfil abre Mi perfil');
 
 // El centro enlaza a cada apartado y a la configuración general; ningún enlace del perfil apunta a una ruta que no existe.

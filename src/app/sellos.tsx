@@ -1,7 +1,7 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { hasAllFilesAccess, scanSeal } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
@@ -9,7 +9,8 @@ import { Glass } from '@/components/glass';
 import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { KINDS, TINTS, sealName, type SealKind } from '@/lib/sellos';
+import { plainUri as plain } from '@/lib/escaner';
+import { KINDS, TINTS, leftovers, lostSeals, sealName, validSealName, type Seal, type SealKind } from '@/lib/sellos';
 import { errorSummary } from '@/lib/log';
 import { uid } from '@/store/chat';
 import { useSellos } from '@/store/sellos';
@@ -21,7 +22,15 @@ const folder = () => {
   dir.create({ idempotent: true, intermediates: true });
   return dir.uri.replace(/^file:\/\//, '').replace(/\/$/, '');
 };
-const plain = (uri: string) => decodeURI(uri.replace(/^file:\/\//, ''));
+
+const removeFile = (path: string) => {
+  try {
+    const f = new File(`file://${path}`);
+    if (f.exists) f.delete();
+  } catch {
+    // ya no estaba
+  }
+};
 
 /** Firmas y huellas propias: se fotografían sobre papel, se les quita el fondo y quedan listas para pegarlas en tus documentos. */
 export default function Sellos() {
@@ -36,6 +45,24 @@ export default function Sellos() {
   const [busy, setBusy] = useState(false);
   const draft = useRef(uid());
   const rev = useRef(0);
+  /** Los PNG de prueba que creó esta sesión de edición (cada cambio de tinta o sensibilidad hace uno nuevo). */
+  const made = useRef<string[]>([]);
+  /** Borra los PNG de prueba de la sesión salvo `keep` (el que se guarda o el que se está viendo). */
+  const cleanup = (keep: string | null) => {
+    const gone = leftovers(made.current, keep);
+    for (const p of gone) removeFile(p);
+    made.current = made.current.filter((p) => !gone.includes(p));
+  };
+  const cleanupRef = useRef(cleanup);
+  cleanupRef.current = cleanup;
+  // Al salir de la pantalla sin guardar no quedan PNG de prueba.
+  useEffect(
+    () => () => {
+      rev.current++; // lo que termine después se borra solo
+      cleanupRef.current(null);
+    },
+    [],
+  );
 
   const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
 
@@ -45,8 +72,15 @@ export default function Sellos() {
     const mine = ++rev.current;
     setBusy(true);
     const timer = setTimeout(() => {
-      scanSeal(plain(src), tint, sens, `${folder()}/${draft.current}-${mine}.png`)
-        .then((r) => mine === rev.current && setPreview(r))
+      const out = `${folder()}/${draft.current}-${mine}.png`;
+      made.current.push(out);
+      scanSeal(plain(src), tint, sens, out)
+        .then((r) => {
+          if (mine !== rev.current) return removeFile(r.path);
+          setPreview(r);
+          // La vista anterior ya no se ve: se borra (solo las de esta sesión).
+          cleanupRef.current(r.path);
+        })
         .catch((e) => mine === rev.current && (setPreview(null), fail(e)))
         .finally(() => mine === rev.current && setBusy(false));
     }, 150);
@@ -61,6 +95,7 @@ export default function Sellos() {
       }
       const shot = source === 'camera' ? await ImagePicker.launchCameraAsync({ quality: 1 }) : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1 });
       if (shot.canceled || !shot.assets[0]) return;
+      cleanup(null);
       draft.current = uid();
       setPreview(null);
       setName(sealName(kind, seals));
@@ -70,19 +105,21 @@ export default function Sellos() {
     }
   };
 
+  /** Descartar: se borran todos los intentos de esta sesión, también el que se estaba viendo. */
   const discard = () => {
-    // Se borran los intentos que no se guardaron.
-    try {
-      for (const f of new Directory(`file://${folder()}`).list()) if (f instanceof File && f.name.startsWith(draft.current) && f.uri !== (preview ? `file://${preview.path}` : '')) f.delete();
-    } catch {
-      // sin problema: quedan en la carpeta de la app
-    }
+    rev.current++;
+    cleanup(null);
+    setSrc(null);
+    setPreview(null);
+    setBusy(false);
   };
 
   const save = () => {
     if (!preview) return;
     add({ id: draft.current, name: name.trim() || sealName(kind, seals), kind, path: preview.path, w: preview.w, h: preview.h, at: Date.now() });
-    discard();
+    // Se conserva solo el guardado.
+    cleanup(preview.path);
+    made.current = [];
     setSrc(null);
     setPreview(null);
     Alert.alert('Guardada', 'Ya la puedes pegar en tus documentos desde el Escáner (✍ Firmar).');
@@ -100,6 +137,9 @@ export default function Sellos() {
       fail(e);
     }
   };
+
+  // Firmas cuya imagen no está (por ejemplo, tras restaurar una copia: los PNG no viajan en ella).
+  const lost = useMemo(() => lostSeals(seals, (p) => new File(`file://${p}`).exists), [seals]);
 
   const checker = { backgroundColor: '#fff', borderRadius: 14, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' as const };
 
@@ -131,7 +171,7 @@ export default function Sellos() {
               <Pressable onPress={save} disabled={!preview || busy} accessibilityRole="button" style={{ flex: 1, alignItems: 'center', paddingVertical: 12, borderRadius: 999, backgroundColor: pal.ink, opacity: !preview || busy ? 0.5 : 1 }}>
                 <T weight="semibold" style={{ color: pal.bg }}>✓ Guardar</T>
               </Pressable>
-              <Pressable onPress={() => (discard(), setSrc(null), setPreview(null))} accessibilityRole="button" style={{ paddingHorizontal: 16, justifyContent: 'center' }}>
+              <Pressable onPress={discard} accessibilityRole="button" style={{ paddingHorizontal: 16, justifyContent: 'center' }}>
                 <T>Descartar</T>
               </Pressable>
             </View>
@@ -162,12 +202,16 @@ export default function Sellos() {
         {seals.map((s) => (
           <Glass key={s.id} raised style={{ borderRadius: 18, padding: 12, gap: 8 }}>
             <View style={{ ...checker, height: 90, alignItems: 'center', justifyContent: 'center' }}>
-              <Image source={{ uri: `file://${s.path}` }} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+              {lost.has(s.id) ? (
+                <T size={12} style={{ color: '#555', textAlign: 'center', paddingHorizontal: 12 }}>Imagen perdida: el PNG no está en este teléfono (las imágenes no viajan en las copias de seguridad). Bórrala y vuelve a crearla.</T>
+              ) : (
+                <Image source={{ uri: `file://${s.path}` }} resizeMode="contain" style={{ width: '100%', height: '100%' }} />
+              )}
             </View>
-            <TextInput value={s.name} onChangeText={(t) => rename(s.id, t)} accessibilityLabel="Nombre" style={{ color: pal.text, fontFamily: fonts.uiBold, paddingVertical: 2 }} />
-            <T size={11} tone="muted">{`${s.kind === 'firma' ? 'Firma' : 'Huella'} · PNG transparente`}</T>
+            <SealName seal={s} onCommit={(n) => rename(s.id, n)} />
+            <T size={11} tone="muted">{`${s.kind === 'firma' ? 'Firma' : 'Huella'} · ${lost.has(s.id) ? 'imagen perdida' : 'PNG transparente'}`}</T>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-              <Chip label="Guardar el PNG" soft onPress={() => exportPng(s.path, s.name)} />
+              {lost.has(s.id) ? null : <Chip label="Guardar el PNG" soft onPress={() => exportPng(s.path, s.name)} />}
               <Chip
                 label="Borrar"
                 soft
@@ -178,11 +222,7 @@ export default function Sellos() {
                       text: 'Borrar',
                       style: 'destructive',
                       onPress: () => {
-                        try {
-                          new File(`file://${s.path}`).delete();
-                        } catch {
-                          // ya no estaba
-                        }
+                        removeFile(s.path);
                         remove(s.id);
                       },
                     },
@@ -195,4 +235,17 @@ export default function Sellos() {
       </ScrollView>
     </Screen>
   );
+}
+
+/** El nombre de una firma: se edita libre y se guarda al terminar (no en cada tecla); vacío no vale y vuelve al anterior. */
+function SealName({ seal, onCommit }: { seal: Seal; onCommit: (name: string) => void }) {
+  const pal = usePalette();
+  const [text, setText] = useState(seal.name);
+  useEffect(() => setText(seal.name), [seal.name]);
+  const commit = () => {
+    const next = validSealName(text, seal.name);
+    setText(next);
+    if (next !== seal.name) onCommit(next);
+  };
+  return <TextInput value={text} onChangeText={setText} onEndEditing={commit} onBlur={commit} onSubmitEditing={commit} returnKeyType="done" accessibilityLabel="Nombre" style={{ color: pal.text, fontFamily: fonts.uiBold, paddingVertical: 2 }} />;
 }

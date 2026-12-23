@@ -225,7 +225,7 @@ export default function Taller() {
               first
               icon="down"
               title={`Falta preparar ${agentName}`}
-              subtitle="Instala Debian en Menú → Terminal, y entra a tus cuentas en Ajustes → Inicio de sesión"
+              subtitle="Instala Debian en Explorar → Terminal, y entra a tus cuentas en Ajustes → Inicio de sesión"
               onPress={() => router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } })}
             />
           </Group>

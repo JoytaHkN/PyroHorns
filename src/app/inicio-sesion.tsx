@@ -68,7 +68,7 @@ export default function InicioSesion() {
 
   const installAgent = (id: 'opencode' | 'agy') => {
     if (agentBusy) return;
-    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Menú → Terminal (se hace una sola vez).');
+    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     setAgentBusy(id);
     void runJob(installCli(id), false, id === 'agy' ? 'Instalando Antigravity…' : 'Instalando OpenCode…')
       .then(({ code: exit, output }) => {
@@ -115,7 +115,7 @@ export default function InicioSesion() {
   /** Entra en Antigravity sin terminal: la CLI en un PTY, eligiendo «Google OAuth» y pegando el código. */
   const startAgy = () => {
     if (agyActive || agentBusy) return;
-    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Menú → Terminal (se hace una sola vez).');
+    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     if (!cliInstalled('agy')) return installAgent('agy');
     agyPrepare('/workspace');
     const id = `agy:login:${Date.now()}`;
@@ -231,7 +231,7 @@ export default function InicioSesion() {
 
   const start = async (service: Service) => {
     if (active) return;
-    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Menú → Terminal (se hace una sola vez).');
+    if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     const id = `login:${service}:${Date.now()}`;
     let out = '';
     opened.current = null;
@@ -358,7 +358,7 @@ export default function InicioSesion() {
             ) : (
               <Chip label={oc.running ? 'Apagar el servidor' : agentBusy === 'opencode' ? 'Encendiendo…' : 'Encender y ver modelos'} onPress={toggleOpenCode} />
             )}
-            {oc?.running ? <Chip label="Ver modelos en el chat" soft onPress={() => router.push('/chat')} /> : null}
+            {oc?.running ? <Chip label="Ver modelos en el chat" soft onPress={() => router.navigate('/chat')} /> : null}
           </View>
         </Glass>
         <Glass raised style={card}>

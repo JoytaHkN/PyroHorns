@@ -27,7 +27,7 @@ let listening = false;
 /** Whisper (multilingüe) con el idioma que se estudia; el grande si está instalado. Sin pista: así no se «ayuda» al reconocedor. */
 export async function sayIt(lang: SpeechLang): Promise<string> {
   if (listening) throw new Error('Ya estoy escuchando otra: termina esa primero.');
-  if (!voiceModelInstalled()) throw new Error('Falta la voz de dictado: instálala en Ajustes → Voz y asistente.');
+  if (!voiceModelInstalled()) throw new Error('Falta la voz de dictado: instálala en Perfil → Voz.');
   if (!(await requestMicrophonePermission())) throw new Error('Sin permiso de micrófono: concédelo en Ajustes del teléfono.');
   const model = voiceModelInstalled(LARGE_VOICE_MODEL) ? LARGE_VOICE_MODEL : VOICE_MODEL;
   listening = true;

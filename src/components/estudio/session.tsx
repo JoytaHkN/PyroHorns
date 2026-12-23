@@ -1,5 +1,6 @@
 /** Sesión corta de estudio: 5 tarjetas para voltear, un mini quiz y un cierre con puntos y racha. */
 import { useMemo, useState } from 'react';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { Pressable, View } from 'react-native';
 import { FlashCard3D } from '@/components/cuaderno/flashcard-3d';
 import { Glass } from '@/components/glass';
@@ -101,7 +102,7 @@ export function StudySession({ name, cards, colors, onClose }: { name: string; c
                   if (k === q.answer) setCorrect((n) => n + 1);
                 }}
                 accessibilityRole="button"
-                style={{ borderRadius: 14, borderWidth: 2, borderColor: good ? '#2fbf71' : bad ? '#E5484D' : pal.line, backgroundColor: good ? 'rgba(47,191,113,0.16)' : bad ? 'rgba(229,72,77,0.14)' : pal.surface, padding: 12 }}
+                style={{ borderRadius: 14, borderWidth: 2, borderColor: good ? '#2fbf71' : bad ? COLOR_ERROR : pal.line, backgroundColor: good ? 'rgba(47,191,113,0.16)' : bad ? 'rgba(229,72,77,0.14)' : pal.surface, padding: 12 }}
               >
                 <T size={13}>{opt}</T>
               </Pressable>

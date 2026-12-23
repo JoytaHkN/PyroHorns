@@ -48,7 +48,7 @@ export default function BorrarDatos() {
             if (!name.trim()) return Alert.alert('Falta tu nombre', 'Escríbelo arriba.');
             void Clipboard.setStringAsync(searchPrompt(name, place)).then(() => {
               Alert.alert('Copiada', 'Pégala en el chat. Responde con enlaces para pedir la eliminación.');
-              router.push('/chat');
+              router.navigate('/chat');
             });
           }}
         />

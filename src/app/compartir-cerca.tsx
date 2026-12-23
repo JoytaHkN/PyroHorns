@@ -1,4 +1,5 @@
 import { Directory, Paths } from 'expo-file-system';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
 import { hasAllFilesAccess, shareFile } from '@pyrohorns/llama';
@@ -156,7 +157,7 @@ export default function CompartirCerca() {
           <T size={12} tone="muted">
             Solo estás visible mientras esta pantalla está abierta. Los dos dispositivos deben estar en la misma wifi y con LocalSend (Android, iPhone, Windows, Mac o Linux) o PyroHorns. Quien recibe siempre confirma.
           </T>
-          {error ? <T size={12} style={{ color: '#E5484D' }}>{error}</T> : null}
+          {error ? <T size={12} style={{ color: COLOR_ERROR }}>{error}</T> : null}
         </Glass>
 
         {incoming ? <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>{bar(incoming)}</Glass> : null}

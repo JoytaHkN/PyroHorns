@@ -404,7 +404,7 @@ export default function WorkshopChat() {
     }
     if (rec !== 'idle') return;
     if (!voiceModelInstalled()) {
-      Alert.alert('Voz sin instalar', 'Instálala en Menú → Ajustes → Voz y asistente (una vez).');
+      Alert.alert('Voz sin instalar', 'Instálala en Perfil → Ajustes → Voz y asistente (una vez).');
       return;
     }
     setRec('listening');
@@ -569,7 +569,7 @@ export default function WorkshopChat() {
   return (
     <Screen bar={false}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingBottom: 6 }}>
-        <Pressable onPress={() => router.back()} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={8}>
+        <Pressable onPress={() => (router.canGoBack() ? router.back() : router.replace('/taller'))} accessibilityRole="button" accessibilityLabel="Volver" hitSlop={8}>
           <Icon name="back" size={22} color={pal.text} />
         </Pressable>
         <View style={{ flex: 1 }}>

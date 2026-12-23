@@ -1,11 +1,12 @@
 /** Anillo de porcentaje: cuánto va de un límite o de la memoria. */
 import { View } from 'react-native';
+import { COLOR_ERROR } from '@/theme/tokens';
 import Svg, { Circle } from 'react-native-svg';
 import { usePalette } from '@/theme/use-palette';
 import { T } from './text';
 
 /** Naranja desde 70 % y rojo desde 90 %. */
-export const ringColor = (percent: number, normal: string): string => (percent >= 90 ? '#E5484D' : percent >= 70 ? '#F76B15' : normal);
+export const ringColor = (percent: number, normal: string): string => (percent >= 90 ? COLOR_ERROR : percent >= 70 ? '#F76B15' : normal);
 
 export function Ring({ percent, size = 28, stroke = 3.5, color, label = false }: { percent: number; size?: number; stroke?: number; color: string; label?: boolean }) {
   const pal = usePalette();

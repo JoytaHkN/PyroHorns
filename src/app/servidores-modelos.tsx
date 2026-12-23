@@ -1,7 +1,9 @@
 import { addAgentListener, agentRunning, agentStart, agentStop, linuxRun } from '@pyrohorns/llama/src/terminal';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -128,6 +130,8 @@ export default function ServidoresModelos() {
     if (code !== 0) setError(output.split('\n').slice(-6).join('\n'));
   };
 
+  // Escribe los mismos campos que Metodologia (opencodeUrl/opencodeModel): el último en guardarse gana.
+  // Esto es intencional: ambas pantallas apuntan al proxy de OpenCode, una con un servidor local y otra con uno externo.
   const forOpenCode = (kind: ServerKind) => {
     const r = running.find((x) => x.kind === kind);
     if (!r) return;
@@ -191,7 +195,7 @@ export default function ServidoresModelos() {
           );
         })}
         {status ? <T size={12} tone="muted">{status}</T> : null}
-        {error ? <T size={12} style={{ color: '#E5484D' }}>{error}</T> : null}
+        {error ? <T size={12} style={{ color: COLOR_ERROR }}>{error}</T> : null}
       </ScrollView>
     </Screen>
   );

@@ -159,7 +159,7 @@ const pcProblem = (message: string): string =>
   /herramientas/i.test(message)
     ? `${message}\nEl motor de tu PC debe arrancar con soporte de herramientas (llama-server con --jinja) y un modelo cuya plantilla las admita.`
     : /network|fetch|conn|refused|abort|timed? ?out|failed/i.test(message)
-      ? 'No se alcanza Mi PC. Enciende el motor en el computador y abre el túnel (Menú → Mi PC); luego vuelve a enviar.'
+      ? 'No se alcanza Mi PC. Enciende el motor en el computador y abre el túnel (Explorar → Mi PC); luego vuelve a enviar.'
       : message;
 
 export const useAgent = create<Store>()((set, get) => {
@@ -367,7 +367,7 @@ export const useAgent = create<Store>()((set, get) => {
       dshCount.set(id, 0);
       try {
         const installed = await linuxRun('command -v dsh >/dev/null 2>&1 && echo si || echo no', false, 20).catch(() => 'no');
-        if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Ajustes → Agentes en Debian.');
+        if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Explorar → Instalar todo.');
         const route = await dshRouteFor(o.model, localServerInfos());
         const sessionId = sessionOf('dsh', `taller:${path}`);
         await agentStart(id, dshTurnScript({ prompt: text, route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
@@ -583,7 +583,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!provider) throw new Error(`Proveedor «${providerId}» no encontrado.`);
         const key = await getCloudKey(provider.id);
         if (!key && !provider.keyless) throw new Error(`Falta la clave de ${provider.name}. Añádela en Ajustes → Agente en la nube.`);
-        if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Menú → Terminal.');
+        if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Explorar → Terminal.');
         await runCloudAgent({
           url: provider.chatUrl,
           providerId: provider.id,
@@ -641,7 +641,7 @@ export const useAgent = create<Store>()((set, get) => {
     running.set(path, { agent: 'local', abort: ctrl });
     void (async () => {
       try {
-        if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Menú → Terminal.');
+        if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Explorar → Terminal.');
         await runLocalAgent({
           access,
           directory: path,

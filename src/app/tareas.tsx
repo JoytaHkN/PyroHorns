@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Switch, useToast } from 'heroui-native';
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Group, Item } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -43,7 +44,7 @@ export default function Tareas() {
   };
 
   const run = async (id: string) => {
-    router.push('/chat');
+    router.navigate('/chat');
     const conv = await runAutomation(id);
     if (conv) useChat.getState().select(conv);
   };
@@ -79,10 +80,12 @@ export default function Tareas() {
                       }}
                     />
                     <Pressable
-                      onPress={() => {
-                        cancelAutomation(a.id);
-                        useChat.getState().removeAutomation(a.id);
-                      }}
+                      onPress={() =>
+                        Alert.alert('¿Borrar tarea?', `Se elimina «${a.name}».`, [
+                          { text: 'Cancelar', style: 'cancel' },
+                          { text: 'Borrar', style: 'destructive', onPress: () => { cancelAutomation(a.id); useChat.getState().removeAutomation(a.id); } },
+                        ])
+                      }
                       accessibilityRole="button"
                       accessibilityLabel={`Borrar ${a.name}`}
                       hitSlop={8}

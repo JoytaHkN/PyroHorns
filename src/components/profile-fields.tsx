@@ -9,6 +9,7 @@ import { File, Paths } from 'expo-file-system';
 import { Button, Input } from 'heroui-native';
 import { useState } from 'react';
 import { Image, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { dialOf } from '@/data/countries';
 import { fieldsOf, type ProfileFieldDef } from '@/data/profile';
 import { errorSummary } from '@/lib/log';
@@ -158,7 +159,7 @@ export function IdentityForm() {
           <Button.Label>{hasPhoto ? 'Cambiar foto' : 'Elegir foto'}</Button.Label>
         </Button>
         {hasPhoto ? (
-          <Button variant="ghost" onPress={() => { setProfileField('foto', ''); if (PHOTO().exists) PHOTO().delete(); }}>
+          <Button variant="ghost" onPress={() => Alert.alert('¿Quitar la foto?', 'Se borra tu foto de perfil.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Quitar', style: 'destructive', onPress: () => { setProfileField('foto', ''); if (PHOTO().exists) PHOTO().delete(); } }])}>
             <Button.Label>Quitar</Button.Label>
           </Button>
         ) : null}
