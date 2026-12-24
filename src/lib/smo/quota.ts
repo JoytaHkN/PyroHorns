@@ -92,7 +92,7 @@ function statusFromQuota(q: ProviderQuota): QuotaStatus {
     return 'limited';
   }
   if (tok && tok.remaining !== null && tok.remaining <= 0) return 'limited';
-  if (req?.remaining !== null || tok?.remaining !== null) return 'available';
+  if ((req && req.remaining !== null) || (tok && tok.remaining !== null)) return 'available';
   if (q.consecutiveErrors >= 3) return 'limited';
   return 'unknown';
 }

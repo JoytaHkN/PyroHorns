@@ -253,4 +253,12 @@ check(Array.isArray(restoredCp) && restoredCp.length === 0, 'Continuity: restore
 const restoredXfer = await transferManager.restoreFromFs('/nonexistent');
 check(Array.isArray(restoredXfer) && restoredXfer.length === 0, 'Transfer: restoreFromFs sin FS devuelve []');
 
+// Regresión: sin ventanas de cuota no es «available»; 3 errores seguidos la dejan «limited».
+quotaManager.clear('prov-sin-datos');
+quotaManager.recordSuccess('prov-sin-datos');
+check(quotaManager.get('prov-sin-datos').status === 'unknown', 'Quota: sin ventanas el estado es unknown');
+for (let i = 0; i < 3; i++) quotaManager.recordError('prov-sin-datos', 500);
+check(quotaManager.get('prov-sin-datos').status === 'limited', 'Quota: 3 errores seguidos dejan limited');
+quotaManager.clear('prov-sin-datos');
+
 done();
