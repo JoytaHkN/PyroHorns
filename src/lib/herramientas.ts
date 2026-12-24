@@ -12,12 +12,12 @@
 // ---------------------------------------------------------------------------
 
 export type Categoria =
-  | 'ia-y-modelos'
+  | 'ia'
   | 'productividad'
   | 'multimedia'
   | 'seguridad'
-  | 'archivos-y-datos'
-  | 'comunicacion'
+  | 'archivos'
+  | 'conectividad'
   | 'desarrollo'
   | 'sistema'
   | 'aprendizaje';
@@ -46,14 +46,14 @@ export interface Herramienta {
 // ---------------------------------------------------------------------------
 
 export const CATEGORIAS: CategoriaInfo[] = [
-  { id: 'ia-y-modelos', nombre: 'IA y modelos', orden: 0 },
-  { id: 'desarrollo', nombre: 'Desarrollo y creacion', orden: 1 },
+  { id: 'ia', nombre: 'Inteligencia artificial', orden: 0 },
+  { id: 'desarrollo', nombre: 'Desarrollo', orden: 1 },
   { id: 'aprendizaje', nombre: 'Aprendizaje', orden: 2 },
   { id: 'productividad', nombre: 'Productividad', orden: 3 },
   { id: 'multimedia', nombre: 'Multimedia', orden: 4 },
-  { id: 'seguridad', nombre: 'Ciberseguridad y auditoria', orden: 5 },
-  { id: 'comunicacion', nombre: 'Comunicacion y conectividad', orden: 6 },
-  { id: 'archivos-y-datos', nombre: 'Archivos y datos', orden: 7 },
+  { id: 'seguridad', nombre: 'Seguridad', orden: 5 },
+  { id: 'conectividad', nombre: 'Conectividad', orden: 6 },
+  { id: 'archivos', nombre: 'Archivos', orden: 7 },
   { id: 'sistema', nombre: 'Sistema', orden: 8 },
 ];
 
@@ -62,15 +62,15 @@ export const CATEGORIAS: CategoriaInfo[] = [
 // ---------------------------------------------------------------------------
 
 export const HERRAMIENTAS: Herramienta[] = [
-  // --- IA y modelos ---
-  { id: 'models', ruta: '/models', titulo: 'Modelos', icono: '🤖', categoria: 'ia-y-modelos', plataforma: 'todas' },
-  { id: 'modelos-hf', ruta: '/modelos-hf', titulo: 'Explorar Hugging Face', icono: '🤗', categoria: 'ia-y-modelos', plataforma: 'todas' },
-  { id: 'servidores-modelos', ruta: '/servidores-modelos', titulo: 'Servidores de modelos', icono: '🖥️', categoria: 'ia-y-modelos', plataforma: 'movil', requiereDebian: true },
-  { id: 'modos', ruta: '/modos', titulo: 'Modos', icono: '🎭', categoria: 'ia-y-modelos', plataforma: 'todas' },
-  { id: 'defaults', ruta: '/defaults', titulo: 'Apps predeterminadas', icono: '📱', categoria: 'ia-y-modelos', plataforma: 'movil' },
-  { id: 'benchmark', ruta: '/benchmark', titulo: 'Benchmark', icono: '⏱️', categoria: 'ia-y-modelos', plataforma: 'todas' },
-  { id: 'cloud', ruta: '/cloud', titulo: 'Agente en la nube', icono: '☁️', categoria: 'ia-y-modelos', plataforma: 'todas' },
-  { id: 'elegir-agente', ruta: '/elegir-agente', titulo: 'Elegir agente', icono: '🧭', categoria: 'ia-y-modelos', plataforma: 'movil', requiereDebian: true },
+  // --- Inteligencia artificial ---
+  { id: 'models', ruta: '/models', titulo: 'Modelos', icono: '🤖', categoria: 'ia', plataforma: 'todas' },
+  { id: 'modelos-hf', ruta: '/modelos-hf', titulo: 'Hugging Face', icono: '🤗', categoria: 'ia', plataforma: 'todas' },
+  { id: 'servidores-modelos', ruta: '/servidores-modelos', titulo: 'Servidores locales', icono: '🖥️', categoria: 'ia', plataforma: 'movil', requiereDebian: true },
+  { id: 'modos', ruta: '/modos', titulo: 'Modos', icono: '🎭', categoria: 'ia', plataforma: 'todas' },
+  { id: 'defaults', ruta: '/defaults', titulo: 'Apps predeterminadas', icono: '📱', categoria: 'ia', plataforma: 'movil' },
+  { id: 'benchmark', ruta: '/benchmark', titulo: 'Benchmark', icono: '⏱️', categoria: 'ia', plataforma: 'todas' },
+  { id: 'cloud', ruta: '/cloud', titulo: 'Agente en la nube', icono: '☁️', categoria: 'ia', plataforma: 'todas' },
+  { id: 'elegir-agente', ruta: '/elegir-agente', titulo: 'Elegir agente', icono: '🧭', categoria: 'ia', plataforma: 'movil', requiereDebian: true },
 
   // --- Desarrollo ---
   { id: 'taller', ruta: '/taller', titulo: 'Taller', icono: '🛠️', categoria: 'desarrollo', plataforma: 'todas', requiereDebian: true },
@@ -117,26 +117,25 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'privacidad', ruta: '/privacidad', titulo: 'Privacidad de apps', icono: '🔒', categoria: 'seguridad', plataforma: 'movil' },
   { id: 'vpn', ruta: '/vpn', titulo: 'VPN propia', icono: '🛡️', categoria: 'seguridad', plataforma: 'movil' },
 
-  // --- Comunicacion ---
-  { id: 'compartir-cerca', ruta: '/compartir-cerca', titulo: 'Compartir cerca', icono: '📡', categoria: 'comunicacion', plataforma: 'movil' },
-  { id: 'mi-pc', ruta: '/mi-pc', titulo: 'Mi PC', icono: '🖥️', categoria: 'comunicacion', plataforma: 'todas' },
-  { id: 'conectores', ruta: '/conectores', titulo: 'Conectores', icono: '🔌', categoria: 'comunicacion', plataforma: 'todas' },
-  { id: 'nubes', ruta: '/nubes', titulo: 'Nubes', icono: '☁️', categoria: 'comunicacion', plataforma: 'todas' },
+  // --- Conectividad ---
+  { id: 'compartir-cerca', ruta: '/compartir-cerca', titulo: 'Compartir cerca', icono: '📡', categoria: 'conectividad', plataforma: 'movil' },
+  { id: 'mi-pc', ruta: '/mi-pc', titulo: 'Mi PC', icono: '🖥️', categoria: 'conectividad', plataforma: 'todas' },
+  { id: 'conectores', ruta: '/conectores', titulo: 'Conectores', icono: '🔌', categoria: 'conectividad', plataforma: 'todas' },
+  { id: 'nubes', ruta: '/nubes', titulo: 'Nubes', icono: '☁️', categoria: 'conectividad', plataforma: 'todas' },
 
-  // --- Archivos y datos ---
-  { id: 'archivos', ruta: '/files', titulo: 'Archivos', icono: '📁', categoria: 'archivos-y-datos', plataforma: 'todas', accionEspecial: 'archivos' },
-  { id: 'documentos', ruta: '/documentos', titulo: 'Documentos', icono: '📄', categoria: 'archivos-y-datos', plataforma: 'todas' },
-  { id: 'borrar-datos', ruta: '/borrar-datos', titulo: 'Borrar mis datos', icono: '🧹', categoria: 'archivos-y-datos', plataforma: 'todas' },
-  { id: 'instalar', ruta: '/instalar', titulo: 'Instalar todo', icono: '📦', categoria: 'archivos-y-datos', plataforma: 'movil', requiereDebian: true },
+  // --- Archivos ---
+  { id: 'archivos', ruta: '/files', titulo: 'Archivos', icono: '📁', categoria: 'archivos', plataforma: 'todas', accionEspecial: 'archivos' },
+  { id: 'documentos', ruta: '/documentos', titulo: 'Documentos', icono: '📄', categoria: 'archivos', plataforma: 'todas' },
+  { id: 'instalar', ruta: '/instalar', titulo: 'Instalar todo', icono: '📦', categoria: 'archivos', plataforma: 'movil', requiereDebian: true },
 
   // --- Sistema ---
   { id: 'actividad', ruta: '/actividad', titulo: 'Centro de actividad', icono: '📋', categoria: 'sistema', plataforma: 'todas' },
   { id: 'smo-dashboard', ruta: '/smo-dashboard', titulo: 'Orquestador SMO', icono: '🎛️', categoria: 'sistema', plataforma: 'todas' },
   { id: 'permisos-agente', ruta: '/permisos-agente', titulo: 'Permisos por agente', icono: '🛡️', categoria: 'sistema', plataforma: 'todas' },
-  { id: 'uso', ruta: '/uso', titulo: 'Uso', icono: '📊', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'uso', ruta: '/uso', titulo: 'Uso y consumo', icono: '📊', categoria: 'sistema', plataforma: 'todas' },
   { id: 'diagnostico', ruta: '/diagnostico', titulo: 'Diagnostico', icono: '🩺', categoria: 'sistema', plataforma: 'todas' },
   { id: 'search', ruta: '/search', titulo: 'Busqueda web', icono: '🔎', categoria: 'sistema', plataforma: 'todas' },
-  { id: 'settings', ruta: '/settings', titulo: 'Ajustes', icono: '⚙️', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'borrar-datos', ruta: '/borrar-datos', titulo: 'Borrar mis datos', icono: '🧹', categoria: 'sistema', plataforma: 'todas' },
 ];
 
 // ---------------------------------------------------------------------------
@@ -215,6 +214,7 @@ export const PANTALLAS_EXCLUIDAS: Record<string, string> = {
   projects: 'Pestana principal',
   'mi-perfil': 'Pestana principal',
   explorar: 'Pestana principal',
+  settings: 'Absorbido en Perfil',
   note: 'Editor de nota individual, se abre desde notas',
   'notas-ajustes': 'Ajustes de notas, se abre desde notas',
   material: 'Material de un cuaderno, se abre desde cuadernos',

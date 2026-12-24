@@ -16,7 +16,11 @@ import { usageAnalytics } from './analytics';
 import { availabilityMonitor } from './availability';
 import { taskContinuity, type TaskCheckpoint } from './continuity';
 import { permissionBridge } from './permissions';
+import { quotaManager } from './quota';
+import { transferManager, type TransferPackage } from './transfer';
 import { useSmoConfig } from '../../store/smo-config';
+
+const fsRestored = new Set<string>();
 
 // --- Pre-send: selección + autorización ---
 
@@ -158,15 +162,18 @@ export const orchestrator = {
 
   // --- Failover en error de ejecución ---
 
-  /** Tras un error de ejecución, registrar y recalcular nivel degradado. */
+  /** Tras un error de ejecución, buscar alternativa. Si la encuentra, devuelve los datos para reintentar. */
   onExecutionError(
     providerId: string,
     modelId: string,
     errorCategory: ErrorCategory | 'unavailable',
   ): FailoverResult {
+    availabilityMonitor.recordFailure(providerId);
     const result = failoverManager.attempt(providerId, modelId, errorCategory);
     if (result.found && result.attempt) {
-      notificationManager.failover(providerId, result.attempt.toProvider, `Error: ${errorCategory}`);
+      notificationManager.failover(providerId, result.attempt.toProvider, `Error: ${errorCategory}. Reintentando.`);
+    } else {
+      notificationManager.providerError(providerId, `Error: ${errorCategory}. Sin alternativas disponibles.`);
     }
     this.refreshDegradedLevel();
     return result;
@@ -186,6 +193,11 @@ export const orchestrator = {
   // --- Continuidad ---
 
   createCheckpoint(opts: Parameters<typeof taskContinuity.createCheckpoint>[0]): TaskCheckpoint {
+    if (opts.projectPath && !fsRestored.has(opts.projectPath)) {
+      fsRestored.add(opts.projectPath);
+      void taskContinuity.restoreFromFs(opts.projectPath);
+      void transferManager.restoreFromFs(opts.projectPath);
+    }
     return taskContinuity.createCheckpoint(opts);
   },
 
@@ -218,5 +230,54 @@ export const orchestrator = {
 
   canUseCloud(): boolean {
     return degradedMode.current().capabilities.cloudProviders;
+  },
+
+  checkQuotaHealth(providerId: string): { alert: ReturnType<typeof quotaManager.alertLevel>; percent: number | null; transfer: TransferPackage | null } {
+    const alert = quotaManager.checkThresholds(providerId);
+    const percent = quotaManager.usagePercent(providerId);
+    let transfer: TransferPackage | null = null;
+
+    if (alert === 'critical' || alert === 'exhausted') {
+      const active = taskContinuity.active();
+      for (const cp of active) {
+        if (cp.provider === providerId) {
+          taskContinuity.update(cp.id, { status: 'interrupted' });
+          const existing = transferManager.active().find((t) => t.checkpoint?.id === cp.id);
+          if (!existing) {
+            transfer = transferManager.prepare({
+              reason: alert === 'exhausted' ? 'quota_exhausted' : 'quota_critical',
+              fromAgent: cp.agent,
+              projectPath: cp.projectPath,
+              checkpointId: cp.id,
+            });
+            transferManager.selectTarget(transfer.id);
+          }
+        }
+      }
+    }
+
+    return { alert, percent, transfer };
+  },
+
+  prepareTransfer(opts: Parameters<typeof transferManager.prepare>[0]): TransferPackage {
+    const pkg = transferManager.prepare(opts);
+    transferManager.selectTarget(pkg.id);
+    return pkg;
+  },
+
+  executeTransfer(transferId: string): boolean {
+    return transferManager.execute(transferId);
+  },
+
+  completeTransfer(transferId: string): void {
+    transferManager.complete(transferId);
+  },
+
+  activeTransfers(): TransferPackage[] {
+    return transferManager.active();
+  },
+
+  transferHistory(): TransferPackage[] {
+    return transferManager.history();
   },
 };

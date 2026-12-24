@@ -119,7 +119,10 @@ export function createCloudProvider(
           if (attempt < tries) continue;
           throw new CloudError(cloud.provider === MY_PC.id ? 'No hay motor en marcha: abre «Mi PC» y elige un modelo.' : `No se pudo conectar con ${provider.name}. Revisa la conexión.`);
         }
-        if (res.headers) quotaManager.updateFromHeaders(cloud.provider, res.headers);
+        if (res.headers) {
+          quotaManager.updateFromHeaders(cloud.provider, res.headers);
+          quotaManager.checkThresholds(cloud.provider);
+        }
         if (!res.ok) {
           quotaManager.recordError(cloud.provider, res.status);
           availabilityMonitor.recordFailure(cloud.provider);

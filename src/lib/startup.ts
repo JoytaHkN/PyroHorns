@@ -45,6 +45,7 @@ import { taskContinuity } from '@/lib/smo/continuity';
 import { usageAnalytics } from '@/lib/smo/analytics';
 import { notificationManager } from '@/lib/smo/notifications';
 import { orchestrator } from '@/lib/smo/orchestrator';
+import { transferManager } from '@/lib/smo/transfer';
 
 type ErrorHandler = (error: unknown, fatal?: boolean) => void;
 
@@ -103,6 +104,7 @@ export function registerPhone(): void {
   void taskContinuity.restore();
   void usageAnalytics.restore();
   void notificationManager.restore();
+  void transferManager.restore();
   taskContinuity.prune();
   orchestrator.refreshDegradedLevel();
   setActivityEmit({ start: registrarInicio, end: registrarFin });

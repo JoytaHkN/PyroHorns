@@ -54,7 +54,7 @@ check(buscarHerramientas('diagnostico').some((h) => h.id === 'diagnostico'), 'bu
 check(buscarHerramientas('').length === HERRAMIENTAS.length, 'buscarHerramientas vacia devuelve todo');
 
 // --- tabIdFor devuelve un valor para cada ruta del registro ---
-const validTabs = new Set(['chat', 'projects', 'models', 'explorar', 'profile']);
+const validTabs = new Set(['chat', 'projects', 'explorar', 'profile']);
 let tabOk = true;
 for (const h of HERRAMIENTAS) {
   const tab = tabIdFor(h.ruta);

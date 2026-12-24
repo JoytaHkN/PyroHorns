@@ -28,6 +28,8 @@ import { dshRouteFor } from '@/lib/dsh-route';
 import { localServerInfos } from '@/store/model-servers';
 import { resolveCloudApiModel } from '@/lib/claude-router';
 import { orchestrator } from '@/lib/smo/orchestrator';
+import { taskContinuity } from '@/lib/smo/continuity';
+import { transferManager } from '@/lib/smo/transfer';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
 import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
@@ -555,7 +557,7 @@ export const useAgent = create<Store>()((set, get) => {
   });
 
   /** «target»: el Agente local en Mi PC usa este mismo bucle con el motor del ordenador como proveedor. */
-  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }) => {
+  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }, _retries = 0) => {
     const o = useSettings.getState().workshop;
     // SMO-7 Orchestrator: selección + autorización + disponibilidad unificada.
     const pre = await orchestrator.preSend({
@@ -600,6 +602,7 @@ export const useAgent = create<Store>()((set, get) => {
       model: apiModel,
       projectPath: path,
       reservationId: reservationId ?? undefined,
+      conversationId: path,
     });
     void (async () => {
       try {
@@ -624,6 +627,11 @@ export const useAgent = create<Store>()((set, get) => {
           signal: ctrl.signal,
           sink: agentSink(path, ctrl),
         });
+        const lastItems = get().chats[path]?.items ?? [];
+        const lastText = [...lastItems].reverse().find((x) => x.kind === 'text');
+        if (lastText && 'text' in lastText) {
+          taskContinuity.update(checkpoint.id, { lastMessage: lastText.text.slice(0, 500) });
+        }
         orchestrator.completeCheckpoint(checkpoint.id);
         idle(path);
       } catch (e) {
@@ -632,8 +640,24 @@ export const useAgent = create<Store>()((set, get) => {
           idle(path);
         } else {
           orchestrator.failCheckpoint(checkpoint.id);
-          // SMO-4: registrar el fallo para futuras selecciones.
-          orchestrator.onExecutionError(providerId, `${providerId}:${apiModel}`, 'server_error');
+          const fo = orchestrator.onExecutionError(providerId, `${providerId}:${apiModel}`, 'server_error');
+          if (fo.found && fo.alternative && !fo.requiresAuth && _retries < 2) {
+            const altProvider = fo.alternative.provider;
+            const altModel = fo.alternative.id.includes(':') ? fo.alternative.id.split(':').slice(1).join(':') : fo.alternative.id;
+            diag('taller', 'failover_reintento', { from: providerId, to: altProvider });
+            const xfer = transferManager.prepare({
+              reason: 'execution_error',
+              fromAgent: target ? 'local' : 'cloud',
+              projectPath: path,
+              checkpointId: checkpoint.id,
+              context: { nextAction: `Reintentar con ${altProvider}` },
+            });
+            transferManager.selectTarget(xfer.id);
+            transferManager.execute(xfer.id);
+            cloudHistory.delete(path);
+            void cloudSend(path, text, share, { providerId: altProvider, apiModel: altModel }, _retries + 1);
+            return;
+          }
           diag('taller', target ? 'local_pc_fallo' : 'nube_fallo', { error: errorSummary(e) });
           rest(path);
           const message = e instanceof Error ? e.message : errorSummary(e);

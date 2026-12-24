@@ -1,181 +1,256 @@
 // SMO-9: Validación integral del Smart Model Orchestrator.
-// Cubre la matriz A–I del cierre funcional.
+// Reescrito con la firma real de check(condition, message).
 
 import { check, done } from './helpers';
 
-// === A: CostGuard — serialización y persistencia ===
+// === A: CostGuard — estructura y reservas ===
 
 import { costGuard } from '@/lib/smo/cost-guard';
 
-check('CostGuard: check gratuito no requiere autorización', () => {
-  const r = costGuard.check('pollinations', 'pollinations:turbo', 'chat', null);
-  if (r instanceof Promise) throw Error('free check debe ser síncrono');
-  if (!r.allowed) throw Error(`debería permitir gratuito: ${r.reason}`);
-  if (r.paid) throw Error('no debe marcar como paid');
-});
+const ga = costGuard.getGlobalAuth();
+check(typeof ga.enabled === 'boolean', 'CostGuard: getGlobalAuth().enabled es boolean');
+check(typeof ga.spentTodayUsd === 'number', 'CostGuard: getGlobalAuth().spentTodayUsd es number');
+check(typeof ga.dailyBudgetUsd === 'number', 'CostGuard: getGlobalAuth().dailyBudgetUsd es number');
 
-check('CostGuard: check pagado sin autorización → denegado', async () => {
-  costGuard.revokeGlobalAuth();
-  const r = await costGuard.check('anthropic', 'anthropic:claude-sonnet', 'chat', null);
-  if (r.allowed) throw Error('sin autorización, pagado debe denegar');
-  costGuard.revokeGlobalAuth();
-});
+const reservas = costGuard.activeReservations();
+check(Array.isArray(reservas), 'CostGuard: activeReservations devuelve array');
 
-check('CostGuard: activeReservations devuelve array', () => {
-  const res = costGuard.activeReservations();
-  if (!Array.isArray(res)) throw Error('debe ser array');
-});
-
-check('CostGuard: getGlobalAuth devuelve estructura válida', () => {
-  const ga = costGuard.getGlobalAuth();
-  if (typeof ga.enabled !== 'boolean') throw Error('enabled debe ser boolean');
-  if (typeof ga.spentTodayUsd !== 'number') throw Error('spentTodayUsd debe ser number');
-  if (typeof ga.dailyBudgetUsd !== 'number') throw Error('dailyBudgetUsd debe ser number');
-});
-
-// === B: Orchestrator — fachada real ===
+// === B: Orchestrator — fachada ===
 
 import { orchestrator } from '@/lib/smo/orchestrator';
 
-check('Orchestrator: preSend devuelve resultado estructurado', async () => {
-  const r = await orchestrator.preSend({ agent: 'cloud', providerId: 'pollinations', modelId: 'pollinations:turbo', text: 'hola' });
-  if (typeof r.allowed !== 'boolean') throw Error('allowed debe ser boolean');
-  if (typeof r.paid !== 'boolean') throw Error('paid debe ser boolean');
-});
+check(typeof orchestrator.preSend === 'function', 'Orchestrator: preSend es función');
+check(typeof orchestrator.settle === 'function', 'Orchestrator: settle es función');
+check(typeof orchestrator.recordUsage === 'function', 'Orchestrator: recordUsage es función');
+check(typeof orchestrator.onExecutionError === 'function', 'Orchestrator: onExecutionError es función');
 
-check('Orchestrator: settle no lanza con id inexistente', () => {
-  try { orchestrator.settle('inexistente-123', null); } catch { throw Error('settle no debe lanzar'); }
-});
+// settle con id inexistente no debe lanzar
+let settleOk = true;
+try { orchestrator.settle('inexistente-123', null); } catch { settleOk = false; }
+check(settleOk, 'Orchestrator: settle no lanza con id inexistente');
 
-check('Orchestrator: recordUsage registra sin error', () => {
+// recordUsage no lanza
+let usageOk = true;
+try {
   orchestrator.recordUsage({
     agent: 'chat', provider: 'pollinations', model: 'turbo',
-    projectPath: null, inputTokens: 10, outputTokens: 20,
+    projectPath: undefined, inputTokens: 10, outputTokens: 20,
   });
-});
+} catch { usageOk = false; }
+check(usageOk, 'Orchestrator: recordUsage registra sin error');
 
-// === C: Failover y recuperación ===
+// === C: Failover ===
 
 import { failoverManager } from '@/lib/smo/failover';
 
-check('Failover: attempt devuelve resultado estructurado', () => {
-  const r = failoverManager.attempt('anthropic', 'anthropic:claude-sonnet', 'server_error', false);
-  if (typeof r.attempted !== 'boolean') throw Error('attempted debe ser boolean');
-});
+const foResult = failoverManager.attempt('anthropic', 'anthropic:claude-sonnet', 'server_error');
+check(typeof foResult.found === 'boolean', 'Failover: attempt().found es boolean');
+check(typeof foResult.reason === 'string', 'Failover: attempt().reason es string');
+check(typeof foResult.requiresAuth === 'boolean', 'Failover: attempt().requiresAuth es boolean');
+
+// === D: Recovery ===
 
 import { freeTierRecovery } from '@/lib/smo/recovery';
 
-check('Recovery: checkRecoverable devuelve null sin fallo previo', () => {
-  const r = freeTierRecovery.checkRecoverable('pollinations', 'turbo');
-  if (r !== null && typeof r !== 'object') throw Error('debe devolver null u objeto');
-});
+const recov = freeTierRecovery.checkRecoverable('pollinations', 'turbo');
+check(recov === null || typeof recov === 'object', 'Recovery: checkRecoverable devuelve null u objeto');
 
-// === D: Continuidad ===
+// === E: Continuidad — checkpoints ===
 
 import { taskContinuity } from '@/lib/smo/continuity';
 
-check('Continuidad: createCheckpoint y completeCheckpoint', () => {
-  const cp = taskContinuity.create('cloud', '/test', { providerId: 'pollinations', modelId: 'turbo' });
-  if (!cp.id) throw Error('checkpoint debe tener id');
-  if (cp.status !== 'running') throw Error('estado inicial debe ser running');
-  taskContinuity.complete(cp.id);
-  const after = taskContinuity.getCheckpoint(cp.id);
-  if (after && after.status !== 'completed') throw Error('debe marcar como completed');
+const cp1 = taskContinuity.createCheckpoint({
+  agent: 'cloud', provider: 'pollinations', model: 'turbo', projectPath: '/test',
 });
+check(typeof cp1.id === 'string' && cp1.id.length > 0, 'Continuidad: checkpoint tiene id');
+check(cp1.status === 'running', 'Continuidad: estado inicial es running');
 
-check('Continuidad: failCheckpoint marca como failed', () => {
-  const cp = taskContinuity.create('claude', '/test2', { providerId: 'anthropic', modelId: 'sonnet' });
-  taskContinuity.fail(cp.id);
-  const after = taskContinuity.getCheckpoint(cp.id);
-  if (after && after.status !== 'failed') throw Error('debe marcar como failed');
+taskContinuity.complete(cp1.id);
+const cp1After = taskContinuity.get(cp1.id);
+check(cp1After !== null && cp1After.status === 'completed', 'Continuidad: complete marca como completed');
+
+const cp2 = taskContinuity.createCheckpoint({
+  agent: 'claude', provider: 'anthropic', model: 'sonnet', projectPath: '/test2',
 });
+taskContinuity.fail(cp2.id);
+const cp2After = taskContinuity.get(cp2.id);
+check(cp2After !== null && cp2After.status === 'failed', 'Continuidad: fail marca como failed');
 
-// === E: Analítica y notificaciones ===
+const cp3 = taskContinuity.createCheckpoint({
+  agent: 'cloud', provider: 'pollinations', model: 'turbo', projectPath: '/test3',
+});
+taskContinuity.interrupt(cp3.id);
+const cp3After = taskContinuity.get(cp3.id);
+check(cp3After !== null && cp3After.status === 'interrupted', 'Continuidad: interrupt marca como interrupted');
+
+const recovery = taskContinuity.recoveryInfo(cp3.id);
+check(recovery !== null, 'Continuidad: recoveryInfo devuelve info para checkpoint interrupted');
+check(recovery !== null && typeof recovery.resumeStrategy === 'string', 'Continuidad: recoveryInfo tiene resumeStrategy');
+
+taskContinuity.recordOperation(cp1.id, 'test-op');
+check(taskContinuity.hasOperation(cp1.id, 'test-op'), 'Continuidad: recordOperation y hasOperation funcionan');
+
+const interrupted = taskContinuity.interrupted();
+check(Array.isArray(interrupted), 'Continuidad: interrupted() devuelve array');
+
+// === F: Analítica ===
 
 import { usageAnalytics } from '@/lib/smo/analytics';
+
+const recordId = usageAnalytics.record({
+  agent: 'chat', provider: 'pollinations', model: 'turbo',
+  projectPath: null, inputTokens: 100, outputTokens: 50,
+  estimatedCostUsd: null, reservationId: null,
+  durationMs: 500, result: 'ok',
+});
+check(typeof recordId === 'string' && recordId.length > 0, 'Analytics: record devuelve id');
+
+const summary = usageAnalytics.summary();
+check(summary.totalRecords >= 1, 'Analytics: summary tiene al menos 1 registro');
+check(summary.successCount >= 1, 'Analytics: successCount incrementa');
+
+// === G: Notificaciones ===
+
 import { notificationManager } from '@/lib/smo/notifications';
 
-check('Analytics: record y summary', () => {
-  const id = usageAnalytics.record({
-    agent: 'chat', provider: 'pollinations', model: 'turbo',
-    projectPath: null, inputTokens: 100, outputTokens: 50,
-    estimatedCostUsd: null, reservationId: null,
-    durationMs: 500, result: 'ok',
-  });
-  if (!id) throw Error('debe devolver id');
-  const s = usageAnalytics.summary();
-  if (s.totalRecords < 1) throw Error('debe haber al menos 1 registro');
-  if (s.successCount < 1) throw Error('successCount debe incrementar');
-});
+notificationManager.providerError('testprov', 'timeout');
+const recent = notificationManager.recent(20);
+check(recent.length >= 1, 'Notifications: providerError genera notificación');
 
-check('Notifications: add y recent', () => {
-  notificationManager.add({ type: 'info', title: 'Test', message: 'prueba' });
-  const recent = notificationManager.recent(5);
-  if (recent.length < 1) throw Error('debe haber al menos 1 notificación');
-  const last = recent[0]!;
-  if (last.title !== 'Test') throw Error('título incorrecto');
-});
+notificationManager.providerError('testprov', 'timeout');
+const recent2 = notificationManager.recent(20);
+const provErrors = recent2.filter((n) => n.type === 'provider_error' && n.message.includes('testprov'));
+check(provErrors.length <= 1, 'Notifications: deduplicación de errores consecutivos');
 
-check('Notifications: deduplicación de provider_error', () => {
-  notificationManager.providerError('testprov', 'timeout');
-  notificationManager.providerError('testprov', 'timeout');
-  const recent = notificationManager.recent(20);
-  const provErrors = recent.filter((n) => n.type === 'provider_error' && n.message.includes('testprov'));
-  if (provErrors.length > 1) throw Error('debería deduplicar errores consecutivos del mismo proveedor');
-});
-
-// === F: Modo degradado ===
+// === H: Modo degradado ===
 
 import { degradedMode } from '@/lib/smo/degraded';
 
-check('Degraded: current devuelve estructura válida', () => {
-  const c = degradedMode.current();
-  if (typeof c.level !== 'number') throw Error('level debe ser number');
-  if (c.level < 0 || c.level > 4) throw Error('level fuera de rango');
-  if (typeof c.capabilities !== 'object') throw Error('capabilities debe ser objeto');
-  if (typeof c.capabilities.cloudProviders !== 'boolean') throw Error('cloudProviders debe ser boolean');
-});
+const deg = degradedMode.current();
+check(typeof deg.level === 'number' && deg.level >= 0 && deg.level <= 4, 'Degraded: level en rango 0-4');
+check(typeof deg.capabilities === 'object', 'Degraded: capabilities es objeto');
+check(typeof deg.capabilities.cloudProviders === 'boolean', 'Degraded: cloudProviders es boolean');
 
-check('Degraded: nivel 0 permite todo', () => {
-  degradedMode.transition(0, 'test');
-  const c = degradedMode.current();
-  if (!c.capabilities.cloudProviders) throw Error('nivel 0 debe permitir cloud');
-  if (!c.capabilities.chat) throw Error('nivel 0 debe permitir chat');
-});
+degradedMode.transition(0, 'test');
+const deg0 = degradedMode.current();
+check(deg0.capabilities.cloudProviders === true, 'Degraded: nivel 0 permite cloud');
+check(deg0.capabilities.chat === true, 'Degraded: nivel 0 permite chat');
 
-// === G: Dashboard (compilación) ===
-// La compilación del dashboard se verifica con TypeScript (ya pasó).
-
-// === H: Permisos y compatibilidad ===
+// === I: Permisos ===
 
 import { permissionBridge } from '@/lib/smo/permissions';
 
-check('Permissions: check sin herramienta → permitido', () => {
-  const r = permissionBridge.check({ agent: 'claude', wantedAccess: 'full' });
-  if (typeof r.allowed !== 'boolean') throw Error('allowed debe ser boolean');
-  if (typeof r.effectiveAccess !== 'string') throw Error('effectiveAccess debe ser string');
-});
+const perm = permissionBridge.check({ agent: 'claude', wantedAccess: 'full' });
+check(typeof perm.allowed === 'boolean', 'Permissions: check().allowed es boolean');
+check(typeof perm.effectiveAccess === 'string', 'Permissions: check().effectiveAccess es string');
 
-// === I: Regresión — exports y tipos intactos ===
+// === J: Health y Availability ===
 
 import { healthCheck } from '@/lib/smo/health';
 import { availabilityMonitor } from '@/lib/smo/availability';
+
+const report = healthCheck.report();
+check(Array.isArray(report.providers), 'Health: report.providers es array');
+check(typeof report.localServersRunning === 'number', 'Health: localServersRunning es number');
+
+availabilityMonitor.recordSuccess('pollinations');
+check(availabilityMonitor.isAvailable('pollinations'), 'Availability: tras success, disponible');
+
+// === K: Quota ===
+
 import { quotaManager } from '@/lib/smo/quota';
 
-check('Health: report devuelve HealthReport', () => {
-  const r = healthCheck.report();
-  if (!Array.isArray(r.providers)) throw Error('providers debe ser array');
-  if (typeof r.localServersRunning !== 'number') throw Error('localServersRunning debe ser number');
-});
+const quota = quotaManager.get('pollinations');
+check(typeof quota.status === 'string', 'Quota: get().status es string');
+check(quota.status === 'available' || quota.status === 'unknown' || quota.status === 'limited' || quota.status === 'exhausted', 'Quota: status es un valor válido');
 
-check('Availability: recordSuccess y isAvailable', () => {
-  availabilityMonitor.recordSuccess('pollinations');
-  if (!availabilityMonitor.isAvailable('pollinations')) throw Error('después de success debe estar disponible');
-});
+// === L: Supervisión preventiva de cuota ===
 
-check('Quota: status devuelve algo', () => {
-  const s = quotaManager.status('pollinations');
-  if (typeof s !== 'string') throw Error('status debe ser string');
+const defaultThresholds = quotaManager.getThresholds();
+check(defaultThresholds.warning === 80, 'Quota: umbral warning por defecto es 80');
+check(defaultThresholds.critical === 95, 'Quota: umbral critical por defecto es 95');
+
+quotaManager.recordClaudePercent(50, null);
+check(quotaManager.usagePercent('anthropic') === 50, 'Quota: usagePercent refleja 50%');
+check(quotaManager.alertLevel('anthropic') === 'none', 'Quota: 50% es none');
+
+quotaManager.recordClaudePercent(85, null);
+check(quotaManager.alertLevel('anthropic') === 'warning', 'Quota: 85% es warning');
+
+quotaManager.recordClaudePercent(96, null);
+check(quotaManager.alertLevel('anthropic') === 'critical', 'Quota: 96% es critical');
+
+quotaManager.recordClaudePercent(100, null);
+check(quotaManager.alertLevel('anthropic') === 'exhausted', 'Quota: 100% es exhausted');
+
+quotaManager.clear('anthropic');
+
+// === I: TransferManager — preparar, seleccionar, ejecutar, completar ===
+
+import { transferManager } from '@/lib/smo/transfer';
+
+const pkg = transferManager.prepare({
+  reason: 'quota_critical',
+  fromAgent: 'claude',
+  projectPath: '/test',
+  context: { taskDescription: 'prueba', operationsCompleted: ['op1'] },
 });
+check(pkg.id.startsWith('xfer_'), 'Transfer: prepare devuelve id con prefijo xfer_');
+check(pkg.status === 'preparing', 'Transfer: prepare pone status preparing');
+check(pkg.fromAgent === 'claude', 'Transfer: prepare conserva fromAgent');
+check(pkg.context.taskDescription === 'prueba', 'Transfer: prepare conserva contexto');
+check(pkg.context.operationsCompleted.length === 1, 'Transfer: prepare conserva operationsCompleted');
+check(pkg.toAgent === null, 'Transfer: prepare sin toAgent inicialmente');
+
+const candidates = transferManager.findCandidates('claude');
+check(Array.isArray(candidates), 'Transfer: findCandidates devuelve array');
+check(candidates.length > 0, 'Transfer: findCandidates tiene candidatos');
+check(!candidates.find((c) => c.agent === 'claude'), 'Transfer: findCandidates excluye agente origen');
+check(candidates[0]!.score >= candidates[candidates.length - 1]!.score, 'Transfer: candidatos ordenados por score');
+
+const target = transferManager.selectTarget(pkg.id);
+check(target !== null, 'Transfer: selectTarget elige un agente');
+check(pkg.status === 'ready', 'Transfer: selectTarget pone status ready');
+check(pkg.toAgent === target, 'Transfer: selectTarget asigna toAgent');
+
+check(transferManager.execute(pkg.id) === true, 'Transfer: execute retorna true');
+check(pkg.status === 'executing', 'Transfer: execute pone status executing');
+
+transferManager.complete(pkg.id);
+check(pkg.status === 'completed', 'Transfer: complete pone status completed');
+check(pkg.completedAt !== null, 'Transfer: complete asigna completedAt');
+
+check(transferManager.active().length === 0, 'Transfer: active no incluye completadas');
+check(transferManager.history().length >= 1, 'Transfer: history incluye la transferencia');
+
+const pkg2 = transferManager.prepare({ reason: 'execution_error', fromAgent: 'dsh', projectPath: null });
+transferManager.cancel(pkg2.id);
+check(pkg2.status === 'cancelled', 'Transfer: cancel pone status cancelled');
+
+check(transferManager.execute(pkg2.id) === false, 'Transfer: execute de cancelada retorna false');
+
+// === J: ContinuityFs — carga sin filesystem real ===
+
+import { continuityFs } from '@/lib/smo/continuity-fs';
+
+check(typeof continuityFs.saveCheckpoint === 'function', 'ContinuityFs: saveCheckpoint existe');
+check(typeof continuityFs.saveTransfer === 'function', 'ContinuityFs: saveTransfer existe');
+check(typeof continuityFs.hasGit === 'function', 'ContinuityFs: hasGit existe');
+
+const loadedCp = await continuityFs.loadCheckpoints('/nonexistent');
+check(Array.isArray(loadedCp) && loadedCp.length === 0, 'ContinuityFs: loadCheckpoints sin FS devuelve []');
+
+const loadedXfer = await continuityFs.loadTransfers('/nonexistent');
+check(Array.isArray(loadedXfer) && loadedXfer.length === 0, 'ContinuityFs: loadTransfers sin FS devuelve []');
+
+check(continuityFs.hasGit('/nonexistent') === false, 'ContinuityFs: hasGit sin directorio devuelve false');
+
+// === K: Continuity restoreFromFs ===
+
+const restoredCp = await taskContinuity.restoreFromFs('/nonexistent');
+check(Array.isArray(restoredCp) && restoredCp.length === 0, 'Continuity: restoreFromFs sin FS devuelve []');
+
+const restoredXfer = await transferManager.restoreFromFs('/nonexistent');
+check(Array.isArray(restoredXfer) && restoredXfer.length === 0, 'Transfer: restoreFromFs sin FS devuelve []');
 
 done();

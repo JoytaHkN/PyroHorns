@@ -3,6 +3,14 @@
 // lo envuelve para ofrecer una interfaz uniforme con los demás proveedores.
 
 import type { ErrorCategory } from './types';
+import { notificationManager } from './notifications';
+
+export interface QuotaThresholds {
+  warning: number;
+  critical: number;
+}
+
+export type QuotaAlert = 'none' | 'warning' | 'critical' | 'exhausted';
 
 export type QuotaStatus = 'available' | 'limited' | 'exhausted' | 'unknown';
 
@@ -24,6 +32,8 @@ export interface ProviderQuota {
 }
 
 const quotas = new Map<string, ProviderQuota>();
+const alertedAt = new Map<string, QuotaAlert>();
+let thresholds: QuotaThresholds = { warning: 80, critical: 95 };
 
 function emptyQuota(providerId: string): ProviderQuota {
   return {
@@ -164,5 +174,72 @@ export const quotaManager = {
 
   clear(providerId: string): void {
     quotas.delete(providerId);
+    alertedAt.delete(providerId);
+  },
+
+  setThresholds(t: QuotaThresholds): void {
+    thresholds = { ...t };
+  },
+
+  getThresholds(): QuotaThresholds {
+    return { ...thresholds };
+  },
+
+  usagePercent(providerId: string): number | null {
+    const q = this.get(providerId);
+    const w = q.requestWindow ?? q.tokenWindow;
+    if (!w || w.limit === null || w.remaining === null) return null;
+    if (w.limit <= 0) return null;
+    return Math.round(((w.limit - w.remaining) / w.limit) * 100);
+  },
+
+  alertLevel(providerId: string): QuotaAlert {
+    const pct = this.usagePercent(providerId);
+    if (pct === null) {
+      if (this.get(providerId).status === 'exhausted') return 'exhausted';
+      return 'none';
+    }
+    if (pct >= 100) return 'exhausted';
+    if (pct >= thresholds.critical) return 'critical';
+    if (pct >= thresholds.warning) return 'warning';
+    return 'none';
+  },
+
+  checkThresholds(providerId: string): QuotaAlert {
+    const level = this.alertLevel(providerId);
+    const prev = alertedAt.get(providerId) ?? 'none';
+
+    if (level === prev || level === 'none') return level;
+
+    const pct = this.usagePercent(providerId);
+    const pctStr = pct !== null ? ` (${pct}%)` : '';
+
+    if (level === 'warning' && prev === 'none') {
+      alertedAt.set(providerId, 'warning');
+      notificationManager.emit('quota_warning', `Cuota: ${providerId}`, `Cuota al ${pctStr}: preparar alternativas.`);
+    } else if (level === 'critical' && prev !== 'critical' && prev !== 'exhausted') {
+      alertedAt.set(providerId, 'critical');
+      notificationManager.emit('quota_warning', `Cuota crítica: ${providerId}`, `Cuota crítica${pctStr}: preparando transferencia.`);
+    } else if (level === 'exhausted' && prev !== 'exhausted') {
+      alertedAt.set(providerId, 'exhausted');
+      notificationManager.emit('budget_exceeded', `Cuota agotada: ${providerId}`, `El proveedor ${providerId} agotó su cuota${pctStr}.`);
+    }
+
+    return level;
+  },
+
+  recordClaudePercent(percent: number, resetsAt: number | null): void {
+    const existing = quotas.get('anthropic') ?? emptyQuota('anthropic');
+    const remaining = Math.max(0, 100 - percent);
+    const requestWindow: QuotaWindow = {
+      limit: 100,
+      remaining,
+      resetsAt,
+      confidence: 'known',
+    };
+    const updated: ProviderQuota = { ...existing, requestWindow, lastUpdated: Date.now(), lastError: null, consecutiveErrors: 0 };
+    updated.status = statusFromQuota(updated);
+    quotas.set('anthropic', updated);
+    this.checkThresholds('anthropic');
   },
 };

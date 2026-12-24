@@ -5,6 +5,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { WorkshopAgent } from '../../store/agent';
 import { agentAdapter } from './agent-adapter';
+import { continuityFs } from './continuity-fs';
 
 export type TaskStatus = 'running' | 'completed' | 'failed' | 'interrupted' | 'unknown';
 
@@ -83,6 +84,7 @@ export const taskContinuity = {
     };
     checkpoints.set(id, cp);
     schedulePersist();
+    if (cp.projectPath) continuityFs.saveCheckpoint(cp.projectPath, cp);
     return cp;
   },
 
@@ -92,6 +94,7 @@ export const taskContinuity = {
     const updated = { ...cp, ...patch, updatedAt: Date.now() };
     checkpoints.set(id, updated);
     schedulePersist();
+    if (updated.projectPath) continuityFs.saveCheckpoint(updated.projectPath, updated);
     for (const cb of listeners) cb(updated);
   },
 
@@ -204,6 +207,18 @@ export const taskContinuity = {
         }
       }
     } catch { /* corrupto o inexistente */ }
+  },
+
+  async restoreFromFs(projectPath: string): Promise<TaskCheckpoint[]> {
+    const loaded = await continuityFs.loadCheckpoints(projectPath);
+    for (const cp of loaded) {
+      if (checkpoints.has(cp.id)) continue;
+      if (cp.status === 'running') cp.status = 'interrupted';
+      checkpoints.set(cp.id, cp);
+    }
+    if (loaded.length > 0) schedulePersist();
+    if (continuityFs.hasGit(projectPath)) void continuityFs.gitignoreEntry(projectPath);
+    return loaded;
   },
 
   /** Limpiar checkpoints completados/settled (mantenimiento). */

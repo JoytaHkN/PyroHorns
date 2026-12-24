@@ -42,11 +42,10 @@ export function BackBar({ onMenu }: { onMenu: () => void }) {
   );
 }
 
-/** Los 5 accesos principales compartidos por TabBar y SidebarNav. */
+/** Los 4 accesos principales compartidos por TabBar y SidebarNav. */
 const TAB_ITEMS = [
   { id: 'chat', icon: 'chat' as IconName, label: 'Chat', route: '/chat' as const },
   { id: 'projects', icon: 'folder' as IconName, label: 'Proyectos', route: '/projects' as const },
-  { id: 'models', icon: 'chip' as IconName, label: 'Modelos', route: '/models' as const },
   { id: 'explorar', icon: 'sliders' as IconName, label: 'Explorar', route: '/explorar' as const },
   { id: 'profile', icon: 'spark' as IconName, label: 'Perfil', route: '/mi-perfil' as const },
 ] as const;

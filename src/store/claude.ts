@@ -1,10 +1,11 @@
 /** Uso del Taller: límites del plan, gasto por proyecto, actividad por día y los modelos de la cuenta. Se conserva al cerrar. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { addResult, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, type ClaudeModelInfo, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
+import { addResult, current, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, type ClaudeModelInfo, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
 import { DEFAULT_PLAN } from '@/lib/api-cost';
 import { dayKey } from '@/lib/calendar';
 import { persistStorage } from './storage';
+import { quotaManager } from '@/lib/smo/quota';
 
 /** Lo anunciado como rechazado, hasta que la respuesta cierre. */
 const rejected = new Map<string, QuotaStop>();
@@ -47,7 +48,15 @@ export const useClaude = create<State>()(
         if (line.type === 'rate_limit_event') {
           const stop = rejectedBy(line.rate_limit_info, Date.now());
           if (stop) rejected.set(path, stop);
-          set((s) => ({ limits: mergeLimits(s.limits, line.rate_limit_info, Date.now()) }));
+          set((s) => {
+            const newLimits = mergeLimits(s.limits, line.rate_limit_info, Date.now());
+            if (newLimits) {
+              const now = Date.now();
+              const w = current(newLimits.fiveHour, now) ?? current(newLimits.week, now);
+              if (w) quotaManager.recordClaudePercent(w.percent, w.resetsAt);
+            }
+            return { limits: newLimits };
+          });
         }
         else if (line.type === 'control_response') {
           const models = modelsFrom((line.response as { response?: { models?: unknown } } | undefined)?.response?.models);

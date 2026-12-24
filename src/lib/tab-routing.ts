@@ -3,14 +3,14 @@
  * para que sea testeable en node.
  */
 
-export type TabId = 'chat' | 'projects' | 'models' | 'explorar' | 'profile';
+export type TabId = 'chat' | 'projects' | 'explorar' | 'profile';
 
 export function tabIdFor(pathname: string): TabId {
-  if (pathname === '/models' || pathname === '/modos' || pathname === '/benchmark' || pathname === '/modelos-hf') return 'models';
   if (pathname === '/projects' || pathname === '/proyecto-archivos' || pathname === '/taller' || pathname === '/taller-chat' || pathname === '/taller-conversaciones' || pathname === '/mis-repos' || pathname === '/mcp-servidores' || pathname === '/opencode-proveedores' || pathname === '/metodologia' || pathname === '/permisos-agente') return 'projects';
   if (pathname === '/mi-perfil' || pathname === '/perfil-identidad' || pathname === '/perfil-asistente' || pathname === '/perfil-preferencias' || pathname === '/perfil-privacidad' || pathname === '/aprendizaje' || pathname === '/inicio-sesion' || pathname === '/settings' || pathname === '/vpn' || pathname === '/agentes-cli' || pathname === '/cloud' || pathname === '/tareas' || pathname === '/rutinas' || pathname === '/elegir-agente' || pathname === '/defaults' || pathname === '/notas-ajustes') return 'profile';
   if (
-    pathname === '/explorar' || pathname === '/ciberseguridad' || pathname === '/auditoria' || pathname === '/privacidad' ||
+    pathname === '/explorar' || pathname === '/models' || pathname === '/modos' || pathname === '/benchmark' || pathname === '/modelos-hf' ||
+    pathname === '/ciberseguridad' || pathname === '/auditoria' || pathname === '/privacidad' ||
     pathname === '/cuadernos' || pathname === '/idiomas' || pathname === '/idioma' || pathname === '/supervivencia' ||
     pathname === '/materia-drive' || pathname === '/material' || pathname === '/biblioteca-nueva' ||
     pathname === '/agenda' || pathname === '/calendario' || pathname === '/events' || pathname === '/finanzas' ||
@@ -21,7 +21,7 @@ export function tabIdFor(pathname: string): TabId {
     pathname === '/modelo3d' || pathname === '/artefactos' || pathname === '/habilidades' ||
     pathname === '/mi-pc' || pathname === '/conectores' || pathname === '/nubes' || pathname === '/uso' ||
     pathname === '/actividad' || pathname === '/smo-dashboard' || pathname === '/diagnostico' || pathname === '/search' || pathname === '/documentos' ||
-    pathname === '/note' || pathname === '/files'
+    pathname === '/note' || pathname === '/files' || pathname === '/ubicar-foto'
   ) return 'explorar';
   return 'chat';
 }

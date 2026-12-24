@@ -15,6 +15,7 @@ export interface PhotoLocationResult {
   gps: PhotoGps;
   near: NearPlace[];
   date: string | null;
+  uri: string;
 }
 
 function dmsToDecimal(dms: number[], ref: string): number | null {
@@ -25,8 +26,6 @@ function dmsToDecimal(dms: number[], ref: string): number | null {
 }
 
 function extractGps(exif: Record<string, unknown>): PhotoGps | null {
-  // Android expo-image-picker devuelve las coordenadas ya como decimales
-  // en GPSLatitude/GPSLongitude (número) o como arrays DMS.
   let lat: number | null = null;
   let lon: number | null = null;
 
@@ -50,10 +49,38 @@ function extractGps(exif: Record<string, unknown>): PhotoGps | null {
 function extractDate(exif: Record<string, unknown>): string | null {
   const raw = (exif.DateTimeOriginal ?? exif.DateTime ?? exif.DateTimeDigitized) as string | undefined;
   if (!raw) return null;
-  // EXIF date: "2024:03:15 14:30:00" → "2024-03-15 14:30:00"
   return raw.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
 }
 
+export async function pickPhotoLocations(): Promise<PhotoLocationResult[]> {
+  const result = await ImagePicker.launchImageLibraryAsync({
+    mediaTypes: ['images'],
+    exif: true,
+    quality: 0.1,
+    allowsMultipleSelection: true,
+  });
+  if (result.canceled || !result.assets.length) return [];
+
+  const results: PhotoLocationResult[] = [];
+  for (const asset of result.assets) {
+    if (!asset.exif) continue;
+    const gps = extractGps(asset.exif);
+    if (!gps) continue;
+
+    let near: NearPlace[] = [];
+    try {
+      near = JSON.parse(await nearestPlaces(gps.lat, gps.lon, 3)) as NearPlace[];
+    } catch {
+      // Sin localidades cargadas: devuelve solo las coordenadas.
+    }
+
+    results.push({ gps, near, date: extractDate(asset.exif), uri: asset.uri });
+  }
+
+  return results;
+}
+
+// Mantener compatibilidad con la función original (una sola foto).
 export async function pickPhotoLocation(): Promise<PhotoLocationResult | null> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
@@ -71,24 +98,26 @@ export async function pickPhotoLocation(): Promise<PhotoLocationResult | null> {
   try {
     near = JSON.parse(await nearestPlaces(gps.lat, gps.lon, 3)) as NearPlace[];
   } catch {
-    // Sin localidades cargadas: devuelve solo las coordenadas.
+    // Sin localidades cargadas.
   }
 
-  return { gps, near, date: extractDate(asset.exif) };
+  return { gps, near, date: extractDate(asset.exif), uri: asset.uri };
 }
 
 export function formatLocation(r: PhotoLocationResult): string {
   const parts: string[] = [];
   if (r.near.length > 0) {
     const p = r.near[0]!;
-    parts.push(`📍 ${p.name} (${p.cc})`);
-    if (r.near.length > 1) {
-      parts.push(`   Cerca de: ${r.near.slice(1).map((n) => n.name).join(', ')}`);
+    parts.push(`📍 ${p.name} (${p.cc}) — ${p.km.toFixed(1)} km ${p.dir}`);
+    for (const n of r.near.slice(1)) {
+      parts.push(`   ${n.name} (${n.cc}) — ${n.km.toFixed(1)} km ${n.dir}`);
     }
-  } else {
-    parts.push(`📍 Coordenadas: ${r.gps.lat.toFixed(6)}, ${r.gps.lon.toFixed(6)}`);
   }
   parts.push(`🌐 ${r.gps.lat.toFixed(6)}, ${r.gps.lon.toFixed(6)}`);
   if (r.date) parts.push(`📅 ${r.date}`);
   return parts.join('\n');
+}
+
+export function mapsUrl(gps: PhotoGps): string {
+  return `geo:${gps.lat},${gps.lon}?q=${gps.lat},${gps.lon}`;
 }

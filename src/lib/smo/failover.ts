@@ -30,6 +30,8 @@ const COOLDOWN_MS = 30_000;
 const STABILITY_MS = 120_000;
 
 const recentFailovers = new Map<string, { timestamp: number; count: number }>();
+const attemptHistory: FailoverAttempt[] = [];
+const MAX_HISTORY = 50;
 const listeners: ((attempt: FailoverAttempt) => void)[] = [];
 
 function isFree(tier: CostTier): boolean {
@@ -111,6 +113,8 @@ export const failoverManager = {
         automatic: true,
       };
       recordFailover(currentProvider, freeAlt.provider);
+      attemptHistory.push(attempt);
+      if (attemptHistory.length > MAX_HISTORY) attemptHistory.shift();
       for (const cb of listeners) cb(attempt);
       return { found: true, alternative: freeAlt, reason: `Failover automático a ${freeAlt.name} (gratuito).`, requiresAuth: false, attempt };
     }
@@ -142,7 +146,7 @@ export const failoverManager = {
   },
 
   recentAttempts(): FailoverAttempt[] {
-    return [];
+    return [...attemptHistory];
   },
 
   onFailover(cb: (attempt: FailoverAttempt) => void): () => void {

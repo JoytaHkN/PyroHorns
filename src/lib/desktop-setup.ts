@@ -9,7 +9,7 @@ import { useSettings } from '@/store/settings';
 
 export function setupDesktop(): void {
   if (!desktop) return;
-  const mine = createCloudProvider(((url, init) => fetch(url, init as RequestInit)) as CloudFetch, async () => null);
+  const mine = createCloudProvider(((url: string, init: Record<string, unknown>) => fetch(url, init as RequestInit)) as unknown as CloudFetch, async () => null);
   setCloudProvider(mine);
   const asMine = (o: StreamOptions): StreamOptions => ({ ...o, modelId: MY_PC_MODEL_ID });
   setProvider({

@@ -3,10 +3,11 @@ import { Button, useToast } from 'heroui-native';
 import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Group, Item, SectionLabel } from '@/components/list';
+import { DashboardSection, MetricCard, MetricRow, StatusBadge } from '@/components/dashboard';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
-import { orderLog, suggestions, weeklyReport, type Suggestion, type WeekStats } from '@/lib/learning';
+import { orderLog, suggestions, weeklyReport, type Suggestion } from '@/lib/learning';
 import { errorSummary } from '@/lib/log';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { useChat } from '@/store/chat';
@@ -14,27 +15,14 @@ import { useSettings } from '@/store/settings';
 import { hasAllFilesAccess, writeTextFile } from '@pyrohorns/llama';
 import { dayTitle } from '@/lib/note-tools';
 
-const pct = (x: number) => `${x} %`;
-const row = (label: string, a: string, b: string) => `${label}: ${a} (semana anterior: ${b})`;
 const num = (x: number | null, unit: string) => (x === null ? '—' : `${x} ${unit}`);
 
-function lines(r: { now: WeekStats; before: WeekStats }): string[] {
-  const { now: n, before: b } = r;
-  return [
-    row('Órdenes', String(n.orders), String(b.orders)),
-    row('Entendidas a la primera', pct(n.okPct), pct(b.okPct)),
-    row('Deshechas', String(n.undone), String(b.undone)),
-    row('No entendidas', String(n.failed), String(b.failed)),
-    row('Primera palabra', num(n.ttftS, 's'), num(b.ttftS, 's')),
-    row('Velocidad', num(n.tokPerSec, 'tok/s'), num(b.tokPerSec, 'tok/s')),
-    row('Respuestas con 👎', String(n.thumbsDown), String(b.thumbsDown)),
-  ];
+function delta(now: number, before: number): string {
+  if (before === 0) return '';
+  const d = now - before;
+  return d > 0 ? `+${d}` : `${d}`;
 }
 
-/**
- * P96 — Aprendizaje (decidido el 2026-12-05): informe semanal (A4), ajustes que la app propone y el usuario acepta (A5), formas de
- * decir aprendidas con su borrado (A2) y exportar el diario de órdenes para reentrenar, con un botón (A3).
- */
 export default function Aprendizaje() {
   const { toast } = useToast();
   const conversations = useChat((s) => s.conversations);
@@ -45,6 +33,7 @@ export default function Aprendizaje() {
   const manual = useSettings((s) => s.modelOverride !== null);
   const report = useMemo(() => weeklyReport(conversations, Date.now()), [conversations]);
   const tips = suggestions(report, { deep, manualModel: manual, unconfirmed: learned.filter((l) => !l.confirmed).length });
+  const { now: n, before: b } = report;
 
   const apply = (t: Suggestion) => {
     if (t.id === 'deepOff') useSettings.getState().setDeep(false);
@@ -70,38 +59,66 @@ export default function Aprendizaje() {
 
   return (
     <Screen>
-      <BackHeader title="Aprendizaje" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
-        <SectionLabel>Esta semana</SectionLabel>
-        <Group>
-          <Item first icon="check" title="Informe semanal" subtitle={lines(report).join('\n')} />
-        </Group>
+      <BackHeader title="Aprendizaje" subtitle="Como te entiende el asistente" />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        {/* KPIs de la semana */}
+        <MetricRow>
+          <MetricCard value={`${n.orders}`} label="Ordenes" delta={delta(n.orders, b.orders)} />
+          <MetricCard
+            value={`${n.okPct}%`}
+            label="Entendidas"
+            delta={delta(n.okPct, b.okPct)}
+            color={n.okPct >= 90 ? '#22C55E' : n.okPct >= 70 ? '#EAB308' : '#E5484D'}
+          />
+          <MetricCard value={`${n.failed}`} label="Fallidas" delta={delta(n.failed, b.failed)} color={n.failed > 0 ? '#E5484D' : undefined} />
+        </MetricRow>
 
-        <SectionLabel>Sugerencias</SectionLabel>
-        <Group>
-          {tips.length === 0 ? (
-            <Item first icon="spark" title="Nada que ajustar" subtitle="Cuando algo vaya peor, aparecerá aquí con un botón para aplicarlo." />
-          ) : (
-            tips.map((t, i) => (
-              <Item
-                key={t.id}
-                first={i === 0}
-                icon="spark"
-                title={t.text}
-                end={t.id === 'review' ? undefined : <Button size="sm" onPress={() => apply(t)}><Button.Label>Aplicar</Button.Label></Button>}
-              />
-            ))
-          )}
-        </Group>
+        {/* Rendimiento */}
+        <DashboardSection title="Rendimiento">
+          <View style={{ gap: 6 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <T size={13}>Primer token</T>
+              <T weight="mono" size={13}>{num(n.ttftS, 's')}</T>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <T size={13}>Velocidad</T>
+              <T weight="mono" size={13}>{num(n.tokPerSec, 'tok/s')}</T>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <T size={13}>Deshechas</T>
+              <T weight="mono" size={13}>{`${n.undone}`}</T>
+            </View>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+              <T size={13}>Con 👎</T>
+              <T weight="mono" size={13}>{`${n.thumbsDown}`}</T>
+            </View>
+          </View>
+        </DashboardSection>
 
+        {/* Sugerencias */}
+        {tips.length > 0 && (
+          <DashboardSection title="Sugerencias">
+            {tips.map((t) => (
+              <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: 8 }}>
+                <StatusBadge label="!" color="#EAB308" />
+                <T size={13} style={{ flex: 1 }}>{t.text}</T>
+                {t.id !== 'review' && (
+                  <Button size="sm" onPress={() => apply(t)}><Button.Label>Aplicar</Button.Label></Button>
+                )}
+              </View>
+            ))}
+          </DashboardSection>
+        )}
+
+        {/* Formas aprendidas */}
         <SectionLabel>Formas de decir aprendidas</SectionLabel>
         <T size={12} tone="muted">
-          Cuando algo no se entiende y justo después lo dices de otra forma, se guarda aquí (cifrado). La primera vez pregunta «¿Querías
-          decir…?»; si dices que sí, desde entonces se aplica solo.
+          Cuando algo no se entiende y justo despues lo dices de otra forma, se guarda aqui (cifrado). La primera vez pregunta «¿Querias
+          decir…?»; si dices que si, desde entonces se aplica solo.
         </T>
         <Group>
           {learned.length === 0 ? (
-            <Item first icon="chat" title="Aún nada" subtitle="Se irá llenando con el uso." />
+            <Item first icon="chat" title="Aun nada" subtitle="Se ira llenando con el uso." />
           ) : (
             learned.map((l, i) => (
               <Item
@@ -120,11 +137,12 @@ export default function Aprendizaje() {
           )}
         </Group>
 
+        {/* Reentrenar */}
         <SectionLabel>Reentrenar el modelo</SectionLabel>
         <View style={{ gap: 6 }}>
           <T size={12} tone="muted">
-            Guarda el diario de órdenes (qué dijiste y si salió bien) en APK IA/datasets/frases-usuario/ para enseñar al modelo.
-            Queda en el teléfono; no se sube a ningún sitio.
+            Guarda el diario de ordenes (que dijiste y si salio bien) en APK IA/datasets/frases-usuario/ para ensenar al modelo.
+            Queda en el telefono; no se sube a ningun sitio.
           </T>
           <Button onPress={() => void exportLog()}>
             <Button.Label>Exportar el diario</Button.Label>
