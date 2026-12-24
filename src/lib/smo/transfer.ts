@@ -49,6 +49,15 @@ export interface AgentCandidate {
   score: number;
 }
 
+/** Proveedor cuya cuota gasta cada agente de línea de comandos (la cuota se guarda por proveedor, no por agente).
+ *  `dsh`, `cloud` y `local` no tienen uno fijo: sin datos de cuota cuentan como disponibles. */
+export const AGENT_QUOTA_PROVIDER: Partial<Record<WorkshopAgent, string>> = {
+  claude: 'anthropic',
+  codex: 'openai',
+  opencode: 'opencode',
+  agy: 'google',
+};
+
 const STORAGE_KEY = 'pyrohorns-smo-transfers';
 const MAX_HISTORY = 30;
 
@@ -114,7 +123,7 @@ export const transferManager = {
     const all = agentAdapter.all().filter((a) => a.id !== exclude);
 
     const candidates: AgentCandidate[] = all.map((a) => {
-      const quota = quotaManager.alertLevel(a.id);
+      const quota = quotaManager.alertLevel(AGENT_QUOTA_PROVIDER[a.id] ?? a.id);
       const quotaOk = quota === 'none' || quota === 'warning';
       const paid = a.kind === 'http';
 

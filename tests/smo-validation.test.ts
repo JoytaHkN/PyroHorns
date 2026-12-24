@@ -291,4 +291,10 @@ const hdrs = new Headers({ 'X-RateLimit-Limit-Requests': '50' });
 check(headersToRecord(hdrs)['x-ratelimit-limit-requests'] === '50', 'Cloud: Headers reales pasan a diccionario en minúsculas');
 check(headersToRecord({ 'Retry-After': '3' })['retry-after'] === '3', 'Cloud: un diccionario también se normaliza');
 
+// Regresión: un agente con la cuota de su proveedor agotada no se ofrece como destino de transferencia.
+quotaManager.recordClaudePercent(100, null);
+check(transferManager.findCandidates('codex').find((c) => c.agent === 'claude')?.quotaOk === false, 'Transfer: claude con cuota agotada no es destino válido');
+quotaManager.clear('anthropic');
+check(transferManager.findCandidates('codex').find((c) => c.agent === 'claude')?.quotaOk === true, 'Transfer: claude vuelve a ser válido al restablecerse');
+
 done();
