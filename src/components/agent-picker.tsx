@@ -341,7 +341,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const refreshOpenCode = () => {
     if (busy) return;
     if (!cliInstalled('opencode')) {
-      setNote('OpenCode no está instalado. Instálalo en Ajustes → Inicio de sesión.');
+      setNote('OpenCode no está instalado. Instálalo en Perfil → Inicio de sesión.');
       return;
     }
     setBusy('opencode');
@@ -461,7 +461,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                     <SectionLabel>Nube</SectionLabel>
                     {[
                       { key: 'sin-clave', title: 'Nube · sin clave', hint: '', groups: withoutKey },
-                      { key: 'con-clave', title: 'Nube · con clave', hint: ' · la clave se pone en Ajustes → Agente en la nube', groups: withKey },
+                      { key: 'con-clave', title: 'Nube · con clave', hint: ' · la clave se pone en Perfil → Agente en la nube', groups: withKey },
                     ].map((section) => {
                       const chosen = section.groups.flatMap((g) => g.models).find((m) => m.id === s.modelOverride);
                       return (
@@ -492,7 +492,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
                       <T size={11} tone="muted" style={{ flex: 1 }}>
-                        {cliInstalled('opencode') ? (openCodeStatus().running ? 'Servidor encendido en el teléfono.' : 'Servidor apagado: se enciende al enviar o al buscar modelos.') : 'Falta OpenCode: se instala en Ajustes → Inicio de sesión.'}
+                        {cliInstalled('opencode') ? (openCodeStatus().running ? 'Servidor encendido en el teléfono.' : 'Servidor apagado: se enciende al enviar o al buscar modelos.') : 'Falta OpenCode: se instala en Perfil → Inicio de sesión.'}
                       </T>
                       <Pressable onPress={refreshOpenCode} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de OpenCode" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>
                         <T size={12} weight="semibold">{busy === 'opencode' ? 'Buscando…' : '↻ Actualizar'}</T>
@@ -519,7 +519,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                   >
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
                       <T size={11} tone="muted" style={{ flex: 1 }}>
-                        {cliInstalled('agy') ? (agyHasToken() ? 'Con sesión de Google.' : 'Sin sesión: entra en Ajustes → Inicio de sesión.') : 'Falta Antigravity: se instala en Ajustes → Inicio de sesión.'}
+                        {cliInstalled('agy') ? (agyHasToken() ? 'Con sesión de Google.' : 'Sin sesión: entra en Perfil → Inicio de sesión.') : 'Falta Antigravity: se instala en Perfil → Inicio de sesión.'}
                       </T>
                       {agyHasToken() ? (
                         <Pressable onPress={refreshAgy} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de Antigravity" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>

@@ -225,7 +225,7 @@ export default function Taller() {
               first
               icon="down"
               title={`Falta preparar ${agentName}`}
-              subtitle="Instala Debian en Explorar → Terminal, y entra a tus cuentas en Ajustes → Inicio de sesión"
+              subtitle="Instala Debian en Explorar → Terminal, y entra a tus cuentas en Perfil → Inicio de sesión"
               onPress={() => router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } })}
             />
           </Group>
@@ -237,7 +237,7 @@ export default function Taller() {
           onToggle={() => setPanel(panel === 'options' ? null : 'options')}
         >
           <AgentOptions change={set} />
-          <T size={12} tone="muted">También se cambia dentro del chat. La primera vez inicia sesión en Ajustes → Inicio de sesión.</T>
+          <T size={12} tone="muted">También se cambia dentro del chat. La primera vez inicia sesión en Perfil → Inicio de sesión.</T>
         </Collapsible>
 
         {panel === 'new' ? (

@@ -1,5 +1,5 @@
 /**
- * Colores de tema (Ajustes → Color del tema). «Plasma» es el de siempre, sin cambios; los demás se añadieron el 2026-12-10.
+ * Colores de tema (Perfil → Tema y colores). «Plasma» es el de siempre, sin cambios; los demás se añadieron el 2026-12-10.
  * El fondo, el texto y las superficies no cambian: solo lo que lleva el color de la marca.
  */
 export interface Theme {

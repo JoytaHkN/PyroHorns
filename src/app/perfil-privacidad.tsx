@@ -86,7 +86,7 @@ export default function PerfilPrivacidadScreen() {
         <Group>
           <Item first icon="lock" title="Datos y notas" subtitle={`Cifrados en este teléfono y sin nube. Ahora hay ${id.data + ctx.data} datos y ${ctx.notes} notas.`} />
           <Item icon="image" title="Foto de perfil" subtitle={`${id.photo ? 'Guardada' : 'Sin foto'} · va en la carpeta de la app, como archivo aparte (no cifrado a nivel de archivo).`} />
-          <Item icon="lock" title="Copias de seguridad" subtitle="La contraseña de la copia se cambia en Ajustes → Privacidad y datos." onPress={() => router.push({ pathname: '/settings', params: { section: 'datos' } })} />
+          <Item icon="lock" title="Copias de seguridad" subtitle="La contraseña de la copia se cambia en Perfil → Privacidad." onPress={() => router.push({ pathname: '/settings', params: { section: 'datos' } })} />
         </Group>
 
         <SectionLabel>Protección</SectionLabel>

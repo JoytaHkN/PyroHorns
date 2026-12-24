@@ -1,5 +1,5 @@
 /**
- * Modelo de dictado opcional (P48). El 2026-12-01 el usuario dejó Canary y el Whisper de 190 MB (Ajustes → Voz): se leen con el sherpa-onnx que ya va en el APK. La app no
+ * Modelo de dictado opcional (P48). El 2026-12-01 el usuario dejó Canary y el Whisper de 190 MB (Perfil → Voz): se leen con el sherpa-onnx que ya va en el APK. La app no
  * los redistribuye: el teléfono los descarga de la publicación de sherpa-onnx y comprueba tamaño y huella.
  * Licencias y atribución en THIRD_PARTY_NOTICES.md.
  */

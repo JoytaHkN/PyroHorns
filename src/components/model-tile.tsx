@@ -33,7 +33,7 @@ export function brandOf(idOrName: string): Brand {
   return { letter: first.toUpperCase(), color: '#8A5CF6' };
 }
 
-/** Baldosa 3D con el logo del modelo (o su inicial en el color de la marca), según Ajustes → Apariencia. */
+/** Baldosa 3D con el logo del modelo (o su inicial en el color de la marca), según Perfil → Tema y colores. */
 export function ModelTile({ id, size = 36, on }: { id: string; size?: number; on?: boolean }) {
   const b = brandOf(id);
   const style = useSettings((s) => s.modelIcons);

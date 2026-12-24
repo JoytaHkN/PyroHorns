@@ -177,7 +177,7 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
         <Rows values={models} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
       )}
       {agent === 'codex' && !models.length ? <T size={11} tone="muted">Codex aún no dio sus modelos (necesita estar instalado y con sesión): se usará el suyo por defecto.</T> : null}
-      {agent === 'agy' && !models.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Ajustes → Inicio de sesión.</T> : null}
+      {agent === 'agy' && !models.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Perfil → Inicio de sesión.</T> : null}
       {agent === 'claude' ? (
         <>
           <T weight="semibold">Pensamiento</T>

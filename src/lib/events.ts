@@ -103,7 +103,7 @@ export const setOwnAgendaOpener = (fn: ((start: number) => void) | null) => {
 };
 
 /**
- * Con la agenda propia elegida (Ajustes → Apps predeterminadas), el asistente crea, lee, deshace y abre eventos en PyroHorns y no
+ * Con la agenda propia elegida (Perfil → Configuración general), el asistente crea, lee, deshace y abre eventos en PyroHorns y no
  * en el calendario del teléfono. Con «sistema» devuelve el dispositivo tal cual.
  */
 export function withOwnAgenda(base: Device): Device {

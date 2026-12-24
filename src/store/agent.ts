@@ -327,7 +327,7 @@ export const useAgent = create<Store>()((set, get) => {
       pathOfProcess.set(id, path);
       agyReleases.set(id, release);
       try {
-        if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Ajustes → Inicio de sesión.');
+        if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Perfil → Inicio de sesión.');
         agyPrepare(hostPath(path, linuxState('debian').workspace));
         await agentStart(id, agyTurnScript({ prompt: text, ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
       } catch (e) {
@@ -476,7 +476,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   const codexEnsure = async (share: boolean): Promise<CodexState> => {
     if (codex?.alive) return codex;
-    if (!cliInstalled('codex')) throw new Error('Falta Codex: instálalo desde Ajustes → Inicio de sesión (o la terminal).');
+    if (!cliInstalled('codex')) throw new Error('Falta Codex: instálalo desde Perfil → Inicio de sesión (o la terminal).');
     const state: CodexState = { id: 'codex:taller', alive: true, next: 1, pending: new Map(), threads: new Map(), projects: new Map() };
     codex = state;
     try {
@@ -609,7 +609,7 @@ export const useAgent = create<Store>()((set, get) => {
         const provider = [...CLOUD_COMPANIES, MY_PC].find((c) => c.id === providerId);
         if (!provider) throw new Error(`Proveedor «${providerId}» no encontrado.`);
         const key = await getCloudKey(provider.id);
-        if (!key && !provider.keyless) throw new Error(`Falta la clave de ${provider.name}. Añádela en Ajustes → Agente en la nube.`);
+        if (!key && !provider.keyless) throw new Error(`Falta la clave de ${provider.name}. Añádela en Perfil → Agente en la nube.`);
         if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Explorar → Terminal.');
         await runCloudAgent({
           url: provider.chatUrl,

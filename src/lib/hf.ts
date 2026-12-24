@@ -155,7 +155,7 @@ export class HubError extends Error {
 
 /** Lo que se le dice al usuario según el error. */
 export function hubMessage(status: number): string {
-  if (status === 429) return 'Hugging Face pidió esperar un momento: hay un límite de consultas por minuto. Espera unos 30 segundos y toca de nuevo, o guarda tu llave de Hugging Face en Ajustes → Nube para que el límite sea mayor.';
+  if (status === 429) return 'Hugging Face pidió esperar un momento: hay un límite de consultas por minuto. Espera unos 30 segundos y toca de nuevo, o guarda tu llave de Hugging Face en Perfil → Agente en la nube para que el límite sea mayor.';
   if (status === 401 || status === 403) return 'Hugging Face no deja ver ese modelo (necesita aceptar condiciones o iniciar sesión).';
   if (status === 404) return 'Ese modelo ya no existe en Hugging Face.';
   return `Hugging Face respondió ${status}.`;

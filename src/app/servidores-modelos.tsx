@@ -112,7 +112,7 @@ export default function ServidoresModelos() {
     const host = m ? locateModel(m.file) : null;
     const path = host ? debianModelPath(host) : null;
     if (!m || !host) return Alert.alert('Elige un modelo', 'Descarga o elige uno de los modelos de tu teléfono.');
-    if (!path || !hasAllFilesAccess()) return Alert.alert('Falta acceso', 'Debian solo ve los modelos con «Todo el almacenamiento» (Ajustes → Privacidad y datos).');
+    if (!path || !hasAllFilesAccess()) return Alert.alert('Falta acceso', 'Debian solo ve los modelos con «Todo el almacenamiento» (Perfil → Privacidad).');
     void start('llama', llamaServeScript({ model: path, alias: m.id.replace(/[^\w.-]/g, '-'), context }), m.id.replace(/[^\w.-]/g, '-'), context);
   };
 

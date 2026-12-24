@@ -72,7 +72,7 @@ export default function PerfilPreferenciasScreen() {
         <SectionLabel>Comportamiento</SectionLabel>
         <Group>
           <Item first icon="sliders" title="Modos y habilidades" subtitle="Instrucciones de cada modo y archivos SKILL.md" onPress={() => router.push('/modos')} />
-          <Item icon="chat" title="Responder en voz alta" subtitle="Se cambia en Perfil → Ajustes → Voz" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
+          <Item icon="chat" title="Responder en voz alta" subtitle="Se cambia en Perfil → Voz" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
         </Group>
       </ScrollView>
     </Screen>

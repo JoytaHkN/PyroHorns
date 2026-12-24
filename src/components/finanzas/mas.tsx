@@ -114,7 +114,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
       const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
       clearWorkspace();
       const out = await linuxRun(agentCommand(agent, fetchText()), share, 900);
-      if (out.includes('FALTA')) return Alert.alert(agent === 'claude' ? 'Falta Claude Code' : 'Falta Codex', 'Instálalo y entra a tu cuenta en Ajustes → Inicio de sesión, y vuelve a probar.');
+      if (out.includes('FALTA')) return Alert.alert(agent === 'claude' ? 'Falta Claude Code' : 'Falta Codex', 'Instálalo y entra a tu cuenta en Perfil → Inicio de sesión, y vuelve a probar.');
       const before = movements(useChat.getState().money).length;
       fromWorkspace(true);
       if (movements(useChat.getState().money).length === before) Alert.alert('No llegaron movimientos', `Esto contestó ${agent === 'claude' ? 'Claude' : 'Codex'}:\n\n${out.split('\n').slice(-12).join('\n').slice(-700)}`);

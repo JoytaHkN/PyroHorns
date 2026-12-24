@@ -32,10 +32,10 @@ export async function dshRouteFor(modelId: string | undefined, locals: LocalServ
   if (!company) throw new Error('No conozco esa empresa de modelos.');
   const key = (await getCloudKey(company.id as Parameters<typeof getCloudKey>[0]).catch(() => null)) ?? '';
   if (company.id === 'deepseek') {
-    if (!key) throw new Error('Falta tu clave de DeepSeek: pégala en Ajustes → Agente en la nube.');
+    if (!key) throw new Error('Falta tu clave de DeepSeek: pégala en Perfil → Agente en la nube.');
     return { kind: 'deepseek', key, model };
   }
-  if (!key && !company.keyless && company.id !== 'opencode') throw new Error(`Falta tu clave de ${company.name}: pégala en Ajustes → Agente en la nube.`);
+  if (!key && !company.keyless && company.id !== 'opencode') throw new Error(`Falta tu clave de ${company.name}: pégala en Perfil → Agente en la nube.`);
   const base = baseOf(company.chatUrl);
   if (!base) throw new Error(`${company.name} no usa el formato estándar; elige otro modelo.`);
   return { kind: 'openai', id: company.id.replace(/[^a-z0-9-]/g, '-').replace(/^[^a-z]/, 'x'), baseURL: base, model, key: key || (company.id === 'opencode' ? 'public' : 'sin-clave') };

@@ -35,7 +35,7 @@ const blank = (): Form => {
   return { title: '', day: `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`, time: '', minutes: '60', allDay: false, notes: '' };
 };
 
-/** Agenda propia (F28-2): eventos cifrados en el teléfono. El asistente la usa si se elige en Ajustes → Apps predeterminadas. */
+/** Agenda propia (F28-2): eventos cifrados en el teléfono. El asistente la usa si se elige en Perfil → Configuración general. */
 export default function Events() {
   const events = useChat((s) => s.events);
   const save = useChat((s) => s.saveEvent);

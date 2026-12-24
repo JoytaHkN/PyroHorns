@@ -38,8 +38,8 @@ const auth = (server: OpenCodeServer): string => `Basic ${base64(`${server.usern
  * no indica `running`, se llama a `openCodeStart`. Desde TypeScript no se puede reiniciar directamente.
  */
 export async function ensureOpenCodeServer(): Promise<OpenCodeServer> {
-  if (!cliInstalled('opencode')) throw new Error('OpenCode no está instalado en Debian. Instálalo en Ajustes → Inicio de sesión.');
-  // Proxy gratuito opcional (Ajustes → Metodología): si cambió, el servidor se reinicia con él.
+  if (!cliInstalled('opencode')) throw new Error('OpenCode no está instalado en Debian. Instálalo en Perfil → Inicio de sesión.');
+  // Proxy gratuito opcional (Explorar → Metodología): si cambió, el servidor se reinicia con él.
   const { opencodeUrl, opencodeModel } = useSettings.getState().methodology;
   const key = opencodeUrl ? ((await getOpencodeKey().catch(() => null)) ?? '') : '';
   openCodeConfig(opencodeUrl && opencodeModel ? opencodeProxyConfig(opencodeUrl, opencodeModel, key) : '');

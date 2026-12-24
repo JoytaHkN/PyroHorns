@@ -20,7 +20,7 @@ export interface Guide {
 }
 
 export const GUIDES: Guide[] = [
-  { id: 'claude', label: 'Claude Code', emoji: '🟠', what: 'El agente con chat propio del Taller: planifica, edita y ejecuta.', needs: 'Tu cuenta de Claude (suscripción o consola).', free: 'Con un proxy gratuito (Ajustes → Metodología); los modelos son más débiles y con cupos.', steps: ['install', 'login', 'method', 'use'] },
+  { id: 'claude', label: 'Claude Code', emoji: '🟠', what: 'El agente con chat propio del Taller: planifica, edita y ejecuta.', needs: 'Tu cuenta de Claude (suscripción o consola).', free: 'Con un proxy gratuito (Explorar → Metodología); los modelos son más débiles y con cupos.', steps: ['install', 'login', 'method', 'use'] },
   { id: 'codex', label: 'Codex', emoji: '🟢', what: 'El agente de OpenAI en la terminal del Taller.', needs: 'Tu cuenta de ChatGPT.', free: null, steps: ['install', 'login', 'method', 'use'] },
   { id: 'opencode', label: 'OpenCode', emoji: '🟣', what: 'Agente abierto con modelos «Gratis» de OpenCode Zen.', needs: 'Nada para los modelos gratis (sin cuenta puede responder 429).', free: 'Elige un modelo «Free» de OpenCode Zen: sin tarjeta, con cupos que cambian y tu código pasa por ese proveedor.', steps: ['install', 'method', 'use'] },
   { id: 'agy', label: 'Antigravity', emoji: '🔵', what: 'Agente de Google; aquí siempre en modo plan (conversa y planifica).', needs: 'Tu cuenta de Google al abrirlo.', free: null, steps: ['install', 'method', 'use'] },

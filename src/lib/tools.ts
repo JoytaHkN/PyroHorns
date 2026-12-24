@@ -135,7 +135,7 @@ export interface Entry {
  * está (o iría) y, si existe, el elemento. El primer tramo puede ser el nombre de una carpeta añadida; si no, vale la primera.
  */
 export function resolvePath(path: string, roots: Root[], list: (uri: string) => Entry[]): { folder: string; name: string; entry?: Entry } {
-  if (!roots.length) throw new Error('No hay carpetas añadidas. Añade una en Perfil → Ajustes → Archivos.');
+  if (!roots.length) throw new Error('No hay carpetas añadidas. Añade una en Perfil → Configuración general.');
   const parts = path.replace(/\\/g, '/').split('/').map((p) => p.trim()).filter((p) => p && p !== '.');
   if (parts.includes('..')) throw new Error('No se puede salir de las carpetas añadidas.');
   const named = roots.find((r) => r.name.toLowerCase() === parts[0]?.toLowerCase());

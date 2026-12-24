@@ -72,7 +72,7 @@ export function createCloudProvider(
       const provider = CLOUD_PROVIDERS[cloud.provider];
       if (!provider) throw new CloudError('Esta empresa no está en el catálogo de la nube.');
       const key = provider.keyless ? null : await getKey(cloud.provider);
-      if (!provider.keyless && !key) throw new CloudError(`Falta la clave de ${provider.name}. Añádela en Ajustes → Agente en la nube.`);
+      if (!provider.keyless && !key) throw new CloudError(`Falta la clave de ${provider.name}. Añádela en Perfil → Agente en la nube.`);
 
       const abortError = () => Object.assign(new Error('Aborted'), { name: 'AbortError' });
       const started = Date.now();

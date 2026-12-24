@@ -25,7 +25,7 @@ export function ModeloPicker({ value, onChange }: { value: string; onChange: (id
             <Chip label={onlyFree ? '🆓 Solo gratis ✓' : '🆓 Solo gratis'} soft={!onlyFree} onPress={() => setOnlyFree((v) => !v)} />
           </View>
           {choices === null ? <T size={12} tone="muted">Buscando modelos…</T> : null}
-          {choices && !shown.length ? <T size={12} tone="muted">No hay modelos con esa condición. Los de la nube aparecen al guardar su llave en Ajustes → Agente en la nube.</T> : null}
+          {choices && !shown.length ? <T size={12} tone="muted">No hay modelos con esa condición. Los de la nube aparecen al guardar su llave en Perfil → Agente en la nube.</T> : null}
           {groups.map((g) => (
             <View key={g} style={{ gap: 4 }}>
               <T size={12} weight="semibold">{g}</T>

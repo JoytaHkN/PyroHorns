@@ -95,7 +95,7 @@ export default function Benchmark() {
           <Glass style={{ borderRadius: 14, padding: 12, gap: 8 }}>
             <T weight="semibold">La app se cerró durante una prueba</T>
             <T size={13} tone="muted">
-              {inProgress}. Suele ser falta de memoria: mira Ajustes → Diagnóstico del motor para ver el motivo que registró Android.
+              {inProgress}. Suele ser falta de memoria: mira Explorar → Diagnóstico para ver el motivo que registró Android.
             </T>
             <Card center onPress={() => useBench.getState().setInProgress(null)}>
               <T weight="semibold" tone="ink">

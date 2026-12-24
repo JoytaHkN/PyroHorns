@@ -51,7 +51,7 @@ const TAB_ITEMS = [
 ] as const;
 
 /**
- * Barra de navegación principal (Plasma Design System 2.0, Fase 1). Se muestra en los 5 accesos principales;
+ * Barra de navegación principal (Plasma Design System 2.0, Fase 1). Se muestra en los 4 accesos principales;
  * se oculta en tablet cuando el sidebar ya está visible.
  */
 export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
@@ -94,7 +94,7 @@ export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
   );
 }
 
-/** Franja de accesos rápidos en el sidebar de tablet: los 5 accesos principales visibles por encima del historial. */
+/** Franja de accesos rápidos en el sidebar de tablet: los 4 accesos principales visibles por encima del historial. */
 export function SidebarNav() {
   const pal = usePalette();
   const look = useGlass();
