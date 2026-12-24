@@ -1,9 +1,9 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-24 · APK vigente p554 (Actions compilará uno nuevo con este push)
+**Última actualización:** 2026-12-24 · APK vigente p396
 
-- **APK vigente: p554** (`87a98b5`), SHA-256 `553c7788bfb9b1841ab5dee2bb9e1430831d1894f4d0423b14150ccb5b0fba93`, en `APK IA/apk/PyroHorns-p554.apk`.
+- **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
 ## Dónde estamos
 - **2026-12-24, reorganización fusionada a main (`075d891`; 0 errores de tipos, 190 pruebas OK, bundle Android OK; sin probar en el móvil):**
