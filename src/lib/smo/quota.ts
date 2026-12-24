@@ -111,9 +111,8 @@ export const quotaManager = {
       requestWindow,
       tokenWindow,
       lastUpdated: Date.now(),
-      lastError: null,
-      consecutiveErrors: 0,
     };
+    // Los errores se limpian solo con recordSuccess: las cabeceras también llegan en respuestas fallidas.
     updated.status = statusFromQuota(updated);
     quotas.set(providerId, updated);
   },

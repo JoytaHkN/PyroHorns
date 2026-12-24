@@ -275,4 +275,20 @@ offAvisos();
 check(degradedMode.capabilitiesFor(2).cloudProviders === true, 'Degraded: nivel 2 permite nube gratuita');
 check(degradedMode.capabilitiesFor(3).cloudProviders === false, 'Degraded: nivel 3 sin nube');
 
+// Regresión: las cabeceras de una respuesta fallida no borran el contador de errores.
+quotaManager.clear('prov-cab');
+for (let i = 0; i < 3; i++) {
+  quotaManager.updateFromHeaders('prov-cab', {});
+  quotaManager.recordError('prov-cab', 500);
+}
+check(quotaManager.get('prov-cab').consecutiveErrors === 3, 'Quota: updateFromHeaders conserva consecutiveErrors');
+quotaManager.updateFromHeaders('prov-cab', { 'x-ratelimit-limit-requests': '100', 'x-ratelimit-remaining-requests': '10' });
+check(quotaManager.usagePercent('prov-cab') === 90, 'Quota: lee cabeceras x-ratelimit-*-requests');
+quotaManager.clear('prov-cab');
+
+import { headersToRecord } from '@/providers/cloud';
+const hdrs = new Headers({ 'X-RateLimit-Limit-Requests': '50' });
+check(headersToRecord(hdrs)['x-ratelimit-limit-requests'] === '50', 'Cloud: Headers reales pasan a diccionario en minúsculas');
+check(headersToRecord({ 'Retry-After': '3' })['retry-after'] === '3', 'Cloud: un diccionario también se normaliza');
+
 done();

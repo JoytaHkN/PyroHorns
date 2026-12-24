@@ -24,10 +24,21 @@ export class CloudError extends Error {
   override name = 'CloudError';
 }
 
+/** Lo que devuelve fetch en producción (`Headers`); las pruebas usan un diccionario. */
+type HeadersLike = { forEach(cb: (value: string, key: string) => void): void };
+
+/** Cabeceras como diccionario con claves en minúsculas, que es lo que lee el gestor de cuotas. */
+export function headersToRecord(h: Record<string, string> | HeadersLike): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (typeof (h as HeadersLike).forEach === 'function') (h as HeadersLike).forEach((value, key) => { out[key.toLowerCase()] = value; });
+  else for (const [key, value] of Object.entries(h as Record<string, string>)) out[key.toLowerCase()] = String(value);
+  return out;
+}
+
 export type CloudFetch = (
   url: string,
   init: { method: string; headers: Record<string, string>; body: string; signal?: AbortSignal },
-) => Promise<{ ok: boolean; status: number; headers?: Record<string, string>; body: ReadableStream<Uint8Array> | null }>;
+) => Promise<{ ok: boolean; status: number; headers?: Record<string, string> | HeadersLike; body: ReadableStream<Uint8Array> | null }>;
 
 const MAX_ANSWER_TOKENS = 4096;
 
@@ -120,7 +131,7 @@ export function createCloudProvider(
           throw new CloudError(cloud.provider === MY_PC.id ? 'No hay motor en marcha: abre «Mi PC» y elige un modelo.' : `No se pudo conectar con ${provider.name}. Revisa la conexión.`);
         }
         if (res.headers) {
-          quotaManager.updateFromHeaders(cloud.provider, res.headers);
+          quotaManager.updateFromHeaders(cloud.provider, headersToRecord(res.headers));
           quotaManager.checkThresholds(cloud.provider);
         }
         if (!res.ok) {
