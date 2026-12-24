@@ -257,281 +257,289 @@ export async function send(
     reservationId = pre.reservationId;
     cloudModelId = pre.modelId;
   }
-  const base = opts.cloud ? { ...currentAgent(), modelId: cloudModelId! } : currentAgent();
-  // Una tarea programada: solo sus herramientas (S2), sin preguntar entre ellas; sin ninguna, apagadas.
-  const agent = opts.allow ? { ...base, tools: opts.allow.length ? ('full' as const) : undefined, allow: opts.allow } : base;
-  let id = convId ?? null;
-  if (!id || !chat.conversations.some((c) => c.id === id)) {
-    id = chat.newConversation(agent);
-    // Las tareas programadas no se llevan la habilidad que elegiste para tu próxima conversación.
-    if (!opts.allow) useSettings.getState().claimChatSkill(id);
-  }
-  const convId_ = id;
-  const conv = useChat.getState().conversations.find((c) => c.id === convId_)!;
-  if (conv.messages.length === 0) chat.rename(convId_, titleFrom(text));
-  chat.setAgent(convId_, agent);
-
-  // «Léeme la página»: abre la fuente de la última respuesta con internet. No se busca esa frase ni hace falta volver a tocar el
-  // globo (se apaga solo tras cada mensaje). Es una petición explícita, como «busca en internet…».
-  const follow = opts.cloud ? null : pageFollowUp(text);
-  const sources = [...conv.messages].reverse().find((m) => m.role === 'assistant' && m.web?.sources?.length)?.web?.sources;
-  const page = follow === null ? undefined : sources?.filter((s) => s.url.startsWith('http') && !s.url.includes('/search?'))[follow];
-  const web = !!opts.web || command.web || !!page;
-
-  // Una aclaración («¿qué texto?») sigue a una petición del asistente: la respuesta corta también lleva las instrucciones.
-  const lastReply = [...conv.messages].reverse().find((m) => m.role === 'assistant');
-  const lastAsk = [...conv.messages].reverse().find((m) => m.role === 'user');
-  const followUp = !!lastReply?.content.includes('?') && !!lastAsk?.assist;
-  // Fase 4a: «¿qué es esto?» (pantalla) y el resumen del día o de las notificaciones. Los datos viajan con el mensaje, no se escriben en el chat.
-  const wantsScreen = screenAsk(text);
-  const wantsBrief = wantsScreen ? null : briefAsk(text);
-  let proactive: string | undefined;
-  if (wantsScreen) {
-    const seen = screenText();
-    if (!seen) return answerNow(convId_, agent.modelId, NO_SCREEN, opts.voice);
-    proactive = screenContext(wantsScreen, seen);
-  } else if (wantsBrief) {
-    try {
-      proactive = briefContext(wantsBrief, await gatherBrief(wantsBrief));
-    } catch (e) {
-      return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude reunir los datos.', opts.voice, true);
+  try {
+    const base = opts.cloud ? { ...currentAgent(), modelId: cloudModelId! } : currentAgent();
+    // Una tarea programada: solo sus herramientas (S2), sin preguntar entre ellas; sin ninguna, apagadas.
+    const agent = opts.allow ? { ...base, tools: opts.allow.length ? ('full' as const) : undefined, allow: opts.allow } : base;
+    let id = convId ?? null;
+    if (!id || !chat.conversations.some((c) => c.id === id)) {
+      id = chat.newConversation(agent);
+      // Las tareas programadas no se llevan la habilidad que elegiste para tu próxima conversación.
+      if (!opts.allow) useSettings.getState().claimChatSkill(id);
     }
-  }
-  const assist = proactive ?? (useSettings.getState().assistant !== 'off' && (wantsAction(text) || followUp) ? assistContext(new Date()) : undefined);
-  chat.addMessage(convId_, {
-    id: uid(),
-    role: 'user',
-    content: text,
-    createdAt: Date.now(),
-    ...(web ? { web: page ? { page } : command.research ? { deep: true } : {} } : {}),
-    ...(assist ? { assist } : {}),
-    // Dictado: lo que oyó la voz, cuando la corrección cambió la frase (se muestra bajo el mensaje).
-    ...(opts.heard ? { heard: opts.heard } : {}),
-  });
+    const convId_ = id;
+    const conv = useChat.getState().conversations.find((c) => c.id === convId_)!;
+    if (conv.messages.length === 0) chat.rename(convId_, titleFrom(text));
+    chat.setAgent(convId_, agent);
 
-  // Planilla de intenciones: lo que la app puede hacer sin el modelo se resuelve aquí (evita respuestas inventadas).
-  const mode = useSettings.getState().assistant;
-  // Con varios contactos a la vista, decir o escribir su nombre (o «el segundo») lo elige (P34-4).
-  const choosing = choiceCall(convId_);
-  const picked = choosing ? matchChoice(text, choosing.choices) : null;
-  if (choosing && (picked || decisionOf(text) === 'no')) {
-    if (picked) await chooseContact(convId_, choosing.aiId, choosing.callId, picked);
-    else dismissAction(convId_, choosing.aiId, choosing.callId);
-    if (opts.voice) say(picked ? resultOf(convId_, choosing.aiId, choosing.callId) : 'Descartada.');
-    return convId_;
-  }
+    // «Léeme la página»: abre la fuente de la última respuesta con internet. No se busca esa frase ni hace falta volver a tocar el
+    // globo (se apaga solo tras cada mensaje). Es una petición explícita, como «busca en internet…».
+    const follow = opts.cloud ? null : pageFollowUp(text);
+    const sources = [...conv.messages].reverse().find((m) => m.role === 'assistant' && m.web?.sources?.length)?.web?.sources;
+    const page = follow === null ? undefined : sources?.filter((s) => s.url.startsWith('http') && !s.url.includes('/search?'))[follow];
+    const web = !!opts.web || command.web || !!page;
 
-  // P85: «dibuja…», «genera una imagen de…»: la hace el teléfono (Stable Diffusion 1.5). No va a la nube.
-  const wantImage = !opts.cloud ? imageRequest(text) : null;
-  if (wantImage === '') return answerNow(convId_, agent.modelId, 'Escribe después de «@dibuja» lo que quieres, por ejemplo: «@dibuja un gato con botas».', opts.voice);
-  if (wantImage && painter) return paint(convId_, agent.modelId, wantImage, opts.voice);
-
-  if (follow !== null && !page) {
-    return answerNow(convId_, agent.modelId, 'Primero pregunta algo con el globo de internet encendido; después «léeme la página» abre la primera fuente de esa respuesta.', opts.voice);
-  }
-
-  // Herramientas: «ejecútalo» lo hace la app con el código de antes, sin preguntarle al modelo.
-  const enable = pendingEnable?.convId === convId_ ? ENABLE[text.trim().toLowerCase()] : undefined;
-  const wantsRun = !opts.cloud ? (enable ? pendingEnable!.run : runAsked(text)) : null;
-  pendingEnable = null;
-  if (enable) {
-    useSettings.getState().setTools(enable);
-    useChat.getState().setAgent(convId_, { ...agent, tools: enable });
-  }
-  const permission = enable ?? agent.tools ?? 'off';
-  if (wantsRun && toolHost?.linux?.() && permission !== 'plan') {
-    const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
-    const previous = [...messages].reverse().find((m) => m.role === 'assistant' && codeIn(m.content));
-    const named = wantsRun.file ?? [...messages].reverse().map((m) => (m.role === 'user' ? fileAsked(m.content) : null)).find(Boolean) ?? undefined;
-    // Un archivo nombrado en la orden ya existe: no se reescribe con otro código.
-    // Si la app ya guardó ese archivo, se corre tal cual: pudiste cambiarlo en la terminal.
-    const saved = messages.some((m) =>
-      m.toolCalls?.some((c) => c.name === 'herramienta' && c.status === 'done' && (JSON.parse(c.args) as { tool: string; path?: string }).tool === 'escribir' && (JSON.parse(c.args) as { path?: string }).path === named),
-    );
-    const command = runCommand(named, wantsRun.file || saved ? null : previous ? codeIn(previous.content) : null);
-    if (command) {
-      if (permission === 'off') {
-        pendingEnable = { convId: convId_, run: wantsRun };
-        return answerNow(convId_, agent.modelId, 'Las herramientas están apagadas, así que no puedo ejecutar nada. ¿Las enciendo?\n```opciones\nSí, preguntando antes\nSí, sin preguntar\n```', opts.voice);
+    // Una aclaración («¿qué texto?») sigue a una petición del asistente: la respuesta corta también lleva las instrucciones.
+    const lastReply = [...conv.messages].reverse().find((m) => m.role === 'assistant');
+    const lastAsk = [...conv.messages].reverse().find((m) => m.role === 'user');
+    const followUp = !!lastReply?.content.includes('?') && !!lastAsk?.assist;
+    // Fase 4a: «¿qué es esto?» (pantalla) y el resumen del día o de las notificaciones. Los datos viajan con el mensaje, no se escriben en el chat.
+    const wantsScreen = screenAsk(text);
+    const wantsBrief = wantsScreen ? null : briefAsk(text);
+    let proactive: string | undefined;
+    if (wantsScreen) {
+      const seen = screenText();
+      if (!seen) return answerNow(convId_, agent.modelId, NO_SCREEN, opts.voice);
+      proactive = screenContext(wantsScreen, seen);
+    } else if (wantsBrief) {
+      try {
+        proactive = briefContext(wantsBrief, await gatherBrief(wantsBrief));
+      } catch (e) {
+        return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude reunir los datos.', opts.voice, true);
       }
-      const aiId = uid();
-      const callId = uid();
-      const request: ToolRequest = { tool: 'ejecutar', command, direct: true };
-      useChat.getState().addMessage(convId_, {
-        id: aiId, role: 'assistant', content: '', createdAt: Date.now(), status: 'done', modelId: agent.modelId,
-        toolCalls: [{ id: callId, name: 'herramienta', args: JSON.stringify(request), status: 'pending' }],
-      });
-      if (runsAlone(permission, request)) await runTool(convId_, aiId, callId);
+    }
+    const assist = proactive ?? (useSettings.getState().assistant !== 'off' && (wantsAction(text) || followUp) ? assistContext(new Date()) : undefined);
+    chat.addMessage(convId_, {
+      id: uid(),
+      role: 'user',
+      content: text,
+      createdAt: Date.now(),
+      ...(web ? { web: page ? { page } : command.research ? { deep: true } : {} } : {}),
+      ...(assist ? { assist } : {}),
+      // Dictado: lo que oyó la voz, cuando la corrección cambió la frase (se muestra bajo el mensaje).
+      ...(opts.heard ? { heard: opts.heard } : {}),
+    });
+
+    // Planilla de intenciones: lo que la app puede hacer sin el modelo se resuelve aquí (evita respuestas inventadas).
+    const mode = useSettings.getState().assistant;
+    // Con varios contactos a la vista, decir o escribir su nombre (o «el segundo») lo elige (P34-4).
+    const choosing = choiceCall(convId_);
+    const picked = choosing ? matchChoice(text, choosing.choices) : null;
+    if (choosing && (picked || decisionOf(text) === 'no')) {
+      if (picked) await chooseContact(convId_, choosing.aiId, choosing.callId, picked);
+      else dismissAction(convId_, choosing.aiId, choosing.callId);
+      if (opts.voice) say(picked ? resultOf(convId_, choosing.aiId, choosing.callId) : 'Descartada.');
       return convId_;
     }
-  }
 
-  // P96 (A2): formas de decir aprendidas. Primero, la respuesta a «¿Querías decir…?».
-  if (pendingGuess?.convId === convId_) {
-    const guess = pendingGuess;
-    pendingGuess = null;
-    const yes = decisionOf(text);
-    const learned = useChat.getState().learned.find((l) => l.id === guess.id);
-    if (yes === 'yes' && learned) {
-      useChat.getState().saveLearned({ ...learned, confirmed: true, uses: learned.uses + 1 });
-      diag('aprendizaje', 'confirmado');
-      text = learned.meant;
-    } else if (yes === 'no' && learned) {
-      useChat.getState().removeLearned(learned.id);
-      diag('aprendizaje', 'olvidado');
-      return answerNow(convId_, agent.modelId, 'Entendido: lo olvido. Dímelo de otra forma.', opts.voice);
+    // P85: «dibuja…», «genera una imagen de…»: la hace el teléfono (Stable Diffusion 1.5). No va a la nube.
+    const wantImage = !opts.cloud ? imageRequest(text) : null;
+    if (wantImage === '') return answerNow(convId_, agent.modelId, 'Escribe después de «@dibuja» lo que quieres, por ejemplo: «@dibuja un gato con botas».', opts.voice);
+    if (wantImage && painter) return paint(convId_, agent.modelId, wantImage, opts.voice);
+
+    if (follow !== null && !page) {
+      return answerNow(convId_, agent.modelId, 'Primero pregunta algo con el globo de internet encendido; después «léeme la página» abre la primera fuente de esa respuesta.', opts.voice);
     }
-  } else if (mode !== 'off' && !web && !opts.cloud && !understoodWithoutModel(text)) {
-    const hit = recall(text, useChat.getState().learned.filter((l) => !isAlias(l)));
-    if (hit?.confirmed) {
-      useChat.getState().saveLearned({ ...hit, uses: hit.uses + 1 });
-      diag('aprendizaje', 'aplicado');
-      text = hit.meant;
-    } else if (hit) {
-      pendingGuess = { convId: convId_, id: hit.id };
-      diag('aprendizaje', 'pregunta');
-      return answerNow(convId_, agent.modelId, `¿Querías decir «${hit.meant}»? Responde «sí» o «no».`, opts.voice);
+
+    // Herramientas: «ejecútalo» lo hace la app con el código de antes, sin preguntarle al modelo.
+    const enable = pendingEnable?.convId === convId_ ? ENABLE[text.trim().toLowerCase()] : undefined;
+    const wantsRun = !opts.cloud ? (enable ? pendingEnable!.run : runAsked(text)) : null;
+    pendingEnable = null;
+    if (enable) {
+      useSettings.getState().setTools(enable);
+      useChat.getState().setAgent(convId_, { ...agent, tools: enable });
     }
-  }
-  // «Sí» o «no» responden a la acción pendiente de la última respuesta (modo con confirmación).
-  const pending = pendingCall(convId_);
-  const decision = pending ? decisionOf(text) : null;
-  if (pending && decision) {
-    if (decision === 'yes') await confirmAction(convId_, pending.aiId, pending.callId);
-    else dismissAction(convId_, pending.aiId, pending.callId);
-    if (opts.voice) say(decision === 'yes' ? resultOf(convId_, pending.aiId, pending.callId) : 'Descartada.');
-    return convId_;
-  }
-
-  // «¿Cuál es mi correo?»: lo contesta la app, también con la nube o el globo: ningún modelo tiene ese dato (P61).
-  const own = privateQuestion(text);
-  if (own) {
-    diag('chat', 'envio', { ruta: 'perfil', voz: !!opts.voice });
-    return answerNow(convId_, agent.modelId, privateAnswer(own, useChat.getState().profile), opts.voice, true); // S9
-  }
-
-  const asked = !web && !opts.cloud ? appQuestion(text) : null;
-  if (asked) return answerNow(convId_, agent.modelId, appAnswer(asked, installedModels()), opts.voice);
-
-  // «¿Dónde estoy?»: lo contesta la app; el modelo pequeño repetía las instrucciones en vez de responder.
-  const here = !opts.cloud ? await locator(text) : null;
-  if (here) {
-    diag('chat', 'envio', { ruta: 'ubicacion', voz: !!opts.voice });
-    return answerNow(convId_, agent.modelId, here, opts.voice, true); // S9: el lugar no va al diagnóstico
-  }
-
-  // «Muéstrame el calendario», «abre mis alarmas»: se abre la pantalla, sin el modelo.
-  const view = mode !== 'off' && !web && !opts.cloud ? viewRequest(text) : null;
-  if (view) {
-    diag('chat', 'envio', { ruta: 'abrir', voz: !!opts.voice });
-    try {
-      return answerNow(convId_, agent.modelId, await openView(view), opts.voice, true);
-    } catch (e) {
-      return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude abrir esa pantalla.', opts.voice, true);
+    const permission = enable ?? agent.tools ?? 'off';
+    if (wantsRun && toolHost?.linux?.() && permission !== 'plan') {
+      const messages = useChat.getState().conversations.find((c) => c.id === convId_)!.messages;
+      const previous = [...messages].reverse().find((m) => m.role === 'assistant' && codeIn(m.content));
+      const named = wantsRun.file ?? [...messages].reverse().map((m) => (m.role === 'user' ? fileAsked(m.content) : null)).find(Boolean) ?? undefined;
+      // Un archivo nombrado en la orden ya existe: no se reescribe con otro código.
+      // Si la app ya guardó ese archivo, se corre tal cual: pudiste cambiarlo en la terminal.
+      const saved = messages.some((m) =>
+        m.toolCalls?.some((c) => c.name === 'herramienta' && c.status === 'done' && (JSON.parse(c.args) as { tool: string; path?: string }).tool === 'escribir' && (JSON.parse(c.args) as { path?: string }).path === named),
+      );
+      const command = runCommand(named, wantsRun.file || saved ? null : previous ? codeIn(previous.content) : null);
+      if (command) {
+        if (permission === 'off') {
+          pendingEnable = { convId: convId_, run: wantsRun };
+          return answerNow(convId_, agent.modelId, 'Las herramientas están apagadas, así que no puedo ejecutar nada. ¿Las enciendo?\n```opciones\nSí, preguntando antes\nSí, sin preguntar\n```', opts.voice);
+        }
+        const aiId = uid();
+        const callId = uid();
+        const request: ToolRequest = { tool: 'ejecutar', command, direct: true };
+        useChat.getState().addMessage(convId_, {
+          id: aiId, role: 'assistant', content: '', createdAt: Date.now(), status: 'done', modelId: agent.modelId,
+          toolCalls: [{ id: callId, name: 'herramienta', args: JSON.stringify(request), status: 'pending' }],
+        });
+        if (runsAlone(permission, request)) await runTool(convId_, aiId, callId);
+        return convId_;
+      }
     }
-  }
 
-  // «Busca en todo X»: notas, tareas, agenda y conversaciones a la vez, sin el modelo (fase 4c). Solo lee.
-  const everywhere = mode !== 'off' && !web && !opts.cloud ? totalQuery(text) : null;
-  if (everywhere) {
-    diag('chat', 'envio', { ruta: 'todo', voz: !!opts.voice });
-    const st = useChat.getState();
-    const answer = searchTotal(everywhere, {
-      items: notesForAssistant(st.items) ?? st.items.filter((i) => i.kind !== 'note'),
-      events: st.events,
-      conversations: useChat.getState().conversations.filter((c) => c.id !== convId_),
+    // P96 (A2): formas de decir aprendidas. Primero, la respuesta a «¿Querías decir…?».
+    if (pendingGuess?.convId === convId_) {
+      const guess = pendingGuess;
+      pendingGuess = null;
+      const yes = decisionOf(text);
+      const learned = useChat.getState().learned.find((l) => l.id === guess.id);
+      if (yes === 'yes' && learned) {
+        useChat.getState().saveLearned({ ...learned, confirmed: true, uses: learned.uses + 1 });
+        diag('aprendizaje', 'confirmado');
+        text = learned.meant;
+      } else if (yes === 'no' && learned) {
+        useChat.getState().removeLearned(learned.id);
+        diag('aprendizaje', 'olvidado');
+        return answerNow(convId_, agent.modelId, 'Entendido: lo olvido. Dímelo de otra forma.', opts.voice);
+      }
+    } else if (mode !== 'off' && !web && !opts.cloud && !understoodWithoutModel(text)) {
+      const hit = recall(text, useChat.getState().learned.filter((l) => !isAlias(l)));
+      if (hit?.confirmed) {
+        useChat.getState().saveLearned({ ...hit, uses: hit.uses + 1 });
+        diag('aprendizaje', 'aplicado');
+        text = hit.meant;
+      } else if (hit) {
+        pendingGuess = { convId: convId_, id: hit.id };
+        diag('aprendizaje', 'pregunta');
+        return answerNow(convId_, agent.modelId, `¿Querías decir «${hit.meant}»? Responde «sí» o «no».`, opts.voice);
+      }
+    }
+    // «Sí» o «no» responden a la acción pendiente de la última respuesta (modo con confirmación).
+    const pending = pendingCall(convId_);
+    const decision = pending ? decisionOf(text) : null;
+    if (pending && decision) {
+      if (decision === 'yes') await confirmAction(convId_, pending.aiId, pending.callId);
+      else dismissAction(convId_, pending.aiId, pending.callId);
+      if (opts.voice) say(decision === 'yes' ? resultOf(convId_, pending.aiId, pending.callId) : 'Descartada.');
+      return convId_;
+    }
+
+    // «¿Cuál es mi correo?»: lo contesta la app, también con la nube o el globo: ningún modelo tiene ese dato (P61).
+    const own = privateQuestion(text);
+    if (own) {
+      diag('chat', 'envio', { ruta: 'perfil', voz: !!opts.voice });
+      return answerNow(convId_, agent.modelId, privateAnswer(own, useChat.getState().profile), opts.voice, true); // S9
+    }
+
+    const asked = !web && !opts.cloud ? appQuestion(text) : null;
+    if (asked) return answerNow(convId_, agent.modelId, appAnswer(asked, installedModels()), opts.voice);
+
+    // «¿Dónde estoy?»: lo contesta la app; el modelo pequeño repetía las instrucciones en vez de responder.
+    const here = !opts.cloud ? await locator(text) : null;
+    if (here) {
+      diag('chat', 'envio', { ruta: 'ubicacion', voz: !!opts.voice });
+      return answerNow(convId_, agent.modelId, here, opts.voice, true); // S9: el lugar no va al diagnóstico
+    }
+
+    // «Muéstrame el calendario», «abre mis alarmas»: se abre la pantalla, sin el modelo.
+    const view = mode !== 'off' && !web && !opts.cloud ? viewRequest(text) : null;
+    if (view) {
+      diag('chat', 'envio', { ruta: 'abrir', voz: !!opts.voice });
+      try {
+        return answerNow(convId_, agent.modelId, await openView(view), opts.voice, true);
+      } catch (e) {
+        return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude abrir esa pantalla.', opts.voice, true);
+      }
+    }
+
+    // «Busca en todo X»: notas, tareas, agenda y conversaciones a la vez, sin el modelo (fase 4c). Solo lee.
+    const everywhere = mode !== 'off' && !web && !opts.cloud ? totalQuery(text) : null;
+    if (everywhere) {
+      diag('chat', 'envio', { ruta: 'todo', voz: !!opts.voice });
+      const st = useChat.getState();
+      const answer = searchTotal(everywhere, {
+        items: notesForAssistant(st.items) ?? st.items.filter((i) => i.kind !== 'note'),
+        events: st.events,
+        conversations: useChat.getState().conversations.filter((c) => c.id !== convId_),
+      });
+      return answerNow(convId_, agent.modelId, answer, opts.voice, true); // S9: lo encontrado no va al diagnóstico
+    }
+
+    // «Busca en mis notas…»: lo contesta la app con las notas guardadas, sin el modelo (P30-1). Solo lee.
+    const noteAsk = mode !== 'off' && !web && !opts.cloud ? noteQuery(text) : null;
+    if (noteAsk !== null) {
+      diag('chat', 'envio', { ruta: 'notas', voz: !!opts.voice });
+      const readable = notesForAssistant(useChat.getState().items);
+      return answerNow(convId_, agent.modelId, readable ? notesAnswer(noteAsk, readable) : LOCKED_MESSAGE, opts.voice, true); // S9: las notas no van al diagnóstico
+    }
+
+    // «¿Qué tengo mañana?»: lo lee la app del calendario, sin el modelo (P52).
+    const agenda = mode !== 'off' && !web && !opts.cloud ? agendaQuery(text, new Date()) : null;
+    if (agenda) {
+      diag('chat', 'envio', { ruta: 'agenda', voz: !!opts.voice });
+      try {
+        return answerNow(convId_, agent.modelId, await readAgenda(agenda), opts.voice, true);
+      } catch (e) {
+        return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude leer el calendario.', opts.voice, true);
+      }
+    }
+
+    // Rutinas propias: su frase corre todas sus órdenes (cada una es una orden normal de la planilla).
+    const routine = mode !== 'off' && !web && !opts.cloud && !proactive ? matchRoutine(text, useRoutines.getState().routines) : null;
+    if (routine) return answerNow(convId_, agent.modelId, await runRoutine(routine), opts.voice);
+
+    const route = mode !== 'off' && !web && !opts.cloud && !proactive ? parseRoute(text, new Date()) : null;
+    // «Mamá la tengo guardada como Ma» (sin pedir una llamada): se aprende y se confirma al momento.
+    const alias = !opts.cloud ? teachesAlias(text) : null;
+    if (alias) {
+      const heard = aliasKey(alias.said);
+      const old = useChat.getState().learned.find((l) => l.heard === heard);
+      useChat.getState().saveLearned({ id: old?.id ?? uid(), heard, meant: alias.saved, confirmed: true, uses: 0, createdAt: Date.now() });
+      return answerNow(convId_, agent.modelId, `Anotado: cuando digas «${alias.said}», busco el contacto «${alias.saved}».`, opts.voice);
+    }
+    if (route?.kind === 'action' && route.action.type === 'call') route.action.name = resolveAlias(route.action.name, useChat.getState().learned);
+
+    diagText('oido', opts.heard);
+    diagText('enviado', text);
+    diag('chat', 'envio', {
+      ruta: route?.kind ?? 'modelo',
+      accion: route?.kind === 'action' ? route.action.type : undefined,
+      modo: agent.mode,
+      modelo: agent.modelId,
+      profundo: agent.deep,
+      web,
+      nube: !!opts.cloud,
+      voz: !!opts.voice,
+      caracteres: text.length,
     });
-    return answerNow(convId_, agent.modelId, answer, opts.voice, true); // S9: lo encontrado no va al diagnóstico
-  }
-
-  // «Busca en mis notas…»: lo contesta la app con las notas guardadas, sin el modelo (P30-1). Solo lee.
-  const noteAsk = mode !== 'off' && !web && !opts.cloud ? noteQuery(text) : null;
-  if (noteAsk !== null) {
-    diag('chat', 'envio', { ruta: 'notas', voz: !!opts.voice });
-    const readable = notesForAssistant(useChat.getState().items);
-    return answerNow(convId_, agent.modelId, readable ? notesAnswer(noteAsk, readable) : LOCKED_MESSAGE, opts.voice, true); // S9: las notas no van al diagnóstico
-  }
-
-  // «¿Qué tengo mañana?»: lo lee la app del calendario, sin el modelo (P52).
-  const agenda = mode !== 'off' && !web && !opts.cloud ? agendaQuery(text, new Date()) : null;
-  if (agenda) {
-    diag('chat', 'envio', { ruta: 'agenda', voz: !!opts.voice });
-    try {
-      return answerNow(convId_, agent.modelId, await readAgenda(agenda), opts.voice, true);
-    } catch (e) {
-      return answerNow(convId_, agent.modelId, e instanceof Error ? e.message : 'No pude leer el calendario.', opts.voice, true);
+    if (route?.kind === 'question' || route?.kind === 'answer') return answerNow(convId_, agent.modelId, route.text, opts.voice);
+    if (route?.kind === 'action') {
+      // Lo que no tiene sentido (un texto vago, una fecha pasada) se pregunta en vez de hacerlo (P26-C1).
+      const problem = problemOf(route.action, new Date());
+      if (problem) return answerNow(convId_, agent.modelId, problem, opts.voice);
+      const aiId = uid();
+      const callId = uid();
+      chat.addMessage(convId_, {
+        id: aiId,
+        role: 'assistant',
+        content: '',
+        createdAt: Date.now(),
+        status: 'done',
+        modelId: agent.modelId,
+        toolCalls: [{ id: callId, name: route.action.type, args: JSON.stringify(route.action), status: 'pending' }],
+      });
+      if (mode === 'auto') {
+        await confirmAction(convId_, aiId, callId);
+        if (opts.voice) say(resultOf(convId_, aiId, callId));
+      } else if (opts.voice) {
+        say(`${describeAction(route.action)}. ¿Lo hago? Di sí o no.`);
+      }
+      learnFrom(convId_);
+      return convId_;
     }
-  }
 
-  // Rutinas propias: su frase corre todas sus órdenes (cada una es una orden normal de la planilla).
-  const routine = mode !== 'off' && !web && !opts.cloud && !proactive ? matchRoutine(text, useRoutines.getState().routines) : null;
-  if (routine) return answerNow(convId_, agent.modelId, await runRoutine(routine), opts.voice);
-
-  const route = mode !== 'off' && !web && !opts.cloud && !proactive ? parseRoute(text, new Date()) : null;
-  // «Mamá la tengo guardada como Ma» (sin pedir una llamada): se aprende y se confirma al momento.
-  const alias = !opts.cloud ? teachesAlias(text) : null;
-  if (alias) {
-    const heard = aliasKey(alias.said);
-    const old = useChat.getState().learned.find((l) => l.heard === heard);
-    useChat.getState().saveLearned({ id: old?.id ?? uid(), heard, meant: alias.saved, confirmed: true, uses: 0, createdAt: Date.now() });
-    return answerNow(convId_, agent.modelId, `Anotado: cuando digas «${alias.said}», busco el contacto «${alias.saved}».`, opts.voice);
-  }
-  if (route?.kind === 'action' && route.action.type === 'call') route.action.name = resolveAlias(route.action.name, useChat.getState().learned);
-
-  diagText('oido', opts.heard);
-  diagText('enviado', text);
-  diag('chat', 'envio', {
-    ruta: route?.kind ?? 'modelo',
-    accion: route?.kind === 'action' ? route.action.type : undefined,
-    modo: agent.mode,
-    modelo: agent.modelId,
-    profundo: agent.deep,
-    web,
-    nube: !!opts.cloud,
-    voz: !!opts.voice,
-    caracteres: text.length,
-  });
-  if (route?.kind === 'question' || route?.kind === 'answer') return answerNow(convId_, agent.modelId, route.text, opts.voice);
-  if (route?.kind === 'action') {
-    // Lo que no tiene sentido (un texto vago, una fecha pasada) se pregunta en vez de hacerlo (P26-C1).
-    const problem = problemOf(route.action, new Date());
-    if (problem) return answerNow(convId_, agent.modelId, problem, opts.voice);
     const aiId = uid();
-    const callId = uid();
     chat.addMessage(convId_, {
       id: aiId,
       role: 'assistant',
       content: '',
       createdAt: Date.now(),
-      status: 'done',
+      status: 'thinking',
       modelId: agent.modelId,
-      toolCalls: [{ id: callId, name: route.action.type, args: JSON.stringify(route.action), status: 'pending' }],
     });
-    if (mode === 'auto') {
-      await confirmAction(convId_, aiId, callId);
-      if (opts.voice) say(resultOf(convId_, aiId, callId));
-    } else if (opts.voice) {
-      say(`${describeAction(route.action)}. ¿Lo hago? Di sí o no.`);
-    }
+    // `reply` liquida la reserva en su `finally`: desde aquí ya no es nuestra.
+    const handedOver = reservationId;
+    reservationId = null;
+    await reply(convId_, aiId, agent, true, handedOver);
+    await followTools(convId_, aiId);
+    const lastId = useChat.getState().conversations.find((c) => c.id === convId_)?.messages.at(-1)?.id ?? aiId;
+    if (opts.voice) say(spokenReply(convId_, lastId));
     learnFrom(convId_);
     return convId_;
+  } finally {
+    // Salida sin enviar nada al modelo (respuesta local, acción, error previo): la reserva no se gastó.
+    if (reservationId) orchestrator.release(reservationId);
   }
-
-  const aiId = uid();
-  chat.addMessage(convId_, {
-    id: aiId,
-    role: 'assistant',
-    content: '',
-    createdAt: Date.now(),
-    status: 'thinking',
-    modelId: agent.modelId,
-  });
-  await reply(convId_, aiId, agent, true, reservationId);
-  await followTools(convId_, aiId);
-  const lastId = useChat.getState().conversations.find((c) => c.id === convId_)?.messages.at(-1)?.id ?? aiId;
-  if (opts.voice) say(spokenReply(convId_, lastId));
-  learnFrom(convId_);
-  return convId_;
 }
 
 /**
