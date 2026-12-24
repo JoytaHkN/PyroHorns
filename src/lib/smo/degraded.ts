@@ -20,7 +20,7 @@ export interface DegradedState {
 const LEVEL_CAPABILITIES: Record<HealthLevel, DegradedState['capabilities']> = {
   0: { chat: true, workshop: true, cloudProviders: true, localModels: true, webSearch: true, tools: true },
   1: { chat: true, workshop: true, cloudProviders: true, localModels: true, webSearch: true, tools: true },
-  2: { chat: true, workshop: true, cloudProviders: false, localModels: true, webSearch: true, tools: true },
+  2: { chat: true, workshop: true, cloudProviders: true, localModels: true, webSearch: true, tools: true },
   3: { chat: true, workshop: true, cloudProviders: false, localModels: true, webSearch: false, tools: true },
   4: { chat: false, workshop: false, cloudProviders: false, localModels: false, webSearch: false, tools: false },
 };

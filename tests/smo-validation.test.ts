@@ -271,4 +271,8 @@ quotaManager.recordClaudePercent(85, null);
 check(avisos === tras1 + 1, 'Quota: el aviso se rearma tras volver a none');
 offAvisos();
 
+// Regresión: el nivel 2 («solo gratuitos») conserva la nube gratuita; los niveles 3 y 4 no.
+check(degradedMode.capabilitiesFor(2).cloudProviders === true, 'Degraded: nivel 2 permite nube gratuita');
+check(degradedMode.capabilitiesFor(3).cloudProviders === false, 'Degraded: nivel 3 sin nube');
+
 done();
