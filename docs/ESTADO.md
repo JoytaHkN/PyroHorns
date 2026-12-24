@@ -1,33 +1,30 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-23 · APK vigente p554
+**Última actualización:** 2026-12-24 · APK vigente p554 (Actions compilará uno nuevo con este push)
 
-- **APK vigente: p554** (`87a98b5`), SHA-256 `553c7788bfb9b1841ab5dee2bb9e1430831d1894f4d0423b14150ccb5b0fba93`, en `APK IA/apk/PyroHorns-p554.apk`. Compila en Actions (incluye Compartir cerca, miniaturas con zoom y barras de avance, sin probar en el móvil). Lleva además: skills tipo Celia, asistente digital, conversaciones del Taller (una en vivo, sin pérdidas) y la mini-app «PyroHorns Voz» (se instala desde Ajustes). Probado en el móvil con p551: el gesto de esquina del asistente funciona; mantener el botón de encendido no se puede (EMUI lo liga a Celia). Lo demás, sin probar.
+- **APK vigente: p554** (`87a98b5`), SHA-256 `553c7788bfb9b1841ab5dee2bb9e1430831d1894f4d0423b14150ccb5b0fba93`, en `APK IA/apk/PyroHorns-p554.apk`.
 
 ## Dónde estamos
-- **2026-12-23, reorganización integral + SMO-9 (rama `reorganizacion-integral`; tipos, 188 pruebas y bundle Android OK; sin probar en el móvil):**
-  SMO (Smart Model Orchestrator): CostGuard con serialización de pagados, orquestador como fachada real,
-  failover de errores de ejecución, recuperación de tier gratuito, continuidad persistente con checkpoints,
-  analítica con duración y resultado, notificaciones con deduplicación, modo degradado con transiciones reales,
-  dashboard actualizado, permisos de agente integrados. 20 pruebas SMO nuevas. Shims de test para RN/Expo.
-  Navegación: 5 pestañas (Chat, Proyectos, Modelos, Explorar, Perfil); Explorar con 9 categorías, búsqueda y todas las herramientas;
-  `tabIdFor` completo; historial en Chat desde la cabecera; escritorio muestra todo (atenuado si es solo móvil); `DESKTOP_LABELS` eliminado.
-  Títulos desambiguados: Agenda, Eventos de PyroHorns, Tableros, Privacidad de apps. Textos de rutas corregidos («Menú →» → «Explorar →»,
-  «Ajustes → Voz» → «Perfil → Voz», etc.). `push('/chat')` → `navigate` en 9 sitios. Bug de `icons.tsx` (Tile3D oscuro). Color de error
-  unificado (`COLOR_ERROR`). Alert nativo reemplazado. Seguridad TS: Escáner (PDF/OCR), Firmas (huérfanos), Imágenes (cookies/nombres),
-  Torrents (cancelación/tracker), Transmitir (navegador/posición), Finanzas (UTC/CSV/cursor/confirmaciones/pruebas/widget), Salud
-  (sondeo), VPN (TS), Vista local (whitelist), Fotos Pro (dedup/confirmación). Continuidad: `project-context.ts`, guarda de regreso en
-  Taller, OpenCode (sesión 404, documentación), Habilidades (texto), HuggingFace (cliente único, idempotencia). Ajustes reorganizados,
-  `defaults` honesto, confirmaciones de borrado en 11 pantallas, `refreshFinanceSurfaces` conectada al arranque.
-  **Limitaciones Kotlin** (no editables aquí): huella de LocalSend, cancelar espera LocalSend, certificado Chromecast, mosaico/monitor VPN,
-  reinicio OpenCode, `<queries>` de Gadgetbridge. **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
-- Historial de entradas anteriores (2026-12-16 a 2026-12-22): `docs/historial/bitacora-2026-12-22-23.md`.
+- **2026-12-24, reorganización fusionada a main (`075d891`; 0 errores de tipos, 190 pruebas OK, bundle Android OK; sin probar en el móvil):**
+  Rama `reorganizacion-integral` fusionada (fast-forward). SMO completo (SMO-1 a SMO-9): CostGuard, orquestador,
+  failover, cuotas (80 %/95 %), continuidad con checkpoints y persistencia en disco, transferencia entre agentes
+  con scoring, analítica, notificaciones, modo degradado, permisos de agente. 28 pruebas de integración + 76 de validación.
+  Navegación: 4 pestañas (Chat, Proyectos, Explorar, Perfil); sidebar colapsable con acordeón en Explorar; 9 categorías
+  renombradas; Ajustes absorbido en Perfil (7 secciones); tabIdFor completo; historial en Chat.
+  Dashboard visual: MetricCard, ProgressRow, StatusBadge, TimelineRow aplicados al SMO dashboard y Aprendizaje.
+  Ubicar foto: GPS del EXIF y búsqueda de localidad sin internet.
+  Metodología F0-F5 completas: Graphify siempre activo, Understand Anything, proxy gratuito (Claude+OpenCode),
+  pantalla «Elegir agente» con guía de instalación. Codex/Antigravity no admiten proxy (documentado).
+  **Limitaciones Kotlin** (no editables aquí): huella de LocalSend, cancelar espera LocalSend, certificado Chromecast,
+  mosaico/monitor VPN, reinicio OpenCode, `<queries>` de Gadgetbridge.
+  **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
+- Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
-1. Revisar y fusionar la rama `reorganizacion-integral` a `main`; probar la reorganización en el móvil (navegación, Explorar, historial en Chat).
-2. Probar Metodología en el móvil, Entender y el proxy de Claude Code con FreeLLMAPI.
-3. Pantalla «Elegir agente» (F5) y proxy para los otros agentes: `docs/planes/metodologia-agentes.md`.
+1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología.
+2. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
+3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 
 ## Pendiente de decisión del usuario
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
