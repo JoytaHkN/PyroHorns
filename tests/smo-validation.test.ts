@@ -261,4 +261,14 @@ for (let i = 0; i < 3; i++) quotaManager.recordError('prov-sin-datos', 500);
 check(quotaManager.get('prov-sin-datos').status === 'limited', 'Quota: 3 errores seguidos dejan limited');
 quotaManager.clear('prov-sin-datos');
 
+// Regresión: tras bajar a «none» la alerta de aviso vuelve a poder emitirse.
+let avisos = 0;
+const offAvisos = notificationManager.onNotification(() => { avisos++; });
+quotaManager.recordClaudePercent(85, null);
+const tras1 = avisos;
+quotaManager.recordClaudePercent(10, null);
+quotaManager.recordClaudePercent(85, null);
+check(avisos === tras1 + 1, 'Quota: el aviso se rearma tras volver a none');
+offAvisos();
+
 done();

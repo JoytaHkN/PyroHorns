@@ -104,7 +104,7 @@ export const quotaManager = {
 
   updateFromHeaders(providerId: string, headers: Record<string, string>): void {
     const existing = quotas.get(providerId) ?? emptyQuota(providerId);
-    const requestWindow = parseWindow(headers, 'request') ?? parseWindow(headers, 'x-ratelimit-limit-request') ?? existing.requestWindow;
+    const requestWindow = parseWindow(headers, 'request') ?? existing.requestWindow;
     const tokenWindow = parseWindow(headers, 'token') ?? existing.tokenWindow;
     const updated: ProviderQuota = {
       ...existing,
@@ -209,14 +209,23 @@ export const quotaManager = {
     const level = this.alertLevel(providerId);
     const prev = alertedAt.get(providerId) ?? 'none';
 
-    if (level === prev || level === 'none') return level;
+    if (level === 'none') {
+      alertedAt.delete(providerId);
+      return level;
+    }
+    if (level === prev) return level;
+    const rank: Record<QuotaAlert, number> = { none: 0, warning: 1, critical: 2, exhausted: 3 };
+    if (rank[level] < rank[prev]) {
+      alertedAt.set(providerId, level);
+      return level;
+    }
 
     const pct = this.usagePercent(providerId);
     const pctStr = pct !== null ? ` (${pct}%)` : '';
 
     if (level === 'warning' && prev === 'none') {
       alertedAt.set(providerId, 'warning');
-      notificationManager.emit('quota_warning', `Cuota: ${providerId}`, `Cuota al ${pctStr}: preparar alternativas.`);
+      notificationManager.emit('quota_warning', `Cuota: ${providerId}`, `Cuota usada${pctStr}: preparar alternativas.`);
     } else if (level === 'critical' && prev !== 'critical' && prev !== 'exhausted') {
       alertedAt.set(providerId, 'critical');
       notificationManager.emit('quota_warning', `Cuota crítica: ${providerId}`, `Cuota crítica${pctStr}: preparando transferencia.`);
