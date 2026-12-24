@@ -107,6 +107,7 @@ export const HERRAMIENTAS: Herramienta[] = [
 
   // --- Multimedia ---
   { id: 'fotos-pro', ruta: '/fotos-pro', titulo: 'Fotos pro', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas', requiereDebian: true },
+  { id: 'ubicar-foto', ruta: '/ubicar-foto', titulo: 'Ubicar foto', icono: '📍', categoria: 'multimedia', plataforma: 'movil' },
   { id: 'descargar-imagenes', ruta: '/descargar-imagenes', titulo: 'Descargar imagenes', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas' },
   { id: 'transmitir', ruta: '/transmitir', titulo: 'Transmitir', icono: '📺', categoria: 'multimedia', plataforma: 'movil' },
   { id: 'torrents', ruta: '/torrents', titulo: 'Torrents', icono: '🧲', categoria: 'multimedia', plataforma: 'movil', requiereDebian: true },
