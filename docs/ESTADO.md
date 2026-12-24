@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-24 · APK vigente p396
+**Última actualización:** 2026-12-24 · APK vigente p396 (las correcciones de hoy aún no están en un APK)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -19,6 +19,12 @@
   **Limitaciones Kotlin** (no editables aquí): huella de LocalSend, cancelar espera LocalSend, certificado Chromecast,
   mosaico/monitor VPN, reinicio OpenCode, `<queries>` de Gadgetbridge.
   **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
+- **2026-12-24, revisión de errores del SMO (commits `167e9f4`…`61c3778`; 0 errores de tipos, 190 pruebas OK, bundle Android OK; sin probar en el móvil):**
+  Cuotas: estado sin ventanas (`unknown`/`limited`), alertas que se rearman al bajar de nivel, cabeceras reales (`Headers`) y
+  contador de errores que ya no se borra. Modo degradado: el nivel 2 permite la nube gratuita. Continuidad en disco: carpeta
+  anidada, escritura directa y rotación por fecha (**ver en el móvil que aparece `.pyrohorns/continuity/`**). Transferencias: cuota
+  por proveedor del agente (`AGENT_QUOTA_PROVIDER`; solo la de Claude se alimenta hoy). Chat: `send()` libera la reserva de CostGuard
+  si no llega al modelo. Sin revisar: `store/chat.ts`, `store/settings.ts`, el resto de `engine.ts` y las pantallas.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
@@ -27,6 +33,8 @@
 3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 
 ## Pendiente de decisión del usuario
+- **Reserva tras error en el chat** (`engine.ts`, fin de `reply`): las dos ramas hacen `settle(id, null)`, así que con un modelo de pago una
+  respuesta fallida deja la reserva en `pending_reconciliation` y consume presupuesto. Decidir si se libera cuando el error ocurre antes de recibir nada.
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
