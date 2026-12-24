@@ -1,7 +1,7 @@
 // SMO — Persistencia de continuidad en el filesystem del proyecto.
 // Escribe checkpoints y transferencias en `.pyrohorns/continuity/` para que
 // cualquier agente (Claude Code, Codex, OpenCode…) pueda leerlos al retomar.
-// Escrituras atómicas: temporal → rename. Rotación a MAX_FILES.
+// Rotación a MAX_FILES (se borran los más antiguos por marca de tiempo).
 
 import { Directory, File } from 'expo-file-system';
 import type { TaskCheckpoint } from './continuity';
@@ -16,34 +16,26 @@ function dir(projectPath: string): Directory {
 
 function ensureDir(projectPath: string): Directory {
   const d = dir(projectPath);
-  if (!d.exists) d.create();
+  // `.pyrohorns/continuity` es anidado: sin `intermediates` falla si `.pyrohorns` no existe.
+  if (!d.exists) d.create({ intermediates: true, idempotent: true });
   return d;
 }
 
+// `File.move` es asíncrono, así que no se usa un temporal: `write` reemplaza el contenido.
 function atomicWrite(d: Directory, name: string, data: string): void {
-  const tmp = `${name}.tmp`;
-  const tmpFile = new File(d.uri + '/' + tmp);
-  tmpFile.write(data);
-  const target = new File(d.uri + '/' + name);
-  if (target.exists) target.delete();
-  tmpFile.move(d);
-  // rename via move leaves the name — we need the final name
-  const moved = new File(d.uri + '/' + tmp);
-  if (moved.exists) {
-    const final = new File(d.uri + '/' + name);
-    if (!final.exists) {
-      // move kept the tmp name; rewrite directly
-      moved.delete();
-      const direct = new File(d.uri + '/' + name);
-      direct.write(data);
-    }
-  }
+  new File(d.uri + '/' + name).write(data);
+}
+
+/** Marca de tiempo del id (`cp-cp_<seq>_<ts>.json`); ordenar por nombre pondría `_10_` antes que `_2_`. */
+function stamp(name: string): number {
+  const m = /_(\d+)\.json$/.exec(name);
+  return m ? Number(m[1]) : 0;
 }
 
 function rotate(d: Directory, prefix: string): void {
   const files = d.list()
     .filter((f): f is File => f instanceof File && f.name.startsWith(prefix))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => stamp(a.name) - stamp(b.name));
 
   while (files.length > MAX_FILES) {
     const oldest = files.shift();
