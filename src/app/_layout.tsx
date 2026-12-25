@@ -26,7 +26,7 @@ import { watchResumes } from '@/lib/quota-resume';
 import { setupDesktop } from '@/lib/desktop-setup';
 import { checkIncoming } from '@/lib/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
@@ -179,9 +179,10 @@ export default function RootLayout() {
     useSettings.getState().setContactsAsked();
     void requestContactsPermission().catch(() => {});
   }, [ready]);
+  // La pantalla de bienvenida se quita en cuanto hay tipografías: así el pase (la huella) no espera a abrir la base ni a cargar los chats.
   useEffect(() => {
-    if (ready) SplashScreen.hideAsync().catch(() => {});
-  }, [ready]);
+    if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
+  }, [fontsLoaded]);
   // P70: la primera vez, los dos ajustes del teléfono que evitan que cierre la app en segundo plano (Huawei la cerraba visible).
   useEffect(() => {
     if (!ready || Platform.OS !== 'android' || useSettings.getState().backgroundAsked) return;
@@ -219,7 +220,7 @@ export default function RootLayout() {
     return () => clearTimeout(t);
   }, [ready]);
 
-  if (!ready) return null;
+  if (!fontsLoaded) return null;
 
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: palette[scheme].page }}>
@@ -233,12 +234,15 @@ export default function RootLayout() {
               contentStyle: { backgroundColor: palette[scheme].bg },
             }}
           />
+        ) : boot === 'loading' ? (
+          // Abriendo la base: sin pantalla de error mientras tanto; el pase ya puede pedir la huella encima.
+          <View style={{ flex: 1, backgroundColor: palette[scheme].bg }} />
         ) : (
           <RestoreScreen />
         )}
         <TransferBanner />
         {boot === 'ready' ? <LocalPreviewHost /> : null}
-        {boot === 'ready' ? <AppLockGate /> : null}
+        <AppLockGate />
         <DialogHost />
       </HeroUINativeProvider>
       </KeyboardProvider>

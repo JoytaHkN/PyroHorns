@@ -18,6 +18,12 @@ export function AppLockGate() {
   const enabled = useAppLock((s) => s.enabled);
   const unlocked = useAppGate((s) => s.unlocked);
   const [secure, setSecure] = useState<boolean | null>(null);
+  // El ajuste se lee del almacenamiento (asíncrono): hasta entonces `enabled` es el valor por defecto y no sirve para decidir.
+  const [hydrated, setHydrated] = useState(() => useAppLock.persist.hasHydrated());
+  useEffect(() => {
+    if (useAppLock.persist.hasHydrated()) setHydrated(true);
+    return useAppLock.persist.onFinishHydration(() => setHydrated(true));
+  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'android') return;
@@ -37,7 +43,9 @@ export function AppLockGate() {
     return () => sub.remove();
   }, []);
 
-  if (Platform.OS !== 'android' || !enabled || unlocked || secure === false) return null;
+  if (Platform.OS !== 'android') return null;
+  if (!hydrated) return <Cover />;
+  if (!enabled || unlocked || secure === false) return null;
   if (secure === null) return <Cover />;
   return <Locked />;
 }
