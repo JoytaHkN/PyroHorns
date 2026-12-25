@@ -3,7 +3,7 @@ import { bankAllowed, bankSettings } from '@pyrohorns/llama';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, TextInput, View } from 'react-native';
 import { Alert } from '@/components/dialog';
-import { forgetMailbox, readMailbox, saveMailbox, syncMail, takeNotices, type Mailbox } from '@/lib/bank-sync';
+import { forgetMailbox, mailCredentialsChanged, readMailbox, saveMailbox, syncMail, takeNotices, type Mailbox } from '@/lib/bank-sync';
 import { errorSummary } from '@/lib/log';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -46,6 +46,7 @@ export function BankSources() {
     const next = { host: form.host.trim(), user: form.user.trim(), password: form.password.replace(/\s/g, ''), last: 0 };
     if (!next.host || !next.user || !next.password) return Alert.alert('Faltan datos', 'Completa el correo y la contraseña de aplicación.');
     await saveMailbox(next);
+    mailCredentialsChanged();
     setBox(next);
     setForm(null);
     void sync(true);

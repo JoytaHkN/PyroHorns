@@ -52,6 +52,15 @@ export function takeNotices(): number {
 
 let running: Promise<number> | null = null;
 
+/** El servidor rechazó el usuario o la contraseña: reintentar solo, en cada apertura, no sirve de nada hasta que se corrijan. */
+let rejected = false;
+export const mailRejected = (): boolean => rejected;
+/** Se guardaron credenciales nuevas desde la pantalla: vuelve a intentarse solo. */
+export const mailCredentialsChanged = (): void => {
+  rejected = false;
+};
+const isRejection = (e: unknown): boolean => /rechaz[oó] el usuario o la contrase/i.test(e instanceof Error ? e.message : String(e));
+
 /** Lo que hace un modelo con un aviso que las reglas no entendieron: devuelve cuántos movimientos anotó; lanza si no pudo. */
 export type ModelParse = (raw: string, at: number) => Promise<number>;
 
@@ -81,9 +90,11 @@ export function syncMail(modelParse?: ModelParse): Promise<number> {
         }
         last = Math.max(last, m.uid);
       }
+      rejected = false;
       diag('banco', 'correo', { leidos: mails.length, nuevos: added, porModelo: byModel });
       return added;
     } catch (e) {
+      rejected = isRejection(e);
       diag('banco', 'correo_fallo', { error: errorSummary(e) });
       throw e;
     } finally {

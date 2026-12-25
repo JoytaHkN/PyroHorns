@@ -22,7 +22,12 @@ export interface WakeDeps {
   active(): boolean;
   /** Espera entre tramos cuando algo falla o no se debe escuchar. */
   pause(ms: number): Promise<void>;
+  /** Reloj (para probar); por defecto `Date.now`. */
+  now?(): number;
 }
+
+/** Un tramo que vuelve antes de esto (sin voz) deja descansar a la CPU lo que falte: sin tope, un reconocedor que devuelve «» al instante sería un bucle a máxima velocidad. */
+export const MIN_LISTEN_CYCLE_MS = 1_000;
 
 export interface WakeStats {
   tramos: number;
@@ -31,10 +36,14 @@ export interface WakeStats {
 
 /** Bucle de escucha. Termina cuando `active()` da falso; un error no lo mata, solo espera. */
 export async function runWakeLoop(deps: WakeDeps, stats: WakeStats = { tramos: 0, activaciones: 0 }): Promise<WakeStats> {
+  const now = deps.now ?? Date.now;
   while (deps.active()) {
     try {
+      const startedAt = now();
       const heard = await deps.listen();
       stats.tramos++;
+      const spent = now() - startedAt;
+      if (!heard && spent < MIN_LISTEN_CYCLE_MS) await deps.pause(MIN_LISTEN_CYCLE_MS - spent);
       if (heard && isWakePhrase(heard)) {
         stats.activaciones++;
         deps.onWake();

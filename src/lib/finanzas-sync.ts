@@ -19,7 +19,7 @@ import { modelPrompt } from './finanzas-modelo';
 import { longAnswer } from './engine';
 import { cleanArtifact } from './estudio';
 import { modelById } from '@/data/models';
-import { syncMail, takeNotices, type ModelParse } from './bank-sync';
+import { mailRejected, syncMail, takeNotices, type ModelParse } from './bank-sync';
 import { errorSummary } from './log';
 import { whenReady } from './ready';
 
@@ -167,7 +167,8 @@ export async function readMailAndNotices(auto: boolean): Promise<number> {
   lastRead = Date.now();
   const base = { at: Date.now(), from: useFinanzas.getState().lastTry || Date.now(), to: Date.now(), agent: 'correo' as const, auto };
   try {
-    const added = takeNotices() + (await syncMail(parserFromSettings() ?? undefined));
+    // Con las credenciales rechazadas, la lectura automática solo toma las notificaciones; la manual sí vuelve a intentar el correo.
+    const added = takeNotices() + (auto && mailRejected() ? 0 : await syncMail(parserFromSettings() ?? undefined));
     if (added) useFinanzas.getState().note({ ...base, added, ok: true });
     return added;
   } catch (e) {
