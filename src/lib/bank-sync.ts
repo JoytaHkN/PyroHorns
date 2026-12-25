@@ -3,12 +3,12 @@ import { bankImap, bankTake } from '@pyrohorns/llama';
 import * as SecureStore from 'expo-secure-store';
 import { accountFor } from '@/lib/cuentas';
 import { diag } from '@/lib/diag-log';
-import { categorize, isMovementNotice, isRepeat, movements, parseBankMail } from '@/lib/finanzas';
+import { categorize, findRepeat, isMovementNotice, movements, parseBankMail } from '@/lib/finanzas';
 import { needsModel } from '@/lib/finanzas-modelo';
 import { errorSummary } from '@/lib/log';
 import { uid, useChat } from '@/store/chat';
 import { mailEvidence, noticeEvidence, type Evidence } from './pagos';
-import { rememberEvidence, runBillMatch } from './pagos-sync';
+import { rememberEvidence, runBillMatch, upgradeEvidence } from './pagos-sync';
 
 const KEY = 'finanzas-correo';
 /** Dominios y nombres que se buscan en el correo (también si llega reenviado). */
@@ -41,7 +41,11 @@ function record(text: string, fallback: number, known: () => Known): boolean {
   if (!mail) return false;
   const list = movements(useChat.getState().money);
   const at = mail.at ?? fallback;
-  if (isRepeat(list, { amount: mail.amount, kind: mail.kind, who: mail.who, at })) return false;
+  const repeat = findRepeat(list, { amount: mail.amount, kind: mail.kind, who: mail.who, at });
+  if (repeat) {
+    upgradeEvidence(repeat.id, known());
+    return false;
+  }
   const id = uid();
   useChat.getState().saveMoney({ id, type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(accountFor(useChat.getState().money, mail.account) ? { accountId: accountFor(useChat.getState().money, mail.account)!.id } : {}), category: categorize(mail.who, mail.kind, list), at });
   rememberEvidence(id, known());

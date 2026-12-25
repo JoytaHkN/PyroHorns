@@ -4,7 +4,7 @@
  */
 import { diag } from '@/lib/diag-log';
 import { uid, useChat } from '@/store/chat';
-import { pendingMatches, type Evidence } from './pagos';
+import { pendingMatches, tickets, type Evidence } from './pagos';
 
 type Known = { evidence: Evidence; text: string };
 /** Evidencia de los movimientos anotados en esta sesión (los últimos; la base no guarda los correos). */
@@ -22,4 +22,17 @@ export function runBillMatch(now = Date.now()): number {
   for (const t of found) useChat.getState().saveMoney(t);
   if (found.length) diag('pagos', 'por_validar', { nuevos: found.length });
   return found.length;
+}
+
+/**
+ * El mismo movimiento llegó otra vez (primero la notificación y después el correo, que trae asunto y adjuntos): si lo nuevo es un correo,
+ * pasa a ser la evidencia, también la del pago que ya estaba por validar o validado con la notificación.
+ */
+export function upgradeEvidence(movementId: string, known: Known): void {
+  if (known.evidence.source !== 'correo') return;
+  if (recent.get(movementId)?.evidence.source !== 'correo') rememberEvidence(movementId, known);
+  const store = useChat.getState();
+  for (const t of tickets(store.money)) {
+    if (t.movementId === movementId && t.evidence?.source !== 'correo') store.saveMoney({ ...t, source: 'correo', evidence: known.evidence });
+  }
 }

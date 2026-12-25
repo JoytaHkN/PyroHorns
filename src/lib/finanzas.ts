@@ -156,8 +156,11 @@ export const isMovementNotice = (raw: string): boolean => {
 };
 
 /** El mismo movimiento llegado dos veces (notificación y correo). */
-export function isRepeat(list: Movement[], m: Pick<Movement, 'amount' | 'kind' | 'who' | 'at'>): boolean {
-  return list.some((x) => {
+export const isRepeat = (list: Movement[], m: Pick<Movement, 'amount' | 'kind' | 'who' | 'at'>): boolean => !!findRepeat(list, m);
+
+/** El movimiento ya anotado del que este aviso es una repetición, si lo hay. */
+export function findRepeat(list: Movement[], m: Pick<Movement, 'amount' | 'kind' | 'who' | 'at'>): Movement | undefined {
+  return list.find((x) => {
     if (x.amount !== m.amount || x.kind !== m.kind) return false;
     const gap = Math.abs(x.at - m.at);
     const [a, b] = [plain(x.who), plain(m.who)];
