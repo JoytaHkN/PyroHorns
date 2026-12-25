@@ -31,6 +31,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Uniwind } from 'uniwind';
 import { AppLockGate } from '@/components/app-lock';
+import { useAppGate } from '@/store/app-lock';
 import { RestoreScreen } from '@/components/restore-screen';
 import { LocalPreviewHost } from '@/components/local-preview';
 import { TransferBanner } from '@/components/transfer-banner';
@@ -156,6 +157,8 @@ export default function RootLayout() {
   }, [pathname]);
 
   const ready = fontsLoaded && boot !== 'loading';
+  // Los diálogos de la primera vez (permiso de contactos, ahorro de batería) esperan a que el pase se resuelva: no se pisan con la huella.
+  const passed = useAppGate((s) => s.passed);
   // v1 etapa 5: si se abrió desde el aviso de una tarea programada, se ejecuta.
   useEffect(() => {
     if (!ready || boot !== 'ready') return;
@@ -175,17 +178,17 @@ export default function RootLayout() {
   }, [ready]);
   // Contactos desde la primera vez, para reconocer nombres al llamar (P37-6). Si se niega, se vuelve a pedir al llamar.
   useEffect(() => {
-    if (!ready || Platform.OS !== 'android' || useSettings.getState().contactsAsked) return;
+    if (!ready || !passed || Platform.OS !== 'android' || useSettings.getState().contactsAsked) return;
     useSettings.getState().setContactsAsked();
     void requestContactsPermission().catch(() => {});
-  }, [ready]);
+  }, [ready, passed]);
   // La pantalla de bienvenida se quita en cuanto hay tipografías: así el pase (la huella) no espera a abrir la base ni a cargar los chats.
   useEffect(() => {
     if (fontsLoaded) SplashScreen.hideAsync().catch(() => {});
   }, [fontsLoaded]);
   // P70: la primera vez, los dos ajustes del teléfono que evitan que cierre la app en segundo plano (Huawei la cerraba visible).
   useEffect(() => {
-    if (!ready || Platform.OS !== 'android' || useSettings.getState().backgroundAsked) return;
+    if (!ready || !passed || Platform.OS !== 'android' || useSettings.getState().backgroundAsked) return;
     const t = setTimeout(() => {
       useSettings.getState().setBackgroundAsked();
       Alert.alert(
@@ -199,7 +202,7 @@ export default function RootLayout() {
       );
     }, 8000);
     return () => clearTimeout(t);
-  }, [ready]);
+  }, [ready, passed]);
 
   // Acceso «PyroHorns Voz» (botón de huella): se ofrece instalarlo una vez y, si la app trae una versión más nueva, actualizarlo (una vez por versión).
   useEffect(() => {

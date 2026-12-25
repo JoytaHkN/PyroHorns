@@ -31,7 +31,10 @@ export const useAppLock = create<State>()(
 /** Solo en memoria: cada vez que se abre la app hay que pasar de nuevo. */
 interface Gate {
   unlocked: boolean;
+  /** El pase ya se resolvió una vez en esta apertura: se desbloqueó, está desactivado o el teléfono no tiene bloqueo. No vuelve a `false`
+   *  (a diferencia de `unlocked`, que se pierde al volver tras un rato fuera): sirve para lo que debe esperar solo a la primera entrada. */
+  passed: boolean;
   leftAt: number;
   set: (patch: Partial<Omit<Gate, 'set'>>) => void;
 }
-export const useAppGate = create<Gate>((set) => ({ unlocked: false, leftAt: 0, set: (patch) => set(patch) }));
+export const useAppGate = create<Gate>((set) => ({ unlocked: false, passed: false, leftAt: 0, set: (patch) => set(patch) }));

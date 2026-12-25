@@ -43,6 +43,12 @@ export function AppLockGate() {
     return () => sub.remove();
   }, []);
 
+  // Avisa al resto de la app de que el pase ya no estorba (los diálogos de la primera vez esperan a esto, para no pisar la huella).
+  const open = Platform.OS !== 'android' || (hydrated && (!enabled || secure === false || unlocked));
+  useEffect(() => {
+    if (open) useAppGate.getState().set({ passed: true });
+  }, [open]);
+
   if (Platform.OS !== 'android') return null;
   if (!hydrated) return <Cover />;
   if (!enabled || unlocked || secure === false) return null;
