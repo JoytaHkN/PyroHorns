@@ -168,17 +168,22 @@ export const DETECT_SCRIPT = `
     window.ReactNativeWebView.postMessage(JSON.stringify({ url: url, kind: kind, title: document.title || '' }));
   }
   function scan() {
+    if (document.hidden) return;
     document.querySelectorAll('video, audio, source').forEach(function (el) {
       send(el.currentSrc || el.src || el.getAttribute('src') || '', el.tagName.toLowerCase());
     });
     try {
-      performance.getEntriesByType('resource').forEach(function (e) {
-        if (/\\.(m3u8|mpd|mp4|webm|mkv|mp3|m4a)(\\?|#|$)/i.test(e.name)) send(e.name, 'red');
-      });
+      var all = performance.getEntriesByType('resource');
+      // Solo lo que apareció desde la última pasada: no se vuelve a recorrer toda la lista cada vez.
+      for (var i = lastResource; i < all.length; i++) {
+        if (/\\.(m3u8|mpd|mp4|webm|mkv|mp3|m4a)(\\?|#|$)/i.test(all[i].name)) send(all[i].name, 'red');
+      }
+      lastResource = all.length;
     } catch (e) {}
   }
+  var lastResource = 0;
   scan();
-  setInterval(scan, 1500);
+  setInterval(scan, 4000);
 })();
 true;
 `;

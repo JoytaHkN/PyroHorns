@@ -51,7 +51,7 @@ export const usePreview = create<Store>()((set, get) => ({
     busy.add(path);
     const put = (change: Partial<PreviewState>) => set((s) => ({ byPath: { ...s.byPath, [path]: { ...(s.byPath[path] ?? empty), ...change } } }));
     put({ status: 'Buscando la página del proyecto…', url: null, error: null });
-    const done = keepWorking('Preparando la vista previa…', '', { notify: false });
+    const done = keepWorking('Preparando la vista previa…', '', { notify: false, maxMs: 10 * 60_000 });
     const finish = (change: Partial<PreviewState>) => {
       if (!busy.delete(path)) return;
       put({ status: null, ...change });

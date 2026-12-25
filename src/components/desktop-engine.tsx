@@ -1,4 +1,5 @@
 /** «Mi PC» dentro del escritorio: elegir carpeta y modelo, y ver si el motor está listo. */
+import { useActivePoll } from '@/lib/use-active-poll';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
@@ -40,10 +41,10 @@ export function DesktopEngine() {
 
   useEffect(() => {
     refresh();
-    const tick = () => void bridge.status().then(setStatus, () => {});
-    tick();
-    const timer = setInterval(tick, 1500);
-    return () => clearInterval(timer);
+  }, []);
+  useActivePoll(() => void bridge.status().then(setStatus, () => {}), 1500);
+  useEffect(() => {
+    void bridge.status().then(setStatus, () => {});
   }, []);
 
   const fetchModel = (id: string) => {

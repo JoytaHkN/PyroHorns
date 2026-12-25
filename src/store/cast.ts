@@ -3,6 +3,7 @@
  * El aviso en primer plano la mantiene aunque se bloquee el teléfono.
  */
 import { castControl, castDiscover, castPlay, castRemux, castSink, castStatus, castStop, type Tv } from '@pyrohorns/llama';
+import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { keepWorking } from '@/lib/background';
 import { attempts, verdict, type CastStatus } from '@/lib/cast-plan';
@@ -60,13 +61,28 @@ const letGo = () => {
 
 /** Mientras algo suena, se mira cómo va cada 3 s (también con otra pantalla abierta): así la cola avanza sola. */
 let poll: ReturnType<typeof setInterval> | null = null;
+const POLL_FOREGROUND_MS = 3000;
+/** Con la app en segundo plano nadie mira la pantalla: basta avanzar la cola con menos frecuencia. */
+const POLL_BACKGROUND_MS = 8000;
+let pollRefresh: (() => Promise<void>) | null = null;
+let pollSub: { remove: () => void } | null = null;
+const schedulePoll = () => {
+  if (poll) clearInterval(poll);
+  const ms = AppState.currentState === 'active' ? POLL_FOREGROUND_MS : POLL_BACKGROUND_MS;
+  poll = setInterval(() => void pollRefresh?.().catch(() => {}), ms);
+};
 const startPolling = (refresh: () => Promise<void>) => {
   if (poll) return;
-  poll = setInterval(() => void refresh().catch(() => {}), 3000);
+  pollRefresh = refresh;
+  schedulePoll();
+  pollSub = AppState.addEventListener('change', () => poll && schedulePoll());
 };
 const stopPolling = () => {
   if (poll) clearInterval(poll);
   poll = null;
+  pollRefresh = null;
+  pollSub?.remove();
+  pollSub = null;
 };
 
 export const useCast = create<Store>((set, get) => ({

@@ -1,3 +1,4 @@
+import { useSeconds } from '@/lib/use-seconds';
 import { Directory } from 'expo-file-system';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
@@ -71,7 +72,6 @@ export function Studio({ library }: { library: string }) {
   const theme = useTheme();
   const [busy, setBusy] = useState<ArtifactKind | null>(null);
   const [live, setLive] = useState('');
-  const [seconds, setSeconds] = useState(0);
   const [openId, setOpenId] = useState<string | null>(null);
   const [review, setReview] = useState(false);
   const [presenting, setPresenting] = useState(false);
@@ -94,13 +94,7 @@ export function Studio({ library }: { library: string }) {
   const hosts = HOSTS.slice(0, hostCount);
   const item = useMemo(() => saved.find((s) => s.id === openId) ?? null, [saved, openId]);
 
-  useEffect(() => {
-    if (!busy) return;
-    const started = Date.now();
-    setSeconds(0);
-    const timer = setInterval(() => setSeconds(Math.round((Date.now() - started) / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, [busy]);
+  const seconds = useSeconds(!!busy);
   // Al salir de la pantalla se deja de escribir y de hablar.
   useEffect(() => () => (stop.current?.abort(), stopDuo()), []);
 

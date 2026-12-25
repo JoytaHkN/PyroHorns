@@ -36,6 +36,7 @@
   (3) `taskContinuity.prune()` se ejecuta tras `restore()` (antes podaba un mapa vacío); (4) `transfers` con tope en memoria. **Riesgo sin cambiar:** un `llama-server`
   de los servidores de modelos y el modelo del chat pueden convivir si la puerta de memoria lo permite. Medir: RAM pico en Diagnóstico, CPU en reposo con `ps`, tamaño de petición del Taller.
 - **2026-12-25, servidor de modelos y modelo del chat ya no conviven:** al cargar el modelo del chat con un servidor (llama.cpp/Ollama) encendido se pregunta «Apagar y cargar»; con la carga anticipada no se carga ni se apaga nada (`applyServerRule`, `lib/model-servers-stop.ts`). Sin probar en el móvil.
+- **2026-12-25, sondeos y servicios en primer plano** (0 errores de tipos, 192 pruebas OK, bundle OK; sin probar en el móvil): `useActivePoll` (pausa en segundo plano) en VPN, motor de escritorio y contadores de segundos; sondeo de Chromecast a 8 s en segundo plano; visor web: `scan` cada 4 s, sin recorrer todo `performance` y parado con la pestaña oculta; `keepWorking(..., {maxMs})` suelta sola voz (5 min), vista previa (10 min) e inicios de sesión (15 min); corregida la fuga del inicio de sesión de Antigravity si se cancela la espera. **Sin aprobar:** carga parcial del historial, hilos de imagen, prompt del sistema, intro corta. Tope de 3 h del servicio (`WAKE_LIMIT_MS`, Kotlin) sin tocar.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

@@ -124,11 +124,12 @@ export default function InicioSesion() {
     agyWaiting.current = id;
     setCode('');
     setAgyActive({ id, output: '' });
-    const release = keepWorking('Entrando en Antigravity…', '/inicio-sesion', { notify: false });
+    const release = keepWorking('Entrando en Antigravity…', '/inicio-sesion', { notify: false, maxMs: 15 * 60_000 });
     // Un solo proceso de Antigravity a la vez: si el chat está usando uno, esto espera su turno.
     void acquireAgy().then((free) => {
       if (agyWaiting.current !== id) {
         free();
+        release();
         return;
       }
       agyRelease.current = free;
@@ -237,7 +238,7 @@ export default function InicioSesion() {
     opened.current = null;
     setCode('');
     setActive({ service, id, output: '' });
-    const release = keepWorking('Iniciando sesión…', '/inicio-sesion', { notify: false });
+    const release = keepWorking('Iniciando sesión…', '/inicio-sesion', { notify: false, maxMs: 15 * 60_000 });
     const listener = addAgentListener((e) => {
       if (e.id !== id) return;
       if (e.line !== undefined) {

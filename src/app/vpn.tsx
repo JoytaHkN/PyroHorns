@@ -1,3 +1,4 @@
+import { useActivePoll } from '@/lib/use-active-poll';
 import { File } from 'expo-file-system';
 import { Button, useToast } from 'heroui-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -51,14 +52,7 @@ export default function Vpn() {
   const [showApps, setShowApps] = useState(false);
   const apps = useMemo(() => (showApps ? launchableApps() : []), [showApps]);
 
-  useEffect(() => {
-    const t = setInterval(() => setStatus(vpnStatus()), 2000);
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && setStatus(vpnStatus()));
-    return () => {
-      clearInterval(t);
-      sub.remove();
-    };
-  }, []);
+  useActivePoll(() => setStatus(vpnStatus()), 2000);
 
   const save = (text: string) => {
     const error = vpnSaveConf(text.trim());
