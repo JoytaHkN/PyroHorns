@@ -215,6 +215,14 @@ export function isHot(s: DeviceStatus | null | undefined): boolean {
   return !!s && (s.thermal >= HOT_THERMAL || s.batteryTempC >= HOT_TEMP_C);
 }
 
+/** Hilos del modelo del chat. Las mediciones (docs/mediciones.md) muestran que la generación no mejora con más de 4 y que 6 u 8 solo
+ *  aceleran el prefill ≈ 10 % a costa de calor; con el equipo caliente (`isHot`: estado térmico ≥ 2 o batería ≥ 40 °C) bajan a 3. */
+export const CHAT_THREADS = 4;
+export const CHAT_THREADS_HOT = 3;
+export function chatThreads(s: DeviceStatus | null | undefined): number {
+  return isHot(s) ? CHAT_THREADS_HOT : CHAT_THREADS;
+}
+
 /** Una línea legible: «batería 78 % · 34,0 °C · térmico normal · sin cargador · ahorro de energía no». */
 export function describeDevice(s: DeviceStatus | null | undefined): string {
   if (!s) return 'desconocido';

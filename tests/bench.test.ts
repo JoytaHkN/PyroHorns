@@ -11,6 +11,9 @@ import {
   conditionsOf,
   describeDevice,
   isHot,
+  chatThreads,
+  CHAT_THREADS,
+  CHAT_THREADS_HOT,
   parseDeviceStatus,
   thermalLabel,
   countRuns,
@@ -178,5 +181,9 @@ check(!canLoadWithoutMmap(nemo, 4096, 3.9 * 1024 * 1024), 'Nemotron (6,2 GB) sin
 check(canLoadWithoutMmap(lfm, 8192, 3.9 * 1024 * 1024), 'LFM3 sin mmap sí cabe con 3,9 GiB libres');
 check(canLoadWithoutMmap(nemo, 4096, 9 * 1024 * 1024), 'Nemotron sin mmap cabe con 9 GiB libres');
 check(canLoadWithoutMmap(nemo, 4096, -1), 'sin dato de memoria libre no se bloquea');
+
+// Hilos del chat: 4 normalmente, 3 con el equipo caliente (térmico moderado o batería a 40 °C), 4 si no se sabe.
+check(chatThreads(dev) === CHAT_THREADS && chatThreads(null) === CHAT_THREADS, 'chatThreads: normal y sin dato');
+check(chatThreads({ ...dev, thermal: 2 }) === CHAT_THREADS_HOT && chatThreads({ ...dev, batteryTempC: 41 }) === CHAT_THREADS_HOT, 'chatThreads: caliente baja a 3');
 
 done();

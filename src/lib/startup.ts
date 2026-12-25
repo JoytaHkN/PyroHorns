@@ -15,7 +15,7 @@ import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
 import { applyMemoryRule } from '@/lib/memory-rule';
-import { parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
+import { chatThreads, isHot, parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
 import { estimateRamGiB, modelById } from '@/data/models';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
 import { setInstalledModels, setLocator, setPainter, setPlaceProvider, setSpeaker, setSurroundings, setToolHost, setEmbedder, setLocalAgentProvider } from '@/lib/engine';
@@ -119,13 +119,14 @@ export function registerPhone(): void {
   registerDevice();
   setInstalledModels(() => LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file)).map((m) => m.name));
   setSpeaker(speakText);
-  // P90 (b): con calor grave o crítico (3–4) el modelo usa la mitad de los núcleos; la pantalla sigue fluida.
+  // Menos calor: 4 hilos normalmente y 3 en cuanto el equipo está caliente (térmico moderado o batería ≥ 40 °C), no solo con calor grave.
   let hotLogged = false;
   setThreadPolicy(() => {
-    const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
-    if (hot !== hotLogged) diag('modelo', 'nucleos', { calor: hot, hilos: hot ? 3 : 6 });
+    const status = parseDeviceStatus(readDeviceStatus());
+    const hot = isHot(status);
+    if (hot !== hotLogged) diag('modelo', 'nucleos', { calor: hot, hilos: chatThreads(status) });
     hotLogged = hot;
-    return hot ? 3 : 6;
+    return chatThreads(status);
   });
   setMemoryGate(async ({ modelId, ctx, releasedGiB, ask, vision }) => {
     const model = modelById(modelId);

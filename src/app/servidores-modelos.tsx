@@ -104,6 +104,9 @@ export default function ServidoresModelos() {
       setBusy(null);
       setStatus('');
       setError(errorSummary(e));
+      // Sin esto, el aviso «Servidor de modelos» y la CPU despierta quedaban hasta cerrar la app.
+      done.current?.();
+      done.current = null;
     }
   };
 

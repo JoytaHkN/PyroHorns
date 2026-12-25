@@ -47,7 +47,7 @@ export interface NativeLlamaModule {
 }
 
 /** Hilos de generación: 6 de 8 núcleos, como LM Playground (n.º de núcleos − 2); en las medidas 8 daba más prefill y la generación no cambiaba. */
-const DEFAULT_THREADS = 6;
+const DEFAULT_THREADS = 4;
 
 /**
  * P90 (opción b, elegida por el usuario el 2026-12-04): con el teléfono muy caliente se usan menos núcleos, para que la
