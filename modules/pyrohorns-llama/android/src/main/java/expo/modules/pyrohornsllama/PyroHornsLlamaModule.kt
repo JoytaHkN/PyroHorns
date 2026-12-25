@@ -1419,9 +1419,6 @@ class PyroHornsLlamaModule : Module() {
     AsyncFunction("bankImap") Coroutine { host: String, user: String, password: String, after: Double, days: Int, terms: List<String> ->
       withContext(Dispatchers.IO) { PyroHornsBank.imap(host, user, password, after.toLong(), days, terms) }
     }
-    AsyncFunction("bankMailFetch") Coroutine { host: String, user: String, password: String, messageId: String, uid: Double ->
-      withContext(Dispatchers.IO) { PyroHornsBank.fetch(host, user, password, messageId, uid.toLong()) }
-    }
     // PyroHorns como calendario (A): calendarios y eventos de Android, avisos, icono y acceso directo.
     AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }
     AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }
@@ -1530,20 +1527,6 @@ class PyroHornsLlamaModule : Module() {
       context.startActivity(
         Intent.createChooser(send, "Compartir archivo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
       )
-    }
-    // Abrir un archivo con la app que corresponda (un PDF adjunto de un correo, por ejemplo). Solo archivos de la caché de la app.
-    AsyncFunction("viewFile") { path: String, mime: String ->
-      val context = appCtx()
-      val source = java.io.File(path)
-      check(source.isFile) { "El archivo ya no está." }
-      check(source.canonicalPath.startsWith(context.cacheDir.canonicalPath)) { "Solo se abren archivos de la app." }
-      val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.FileSystemFileProvider", source)
-      val view = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-      try {
-        context.startActivity(view)
-      } catch (e: ActivityNotFoundException) {
-        throw IllegalStateException("No hay ninguna app para abrir este archivo.", e)
-      }
     }
     Function("shareImage") { uri: String ->
       val image = Uri.parse(uri)

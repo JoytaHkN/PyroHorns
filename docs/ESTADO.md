@@ -39,7 +39,7 @@
 - **2026-12-25, sondeos y servicios en primer plano** (0 errores de tipos, 192 pruebas OK, bundle OK; sin probar en el móvil): `useActivePoll` (pausa en segundo plano) en VPN, motor de escritorio y contadores de segundos; sondeo de Chromecast a 8 s en segundo plano; visor web: `scan` cada 4 s, sin recorrer todo `performance` y parado con la pestaña oculta; `keepWorking(..., {maxMs})` suelta sola voz (5 min), vista previa (10 min) e inicios de sesión (15 min); corregida la fuga del inicio de sesión de Antigravity si se cancela la espera. Aprobados después (2026-12-25): imágenes con 4 hilos (2 con calor); intro completa solo la primera vez; textos del entorno del prompt más cortos (≈ 25 tokens menos); `diag('datos','carga_historial')` mide la apertura del historial (carga parcial **aplazada**: hoy son 6 mensajes y tocaría búsqueda, resúmenes y persistencia). **Pendiente 9:** falta `ps aux --sort=-%cpu | head -8` con el móvil caliente. Tope de 3 h del servicio (`WAKE_LIMIT_MS`, Kotlin) sin tocar.
 - **2026-12-25, «Pagos del mes» en Finanzas (P102, fases 1 y 2; 0 errores de tipos, 193 pruebas OK, bundle OK; sin probar en el móvil):** pestaña «Pagos»
   con el catastro mensual, ✓ para tickear, «por validar» automático desde el banco/correo, lupa con lo obtenido y el correo original
-  (formato, imágenes de internet al tocar, adjuntos abrir/guardar). **Kotlin nuevo (`bankMailFetch`, `viewFile`): comprobar que el run de Android sale verde.**
+  (formato, imágenes de internet al tocar, adjuntos abrir/guardar). **Kotlin nuevo en `PyroHornsMailModule` (`PyroHornsLlamaModule` está al tope de tamaño: lo nativo nuevo va en módulos aparte).**
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

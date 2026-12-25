@@ -2,7 +2,7 @@
  * La lupa de «Pagos del mes», fase 2: el correo original con su formato y sus adjuntos. Se baja del buzón al abrirlo (no se guarda
  * nada más en el teléfono); las imágenes de internet solo se cargan si las pides y los adjuntos se abren desde la caché, que se vacía al salir.
  */
-import { bankMailFetch, viewFile } from '@pyrohorns/llama';
+import { bankMailFetch, viewFile } from '@pyrohorns/llama/src/mail';
 import { Directory, File, Paths } from 'expo-file-system';
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import { ActivityIndicator, Linking, Platform, ScrollView, View } from 'react-native';

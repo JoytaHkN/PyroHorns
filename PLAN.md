@@ -1686,7 +1686,7 @@ firma y, sin la verificación de Google, la sesión caduca cada 7 días). Sin pe
 - Fase 1 (hecha): registros `pago-fijo` y `pago-mes` en la base cifrada (`lib/pagos.ts`), pestaña «Pagos», tarjeta en Inicio, tickets
   por validar desde notificaciones, correo y modelo (`lib/pagos-sync.ts`), lupa con el texto del aviso o correo, avisos de vencimiento
   (interruptor «Vencimientos»), respaldo.
-- Fase 2 (hecha): `bankMailFetch` (Kotlin: busca por Message-ID en la bandeja y en «Todos») y `viewFile`; lector MIME propio
+- Fase 2 (hecha): `bankMailFetch` (Kotlin: busca por Message-ID en la bandeja y en «Todos») y `viewFile`, en su propio módulo `PyroHornsMailModule` (el de PyroHornsLlamaModule ya está al tope de tamaño de método de Java: las funciones nativas nuevas van a módulos aparte); lector MIME propio
   (`lib/mime.ts`); el correo se ve en un WebView sin JavaScript con política de contenido; adjuntos abrir/guardar copia.
 - Fase 3 (opcional, sin hacer): leer las boletas que llegan por correo (Enel, VTR…) para tener el monto y el vencimiento antes de pagar.
   Ojo: un correo de «gracias por tu pago» de la empresa también parece un gasto y se anotaría dos veces; hay que separarlo antes.

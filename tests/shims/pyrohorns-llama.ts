@@ -25,7 +25,6 @@ export function audioClose() { return null as any; }
 export function audioOpen() { return null as any; }
 export function bankAllowed() { return null as any; }
 export function bankImap() { return null as any; }
-export function bankMailFetch() { return null as any; }
 export function bankSettings() { return null as any; }
 export function bankTake() { return null as any; }
 export function cancelAutomation() { return null as any; }
@@ -125,7 +124,6 @@ export function setLightBars() { return null as any; }
 export function setNotesWidget() { return null as any; }
 export function setOrbColors() { return null as any; }
 export function shareFile() { return null as any; }
-export function viewFile() { return null as any; }
 export function shareImage() { return null as any; }
 export function showDone() { return null as any; }
 export function startWork() { return null as any; }
