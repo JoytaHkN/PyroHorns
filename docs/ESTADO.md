@@ -35,6 +35,7 @@
   (2) historial del agente de nube/local acotado en sitio (`lib/agent-history.ts`, ≈ 100 000 caracteres; antes crecía sin límite y se reenviaba entero);
   (3) `taskContinuity.prune()` se ejecuta tras `restore()` (antes podaba un mapa vacío); (4) `transfers` con tope en memoria. **Riesgo sin cambiar:** un `llama-server`
   de los servidores de modelos y el modelo del chat pueden convivir si la puerta de memoria lo permite. Medir: RAM pico en Diagnóstico, CPU en reposo con `ps`, tamaño de petición del Taller.
+- **2026-12-25, servidor de modelos y modelo del chat ya no conviven:** al cargar el modelo del chat con un servidor (llama.cpp/Ollama) encendido se pregunta «Apagar y cargar»; con la carga anticipada no se carga ni se apaga nada (`applyServerRule`, `lib/model-servers-stop.ts`). Sin probar en el móvil.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

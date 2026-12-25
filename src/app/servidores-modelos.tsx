@@ -11,8 +11,9 @@ import { T } from '@/components/text';
 import { TextField } from '@/components/finanzas/ui';
 import { LOCAL_MODELS, canChat } from '@/data/models';
 import { keepWorking } from '@/lib/background';
+import { serverJobId } from '@/lib/model-servers-stop';
 import { diag } from '@/lib/diag-log';
-import { JOB_PREFIX, runJob } from '@/lib/linux-job';
+import { runJob } from '@/lib/linux-job';
 import { errorLines } from '@/lib/fotos-pro';
 import { errorSummary } from '@/lib/log';
 import { locateModel } from '@/lib/native';
@@ -22,7 +23,7 @@ import { unloadLlamaModel } from '@/providers/llama';
 import { useModelServers } from '@/store/model-servers';
 import { useSettings } from '@/store/settings';
 
-const idOf = (kind: ServerKind) => `${JOB_PREFIX}servidores:${kind}`;
+const idOf = serverJobId;
 const CONTEXTS = [4096, 8192, 16384];
 const CHECK: Record<ServerKind, string> = {
   llama: '[ -x "$HOME/servidores-modelos/llama/llama-server" ] && echo si || echo no',

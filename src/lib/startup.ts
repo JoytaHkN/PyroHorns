@@ -14,7 +14,9 @@ import { registerWebSearch } from '@/lib/search/phone';
 import { canChat, LOCAL_MODELS } from '@/data/models';
 import { diag, setDiagSink, setDiagTextSink } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
-import { applyMemoryRule } from '@/lib/memory-rule';
+import { applyMemoryRule, applyServerRule, memoryVerdict } from '@/lib/memory-rule';
+import { stopAllModelServers } from '@/lib/model-servers-stop';
+import { useModelServers } from '@/store/model-servers';
 import { chatThreads, isHot, parseDeviceStatus, parseMemoryInfo } from '@/lib/bench';
 import { estimateRamGiB, modelById } from '@/data/models';
 import { setMemoryGate, setThreadPolicy, unloadLlamaModel } from '@/providers/llama';
@@ -130,18 +132,24 @@ export function registerPhone(): void {
   });
   setMemoryGate(async ({ modelId, ctx, releasedGiB, ask, vision }) => {
     const model = modelById(modelId);
+    const confirm = (title: string, message: string, accept: string) =>
+      new Promise<boolean>((resolve) =>
+        Alert.alert(title, message, [
+          { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
+          { text: accept, onPress: () => resolve(true) },
+        ], { cancelable: true, onDismiss: () => resolve(false) }),
+      );
+    // Dos modelos pesados no conviven: con un servidor de modelos encendido, antes de medir la memoria se pregunta si apagarlo.
+    const servers = useModelServers.getState().running.map((r) => (r.kind === 'llama' ? 'llama.cpp' : 'Ollama'));
+    if (servers.length) {
+      const first = parseMemoryInfo(readMemoryInfo())?.availKb ?? -1;
+      const stopped = await applyServerRule(model, servers, memoryVerdict(model, ctx, first, releasedGiB, vision), ask, (t, m) => confirm(t, m, 'Apagar y cargar'), stopAllModelServers);
+      if (stopped) diag('modelo', 'servidor_apagado', { modelo: modelId, servidores: servers.length });
+    }
     const availKb = parseMemoryInfo(readMemoryInfo())?.availKb ?? -1;
     if (vision) diag('vision', 'memoria', { modelo: modelId, libreMb: Math.round(availKb / 1024), liberaMb: Math.round(releasedGiB * 1024), necesitaMb: Math.round(estimateRamGiB(model, ctx, true) * 1024) });
     try {
-      await applyMemoryRule(model, ctx, availKb, releasedGiB, ask, (title, message) =>
-        new Promise<boolean>((resolve) =>
-          Alert.alert(title, message, [
-            { text: 'Cancelar', style: 'cancel', onPress: () => resolve(false) },
-            { text: 'Cargar de todos modos', onPress: () => resolve(true) },
-          ], { cancelable: true, onDismiss: () => resolve(false) }),
-        ),
-        vision,
-      );
+      await applyMemoryRule(model, ctx, availKb, releasedGiB, ask, (title, message) => confirm(title, message, 'Cargar de todos modos'), vision);
     } catch (e) {
       diag('modelo', 'no_cabe', { modelo: modelId, contexto: ctx, libreMb: Math.round(availKb / 1024) });
       throw e;

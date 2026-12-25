@@ -40,9 +40,32 @@ export function memoryMessage(model: LocalModel, v: MemoryVerdict, vision = fals
 /** Se lanza cuando la regla dice que no cabe y el usuario no quiso cargarlo. No es un fallo del motor. */
 export class MemoryDeclined extends Error {
   override name = 'MemoryDeclined';
-  constructor(model: LocalModel, v: MemoryVerdict) {
-    super(`No cargué ${model.name}: necesita unos ${gb(v.needGiB)} GB y hay unos ${gb(v.freeGiB)} GB libres. Elige un modelo más pequeño o cierra otras apps.`);
+  /** `message` propio para otros motivos de no cargar (p. ej. un servidor de modelos encendido); el aviso y su tratamiento son los mismos. */
+  constructor(model: LocalModel, v: MemoryVerdict, message?: string) {
+    super(message ?? `No cargué ${model.name}: necesita unos ${gb(v.needGiB)} GB y hay unos ${gb(v.freeGiB)} GB libres. Elige un modelo más pequeño o cierra otras apps.`);
   }
+}
+
+/**
+ * Dos modelos pesados no conviven en la RAM: si hay servidores de modelos (llama.cpp, Ollama) encendidos, cargar el del chat exige
+ * apagarlos. Pregunta antes de apagar nada (`ask`); sin preguntar (carga anticipada) o si el usuario dice que no, no carga y no apaga.
+ * Devuelve true si apagó los servidores (la memoria libre cambió y hay que volver a medirla).
+ */
+export async function applyServerRule(
+  model: LocalModel,
+  servers: string[],
+  verdict: MemoryVerdict,
+  ask: boolean,
+  confirm: (title: string, message: string) => Promise<boolean>,
+  stopServers: () => Promise<void>,
+): Promise<boolean> {
+  if (!servers.length) return false;
+  const names = servers.join(' y ');
+  if (ask && (await confirm('Hay un servidor de modelos encendido', `${names} tiene un modelo en memoria. Para cargar ${model.name} hay que apagarlo; lo que esté usando ese servidor se cortará.`))) {
+    await stopServers();
+    return true;
+  }
+  throw new MemoryDeclined(model, verdict, `No cargué ${model.name}: ${names} está encendido y dos modelos no caben a la vez. Apágalo en Explorar → Servidores de modelos o acepta apagarlo al cargar.`);
 }
 
 /** La regla completa, sin interfaz: `ask` pregunta al usuario con `confirm`; sin preguntar, no cargar lo que no cabe. */
