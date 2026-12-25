@@ -1,4 +1,4 @@
-/** El pase de la app: la huella (o la clave del teléfono) al abrirla, después de la pantalla de carga. */
+/** El pase de la app: la huella (o la clave del teléfono) nada más abrirla; la intro corre tapada por detrás. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { persistStorage } from './storage';

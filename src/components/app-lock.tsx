@@ -1,15 +1,14 @@
 /**
- * El pase de la app (pedido del 2026-12-14): después de la pantalla de carga se pide la huella; con ella se entra. Mientras tanto el modelo
- * del chat sigue cargando por detrás (la intro lo empieza y nada de aquí lo detiene). Cubre cualquier pantalla, también las que abre un aviso.
+ * El pase de la app: nada más abrirla se pide la huella; con ella se entra (decidido el 2026-12-25: antes esperaba a que terminara la
+ * intro, hasta unos 12 s con un modelo local). La intro y la carga del modelo del chat siguen por detrás, tapadas por el pase.
+ * Cubre cualquier pantalla, también las que abre un aviso.
  * Si el teléfono no tiene bloqueo de pantalla, no se pide nada.
  */
-import { usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { authenticate, hasDeviceSecurity } from '@/lib/notes-lock';
 import { relocks, useAppGate, useAppLock } from '@/store/app-lock';
-import { useIncoming } from '@/store/incoming';
 import { usePalette } from '@/theme/use-palette';
 import { Aurora } from './glass';
 import { Mascot } from './mascot';
@@ -18,8 +17,6 @@ import { T } from './text';
 export function AppLockGate() {
   const enabled = useAppLock((s) => s.enabled);
   const unlocked = useAppGate((s) => s.unlocked);
-  const introDone = useIncoming((s) => s.introDone);
-  const path = usePathname();
   const [secure, setSecure] = useState<boolean | null>(null);
 
   useEffect(() => {
@@ -41,8 +38,6 @@ export function AppLockGate() {
   }, []);
 
   if (Platform.OS !== 'android' || !enabled || unlocked || secure === false) return null;
-  // La pantalla de carga se ve primero (está en «/»); cualquier otra pantalla que se abra antes queda cubierta.
-  if (path === '/' && !introDone) return null;
   if (secure === null) return <Cover />;
   return <Locked />;
 }
