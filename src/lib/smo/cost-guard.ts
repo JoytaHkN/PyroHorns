@@ -55,6 +55,8 @@ export type GuardDecision =
   | { allowed: false; reason: string; needsAuth: boolean };
 
 const MIN_UNKNOWN_RESERVE = 0.01;
+/** Reservas ya cerradas (liquidadas o liberadas) que se conservan para consulta; el resto se descarta: su gasto ya está en los saldos. */
+export const MAX_FINISHED_RESERVATIONS = 200;
 const STORAGE_KEY = 'pyrohorns-smo-reservations';
 
 let reservationSeq = 0;
@@ -159,6 +161,11 @@ function restoreFromPersisted(raw: unknown): void {
     }
   }
   if (typeof s.reservationSeq === 'number') reservationSeq = s.reservationSeq;
+  // Lo que dejaron versiones anteriores (miles de reservas gratuitas «pendientes»): las de 0 USD no concilian nada.
+  for (const r of [...reservations.values()]) {
+    if (r.status === 'pending_reconciliation' && r.authId === 'free') reservations.set(r.id, { ...r, status: 'settled', actualCostUsd: 0 });
+  }
+  pruneFinished();
 }
 
 // --- Cálculos de saldo ---
@@ -219,6 +226,15 @@ function createReservationSync(
   };
   reservations.set(id, r);
   return r;
+}
+
+/** Sin esto el mapa solo crecía: cada mensaje añadía una reserva y todo se serializaba entero en cada liquidación. */
+function pruneFinished(): void {
+  const finished: Reservation[] = [];
+  for (const r of reservations.values()) if (r.status === 'settled' || r.status === 'released') finished.push(r);
+  if (finished.length <= MAX_FINISHED_RESERVATIONS) return;
+  finished.sort((a, b) => (a.settledAt ?? a.createdAt) - (b.settledAt ?? b.createdAt));
+  for (const r of finished.slice(0, finished.length - MAX_FINISHED_RESERVATIONS)) reservations.delete(r.id);
 }
 
 function applySettlement(r: Reservation, cost: number): void {
@@ -389,6 +405,13 @@ export const costGuard = {
     if (!r || (r.status !== 'active' && r.status !== 'pending_reconciliation')) return;
     if (r.status === 'pending_reconciliation' && actualCostUsd === null) return;
 
+    // Una operación gratuita no tiene nada que conciliar: sin esto, cada mensaje dejaba una reserva «pendiente» para siempre.
+    if (actualCostUsd === null && r.authId === 'free') {
+      reservations.set(reservationId, { ...r, actualCostUsd: 0, status: 'settled', settledAt: Date.now() });
+      pruneFinished();
+      schedulePersist();
+      return;
+    }
     if (actualCostUsd === null) {
       reservations.set(reservationId, { ...r, status: 'pending_reconciliation', settledAt: Date.now() });
       schedulePersist();
@@ -397,6 +420,7 @@ export const costGuard = {
 
     reservations.set(reservationId, { ...r, actualCostUsd, status: 'settled', settledAt: Date.now() });
     applySettlement(r, actualCostUsd);
+    pruneFinished();
     schedulePersist();
   },
 
@@ -404,6 +428,7 @@ export const costGuard = {
     const r = reservations.get(reservationId);
     if (!r || (r.status !== 'active' && r.status !== 'pending_reconciliation')) return;
     reservations.set(reservationId, { ...r, status: 'released', settledAt: Date.now(), actualCostUsd: 0 });
+    pruneFinished();
     schedulePersist();
   },
 

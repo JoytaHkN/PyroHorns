@@ -8,6 +8,7 @@
  * conocen los Qwen), un analizador tolerante, reintento si viene mal formada y guardas contra bucles y contexto desbordado.
  * Puro: el modelo y la shell llegan de fuera.
  */
+import { trimLocalHistory } from './agent-history';
 import { gate, runTool, toolTitle, toolsFor, type AgentSink, type Shell } from './cloud-agent';
 import type { Access } from './workshop';
 import type { WorkshopAgent } from '@/store/agent';
@@ -192,6 +193,7 @@ export async function runLocalAgent(o: LocalAgentOptions): Promise<void> {
     stopped();
     const key = `${run}-${step}`;
     const stream = makeStreamer((c) => o.sink.text(c, key));
+    trimLocalHistory(o.messages);
     const reply = await o.generate([system, ...fitBudget(o.messages)], o.signal, (c) => stream.push(c));
     stopped();
     const parsed = parseLocalReply(reply, tools);

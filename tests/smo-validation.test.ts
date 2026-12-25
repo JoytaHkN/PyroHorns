@@ -297,4 +297,19 @@ check(transferManager.findCandidates('codex').find((c) => c.agent === 'claude')?
 quotaManager.clear('anthropic');
 check(transferManager.findCandidates('codex').find((c) => c.agent === 'claude')?.quotaOk === true, 'Transfer: claude vuelve a ser válido al restablecerse');
 
+// Regresión: las reservas gratuitas no se acumulan. Cada mensaje del chat reserva, liquida con `null` y no debe dejar rastro pendiente.
+import { MAX_FINISHED_RESERVATIONS } from '@/lib/smo/cost-guard';
+const freeIds: string[] = [];
+for (let n = 0; n < MAX_FINISHED_RESERVATIONS + 50; n++) {
+  const d = await costGuard.check('lfm3-1.7b', 'local', 'per_operation', {});
+  if (d.allowed) {
+    freeIds.push(d.reservationId);
+    costGuard.settle(d.reservationId, null);
+  }
+}
+check(freeIds.length === MAX_FINISHED_RESERVATIONS + 50, 'CostGuard: el modelo local gratuito siempre se permite');
+check(costGuard.getReservation(freeIds.at(-1)!)?.status === 'settled', 'CostGuard: liquidar una reserva gratuita con null la deja settled, no pendiente');
+check(costGuard.activeReservations().every((r) => r.authId !== 'free'), 'CostGuard: ninguna reserva gratuita queda activa o pendiente');
+check(costGuard.getReservation(freeIds[0]!) === null && costGuard.getReservation(freeIds.at(-1)!) !== null, 'CostGuard: se descartan las reservas cerradas más antiguas y se conservan las recientes');
+
 done();

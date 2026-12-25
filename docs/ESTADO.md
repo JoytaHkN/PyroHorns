@@ -30,6 +30,11 @@
   (`PyroHornsAssistActivity`, sin cambios). **El Kotlin se compila solo en GitHub Actions: comprobar que el run de Android sale verde.**
   También: huella al abrir sin esperar a la intro ni a la base; hilos del chat 4 (3 con calor moderado); permiso de contactos y aviso de
   batería esperan al pase (`useAppGate.passed`); correo del banco sin reintentos con credenciales rechazadas.
+- **2026-12-25, auditoría de rendimiento y memoria** (diagnóstico previo a los cambios; sin tocar telemetría, sesión ni rutas de API): (1) CostGuard: las reservas
+  gratuitas se acumulaban «pendientes» y se serializaban enteras en cada liquidación → ahora se liquidan y se conservan solo las últimas 200 cerradas;
+  (2) historial del agente de nube/local acotado en sitio (`lib/agent-history.ts`, ≈ 100 000 caracteres; antes crecía sin límite y se reenviaba entero);
+  (3) `taskContinuity.prune()` se ejecuta tras `restore()` (antes podaba un mapa vacío); (4) `transfers` con tope en memoria. **Riesgo sin cambiar:** un `llama-server`
+  de los servidores de modelos y el modelo del chat pueden convivir si la puerta de memoria lo permite. Medir: RAM pico en Diagnóstico, CPU en reposo con `ps`, tamaño de petición del Taller.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

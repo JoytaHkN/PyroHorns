@@ -101,11 +101,11 @@ export function registerPhone(): void {
   }
   recuperarHuerfanas();
   void costGuard.restore();
-  void taskContinuity.restore();
+  // `prune` solo sirve con los checkpoints ya cargados: antes se llamaba sin esperar a `restore` y podaba un mapa vacío.
+  void taskContinuity.restore().then(() => taskContinuity.prune());
   void usageAnalytics.restore();
   void notificationManager.restore();
   void transferManager.restore();
-  taskContinuity.prune();
   orchestrator.refreshDegradedLevel();
   setActivityEmit({ start: registrarInicio, end: registrarFin });
   depurarActividades();

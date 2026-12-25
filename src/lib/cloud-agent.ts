@@ -3,6 +3,7 @@
  * cambiar y ejecutar dentro de la carpeta del repositorio, con los mismos 4 niveles de acceso que los demás agentes.
  * Aquí no hay nada de la app: la red y la shell llegan de fuera, para poder probarlo.
  */
+import { trimWireHistory } from './agent-history';
 import { base64 } from './local-agents';
 import { graphQueryScript } from './metodologia';
 import type { Access } from './workshop';
@@ -306,6 +307,7 @@ export async function runCloudAgent(o: CloudAgentOptions): Promise<void> {
   const run = Date.now().toString(36);
   for (let step = 0; step < MAX_STEPS; step++) {
     stopped();
+    trimWireHistory(o.messages);
     const res = await o.fetcher(o.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(o.key ? { Authorization: `Bearer ${o.key}` } : {}) },

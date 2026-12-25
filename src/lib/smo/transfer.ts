@@ -114,6 +114,13 @@ export const transferManager = {
     };
 
     transfers.set(id, pkg);
+    // En memoria también hay tope: a disco ya solo iban los últimos MAX_HISTORY. Se descartan los más antiguos que ya terminaron.
+    if (transfers.size > MAX_HISTORY * 2) {
+      for (const [oldId, t] of transfers) {
+        if (transfers.size <= MAX_HISTORY) break;
+        if (t.status === 'completed' || t.status === 'failed' || t.status === 'cancelled') transfers.delete(oldId);
+      }
+    }
     void persist();
     notify(pkg);
     return pkg;
