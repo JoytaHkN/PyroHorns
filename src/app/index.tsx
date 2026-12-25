@@ -8,13 +8,13 @@ import { useSettings } from '@/store/settings';
 
 /**
  * Inicio (P91): la intro es la pantalla de entrada (antes había una de «Continuar» y después la intro: dos arranques).
- * Completa la primera vez y tras cada actualización; si no, rápida. Al terminar pasa sola al chat.
+ * Completa solo la primera vez; después, rápida (también tras actualizar). Al terminar pasa sola al chat.
  */
 export default function Hero() {
   // Se decide con los ajustes ya leídos del almacenamiento (si no, siempre parecería la primera vez).
   const [full, setFull] = useState<boolean | null>(null);
   useEffect(() => {
-    const check = () => setFull(useSettings.getState().introBuild !== APP_BUILD);
+    const check = () => setFull(useSettings.getState().introBuild === null);
     if (useSettings.persist.hasHydrated()) check();
     else return useSettings.persist.onFinishHydration(check);
   }, []);

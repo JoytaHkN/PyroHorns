@@ -57,6 +57,8 @@ let phoneReady = false;
 /** Diagnóstico de las versiones de prueba (P36): eventos técnicos y errores de JavaScript, sin contenido (S9). */
 /** Estado térmico de Android desde el que se baja a 3 núcleos (3 = grave, 4 = crítico). */
 const HOT_FOR_THREADS = 3;
+/** Hilos de la generación de imágenes: la tarea que más calienta; 4 (2 con calor) frente a los 6 (3) de antes, a cambio de unos segundos más. */
+const imageThreads = (hot: boolean) => (hot ? 2 : 4);
 
 export function setupDiagnostics(): void {
   if (diagnosticsReady) return;
@@ -191,11 +193,11 @@ export function registerPhone(): void {
         const error = await imageGenerate({
           model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,
           steps: stepsFor(profile, useSettings.getState().imageFast), cfg: profile.cfg, method: profile.method, taesd,
-          seed: Math.floor(Math.random() * 2 ** 31), threads: hot ? 3 : 6, out,
+          seed: Math.floor(Math.random() * 2 ** 31), threads: imageThreads(hot), out,
         });
         if (error) return { error };
         const s = (ms: number) => Math.round(ms / 1000);
-        if (first && last) diag('imagen', 'tiempos', { hastaPaso1: s(first - started), pasos: s(last - first), final: s(Date.now() - last), hilos: hot ? 3 : 6 });
+        if (first && last) diag('imagen', 'tiempos', { hastaPaso1: s(first - started), pasos: s(last - first), final: s(Date.now() - last), hilos: imageThreads(hot) });
         const inGallery = await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
         return { uri: `file://${out}`, label: taesd ? `${profile.label} · final rápido` : profile.label, inGallery };
       } catch (e) {

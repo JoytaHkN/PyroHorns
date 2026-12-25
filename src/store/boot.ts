@@ -10,6 +10,7 @@ import {
   unlockWithBackupPassword,
 } from '@/db/vault';
 import type { BootResult } from '@/db/vault-types';
+import { diag } from '@/lib/diag-log';
 import { errorSummary, log } from '@/lib/log';
 import { attachRepo, flushWrites, useChat } from './chat';
 
@@ -31,7 +32,11 @@ interface BootState {
 
 async function attach(repo: ChatRepo) {
   attachRepo(repo);
-  useChat.getState().hydrate(await repo.loadAll());
+  const started = Date.now();
+  const data = await repo.loadAll();
+  useChat.getState().hydrate(data);
+  // Para decidir con datos si hace falta cargar el historial por partes: lo que cuesta abrir la base crece con los mensajes.
+  diag('datos', 'carga_historial', { ms: Date.now() - started, conversaciones: data.conversations.length, mensajes: data.conversations.reduce((n, c) => n + c.messages.length, 0) });
 }
 
 /** Arranque en curso: la app y el orbe pueden pedirlo a la vez y la base se abre una sola vez. */
