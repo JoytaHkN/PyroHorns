@@ -7,6 +7,8 @@ import { categorize, isMovementNotice, isRepeat, movements, parseBankMail } from
 import { needsModel } from '@/lib/finanzas-modelo';
 import { errorSummary } from '@/lib/log';
 import { uid, useChat } from '@/store/chat';
+import { mailEvidence, noticeEvidence, type Evidence } from './pagos';
+import { rememberEvidence, runBillMatch } from './pagos-sync';
 
 const KEY = 'finanzas-correo';
 /** Dominios y nombres que se buscan en el correo (también si llega reenviado). */
@@ -31,22 +33,29 @@ export async function readMailbox(): Promise<Mailbox | null> {
 export const saveMailbox = (box: Mailbox) => SecureStore.setItemAsync(KEY, JSON.stringify(box));
 export const forgetMailbox = () => SecureStore.deleteItemAsync(KEY);
 
-/** Anota un aviso si es un movimiento y no estaba. Devuelve si entró. */
-function record(text: string, fallback: number): boolean {
+type Known = { evidence: Evidence; text: string };
+
+/** Anota un aviso si es un movimiento y no estaba. Devuelve si entró. `known` dice qué se obtuvo, para la lupa de «Pagos del mes». */
+function record(text: string, fallback: number, known: () => Known): boolean {
   const mail = isMovementNotice(text) ? parseBankMail(text) : null;
   if (!mail) return false;
   const list = movements(useChat.getState().money);
   const at = mail.at ?? fallback;
   if (isRepeat(list, { amount: mail.amount, kind: mail.kind, who: mail.who, at })) return false;
-  useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(accountFor(useChat.getState().money, mail.account) ? { accountId: accountFor(useChat.getState().money, mail.account)!.id } : {}), category: categorize(mail.who, mail.kind, list), at });
+  const id = uid();
+  useChat.getState().saveMoney({ id, type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(accountFor(useChat.getState().money, mail.account) ? { accountId: accountFor(useChat.getState().money, mail.account)!.id } : {}), category: categorize(mail.who, mail.kind, list), at });
+  rememberEvidence(id, known());
   return true;
 }
 
 /** Lo que dejaron las notificaciones. Llamar solo con la base ya abierta. */
 export function takeNotices(): number {
   let added = 0;
-  for (const notice of bankTake()) if (record(notice.text, notice.at)) added++;
-  if (added) diag('banco', 'notificaciones', { nuevos: added });
+  for (const notice of bankTake()) if (record(notice.text, notice.at, () => ({ evidence: noticeEvidence(notice.text, notice.at), text: notice.text }))) added++;
+  if (added) {
+    diag('banco', 'notificaciones', { nuevos: added });
+    runBillMatch();
+  }
   return added;
 }
 
@@ -77,10 +86,17 @@ export function syncMail(modelParse?: ModelParse): Promise<number> {
       // En orden: si el modelo falla en uno, se guarda hasta el anterior y el resto se vuelve a leer la próxima vez.
       for (const m of [...mails].sort((a, b) => a.uid - b.uid)) {
         const at = m.date || Date.now();
-        if (record(m.raw, at)) added++;
+        const known = () => mailEvidence(m.raw, at, m.uid, box.user);
+        if (record(m.raw, at, known)) added++;
         else if (modelParse && needsModel(m.raw)) {
           try {
+            const before = new Set(useChat.getState().money.map((r) => r.id));
             const n = await modelParse(m.raw, at);
+            // Lo que anotó el modelo también lleva su correo a la lupa.
+            if (n) {
+              const ev = known();
+              for (const r of useChat.getState().money) if (r.type === 'mov' && !before.has(r.id)) rememberEvidence(r.id, ev);
+            }
             added += n;
             byModel += n;
           } catch (e) {
@@ -92,6 +108,7 @@ export function syncMail(modelParse?: ModelParse): Promise<number> {
       }
       rejected = false;
       diag('banco', 'correo', { leidos: mails.length, nuevos: added, porModelo: byModel });
+      if (added) runBillMatch();
       return added;
     } catch (e) {
       rejected = isRejection(e);

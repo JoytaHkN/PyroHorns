@@ -15,7 +15,7 @@ export function openNoticeRoute(raw: string): void {
   } else if (route.screen === 'transmitir') {
     router.navigate('/transmitir');
   } else if (route.screen === 'finanzas') {
-    router.navigate('/finanzas');
+    router.navigate(route.tab ? { pathname: '/finanzas', params: { tab: route.tab, n: String(Date.now()) } } : '/finanzas');
   } else if (route.screen === 'nota') {
     // Solo si la nota existe: un aviso viejo de una nota borrada no abre una pantalla vacía.
     if (useChat.getState().items.some((i) => i.id === route.id)) router.push({ pathname: '/note', params: { id: route.id } });

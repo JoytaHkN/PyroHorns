@@ -740,6 +740,8 @@ export function saveImageToGallery(path: string): Promise<string> {
   return Native.saveImageToGallery(path);
 }
 export const shareFile = (path: string, mime: string): Promise<void> => Native.shareFile(path, mime);
+/** Abre un archivo de la caché de la app con la app que corresponda (visor de PDF, galería…). */
+export const viewFile = (path: string, mime: string): Promise<void> => Native.viewFile(path, mime);
 export function shareImage(uri: string): void {
   Native.shareImage(uri);
 }
@@ -769,6 +771,9 @@ export const bankSettings = (): void => Native.bankSettings();
 export const bankTake = (): { text: string; at: number }[] => JSON.parse(Native.bankTake()) as { text: string; at: number }[];
 export const bankImap = async (host: string, user: string, password: string, after: number, days: number, terms: string[]): Promise<{ uid: number; date: number; raw: string }[]> =>
   JSON.parse(await Native.bankImap(host, user, password, after, days, terms)) as { uid: number; date: number; raw: string }[];
+/** Un correo entero, buscado por su Message-ID (o por su número si no lo tiene): para la lupa de «Pagos del mes». */
+export const bankMailFetch = async (host: string, user: string, password: string, messageId: string, uid: number): Promise<{ uid: number; date: number; raw: string }> =>
+  JSON.parse(await Native.bankMailFetch(host, user, password, messageId, uid)) as { uid: number; date: number; raw: string };
 /** Salud: pide a Gadgetbridge un export nuevo; false si no está instalada. */
 export const healthExport = (): boolean => Native.healthExport();
 /** Un televisor encontrado en la wifi. */

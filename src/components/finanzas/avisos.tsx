@@ -27,7 +27,7 @@ export function Avisos() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Chip label={f.eveningNudge ? '✓ Anotar al final del día' : 'Anotar al final del día'} soft={!f.eveningNudge} onPress={() => change({ eveningNudge: !f.eveningNudge })} />
         <Chip label={f.balanceCheck ? '✓ Revisar saldos' : 'Revisar saldos'} soft={!f.balanceCheck} onPress={() => change({ balanceCheck: !f.balanceCheck })} />
-        <Chip label={f.dueReminders ? '✓ Vencimientos' : 'Vencimientos'} soft={!f.dueReminders} onPress={() => change({ dueReminders: !f.dueReminders })} />
+        <Chip label={f.dueReminders ? '✓ Vencimientos (préstamos y pagos)' : 'Vencimientos (préstamos y pagos)'} soft={!f.dueReminders} onPress={() => change({ dueReminders: !f.dueReminders })} />
       </View>
       <TextField value={nudge} onChange={setNudge} label="Hora del aviso de anotar" placeholder="21:00" />
       <TextField value={check} onChange={setCheck} label="Hora de la revisión de saldos" placeholder="9:00" />

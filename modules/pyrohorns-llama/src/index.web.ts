@@ -521,6 +521,12 @@ export const bankTake = (): { text: string; at: number }[] => [];
 export async function bankImap(_host: string, _user: string, _password: string, _after: number, _days: number, _terms: string[]): Promise<{ uid: number; date: number; raw: string }[]> {
   throw new Error('Solo en Android');
 }
+export async function bankMailFetch(_host: string, _user: string, _password: string, _messageId: string, _uid: number): Promise<{ uid: number; date: number; raw: string }> {
+  throw new Error('Solo en Android');
+}
+export async function viewFile(_path: string, _mime: string): Promise<void> {
+  throw new Error('Solo en Android');
+}
 export async function shareFile(_path: string, _mime: string): Promise<void> {
   throw new Error('Solo en Android');
 }

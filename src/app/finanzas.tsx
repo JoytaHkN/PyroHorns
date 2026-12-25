@@ -6,6 +6,8 @@ import { AccountForm, AdjustForm, EntryForm, TransferForm } from '@/components/f
 import { Historial } from '@/components/finanzas/historial';
 import { Inicio } from '@/components/finanzas/inicio';
 import { Mas } from '@/components/finanzas/mas';
+import { Pagos, PagosCard } from '@/components/finanzas/pagos';
+import { BillForm, BillView } from '@/components/finanzas/pagos-form';
 import { Patrimonio } from '@/components/finanzas/patrimonio';
 import { AssetForm, LoanForm, LoanView } from '@/components/finanzas/prestamos';
 import { Resumen } from '@/components/finanzas/resumen';
@@ -19,9 +21,10 @@ import { runAutoBackup } from '@/lib/respaldo-auto';
 import { useChat } from '@/store/chat';
 import { useFinanzas } from '@/store/finanzas';
 
-type Tab = 'inicio' | 'historial' | 'resumen' | 'patrimonio' | 'mas';
+type Tab = 'inicio' | 'pagos' | 'historial' | 'resumen' | 'patrimonio' | 'mas';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'inicio', label: 'Inicio' },
+  { id: 'pagos', label: 'Pagos' },
   { id: 'historial', label: 'Historial' },
   { id: 'resumen', label: 'Resumen' },
   { id: 'patrimonio', label: 'Patrimonio' },
@@ -30,7 +33,7 @@ const TABS: { id: Tab; label: string }[] = [
 
 /** Finanzas como Tally: cuentas con saldo, un toque por gasto, historial, resumen y patrimonio. Todo cifrado en el teléfono. */
 export default function Finanzas() {
-  const shared = useLocalSearchParams<{ correo?: string; t?: string }>();
+  const shared = useLocalSearchParams<{ correo?: string; t?: string; tab?: string; n?: string }>();
   const [tab, setTab] = useState<Tab>('inicio');
   const [form, setForm] = useState<Form | null>(null);
   const [seed, setSeed] = useState<{ filter: Filter; n: number }>({ filter: {}, n: 0 });
@@ -51,6 +54,10 @@ export default function Finanzas() {
   useEffect(() => {
     if (shared.correo) setTab('mas');
   }, [shared.t, shared.correo]);
+  // El aviso de vencimiento de un pago abre «Pagos».
+  useEffect(() => {
+    if (shared.tab === 'pagos') (setForm(null), setTab('pagos'));
+  }, [shared.tab, shared.n]);
   // El gesto «atrás» cierra el formulario antes de salir de Finanzas.
   useEffect(() => {
     if (!form) return;
@@ -66,6 +73,8 @@ export default function Finanzas() {
     if (form.t === 'cuenta') return <AccountForm {...(form.initial ? { initial: form.initial } : {})} onDone={close} />;
     if (form.t === 'activo') return <AssetForm {...(form.initial ? { initial: form.initial } : {})} onDone={close} />;
     if (form.t === 'prestamo') return <LoanForm onDone={(id) => setForm(id ? { t: 'prestamo-ver', id } : null)} />;
+    if (form.t === 'pago') return <BillForm key={form.initial?.id ?? form.initial?.name ?? 'nuevo'} {...(form.initial ? { initial: form.initial } : {})} onDone={close} />;
+    if (form.t === 'pago-ver') return <BillView key={`${form.billId}-${form.period}`} billId={form.billId} period={form.period} go={setForm} onDone={close} />;
     return <LoanView id={form.id} onDone={close} />;
   }
 
@@ -77,11 +86,12 @@ export default function Finanzas() {
         <View>
           {tab === 'inicio' && wide ? (
             <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
-              <View style={{ flex: 1 }}><Inicio go={setForm} /></View>
+              <View style={{ flex: 1 }}><Inicio go={setForm} top={<PagosCard onOpen={() => setTab('pagos')} />} /></View>
               <View style={{ flex: 1 }}><Historial key={seed.n} go={setForm} seed={seed.filter} /></View>
             </View>
           ) : null}
-          {tab === 'inicio' && !wide ? <Inicio go={setForm} /> : null}
+          {tab === 'inicio' && !wide ? <Inicio go={setForm} top={<PagosCard onOpen={() => setTab('pagos')} />} /> : null}
+          {tab === 'pagos' ? <Pagos go={setForm} /> : null}
           {tab === 'historial' ? <Historial key={seed.n} go={setForm} seed={seed.filter} /> : null}
           {tab === 'resumen' ? <Resumen onShowHistory={(category) => (setSeed({ filter: { category }, n: seed.n + 1 }), setTab('historial'))} /> : null}
           {tab === 'patrimonio' ? <Patrimonio go={setForm} /> : null}

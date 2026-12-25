@@ -156,6 +156,100 @@ object PyroHornsBank {
       return result.toString()
     }
   }
+
+  /** Lo más grande que se baja de un correo entero (Gmail admite adjuntos de hasta 25 MB). */
+  private const val FETCH_LIMIT = 20_000_000
+
+  /**
+   * Un correo entero, para la lupa de «Pagos del mes»: se busca por su Message-ID en la bandeja y, si se archivó, en «Todos» (Gmail);
+   * sin Message-ID, por su número en la bandeja. Devuelve {uid, date, raw}.
+   */
+  fun fetch(host: String, user: String, password: String, messageId: String, uid: Long): String {
+    val socket = SSLSocketFactory.getDefault().createSocket(host, 993) as SSLSocket
+    socket.use {
+      socket.soTimeout = 60000
+      socket.sslParameters = socket.sslParameters.apply { endpointIdentificationAlgorithm = "HTTPS" }
+      val input = BufferedInputStream(socket.inputStream)
+      val output = socket.outputStream
+      var number = 0
+
+      fun line(): String {
+        val out = ByteArrayOutputStream()
+        while (true) {
+          val b = input.read()
+          check(b >= 0) { "El servidor cortó la conexión." }
+          if (b == '\n'.code) break
+          if (b != '\r'.code) out.write(b)
+        }
+        return out.toString("UTF-8")
+      }
+
+      fun command(text: String, literal: ((String, ByteArray) -> Unit)? = null): List<String> {
+        val tag = "a${++number}"
+        output.write("$tag $text\r\n".toByteArray(Charsets.UTF_8))
+        output.flush()
+        val lines = mutableListOf<String>()
+        while (true) {
+          val read = line()
+          val size = Regex("\\{(\\d+)\\}$").find(read)?.groupValues?.get(1)?.toInt()
+          if (size != null) {
+            check(size <= FETCH_LIMIT) { "El correo pesa más de 20 MB: ábrelo en Gmail." }
+            val data = ByteArray(size)
+            var at = 0
+            while (at < size) {
+              val n = input.read(data, at, size - at)
+              check(n > 0) { "El servidor cortó la conexión." }
+              at += n
+            }
+            literal?.invoke(read, data)
+            continue
+          }
+          if (read.startsWith("$tag ")) {
+            check(read.startsWith("$tag OK")) {
+              val said = read.removePrefix("$tag ").take(160).takeIf { !text.startsWith("LOGIN") || (password.isNotEmpty() && !it.contains(password)) }.orEmpty()
+              (if (text.startsWith("LOGIN")) "El correo rechazó el usuario o la contraseña de aplicación." else "El correo rechazó la petición.") + (if (said.isNotBlank()) " Respuesta del servidor: $said" else "")
+            }
+            return lines
+          }
+          lines.add(read)
+        }
+      }
+
+      fun quote(s: String) = "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\r", "").replace("\n", "") + "\""
+
+      fun find(box: String): Long? {
+        command("EXAMINE ${quote(box)}")
+        val found = command("UID SEARCH HEADER Message-ID ${quote(messageId)}")
+        return found.filter { it.startsWith("* SEARCH") }.flatMap { l -> l.removePrefix("* SEARCH").trim().split(" ").mapNotNull { it.toLongOrNull() } }.maxOrNull()
+      }
+
+      line()
+      command("LOGIN ${quote(user)} ${quote(password)}")
+      var target: Long? = null
+      if (messageId.isNotBlank()) {
+        target = find("INBOX")
+        if (target == null) {
+          // Lo archivado sale de la bandeja pero sigue en «Todos»; su nombre cambia con el idioma, así que se reconoce por \All.
+          val all = command("LIST \"\" \"*\"").firstOrNull { it.contains("\\All") }?.let { Regex("\"([^\"]+)\"\\s*$").find(it)?.groupValues?.get(1) }
+          if (all != null) target = find(all)
+        }
+      } else if (uid > 0) {
+        command("EXAMINE INBOX")
+        target = uid
+      }
+      checkNotNull(target) { "No encontré ese correo: puede que lo hayas borrado." }
+      var raw = ""
+      var date = ""
+      command("UID FETCH $target (INTERNALDATE BODY.PEEK[])") { head, data ->
+        raw = String(data, Charsets.UTF_8)
+        Regex("INTERNALDATE \"([^\"]+)\"").find(head)?.let { date = it.groupValues[1] }
+      }
+      check(raw.isNotEmpty()) { "No encontré ese correo: puede que lo hayas borrado." }
+      val at = runCatching { SimpleDateFormat("dd-MMM-yyyy HH:mm:ss Z", Locale.US).parse(date.trim())?.time }.getOrNull() ?: 0L
+      runCatching { command("LOGOUT") }
+      return JSONObject().put("uid", target).put("date", at).put("raw", raw).toString()
+    }
+  }
 }
 
 /** Android la conecta solo si el usuario le da el «acceso a notificaciones». */

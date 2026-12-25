@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-24 · APK vigente p396 (las correcciones de hoy aún no están en un APK)
+**Última actualización:** 2026-12-25 · APK vigente p396 (descargado `PyroHorns-0bf5a89.apk`, sin confirmar en el móvil; «Pagos del mes» aún no está en un APK)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -37,6 +37,9 @@
   de los servidores de modelos y el modelo del chat pueden convivir si la puerta de memoria lo permite. Medir: RAM pico en Diagnóstico, CPU en reposo con `ps`, tamaño de petición del Taller.
 - **2026-12-25, servidor de modelos y modelo del chat ya no conviven:** al cargar el modelo del chat con un servidor (llama.cpp/Ollama) encendido se pregunta «Apagar y cargar»; con la carga anticipada no se carga ni se apaga nada (`applyServerRule`, `lib/model-servers-stop.ts`). Sin probar en el móvil.
 - **2026-12-25, sondeos y servicios en primer plano** (0 errores de tipos, 192 pruebas OK, bundle OK; sin probar en el móvil): `useActivePoll` (pausa en segundo plano) en VPN, motor de escritorio y contadores de segundos; sondeo de Chromecast a 8 s en segundo plano; visor web: `scan` cada 4 s, sin recorrer todo `performance` y parado con la pestaña oculta; `keepWorking(..., {maxMs})` suelta sola voz (5 min), vista previa (10 min) e inicios de sesión (15 min); corregida la fuga del inicio de sesión de Antigravity si se cancela la espera. Aprobados después (2026-12-25): imágenes con 4 hilos (2 con calor); intro completa solo la primera vez; textos del entorno del prompt más cortos (≈ 25 tokens menos); `diag('datos','carga_historial')` mide la apertura del historial (carga parcial **aplazada**: hoy son 6 mensajes y tocaría búsqueda, resúmenes y persistencia). **Pendiente 9:** falta `ps aux --sort=-%cpu | head -8` con el móvil caliente. Tope de 3 h del servicio (`WAKE_LIMIT_MS`, Kotlin) sin tocar.
+- **2026-12-25, «Pagos del mes» en Finanzas (P102, fases 1 y 2; 0 errores de tipos, 193 pruebas OK, bundle OK; sin probar en el móvil):** pestaña «Pagos»
+  con el catastro mensual, ✓ para tickear, «por validar» automático desde el banco/correo, lupa con lo obtenido y el correo original
+  (formato, imágenes de internet al tocar, adjuntos abrir/guardar). **Kotlin nuevo (`bankMailFetch`, `viewFile`): comprobar que el run de Android sale verde.**
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

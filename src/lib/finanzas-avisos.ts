@@ -3,6 +3,7 @@ import { cancelNotice, scheduleNotice, setFinanceWidget } from '@pyrohorns/llama
 import { parseTime } from '@/lib/automations';
 import { accounts, balance, loans, nextDue, remaining, type Loan } from '@/lib/cuentas';
 import { pesos, type MoneyRecord } from '@/lib/finanzas';
+import { billNotices } from '@/lib/pagos';
 import { useChat } from '@/store/chat';
 import { useFinanzas } from '@/store/finanzas';
 
@@ -68,6 +69,8 @@ export function planned(records: MoneyRecord[], p: Prefs, now: Date): Notice[] {
     const n = dueNotice(l, now);
     if (n) out.push(n);
   }
+  // «Pagos del mes» sin pagar: dos días antes del vencimiento (o el mismo día, si ya pasó esa hora).
+  if (p.dueReminders) out.push(...billNotices(records, now));
   return out;
 }
 

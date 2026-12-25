@@ -83,6 +83,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   bankSettings(): void;
   bankTake(): string;
   bankImap(host: string, user: string, password: string, after: number, days: number, terms: string[]): Promise<string>;
+  bankMailFetch(host: string, user: string, password: string, messageId: string, uid: number): Promise<string>;
   healthExport(): boolean;
   castMirror(): boolean;
   castDiscover(): Promise<string>;
@@ -154,6 +155,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   saveImageToGallery(path: string): Promise<string>;
   shareImage(uri: string): void;
   shareFile(path: string, mime: string): Promise<void>;
+  viewFile(path: string, mime: string): Promise<void>;
   vpnSaveConf(text: string): string;
   vpnHasConf(): boolean;
   vpnClear(): void;

@@ -36,7 +36,16 @@ export interface Budget {
   amount: number;
 }
 
-export type MoneyRecord = Movement | Budget | import('./cuentas').Account | import('./cuentas').Transfer | import('./cuentas').Adjust | import('./cuentas').Loan | import('./cuentas').Asset;
+export type MoneyRecord =
+  | Movement
+  | Budget
+  | import('./cuentas').Account
+  | import('./cuentas').Transfer
+  | import('./cuentas').Adjust
+  | import('./cuentas').Loan
+  | import('./cuentas').Asset
+  | import('./pagos').Bill
+  | import('./pagos').BillTicket;
 
 export const CATEGORIES: Record<MoneyKind, { id: string; emoji: string }[]> = {
   gasto: [

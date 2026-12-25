@@ -1676,3 +1676,17 @@ Al elegir agente ya no se abre la terminal: Claude Code, Codex, OpenCode y Antig
 - **Límites conocidos (a propósito o por ahora):** el servidor de OpenCode y el de Codex viven mientras viva la app (se apagan al cerrarla, sin servicio en primer plano); los hilos de Codex no se guardan entre arranques; los formularios (preguntas) de OpenCode se cancelan en vez de mostrarse; un solo proceso de Antigravity a la vez (dos dentro de PRoot se cuelgan); los modelos de Codex y Antigravity necesitan la cuenta ya iniciada en Ajustes → Inicio de sesión.
 - **Archivos:** `src/lib/local-agents.ts` (lecturas puras de agy, OpenCode y la pantalla de Google), `src/lib/workshop-agents.ts` (Codex/OpenCode/agy al chat del Taller), `src/lib/agy-local.ts`, `src/lib/opencode-local.ts`, `src/store/local-agents.ts`, `src/store/agent.ts`, `src/providers/local-agents.ts`, `src/components/agent-picker.tsx`, `src/app/inicio-sesion.tsx` y el Taller (`src/app/taller.tsx`, `src/app/taller-chat.tsx`); nativo: `PyroHornsAgy.kt`, `PyroHornsOpenCode.kt`, `PyroHornsAgent.kt` y `PyroHornsTerminal.kt` en `modules/pyrohorns-llama`.
 - **Comprobado aquí:** `sh scripts/sync-build.sh` (tipos y 138 archivos de pruebas), bundle Android (`expo export`) y APK compilado en GitHub Actions (CI, Android y Escritorio en verde).
+
+### P102 — «Pagos del mes» en Finanzas (pedido y aprobado el 2026-12-25, «procede con lo recomendado»)
+Catastro de lo que se paga cada mes para tickearlo y ver qué falta; la sincronización del banco deja «por validar» lo que calza y la
+lupa muestra lo obtenido. Decisiones (todas las recomendadas): nombre **Pagos del mes**; correo en la lupa **con su formato e imágenes de
+internet solo al tocarlas** (como S10); adjuntos **bajados del correo al abrir la lupa**, con «Guardar copia» (nada extra guardado);
+**mes del calendario**; **sin conector de Gmail por API** (sigue el IMAP con contraseña de aplicación: la API pide cliente OAuth atado a la
+firma y, sin la verificación de Google, la sesión caduca cada 7 días). Sin permisos nuevos de Android.
+- Fase 1 (hecha): registros `pago-fijo` y `pago-mes` en la base cifrada (`lib/pagos.ts`), pestaña «Pagos», tarjeta en Inicio, tickets
+  por validar desde notificaciones, correo y modelo (`lib/pagos-sync.ts`), lupa con el texto del aviso o correo, avisos de vencimiento
+  (interruptor «Vencimientos»), respaldo.
+- Fase 2 (hecha): `bankMailFetch` (Kotlin: busca por Message-ID en la bandeja y en «Todos») y `viewFile`; lector MIME propio
+  (`lib/mime.ts`); el correo se ve en un WebView sin JavaScript con política de contenido; adjuntos abrir/guardar copia.
+- Fase 3 (opcional, sin hacer): leer las boletas que llegan por correo (Enel, VTR…) para tener el monto y el vencimiento antes de pagar.
+  Ojo: un correo de «gracias por tu pago» de la empresa también parece un gasto y se anotaría dos veces; hay que separarlo antes.

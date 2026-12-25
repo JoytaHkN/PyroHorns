@@ -3,7 +3,7 @@ export type NoticeRoute =
   | { screen: 'chat'; id: string }
   | { screen: 'taller'; path: string }
   | { screen: 'transmitir' }
-  | { screen: 'finanzas' }
+  | { screen: 'finanzas'; tab?: 'pagos' }
   | { screen: 'nota'; id: string }
   | { screen: 'nota-nueva'; lista: boolean }
   | { screen: 'notas' }
@@ -18,6 +18,7 @@ export function parseRoute(raw: string): NoticeRoute | null {
   // Los avisos de Finanzas, de notas con recordatorio y de la materia de Drive guardan una ruta simple; solo se aceptan estas.
   if (raw.startsWith('/')) {
     if (raw === '/finanzas') return { screen: 'finanzas' };
+    if (raw === '/finanzas?tab=pagos') return { screen: 'finanzas', tab: 'pagos' };
     const note = /^\/note\?id=([\w-]{1,64})$/.exec(raw);
     if (note) return { screen: 'nota', id: note[1]! };
     if (raw === '/note' || raw === '/note?lista=1') return { screen: 'nota-nueva', lista: raw.endsWith('lista=1') };

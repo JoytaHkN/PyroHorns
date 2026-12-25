@@ -7,7 +7,7 @@ export const BACKUP_APP = 'pyrohorns-finanzas';
 export const BACKUP_VERSION = 1;
 export const BACKUP_FILE = 'PyroHorns finanzas respaldo.json';
 
-const TYPES = new Set(['mov', 'presupuesto', 'cuenta', 'transfer', 'ajuste', 'prestamo', 'activo']);
+const TYPES = new Set(['mov', 'presupuesto', 'cuenta', 'transfer', 'ajuste', 'prestamo', 'activo', 'pago-fijo', 'pago-mes']);
 
 export interface Backup {
   app: string;

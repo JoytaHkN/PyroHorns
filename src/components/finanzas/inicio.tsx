@@ -16,7 +16,7 @@ import { Donut, categoryColor } from './donut';
 import type { Go } from './tipos';
 import { Dot, Money, colorOf } from './ui';
 
-export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
+export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; top?: React.ReactNode }) {
   const pal = usePalette();
   const records = useChat((s) => s.money);
   const custom = useFinanzas((s) => s.customCategories);
@@ -53,6 +53,8 @@ export function Inicio({ go, extra }: { go: Go; extra?: React.ReactNode }) {
         {hide ? <Chip label={eye ? '🙈' : '👁'} soft onPress={() => setEye(!eye)} /> : null}
         {!list.length ? <T size={13} tone="muted">Aún no tienes cuentas: crea la primera en la pestaña Patrimonio para ver tus saldos aquí.</T> : null}
       </View>
+
+      {top}
 
       {check && list.length && lastCheck !== todayKey ? (
         <Glass raised style={{ borderRadius: 20, padding: 14, gap: 8 }}>
