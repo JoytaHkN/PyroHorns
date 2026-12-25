@@ -95,7 +95,6 @@ export function openCodeStart() { return null as any; }
 export function openCodeStatus() { return null as any; }
 export function openCodeStop() { return null as any; }
 export function openDefaultAppsSettings() { return null as any; }
-export function openOrb() { return null as any; }
 export function pdfPageTexts() { return null as any; }
 export function readCpuInfo() { return null as any; }
 export function readDeviceStatus() { return null as any; }
@@ -156,8 +155,5 @@ export function voiceSpeak() { return null as any; }
 export function voiceStop() { return null as any; }
 export function voiceWarm() { return null as any; }
 export function voicesDir() { return null as any; }
-export function wakeStart() { return null as any; }
-export function wakeStop() { return null as any; }
-export function wakeWanted() { return null as any; }
 export function watchFrames() { return null as any; }
 export function writeTextFile() { return null as any; }

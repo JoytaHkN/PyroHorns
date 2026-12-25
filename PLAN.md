@@ -919,6 +919,8 @@ Pulido del chat real (F1.5, 2026-11-24):
   escuchar tras cada respuesta); **palabra de activación** propia (frase libre, sensibilidad, «Aplicar») con un modelo Vosk
   por idioma que se descarga aparte (≈ 40 MB); y **«Objetivo del asistente»**: qué agente, qué modelo y qué espacio de
   trabajo se activan. Encaja con P21 («Hey JJ») y P25. Se decide cuando se retome.
+  **Decisión del 2026-12-25: la palabra de activación se descarta** (la «Hola Pyro» propia, fase 2b, se eliminó del código: escucha continua,
+  CPU despierta y calor). El orbe se abre solo con las teclas definidas (acceso de voz/asistente). No se retoma sin decisión del usuario.
 - **P50. Orbe más realista** (pedido el 2026-11-30) — **decidido el 2026-11-30: opción C**, implementada y sin probar (casilla 75):
   shader del visor «Orbe» con colores Fuego y cristal cálido; además, el orbe del cuadro de texto ya no se recorta (vivía
   en una caja de 40 dp siendo de 58) y el orbe se rehace solo si su imagen sale en blanco o Android invalida la superficie;

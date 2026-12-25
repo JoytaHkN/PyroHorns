@@ -1,6 +1,6 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["expo.modules.pyrohornsllama.PyroHornsLlamaModule", "expo.modules.pyrohornsllama.PyroHornsTerminalModule", "expo.modules.pyrohornsllama.PyroHornsAutomationsModule", "expo.modules.pyrohornsllama.PyroHornsVoiceAccessModule", "expo.modules.pyrohornsllama.PyroHornsLocalSendModule", "expo.modules.pyrohornsllama.PyroHornsScreenModule", "expo.modules.pyrohornsllama.PyroHornsWakeModule"]
+    "modules": ["expo.modules.pyrohornsllama.PyroHornsLlamaModule", "expo.modules.pyrohornsllama.PyroHornsTerminalModule", "expo.modules.pyrohornsllama.PyroHornsAutomationsModule", "expo.modules.pyrohornsllama.PyroHornsVoiceAccessModule", "expo.modules.pyrohornsllama.PyroHornsLocalSendModule", "expo.modules.pyrohornsllama.PyroHornsScreenModule"]
   }
 }

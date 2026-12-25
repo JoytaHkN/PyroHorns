@@ -25,6 +25,11 @@
   anidada, escritura directa y rotación por fecha (**ver en el móvil que aparece `.pyrohorns/continuity/`**). Transferencias: cuota
   por proveedor del agente (`AGENT_QUOTA_PROVIDER`; solo la de Claude se alimenta hoy). Chat: `send()` libera la reserva de CostGuard
   si no llega al modelo. Sin revisar: `store/chat.ts`, `store/settings.ts`, el resto de `engine.ts` y las pantallas.
+- **2026-12-25, palabra de activación eliminada** (decisión del usuario; calor y batería): fuera `lib/wake-word*.ts`, `modules/.../wake*.ts`, `PyroHornsWake.kt`
+  (servicio, módulo y su `FOREGROUND_SERVICE_MICROPHONE`), el ajuste `wakeWord` y su prueba. El orbe se abre solo con las teclas definidas
+  (`PyroHornsAssistActivity`, sin cambios). **El Kotlin se compila solo en GitHub Actions: comprobar que el run de Android sale verde.**
+  También: huella al abrir sin esperar a la intro ni a la base; hilos del chat 4 (3 con calor moderado); permiso de contactos y aviso de
+  batería esperan al pase (`useAppGate.passed`); correo del banco sin reintentos con credenciales rechazadas.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

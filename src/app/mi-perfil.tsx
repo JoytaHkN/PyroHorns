@@ -48,7 +48,7 @@ export default function MiPerfil() {
         {/* Voz y asistente */}
         <SectionLabel>Voz y asistente</SectionLabel>
         <Group>
-          <Item first icon="mic" title="Voz" subtitle="Dictado, voz alta, palabra de activacion" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
+          <Item first icon="mic" title="Voz" subtitle="Dictado y voz alta" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
           <Item icon="wave" title="Asistente del telefono" subtitle="Reemplazo de Celia, rutinas, alarmas" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
         </Group>
 
