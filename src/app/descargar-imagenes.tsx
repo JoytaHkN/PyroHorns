@@ -106,7 +106,7 @@ export default function DescargarImagenes() {
           const file = new File(dir, name);
           if (file.exists) file.delete();
           file.create();
-          file.write(new Uint8Array(buf));
+          await file.write(new Uint8Array(buf));
           await saveImageToGallery(file.uri.replace(/^file:\/\//, ''));
           file.delete();
           // Mismo nombre = misma dirección: si ya se había guardado, la galería devuelve la que tenía.

@@ -59,7 +59,8 @@ export async function syncLink(link: DriveLink, hooks: Hooks): Promise<string> {
 
     const seen = { ...link.seen };
     if (todo.fetch.length) {
-      new File(`${root}/${listFile(link.key)}`).write(fileList(todo.fetch));
+      // La lista tiene que estar escrita antes de que rclone la lea.
+      await new File(`${root}/${listFile(link.key)}`).write(fileList(todo.fetch));
       hooks.status(`Trayendo ${todo.fetch.length} archivo(s) nuevos o cambiados…`);
       const got = await runJob(fetchScript(link.folderId, link.key), false, 'Trayendo tu materia…', (l) => /Transferred:|Checks:/.test(l) && hooks.status(`Trayendo… ${l.replace(/^.*?(Transferred:)/, '$1').slice(0, 80)}`), hooks.onCancel);
       if (got.code === 130) return 'Detenido.';

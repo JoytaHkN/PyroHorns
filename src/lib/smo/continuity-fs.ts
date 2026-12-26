@@ -21,9 +21,9 @@ function ensureDir(projectPath: string): Directory {
   return d;
 }
 
-// `File.move` es asíncrono, así que no se usa un temporal: `write` reemplaza el contenido.
+// Síncrono: `write` es asíncrona y quedaba sin esperar (sus errores se perdían y `rotate` podía listar antes de que existiera el archivo).
 function atomicWrite(d: Directory, name: string, data: string): void {
-  new File(d.uri + '/' + name).write(data);
+  new File(d.uri + '/' + name).writeSync(data);
 }
 
 /** Marca de tiempo del id (`cp-cp_<seq>_<ts>.json`); ordenar por nombre pondría `_10_` antes que `_2_`. */
@@ -101,7 +101,7 @@ export const continuityFs = {
       if (gi.exists) {
         const text = await gi.text();
         if (text.includes(entry)) return;
-        gi.write(text.trimEnd() + '\n' + entry + '\n');
+        await gi.write(text.trimEnd() + '\n' + entry + '\n');
       }
     } catch { /* no-op */ }
   },

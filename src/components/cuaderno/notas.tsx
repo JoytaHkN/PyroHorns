@@ -32,7 +32,7 @@ export function NotebookNotes({ library, name }: { library: string; name: string
     try {
       const fileName = `${(note.title ?? 'Nota').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.txt`;
       const file = new File(Paths.cache, `nota-${note.id}.txt`);
-      file.write(note.text.replace(/\n\n#(cuaderno|estudio)\s*$/, ''));
+      await file.write(note.text.replace(/\n\n#(cuaderno|estudio)\s*$/, ''));
       const report = await addMaterial(library, [{ name: fileName, uri: file.uri, source: `nota:${note.id}`, stamp: String(note.updatedAt ?? note.createdAt) }], () => {}, () => false);
       Alert.alert('Nota convertida', report.added ? 'Ahora es una fuente del cuaderno: el chat también la usa.' : report.same ? 'Ya era una fuente.' : report.failed.join('\n') || 'No se pudo.');
     } catch (e) {

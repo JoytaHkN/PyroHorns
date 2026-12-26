@@ -45,7 +45,7 @@ export default function MaterialScreen() {
         if (!file.exists) {
           const response = await fetch(rawUrl(m, path));
           if (!response.ok) throw new Error(`GitHub respondió ${response.status} al pedir ${name}.`);
-          file.write(await response.text());
+          await file.write(await response.text());
         }
         files.push({ name, uri: file.uri, source: file.uri, stamp: m.commit });
       }

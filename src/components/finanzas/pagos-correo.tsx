@@ -80,7 +80,7 @@ export function MailView({ evidence, onDone }: { evidence: Evidence; onDone: () 
       const dir = new Directory(Paths.cache, CACHE);
       dir.create({ idempotent: true, intermediates: true });
       const file = new File(dir, safeName(p.filename, n));
-      file.write(bytesOf(p));
+      await file.write(bytesOf(p));
       await viewFile(plainPath(file.uri), p.type || 'application/octet-stream');
     } catch (e) {
       Alert.alert('No se pudo abrir', e instanceof Error ? e.message : errorSummary(e));
@@ -89,7 +89,7 @@ export function MailView({ evidence, onDone }: { evidence: Evidence; onDone: () 
   const save = async (p: MimePart, n: number) => {
     try {
       const folder = await Directory.pickDirectoryAsync();
-      folder.createFile(safeName(p.filename, n).replace(/^\d+-/, ''), p.type || 'application/octet-stream').write(bytesOf(p));
+      await folder.createFile(safeName(p.filename, n).replace(/^\d+-/, ''), p.type || 'application/octet-stream').write(bytesOf(p));
       Alert.alert('Copia guardada', `«${p.filename || 'adjunto'}» quedó en la carpeta que elegiste.`);
     } catch (e) {
       // Cerrar el selector sin elegir no es un error.

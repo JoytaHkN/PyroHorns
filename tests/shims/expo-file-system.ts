@@ -9,7 +9,9 @@ export class File {
   }
   text(): string { return ''; }
   write(_data: string) {}
+  writeSync(_data: string) {}
   copy() {}
+  copySync() {}
   move(_dir: Directory) {}
   delete() {}
 }

@@ -64,7 +64,7 @@ export default function ProyectoArchivos() {
       return;
     }
     try {
-      folder.createFile(n, mimeOf(n)).write(await file(n).bytes());
+      await folder.createFile(n, mimeOf(n)).write(await file(n).bytes());
       Alert.alert('Guardado', n);
     } catch (e) {
       fail(e);

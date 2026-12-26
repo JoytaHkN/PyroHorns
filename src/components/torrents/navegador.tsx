@@ -8,6 +8,7 @@ import { TextField } from '@/components/finanzas/ui';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { toAddress } from '@/components/transmitir/navegador';
+import { errorSummary } from '@/lib/log';
 import { fetchScript, grabScript, parsePageMessage, type Source } from '@/lib/torrents';
 import { useTorrents } from '@/store/torrents';
 import { usePalette } from '@/theme/use-palette';
@@ -56,19 +57,28 @@ export function NavegadorTorrents() {
     setNote(`Encontré ${files.length} .torrent y ${magnets.current.length} magnet.`);
   };
 
-  const addAll = () => {
+  const addAll = async () => {
     if (!found) return;
     const workspace = linuxState('debian').workspace;
     if (found.files.length && !workspace) return Alert.alert('Torrents', 'Primero hay que instalar el Linux (Explorar → Terminal).');
     const sources: Source[] = [...found.magnets];
-    if (found.files.length) {
-      const dir = new Directory(`file://${workspace}/descargas/torrents`);
-      dir.create({ idempotent: true, intermediates: true });
-      found.files.forEach((f, n) => {
-        const safe = `${Date.now()}-${n}-${f.name.replace(/[^\w.\-]+/g, '_')}.torrent`;
-        new File(dir, safe).write(Uint8Array.from(atob(f.b64), (c) => c.charCodeAt(0)));
-        sources.push({ uri: `/workspace/descargas/torrents/${safe}`, name: f.name });
-      });
+    try {
+      if (found.files.length) {
+        const dir = new Directory(`file://${workspace}/descargas/torrents`);
+        dir.create({ idempotent: true, intermediates: true });
+        const stamp = Date.now();
+        // Los .torrent quedan escritos antes de pasarlos a la lista (antes se agregaban mientras se escribían).
+        const written = await Promise.all(
+          found.files.map(async (f, n) => {
+            const safe = `${stamp}-${n}-${f.name.replace(/[^\w.\-]+/g, '_')}.torrent`;
+            await new File(dir, safe).write(f.b64, { encoding: 'base64' });
+            return { uri: `/workspace/descargas/torrents/${safe}`, name: f.name };
+          }),
+        );
+        sources.push(...written);
+      }
+    } catch (e) {
+      return Alert.alert('Torrents', `No pude guardar los .torrent: ${errorSummary(e)}`);
     }
     Alert.alert('Torrents', `Agregué ${useTorrents.getState().add(sources)} a la lista.`);
     setFound(null);
@@ -112,7 +122,7 @@ export function NavegadorTorrents() {
             <T key={n} size={13}>{`• ${n}`}</T>
           ))}
           {found.missing > 0 ? <T size={12} tone="muted">{`${found.missing} archivo(s) no se pudieron traer.`}</T> : null}
-          <Chip label={`Agregar los ${found.files.length + found.magnets.length}`} onPress={addAll} />
+          <Chip label={`Agregar los ${found.files.length + found.magnets.length}`} onPress={() => void addAll()} />
         </>
       ) : null}
     </View>

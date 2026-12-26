@@ -143,7 +143,7 @@ export async function exportArtifactPdf(html: string, filename: string): Promise
   const name = filename.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
   const file = name.toLowerCase().endsWith('.pdf') ? name : `${name}.pdf`;
   const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
-  folder.createFile(file, 'application/pdf').write(bytes);
+  await folder.createFile(file, 'application/pdf').write(bytes);
   void uri;
   return file;
 }

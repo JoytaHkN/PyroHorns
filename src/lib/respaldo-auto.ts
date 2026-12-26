@@ -16,11 +16,12 @@ export async function writeInFolder(folderUri: string, name: string, text: strin
     const bak = existing.find((x): x is File => x instanceof File && x.name === tmpName);
     if (bak) bak.delete();
     const bakFile = folder.createFile(tmpName, mime);
-    bakFile.write(await old.text());
-    old.write(text);
+    // Cada paso espera al anterior (`write` es asíncrona): antes la copia de seguridad se borraba sin haberse escrito.
+    await bakFile.write(await old.text());
+    await old.write(text);
     bakFile.delete();
   } else {
-    folder.createFile(name, mime).write(text);
+    await folder.createFile(name, mime).write(text);
   }
 }
 

@@ -45,7 +45,8 @@ export async function syncNotas(): Promise<string> {
     }
     const upFile = new File(`${root}/${LOCAL_UP}`);
     if (!upFile.exists) upFile.create({ intermediates: true });
-    upFile.write(serialize(merged.all));
+    // Completo antes de subirlo: si no, se podía subir una copia a medias de las notas.
+    await upFile.write(serialize(merged.all));
     const up = await runJob(uploadScript(cfg.cloud), false, 'Subiendo notas…');
     if (up.code !== 0) throw new Error(syncError(up.output));
     const trashed = merged.all.filter((n) => keepOf(n).trashed).length;

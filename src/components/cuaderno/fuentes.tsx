@@ -34,7 +34,7 @@ export function AddText({ library }: { library: string }) {
   const add = async (name: string, body: string, source: string) => {
     if (!embedModelPath()) return Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear el primer cuaderno.');
     const file = new File(Paths.cache, `fuente-${Date.now()}.txt`);
-    file.write(body);
+    await file.write(body);
     const report = await addMaterial(library, [{ name: `${name}.txt`, uri: file.uri, source, stamp: String(body.length) }], () => {}, () => false);
     Alert.alert('Fuente', report.added ? `«${name}» ya es una fuente del cuaderno.` : report.same ? 'Esa fuente ya estaba.' : report.failed.join('\n') || 'No se pudo añadir.');
     if (report.added) {
@@ -83,7 +83,7 @@ export function AddText({ library }: { library: string }) {
         const page = webText(await res.text());
         if (page.text.length < 200) throw new Error('sin texto');
         const file = new File(Paths.cache, `fuente-${Date.now()}-${added}.txt`);
-        file.write(`${page.title}\n${link}\n\n${page.text}`.slice(0, 200_000));
+        await file.write(`${page.title}\n${link}\n\n${page.text}`.slice(0, 200_000));
         const report = await addMaterial(library, [{ name: `${safe(page.title || new URL(link).hostname)}.txt`, uri: file.uri, source: `web:${link}`, stamp: String(page.text.length) }], () => {}, () => false);
         added += report.added;
       } catch {
