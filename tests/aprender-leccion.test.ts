@@ -1,5 +1,5 @@
 import { COURSES, lessonById } from '@/data/aprender';
-import { autoDelay, practiceText, stepState } from '@/lib/aprender/leccion';
+import { autoDelay, initialStep, practiceText, quizScore, stepState } from '@/lib/aprender/leccion';
 import { tabIdFor } from '@/lib/tab-routing';
 import { check, done } from './helpers';
 
@@ -18,5 +18,17 @@ const text = practiceText(caesar.practice!);
 check(text.includes('```bash\nmkdir -p ~/aprender/cesar') && text.includes('**Para pensar:**'), 'la práctica es un bloque bash enviable a la terminal');
 
 for (const r of ['/aprender', '/aprender-curso', '/aprender-leccion', '/aprender-web']) check(tabIdFor(r) === 'explorar', `${r} queda en Explorar`);
+
+// Repaso: respuestas de una lección con 2 preguntas al pasar a otra con 1 (antes se caía la pantalla).
+const rsa = lessonById('cripto', 'rsa')!.lesson.quiz!;
+const hash = lessonById('cripto', 'hash')!.lesson.quiz!;
+check(rsa.length === 2 && hash.length === 1, 'hay lecciones con distinta cantidad de preguntas');
+check(quizScore(hash, [hash[0]!.answer, 0]).finished && quizScore(hash, [hash[0]!.answer, 0]).correct === 1, 'respuestas de más no rompen ni suman');
+check(!quizScore(rsa, [rsa[0]!.answer]).finished && quizScore(rsa, [rsa[0]!.answer]).correct === 1, 'respuestas de menos: aún no termina');
+check(!quizScore([], []).finished && !quizScore(hash, [null]).finished, 'sin preguntas o sin responder no cuenta como terminado');
+
+// Paso inicial: el de otra lección más larga no se cuela (antes «Siguiente lección» abría casi al final).
+check(initialStep(undefined, 5) === 0 && initialStep({ step: 3, done: true }, 5) === 0, 'lección nueva o terminada: desde el principio');
+check(initialStep({ step: 3, done: false }, 5) === 3 && initialStep({ step: 9, done: false }, 5) === 4 && initialStep({ step: -2, done: false }, 5) === 0, 'donde quedaste, siempre dentro de la lección');
 
 done();

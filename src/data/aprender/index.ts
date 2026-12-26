@@ -17,8 +17,7 @@ export function lessonById(courseId: string, lessonId: string): { course: Course
   return course && index >= 0 ? { course, lesson: course.lessons[index]!, index } : null;
 }
 
-/** Cursos que sirven para una asignatura de la malla de Ciberseguridad. */
-export const coursesForSubject = (subject: string): Course[] => COURSES.filter((c) => c.subjects.includes(subject));
+export { coursesForSubject } from './catalogo';
 
 /** Clave del progreso de una lección. */
 export const lessonKey = (courseId: string, lessonId: string) => `${courseId}/${lessonId}`;

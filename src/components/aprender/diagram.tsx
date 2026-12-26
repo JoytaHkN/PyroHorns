@@ -3,7 +3,7 @@
  * hilo de interfaz (Reanimated) y se detienen solas después de 3 vueltas, para no gastar batería ni calentar el teléfono; tocar
  * «Ver de nuevo» las repite. Con «reducir movimiento» activado, lo que viaja se dibuja quieto y numerado.
  */
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { Easing, cancelAnimation, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming, type SharedValue } from 'react-native-reanimated';
 import Svg, { Line } from 'react-native-svg';
@@ -44,7 +44,8 @@ function Packet({ flow, index, from, to, p, scale, reduced, total }: { flow: Flo
   );
 }
 
-export function Diagram({ lesson, step }: { lesson: VLesson; step: number }) {
+/** Memorizado: la lección se redibuja al guardar el progreso o al abrir la respuesta, y el diagrama no cambia con eso. */
+export const Diagram = memo(function Diagram({ lesson, step }: { lesson: VLesson; step: number }) {
   const pal = usePalette();
   const reduced = useReducedMotion();
   const [width, setWidth] = useState(0);
@@ -156,4 +157,4 @@ export function Diagram({ lesson, step }: { lesson: VLesson; step: number }) {
       ) : null}
     </View>
   );
-}
+});

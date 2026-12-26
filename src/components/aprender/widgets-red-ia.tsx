@@ -68,7 +68,7 @@ export function TemperatureWidget() {
   const [temp, setTemp] = useState(10);
   const [picks, setPicks] = useState<number[]>([]);
   const probs = softmax(CANDIDATES.map((c) => c.l), temp / 10);
-  const pick = (n: number) => setPicks([...Array.from({ length: n }, () => sample(probs, Math.random())), ...picks].slice(0, 40));
+  const pick = (n: number) => setPicks((prev) => [...Array.from({ length: n }, () => sample(probs, Math.random())), ...prev].slice(0, 40));
   return (
     <View style={{ gap: 10 }}>
       <T size={14} weight="semibold">«El cielo está …»</T>

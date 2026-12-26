@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { T } from '@/components/text';
+import { quizScore } from '@/lib/aprender/leccion';
 import type { Quiz } from '@/lib/aprender/tipos';
 import { usePalette } from '@/theme/use-palette';
 import { TONES } from './ui';
@@ -9,11 +10,9 @@ import { TONES } from './ui';
 export function QuizBlock({ items, onDone }: { items: Quiz[]; onDone: (correct: number) => void }) {
   const pal = usePalette();
   const [answers, setAnswers] = useState<(number | null)[]>(() => items.map(() => null));
-  useEffect(() => setAnswers(items.map(() => null)), [items]);
-  const finished = answers.every((a) => a !== null);
-  const correct = answers.filter((a, i) => a === items[i]!.answer).length;
+  const { finished, correct } = quizScore(items, answers);
   useEffect(() => {
-    if (finished && items.length) onDone(correct);
+    if (finished) onDone(correct);
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (

@@ -83,7 +83,10 @@ export function PagingWidget() {
 export function RaceWidget() {
   const [runs, setRuns] = useState<{ locked: boolean; value: number }[]>([]);
   const times = 1000;
-  const run = (locked: boolean) => setRuns([{ locked, value: race(times, locked) }, ...runs].slice(0, 6));
+  const run = (locked: boolean) => {
+    const value = race(times, locked);
+    setRuns((prev) => [{ locked, value }, ...prev].slice(0, 6));
+  };
   return (
     <View style={{ gap: 10 }}>
       <Small>{`Dos hilos suman 1 al contador, ${times} veces cada uno. Debería quedar en ${times * 2}.`}</Small>

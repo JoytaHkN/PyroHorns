@@ -3,7 +3,7 @@
  * preguntas de repaso y la práctica en el Debian de la app. «Preguntar a PyroHorns» deja la duda escrita en el chat sin enviarla.
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
+import { useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Diagram } from '@/components/aprender/diagram';
 import { QuizBlock } from '@/components/aprender/quiz';
@@ -15,50 +15,15 @@ import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { lessonById, lessonKey } from '@/data/aprender';
-import { autoDelay, practiceText } from '@/lib/aprender/leccion';
+import { autoDelay, initialStep, practiceText } from '@/lib/aprender/leccion';
+import type { Course, VLesson } from '@/lib/aprender/tipos';
 import { useAprender } from '@/store/aprender';
 import { useIncoming } from '@/store/incoming';
 import { usePalette } from '@/theme/use-palette';
 
 export default function AprenderLeccion() {
-  const pal = usePalette();
   const { c, l } = useLocalSearchParams<{ c?: string; l?: string }>();
   const found = lessonById(c ?? '', l ?? '');
-  const key = found ? lessonKey(found.course.id, found.lesson.id) : '';
-  const saved = useAprender((s) => (key ? s.lessons[key] : undefined));
-  const [step, setStep] = useState(() => (saved && !saved.done ? Math.min(saved.step, (found?.lesson.steps.length ?? 1) - 1) : 0));
-  const [auto, setAuto] = useState(false);
-  const [answer, setAnswer] = useState(false);
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-
-  useEffect(() => {
-    if (key) useAprender.getState().setStep(key, step);
-  }, [key, step]);
-
-  // Al cambiar de lección (botón «Siguiente lección») se empieza desde arriba.
-  useEffect(() => {
-    const p = key ? useAprender.getState().lessons[key] : undefined;
-    setStep(p && !p.done ? p.step : 0);
-    setAuto(false);
-    setAnswer(false);
-    scroll.current?.scrollTo({ y: 0, animated: false });
-  }, [key]);
-
-  // Modo automático: avanza solo, se detiene en el último paso y al salir de la app.
-  useEffect(() => {
-    if (!auto || !found) return;
-    if (step >= found.lesson.steps.length - 1) {
-      setAuto(false);
-      return;
-    }
-    const t = setTimeout(() => setStep((s) => s + 1), autoDelay(found.lesson, step));
-    const sub = AppState.addEventListener('change', (st) => st !== 'active' && setAuto(false));
-    return () => {
-      clearTimeout(t);
-      sub.remove();
-    };
-  }, [auto, step, found]);
-
   if (!found) {
     return (
       <Screen>
@@ -70,8 +35,38 @@ export default function AprenderLeccion() {
       </Screen>
     );
   }
+  // Una lección nueva («Siguiente lección» cambia los parámetros en la misma pantalla) se monta desde cero: paso, repaso, simulador
+  // y desplazamiento no se arrastran de la anterior.
+  return <Player key={lessonKey(found.course.id, found.lesson.id)} course={found.course} lesson={found.lesson} index={found.index} />;
+}
 
-  const { course, lesson, index } = found;
+function Player({ course, lesson, index }: { course: Course; lesson: VLesson; index: number }) {
+  const pal = usePalette();
+  const key = lessonKey(course.id, lesson.id);
+  const saved = useAprender((s) => s.lessons[key]);
+  const [step, setStep] = useState(() => initialStep(useAprender.getState().lessons[key], lesson.steps.length));
+  const [auto, setAuto] = useState(false);
+  const [answer, setAnswer] = useState(false);
+
+  useEffect(() => {
+    useAprender.getState().setStep(key, step);
+  }, [key, step]);
+
+  // Modo automático: avanza solo, se detiene en el último paso y al salir de la app.
+  useEffect(() => {
+    if (!auto) return;
+    if (step >= lesson.steps.length - 1) {
+      setAuto(false);
+      return;
+    }
+    const t = setTimeout(() => setStep((s) => s + 1), autoDelay(lesson, step));
+    const sub = AppState.addEventListener('change', (st) => st !== 'active' && setAuto(false));
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+    };
+  }, [auto, step, lesson]);
+
   const total = lesson.steps.length;
   const current = lesson.steps[Math.min(step, total - 1)]!;
   const next = course.lessons[index + 1];
@@ -87,7 +82,7 @@ export default function AprenderLeccion() {
   return (
     <Screen keyboard>
       <BackHeader title={lesson.title} subtitle={`${course.emoji} ${course.title} · lección ${index + 1} de ${course.lessons.length}`} />
-      <ScrollView ref={scroll} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 12 }}>
           <Diagram lesson={lesson} step={step} />
           <View style={{ flexDirection: 'row', gap: 4, justifyContent: 'center' }} accessibilityLabel={`Paso ${step + 1} de ${total}`}>

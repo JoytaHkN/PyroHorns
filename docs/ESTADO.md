@@ -43,6 +43,9 @@
 - **2026-12-26, «Aprender informática» (P103; 0 errores de tipos, 196 pruebas OK, bundle OK; sin probar en el móvil):** Explorar → Aprendizaje.
   A: las 6 webs del video se abren dentro de la app (sin copiar nada: no tienen licencia). B: 6 cursos propios × 8 lecciones con diagrama
   animado paso a paso, 18 simuladores, repaso y práctica en Debian (las 48 prácticas probadas aquí). Detalle en `PLAN.md` P103.
+  Revisión posterior (mismo día): se cerraba la pantalla al pasar de una lección con 2 preguntas a una con 1; «Siguiente lección» abría en el
+  paso de la anterior; el modo automático reiniciaba su espera con cada redibujo; «atrás» en el chat movía la web escondida; menos redibujos y
+  escrituras en la web; Ciberseguridad ya no carga las 48 lecciones (`catalogo.ts`).
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

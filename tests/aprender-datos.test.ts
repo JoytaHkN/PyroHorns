@@ -1,4 +1,5 @@
 import { COURSES, courseById, coursesForSubject, lessonById, lessonKey } from '@/data/aprender';
+import { COURSE_META } from '@/data/aprender/catalogo';
 import { hostOf, sameSite, webById, WEBS } from '@/data/aprender/webs';
 import { MALLA } from '@/data/ciber';
 import { CANVAS_H, CANVAS_W, type WidgetId } from '@/lib/aprender/tipos';
@@ -47,6 +48,7 @@ check(COURSES.reduce((n, c) => n + c.lessons.length, 0) === 48, 'cuarenta y ocho
 check(lessonById('cripto', 'dh')?.index === 2 && lessonById('cripto', 'nada') === null && lessonById('nada', 'dh') === null, 'buscar lecciones');
 check(courseById('redes')?.web === 'protocol' && lessonKey('so', 'hilos') === 'so/hilos', 'buscar cursos y claves');
 check(coursesForSubject('cripto').some((c) => c.id === 'cripto') && coursesForSubject('ingb1').length === 0, 'cursos por asignatura');
+check(COURSE_META.length === COURSES.length && COURSES.every((c) => { const m = COURSE_META.find((x) => x.id === c.id); return !!m && m.title === c.title && m.web === c.web && m.subjects === c.subjects; }), 'el catálogo liviano coincide con los cursos');
 
 check(WEBS.length === 6 && WEBS.every((w) => w.url.startsWith('https://') && COURSES.some((c) => c.id === w.course)), 'seis webs con https y su curso');
 check(hostOf('https://www.Ejemplo.cl/a?b') === 'ejemplo.cl' && hostOf('mailto:x@y.cl') === '', 'dominio de una dirección');

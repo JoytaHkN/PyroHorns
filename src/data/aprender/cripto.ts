@@ -1,4 +1,5 @@
 import type { Course } from '@/lib/aprender/tipos';
+import { META } from './catalogo';
 import { F, L, N, need, start } from './arma';
 
 const ana = (x = 45, y = 70) => N('ana', '👩', 'Ana', x, y, 'Quiere enviar un mensaje que solo Beto pueda leer.');
@@ -6,12 +7,7 @@ const beto = (x = 275, y = 70) => N('beto', '🧑', 'Beto', x, y, 'El destinatar
 const eva = (x = 160, y = 160) => N('eva', '🕵️', 'Eva', x, y, 'Escucha todo lo que pasa por el camino (un Wi-Fi público, un proveedor, quien sea).');
 
 export const CRIPTO: Course = {
-  id: 'cripto',
-  title: 'Secretos bien guardados',
-  emoji: '🔐',
-  subtitle: 'Criptografía de verdad, paso a paso: de César a HTTPS',
-  web: 'secretos',
-  subjects: ['cripto', 'essentials', 'webseg', 'progseg', 'segredes'],
+  ...META.cripto,
   lessons: [
     {
       id: 'cesar',

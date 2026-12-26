@@ -14,7 +14,7 @@ import { T } from '@/components/text';
 import { labText, labsFor } from '@/data/labs';
 import { lessonsFor } from '@/data/lessons';
 import { Markdown } from '@/components/markdown';
-import { coursesForSubject } from '@/data/aprender';
+import { coursesForSubject } from '@/data/aprender/catalogo';
 import { DECKS, MALLA, MODULES, RESOURCES, YEARS, type Subject } from '@/data/ciber';
 import { useIncoming } from '@/store/incoming';
 import { useMazos } from '@/store/mazos';

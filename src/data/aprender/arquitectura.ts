@@ -1,13 +1,9 @@
 import type { Course } from '@/lib/aprender/tipos';
+import { META } from './catalogo';
 import { F, L, N, need, start } from './arma';
 
 export const ARQUITECTURA: Course = {
-  id: 'arquitectura',
-  title: 'Arquitectura de sistemas',
-  emoji: '📐',
-  subtitle: 'Medir, estimar y decidir como en una entrevista de diseño',
-  web: 'dts',
-  subjects: ['cloud', 'taller', 'infra', 'titulo1', 'formul'],
+  ...META.arquitectura,
   lessons: [
     {
       id: 'latencia',

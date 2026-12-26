@@ -1,13 +1,9 @@
 import type { Course } from '@/lib/aprender/tipos';
+import { META } from './catalogo';
 import { F, L, N, start } from './arma';
 
 export const SO: Course = {
-  id: 'so',
-  title: 'El sistema operativo por dentro',
-  emoji: '🧠',
-  subtitle: 'Procesos, memoria, archivos y todo lo que pasa sin que lo veas',
-  web: 'os',
-  subjects: ['soporte', 'adsoredes', 'hardeningso', 'virt', 'ti'],
+  ...META.so,
   lessons: [
     {
       id: 'kernel',

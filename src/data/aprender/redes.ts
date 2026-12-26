@@ -1,13 +1,9 @@
 import type { Course } from '@/lib/aprender/tipos';
+import { META } from './catalogo';
 import { F, L, N, need } from './arma';
 
 export const REDES: Course = {
-  id: 'redes',
-  title: 'Cómo viajan los datos',
-  emoji: '🌐',
-  subtitle: 'Capas, IP, DNS, TCP y HTTP, paquete por paquete',
-  web: 'protocol',
-  subjects: ['redes1', 'enrut', 'conmut', 'segredes', 'wan', 'wifi', 'ccnas'],
+  ...META.redes,
   lessons: [
     {
       id: 'capas',

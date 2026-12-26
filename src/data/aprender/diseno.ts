@@ -1,13 +1,9 @@
 import type { Course } from '@/lib/aprender/tipos';
+import { META } from './catalogo';
 import { F, L, N, need, start } from './arma';
 
 export const DISENO: Course = {
-  id: 'diseno',
-  title: 'Diseñado para crecer',
-  emoji: '🏗️',
-  subtitle: 'Cómo un sistema aguanta de 10 a 10 millones de usuarios',
-  web: 'dts-curso',
-  subjects: ['cloud', 'admcloud', 'segbd', 'infra', 'segcloud'],
+  ...META.diseno,
   lessons: [
     {
       id: 'escalar',

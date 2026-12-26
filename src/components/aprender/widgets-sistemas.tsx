@@ -97,7 +97,7 @@ export function BucketWidget() {
   };
   const add = (n: number) => {
     const t = now();
-    setArrivals([...arrivals, ...Array.from({ length: n }, () => t)].slice(-60));
+    setArrivals((a) => [...a, ...Array.from({ length: n }, () => t)].slice(-60));
   };
   const reset = () => {
     start.current = null;
@@ -139,7 +139,7 @@ export function PercentilesWidget() {
   const sorted = [...values].sort((a, b) => a - b);
   const max = sorted[sorted.length - 1] ?? 1;
   const p90 = percentile(values, 90);
-  const add = (ms: number, n = 1) => setValues([...values, ...Array.from({ length: n }, () => ms + Math.round(Math.random() * ms * 0.2))].slice(-200));
+  const add = (ms: number, n = 1) => setValues((v) => [...v, ...Array.from({ length: n }, () => ms + Math.round(Math.random() * ms * 0.2))].slice(-200));
   return (
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', height: 70, gap: 1 }} accessibilityLabel="Tiempos ordenados de menor a mayor">

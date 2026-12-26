@@ -1,13 +1,9 @@
 import type { Course } from '@/lib/aprender/tipos';
+import { META } from './catalogo';
 import { F, L, N, need, start } from './arma';
 
 export const IA: Course = {
-  id: 'ia',
-  title: 'Inteligencia artificial sin magia',
-  emoji: '🤖',
-  subtitle: 'Cómo funcionan los modelos de lenguaje, RAG y los agentes',
-  web: 'aiatlas',
-  subjects: ['ia', 'progseg', 'ti'],
+  ...META.ia,
   lessons: [
     {
       id: 'siguiente',

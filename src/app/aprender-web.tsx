@@ -5,7 +5,7 @@
  * descarga para que sus animaciones no sigan gastando batería; al volver se abre en la misma página.
  */
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type Ref } from 'react';
 import { AppState, BackHandler, Linking, Pressable, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { Field } from '@/components/aprender/ui';
@@ -44,7 +44,7 @@ export default function AprenderWeb() {
   const pal = usePalette();
   const { w } = useLocalSearchParams<{ w?: string }>();
   const web = webById(w ?? '');
-  const visit = useAprender((s) => (web ? s.webs[web.id] : undefined));
+  const [visit] = useState(() => (web ? useAprender.getState().webs[web.id] : undefined));
   const [start] = useState(() => (web && visit?.lastUrl && sameSite(web.url, visit.lastUrl) ? visit.lastUrl : web?.url ?? ''));
   const [source, setSource] = useState(start);
   const [current, setCurrent] = useState({ url: start, title: visit?.lastTitle ?? '' });
@@ -56,21 +56,36 @@ export default function AprenderWeb() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [notes, setNotes] = useState(visit?.notes ?? '');
   const ref = useRef<WebRef>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentUrl = useRef(start);
-  currentUrl.current = current.url;
+  const currentTitle = useRef(visit?.lastTitle ?? '');
+  const mounted = useRef(true);
+  // Declarado antes que useFocusEffect: al cerrar la pantalla se marca primero, y la limpieza del foco ya no deja un temporizador vivo.
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (timer.current) clearTimeout(timer.current);
+    };
+  }, []);
 
+  // Solo cuando la página cambia de verdad: la web avisa varias veces por navegación (al cargar, al terminar, por el script).
   const remember = useCallback(
     (url: string, title?: string) => {
       if (!web || !sameSite(web.url, url)) return;
-      setCurrent({ url, title: title ?? '' });
-      useAprender.getState().visit(web.id, url, title);
+      const t = title?.trim() ?? '';
+      const keep = t || (url === currentUrl.current ? currentTitle.current : '');
+      if (url === currentUrl.current && keep === currentTitle.current) return;
+      currentUrl.current = url;
+      currentTitle.current = keep;
+      setCurrent({ url, title: keep });
+      useAprender.getState().visit(web.id, url, keep || undefined);
     },
     [web],
   );
 
   // Fuera de la vista (otra app u otra pantalla encima) por más de 20 s: se descarga la web.
   const visible = useRef({ app: AppState.currentState === 'active', screen: true });
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const aliveRef = useRef(true);
   const wake = useCallback((url?: string) => {
     if (url !== undefined || !aliveRef.current) {
@@ -82,6 +97,7 @@ export default function AprenderWeb() {
     setFailed(false);
   }, []);
   const update = useCallback(() => {
+    if (!mounted.current) return;
     const shown = visible.current.app && visible.current.screen;
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -97,10 +113,7 @@ export default function AprenderWeb() {
       visible.current.app = s === 'active';
       update();
     });
-    return () => {
-      sub.remove();
-      if (timer.current) clearTimeout(timer.current);
-    };
+    return () => sub.remove();
   }, [update]);
   useFocusEffect(
     useCallback(() => {
@@ -114,16 +127,46 @@ export default function AprenderWeb() {
   );
 
   // Atrás del teléfono: primero dentro de la web.
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (nav.back && alive) {
+  useFocusEffect(
+    useCallback(() => {
+      if (!nav.back || !alive) return;
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
         ref.current?.goBack();
         return true;
+      });
+      return () => sub.remove();
+    }, [nav.back, alive]),
+  );
+  const uri = useMemo(() => ({ uri: source }), [source]);
+  const onNav = useCallback(
+    (e: { url: string; title?: string; canGoBack: boolean; canGoForward: boolean; loading?: boolean }) => {
+      setNav((n) => (n.back === e.canGoBack && n.forward === e.canGoForward ? n : { back: e.canGoBack, forward: e.canGoForward }));
+      if (!e.loading) remember(e.url, e.title);
+    },
+    [remember],
+  );
+  const onMessage = useCallback(
+    (e: { nativeEvent: { data: string } }) => {
+      try {
+        const m = JSON.parse(e.nativeEvent.data) as { u?: unknown; t?: unknown };
+        if (typeof m.u === 'string') remember(m.u, typeof m.t === 'string' ? m.t : undefined);
+      } catch {
+        // Mensajes de la propia web: se ignoran.
       }
+    },
+    [remember],
+  );
+  const webUrl = web?.url ?? '';
+  const allow = useCallback(
+    (r: { url: string; isTopFrame?: boolean }) => {
+      if (r.isTopFrame === false || /^(about|data|blob):/i.test(r.url)) return true;
+      if (/^https?:/i.test(r.url) && sameSite(webUrl, r.url)) return true;
+      void Linking.openURL(r.url).catch(() => undefined);
       return false;
-    });
-    return () => sub.remove();
-  }, [nav.back, alive]);
+    },
+    [webUrl],
+  );
+  const onError = useCallback(() => setFailed(true), []);
 
   if (!web) {
     return (
@@ -144,12 +187,6 @@ export default function AprenderWeb() {
         'Explícame en español y con ejemplos simples el tema de esa página, y hazme dos preguntas para comprobar que lo entendí.',
     );
     router.navigate('/chat');
-  };
-  const allow = (r: { url: string; isTopFrame?: boolean }) => {
-    if (r.isTopFrame === false || /^(about|data|blob):/i.test(r.url)) return true;
-    if (/^https?:/i.test(r.url) && sameSite(web.url, r.url)) return true;
-    void Linking.openURL(r.url).catch(() => undefined);
-    return false;
   };
   const tool = (label: string, onPress: () => void, disabled = false, a11y?: string) => (
     <Pressable onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityLabel={a11y ?? label} hitSlop={6} style={({ pressed }) => ({ paddingHorizontal: 10, paddingVertical: 6, opacity: disabled ? 0.35 : pressed ? 0.6 : 1 })}>
@@ -187,22 +224,12 @@ export default function AprenderWeb() {
           <WebView
             key={`${source}#${gen}`}
             ref={ref}
-            source={{ uri: source }}
+            source={uri}
             originWhitelist={['https://*', 'about:*', 'data:*', 'blob:*']}
             onShouldStartLoadWithRequest={allow}
-            onNavigationStateChange={(e: { url: string; title?: string; canGoBack: boolean; canGoForward: boolean; loading?: boolean }) => {
-              setNav({ back: e.canGoBack, forward: e.canGoForward });
-              if (!e.loading) remember(e.url, e.title);
-            }}
-            onMessage={(e: { nativeEvent: { data: string } }) => {
-              try {
-                const m = JSON.parse(e.nativeEvent.data) as { u?: unknown; t?: unknown };
-                if (typeof m.u === 'string') remember(m.u, typeof m.t === 'string' ? m.t : undefined);
-              } catch {
-                // Mensajes de la propia web: se ignoran.
-              }
-            }}
-            onError={() => setFailed(true)}
+            onNavigationStateChange={onNav}
+            onMessage={onMessage}
+            onError={onError}
             injectedJavaScript={TRACK_JS}
             javaScriptEnabled
             domStorageEnabled
