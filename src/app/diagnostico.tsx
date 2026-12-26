@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { Switch, useToast } from 'heroui-native';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, Share } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -8,6 +8,8 @@ import { Card, Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { APP_BUILD } from '@/lib/app-build';
+import { cpuLine, cpuSummary } from '@/lib/cpu-monitor';
+import { cpuEntries, onCpuEntry, sampleCpu } from '@/lib/cpu-sampler';
 import { collectFullReport } from '@/lib/diag-collect';
 import { formatReport, hasCrash, parseDiagnostics, type Diagnostics } from '@/lib/diagnostics';
 import { reportFileName } from '@/lib/full-report';
@@ -18,6 +20,8 @@ import { clearDiagnostics, clearDiagTexts, hasAllFilesAccess, readDiagnostics, w
 
 /** Vista previa del informe completo: entero sería demasiado texto para la pantalla. */
 const PREVIEW = 4000;
+/** Intervalos de consumo que se ven aquí (el informe lleva los 60). */
+const CPU_SHOWN = 15;
 
 function Button({ label, onPress }: { label: string; onPress: () => void }) {
   return (
@@ -36,6 +40,14 @@ export default function Diagnostico() {
   const reload = useCallback(() => setDiag(parseDiagnostics(readDiagnostics())), []);
   const [full, setFull] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [cpu, setCpu] = useState(cpuEntries);
+  const [measuring, setMeasuring] = useState(false);
+  useEffect(() => onCpuEntry(() => setCpu(cpuEntries())), []);
+  const measure = async () => {
+    setMeasuring(true);
+    await sampleCpu();
+    setMeasuring(false);
+  };
   const diagTexts = useSettings((s) => s.diagTexts);
   const toggleTexts = (on: boolean) => {
     useSettings.getState().setDiagTexts(on);
@@ -96,6 +108,16 @@ export default function Diagnostico() {
                 end={<Switch isSelected={diagTexts} onSelectedChange={toggleTexts} />}
               />
             </Group>
+            <SectionLabel>Consumo (CPU y calor)</SectionLabel>
+            <T size={12} tone="muted">
+              Cuánto procesador gastaron la app y sus procesos aparte (el Linux de la terminal, la VPN) en la última hora, con el calor del teléfono. Se mide sola cada minuto con la app abierta, sin despertar nada en segundo plano: al volver se ve lo gastado mientras tanto.
+            </T>
+            <Glass style={{ borderRadius: 14, padding: 12 }}>
+              <T size={11} selectable style={{ fontFamily: 'JetBrainsMono_400Regular', lineHeight: 15 }}>
+                {[...cpuSummary(cpu), ...(cpu.length ? ['', ...cpu.slice(-CPU_SHOWN).map(cpuLine).reverse()] : [])].join('\n')}
+              </T>
+            </Glass>
+            <Button label={measuring ? 'Midiendo…' : 'Medir hasta ahora'} onPress={() => !measuring && void measure()} />
             <SectionLabel>Informe completo</SectionLabel>
             <Button label={busy ? 'Reuniendo…' : full ? 'Volver a generar' : 'Generar informe completo'} onPress={() => !busy && void build()} />
             {full ? (

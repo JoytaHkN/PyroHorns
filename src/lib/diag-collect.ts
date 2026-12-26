@@ -9,6 +9,8 @@ import type { CloudProviderId } from '@/data/models';
 import { fullDiagnostics, readCpuInfo, readDeviceStatus } from '@pyrohorns/llama';
 import { APP_BUILD } from './app-build';
 import { describeCpu, describeDevice, parseDeviceStatus } from './bench';
+import { cpuLine, cpuSummary } from './cpu-monitor';
+import { cpuEntries, sampleCpu } from './cpu-sampler';
 import { cloudAvailable, getCloudKey } from './cloud';
 import { formatFullReport, parseFull, type AppSnapshot } from './full-report';
 import { locateModel } from './native';
@@ -16,6 +18,9 @@ import { dictationModel, dictationName, voiceModelInstalled } from './voice/mode
 import { spanishVoiceAvailable } from './voice/speak';
 
 async function snapshot(): Promise<AppSnapshot> {
+  // El intervalo hasta ahora también cuenta.
+  await sampleCpu();
+  const cpu = cpuEntries();
   const s = useSettings.getState();
   const chat = useChat.getState();
   const keys: string[] = [];
@@ -58,6 +63,7 @@ async function snapshot(): Promise<AppSnapshot> {
       esquema: SCHEMA_VERSION,
     },
     models,
+    cpuUse: [...cpuSummary(cpu), '', ...cpu.map(cpuLine).reverse()].join('\n'),
   };
 }
 

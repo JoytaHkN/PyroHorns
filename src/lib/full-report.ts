@@ -38,6 +38,8 @@ export interface AppSnapshot {
   settings: Record<string, string | number | boolean>;
   counts: Record<string, number>;
   models: string[];
+  /** Consumo de CPU de la última hora (resumen y un renglón por intervalo). */
+  cpuUse?: string;
 }
 
 export function parseFull(json: string | null): FullDiagnostics | null {
@@ -92,6 +94,7 @@ export function formatFullReport(d: FullDiagnostics, app: AppSnapshot, at: Date)
       ? 'Incluye lo dictado, mensajes y respuestas porque activaste «Incluir textos». Revísalo antes de compartirlo.'
       : 'Sin conversaciones ni contactos. Revísalo antes de compartirlo: el registro de Android puede traer avisos del sistema.',
     ...section('App y equipo', [app.app, `${d.device} · Android ${d.android} · ${d.abis}`, app.cpu, app.status].join('\n')),
+    ...(app.cpuUse ? section('Consumo de CPU y calor (última hora, más reciente arriba)', app.cpuUse) : []),
     ...section(
       'Memoria y almacenamiento',
       `Proceso ${m.rssMb} MB (pico ${m.peakMb}) · libre ${m.availMb} de ${m.totalMb} MB · umbral de cierre ${m.thresholdMb} MB · ${m.low ? 'MEMORIA BAJA' : 'sin aviso'}\nAlmacenamiento libre ${d.storageFreeMb} de ${d.storageTotalMb} MB`,

@@ -41,6 +41,7 @@ import { appendDiag, appendDiagText, deviceModel, imageCancel, imageGenAvailable
 import { Alert } from '@/components/dialog';
 import { scanUserModels } from '@/lib/user-models';
 import { maybeAutoSync, refreshNotice } from '@/lib/materia-auto';
+import { startCpuMonitor } from '@/lib/cpu-sampler';
 import { maybeAutoFinanzas } from '@/lib/finanzas-sync';
 import { costGuard } from '@/lib/smo/cost-guard';
 import { taskContinuity } from '@/lib/smo/continuity';
@@ -227,6 +228,8 @@ export function registerPhone(): void {
   });
   if (Platform.OS === 'android') {
     refreshNotice();
+    // Consumo de CPU para Diagnóstico (una muestra por minuto con la app abierta; nada en segundo plano).
+    startCpuMonitor();
     void maybeAutoSync().catch(() => {});
     // Finanzas: al abrir la app se piden los movimientos que faltan (si está activado y hay Claude Code o Codex).
     void maybeAutoFinanzas().catch((e) => diag('finanzas_auto', 'fallo', { error: errorSummary(e) }));
