@@ -2,7 +2,7 @@
  * «Taller», chat con Claude Code: convierte lo que emite `claude -p --output-format stream-json` en burbujas y tarjetas, y arma lo
  * que se le responde. Puro. Formas comprobadas con la CLI el 2026-12-08 (mensajes, `can_use_tool` y `control_response`).
  */
-import { modelFlag, type Access, type WorkshopOptions } from './workshop';
+import { modelFlag, workshopInstruction, type Access, type WorkshopOptions } from './workshop';
 
 export type AgentItem =
   | { kind: 'user'; id: string; text: string; at?: number }
@@ -29,6 +29,8 @@ export function agentScript(path: string, o: WorkshopOptions, sessionId?: string
     `--permission-mode ${MODE[o.access]}`,
     o.model ? modelFlag(o.model) : '',
     o.effort ? `--effort ${o.effort}` : '',
+    // «Prompt del sistema»: se suma al de Claude Code (no lo reemplaza).
+    workshopInstruction(o) ? `--append-system-prompt ${quote(workshopInstruction(o))}` : '',
     sessionId && /^[\w-]+$/.test(sessionId) ? `--resume ${sessionId}` : '',
   ].filter(Boolean).join(' ');
   return `${env}cd ${quote(path)} && ${o.access === 'full' ? 'IS_SANDBOX=1 ' : ''}exec claude ${flags}`;

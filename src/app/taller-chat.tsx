@@ -49,7 +49,7 @@ import { FileChip, ImageThumb, PendingThumb, ThumbRow } from '@/components/attac
 import { ATTACH_DIR, attachName, hostPath, isImageFile, splitAttachments, withAttachments } from '@/lib/attachments';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
-import { ACCESS, claudeCommand, sessionName } from '@/lib/workshop';
+import { ACCESS, claudeCommand, EFFORT_LABEL, PROMPT_PRESETS, sessionName } from '@/lib/workshop';
 import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
@@ -575,7 +575,7 @@ export default function WorkshopChat() {
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
           <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir entorno, agente y modelo" style={{ alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 9, paddingVertical: 3 }}>
-            <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : `Teléfono · ${chosenModel ?? 'elige modelo'}`} · ${ACCESS.find((a) => a.id === options.access)!.label}` : `${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${options.effort}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+            <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : `Teléfono · ${chosenModel ?? 'elige modelo'}`} · ${ACCESS.find((a) => a.id === options.access)!.label}` : `${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${EFFORT_LABEL[options.effort]}` : ''}${options.prompt ? ` · ${PROMPT_PRESETS.find((p) => p.id === options.prompt)?.label ?? ''}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
           </Pressable>
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />

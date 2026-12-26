@@ -84,11 +84,15 @@ export function gate(access: Access, name: string): 'auto' | 'ask' | 'no' {
   return 'ask';
 }
 
-export const systemPrompt = (directory: string, access: Access, graph = false): string =>
+/** «Prompt del sistema» del Taller: se suma al final, sin quitar las reglas del agente. */
+export const instructionTail = (instruction?: string): string => (instruction?.trim() ? `\n\nIndicaciones del usuario para trabajar (prompt del sistema):\n${instruction.trim()}` : '');
+
+export const systemPrompt = (directory: string, access: Access, graph = false, instruction?: string): string =>
   `Eres un agente de programación que trabaja en el repositorio de la carpeta ${directory}. Tienes herramientas para verlo${access === 'plan' ? ' (modo «solo plan»: no puedes cambiar nada, propón un plan)' : ', cambiarlo y ejecutar órdenes'}. ` +
   'Antes de responder sobre el código, míralo con las herramientas; no pidas al usuario que lo pegue. Si hay AGENTS.md o CLAUDE.md, léelos primero. ' +
   (graph ? 'Hay un mapa del proyecto: usa graph_query antes de buscar o leer archivos uno por uno. ' : '') +
-  'Responde en el idioma del usuario y sé breve.';
+  'Responde en el idioma del usuario y sé breve.' +
+  instructionTail(instruction);
 
 const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
@@ -296,11 +300,13 @@ export interface CloudAgentOptions {
   signal?: AbortSignal;
   /** El proyecto tiene el mapa (metodología aplicada): se ofrece `graph_query`. */
   graph?: boolean;
+  /** «Prompt del sistema» elegido en el Taller. */
+  instruction?: string;
 }
 
 /** Turnos de modelo y herramientas hasta que contesta sin pedir nada más. */
 export async function runCloudAgent(o: CloudAgentOptions): Promise<void> {
-  const system: WireMsg = { role: 'system', content: systemPrompt(o.directory, o.access, o.graph) };
+  const system: WireMsg = { role: 'system', content: systemPrompt(o.directory, o.access, o.graph, o.instruction) };
   const stopped = () => {
     if (o.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
   };

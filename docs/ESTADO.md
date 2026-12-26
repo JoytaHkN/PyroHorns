@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 (Fotos pro, segunda revisión) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-26 (prompt del sistema en el Taller) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -65,6 +65,12 @@
   podían subir a medias); `scripts/revisar-escrituras.mjs` y su prueba avisan si vuelve una. Diagnóstico → «Consumo (CPU y calor)»: CPU de la
   app por hilo y de sus procesos aparte (Linux, VPN) cada minuto con la app abierta y al pasar a segundo plano y volver, con estado térmico y
   batería; va también en el informe. **Kotlin nuevo: `PyroHornsSystemModule`** (comprobar que el run de Android sale verde).
+- **2026-12-26, «Prompt del sistema» en el Taller, como en and-code** (0 errores de tipos, 200 pruebas OK, bundle OK; sin probar en el móvil):
+  en las opciones del Taller, «Ninguno (predeterminado del agente)», Programación, Depuración, Investigación, Creatividad (textos propios, no
+  copiados de and-code) o «Personalizado» (hasta 2000 caracteres). Se suma a lo del agente, sin reemplazarlo: Claude Code con `--append-system-prompt`
+  (al cambiarlo se reabre y retoma la sesión), Codex con `developerInstructions` del hilo, Nube y Agente local al final de sus reglas; OpenCode,
+  Antigravity y DeepSeek Harness no tienen opción propia y lo reciben delante de cada mensaje. «Pensamiento» pasa a «Nivel de razonamiento» (Bajo…Máximo).
+  El chat general ya lo tenía: un prompt por modo, editable en Perfil → Preferencias → «Modos y habilidades».
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

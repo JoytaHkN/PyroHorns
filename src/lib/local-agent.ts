@@ -9,7 +9,7 @@
  * Puro: el modelo y la shell llegan de fuera.
  */
 import { trimLocalHistory } from './agent-history';
-import { gate, runTool, toolTitle, toolsFor, type AgentSink, type Shell } from './cloud-agent';
+import { gate, instructionTail, runTool, toolTitle, toolsFor, type AgentSink, type Shell } from './cloud-agent';
 import type { Access } from './workshop';
 import type { WorkshopAgent } from '@/store/agent';
 import { verificarPermiso } from './permisos-agente';
@@ -42,7 +42,7 @@ const describeTool = (t: Tool): string => {
 };
 
 /** La instrucción: corta a propósito (un modelo pequeño no sobrevive a un prompt largo). */
-export function localSystemPrompt(directory: string, access: Access, graph = false): string {
+export function localSystemPrompt(directory: string, access: Access, graph = false, instruction?: string): string {
   const tools = toolsFor(access, graph);
   return [
     `Eres un agente de programación que trabaja en el proyecto de la carpeta ${directory}${access === 'plan' ? ' (modo solo plan: no puedes cambiar nada, propón un plan)' : ''}.`,
@@ -53,7 +53,7 @@ export function localSystemPrompt(directory: string, access: Access, graph = fal
     graph ? 'Hay un mapa del proyecto: usa graph_query antes de leer archivos uno por uno.' : '',
     'Reglas: una herramienta por turno. No inventes rutas: lista o busca primero. Lee un archivo antes de editarlo; old_text debe ser exacto.',
     'Cuando tengas la respuesta, contesta en el idioma del usuario, breve y sin llamar herramientas.',
-  ].filter(Boolean).join('\n');
+  ].filter(Boolean).join('\n') + instructionTail(instruction);
 }
 
 export interface ParsedCall {
@@ -177,12 +177,14 @@ export interface LocalAgentOptions {
   graph?: boolean;
   /** Agente que ejecuta (para permisos individuales). */
   agent?: WorkshopAgent;
+  /** «Prompt del sistema» elegido en el Taller. */
+  instruction?: string;
 }
 
 /** Turnos de modelo y herramientas hasta que contesta sin pedir nada más. */
 export async function runLocalAgent(o: LocalAgentOptions): Promise<void> {
   const tools = toolsFor(o.access, o.graph);
-  const system: LocalMsg = { role: 'system', content: localSystemPrompt(o.directory, o.access, o.graph) };
+  const system: LocalMsg = { role: 'system', content: localSystemPrompt(o.directory, o.access, o.graph, o.instruction) };
   const stopped = () => {
     if (o.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
   };

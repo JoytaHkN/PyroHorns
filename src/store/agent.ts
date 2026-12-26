@@ -43,7 +43,7 @@ import { accesoEfectivo } from '@/lib/permisos-agente';
 import { usePermisosAgente } from './permisos-agente';
 import { useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
-import type { Access } from '@/lib/workshop';
+import { instructionKey, withInstruction, workshopInstruction, type Access } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 
@@ -142,6 +142,10 @@ const cloudHistory = new Map<string, { which: string; messages: WireMsg[] }>();
 const localHistory = new Map<string, { which: string; messages: LocalMsg[] }>();
 /** Hilo de Codex de una conversación reabierta: el primer mensaje intenta retomarlo. */
 const codexResume = new Map<string, string>();
+/** Prompt del sistema con que se abrió cada hilo de Codex (hilo → huella): si cambia, va delante del mensaje. */
+const codexInstr = new Map<string, string>();
+/** «Prompt del sistema» elegido en las opciones del Taller ('' si ninguno). */
+const currentInstruction = (): string => workshopInstruction(useSettings.getState().workshop);
 
 /** Ids con los que cada CLI retoma el hilo del proyecto (para guardarlos junto a la conversación). */
 const sessionIdsOf = (path: string): SessionIds => {
@@ -288,15 +292,17 @@ export const useAgent = create<Store>()((set, get) => {
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
     const eff = grant(path, useSettings.getState().workshop.access);
+    // El prompt del sistema va en la orden de arranque: si cambia, también se reabre.
+    const started = `${eff}|${instructionKey(currentInstruction())}`;
     void (async () => {
       try {
         // El proceso conserva el modo con que se abrió: si ahora toca otro acceso, se reabre (retoma la conversación).
-        if (agentRunning(path) && startedAccess.get(path) !== eff) {
+        if (agentRunning(path) && startedAccess.get(path) !== started) {
           agentStop(path);
           for (let i = 0; i < 30 && agentRunning(path); i++) await new Promise((r) => setTimeout(r, 100));
         }
         if (!agentRunning(path)) {
-          startedAccess.set(path, eff);
+          startedAccess.set(path, started);
           const settings = useSettings.getState();
           const key = settings.methodology.proxyUrl ? ((await getProxyKey().catch(() => null)) ?? '') : '';
           await agentStart(path, agentScript(path, { ...settings.workshop, access: eff }, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
@@ -329,7 +335,7 @@ export const useAgent = create<Store>()((set, get) => {
       try {
         if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Perfil → Inicio de sesión.');
         agyPrepare(hostPath(path, linuxState('debian').workspace));
-        await agentStart(id, agyTurnScript({ prompt: text, ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
+        await agentStart(id, agyTurnScript({ prompt: withInstruction(text, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         agyReleases.get(id)?.();
@@ -378,7 +384,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Explorar → Instalar todo.');
         const route = await dshRouteFor(o.model, localServerInfos());
         const sessionId = sessionOf('dsh', `taller:${path}`);
-        await agentStart(id, dshTurnScript({ prompt: text, route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
+        await agentStart(id, dshTurnScript({ prompt: withInstruction(text, currentInstruction()), route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         dshCount.delete(id);
@@ -425,7 +431,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!chosen) throw new Error('No hay modelos de OpenCode: actualízalos en el selector de agente.');
         await runOpenCodeTurn({
           ref: chosen,
-          prompt: text,
+          prompt: withInstruction(text, currentInstruction()),
           sessionKey: `taller:${path}`,
           directory: hostPath(path, linuxState('debian').workspace),
           ...(access === 'plan' ? { agent: 'plan' } : {}),
@@ -500,13 +506,16 @@ export const useAgent = create<Store>()((set, get) => {
     void (async () => {
       try {
         const state = await codexEnsure(share);
+        const instr = currentInstruction();
+        const own = instr ? { developerInstructions: instr } : {};
         let thread = state.threads.get(path);
         const hint = codexResume.get(path);
         if (!thread && hint) {
           codexResume.delete(path);
           try {
-            const back = (await codexCall('thread/resume', { threadId: hint })) as { thread?: { id?: string } } | null;
+            const back = (await codexCall('thread/resume', { threadId: hint, ...own })) as { thread?: { id?: string } } | null;
             thread = back?.thread?.id ?? hint;
+            codexInstr.set(thread, instructionKey(instr));
             state.threads.set(path, thread);
             state.projects.set(thread, path);
           } catch {
@@ -514,14 +523,17 @@ export const useAgent = create<Store>()((set, get) => {
           }
         }
         if (!thread) {
-          const result = (await codexCall('thread/start', { cwd: hostPath(path, linuxState('debian').workspace) })) as { thread?: { id?: string } } | null;
+          const result = (await codexCall('thread/start', { cwd: hostPath(path, linuxState('debian').workspace), ...own })) as { thread?: { id?: string } } | null;
           thread = result?.thread?.id;
           if (!thread) throw new Error('Codex no devolvió el hilo.');
+          codexInstr.set(thread, instructionKey(instr));
           state.threads.set(path, thread);
           state.projects.set(thread, path);
         }
         running.set(path, { agent: 'codex', thread });
-        const params: Record<string, unknown> = { threadId: thread, input: [{ type: 'text', text }] };
+        // Codex no deja cambiar las instrucciones de un hilo abierto: si el prompt cambió, va delante del mensaje.
+        const sent = (codexInstr.get(thread) ?? '') === instructionKey(instr) ? text : withInstruction(text, instr);
+        const params: Record<string, unknown> = { threadId: thread, input: [{ type: 'text', text: sent }] };
         const model = o.model && useLocalAgents.getState().codex.some((m) => m.technical === o.model) ? o.model : undefined;
         if (model) params.model = model;
         await codexCall('turn/start', params);
@@ -621,6 +633,7 @@ export const useAgent = create<Store>()((set, get) => {
           directory: path,
           agent: target ? 'local' : 'cloud',
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
+          instruction: currentInstruction(),
           messages,
           fetcher: expoFetch as unknown as AgentFetch,
           shell: debianShell(share),
@@ -710,6 +723,7 @@ export const useAgent = create<Store>()((set, get) => {
           access,
           directory: path,
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
+          instruction: currentInstruction(),
           messages,
           generate: phoneGenerate(model),
           shell: debianShell(share),
@@ -774,6 +788,7 @@ export const useAgent = create<Store>()((set, get) => {
     codex = null;
     if (!dead) return;
     dead.pending.forEach((p) => p.reject(new Error('Codex se cerró.')));
+    codexInstr.clear();
     for (const path of new Set(dead.threads.keys())) {
       addNote(path, `Codex se cerró (código ${code ?? '?'}).`);
       idle(path);

@@ -15,7 +15,7 @@ import { CLOUD_MODELS, estimateRamGiB, contextTokens } from '@/data/models';
 import { phoneAgentModels } from '@/lib/local-agent-engine';
 import { getCloudKey } from '@/lib/cloud';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
-import { ACCESS, EFFORTS, MODELS, type WorkshopOptions } from '@/lib/workshop';
+import { ACCESS, EFFORT_LABEL, EFFORTS, MODELS, PROMPT_MAX, PROMPT_PRESETS, type WorkshopOptions } from '@/lib/workshop';
 import { useAgent } from '@/store/agent';
 import { useClaude } from '@/store/claude';
 import { useLocalAgents } from '@/store/local-agents';
@@ -94,6 +94,58 @@ function Providers({ value, onPick }: { value: string; onPick: (id: string) => v
       <Rows values={[{ ...chosen, hint: `${chosen.hint} · toca para cambiar` }]} value={value} onPick={() => setOpen(true)} />
     );
   return <Rows values={values} value={value} onPick={(id) => (onPick(id), setOpen(false))} />;
+}
+
+/** Cómo le llega el prompt del sistema a cada agente. */
+const PROMPT_HOW: Record<NonNullable<WorkshopOptions['agent']>, string> = {
+  claude: 'Se suma al prompt de Claude Code (--append-system-prompt); al cambiarlo, la conversación se reabre y sigue donde iba.',
+  codex: 'Va como instrucciones del hilo de Codex; si lo cambias con una conversación abierta, se envía delante de tus mensajes.',
+  opencode: 'OpenCode no tiene esta opción: se envía delante de cada mensaje tuyo (en el chat ves solo tu texto).',
+  agy: 'Antigravity no tiene esta opción: se envía delante de cada mensaje tuyo (en el chat ves solo tu texto).',
+  dsh: 'DeepSeek Harness no tiene esta opción: se envía delante de cada mensaje tuyo (en el chat ves solo tu texto).',
+  cloud: 'Se suma al final de las reglas del agente de la Nube.',
+  local: 'Se suma al final de las reglas del Agente local (en modelos pequeños, cuanto más corto, mejor).',
+};
+
+/** «Prompt del sistema», como en and-code: ninguno, uno de los propios o un texto tuyo. */
+function SystemPrompt({ options, change }: { options: WorkshopOptions; change: (patch: Partial<WorkshopOptions>) => void }) {
+  const pal = usePalette();
+  const [draft, setDraft] = useState(options.promptCustom ?? '');
+  useEffect(() => setDraft(options.promptCustom ?? ''), [options.promptCustom]);
+  const chosen = PROMPT_PRESETS.find((p) => p.id === options.prompt);
+  const commit = () => {
+    const text = draft.trim().slice(0, PROMPT_MAX);
+    if (text !== (options.promptCustom ?? '')) change({ promptCustom: text || undefined });
+  };
+  return (
+    <>
+      <T weight="semibold">Prompt del sistema</T>
+      <Rows
+        values={[{ id: '', label: 'Ninguno (predeterminado del agente)' }, ...PROMPT_PRESETS.map((p) => ({ id: p.id, label: p.label }))]}
+        value={options.prompt ?? ''}
+        onPick={(id) => change({ prompt: (id || undefined) as WorkshopOptions['prompt'] })}
+      />
+      {options.prompt === 'custom' ? (
+        <>
+          <TextInput
+            value={draft}
+            onChangeText={(t) => setDraft(t.slice(0, PROMPT_MAX))}
+            onBlur={commit}
+            onEndEditing={commit}
+            multiline
+            placeholder="Escribe cómo quieres que trabaje el agente"
+            placeholderTextColor={pal.muted}
+            accessibilityLabel="Prompt del sistema personalizado"
+            style={{ color: pal.text, minHeight: 96, maxHeight: 220, textAlignVertical: 'top', padding: 12, borderRadius: 16, borderWidth: 1, borderColor: pal.line }}
+          />
+          <T size={11} tone="muted">{`${draft.length}/${PROMPT_MAX} · se guarda al salir del cuadro${draft.trim() ? '' : ' · vacío equivale a «Ninguno»'}`}</T>
+        </>
+      ) : chosen?.text ? (
+        <T size={12} tone="muted" selectable>{chosen.text}</T>
+      ) : null}
+      {options.prompt ? <T size={11} tone="muted">{PROMPT_HOW[options.agent ?? 'claude']}</T> : null}
+    </>
+  );
 }
 
 export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptions>) => void }) {
@@ -180,10 +232,11 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
       {agent === 'agy' && !models.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Perfil → Inicio de sesión.</T> : null}
       {agent === 'claude' ? (
         <>
-          <T weight="semibold">Pensamiento</T>
-          <Chips values={[{ id: '', label: 'Normal' }, ...EFFORTS.map((e) => ({ id: e, label: e }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: (e || undefined) as WorkshopOptions['effort'] })} />
+          <T weight="semibold">Nivel de razonamiento</T>
+          <Chips values={[{ id: '', label: 'Predeterminado del modelo' }, ...EFFORTS.map((e) => ({ id: e, label: EFFORT_LABEL[e] }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: (e || undefined) as WorkshopOptions['effort'] })} />
         </>
       ) : null}
+      <SystemPrompt options={options} change={change} />
     </View>
   );
 }
