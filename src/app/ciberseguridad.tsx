@@ -14,6 +14,7 @@ import { T } from '@/components/text';
 import { labText, labsFor } from '@/data/labs';
 import { lessonsFor } from '@/data/lessons';
 import { Markdown } from '@/components/markdown';
+import { coursesForSubject } from '@/data/aprender';
 import { DECKS, MALLA, MODULES, RESOURCES, YEARS, type Subject } from '@/data/ciber';
 import { useIncoming } from '@/store/incoming';
 import { useMazos } from '@/store/mazos';
@@ -112,6 +113,9 @@ export default function Ciberseguridad() {
               {(DECKS[s.id]?.length ?? 0) >= 4 ? <Pill primary small icon="spark" label="Estudiar ahora" onPress={() => setSession(s)} /> : null}
               <Pill small icon="chat" label="Tutor" onPress={() => tutor(s)} />
               {DECKS[s.id] ? <Pill small icon="copy" label={`Tarjetas (${DECKS[s.id]!.length})`} onPress={() => startDeck(s)} /> : null}
+              {coursesForSubject(s.id).map((c) => (
+                <Pill key={c.id} small label={`${c.emoji} ${c.title}`} onPress={() => router.push({ pathname: '/aprender-curso', params: { c: c.id } })} />
+              ))}
             </View>
             <View>
               <T size={12} weight="semibold" tone="muted">Marca lo que ya entiendes</T>
@@ -208,7 +212,8 @@ export default function Ciberseguridad() {
           </View>
         ))}
         <Group>
-          <Item first icon="spark" title="Auditoría de proyectos" subtitle="TruffleHog, Trivy y Floorplan para practicar sobre tu propio código" onPress={() => router.push('/auditoria')} />
+          <Item first icon="spark" title="Aprender informática" subtitle="Criptografía, sistemas operativos, redes, IA y diseño de sistemas, con diagramas animados y simuladores" onPress={() => router.push('/aprender')} />
+          <Item icon="spark" title="Auditoría de proyectos" subtitle="TruffleHog, Trivy y Floorplan para practicar sobre tu propio código" onPress={() => router.push('/auditoria')} />
         </Group>
       </ScrollView>
     </Screen>

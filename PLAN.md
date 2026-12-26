@@ -1690,3 +1690,19 @@ firma y, sin la verificación de Google, la sesión caduca cada 7 días). Sin pe
   (`lib/mime.ts`); el correo se ve en un WebView sin JavaScript con política de contenido; adjuntos abrir/guardar copia.
 - Fase 3 (opcional, sin hacer): leer las boletas que llegan por correo (Enel, VTR…) para tener el monto y el vencimiento antes de pagar.
   Ojo: un correo de «gracias por tu pago» de la empresa también parece un gasto y se anotaría dos veces; hay que separarlo antes.
+
+### P103 — «Aprender informática» (pedido el 2026-12-26: «A y B completa… según tu recomendación»)
+El usuario mostró un video con seis webs de aprendizaje visual y pidió replicarlas o copiarlas. **Copiar quedó descartado**: ninguna
+publica su código ni da licencia de reutilización (y designedtoscale.app es de pago y lo prohíbe en sus términos). Se hizo lo recomendado:
+- **A, webs para practicar** (`app/aprender-web.tsx`, `data/aprender/webs.ts`): se abren tal cual en un WebView, con su autor a la vista;
+  solo se navega dentro de la misma web (lo demás va al navegador), recuerda la última página («seguir donde quedaste»), notas propias por
+  web y «Preguntar a PyroHorns» (deja la duda escrita en el chat, sin enviarla). Si queda 20 s fuera de la vista se descarga para no gastar
+  batería. Nada de la web se guarda salvo su dirección. Sitios: Well-Kept Secrets, OS Visualized, AI Atlas, Protocol Explorer y Designed to
+  Scale (vista previa y curso; este último con parte de pago).
+- **B, seis cursos propios** de 8 lecciones (48 en total), escritos desde cero sobre los mismos temas: criptografía, sistema operativo, redes,
+  IA, diseño de sistemas y arquitectura. Cada lección: diagrama que se recorre paso a paso con lo que viaja animado (Reanimated, se detiene
+  tras 3 vueltas; quieto y numerado con «reducir movimiento»), un simulador (18 en total, lógica pura en `lib/aprender/simuladores.ts`, SHA-256
+  propio incluido), preguntas de repaso y una práctica en el Debian de la app (bloque «Enviar a la terminal»; instala con `apt-get` lo que
+  falte). Progreso en `store/aprender.ts`. Enlazado desde Explorar → Aprendizaje y desde cada asignatura de Ciberseguridad.
+- **Comprobado aquí:** las 48 prácticas se ejecutaron en Debian (arm64): todas funcionan (la de AES falla a propósito con la clave equivocada).
+  Pruebas: `aprender-simuladores`, `aprender-datos` (coherencia de las 48 lecciones) y `aprender-leccion`.

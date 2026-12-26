@@ -11,6 +11,7 @@ export function tabIdFor(pathname: string): TabId {
   if (
     pathname === '/explorar' || pathname === '/models' || pathname === '/modos' || pathname === '/benchmark' || pathname === '/modelos-hf' ||
     pathname === '/ciberseguridad' || pathname === '/auditoria' || pathname === '/privacidad' ||
+    pathname === '/aprender' || pathname === '/aprender-curso' || pathname === '/aprender-leccion' || pathname === '/aprender-web' ||
     pathname === '/cuadernos' || pathname === '/idiomas' || pathname === '/idioma' || pathname === '/supervivencia' ||
     pathname === '/materia-drive' || pathname === '/material' || pathname === '/biblioteca-nueva' ||
     pathname === '/agenda' || pathname === '/calendario' || pathname === '/events' || pathname === '/finanzas' ||

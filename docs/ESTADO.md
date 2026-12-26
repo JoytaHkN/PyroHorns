@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-25 · APK vigente p396 (descargado `PyroHorns-0bf5a89.apk`, sin confirmar en el móvil; «Pagos del mes» aún no está en un APK)
+**Última actualización:** 2026-12-26 · APK vigente p396 (último descargado: `PyroHorns-b46b02b.apk`, con «Pagos del mes», sin confirmar en el móvil; «Aprender informática» aún no está en un APK)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -40,10 +40,13 @@
 - **2026-12-25, «Pagos del mes» en Finanzas (P102, fases 1 y 2; 0 errores de tipos, 193 pruebas OK, bundle OK; sin probar en el móvil):** pestaña «Pagos»
   con el catastro mensual, ✓ para tickear, «por validar» automático desde el banco/correo, lupa con lo obtenido y el correo original
   (formato, imágenes de internet al tocar, adjuntos abrir/guardar). **Kotlin nuevo en `PyroHornsMailModule` (`PyroHornsLlamaModule` está al tope de tamaño: lo nativo nuevo va en módulos aparte).**
+- **2026-12-26, «Aprender informática» (P103; 0 errores de tipos, 196 pruebas OK, bundle OK; sin probar en el móvil):** Explorar → Aprendizaje.
+  A: las 6 webs del video se abren dentro de la app (sin copiar nada: no tienen licencia). B: 6 cursos propios × 8 lecciones con diagrama
+  animado paso a paso, 18 simuladores, repaso y práctica en Debian (las 48 prácticas probadas aquí). Detalle en `PLAN.md` P103.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología.
+1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes y Aprender informática (diagramas, simuladores, webs).
 2. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
 3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 

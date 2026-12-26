@@ -91,6 +91,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'supervivencia', ruta: '/supervivencia', titulo: 'Supervivencia', icono: '🏕️', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'materia-drive', ruta: '/materia-drive', titulo: 'Materia Drive', icono: '☁️', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'ciberseguridad', ruta: '/ciberseguridad', titulo: 'Ciberseguridad', icono: '🛡️', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'aprender', ruta: '/aprender', titulo: 'Aprender informática', icono: '🧠', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'aprendizaje', ruta: '/aprendizaje', titulo: 'Aprendizaje', icono: '📚', categoria: 'aprendizaje', plataforma: 'todas' },
 
   // --- Productividad ---
@@ -218,6 +219,9 @@ export const PANTALLAS_EXCLUIDAS: Record<string, string> = {
   note: 'Editor de nota individual, se abre desde notas',
   'notas-ajustes': 'Ajustes de notas, se abre desde notas',
   material: 'Material de un cuaderno, se abre desde cuadernos',
+  'aprender-curso': 'Un curso de Aprender informática, se abre desde aprender',
+  'aprender-leccion': 'Una lección de Aprender informática, se abre desde un curso',
+  'aprender-web': 'Una web para practicar, se abre desde aprender',
   'biblioteca-nueva': 'Crear biblioteca, se abre desde cuadernos/documentos',
   'proyecto-archivos': 'Archivos de un proyecto, se abre desde projects',
   'taller-chat': 'Chat del taller, se abre desde taller',
