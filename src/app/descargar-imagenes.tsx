@@ -16,7 +16,7 @@ import { browserNavAllowed, CAPTURE_JS, cookieAllowed, extensionFor, extractImag
 import { runJob } from '@/lib/linux-job';
 import { useSettings } from '@/store/settings';
 import { errorSummary } from '@/lib/log';
-import { COLOR_ERROR, fonts } from '@/theme/tokens';
+import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown>>;
@@ -185,7 +185,7 @@ export default function DescargarImagenes() {
     return (
       <Screen>
         <BackHeader title="Navegador" subtitle="Entra a tu cuenta si hace falta; luego captura" />
-        {browser.startsWith('http:') ? <T size={12} style={{ color: COLOR_ERROR, paddingHorizontal: 12, paddingBottom: 6 }}>Página sin cifrar (http): lo que escribas aquí, como tu contraseña, viaja a la vista. Si el sitio tiene https, úsalo.</T> : null}
+        {browser.startsWith('http:') ? <T size={12} tone="error" style={{ paddingHorizontal: 12, paddingBottom: 6 }}>Página sin cifrar (http): lo que escribas aquí, como tu contraseña, viaja a la vista. Si el sitio tiene https, úsalo.</T> : null}
         <View style={{ flex: 1 }}>
           <WebView ref={web} source={{ uri: browser }} originWhitelist={browser.startsWith('http:') ? ['https://*', 'http://*'] : ['https://*']} onShouldStartLoadWithRequest={(r: { url: string }) => browserNavAllowed(r.url, browser)} style={{ flex: 1 }} javaScriptEnabled domStorageEnabled thirdPartyCookiesEnabled sharedCookiesEnabled setSupportMultipleWindows={false} userAgent={UA} onMessage={(e: { nativeEvent: { data: string } }) => onMessage(e.nativeEvent.data)} />
         </View>

@@ -1,7 +1,7 @@
 // Contraste de color: texto legible sobre colores y colores de estado legibles en los dos modos.
 import { DARK_TEXT, LIGHT_TEXT, contrast, legibleOn, luminance, textOn } from '@/theme/contrast';
 import { SERIES, TONES } from '@/lib/aprender/colores';
-import { palette } from '@/theme/tokens';
+import { COLOR_ERROR, palette } from '@/theme/tokens';
 import { check, done } from './helpers';
 
 check(luminance('#000000') === 0 && Math.abs(luminance('#FFFFFF')! - 1) < 1e-9 && luminance('#fff') === luminance('#FFFFFF'), 'luminancia de negro y blanco');
@@ -22,4 +22,9 @@ check(amber !== '#EAB308' && contrast(amber, bgLight) >= 4.5, 'el ámbar se oscu
 check(contrast(legibleOn('#3D8BFD', bgDark), bgDark) >= 4.5 && contrast(legibleOn('#7C3AED', bgDark), bgDark) >= 4.5, 'los oscuros se aclaran en modo oscuro');
 check(contrast(legibleOn('#EAB308', bgLight, 3), bgLight) >= 3 && contrast(legibleOn('#EAB308', bgLight, 3), bgLight) < contrast(amber, bgLight), 'texto grande: basta 3');
 check([...SERIES, ...Object.values(TONES), '#22C55E', '#EAB308', '#F97316', '#EF4444'].every((c) => contrast(legibleOn(c, bgLight), bgLight) >= 4.5 && contrast(legibleOn(c, bgDark), bgDark) >= 4.5), 'todos los colores de estado se leen en los dos modos');
+
+// Texto de error: se lee en los dos modos, también sobre el vidrio (COLOR_ERROR daba 3,3:1 en claro).
+check(contrast(palette.light.error, palette.light.bg) >= 4.5 && contrast(palette.light.error, '#FFFFFF') >= 4.5 && contrast(palette.light.error, '#E3DFE3') >= 4.5, 'rojo de error legible en claro');
+check(contrast(palette.dark.error, palette.dark.bg) >= 4.5 && contrast(palette.dark.error, '#2A2A2E') >= 4.5, 'rojo de error legible en oscuro');
+check(contrast(COLOR_ERROR, palette.light.bg) < 4.5, 'COLOR_ERROR queda para rellenos, no para texto');
 done();

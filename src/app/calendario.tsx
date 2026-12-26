@@ -2,7 +2,6 @@ import {
   calendarCreateLocal, calendarEvents, calendarList, calendarReminder, calendarRemove, calendarSave, isCalendarApp, pinCalendarShortcut,
   requestCalendarPermission, setCalendarApp,
 } from '@pyrohorns/llama';
-import { COLOR_ERROR } from '@/theme/tokens';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -262,7 +261,7 @@ export default function Calendario() {
                 </View>
               </>
             )}
-            {problem ? <T size={13} style={{ color: COLOR_ERROR }}>{problem}</T> : null}
+            {problem ? <T size={13} tone="error">{problem}</T> : null}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               <Pill primary label="Guardar" icon="check" onPress={() => void commit()} />
               <Pill label="Cancelar" onPress={() => { setForm(null); setProblem(''); }} />
@@ -273,7 +272,7 @@ export default function Calendario() {
           <>
             {accounts.length > 1 ? (
               // Una sola fila que se desliza: con varias cuentas ya no empuja el calendario hacia abajo.
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
                 <Chip label={`${account ? '' : '✓ '}Todas`} soft={!!account} onPress={() => useSettings.getState().setCalendarAccount(null)} />
                 {accounts.map((a) => (
                   <Chip key={a.id} label={`${account === a.id ? '✓ ' : ''}${a.label}`} soft={account !== a.id} onPress={() => useSettings.getState().setCalendarAccount(a.id)} />

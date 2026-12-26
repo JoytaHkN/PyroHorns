@@ -38,6 +38,7 @@ export const themeById = (id: string): Theme => THEMES.find((t) => t.id === id) 
 /** Paradas del degradado: 0, 55 %, 100 %, ángulo 120°. */
 export const STOPS = [0, 0.55, 1] as const;
 
+/** Rojo de error para rellenos (puntos, bordes, anillos). Para texto, `pal.error` o `<T tone="error">`: se lee en los dos modos. */
 export const COLOR_ERROR = '#E5484D';
 
 export type Scheme = 'dark' | 'light';
@@ -59,6 +60,8 @@ export const palette = {
     termFg: '#DAD6D0',
     termDim: '#8A857E',
     glow: 'rgba(255,90,60,0.30)',
+    // Texto de error: más claro que COLOR_ERROR para leerse sobre el vidrio oscuro (5,3:1).
+    error: '#FF6369',
   },
   light: {
     page: '#E9E4E7',
@@ -75,6 +78,8 @@ export const palette = {
     termFg: '#E8E4DE',
     termDim: '#A19B93',
     glow: 'rgba(255,90,60,0.38)',
+    // Texto de error en claro: COLOR_ERROR daba 3,3:1 sobre el fondo; este, 5,4:1.
+    error: '#BF1F25',
   },
 } as const;
 

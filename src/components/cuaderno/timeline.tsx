@@ -16,7 +16,7 @@ export const Timeline = forwardRef<ComponentRef<typeof View>, { text: string; su
   return (
     <View ref={ref} collapsable={false}>
       <T size={12} tone="muted" style={{ marginBottom: 8 }}>{subject}</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 6 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingVertical: 10, paddingHorizontal: 6 }}>
         {events.map((e, i) => {
           const color = colors[i % colors.length]!;
           return (

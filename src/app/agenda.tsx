@@ -167,7 +167,7 @@ function AgendaInner() {
             ))}
           </View>
         ) : null}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
           {(['tarjetas', 'lista', 'tabla', 'tablero', 'mapa'] as const).map((v) => (
             <Chip key={v} label={v === 'tarjetas' ? '🗂 Tarjetas' : v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : v === 'tablero' ? 'Tablero' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
           ))}
@@ -182,7 +182,7 @@ function AgendaInner() {
                 <T size={18}>☑</T>
               </Pressable>
             </View>
-            {showSections ? <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+            {showSections ? <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
               {SECTIONS.map((s) => (
                 <Chip key={s.id} label={s.label} on={section === s.id} onPress={() => (setSection(s.id), setSelected(new Set()))} />
               ))}

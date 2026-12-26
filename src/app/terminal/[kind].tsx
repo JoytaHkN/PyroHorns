@@ -221,7 +221,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
       </View>
       {state.installed && tabbed ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingBottom: 4 }}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }} style={{ flexGrow: 0, flexShrink: 1 }}>
+          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }} style={{ flexGrow: 0, flexShrink: 1 }}>
             {tabs.ids.map((n) => (
               <View key={n} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 10, backgroundColor: n === tabs.active ? pal.ink : pal.line }}>
                 <Pressable onPress={() => useTerminalTabs.getState().select(id, n)} accessibilityRole="button" accessibilityLabel={`Pestaña ${n}`} style={{ paddingLeft: 12, paddingRight: tabs.ids.length > 1 ? 4 : 12, paddingVertical: 6 }}>

@@ -1,5 +1,4 @@
 import { agentRunning, agentStop } from '@pyrohorns/llama/src/terminal';
-import { COLOR_ERROR } from '@/theme/tokens';
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { File } from 'expo-file-system';
@@ -55,7 +54,7 @@ function BeforeAfter({ before, after }: { before: string; after: string }) {
 /** Miniaturas; al tocar una se abre a pantalla completa (guardar en la galería o compartir). */
 function Thumbs({ uris, label, onOpen }: { uris: string[]; label: string; onOpen?: (uri: string) => void }) {
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
       {uris.map((uri) => (
         <Pressable key={uri} disabled={!onOpen} onPress={() => onOpen?.(uri)} accessibilityRole={onOpen ? 'button' : 'image'} accessibilityLabel={label}>
           <Image source={{ uri }} resizeMethod="resize" resizeMode="cover" style={{ width: 84, height: 84, borderRadius: 10, backgroundColor: '#000' }} />
@@ -222,7 +221,7 @@ export default function FotosPro() {
                 />
               ))}
             </Group>
-            {notice ? <T size={12} style={{ color: COLOR_ERROR }}>{notice}</T> : null}
+            {notice ? <T size={12} tone="error">{notice}</T> : null}
             {open ? (
               <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
                 <T size={13} weight="semibold">{toolOf(open).title}</T>
@@ -290,7 +289,7 @@ export default function FotosPro() {
             {tool === 'todo' ? <T size={11} tone="muted">En la página sube tu foto, pinta lo que quieres borrar y toca el disquete («Save»): aparece aquí, en «Guardadas desde IOPaint».</T> : null}
             {tool === 'orientacion' ? <T size={11} tone="muted">En la página pega tu llave, sube la foto y toca «Download»: queda en la galería, álbum «PyroHorns».</T> : null}
             {notes.map((n) => <T key={n} size={11} tone="muted">{`Aviso: ${n}`}</T>)}
-            {error ? <T size={12} style={{ color: COLOR_ERROR }}>{error}</T> : null}
+            {error ? <T size={12} tone="error">{error}</T> : null}
             {toolOf(tool).serves && running ? <Pill small label="Ver" onPress={() => useLocalServers.getState().show(fotoJobId(tool))} /> : null}
             <Pill small label={running ? 'Detener' : 'Cerrar'} onPress={halt} />
           </Glass>

@@ -1,5 +1,4 @@
 import { addAgentListener, agentRunning, agentStart, agentStop, linuxRun } from '@pyrohorns/llama/src/terminal';
-import { COLOR_ERROR } from '@/theme/tokens';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -199,7 +198,7 @@ export default function ServidoresModelos() {
           );
         })}
         {status ? <T size={12} tone="muted">{status}</T> : null}
-        {error ? <T size={12} style={{ color: COLOR_ERROR }}>{error}</T> : null}
+        {error ? <T size={12} tone="error">{error}</T> : null}
       </ScrollView>
     </Screen>
   );

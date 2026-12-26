@@ -1,6 +1,7 @@
 /** Detalle del uso del plan de Claude: ventana de 5 horas y semana. */
 import { View } from 'react-native';
 import { current, resetText, type Limits, type LimitWindow } from '@/lib/claude-usage';
+import { legibleOn } from '@/theme/contrast';
 import { useTheme, usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
 import { ringColor } from './ring';
@@ -15,7 +16,7 @@ function Window({ label, window }: { label: string; window: LimitWindow }) {
     <Glass raised style={{ borderRadius: 18, padding: 14, gap: 8 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <T weight="semibold">{label}</T>
-        <T weight="bold" style={{ color }}>{`${window.percent} %`}</T>
+        <T weight="bold" style={{ color: legibleOn(color, pal.bg) }}>{`${window.percent} %`}</T>
       </View>
       <View style={{ height: 8, borderRadius: 4, backgroundColor: pal.surface2, overflow: 'hidden' }}>
         <View style={{ width: `${window.percent}%`, height: '100%', borderRadius: 4, backgroundColor: color }} />

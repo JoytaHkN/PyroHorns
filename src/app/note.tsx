@@ -173,7 +173,7 @@ function NoteScreenInner() {
           </View>
         ) : (
           <View style={{ gap: 8 }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
               <Chip label={keep.pinned ? '📌 Fijada' : '📌 Fijar'} soft={!keep.pinned} onPress={() => patchKeep({ pinned: !keep.pinned })} />
               <Chip label="🎨 Color" soft={panel !== 'color'} onPress={() => setPanel(panel === 'color' ? null : 'color')} />
               <Chip label={keep.list ? '☑ Lista' : '☑ Hacer lista'} soft={!keep.list} onPress={toList} />

@@ -276,7 +276,7 @@ export default function SmoDashboard() {
                 {ga.revoked && (
                   <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                     <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: COLOR_ERROR, marginRight: 6 }} />
-                    <T weight="semibold" size={13} style={{ color: COLOR_ERROR }}>Autorización revocada</T>
+                    <T weight="semibold" size={13} tone="error">Autorización revocada</T>
                   </View>
                 )}
               </Glass>

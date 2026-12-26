@@ -74,7 +74,7 @@ function ItemActividad({ item, onPress }: { item: Actividad; onPress: () => void
         {color ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} /> : null}
       </View>
       {item.resultado && item.estado !== 'ejecutando' ? <T size={12} tone="muted" numberOfLines={2} style={{ marginTop: 4, marginLeft: 32 }}>{item.resultado}</T> : null}
-      {item.error ? <T size={12} style={{ color: COLOR_ERROR, marginTop: 2, marginLeft: 32 }} numberOfLines={2}>{item.error}</T> : null}
+      {item.error ? <T size={12} tone="error" style={{ marginTop: 2, marginLeft: 32 }} numberOfLines={2}>{item.error}</T> : null}
     </Pressable>
   );
 }
@@ -161,8 +161,8 @@ function DetalleActividad({ item, onClose, onDelete, onNavigate }: { item: Activ
           ) : null}
           {item.error ? (
             <View>
-              <T size={12} weight="semibold" style={{ color: COLOR_ERROR }}>Error</T>
-              <T size={13} selectable style={{ color: COLOR_ERROR, marginTop: 2 }}>{item.error}</T>
+              <T size={12} weight="semibold" tone="error">Error</T>
+              <T size={13} selectable tone="error" style={{ marginTop: 2 }}>{item.error}</T>
             </View>
           ) : null}
           </ScrollView>
@@ -173,7 +173,7 @@ function DetalleActividad({ item, onClose, onDelete, onNavigate }: { item: Activ
               </Pressable>
             ) : null}
             <Pressable onPress={onDelete} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 }}>
-              <T size={13} style={{ color: COLOR_ERROR }}>Eliminar</T>
+              <T size={13} tone="error">Eliminar</T>
             </Pressable>
             <Pressable onPress={onClose} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: pal.surface2 }}>
               <T size={13} weight="semibold">Cerrar</T>

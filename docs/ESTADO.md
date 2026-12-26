@@ -77,6 +77,8 @@
   fijos; contraste WCAG (`theme/contrast.ts`) en simuladores de Aprender, paneles y estados; ruedas de carga con el color del tema (`Spinner`);
   teclado sobre las claves de la Nube; detalle de Actividad con desplazamiento; toques que cerraban el teclado sin pulsar; estados del SMO en
   español; tildes que faltaban (Perfil, Explorar, Ajustes…).
+  Después: texto de error con color propio por modo (`pal.error`, `<T tone="error">`: 5,4:1 en claro y 5,3:1 en oscuro; `COLOR_ERROR` queda
+  para rellenos) y las filas horizontales de chips ya no piden dos toques con el teclado abierto.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

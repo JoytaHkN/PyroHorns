@@ -15,7 +15,7 @@ const FAMILY: Record<Weight, string> = {
 interface TProps extends TextProps {
   weight?: Weight;
   size?: number;
-  tone?: 'text' | 'muted' | 'ink' | 'onPlasma';
+  tone?: 'text' | 'muted' | 'ink' | 'onPlasma' | 'error';
   /** Interlineado en proporción al tamaño (1,4 por defecto). Sigue al tamaño de letra de Ajustes; un `lineHeight` fijo no. */
   leading?: number;
 }

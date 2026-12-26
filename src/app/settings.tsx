@@ -23,7 +23,7 @@ import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice
 import { useBoot } from '@/store/boot';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
-import { THEMES , COLOR_ERROR } from '@/theme/tokens';
+import { THEMES } from '@/theme/tokens';
 import { Chips } from '@/components/chips';
 import { useTheme } from '@/theme/use-palette';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -173,7 +173,7 @@ function BackupPasswordDialog({ open, onOpenChange }: { open: boolean; onOpenCha
               accessibilityLabel="Repite la contraseña de copia"
             />
             {mismatch && (
-              <T size={13} style={{ color: COLOR_ERROR }}>
+              <T size={13} tone="error">
                 Las contraseñas no coinciden.
               </T>
             )}

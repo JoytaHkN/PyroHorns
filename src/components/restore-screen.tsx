@@ -1,5 +1,4 @@
 import { Button, Dialog, Input } from 'heroui-native';
-import { COLOR_ERROR } from '@/theme/tokens';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useBoot } from '@/store/boot';
@@ -73,7 +72,7 @@ export function RestoreScreen() {
               accessibilityLabel="Contraseña de copia"
             />
             {wrong && (
-              <T size={13} style={{ color: COLOR_ERROR }}>
+              <T size={13} tone="error">
                 Contraseña incorrecta.
               </T>
             )}
