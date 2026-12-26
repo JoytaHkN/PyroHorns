@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { Directory, File, Paths } from 'expo-file-system';
 import { makeDirectoryAsync as legacyMkdir } from 'expo-file-system/legacy';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, PanResponder, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, PanResponder, Pressable, ScrollView, TextInput, View } from 'react-native';
 import Svg, { Polygon } from 'react-native-svg';
 import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProcess, scanStamps, shareFile } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
@@ -22,6 +22,7 @@ import { dataDir, installOcr, ocrInstalled } from '@/lib/ocr';
 import { uid, useChat } from '@/store/chat';
 import { COLOR_ERROR, fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { Spinner } from '@/components/spinner';
 
 interface Page {
   id: string;
@@ -526,7 +527,7 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
               : null}
           </>
         ) : null}
-        {tab === 'resultado' && working ? <ActivityIndicator style={{ position: 'absolute', alignSelf: 'center', top: 20 }} /> : null}
+        {tab === 'resultado' && working ? <Spinner style={{ position: 'absolute', alignSelf: 'center', top: 20 }} /> : null}
       </View>
       <View style={{ padding: 10, gap: 8 }}>
         {tab === 'esquinas' ? (

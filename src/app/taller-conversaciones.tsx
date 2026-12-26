@@ -11,6 +11,7 @@ import { T } from '@/components/text';
 import { canResume, filterConvs, lastLine, ofProject, type TallerConv } from '@/lib/taller-conversaciones';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { useConvs } from '@/store/taller-conversaciones';
+import { usePalette } from '@/theme/use-palette';
 
 const when = (t: number) => {
   const d = new Date(t);
@@ -19,6 +20,7 @@ const when = (t: number) => {
 };
 
 export default function TallerConversaciones() {
+  const pal = usePalette();
   const { path = '', name = '' } = useLocalSearchParams<{ path?: string; name?: string }>();
   const key = path;
   const list = useConvs((s) => s.list);
@@ -115,7 +117,7 @@ export default function TallerConversaciones() {
                 <Pill small label={menu.archived ? 'Desarchivar' : 'Archivar'} icon="box" onPress={() => { useConvs.getState().archive(menu.id, !menu.archived); setMenu(null); }} />
               ) : null}
             </View>
-            <View style={{ height: 1, backgroundColor: 'rgba(255,255,255,0.08)', marginVertical: 4 }} />
+            <View style={{ height: 1, backgroundColor: pal.line, marginVertical: 4 }} />
             <View style={{ flexDirection: 'row' }}>
               <Pill small danger label="Eliminar…" icon="trash" onPress={() => { const c = menu; setMenu(null); confirmDelete(c); }} />
             </View>

@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, View } from 'react-native';
+import { FlatList, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -138,7 +138,9 @@ function DetalleActividad({ item, onClose, onDelete, onNavigate }: { item: Activ
   return (
     <Pressable onPress={onClose} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', padding: 24 }}>
       <Pressable onPress={(e) => e.stopPropagation()} style={{ maxHeight: '80%' }}>
-        <Glass style={{ borderRadius: 16, padding: 20, gap: 12 }}>
+        <Glass style={{ borderRadius: 16, padding: 20, gap: 12, flexShrink: 1 }}>
+          {/* Un resultado o un error largos se desplazan; los botones quedan siempre a la vista. */}
+          <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <T size={20}>{ICONO_ESTADO[item.estado]}</T>
             <T size={16} weight="bold" style={{ flex: 1 }}>{item.titulo}</T>
@@ -154,15 +156,16 @@ function DetalleActividad({ item, onClose, onDelete, onNavigate }: { item: Activ
           {item.resultado ? (
             <View>
               <T size={12} weight="semibold" tone="muted">Resultado</T>
-              <T size={13} style={{ marginTop: 2 }}>{item.resultado}</T>
+              <T size={13} selectable style={{ marginTop: 2 }}>{item.resultado}</T>
             </View>
           ) : null}
           {item.error ? (
             <View>
               <T size={12} weight="semibold" style={{ color: COLOR_ERROR }}>Error</T>
-              <T size={13} style={{ color: COLOR_ERROR, marginTop: 2 }}>{item.error}</T>
+              <T size={13} selectable style={{ color: COLOR_ERROR, marginTop: 2 }}>{item.error}</T>
             </View>
           ) : null}
+          </ScrollView>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 8, justifyContent: 'flex-end' }}>
             {onNavigate ? (
               <Pressable onPress={onNavigate} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: pal.surface2 }}>

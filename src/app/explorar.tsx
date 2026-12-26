@@ -91,7 +91,7 @@ function toTile(h: Herramienta): Tile {
     label: h.titulo,
     onPress: soloMovil ? () => {} : () => pressHerramienta(h, router, { openFiles }),
     opacity: soloMovil ? 0.4 : undefined,
-    hint: soloMovil ? 'Solo en el telefono' : undefined,
+    hint: soloMovil ? 'Solo en el teléfono' : undefined,
   };
 }
 
@@ -112,7 +112,7 @@ export default function Explorar() {
   return (
     <Screen tabs>
       <BackHeader title="Explorar" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 6, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 6, paddingBottom: 40 }}>
         {/* Barra de búsqueda */}
         <View
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: look.chip, borderRadius: 14, borderWidth: 1, borderColor: look.border, paddingHorizontal: 12, marginBottom: 6 }}

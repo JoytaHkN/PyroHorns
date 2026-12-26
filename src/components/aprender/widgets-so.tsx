@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { race, schedule, translate, type SchedAlgo } from '@/lib/aprender/simuladores';
+import { textOn } from '@/theme/contrast';
 import { usePalette } from '@/theme/use-palette';
 import { Box, Choice, Out, SERIES, Small, Stepper, TONES } from './ui';
 
@@ -29,7 +30,7 @@ export function SchedulerWidget() {
       <View style={{ flexDirection: 'row', height: 34, borderRadius: 8, overflow: 'hidden', borderWidth: 1, borderColor: pal.line }} accessibilityLabel={`Orden en la CPU: ${r.slices.map((s) => s.name || 'libre').join(', ')}`}>
         {r.slices.map((s, i) => (
           <View key={i} style={{ flex: s.end - s.start, backgroundColor: s.name ? SERIES[NAMES.indexOf(s.name)] : pal.surface2, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: pal.bg }}>
-            <T size={12} weight="bold" style={{ color: '#fff' }}>{s.name}</T>
+            <T size={12} weight="bold" style={{ color: s.name ? textOn(SERIES[NAMES.indexOf(s.name)]!) : pal.text }}>{s.name}</T>
           </View>
         ))}
       </View>

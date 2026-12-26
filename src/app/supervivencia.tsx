@@ -1,7 +1,7 @@
 import { File, Paths, Directory } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { TileGrid } from '@/components/tiles';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -22,6 +22,7 @@ import { splitSections } from '@/lib/sections';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { Spinner } from '@/components/spinner';
 
 const NOTEBOOK = 'Manual de supervivencia';
 const CHAPTER_EMOJI: Record<string, string> = {
@@ -169,7 +170,7 @@ function Chapter({ title, text, spanish, onClose }: { title: string; text: strin
             <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
               {spanish ? null : busy === i ? (
                 <>
-                  <ActivityIndicator />
+                  <Spinner />
                   <T size={12} tone="muted" style={{ flex: 1 }}>{translated[i] ? 'Traduciendo…' : 'Leyendo el texto…'}</T>
                   <Pill small label="Detener" onPress={() => stop.current?.abort()} />
                 </>

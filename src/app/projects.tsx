@@ -39,7 +39,7 @@ export default function Projects() {
   return (
     <Screen tabs>
       <BackHeader title="Proyectos" subtitle="Conversaciones del chat agrupadas por tema" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 24 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 24 }}>
         {projects.length === 0 ? (
           <EmptyState
             icon="folder"

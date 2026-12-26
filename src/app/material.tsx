@@ -1,7 +1,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { Pill } from '@/components/premium';
@@ -14,6 +14,7 @@ import { errorSummary } from '@/lib/log';
 import { localName, rawUrl, webUrl } from '@/lib/material';
 import { useLibrary } from '@/store/library';
 import { Alert } from '@/components/dialog';
+import { Spinner } from '@/components/spinner';
 
 /** Material abierto de otros repositorios: se baja cuando lo pides y queda como cuaderno para estudiar. */
 export default function MaterialScreen() {
@@ -66,7 +67,7 @@ export default function MaterialScreen() {
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
         {busy ? (
           <Glass style={{ borderRadius: 18, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <ActivityIndicator />
+            <Spinner />
             <T size={13} style={{ flex: 1 }}>{progress ? `Leyendo ${progress.done} de ${progress.total}: ${progress.name}` : busy}</T>
             <Pill small label="Detener" onPress={() => { stop.current = true; useLibrary.getState().stop(); }} />
           </Glass>

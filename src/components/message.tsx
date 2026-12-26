@@ -47,13 +47,13 @@ function UserBubble({ m, convId }: { m: Message; convId: string }) {
       <Glass fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8, boxShadow: '0 4px 16px rgba(255,90,40,0.22)' }}>
         {photo ? (
           <>
-            {text ? <T selectable style={{ lineHeight: 22 }}>{text}</T> : null}
+            {text ? <T selectable leading={1.47}>{text}</T> : null}
             <ThumbRow topGap={!!text}>
               <ImageThumb url={photo} name="imagen" />
             </ThumbRow>
           </>
         ) : (
-          <T selectable style={{ lineHeight: 22 }}>
+          <T selectable leading={1.47}>
             {m.content}
           </T>
         )}
@@ -64,7 +64,7 @@ function UserBubble({ m, convId }: { m: Message; convId: string }) {
         <View style={{ justifyContent: 'center' }}><TimeStamp at={m.createdAt} /></View>
       </View>
       {m.heard ? (
-        <T selectable style={{ fontSize: 12, opacity: 0.6 }}>
+        <T selectable size={12} style={{ opacity: 0.6 }}>
           Oí: «{m.heard}»
         </T>
       ) : null}
@@ -104,7 +104,7 @@ function Thinking({ m }: { m: Message }) {
       </Pressable>
       {hasText && open ? (
         <View style={{ borderLeftWidth: 2, borderLeftColor: pal.line, paddingLeft: 10 }}>
-          <T size={13} tone="muted" selectable style={{ lineHeight: 19 }}>
+          <T size={13} tone="muted" selectable leading={1.46}>
             {m.thinking}
           </T>
         </View>
@@ -137,7 +137,7 @@ function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; is
         <Action icon="more" label="Más opciones" on={menu} onPress={() => setMenu((v) => !v)} />
       </ReplyActions>
       {footer ? (
-        <T size={11} tone="muted" numberOfLines={2} style={{ marginLeft: 8, lineHeight: 14 }}>
+        <T size={11} tone="muted" numberOfLines={2} leading={1.27} style={{ marginLeft: 8 }}>
           {footer}
         </T>
       ) : null}
@@ -208,7 +208,8 @@ function Sources({ m }: { m: Message }) {
           numberOfLines={1}
           accessibilityRole="link"
           onPress={() => isOpenableUrl(s.url) && openUrl(s.url)}
-          style={{ textDecorationLine: 'underline', lineHeight: 20 }}
+          leading={1.67}
+          style={{ textDecorationLine: 'underline' }}
         >
           [{i + 1}] {s.url.startsWith('doc:') ? '📄' : `${hostOf(s.url)} ·`} {s.title}
         </T>

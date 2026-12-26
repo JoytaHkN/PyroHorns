@@ -2,7 +2,7 @@
 import { router, usePathname } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { useLayout } from '@/theme/use-layout';
-import { usePalette } from '@/theme/use-palette';
+import { usePalette, useScheme } from '@/theme/use-palette';
 import { tabIdFor } from '@/lib/tab-routing';
 import { useGlass } from './glass';
 import { Icon, type IconName } from './icons';
@@ -57,12 +57,13 @@ const TAB_ITEMS = [
 export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
   const pal = usePalette();
   const look = useGlass();
+  const scheme = useScheme();
   const pathname = usePathname();
   const active = tabIdFor(pathname);
   return (
     <View
       accessibilityRole="tablist"
-      style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: look.border, paddingBottom: Math.max(6, insetBottom), paddingTop: 8, backgroundColor: 'rgba(16,16,20,0.92)' }}
+      style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: look.border, paddingBottom: Math.max(6, insetBottom), paddingTop: 8, backgroundColor: scheme === 'dark' ? 'rgba(16,16,20,0.92)' : 'rgba(244,240,242,0.94)' }}
     >
       {TAB_ITEMS.map((item) => {
         const isActive = active === item.id;

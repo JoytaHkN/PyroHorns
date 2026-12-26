@@ -5,7 +5,7 @@ import { Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { DH_PRIMES, SMALL_PRIMES, bitDiff, caesar, crackCaesar, diffieHellman, humanTime, modPow, passwordStrength, rsaDecrypt, rsaEncrypt, rsaKeys, sha256 } from '@/lib/aprender/simuladores';
 import { usePalette } from '@/theme/use-palette';
-import { Box, Choice, Field, Meter, Out, Small, Stepper, TONES } from './ui';
+import { Box, Choice, Field, Meter, Out, Small, Stepper, TONES, useLegible } from './ui';
 
 const ABC = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
@@ -114,6 +114,7 @@ export function DhWidget() {
 }
 
 export function RsaWidget() {
+  const legible = useLegible();
   const [p, setP] = useState(61);
   const [q, setQ] = useState(53);
   const [m, setM] = useState(65);
@@ -141,7 +142,7 @@ export function RsaWidget() {
           <Out label={`Descifrado: ${c}^${keys.d} mod ${keys.n}`} value={String(back)} tone={back === msg ? 'ok' : 'bad'} />
         </>
       ) : (
-        <T size={13} style={{ color: TONES.bad }}>Elige dos primos distintos.</T>
+        <T size={13} style={{ color: legible(TONES.bad) }}>Elige dos primos distintos.</T>
       )}
     </View>
   );

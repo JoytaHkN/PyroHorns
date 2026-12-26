@@ -119,7 +119,7 @@ export default function Vpn() {
   return (
     <Screen keyboard>
       <BackHeader title="VPN" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <SectionLabel>Estado</SectionLabel>
         <Group>
           <Item

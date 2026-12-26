@@ -3,6 +3,7 @@ import { type ReactNode } from 'react';
 import { View, type ViewStyle } from 'react-native';
 import { Glass } from '@/components/glass';
 import { T } from '@/components/text';
+import { legibleOn } from '@/theme/contrast';
 import { usePalette } from '@/theme/use-palette';
 
 /** Tarjeta KPI con valor grande, label y delta opcional. */
@@ -16,9 +17,10 @@ export function MetricCard({ value, label, delta, color, style }: {
   const pal = usePalette();
   return (
     <Glass style={{ borderRadius: 16, padding: 14, minWidth: 100, flex: 1, ...style }}>
-      <T weight="mono" size={22} style={{ color: color ?? pal.text }}>{value}</T>
+      {/* Colores de estado (verde, ámbar…) ajustados para leerse también en modo claro. */}
+      <T weight="mono" size={22} style={{ color: color ? legibleOn(color, pal.bg, 3) : pal.text }}>{value}</T>
       <T size={12} tone="muted" style={{ marginTop: 2 }}>{label}</T>
-      {delta ? <T weight="mono" size={11} style={{ color: color ?? pal.muted, marginTop: 4 }}>{delta}</T> : null}
+      {delta ? <T weight="mono" size={11} style={{ color: color ? legibleOn(color, pal.bg) : pal.muted, marginTop: 4 }}>{delta}</T> : null}
     </Glass>
   );
 }
@@ -72,10 +74,11 @@ export function BarSegment({ value, total, color, height = 8 }: {
 
 /** Badge de estado (punto + texto). */
 export function StatusBadge({ label, color }: { label: string; color: string }) {
+  const pal = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color }} />
-      <T size={12} weight="semibold" style={{ color }}>{label}</T>
+      <T size={12} weight="semibold" style={{ color: legibleOn(color, pal.bg) }}>{label}</T>
     </View>
   );
 }

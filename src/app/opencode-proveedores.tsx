@@ -4,7 +4,7 @@
  */
 import { Button, Input } from 'heroui-native';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, View } from 'react-native';
+import { Linking, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, PlasmaTag, SectionLabel } from '@/components/list';
@@ -12,6 +12,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { completeProviderOAuth, connectProviderKey, listIntegrations, startProviderOAuth, type Integration } from '@/lib/opencode-local';
 import { errorSummary } from '@/lib/log';
+import { Spinner } from '@/components/spinner';
 
 export default function OpenCodeProveedores() {
   const [list, setList] = useState<Integration[] | null>(null);
@@ -84,7 +85,7 @@ export default function OpenCodeProveedores() {
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }} keyboardShouldPersistTaps="handled">
         {loading ? (
           <View style={{ padding: 24, alignItems: 'center', gap: 10 }}>
-            <ActivityIndicator />
+            <Spinner />
             <T size={12} tone="muted">Encendiendo OpenCode… la primera vez puede tardar medio minuto.</T>
           </View>
         ) : !list?.length ? (

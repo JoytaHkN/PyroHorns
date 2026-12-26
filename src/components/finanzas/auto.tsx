@@ -1,6 +1,6 @@
 /** «Actualización automática»: al abrir la app se piden solos los movimientos que faltan, con Claude Code o Codex. */
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
@@ -9,6 +9,7 @@ import { cancelFetch, fetching, readMailAndNotices, syncFinanzas } from '@/lib/f
 import { ModeloPicker } from '@/components/materia-drive/modelo';
 import { useFinanzas } from '@/store/finanzas';
 import { errorSummary } from '@/lib/log';
+import { Spinner } from '@/components/spinner';
 
 const NAMES: Record<AutoAgent, string> = { off: 'No', claude: 'Claude Code', codex: 'Codex' };
 
@@ -50,7 +51,7 @@ export function Automatica() {
         <Pill small label="Pedir el año de nuevo" onPress={() => (busy ? undefined : Alert.alert('Pedir el año completo', 'Vuelve a leer desde el 1 de enero. Tarda y usa tu cupo de Claude; lo repetido no se duplica.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Pedirlo', onPress: () => void run(true) }]))} />
         {busy ? (
           <>
-            <ActivityIndicator />
+            <Spinner />
             <Pill small label="Detener" onPress={cancelFetch} />
           </>
         ) : null}

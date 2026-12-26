@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Pill } from '@/components/premium';
@@ -16,6 +16,7 @@ import { duration } from '@/lib/transcribe';
 import { dictationReady, transcribeFile } from '@/lib/transcribe-file';
 import { uid, useChat } from '@/store/chat';
 import { Alert } from '@/components/dialog';
+import { Spinner } from '@/components/spinner';
 
 /** Escoger un audio (también una nota de voz recibida) y pasarlo a texto sin que salga del teléfono. */
 export default function Transcribir() {
@@ -91,7 +92,7 @@ export default function Transcribir() {
         </Group>
         {busy ? (
           <Glass style={{ borderRadius: 18, padding: 12, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <ActivityIndicator />
+            <Spinner />
             <T size={13} style={{ flex: 1 }}>{busy}</T>
             <Pill small label="Detener" onPress={() => (stop.current = true)} />
           </Glass>

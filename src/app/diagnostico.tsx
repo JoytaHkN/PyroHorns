@@ -113,7 +113,7 @@ export default function Diagnostico() {
               Cuánto procesador gastaron la app y sus procesos aparte (el Linux de la terminal, la VPN) en la última hora, con el calor del teléfono. Se mide sola cada minuto con la app abierta, sin despertar nada en segundo plano: al volver se ve lo gastado mientras tanto.
             </T>
             <Glass style={{ borderRadius: 14, padding: 12 }}>
-              <T size={11} selectable style={{ fontFamily: 'JetBrainsMono_400Regular', lineHeight: 15 }}>
+              <T size={11} selectable style={{ fontFamily: 'JetBrainsMono_400Regular' }}>
                 {[...cpuSummary(cpu), ...(cpu.length ? ['', ...cpu.slice(-CPU_SHOWN).map(cpuLine).reverse()] : [])].join('\n')}
               </T>
             </Glass>
@@ -126,7 +126,7 @@ export default function Diagnostico() {
                 <Button label="Copiar" onPress={() => void Clipboard.setStringAsync(full).then(() => toast.show({ label: 'Informe copiado' }))} />
                 <Button label="Compartir" onPress={() => void Share.share({ message: full }).catch(() => {})} />
                 <Glass style={{ borderRadius: 14, padding: 12 }}>
-                  <T size={11} selectable style={{ fontFamily: 'JetBrainsMono_400Regular', lineHeight: 15 }}>
+                  <T size={11} selectable style={{ fontFamily: 'JetBrainsMono_400Regular' }}>
                     {full.length > PREVIEW ? `${full.slice(0, PREVIEW)}\n… (${Math.round(full.length / 1000)} mil caracteres en total)` : full}
                   </T>
                 </Glass>
@@ -134,7 +134,7 @@ export default function Diagnostico() {
             ) : null}
             <SectionLabel>Resumen del motor</SectionLabel>
             <Glass style={{ borderRadius: 14, padding: 12 }}>
-              <T size={12} selectable style={{ fontFamily: 'JetBrainsMono_400Regular', lineHeight: 17 }}>
+              <T size={12} selectable style={{ fontFamily: 'JetBrainsMono_400Regular' }}>
                 {formatReport(diag, APP_BUILD)}
               </T>
             </Glass>
@@ -146,7 +146,7 @@ export default function Diagnostico() {
             <Card
               center
               onPress={() =>
-                Alert.alert('¿Borrar el rastro?', 'Se pierde la información del ultimo cierre.', [
+                Alert.alert('¿Borrar el rastro?', 'Se pierde la información del último cierre.', [
                   { text: 'Cancelar', style: 'cancel' },
                   { text: 'Borrar', style: 'destructive', onPress: () => { clearDiagnostics(); reload(); toast.show({ label: 'Rastro del cierre borrado' }); } },
                 ])

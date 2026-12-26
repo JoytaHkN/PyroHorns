@@ -268,7 +268,7 @@ function Settings() {
   return (
     <Screen tabs>
       <BackHeader title="Ajustes" subtitle="Todo en tu teléfono, cifrado y sin nube" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
         {/* Presentación y accesos rápidos (pedido del usuario: estilo premium, cristal satinado como Apple). */}
         <Glass raised fire style={{ borderRadius: 28, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
           <Mascot size={58} />
@@ -289,7 +289,7 @@ function Settings() {
         <SectionLabel>Agentes y proveedores</SectionLabel>
         <Group>
           <Item first icon="chip" title="Agentes del Taller" subtitle="Versión y actualizaciones de Codex, OpenCode y Antigravity" onPress={() => router.push('/agentes-cli')} />
-          <Item icon="chip" title="Elegir agente" subtitle="Guia para instalar, entrar y usar cada agente del Taller" onPress={() => router.push('/elegir-agente')} />
+          <Item icon="chip" title="Elegir agente" subtitle="Guía para instalar, entrar y usar cada agente del Taller" onPress={() => router.push('/elegir-agente')} />
           <Item icon="chip" title="Metodología" subtitle="Mapa del proyecto, Understand Anything y proxy para todos los agentes" onPress={() => router.push('/metodologia')} />
           <Item icon="chip" title="Servidores de modelos" subtitle="llama.cpp y Ollama en el teléfono" onPress={() => router.push('/servidores-modelos')} />
           <Item icon="chip" title="Proveedores de OpenCode" subtitle="Claves y cuentas para modelos de pago" onPress={() => router.push('/opencode-proveedores')} />

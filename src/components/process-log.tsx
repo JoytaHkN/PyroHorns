@@ -28,7 +28,7 @@ export function ProcessLog({ steps, live }: { steps?: ProcessStep[]; live: boole
       {shown.length ? (
         <View style={{ borderLeftWidth: 2, borderLeftColor: pal.line, paddingLeft: 10, gap: 3 }}>
           {shown.map((s, i) => (
-            <T key={`${s.at}-${i}`} size={12} tone="muted" selectable style={{ lineHeight: 17 }}>
+            <T key={`${s.at}-${i}`} size={12} tone="muted" selectable>
               {STEP_ICON[s.kind]} {s.text}
             </T>
           ))}

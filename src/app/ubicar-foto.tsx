@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
+import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { usePalette } from '@/theme/use-palette';
@@ -44,7 +45,7 @@ function LocationCard({ r }: { r: PhotoLocationResult }) {
 }
 
 export default function UbicarFoto() {
-  const { text, muted, ink } = usePalette();
+  const { text } = usePalette();
   const [results, setResults] = useState<PhotoLocationResult[]>([]);
   const [noGps, setNoGps] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -74,24 +75,18 @@ export default function UbicarFoto() {
       <BackHeader title="Ubicar foto" />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}>
         <Glass style={{ padding: 16, borderRadius: 16, gap: 8 }}>
-          <T style={{ color: text, fontSize: 15 }}>
+          <T size={15}>
             Elige una o varias fotos de la galería para ver dónde fueron tomadas. Se leen los datos GPS de la imagen (EXIF); no se sube nada a internet.
           </T>
-          <Pressable
-            onPress={() => void pick()}
-            disabled={loading}
-            accessibilityRole="button"
-            style={{ alignSelf: 'center', marginTop: 8, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 12, backgroundColor: ink, opacity: loading ? 0.5 : 1 }}
-          >
-            <T style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>
-              {loading ? 'Leyendo…' : '📷 Elegir fotos'}
-            </T>
-          </Pressable>
+          {/* El botón estándar: texto legible sobre el degradado del tema (antes, blanco sobre el acento claro). */}
+          <View style={{ alignSelf: 'center', marginTop: 8 }}>
+            <Pill primary label={loading ? 'Leyendo…' : '📷 Elegir fotos'} disabled={loading} onPress={() => void pick()} />
+          </View>
         </Glass>
 
         {error && (
           <Glass style={{ padding: 16, borderRadius: 12 }}>
-            <T style={{ color: muted, fontSize: 14 }}>{error}</T>
+            <T size={14} tone="muted" selectable>{error}</T>
           </Glass>
         )}
 
@@ -105,7 +100,7 @@ export default function UbicarFoto() {
         {results.map((r, i) => <LocationCard key={`${r.gps.lat}-${r.gps.lon}-${i}`} r={r} />)}
 
         <Glass style={{ padding: 16, borderRadius: 12 }}>
-          <T style={{ color: muted, fontSize: 12 }}>
+          <T size={12} tone="muted">
             No todas las fotos tienen ubicación. Las apps de cámara pueden desactivar el GPS, y las fotos descargadas o editadas suelen perder estos datos. Las capturas de pantalla nunca incluyen ubicación.{'\n\n'}WhatsApp, Telegram y otras apps de mensajería eliminan los datos GPS al enviar fotos. Si necesitas conservar la ubicación, envía la foto como archivo (documento) en vez de como imagen.
           </T>
         </Glass>

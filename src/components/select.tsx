@@ -63,11 +63,11 @@ export function Select({ label, value, placeholder, options, selected, onPick, m
           ▾
         </T>
       </Pressable>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
+      <Modal visible={open} transparent statusBarTranslucent animationType="fade" onRequestClose={close}>
         <Pressable onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 }}>
           {/* El toque dentro de la lista no la cierra. */}
           <Glass style={{ borderRadius: 20, maxHeight: '80%' }}>
-          <Pressable onPress={() => undefined} style={{ padding: 14, gap: 8 }}>
+          <Pressable onPress={() => undefined} style={{ padding: 14, gap: 8, flexShrink: 1 }}>
             <T weight="semibold">{label}</T>
             {all.length > 8 || custom ? (
               <Input value={query} onChangeText={setQuery} placeholder={custom ? 'Buscar o escribir otro' : 'Buscar'} accessibilityLabel={`Buscar en ${label}`} />
@@ -76,7 +76,7 @@ export function Select({ label, value, placeholder, options, selected, onPick, m
               data={shown}
               keyExtractor={(o) => o}
               keyboardShouldPersistTaps="handled"
-              style={{ flexGrow: 0 }}
+              style={{ flexGrow: 0, flexShrink: 1 }}
               ListHeaderComponent={
                 canAdd ? (
                   <Pressable onPress={() => pick(query.trim())} style={{ paddingVertical: 12 }}>

@@ -1,7 +1,7 @@
 import { useSeconds } from '@/lib/use-seconds';
 import { Directory } from 'expo-file-system';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { DeckReview } from '@/components/deck-review';
 import { Alert } from '@/components/dialog';
 import { TextField } from '@/components/finanzas/ui';
@@ -34,6 +34,7 @@ import { chunksOfDoc, uid, useChat } from '@/store/chat';
 import { bookOf, useCuadernos, type StudioItem } from '@/store/cuadernos';
 import { useMazos } from '@/store/mazos';
 import { useTheme } from '@/theme/use-palette';
+import { Spinner } from './spinner';
 
 /** Preguntas con la respuesta tapada: primero la piensas y después la miras. */
 function Quiz({ cards }: { cards: { q: string; a: string }[] }) {
@@ -304,7 +305,7 @@ export function Studio({ library }: { library: string }) {
       {busy ? (
         <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <ActivityIndicator />
+            <Spinner />
             <T size={13} style={{ flex: 1 }}>{`${live ? 'Escribiendo' : 'Leyendo tu material'} «${busy.label}» · ${seconds} s`}</T>
             <Pill small label="Detener" onPress={() => stop.current?.abort()} />
           </View>

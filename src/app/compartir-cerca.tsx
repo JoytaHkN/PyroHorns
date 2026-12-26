@@ -1,7 +1,7 @@
 import { Directory, Paths } from 'expo-file-system';
 import { COLOR_ERROR } from '@/theme/tokens';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { hasAllFilesAccess, shareFile } from '@pyrohorns/llama';
 import { localSendAnnounce, localSendAnswer, localSendCancel, localSendScan, localSendSend, localSendStart, localSendStop, onLocalSend, type LocalSendEvent } from '@pyrohorns/llama/src/localsend';
 import { Alert } from '@/components/dialog';
@@ -13,6 +13,7 @@ import { T } from '@/components/text';
 import { fractionOf, requestText, sizeText, upsertPeer, type Peer } from '@/lib/compartir-cerca';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments, type PickedDoc } from '@/lib/pick';
+import { Spinner } from '@/components/spinner';
 
 interface Received {
   name: string;
@@ -141,7 +142,7 @@ export default function CompartirCerca() {
   const bar = (m: Moving) => (
     <>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-        <ActivityIndicator />
+        <Spinner />
         <T size={13} style={{ flex: 1 }} numberOfLines={2}>{m.text}</T>
       </View>
       {m.fraction !== null ? <ProgressBar value={m.fraction} /> : null}

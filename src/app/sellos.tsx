@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { makeDirectoryAsync as legacyMkdir, copyAsync as legacyCopy } from 'expo-file-system/legacy';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { hasAllFilesAccess, scanSeal } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -16,6 +16,7 @@ import { uid } from '@/store/chat';
 import { useSellos } from '@/store/sellos';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { Spinner } from '@/components/spinner';
 
 const folder = () => {
   const dir = new Directory(Paths.document, 'sellos');
@@ -151,8 +152,8 @@ export default function Sellos() {
           <Glass raised style={{ borderRadius: 20, padding: 12, gap: 10 }}>
             <T weight="semibold">{KINDS.find((k) => k.id === kind)!.label}: vista con fondo blanco</T>
             <View style={{ ...checker, height: 220, alignItems: 'center', justifyContent: 'center' }}>
-              {preview ? <Image source={{ uri: `file://${preview.path}` }} resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : <ActivityIndicator />}
-              {busy && preview ? <ActivityIndicator style={{ position: 'absolute', top: 8, right: 8 }} /> : null}
+              {preview ? <Image source={{ uri: `file://${preview.path}` }} resizeMode="contain" style={{ width: '100%', height: '100%' }} /> : <Spinner />}
+              {busy && preview ? <Spinner style={{ position: 'absolute', top: 8, right: 8 }} /> : null}
             </View>
             <T size={12} tone="muted">Color de la tinta</T>
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>

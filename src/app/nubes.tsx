@@ -4,7 +4,7 @@ import { Directory, File } from 'expo-file-system';
 import { Switch } from 'heroui-native';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -21,6 +21,7 @@ import {
 } from '@/lib/nubes';
 import { useLibrary } from '@/store/library';
 import { Alert } from '@/components/dialog';
+import { Spinner } from '@/components/spinner';
 
 /** Todo lo descargado dentro de una carpeta (sin las ocultas), listo para leerlo en una biblioteca. */
 function localFiles(root: Directory): Picked[] {
@@ -155,7 +156,7 @@ export default function Nubes() {
   return (
     <Screen keyboard>
       <BackHeader title="Nubes" subtitle="Traer archivos de tu nube a una biblioteca" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 12, gap: 8 }}>
         {!state.installed ? (
           <T tone="muted">Hace falta Debian: instálalo en Explorar → Terminal.</T>
         ) : (
@@ -163,7 +164,7 @@ export default function Nubes() {
             {busy ? (
               <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
                 <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                  <ActivityIndicator />
+                  <Spinner />
                   <T size={13} style={{ flex: 1 }}>{busy}</T>
                 </View>
                 {link ? (

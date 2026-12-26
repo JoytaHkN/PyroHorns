@@ -16,10 +16,12 @@ interface TProps extends TextProps {
   weight?: Weight;
   size?: number;
   tone?: 'text' | 'muted' | 'ink' | 'onPlasma';
+  /** Interlineado en proporción al tamaño (1,4 por defecto). Sigue al tamaño de letra de Ajustes; un `lineHeight` fijo no. */
+  leading?: number;
 }
 
 /** Texto con la tipografía Sora / JetBrains Mono y colores de la paleta. */
-export function T({ weight = 'regular', size = 15, tone = 'text', style, ...rest }: TProps) {
+export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4, style, ...rest }: TProps) {
   const pal = usePalette();
   const theme = useTheme();
   // Tamaño de letra de Ajustes: el código (weight «mono») escala aparte de la interfaz.
@@ -29,7 +31,7 @@ export function T({ weight = 'regular', size = 15, tone = 'text', style, ...rest
   return (
     <Text
       {...rest}
-      style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * 1.4) }, style]}
+      style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * leading) }, style]}
     />
   );
 }

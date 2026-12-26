@@ -81,7 +81,7 @@ const Paragraph = memo(function Paragraph({ text, heading, selectable }: { text:
       <T
         {...(heading ? { weight: 'bold' as const, size: heading <= 2 ? 18 : 16, accessibilityRole: 'header' as const } : {})}
         {...(selectable ? { selectable: true } : {})}
-        style={{ lineHeight: heading ? 24 : 22 }}
+        leading={heading ? (heading <= 2 ? 1.33 : 1.5) : 1.47}
       >
         {parts.map((p, i) => {
           switch (p.kind) {
@@ -183,7 +183,7 @@ const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: 
           </T>
         </Pressable>
       </View>
-      <T weight="mono" size={13} style={{ color: pal.termFg, lineHeight: 19 }} selectable>
+      <T weight="mono" size={13} leading={1.46} style={{ color: pal.termFg }} selectable>
         {text}
       </T>
     </View>

@@ -1,7 +1,7 @@
 /** Fuentes nuevas de un cuaderno: texto pegado y enlace web; y la guía de cada fuente. */
 import { File, Paths } from 'expo-file-system';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { TextField } from '@/components/finanzas/ui';
 import { Glass } from '@/components/glass';
@@ -17,6 +17,7 @@ import { errorSummary } from '@/lib/log';
 import { addMaterial } from '@/lib/materia-import';
 import { chunksOfDoc } from '@/store/chat';
 import { bookOf, useCuadernos } from '@/store/cuadernos';
+import { Spinner } from '@/components/spinner';
 
 const safe = (t: string) => t.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) || 'Fuente';
 
@@ -110,7 +111,7 @@ export function AddText({ library }: { library: string }) {
           <TextField value={query} onChange={setQuery} label="Qué buscar" placeholder="Por ejemplo: fotosíntesis etapas" />
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Pill small primary label="Buscar" onPress={() => void find()} />
-            {busy ? <ActivityIndicator /> : null}
+            {busy ? <Spinner /> : null}
           </View>
           {results?.map((r) => (
             <Chip key={r.url} label={`${chosen.includes(r.url) ? '✓ ' : ''}${r.title}`} soft={!chosen.includes(r.url)} onPress={() => setChosen((c) => (c.includes(r.url) ? c.filter((u) => u !== r.url) : [...c, r.url]))} />
@@ -126,7 +127,7 @@ export function AddText({ library }: { library: string }) {
           <TextField value={text} onChange={setText} multiline label="Texto" placeholder="Pega aquí lo que quieres usar como fuente" />
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Pill small primary label="Añadir" onPress={() => void addPasted()} />
-            {busy ? <ActivityIndicator /> : null}
+            {busy ? <Spinner /> : null}
           </View>
         </Glass>
       ) : null}
@@ -135,7 +136,7 @@ export function AddText({ library }: { library: string }) {
           <TextField value={url} onChange={setUrl} label="Dirección de la página" placeholder="https://…" />
           <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
             <Pill small primary label="Traer la página" onPress={() => void addLink()} />
-            {busy ? <ActivityIndicator /> : null}
+            {busy ? <Spinner /> : null}
           </View>
           <T size={11} tone="muted">Solo se baja el texto de esa página, una vez. No se envía nada tuyo. Los videos de YouTube no se pueden traer.</T>
         </Glass>

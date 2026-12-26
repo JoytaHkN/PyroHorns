@@ -28,7 +28,7 @@ export function Money({ value, revealed, ...rest }: { value: number; revealed?: 
 export function Tabs<K extends string>({ items, value, onChange, scroll = false }: { items: { id: K; label: string }[]; value: K; onChange: (id: K) => void; scroll?: boolean }) {
   if (scroll) {
     return (
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
         {items.map((t) => (
           <Chip key={t.id} label={t.label} soft={value !== t.id} onPress={() => onChange(t.id)} />
         ))}

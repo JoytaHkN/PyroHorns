@@ -1,7 +1,7 @@
 /** La cola de Transmitir (como la de PlayBridge): archivos, fotos, enlaces y listas IPTV, en el orden en que se verán en la tele. */
 import { castMirror } from '@pyrohorns/llama';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { TextField } from '@/components/finanzas/ui';
 import { Glass } from '@/components/glass';
@@ -17,6 +17,7 @@ import { uid } from '@/store/chat';
 import { useCast } from '@/store/cast';
 import { useCastLibrary } from '@/store/cast-library';
 import { Reproductor } from './reproductor';
+import { Spinner } from '@/components/spinner';
 
 const fail = (e: unknown) => Alert.alert('No se pudo transmitir', e instanceof Error ? e.message : errorSummary(e));
 const kindOf = (mime: string) => (mime.startsWith('image/') ? '🖼️' : mime.startsWith('audio/') ? '🎵' : '🎞️');
@@ -92,7 +93,7 @@ export function Cola() {
       <Reproductor onError={fail} />
       {busy ? (
         <Glass style={{ borderRadius: 18, padding: 14, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-          <ActivityIndicator />
+          <Spinner />
           <T size={13} style={{ flex: 1 }}>{busy}</T>
         </Glass>
       ) : null}
@@ -122,7 +123,7 @@ export function Cola() {
       <TextField value={link} onChange={setLink} label="Enlace de video o lista (https)" placeholder="https://…/video.mp4, .m3u8 o una lista .m3u" />
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
         <Pill small primary label="Agregar enlace" onPress={() => void addLink()} />
-        {working ? <ActivityIndicator /> : null}
+        {working ? <Spinner /> : null}
       </View>
       {variants ? (
         <Glass raised style={{ borderRadius: 18, padding: 12, gap: 8 }}>

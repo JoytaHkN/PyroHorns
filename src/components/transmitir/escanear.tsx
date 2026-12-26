@@ -1,12 +1,13 @@
 /** Escanear una página sin abrirla: se lee su HTML y se listan los videos, audios y listas que trae. Aparte del navegador. */
 import * as Clipboard from 'expo-clipboard';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { TextField } from '@/components/finanzas/ui';
 import { Chip } from '@/components/premium';
 import { T } from '@/components/text';
 import { embeddedPages, scanHtml, type Detected } from '@/lib/stream';
 import { Hallazgos } from './hallazgos';
+import { Spinner } from '@/components/spinner';
 
 /** Lee una página (con tope de tamaño y de tiempo); null si no se pudo. */
 async function read(url: string, signal: AbortSignal): Promise<string | null> {
@@ -76,7 +77,7 @@ export function Escanear() {
         <Chip label={busy ? 'Escaneando…' : 'Escanear'} onPress={() => void scan()} />
         {busy ? (
           <>
-            <ActivityIndicator />
+            <Spinner />
             <Chip label="Detener" soft onPress={() => control.current?.abort()} />
           </>
         ) : null}

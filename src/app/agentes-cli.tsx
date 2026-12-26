@@ -1,7 +1,7 @@
 /** Versión y actualizaciones de los CLI del Taller (Codex, OpenCode, Antigravity): ver AGENTS.md (P142). */
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -14,6 +14,7 @@ import { CLI, reinstallCli } from '@/data/agent-clis';
 import { fetchLatestRelease, isNewer, type CliId, type LatestRelease } from '@/lib/agent-cli-updates';
 import { runJob } from '@/lib/linux-job';
 import { useSettings } from '@/store/settings';
+import { Spinner } from '@/components/spinner';
 
 const ROWS: { id: CliId; label: string }[] = [
   { id: 'codex', label: 'Codex' },
@@ -82,7 +83,7 @@ export default function AgentesCliScreen() {
                 }
                 end={
                   <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-                    {rel === undefined ? <ActivityIndicator /> : null}
+                    {rel === undefined ? <Spinner /> : null}
                     {newer ? <Pill small label="Notas" onPress={() => setNotes({ label: row.label, body: rel.body })} /> : null}
                     <Pill small label={busy === row.id ? 'Reinstalando…' : 'Reinstalar'} onPress={() => void reinstall(row.id)} />
                   </View>

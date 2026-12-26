@@ -6,7 +6,8 @@ import { Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { cacheLatency, capacity, humanBytes, modAssign, moved, percentile, ringAssign, ringPos, round, tokenBucket } from '@/lib/aprender/simuladores';
 import { usePalette } from '@/theme/use-palette';
-import { Box, Choice, Meter, Out, SERIES, Small, Stepper, TONES } from './ui';
+import { textOn } from '@/theme/contrast';
+import { Box, Choice, Meter, Out, SERIES, Small, Stepper, TONES, useLegible } from './ui';
 
 export function CacheWidget() {
   const [hit, setHit] = useState(90);
@@ -34,6 +35,7 @@ const KEYS = Array.from({ length: 48 }, (_, i) => `usuario:${i + 1}`);
 
 export function RingWidget() {
   const pal = usePalette();
+  const legible = useLegible();
   const [count, setCount] = useState(3);
   const [prev, setPrev] = useState<number | null>(null);
   const servers = ALL_SERVERS.slice(0, count);
@@ -62,7 +64,7 @@ export function RingWidget() {
             const p = at(ringPos(`servidor-${s}`), 80);
             return (
               <View key={s} style={{ position: 'absolute', left: p.x - 13, top: p.y - 13, width: 26, height: 26, borderRadius: 13, backgroundColor: SERIES[ALL_SERVERS.indexOf(s)], alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: pal.bg }}>
-                <T size={12} weight="bold" style={{ color: '#fff' }}>{s}</T>
+                <T size={12} weight="bold" style={{ color: textOn(SERIES[ALL_SERVERS.indexOf(s)]!) }}>{s}</T>
               </View>
             );
           })}
@@ -70,7 +72,7 @@ export function RingWidget() {
       </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {servers.map((s) => (
-          <T key={s} size={12} style={{ color: SERIES[ALL_SERVERS.indexOf(s)] }}>{`${s}: ${KEYS.filter((k) => assign[k] === s).length} claves`}</T>
+          <T key={s} size={12} style={{ color: legible(SERIES[ALL_SERVERS.indexOf(s)]!) }}>{`${s}: ${KEYS.filter((k) => assign[k] === s).length} claves`}</T>
         ))}
       </View>
       {before ? (

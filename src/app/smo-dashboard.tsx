@@ -8,6 +8,8 @@ import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { PlasmaGradient } from '@/components/plasma';
+import { AGENT_NAME } from '@/store/agent';
+import { legibleOn } from '@/theme/contrast';
 import { usePalette, useTheme } from '@/theme/use-palette';
 import { COLOR_ERROR } from '@/theme/tokens';
 import { healthCheck, type HealthReport, type HealthLevel } from '@/lib/smo/health';
@@ -61,6 +63,7 @@ const NOTIF_ICON: Record<string, string> = {
 // ── Componentes internos ─────────────────────────────────────────────
 
 function StatusRing({ level, size = 56 }: { level: HealthLevel; size?: number }) {
+  const pal = usePalette();
   const color = LEVEL_COLOR[level];
   const stroke = 4;
   const r = (size - stroke) / 2;
@@ -70,7 +73,7 @@ function StatusRing({ level, size = 56 }: { level: HealthLevel; size?: number })
     <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <View style={{ position: 'absolute', width: size * 0.36, height: size * 0.36, borderRadius: size, backgroundColor: color, boxShadow: `0 0 ${size * 0.4}px ${LEVEL_GLOW[level]}` }} />
       <Svg width={size} height={size} style={{ position: 'absolute', transform: [{ rotate: '-90deg' }] }}>
-        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={stroke} />
+        <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={pal.line} strokeWidth={stroke} />
         <Circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={`${length * fill} ${length}`} />
       </Svg>
     </View>
@@ -103,6 +106,9 @@ function SectionLabel({ children }: { children: string }) {
   );
 }
 
+/** El estado del proveedor en palabras (antes salía en inglés: OK, DEGRADED, DOWN). */
+const PROVIDER_STATUS: Record<string, string> = { ok: 'bien', degraded: 'con fallos', down: 'caído', unknown: 'sin datos' };
+
 function ProviderDot({ name, status }: { name: string; status: string }) {
   const { text, muted } = usePalette();
   const color = status === 'ok' ? '#22C55E' : status === 'degraded' ? '#EAB308' : status === 'down' ? '#EF4444' : '#6B7280';
@@ -110,7 +116,7 @@ function ProviderDot({ name, status }: { name: string; status: string }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 5 }}>
       <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: color, marginRight: 8, boxShadow: `0 0 6px ${color}` }} />
       <T size={13} style={{ color: text, flex: 1 }}>{name}</T>
-      <T weight="mono" size={11} style={{ color: muted, textTransform: 'uppercase' }}>{status}</T>
+      <T weight="mono" size={11} style={{ color: muted, textTransform: 'uppercase' }}>{PROVIDER_STATUS[status] ?? status}</T>
     </View>
   );
 }
@@ -189,7 +195,7 @@ export default function SmoDashboard() {
 
   return (
     <Screen>
-      <BackHeader title="SMO Control Center" />
+      <BackHeader title="Orquestador SMO" />
       <FlatList
         data={[1]}
         keyExtractor={() => 'smo'}
@@ -204,7 +210,7 @@ export default function SmoDashboard() {
                   <T weight="bold" size={18} style={{ color: pal.text }}>
                     Nivel {level}
                   </T>
-                  <T weight="semibold" size={14} style={{ color: LEVEL_COLOR[level], marginTop: 2 }}>
+                  <T weight="semibold" size={14} style={{ color: legibleOn(LEVEL_COLOR[level], pal.bg), marginTop: 2 }}>
                     {LEVEL_LABEL[level]}
                   </T>
                   {level > 0 && degraded.reason ? (
@@ -233,8 +239,8 @@ export default function SmoDashboard() {
                     <View key={q.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color, marginRight: 8, boxShadow: `0 0 6px ${color}` }} />
                       <T size={13} style={{ color: pal.text, flex: 1 }}>{q.id}</T>
-                      <T weight="mono" size={12} style={{ color }}>
-                        {q.pct !== null ? `${q.pct}%` : q.alert === 'exhausted' ? 'agotada' : q.alert}
+                      <T weight="mono" size={12} style={{ color: legibleOn(color, pal.bg) }}>
+                        {q.pct !== null ? `${q.pct}%` : q.alert === 'exhausted' ? 'agotada' : q.alert === 'critical' ? 'crítica' : 'aviso'}
                       </T>
                     </View>
                   );
@@ -333,7 +339,7 @@ export default function SmoDashboard() {
                       <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: '#F97316', marginRight: 8 }} />
                       <T size={13} style={{ color: pal.text }}>{r.providerId}</T>
                     </View>
-                    <T weight="mono" size={12} style={{ color: '#F97316' }}>{r.reservedUsd.toFixed(4)} USD · pendiente</T>
+                    <T weight="mono" size={12} style={{ color: legibleOn('#F97316', pal.bg) }}>{r.reservedUsd.toFixed(4)} USD · pendiente</T>
                   </View>
                 ))}
               </Glass>
@@ -353,9 +359,9 @@ export default function SmoDashboard() {
                     <View key={t.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 4 }}>
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color, marginRight: 8, boxShadow: `0 0 6px ${color}` }} />
                       <T size={13} style={{ color: pal.text, flex: 1 }} numberOfLines={1}>
-                        {t.fromAgent} → {t.toAgent ?? '?'}
+                        {AGENT_NAME[t.fromAgent] ?? t.fromAgent} → {t.toAgent ? (AGENT_NAME[t.toAgent] ?? t.toAgent) : '?'}
                       </T>
-                      <T weight="mono" size={11} style={{ color }}>{label}</T>
+                      <T weight="mono" size={11} style={{ color: legibleOn(color, pal.bg) }}>{label}</T>
                     </View>
                   );
                 })}
@@ -374,13 +380,13 @@ export default function SmoDashboard() {
                       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color, marginRight: 8, boxShadow: `0 0 6px ${color}` }} />
                       <View style={{ flex: 1 }}>
                         <T size={13} style={{ color: pal.text }} numberOfLines={1}>
-                          {cp.agent}{cp.provider ? ` · ${cp.provider}` : ''}
+                          {AGENT_NAME[cp.agent] ?? cp.agent}{cp.provider ? ` · ${cp.provider}` : ''}
                         </T>
                         {cp.lastMessage && (
                           <T size={11} style={{ color: pal.muted }} numberOfLines={1}>{cp.lastMessage}</T>
                         )}
                       </View>
-                      <T weight="mono" size={11} style={{ color }}>
+                      <T weight="mono" size={11} style={{ color: legibleOn(color, pal.bg) }}>
                         {running ? '⟳' : cp.status === 'interrupted' ? '⏸' : '?'}
                       </T>
                     </View>

@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 (prompt del sistema en el Taller) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-26 (revisión visual de toda la app) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -71,6 +71,12 @@
   (al cambiarlo se reabre y retoma la sesión), Codex con `developerInstructions` del hilo, Nube y Agente local al final de sus reglas; OpenCode,
   Antigravity y DeepSeek Harness no tienen opción propia y lo reciben delante de cada mensaje. «Pensamiento» pasa a «Nivel de razonamiento» (Bajo…Máximo).
   El chat general ya lo tenía: un prompt por modo, editable en Perfil → Preferencias → «Modos y habilidades».
+- **2026-12-26, revisión visual de toda la app** (revisión del código, no en pantalla; 0 errores de tipos, 201 pruebas OK, bundle OK; sin probar en el móvil):
+  modo claro (barra de pestañas siempre negra, separadores y anillo del SMO invisibles); selector Día/Mes/Año que no se desplazaba; interlineados
+  fijos que se montaban al subir el tamaño de letra (`T` admite `leading`; afecta al chat, listas y Markdown); Permisos por agente sin tamaños
+  fijos; contraste WCAG (`theme/contrast.ts`) en simuladores de Aprender, paneles y estados; ruedas de carga con el color del tema (`Spinner`);
+  teclado sobre las claves de la Nube; detalle de Actividad con desplazamiento; toques que cerraban el teclado sin pulsar; estados del SMO en
+  español; tildes que faltaban (Perfil, Explorar, Ajustes…).
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

@@ -1,6 +1,6 @@
 /** El «Apunte maestro» de una asignatura dentro de su tarjeta: estado, avisos de cambios entre clases y complemento de internet. */
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Markdown } from '@/components/markdown';
@@ -12,6 +12,7 @@ import { activateOpenCode, complementWeb, integrate, newMaterialText, pickMaster
 import { errorSummary } from '@/lib/log';
 import { useApuntes } from '@/store/apuntes';
 import { useChat } from '@/store/chat';
+import { Spinner } from '@/components/spinner';
 
 const ask = (title: string, message: string, yes: string): Promise<boolean> =>
   new Promise((resolve) => Alert.alert(title, message, [{ text: 'Ahora no', style: 'cancel', onPress: () => resolve(false) }, { text: yes, onPress: () => resolve(true) }], { onDismiss: () => resolve(false) }));
@@ -82,7 +83,7 @@ export function ApuntePanel({ api }: { api: ReturnType<typeof useApunte> }) {
       </T>
       {busy ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <ActivityIndicator size="small" />
+          <Spinner size="small" />
           <T size={12} style={{ flex: 1 }}>{busy}</T>
           <Chip label="Detener" soft onPress={api.stop} />
         </View>

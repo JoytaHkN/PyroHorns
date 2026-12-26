@@ -66,7 +66,7 @@ export function Item({ icon, tile, title, subtitle, end, children, onPress, onLo
           </View>
         </View>
         {subtitle ? (
-          <T size={13} tone="muted" style={{ lineHeight: 18 }}>
+          <T size={13} tone="muted">
             {subtitle}
           </T>
         ) : null}

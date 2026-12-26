@@ -59,11 +59,11 @@ export default function Aprendizaje() {
 
   return (
     <Screen>
-      <BackHeader title="Aprendizaje" subtitle="Como te entiende el asistente" />
+      <BackHeader title="Aprendizaje" subtitle="Cómo te entiende el asistente" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
         {/* KPIs de la semana */}
         <MetricRow>
-          <MetricCard value={`${n.orders}`} label="Ordenes" delta={delta(n.orders, b.orders)} />
+          <MetricCard value={`${n.orders}`} label="Órdenes" delta={delta(n.orders, b.orders)} />
           <MetricCard
             value={`${n.okPct}%`}
             label="Entendidas"

@@ -76,6 +76,8 @@ export default function PermisosAgenteScreen() {
     return (
       <Pressable
         onPress={() => setSeleccionado(activo ? null : item)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: activo }}
         style={{
           backgroundColor: activo ? pal.ink + '22' : pal.surface,
           borderRadius: 12,
@@ -86,10 +88,10 @@ export default function PermisosAgenteScreen() {
         }}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <T style={{ fontWeight: '600', fontSize: 15 }}>{AGENT_NAME[item]}</T>
-          {personalizado && <T tone="muted" style={{ fontSize: 12 }}>Personalizado</T>}
+          <T weight="semibold" size={15}>{AGENT_NAME[item]}</T>
+          {personalizado && <T tone="muted" size={12}>Personalizado</T>}
         </View>
-        <T tone="muted" style={{ fontSize: 12, marginTop: 2 }}>
+        <T tone="muted" size={12} style={{ marginTop: 2 }}>
           {ACCESS_LABELS[p.accesoMaximo]} · {NIVELES.filter((n) => p[n]).length}/{NIVELES.length} niveles
         </T>
       </Pressable>
@@ -106,15 +108,15 @@ export default function PermisosAgenteScreen() {
         contentContainerStyle={{ padding: 16 }}
         ListHeaderComponent={
           <View style={{ marginBottom: 12 }}>
-            <T tone="muted" style={{ fontSize: 13, marginBottom: 8 }}>
+            <T tone="muted" size={13} style={{ marginBottom: 8 }}>
               Configura qué puede hacer cada agente del Taller. Los cambios se aplican en la próxima ejecución.
             </T>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable onPress={() => setVerRegistro(!verRegistro)}>
-                <T style={{ color: pal.ink, fontSize: 13 }}>{verRegistro ? 'Ocultar registro' : 'Ver registro'}</T>
+            <View style={{ flexDirection: 'row', gap: 20 }}>
+              <Pressable onPress={() => setVerRegistro(!verRegistro)} hitSlop={10} accessibilityRole="button">
+                <T size={13} tone="ink">{verRegistro ? 'Ocultar registro' : 'Ver registro'}</T>
               </Pressable>
-              <Pressable onPress={handleResetTodos}>
-                <T style={{ color: pal.ink, fontSize: 13 }}>Restaurar todos</T>
+              <Pressable onPress={handleResetTodos} hitSlop={10} accessibilityRole="button">
+                <T size={13} tone="ink">Restaurar todos</T>
               </Pressable>
             </View>
           </View>
@@ -123,27 +125,27 @@ export default function PermisosAgenteScreen() {
           <>
             {seleccionado && permisos && (
               <Glass style={{ padding: 16, marginTop: 8 }}>
-                <T style={{ fontWeight: '700', fontSize: 15, marginBottom: 12 }}>{AGENT_NAME[seleccionado]}</T>
+                <T weight="bold" size={15} style={{ marginBottom: 12 }}>{AGENT_NAME[seleccionado]}</T>
 
-                <T tone="muted" style={{ fontSize: 13, marginBottom: 8 }}>Acceso máximo</T>
+                <T tone="muted" size={13} style={{ marginBottom: 8 }}>Acceso máximo</T>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-                  <Pressable onPress={() => cambiarAcceso(-1)} disabled={permisos.accesoMaximo === 'plan'}>
-                    <T style={{ fontSize: 20, opacity: permisos.accesoMaximo === 'plan' ? 0.3 : 1 }}>◀</T>
+                  <Pressable onPress={() => cambiarAcceso(-1)} disabled={permisos.accesoMaximo === 'plan'} hitSlop={12} accessibilityRole="button" accessibilityLabel="Menos acceso">
+                    <T size={20} style={{ opacity: permisos.accesoMaximo === 'plan' ? 0.3 : 1 }}>◀</T>
                   </Pressable>
-                  <T style={{ fontWeight: '600', flex: 1, textAlign: 'center' }}>{ACCESS_LABELS[permisos.accesoMaximo]}</T>
-                  <Pressable onPress={() => cambiarAcceso(1)} disabled={permisos.accesoMaximo === 'full'}>
-                    <T style={{ fontSize: 20, opacity: permisos.accesoMaximo === 'full' ? 0.3 : 1 }}>▶</T>
+                  <T weight="semibold" style={{ flex: 1, textAlign: 'center' }}>{ACCESS_LABELS[permisos.accesoMaximo]}</T>
+                  <Pressable onPress={() => cambiarAcceso(1)} disabled={permisos.accesoMaximo === 'full'} hitSlop={12} accessibilityRole="button" accessibilityLabel="Más acceso">
+                    <T size={20} style={{ opacity: permisos.accesoMaximo === 'full' ? 0.3 : 1 }}>▶</T>
                   </Pressable>
                 </View>
 
-                <T tone="muted" style={{ fontSize: 13, marginBottom: 8 }}>Niveles de herramientas</T>
+                <T tone="muted" size={13} style={{ marginBottom: 8 }}>Niveles de herramientas</T>
                 {NIVELES.map((n) => {
                   const sinHerramientas = NIVELES_SIN_HERRAMIENTAS.has(n);
                   return (
                     <View key={n} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 8, opacity: sinHerramientas ? 0.5 : 1 }}>
                       <View style={{ flex: 1 }}>
-                        <T style={{ fontSize: 14 }}>{NIVELES_INFO[n].label}</T>
-                        <T tone="muted" style={{ fontSize: 12 }}>
+                        <T size={14}>{NIVELES_INFO[n].label}</T>
+                        <T tone="muted" size={12}>
                           {NIVELES_INFO[n].descripcion}{sinHerramientas ? ' (sin herramientas aún)' : ''}
                         </T>
                       </View>
@@ -152,15 +154,15 @@ export default function PermisosAgenteScreen() {
                   );
                 })}
 
-                <T tone="muted" style={{ fontSize: 13, marginTop: 16, marginBottom: 4 }}>Herramientas del Taller</T>
+                <T tone="muted" size={13} style={{ marginTop: 16, marginBottom: 4 }}>Herramientas del Taller</T>
                 {HERRAMIENTAS_TALLER.map((h) => {
                   const bloqueada = permisos.bloqueadas.includes(h.nombre);
                   const nivelOff = !permisos[h.nivel];
                   return (
                     <View key={h.nombre} style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 6 }}>
                       <View style={{ flex: 1 }}>
-                        <T style={{ fontSize: 13, opacity: nivelOff ? 0.5 : 1 }}>{h.nombre}</T>
-                        <T tone="muted" style={{ fontSize: 11 }}>{h.descripcion} · {NIVELES_INFO[h.nivel].label}</T>
+                        <T size={13} style={{ opacity: nivelOff ? 0.5 : 1 }}>{h.nombre}</T>
+                        <T tone="muted" size={11}>{h.descripcion} · {NIVELES_INFO[h.nivel].label}</T>
                       </View>
                       <Switch
                         isSelected={!bloqueada && !nivelOff}
@@ -171,29 +173,29 @@ export default function PermisosAgenteScreen() {
                           setPermisos(seleccionado, { bloqueadas: newBloqueadas });
                         }}
                         isDisabled={nivelOff}
-                                             />
+                      />
                     </View>
                   );
                 })}
 
-                <Pressable onPress={handleReset} style={{ marginTop: 16, alignSelf: 'center' }}>
-                  <T style={{ color: pal.ink, fontSize: 13 }}>Restaurar por defecto</T>
+                <Pressable onPress={handleReset} hitSlop={10} accessibilityRole="button" style={{ marginTop: 16, alignSelf: 'center' }}>
+                  <T size={13} tone="ink">Restaurar por defecto</T>
                 </Pressable>
               </Glass>
             )}
 
             {verRegistro && (
               <Glass style={{ padding: 16, marginTop: 12 }}>
-                <T style={{ fontWeight: '700', fontSize: 15, marginBottom: 8 }}>Registro de permisos</T>
+                <T weight="bold" size={15} style={{ marginBottom: 8 }}>Registro de permisos</T>
                 {registro.length === 0 ? (
-                  <T tone="muted" style={{ fontSize: 13 }}>Sin registros aún</T>
+                  <T tone="muted" size={13}>Sin registros aún</T>
                 ) : (
                   registro.slice(0, 20).map((r: RegistroPermiso) => (
                     <View key={r.id} style={{ paddingVertical: 4, borderBottomWidth: 0.5, borderBottomColor: pal.line }}>
-                      <T style={{ fontSize: 12 }}>
+                      <T size={12}>
                         {AGENT_NAME[r.agente]} → {r.herramienta}: {r.resultado}
                       </T>
-                      <T tone="muted" style={{ fontSize: 11 }}>{r.motivo} · {new Date(r.fecha).toLocaleTimeString()}</T>
+                      <T tone="muted" size={11}>{r.motivo} · {new Date(r.fecha).toLocaleTimeString()}</T>
                     </View>
                   ))
                 )}

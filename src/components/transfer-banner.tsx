@@ -1,5 +1,5 @@
 /** Aviso de progreso sobre toda la app: cada descarga en curso con su barra y su porcentaje. */
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { progressText } from '@/lib/transfer-text';
 import { useEffect } from 'react';
@@ -10,6 +10,7 @@ import { modelById } from '@/data/models';
 import { Glass } from './glass';
 import { ProgressBar } from './list';
 import { T } from './text';
+import { Spinner } from './spinner';
 
 export function TransferBanner() {
   const insets = useSafeAreaInsets();
@@ -37,7 +38,7 @@ export function TransferBanner() {
               ? (t.total > 0 ? `${Math.round(t.done)} %` : 'En curso…') + (t.detail ? ` · ${t.detail}` : '')
               : `${progressText(t.done, t.total)}${t.detail ? ` · ${t.detail}` : ''}`}
           </T>
-          {t.total > 0 ? <ProgressBar value={t.done / t.total} /> : <ActivityIndicator size="small" />}
+          {t.total > 0 ? <ProgressBar value={t.done / t.total} /> : <Spinner size="small" />}
         </Glass>
       ))}
     </View>

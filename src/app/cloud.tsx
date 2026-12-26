@@ -97,7 +97,7 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
 
 export default function Cloud() {
   return (
-    <Screen>
+    <Screen keyboard>
       <BackHeader title="Agente en la nube" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <T size={13} tone="muted">

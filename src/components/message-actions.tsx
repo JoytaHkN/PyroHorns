@@ -59,7 +59,7 @@ export function ReplyActions({ text, at, children }: { text: string; at?: number
       <Action icon="select" label="Seleccionar texto de la respuesta" onPress={() => setPicking(true)} />
       {children}
       <TimeStamp at={at} />
-      <Modal visible={picking} animationType="slide" onRequestClose={() => setPicking(false)} transparent={false}>
+      <Modal visible={picking} animationType="slide" statusBarTranslucent onRequestClose={() => setPicking(false)}>
         <View style={{ flex: 1, backgroundColor: pal.bg, paddingTop: insets.top + 8, paddingBottom: Math.max(12, insets.bottom) }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, paddingBottom: 8 }}>
             <T weight="semibold" style={{ flex: 1 }}>Mantén pulsado para elegir un trozo</T>
@@ -67,7 +67,7 @@ export function ReplyActions({ text, at, children }: { text: string; at?: number
             <Action icon="close" label="Cerrar" onPress={() => setPicking(false)} />
           </View>
           <ScrollView contentContainerStyle={{ padding: 14 }}>
-            <T selectable size={15} style={{ lineHeight: 23 }}>{text}</T>
+            <T selectable size={15} leading={1.53}>{text}</T>
           </ScrollView>
         </View>
       </Modal>

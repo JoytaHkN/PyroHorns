@@ -1,7 +1,7 @@
 import { healthExport } from '@pyrohorns/llama';
 import { Directory } from 'expo-file-system';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Platform, ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { ProgressBar, SectionLabel } from '@/components/list';
@@ -13,6 +13,7 @@ import { asleep, hours, type HealthDay, type Sleep } from '@/lib/health';
 import { loadHealth } from '@/lib/health-source';
 import { errorSummary } from '@/lib/log';
 import { useSettings } from '@/store/settings';
+import { Spinner } from '@/components/spinner';
 
 const label = (date: string) => new Date(`${date}T12:00:00`).toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
 const phases = (s: Sleep) => [`profundo ${hours(s.deep)}`, `ligero ${hours(s.light)}`, s.rem ? `REM ${hours(s.rem)}` : '', s.awake ? `despierto ${hours(s.awake)}` : ''].filter(Boolean).join(' · ');
@@ -99,7 +100,7 @@ export default function Salud() {
           </Glass>
         ) : (
           <>
-            {busy ? <ActivityIndicator /> : null}
+            {busy ? <Spinner /> : null}
             {error ? <T size={13} tone="muted">{error}</T> : null}
             {today ? (
               <Glass raised fire style={{ borderRadius: 22, padding: 16, gap: 8 }}>

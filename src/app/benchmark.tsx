@@ -85,7 +85,7 @@ export default function Benchmark() {
     at: results[results.length - 1]?.at ?? Date.now(),
     start,
   });
-  const mono = { fontFamily: 'JetBrainsMono_400Regular', lineHeight: 17 } as const;
+  const mono = { fontFamily: 'JetBrainsMono_400Regular' } as const;
 
   return (
     <Screen>

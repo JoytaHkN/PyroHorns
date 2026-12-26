@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { COLOR_ERROR } from '@/theme/tokens';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { TOPICS, type Scene } from '@/data/escenas';
 import { WEEK_GOAL, judge, levelOf, recommended, sceneResult, shown, stepXp, streak, verdict, weekScenes, type Judged, type SceneRecord, type SceneResult, type StepResult } from '@/lib/escenas';
 import { hear, sayIt, stopHearing, stopSaying } from '@/lib/idiomas-voz';
@@ -16,6 +16,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
 import { Chip, GlassInput, Pill } from './premium';
 import { T } from './text';
+import { Spinner } from './spinner';
 
 const stars = (n: number) => '★'.repeat(n) + '☆'.repeat(3 - n);
 const MAX_TRIES = 3;
@@ -296,7 +297,7 @@ function Play({ scene, onClose }: { scene: Scene; onClose: () => void }) {
         </>
       ) : null}
 
-      {state === 'listening' ? <ActivityIndicator /> : null}
+      {state === 'listening' ? <Spinner /> : null}
       {problem ? <T size={12} tone="muted">{problem}</T> : null}
 
       {feedback ? (

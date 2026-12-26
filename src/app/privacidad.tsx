@@ -2,7 +2,7 @@ import { appsAudit, apkAudit } from '@pyrohorns/llama';
 import { File } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -12,6 +12,7 @@ import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
+import { Spinner } from '@/components/spinner';
 
 const LEVEL: Record<Finding['level'], string> = { alto: '🔴', medio: '🟠', info: 'ℹ️' };
 
@@ -73,7 +74,7 @@ export default function Privacidad() {
         <Chip label="Revisar un APK" on={tab === 'apk'} onPress={() => setTab('apk')} />
       </View>
       <ScrollView contentContainerStyle={{ padding: 12, gap: 8 }}>
-        {busy ? <ActivityIndicator /> : null}
+        {busy ? <Spinner /> : null}
         {tab === 'apps' ? (
           <>
             <T size={12} tone="muted">

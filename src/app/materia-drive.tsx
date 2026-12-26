@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Card, TextField } from '@/components/finanzas/ui';
 import { ModeloPicker } from '@/components/materia-drive/modelo';
@@ -17,6 +17,7 @@ import { folderIdFrom, keyOf, type Mode } from '@/lib/materia-nube';
 import { AUTO_KINDS, DEFAULT_KINDS, syncLink, syncing } from '@/lib/materia-sync';
 import { connectedClouds, statusScript } from '@/lib/nubes';
 import { useMateriaNube, type DriveLink } from '@/store/materia-nube';
+import { Spinner } from '@/components/spinner';
 
 const SUBJECTS = MALLA.flatMap((b) => b.subjects.map((s) => s.name));
 
@@ -106,7 +107,7 @@ export default function MateriaDrive() {
         {working ? (
           <Card>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <ActivityIndicator />
+              <Spinner />
               <T size={13} style={{ flex: 1 }}>{status}</T>
             </View>
             <Chip label="Detener" onPress={stop} />

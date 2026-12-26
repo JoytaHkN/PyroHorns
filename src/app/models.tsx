@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, AppState, Pressable, ScrollView, View } from 'react-native';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -21,6 +21,7 @@ import { activeModelId, useSettings } from '@/store/settings';
 import { hasAllFilesAccess, readMemoryInfo, requestAllFilesAccess } from '@pyrohorns/llama';
 import { scanUserModels } from '@/lib/user-models';
 import { Alert } from '@/components/dialog';
+import { Spinner } from '@/components/spinner';
 
 const GIB = 1024 * 1024;
 const SECTION_EMOJI: Record<string, string> = { 'Chat (texto)': '💬', Imágenes: '👁️', 'Generar imágenes': '🎨', 'Complementos (no se usan solos)': '🧩' };
@@ -369,7 +370,7 @@ export default function Models() {
           <SearchBar value={filter} onChangeText={setFilter} placeholder="Buscar en mis modelos" />
         </View>
       ) : null}
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
         {downloads.error ? (
           <T size={13} tone="muted">
             No se pudo descargar: {downloads.error} Tócala otra vez para continuar donde iba.
@@ -428,7 +429,7 @@ export default function Models() {
         ) : null}
 
         <SectionLabel>{`Hugging Face${deviceRamGiB ? ` · para tu teléfono (${deviceRamGiB.toFixed(1)} GB RAM)` : ''}`}</SectionLabel>
-        {hfBusy && !hfModels ? <ActivityIndicator style={{ marginVertical: 12 }} /> : null}
+        {hfBusy && !hfModels ? <Spinner style={{ marginVertical: 12 }} /> : null}
         {hfModels
           ? ([
               { kind: 'chat' as const, title: '💬 Para conversar', note: 'Modelos de texto: responden preguntas y escriben.' },
@@ -453,7 +454,7 @@ export default function Models() {
                           onToggle={() => void openHf(f, cat.kind)}
                         >
                           <T size={12} tone="muted">{f.id.split('/')[0]}</T>
-                          {d && !d.model && !d.none ? <ActivityIndicator style={{ alignSelf: 'flex-start', marginVertical: 4 }} /> : null}
+                          {d && !d.model && !d.none ? <Spinner style={{ alignSelf: 'flex-start', marginVertical: 4 }} /> : null}
                           {d?.none ? <T size={12} tone="muted">Sin archivo Q4_K_M verificado disponible.</T> : null}
                           {d?.model ? (
                             <View style={{ gap: 8, marginTop: 4 }}>

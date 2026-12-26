@@ -1,6 +1,6 @@
 /** Chat de un cuaderno (como el de NotebookLM): responde solo con tus fuentes, cita [1] [2] y deja ver el fragmento de cada cita. */
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, ScrollView, TextInput, View } from 'react-native';
+import { ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Alert } from '@/components/dialog';
@@ -20,6 +20,7 @@ import { stopSpeaking } from '@/lib/voice/speak';
 import { chunksOfDoc, uid, useChat } from '@/store/chat';
 import { bookOf, useCuadernos, type Msg } from '@/store/cuadernos';
 import { router } from 'expo-router';
+import { Spinner } from '@/components/spinner';
 
 /** Marca del conjunto de fuentes encendidas: si cambia, el resumen guardado ya no es de lo que hay ahora. */
 const keyOf = (docs: { id: string; chunks: number }[]) => docs.map((d) => `${d.id}:${d.chunks}`).sort().join('|');
@@ -150,7 +151,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
         <T weight="semibold">Resumen del cuaderno</T>
         {busy === 'overview' ? (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <ActivityIndicator />
+            <Spinner />
             <T size={13} style={{ flex: 1 }}>{live ? 'Escribiendo…' : 'Leyendo tus fuentes…'}</T>
           </View>
         ) : overview ? (
@@ -236,7 +237,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
       {busy === 'chat' ? (
         <Glass raised style={{ borderRadius: 18, padding: 12, gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-            <ActivityIndicator />
+            <Spinner />
             <T size={13} style={{ flex: 1 }}>{live ? 'Escribiendo…' : 'Buscando en tus fuentes…'}</T>
           </View>
           {live ? <T size={14}>{live}</T> : null}

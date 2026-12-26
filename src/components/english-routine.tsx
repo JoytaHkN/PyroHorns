@@ -1,6 +1,6 @@
 /** Rutina de 30 minutos y reglas de palabras (inglés): se lee cómo suena y el micrófono califica; sin audios. */
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, TextInput, View } from 'react-native';
+import { Linking, Pressable, TextInput, View } from 'react-native';
 import { COGNATE_RULES, SITUATIONS } from '@/data/ingles';
 import { shortAnswer } from '@/lib/engine';
 import { sayIt, stopSaying } from '@/lib/idiomas-voz';
@@ -12,6 +12,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
 import { SayPanel } from './say-panel';
 import { T } from './text';
+import { Spinner } from './spinner';
 
 function Button({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const pal = usePalette();
@@ -91,7 +92,7 @@ function Sentence({ item }: { item: RoutineWord }) {
       <Field value={item.sentence} onChange={(sentence) => useIdiomas.getState().setSentence(item.word, { sentence, fixed: undefined })} placeholder={`Una oración con «${item.word}»`} />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <Button label="Significado ↗" onPress={() => void Linking.openURL(dictionaryUrl(item.word))} />
-        {busy ? <ActivityIndicator /> : item.sentence.trim() ? <Button label="Revisar" onPress={() => void review()} /> : null}
+        {busy ? <Spinner /> : item.sentence.trim() ? <Button label="Revisar" onPress={() => void review()} /> : null}
       </View>
       {problem ? <T size={12} tone="muted">{problem}</T> : null}
       {item.fixed === null ? <T size={13}>El modelo no encontró errores.</T> : null}
@@ -158,7 +159,7 @@ function Talk({ words }: { words: string[] }) {
               <T size={14} weight="semibold" selectable>{t.reply}</T>
             </View>
           ))}
-          {state === 'thinking' ? <ActivityIndicator /> : <View style={{ flexDirection: 'row' }}><Button label={state === 'listening' ? '■ Terminar' : '🎤 Contestar en inglés'} on onPress={() => void answer()} /></View>}
+          {state === 'thinking' ? <Spinner /> : <View style={{ flexDirection: 'row' }}><Button label={state === 'listening' ? '■ Terminar' : '🎤 Contestar en inglés'} on onPress={() => void answer()} /></View>}
           {problem ? <T size={12} tone="muted">{problem}</T> : null}
         </>
       ) : null}

@@ -10,6 +10,7 @@ import Svg, { Line } from 'react-native-svg';
 import { T } from '@/components/text';
 import { stepState } from '@/lib/aprender/leccion';
 import { CANVAS_H, CANVAS_W, type DNode, type Flow, type VLesson } from '@/lib/aprender/tipos';
+import { textOn } from '@/theme/contrast';
 import { usePalette } from '@/theme/use-palette';
 import { TONES } from './ui';
 
@@ -20,6 +21,7 @@ const LOOPS = 3;
 function Packet({ flow, index, from, to, p, scale, reduced, total }: { flow: Flow; index: number; from: DNode; to: DNode; p: SharedValue<number>; scale: number; reduced: boolean; total: number }) {
   const pal = usePalette();
   const color = flow.tone ? TONES[flow.tone] : pal.ink;
+  const label = textOn(color);
   const style = useAnimatedStyle(() => {
     const local = reduced ? 0.5 : p.value - index;
     const visible = local >= 0 && local <= 1;
@@ -34,8 +36,8 @@ function Packet({ flow, index, from, to, p, scale, reduced, total }: { flow: Flo
     <Animated.View pointerEvents="none" style={[{ position: 'absolute', left: 0, top: 0 }, style]}>
       <View style={{ transform: [{ translateX: -50 }, { translateY: -11 }], width: 100, alignItems: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, maxWidth: 100, borderRadius: 999, backgroundColor: color, paddingHorizontal: 7, paddingVertical: 3, boxShadow: `0 2px 8px ${color}66` }}>
-          {reduced && total > 1 ? <T size={9} weight="bold" style={{ color: '#fff' }}>{`${index + 1}.`}</T> : null}
-          <T size={10} weight="semibold" numberOfLines={1} style={{ color: '#fff', flexShrink: 1 }}>
+          {reduced && total > 1 ? <T size={9} weight="bold" style={{ color: label }}>{`${index + 1}.`}</T> : null}
+          <T size={10} weight="semibold" numberOfLines={1} style={{ color: label, flexShrink: 1 }}>
             {flow.label ?? '●'}
           </T>
         </View>

@@ -92,7 +92,7 @@ function ThinkingBlock({ text }: { text: string }) {
       {!open && gist ? <T size={12} tone="muted" numberOfLines={2}>{`💭 ${gist}`}</T> : null}
       {open ? (
         <View style={{ borderLeftWidth: 2, borderLeftColor: pal.line, paddingLeft: 10 }}>
-          <T size={12} tone="muted" selectable style={{ lineHeight: 18 }}>{text}</T>
+          <T size={12} tone="muted" selectable leading={1.5}>{text}</T>
         </View>
       ) : null}
     </View>
@@ -121,7 +121,7 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
       // La burbuja usa todo el ancho (mismos bordes que la respuesta); editar y copiar van debajo, a la derecha.
       <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '100%', gap: 2 }}>
         <Glass fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8 }}>
-          {shown.body ? <T selectable style={{ lineHeight: 22 }}>{shown.body}</T> : null}
+          {shown.body ? <T selectable leading={1.47}>{shown.body}</T> : null}
           {shown.files.length ? (
             <ThumbRow topGap={!!shown.body}>
               {shown.files.map((f) => {

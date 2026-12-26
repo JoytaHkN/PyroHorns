@@ -42,7 +42,7 @@ export function RestoreScreen() {
 
   return (
     <Screen bar={false}>
-      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
         <View style={{ alignItems: 'center', gap: 12 }}>
           <Mascot size={96} />
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>

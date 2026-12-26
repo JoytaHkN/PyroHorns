@@ -4,7 +4,7 @@ import { Directory, File } from 'expo-file-system';
 import { useEffect } from 'react';
 import { Switch } from 'heroui-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { EmptyState, GlassInput, Pill, SectionRow } from '@/components/premium';
@@ -198,15 +198,7 @@ export default function Events() {
             <T size={12} tone="muted">
               En Google Calendar: ajustes del calendario → «Dirección secreta en formato iCal». En Outlook: calendario publicado (.ics). Se actualizan al abrir esta pantalla.
             </T>
-            <TextInput
-              value={link}
-              onChangeText={setLink}
-              autoCapitalize="none"
-              autoCorrect={false}
-              placeholder="Pega aquí el enlace .ics"
-              accessibilityLabel="Enlace del calendario"
-              style={{ borderWidth: 1, borderColor: 'rgba(128,128,128,0.4)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: '#888' }}
-            />
+            <GlassInput value={link} onChangeText={setLink} autoCapitalize="none" autoCorrect={false} keyboardType="url" placeholder="Pega aquí el enlace .ics" accessibilityLabel="Enlace del calendario" />
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Pill primary small label={syncing ? 'Actualizando…' : 'Conectar'} icon="plus" onPress={() => void subscribe()} />
               {feeds.length ? <Pill small label="Actualizar ahora" onPress={() => void sync(feeds)} /> : null}

@@ -3,13 +3,13 @@ import type { ReactNode } from 'react';
 import { Pressable, TextInput, View, type TextInputProps } from 'react-native';
 import { useGlass } from '@/components/glass';
 import { T } from '@/components/text';
+import { legibleOn } from '@/theme/contrast';
 import { fonts } from '@/theme/tokens';
 import { usePalette, useTheme } from '@/theme/use-palette';
 
-export const TONES = { ok: '#2FB36B', bad: '#E5484D', info: '#3D8BFD', secret: '#A970FF' } as const;
+import { TONES } from '@/lib/aprender/colores';
 
-/** Colores para distinguir procesos, servidores o tokens. */
-export const SERIES = ['#FF8A3D', '#3D8BFD', '#2FB36B', '#A970FF', '#E5484D', '#F5B000', '#14B8A6', '#EC4899'];
+export { SERIES, TONES } from '@/lib/aprender/colores';
 
 export function Stepper({ label, value, onChange, min, max, step = 1, format }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; format?: (v: number) => string }) {
   const glass = useGlass();
@@ -80,12 +80,19 @@ export function Field({ label, mono, ...rest }: TextInputProps & { label?: strin
   );
 }
 
+/** Un color de estado usado como texto: algo más oscuro en modo claro (o más claro en oscuro), lo justo para leerse. */
+export function useLegible() {
+  const bg = usePalette().bg;
+  return (color: string) => legibleOn(color, bg);
+}
+
 /** Una fila «nombre … valor». */
 export function Out({ label, value, tone, mono = true }: { label: string; value: string; tone?: keyof typeof TONES; mono?: boolean }) {
+  const legible = useLegible();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
       <T size={12} tone="muted" style={{ flex: 1 }}>{label}</T>
-      <T size={13} weight={mono ? 'mono' : 'semibold'} selectable style={[{ flexShrink: 1, textAlign: 'right' }, tone ? { color: TONES[tone] } : null]}>
+      <T size={13} weight={mono ? 'mono' : 'semibold'} selectable style={[{ flexShrink: 1, textAlign: 'right' }, tone ? { color: legible(TONES[tone]) } : null]}>
         {value}
       </T>
     </View>

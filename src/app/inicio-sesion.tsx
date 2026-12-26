@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, TextInput, View } from 'react-native';
+import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { addAgentListener, agentSend, agentSendRaw, agentStart, agentStop, agyHasToken, agyLogout, agyPrepare, cliInstalled, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
@@ -25,6 +25,7 @@ import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
+import { Spinner } from '@/components/spinner';
 
 interface Active {
   service: Service;
@@ -301,7 +302,7 @@ export default function InicioSesion() {
                 <View style={{ gap: 8, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 10 }}>
                   {!info.url && !info.code ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                      <ActivityIndicator />
+                      <Spinner />
                       <T size={12} tone="muted" style={{ flex: 1 }} numberOfLines={2}>{plain(active!.output).split('\n').filter(Boolean).slice(-1)[0] ?? 'Preparando…'}</T>
                     </View>
                   ) : null}
@@ -382,7 +383,7 @@ export default function InicioSesion() {
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <ActivityIndicator />
+                  <Spinner />
                   <T size={12} tone="muted" style={{ flex: 1 }} numberOfLines={2}>Preparando la página de Google…</T>
                 </View>
               )}

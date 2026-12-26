@@ -88,7 +88,7 @@ export function StudySession({ name, cards, colors, onClose }: { name: string; c
       ) : null}
       {phase === 'quiz' && q ? (
         <View style={{ gap: 8 }}>
-          <T weight="semibold" style={{ lineHeight: 22 }}>{q.q}</T>
+          <T weight="semibold" leading={1.47}>{q.q}</T>
           {q.options.map((opt, k) => {
             const reveal = picked !== null;
             const good = reveal && k === q.answer;

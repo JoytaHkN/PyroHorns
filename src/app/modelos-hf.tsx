@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { COLOR_ERROR } from '@/theme/tokens';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { TextField, Tabs } from '@/components/finanzas/ui';
 import { Glass } from '@/components/glass';
@@ -18,6 +18,7 @@ import { readMemoryInfo } from '@pyrohorns/llama';
 import { errorSummary } from '@/lib/log';
 import { scanUserModels } from '@/lib/user-models';
 import { downloadFromHub, stopDownload, useDownloads } from '@/store/downloads';
+import { Spinner } from '@/components/spinner';
 
 const get = (url: string, signal?: AbortSignal) => hub.get(url, signal);
 
@@ -130,7 +131,7 @@ export default function ModelosHf() {
         <TextField value={query} onChange={setQuery} label="Buscar por nombre (opcional)" placeholder="qwen, llama, gemma, phi…" />
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Pill primary label="Buscar" icon="search" onPress={() => void search()} />
-          {busy ? <ActivityIndicator /> : null}
+          {busy ? <Spinner /> : null}
         </View>
         {downloads.error ? <T size={12} tone="muted">{`No se pudo descargar: ${downloads.error}`}</T> : null}
 
@@ -176,9 +177,9 @@ export default function ModelosHf() {
                     {open_ ? (
                       <View style={{ gap: 6 }}>
                         <T size={12} weight="semibold">Qué es</T>
-                        {intro[f.id] ? <T size={12} selectable style={{ lineHeight: 18 }}>{intro[f.id]}</T> : null}
-                        {sum.lines.map((l, i) => <T key={i} size={12} tone="muted" style={{ lineHeight: 18 }}>{`• ${l}`}</T>)}
-                        {!d?.model && !d?.none ? <ActivityIndicator style={{ alignSelf: 'flex-start' }} /> : null}
+                        {intro[f.id] ? <T size={12} selectable leading={1.5}>{intro[f.id]}</T> : null}
+                        {sum.lines.map((l, i) => <T key={i} size={12} tone="muted" leading={1.5}>{`• ${l}`}</T>)}
+                        {!d?.model && !d?.none ? <Spinner style={{ alignSelf: 'flex-start' }} /> : null}
                         {d?.none ? <T size={12} tone="muted">Este repositorio no tiene un archivo Q4_K_M con huella: no se puede bajar desde aquí.</T> : null}
                         {d?.model ? (
                           <View style={{ gap: 6 }}>

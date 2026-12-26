@@ -5,9 +5,10 @@ import { Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { cosine, sample, softmax, subnet, tokenize, words } from '@/lib/aprender/simuladores';
 import { usePalette } from '@/theme/use-palette';
-import { Box, Choice, Field, Meter, Out, SERIES, Small, Stepper, TONES } from './ui';
+import { Box, Choice, Field, Meter, Out, SERIES, Small, Stepper, TONES, useLegible } from './ui';
 
 export function SubnetWidget() {
+  const legible = useLegible();
   const [ip, setIp] = useState('192.168.1.130');
   const [prefix, setPrefix] = useState(26);
   const r = subnet(`${ip}/${prefix}`);
@@ -27,7 +28,7 @@ export function SubnetWidget() {
           <Out label="Tipo" value={r.private ? 'Privada (no sale tal cual a internet)' : 'Pública'} mono={false} />
         </Box>
       ) : (
-        <T size={13} style={{ color: TONES.bad }}>Escribe una IP válida, como 10.0.0.25.</T>
+        <T size={13} style={{ color: legible(TONES.bad) }}>Escribe una IP válida, como 10.0.0.25.</T>
       )}
       <Small>Cada bit menos de prefijo duplica la cantidad de equipos.</Small>
     </View>

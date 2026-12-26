@@ -81,7 +81,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'proyectos', ruta: '/proyectos', titulo: 'Tableros', icono: '🗂️', categoria: 'desarrollo', plataforma: 'todas' },
   { id: 'mis-repos', ruta: '/mis-repos', titulo: 'Mis repos', icono: '🗂️', categoria: 'desarrollo', plataforma: 'todas' },
   { id: 'agentes-cli', ruta: '/agentes-cli', titulo: 'Agentes CLI', icono: '🤖', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
-  { id: 'metodologia', ruta: '/metodologia', titulo: 'Metodologia', icono: '🧭', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
+  { id: 'metodologia', ruta: '/metodologia', titulo: 'Metodología', icono: '🧭', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
   { id: 'mcp-servidores', ruta: '/mcp-servidores', titulo: 'Servidores MCP', icono: '🔌', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
   { id: 'opencode-proveedores', ruta: '/opencode-proveedores', titulo: 'Proveedores OpenCode', icono: '🔑', categoria: 'desarrollo', plataforma: 'movil', requiereDebian: true },
 
@@ -100,7 +100,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'events', ruta: '/events', titulo: 'Eventos de PyroHorns', icono: '🗓️', categoria: 'productividad', plataforma: 'todas' },
   { id: 'finanzas', ruta: '/finanzas', titulo: 'Finanzas', icono: '💰', categoria: 'productividad', plataforma: 'todas' },
   { id: 'salud', ruta: '/salud', titulo: 'Salud', icono: '❤️', categoria: 'productividad', plataforma: 'todas' },
-  { id: 'escaner', ruta: '/escaner', titulo: 'Escaner', icono: '📷', categoria: 'productividad', plataforma: 'movil' },
+  { id: 'escaner', ruta: '/escaner', titulo: 'Escáner', icono: '📷', categoria: 'productividad', plataforma: 'movil' },
   { id: 'sellos', ruta: '/sellos', titulo: 'Firmas', icono: '✍️', categoria: 'productividad', plataforma: 'movil' },
   { id: 'transcribir', ruta: '/transcribir', titulo: 'Transcribir', icono: '🎙️', categoria: 'productividad', plataforma: 'todas' },
   { id: 'tareas', ruta: '/tareas', titulo: 'Tareas', icono: '✅', categoria: 'productividad', plataforma: 'todas' },
@@ -109,12 +109,12 @@ export const HERRAMIENTAS: Herramienta[] = [
   // --- Multimedia ---
   { id: 'fotos-pro', ruta: '/fotos-pro', titulo: 'Fotos pro', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas', requiereDebian: true },
   { id: 'ubicar-foto', ruta: '/ubicar-foto', titulo: 'Ubicar foto', icono: '📍', categoria: 'multimedia', plataforma: 'movil' },
-  { id: 'descargar-imagenes', ruta: '/descargar-imagenes', titulo: 'Descargar imagenes', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas' },
+  { id: 'descargar-imagenes', ruta: '/descargar-imagenes', titulo: 'Descargar imágenes', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas' },
   { id: 'transmitir', ruta: '/transmitir', titulo: 'Transmitir', icono: '📺', categoria: 'multimedia', plataforma: 'movil' },
   { id: 'torrents', ruta: '/torrents', titulo: 'Torrents', icono: '🧲', categoria: 'multimedia', plataforma: 'movil', requiereDebian: true },
 
   // --- Seguridad ---
-  { id: 'auditoria', ruta: '/auditoria', titulo: 'Auditoria de proyectos', icono: '🔍', categoria: 'seguridad', plataforma: 'movil', requiereDebian: true },
+  { id: 'auditoria', ruta: '/auditoria', titulo: 'Auditoría de proyectos', icono: '🔍', categoria: 'seguridad', plataforma: 'movil', requiereDebian: true },
   { id: 'privacidad', ruta: '/privacidad', titulo: 'Privacidad de apps', icono: '🔒', categoria: 'seguridad', plataforma: 'movil' },
   { id: 'vpn', ruta: '/vpn', titulo: 'VPN propia', icono: '🛡️', categoria: 'seguridad', plataforma: 'movil' },
 
@@ -134,8 +134,8 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'smo-dashboard', ruta: '/smo-dashboard', titulo: 'Orquestador SMO', icono: '🎛️', categoria: 'sistema', plataforma: 'todas' },
   { id: 'permisos-agente', ruta: '/permisos-agente', titulo: 'Permisos por agente', icono: '🛡️', categoria: 'sistema', plataforma: 'todas' },
   { id: 'uso', ruta: '/uso', titulo: 'Uso y consumo', icono: '📊', categoria: 'sistema', plataforma: 'todas' },
-  { id: 'diagnostico', ruta: '/diagnostico', titulo: 'Diagnostico', icono: '🩺', categoria: 'sistema', plataforma: 'todas' },
-  { id: 'search', ruta: '/search', titulo: 'Busqueda web', icono: '🔎', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'diagnostico', ruta: '/diagnostico', titulo: 'Diagnóstico', icono: '🩺', categoria: 'sistema', plataforma: 'todas' },
+  { id: 'search', ruta: '/search', titulo: 'Búsqueda web', icono: '🔎', categoria: 'sistema', plataforma: 'todas' },
   { id: 'borrar-datos', ruta: '/borrar-datos', titulo: 'Borrar mis datos', icono: '🧹', categoria: 'sistema', plataforma: 'todas' },
 ];
 

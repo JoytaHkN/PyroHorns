@@ -20,7 +20,7 @@ export default function MiPerfil() {
 
   return (
     <Screen tabs>
-      <BackHeader title="Perfil" subtitle="Tu identidad, preferencias y configuracion del sistema" />
+      <BackHeader title="Perfil" subtitle="Tu identidad, preferencias y configuración del sistema" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         {/* Cabecera de identidad */}
         <Glass raised style={{ borderRadius: 26, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -35,28 +35,28 @@ export default function MiPerfil() {
         <SectionLabel>Identidad</SectionLabel>
         <Group>
           <Item first icon="spark" title="Mi identidad" subtitle="Nombre, apodo, foto y datos personales" onPress={() => router.push('/perfil-identidad')} />
-          <Item icon="chat" title="Lo que el asistente sabe de mi" subtitle="Contexto y notas para personalizar" onPress={() => router.push('/perfil-asistente')} />
+          <Item icon="chat" title="Lo que el asistente sabe de mí" subtitle="Contexto y notas para personalizar" onPress={() => router.push('/perfil-asistente')} />
           <Item icon="sliders" title="Preferencias" subtitle="Idioma, estilo y detalle de las respuestas" onPress={() => router.push('/perfil-preferencias')} />
         </Group>
 
         {/* Apariencia */}
         <SectionLabel>Apariencia</SectionLabel>
         <Group>
-          <Item first icon="palette" title="Tema y colores" subtitle="Tema, color, iconos y tamano de letra" onPress={() => router.push({ pathname: '/settings', params: { section: 'aspecto' } })} />
+          <Item first icon="palette" title="Tema y colores" subtitle="Tema, color, iconos y tamaño de letra" onPress={() => router.push({ pathname: '/settings', params: { section: 'aspecto' } })} />
         </Group>
 
         {/* Voz y asistente */}
         <SectionLabel>Voz y asistente</SectionLabel>
         <Group>
           <Item first icon="mic" title="Voz" subtitle="Dictado y voz alta" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
-          <Item icon="wave" title="Asistente del telefono" subtitle="Reemplazo de Celia, rutinas, alarmas" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
+          <Item icon="wave" title="Asistente del teléfono" subtitle="Reemplazo de Celia, rutinas, alarmas" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
         </Group>
 
         {/* Privacidad y datos */}
         <SectionLabel>Privacidad y datos</SectionLabel>
         <Group>
-          <Item first icon="lock" title="Privacidad" subtitle="Que guarda y que usa el asistente" onPress={() => router.push('/perfil-privacidad')} />
-          <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el telefono o por app" onPress={() => router.push('/vpn')} />
+          <Item first icon="lock" title="Privacidad" subtitle="Qué guarda y qué usa el asistente" onPress={() => router.push('/perfil-privacidad')} />
+          <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o por app" onPress={() => router.push('/vpn')} />
           <Item icon="trash" title="Borrar mis datos" subtitle="Conversaciones, notas, archivos personales" onPress={() => router.push('/borrar-datos')} />
         </Group>
 
@@ -69,15 +69,15 @@ export default function MiPerfil() {
         {/* Sistema */}
         <SectionLabel>Sistema</SectionLabel>
         <Group>
-          <Item first icon="gear" title="Configuracion general" subtitle="Automatizacion, segundo plano y mas" onPress={() => router.push('/settings')} />
+          <Item first icon="gear" title="Configuración general" subtitle="Automatización, segundo plano y más" onPress={() => router.push('/settings')} />
           <Item icon="cloud" title="Agente en la nube" subtitle="Claves, modelos y proveedores" onPress={() => router.push('/cloud')} />
-          <Item icon="tasks" title="Agentes del Taller" subtitle="CLI, elegir agente, metodologia" onPress={() => router.push('/agentes-cli')} />
+          <Item icon="tasks" title="Agentes del Taller" subtitle="CLI, elegir agente, metodología" onPress={() => router.push('/agentes-cli')} />
         </Group>
 
         {/* Acerca de */}
         <SectionLabel>Acerca de</SectionLabel>
         <Group>
-          <Item first icon="spark" title="Inicio de sesion" subtitle="Cuenta y acceso" onPress={() => router.push('/inicio-sesion')} />
+          <Item first icon="spark" title="Inicio de sesión" subtitle="Cuenta y acceso" onPress={() => router.push('/inicio-sesion')} />
         </Group>
       </ScrollView>
     </Screen>

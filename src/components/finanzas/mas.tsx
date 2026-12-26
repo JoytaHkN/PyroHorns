@@ -4,7 +4,7 @@ import { linuxRun } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
 import { File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Platform, View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { BankSources } from '@/components/bank-sources';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -34,6 +34,7 @@ import { Avisos } from './avisos';
 import { Respaldo } from './respaldo';
 import type { Go } from './tipos';
 import { AmountField, Fold, TextField } from './ui';
+import { Spinner } from '@/components/spinner';
 
 export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
   const records = useChat((s) => s.money);
@@ -232,7 +233,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         <Pill small primary label={agentBusy === 'claude' ? 'Claude trabajando…' : '⚡ Obtener con Claude'} onPress={() => void runAgent('claude')} />
         <Pill small primary label={agentBusy === 'codex' ? 'Codex trabajando…' : '⚡ Obtener con Codex'} onPress={() => void runAgent('codex')} />
-        {agentBusy ? <ActivityIndicator /> : null}
+        {agentBusy ? <Spinner /> : null}
       </View>
       <T size={11} tone="muted">«Obtener» lo hace todo con un toque (tarda unos minutos): el agente lee tus correos con su conector, deja el archivo y se importa solo. Necesita haber entrado a tu cuenta una vez en la terminal.</T>
       <T size={12} tone="muted">Con la aplicación de ChatGPT o Gemini (con su acceso a Gmail): copia la orden, pégala allá, copia la respuesta y toca «Importar la respuesta copiada».</T>
@@ -253,7 +254,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           {thinking ? (
             <>
-              <ActivityIndicator />
+              <Spinner />
               <Pill small label="Detener" onPress={() => stop.current?.abort()} />
             </>
           ) : (
