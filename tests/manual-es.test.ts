@@ -16,5 +16,11 @@ for (const m of manual.filter((x) => es[x.id])) {
   check(ratio > 0.85 && ratio < 1.5, `${m.id}: largo parecido (${ratio.toFixed(2)})`);
   check(t.split(/\n{2,}/).length / m.text.split(/\n{2,}/).length > 0.85, `${m.id}: mismos párrafos`);
 }
+// Desde el 2026-12-26 el manual está entero en español: que no vuelva a quedar un capítulo en inglés.
+check(manual.every((m) => es[m.id]), `todos los capítulos traducidos (${Object.keys(es).length} de ${manual.length})`);
+// Tuteo en todo el manual, como en los capítulos hechos a mano.
+check(manual.every((m) => !/\b(usted|ustedes|vosotros|vuestr[oa]s?)\b/i.test(es[m.id] ?? '')), 'sin «usted» ni «vosotros»');
+// Decimales con coma (en Chile); el punto queda para los miles, como «1.000».
+check(manual.every((m) => !/(?<![\w.#/-])\d+\.\d{1,2}(?!\d)(?![\w.]*\))/.test((es[m.id] ?? '').replace(/FM \d+-\d+\.\d+|USB \d\.\d/g, ''))), 'decimales con coma');
 console.log(`manual-es: ${Object.keys(es).length} de ${manual.length} capítulos traducidos`);
 done();

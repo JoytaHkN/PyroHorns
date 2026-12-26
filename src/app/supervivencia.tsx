@@ -34,6 +34,8 @@ const CHAPTER_EMOJI: Record<string, string> = {
 const SPANISH = manualEs as Record<string, string>;
 /** El manual con el texto en español ya traducido (sin modelo); lo que aún no lo está queda en inglés y se traduce a pedido. */
 const manual = manualEn.map((m) => ({ ...m, text: SPANISH[m.id] ?? m.text, spanish: SPANISH[m.id] !== undefined }));
+/** Con el manual entero traducido no se ofrece traducir con el modelo del teléfono. */
+const ALL_SPANISH = manual.every((m) => m.spanish);
 const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
 
 /** Emergencias: teléfonos, guías cortas, mochila y el manual completo. Todo sin internet. */
@@ -109,7 +111,7 @@ export default function Supervivencia() {
           <Item first icon="chat" title="Preguntarle al manual" subtitle={progress ? `Preparando: ${Math.floor(progress.done) + 1} de ${progress.total}` : 'Lo convierte en un cuaderno (la primera vez tarda) y respondes en español'} onPress={() => void ask()} />
         </Group>
         <TileGrid columns={3} items={manual.map((m) => ({ key: m.id, emoji: CHAPTER_EMOJI[m.id] ?? '📄', label: m.title, onPress: () => setChapter(m.id) }))} />
-        <T size={11} tone="muted">Manual de Survival Manual, traducido al español (basado en el manual de campo FM 21-76 del Ejército de EE. UU.). Los capítulos que aún estén en inglés se pueden traducir con el modelo del teléfono.</T>
+        <T size={11} tone="muted">{`Manual de Survival Manual, traducido al español (basado en el manual de campo FM 21-76 del Ejército de EE. UU.).${ALL_SPANISH ? '' : ' Los capítulos que aún estén en inglés se pueden traducir con el modelo del teléfono.'}`}</T>
         <SectionLabel>Más recursos</SectionLabel>
         <Group>
           {SURVIVAL_LINKS.map((l, i) => (

@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 (revisión visual de toda la app) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-26 (manual de Supervivencia entero en español) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -79,6 +79,11 @@
   español; tildes que faltaban (Perfil, Explorar, Ajustes…).
   Después: texto de error con color propio por modo (`pal.error`, `<T tone="error">`: 5,4:1 en claro y 5,3:1 en oscuro; `COLOR_ERROR` queda
   para rellenos) y las filas horizontales de chips ya no piden dos toques con el teclado abierto.
+- **2026-12-26, manual de Supervivencia entero en español** (autorizado por el usuario sin más preguntas; 201 pruebas OK, bundle OK): los 30 capítulos
+  que seguían en inglés, traducidos a mano por agentes en paralelo (no con Opus-MT), con tuteo, palabras de Chile, coma decimal y Markdown intacto
+  (`docs/manual-es/` → `scripts/build-manual-es.py` → `src/data/manual-es.json`). Corregidas erratas de nombres científicos del original (*Fagus*, *Rubus*,
+  *Cocos nucifera*, *Loxosceles*…). `tests/manual-es.test.ts` exige ya los 34 capítulos, sin «usted» y con coma decimal. Aviso GPL-3.0 de la traducción
+  en `THIRD_PARTY_NOTICES.md`. Sin revisar por una persona: nombres de nudos y algunas especies (ver commit).
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
