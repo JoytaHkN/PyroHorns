@@ -2,13 +2,17 @@
  * Vista previa de cualquier servidor local, dentro de la app: un botón flotante aparece en cuanto un programa levanta su página
  * (IOPaint, Image Extender, el proyecto del Taller, una simulación…) y la abre encima de la pantalla actual.
  */
-import { useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { Directory, File, Paths } from 'expo-file-system';
 import { ActivityIndicator, Modal, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { WebView as NativeWebView } from 'react-native-webview';
-import { addAgentListener } from '@pyrohorns/llama/src/terminal';
+import { saveImageToGallery, shareFile } from '@pyrohorns/llama';
+import { addAgentListener, linuxState } from '@pyrohorns/llama/src/terminal';
 import { JOB_PREFIX } from '@/lib/linux-job';
-import { localUrlFromLine, shortTitle } from '@/lib/local-preview';
+import { DOWNLOAD_HOOK, downloadName, isImageMime, localUrlFromLine, parseDownload, shortTitle } from '@/lib/local-preview';
+import { errorSummary } from '@/lib/log';
+import { plainPath } from '@/lib/model-files';
 import { previewUrl } from '@/lib/preview';
 import { useLocalServers } from '@/store/local-servers';
 import { fonts } from '@/theme/tokens';
@@ -37,10 +41,39 @@ export function LocalPreviewHost() {
   const [input, setInput] = useState('');
   const [url, setUrl] = useState<string | null>(null);
   const web = useRef<{ reload: () => void }>(null);
+  const [note, setNote] = useState('');
   useEffect(() => {
     setUrl(current?.url ?? null);
     setInput(current?.url ?? '');
+    setNote('');
   }, [current?.id, current?.url]);
+
+  // Lo que la página «descarga» (DOWNLOAD_HOOK): las imágenes van a la galería (álbum PyroHorns); lo demás se comparte.
+  const onMessage = useCallback((e: { nativeEvent: { data: string } }) => {
+    const got = parseDownload(e.nativeEvent.data);
+    if (!got) return;
+    if ('error' in got) return setNote(`No se pudo descargar: ${got.error}`);
+    void (async () => {
+      try {
+        const ws = linuxState('debian').workspace;
+        const dir = ws ? new Directory(`file://${ws}/descargas`) : new Directory(Paths.cache, 'descargas');
+        dir.create({ idempotent: true, intermediates: true });
+        const file = new File(dir, downloadName(got.name, got.mime, Date.now()));
+        // `write` es asíncrona: la galería tiene que recibir el archivo ya completo.
+        await file.write(Uint8Array.from(atob(got.base64), (c) => c.charCodeAt(0)));
+        const path = decodeURIComponent(plainPath(file.uri));
+        if (isImageMime(got.mime)) {
+          setNote('Guardando en la galería…');
+          await saveImageToGallery(path);
+          setNote(`«${got.name}» quedó en la galería, álbum «PyroHorns».`);
+        } else {
+          await shareFile(path, got.mime);
+        }
+      } catch (err) {
+        setNote(`No se pudo guardar la descarga: ${errorSummary(err)}`);
+      }
+    })();
+  }, []);
 
   // Cualquier trabajo de Debian que imprima su dirección local (`@@listo …` o «Local: http://localhost:5173») queda registrado solo.
   useEffect(() => {
@@ -107,7 +140,21 @@ export function LocalPreviewHost() {
             </View>
           ) : null}
           {current ? <T size={11} tone="muted" style={{ paddingHorizontal: 12, paddingBottom: 4 }}>{`${current.title} · sigue encendido al cerrar esta vista`}</T> : null}
-          {url ? <WebView ref={web} source={{ uri: url }} style={{ flex: 1 }} originWhitelist={['http://127.0.0.1:*', 'http://localhost:*', 'http://127.0.0.1', 'http://localhost']} javaScriptEnabled domStorageEnabled setSupportMultipleWindows={false} allowFileAccess /> : null}
+          {note ? <T size={12} style={{ paddingHorizontal: 12, paddingBottom: 4 }}>{note}</T> : null}
+          {url ? (
+            <WebView
+              ref={web}
+              source={{ uri: url }}
+              style={{ flex: 1 }}
+              originWhitelist={['http://127.0.0.1:*', 'http://localhost:*', 'http://127.0.0.1', 'http://localhost']}
+              javaScriptEnabled
+              domStorageEnabled
+              setSupportMultipleWindows={false}
+              allowFileAccess
+              injectedJavaScriptBeforeContentLoaded={DOWNLOAD_HOOK}
+              onMessage={onMessage}
+            />
+          ) : null}
         </View>
       </Modal>
     </>

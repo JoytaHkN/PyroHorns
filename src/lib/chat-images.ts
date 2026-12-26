@@ -13,7 +13,8 @@ export function saveChatImage(messageId: string, path: string): void {
     const ext = (/\.([A-Za-z0-9]{2,4})$/.exec(path)?.[1] ?? 'jpg').toLowerCase();
     const folder = dir();
     if (!folder.exists) folder.create({ intermediates: true });
-    new File(`file://${path}`).copy(new File(folder, `${messageId}.${EXTS.includes(ext) ? ext : 'jpg'}`));
+    // `copy` es asíncrona en este expo-file-system: su fallo escaparía del try y la miniatura podría no estar aún al pintarla.
+    new File(`file://${path}`).copySync(new File(folder, `${messageId}.${EXTS.includes(ext) ? ext : 'jpg'}`));
   } catch {
     // Sin copia no hay miniatura; el chat sigue funcionando.
   }

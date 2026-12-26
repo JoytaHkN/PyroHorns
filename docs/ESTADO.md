@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 · APK vigente p396 (último descargado: `PyroHorns-44881cd.apk`, SHA-256 `cb0d2333…68ce`, con «Pagos del mes» y «Aprender informática», sin confirmar en el móvil)
+**Última actualización:** 2026-12-26 (Fotos pro) · APK vigente p396 (último descargado: `PyroHorns-44881cd.apk`, SHA-256 `cb0d2333…68ce`, con «Pagos del mes» y «Aprender informática», sin confirmar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -46,10 +46,19 @@
   Revisión posterior (mismo día): se cerraba la pantalla al pasar de una lección con 2 preguntas a una con 1; «Siguiente lección» abría en el
   paso de la anterior; el modo automático reiniciaba su espera con cada redibujo; «atrás» en el chat movía la web escondida; menos redibujos y
   escrituras en la web; Ciberseguridad ya no carga las 48 lecciones (`catalogo.ts`).
+- **2026-12-26, Fotos pro revisado de punta a punta** (las 5 herramientas instaladas y usadas en un Debian trixie-slim limpio dentro del Debian de la
+  app, en el teléfono; 0 errores de tipos, 196 pruebas OK, bundle OK). No funcionaba: en ARM `torch` bajaba CUDA (≈ 5,5 GB por herramienta), `uv` dejaba
+  enlaces rotos bajo PRoot (ahora instala `pip`; uv solo trae Python 3.11), OpenCV de escritorio sin libGL/libxcb (se cambia por el sin pantalla), torch
+  2.16 quitó `torch.jit.load` (LaMa; se fija < 2.16) y la salida de IOPaint en `/sdcard` exigía «Todo el almacenamiento». Ahora: fotos desde la galería
+  en «Quitar marcas», «Ampliar» y «Mejorar» (carpeta propia `/workspace/fotos-pro`), resultados con guardar/compartir, «Guardadas desde IOPaint»,
+  descargas de Image Extender a la galería, EXIF respetado, avance por foto, Real-ESRGAN compacto sin GPU (16× más rápido), tope de 2048 px sin GPU y
+  «qué buscar» en Quitar marcas. Medido en el teléfono: Ampliar 640 px ≈ 30 s; Mejorar foto de cámara ≈ 10 min (4 pasos); Quitar marcas ≈ 45 s/foto;
+  IOPaint ≈ 15 s. La instalación vieja (`/root/fotos-pro`, ≈ 17 GB con CUDA, y `~/.cache/uv`, 6,9 GB) se rehace sola al usar cada herramienta.
+  **Sin probar en el móvil:** la interfaz (selector, WebView de IOPaint e Image Extender, guardar en galería).
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes y Aprender informática (diagramas, simuladores, webs).
+1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs) y Fotos pro (elegir fotos, IOPaint, guardar en galería).
 2. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
 3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 

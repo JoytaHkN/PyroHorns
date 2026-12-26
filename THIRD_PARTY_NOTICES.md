@@ -194,7 +194,7 @@ Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia
 | IOPaint (`Sanster/IOPaint` 1.6.0, archivado) | Apache-2.0 | «Todo en uno»: editor con LaMa. |
 | WatermarkRemover-AI (`D-Ogi`, commit `127108a`) | MIT | «Quitar marcas»: Florence-2 + LaMa. |
 | Image Extender (`boona13`, commit `4a8d674`) | MIT | «Cambiar orientación»: Gemini vía OpenRouter (las fotos salen del equipo, con llave del usuario). |
-| Real-ESRGAN (`xinntao`, pesos `RealESRGAN_x4plus.pth` v0.1.0, SHA-256 `4fa0d389…`) | BSD-3-Clause | «Ampliar» en Fotos pro, cargado con Spandrel 0.4.2 (MIT). |
+| Real-ESRGAN (`xinntao`, pesos `RealESRGAN_x4plus.pth` v0.1.0, SHA-256 `4fa0d389…`, con GPU; sin ella, `realesr-general-x4v3.pth` v0.2.5.0, SHA-256 `8dc7edb9…`) | BSD-3-Clause | «Ampliar» y «Más nitidez» en Fotos pro, cargado con Spandrel 0.4.2 (MIT). |
 | SCUNet (`cszn`, pesos `scunet_color_real_psnr.pth` de KAIR v1.0, SHA-256 `fa78899b…`) | Apache-2.0 (SCUNet) / MIT (KAIR) | «Mejorar fotos»: quitar ruido, cargado con Spandrel. |
 | GFPGAN (`TencentARC`, pesos `GFPGANv1.4.pth` v1.3.0, SHA-256 `e2cd4703…`) | Apache-2.0 con componentes de terceros (LICENSE del repo; GitHub lo marca NOASSERTION) | «Mejorar fotos»: restaurar caras. **Integrado por decisión del titular (2026-12-22)**; no se usa CodeFormer (licencia no comercial). |
 | facexlib 0.3.0 (`xinntao`) | MIT | Detecta y alinea caras; descarga solo sus pesos de detección desde sus releases de GitHub la primera vez (sin huella fijada). |

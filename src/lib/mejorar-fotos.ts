@@ -8,7 +8,7 @@ export type MejorarPaso = 'luz' | 'ruido' | 'nitidez' | 'caras';
 export const MEJORAR_PASOS: { id: MejorarPaso; label: string; what: string }[] = [
   { id: 'luz', label: 'Luz y color', what: 'Estira el contraste, aclara sombras y equilibra el color (rápido).' },
   { id: 'ruido', label: 'Quitar ruido', what: 'Limpia el grano con SCUNet (más lento).' },
-  { id: 'nitidez', label: 'Más nitidez', what: 'Real-ESRGAN: recupera detalle sin agrandar la foto (lento).' },
+  { id: 'nitidez', label: 'Más nitidez', what: 'Real-ESRGAN: recupera detalle sin agrandar la foto (sin GPU usa el modelo compacto).' },
   { id: 'caras', label: 'Restaurar caras', what: 'GFPGAN rehace caras borrosas; puede cambiar rasgos finos.' },
 ];
 
@@ -27,16 +27,26 @@ export function pasosArg(pasos: readonly string[] | undefined): string {
   return MEJORAR_PASOS.filter((p) => want.has(p.id)).map((p) => p.id).join(',');
 }
 
-/** Programa que mejora una carpeta de fotos. Argumentos: entrada salida pesos_scunet pesos_esrgan pesos_gfpgan pasos. */
+/**
+ * Programa que mejora una carpeta de fotos. Argumentos: entrada salida pesos_scunet pesos_esrgan pesos_gfpgan pasos.
+ * Sin GPU, una foto de más de 2048 px por lado se reduce antes (avisa): una de 12 MP tardaría más de una hora en el teléfono.
+ * Imprime `@@progreso foto total etapa %`.
+ */
 export const MEJORAR_SCRIPT = `import sys, os, glob
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageOps
 
 src, dst, w_scunet, w_esrgan, w_gfpgan, pasos = sys.argv[1:7]
 pasos = set(p for p in pasos.split(',') if p)
 TILE, PAD = 256, 16
+MAX_CPU = 2048
 _models = {}
 _torch = None
+_n, _total = 0, 0
+
+
+def progreso(etapa, pct):
+    print('@@progreso %d %d %s %d' % (_n, _total, etapa, pct), flush=True)
 
 
 def torch_():
@@ -72,7 +82,7 @@ def luz(img):
     return Image.fromarray(a.round().astype(np.uint8))
 
 
-def tiled(model, img, back=False):
+def tiled(model, img, etapa, back=False):
     """Pasa la foto por el modelo por teselas. Con back=True, cada tesela vuelve al tamaño original (nitidez sin agrandar)."""
     torch = torch_()
     dev = device()
@@ -80,21 +90,21 @@ def tiled(model, img, back=False):
     x = torch.from_numpy(np.asarray(img.convert('RGB'), dtype=np.float32) / 255).permute(2, 0, 1)[None].to(dev)
     h, w = x.shape[2], x.shape[3]
     k = 1 if back else scale
-    out = torch.zeros(1, 3, h * k, w * k)
+    out = torch.zeros(1, 3, h * k, w * k, dtype=torch.uint8)
+    tiles = [(y, xx) for y in range(0, h, TILE) for xx in range(0, w, TILE)]
     with torch.no_grad():
-        for y in range(0, h, TILE):
-            for xx in range(0, w, TILE):
-                y0, x0 = max(y - PAD, 0), max(xx - PAD, 0)
-                y1, x1 = min(y + TILE + PAD, h), min(xx + TILE + PAD, w)
-                t = model(x[:, :, y0:y1, x0:x1]).clamp(0, 1)
-                if back and scale > 1:
-                    t = torch.nn.functional.interpolate(t, size=(y1 - y0, x1 - x0), mode='area')
-                t = t.cpu()
-                cy, cx = (y - y0) * k, (xx - x0) * k
-                ch, cw = min(TILE, h - y) * k, min(TILE, w - xx) * k
-                out[:, :, y * k:y * k + ch, xx * k:xx * k + cw] = t[:, :, cy:cy + ch, cx:cx + cw]
-    arr = (out[0].permute(1, 2, 0).numpy() * 255).round().astype(np.uint8)
-    return Image.fromarray(arr)
+        for i, (y, xx) in enumerate(tiles):
+            y0, x0 = max(y - PAD, 0), max(xx - PAD, 0)
+            y1, x1 = min(y + TILE + PAD, h), min(xx + TILE + PAD, w)
+            t = model(x[:, :, y0:y1, x0:x1]).clamp(0, 1)
+            if back and scale > 1:
+                t = torch.nn.functional.interpolate(t, size=(y1 - y0, x1 - x0), mode='area')
+            t = (t * 255).round().to(torch.uint8).cpu()
+            cy, cx = (y - y0) * k, (xx - x0) * k
+            ch, cw = min(TILE, h - y) * k, min(TILE, w - xx) * k
+            out[:, :, y * k:y * k + ch, xx * k:xx * k + cw] = t[:, :, cy:cy + ch, cx:cx + cw]
+            progreso(etapa, (i + 1) * 100 // len(tiles))
+    return Image.fromarray(out[0].permute(1, 2, 0).contiguous().numpy())
 
 
 _helper = None
@@ -126,48 +136,52 @@ def caras(img):
 
 
 os.makedirs(dst, exist_ok=True)
-for path in sorted(glob.glob(os.path.join(src, '*'))):
-    if not path.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
-        continue
-    img = Image.open(path).convert('RGB')
+photos = [p for p in sorted(glob.glob(os.path.join(src, '*'))) if p.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
+_total = len(photos)
+for _n, path in enumerate(photos, 1):
+    img = ImageOps.exif_transpose(Image.open(path)).convert('RGB')
+    if pasos & {'ruido', 'nitidez', 'caras'} and device() == 'cpu' and max(img.size) > MAX_CPU:
+        k = MAX_CPU / max(img.size)
+        print('@@aviso %s se mejoró a %d px por lado (medía %dx%d): sin GPU, más grande tardaría horas.' % (os.path.basename(path), MAX_CPU, img.width, img.height), flush=True)
+        img = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
     if 'luz' in pasos:
         img = luz(img)
+        progreso('luz', 100)
     if 'ruido' in pasos:
-        img = tiled(model_of(w_scunet), img)
+        img = tiled(model_of(w_scunet), img, 'ruido')
     if 'caras' in pasos:
         try:
             img = caras(img)
         except Exception as e:
             print('@@aviso No se pudieron restaurar las caras: %s' % e, flush=True)
+        progreso('caras', 100)
     if 'nitidez' in pasos:
-        img = tiled(model_of(w_esrgan), img, back=True)
+        img = tiled(model_of(w_esrgan), img, 'nitidez', back=True)
     name = os.path.splitext(os.path.basename(path))[0]
     img.save(os.path.join(dst, '%s_mejorada.png' % name))
     print('hecha', path, flush=True)
 `;
 
-/** Líneas de instalación (la primera vez); `uvenv`, `upip`, `$TORCH` y `$BASE` vienen del preludio. */
-export function mejorarInstall(esrganUrl: string, esrganSha: string, spandrel: string): string[] {
-  const get = (file: string, url: string, sha: string) => [
-    `  [ -f "$BASE/modelos/${file}" ] || curl -fL --retry 8 -C - -o "$BASE/modelos/${file}" ${url}`,
-    `  echo "${sha}  $BASE/modelos/${file}" | sha256sum -c - || { rm -f "$BASE/modelos/${file}"; exit 1; }`,
-  ];
+/** Líneas de instalación (la primera vez) y de preparación; `entorno`, `upip`, `utorch`, `singui`, `peso`, `esrgan` y `$BASE` vienen del preludio. */
+export function mejorarInstall(spandrel: string): string[] {
   return [
+    'sincuda mejorar-env "$BASE/mejorar/.listo"',
     'if [ ! -f "$BASE/mejorar/.listo" ]; then echo "@@instalando Mejorar fotos"',
-    '  uvenv mejorar-env; upip mejorar-env $TORCH; upip mejorar-env spandrel==' + spandrel + ' pillow numpy',
+    '  entorno mejorar-env; utorch mejorar-env; upip mejorar-env spandrel==' + spandrel + ' pillow numpy',
     // Las caras son opcionales: si facexlib no se instala, las demás mejoras siguen funcionando.
     `  upip mejorar-env opencv-python-headless facexlib==${FACEXLIB_VERSION} || echo "@@aviso facexlib no se instaló: sin restaurar caras"`,
-    '  mkdir -p "$BASE/mejorar" "$BASE/modelos"',
-    ...get('scunet_color_real_psnr.pth', SCUNET_URL, SCUNET_SHA256),
-    ...get('RealESRGAN_x4plus.pth', esrganUrl, esrganSha),
-    ...get('GFPGANv1.4.pth', GFPGAN_URL, GFPGAN_SHA256),
-    "  cat > \"$BASE/mejorar/mejorar.py\" <<'PYEOF'",
-    ...MEJORAR_SCRIPT.split('\n'),
+    '  mkdir -p "$BASE/mejorar"; touch "$BASE/mejorar/.listo"; fi',
+    // facexlib pide el OpenCV de escritorio, que sin libxcb no carga: se cambia por el de sin pantalla (también en instalaciones viejas).
+    'singui mejorar-env',
+    `peso scunet_color_real_psnr.pth ${SCUNET_URL} ${SCUNET_SHA256}`,
+    `peso GFPGANv1.4.pth ${GFPGAN_URL} ${GFPGAN_SHA256}`,
+    'esrgan',
+    "cat > \"$BASE/mejorar/mejorar.py\" <<'PYEOF'",
+    ...MEJORAR_SCRIPT.replace(/\n$/, '').split('\n'),
     'PYEOF',
-    '  touch "$BASE/mejorar/.listo"; fi',
   ];
 }
 
 /** La orden que procesa la carpeta (el directorio de trabajo guarda los pesos que facexlib baja solo). */
 export const mejorarExec = (entrada: string, salida: string, pasos: string): string =>
-  `cd "$BASE/mejorar" && exec "$BASE/mejorar-env/bin/python" "$BASE/mejorar/mejorar.py" ${entrada} ${salida} "$BASE/modelos/scunet_color_real_psnr.pth" "$BASE/modelos/RealESRGAN_x4plus.pth" "$BASE/modelos/GFPGANv1.4.pth" ${pasos}`;
+  `cd "$BASE/mejorar" && exec "$BASE/mejorar-env/bin/python" "$BASE/mejorar/mejorar.py" ${entrada} ${salida} "$BASE/modelos/scunet_color_real_psnr.pth" "$BASE/modelos/$ESRGAN_PESO" "$BASE/modelos/GFPGANv1.4.pth" ${pasos}`;

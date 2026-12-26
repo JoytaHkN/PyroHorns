@@ -146,3 +146,18 @@ Qué es: el bucle real de la app (`lib/cloud-agent.ts`) contra un `llama-server`
 | Qwen3 1.7B Q4_K_M | sin | 5/10 | 21 (0 / 1) | ≈ 12 tok/s | ≈ 31 tok/s |
 | Qwen3.8 4B Q4_K_M | con | 6/7 (incompleta) | 21 (0 / 0) | ≈ 6 tok/s | ≈ 13 tok/s |
 Fallos del 1.7B: cambios de archivo, tareas de varios pasos, una respuesta sin usar herramientas. Sin llamadas mal formadas en ningún caso. Límites: el comprobador de T4/T9 no se revisó; una sola pasada por tarea; sin repeticiones; RAM del servidor hasta 4,4 GB (1.7B) y 5,4 GB (4B) por el mapeo del modelo. No generalizar al teléfono.
+
+## 2026-12-26 · Fotos pro en el teléfono (Debian de la app, 4 núcleos de 2,15 GHz + 4 de 1,6 GHz, solo CPU)
+Debian trixie-slim limpio (el mismo `rootfs` de la app) dentro del Debian de la app, bajo PRoot `--link2symlink`.
+
+| Medida | Valor |
+|---|---|
+| Real-ESRGAN x4plus, tesela de 288 px (8 hilos) | 42 s (28 s dentro del flujo) |
+| Real-ESRGAN compacto `realesr-general-x4v3`, tesela de 288 px | 2,6 s (8 hilos) · 3,7–3,9 s (4 hilos) |
+| SCUNet (quitar ruido), tesela de 288 px | 6,5 s (8 hilos) · 10,5 s (4 hilos) |
+| torch de CPU (índice de PyTorch) vs. el de PyPI en ARM | 0,8 GB vs. 5,6 GB por entorno (el de PyPI trae CUDA 13, `nvidia` 3,5 GB y `triton` 0,9 GB) |
+| Ampliar: instalación desde cero + 3 fotos (una omitida por grande) | 262 s; una de 640 px ≈ 30 s (antes, con x4plus, 4 min 16 s) |
+| Mejorar (4 pasos): instalación ≈ 5,5 min; foto de cámara reducida a 2048 px | ≈ 10,5 min; 640 px: 84 s; 160 px: 32 s |
+| Quitar marcas: instalación + 3 fotos | 503 s; ≈ 45 s por foto (también la de 12 MP) |
+| IOPaint: borrar una zona en 640 px con LaMa | 15,4 s |
+| Image Extender: `npm install` + `next build` | ≈ 2,5 min; arranca en 0,7 s |
