@@ -1,4 +1,5 @@
-import { Text, type TextProps } from 'react-native';
+import { StyleSheet, Text, type TextProps } from 'react-native';
+import { justified } from '@/theme/justify';
 import { fonts } from '@/theme/tokens';
 import { useSettings } from '@/store/settings';
 import { usePalette, useTheme } from '@/theme/use-palette';
@@ -28,10 +29,12 @@ export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4,
   const scale = useSettings((s) => (weight === 'mono' ? s.codeFontScale : s.uiFontScale));
   const scaled = Math.round(size * scale);
   const color = tone === 'onPlasma' ? theme.onPlasma : pal[tone];
+  // Justificado por defecto; el estilo que se pase (p. ej. `textAlign: 'center'`) va después y lo reemplaza.
+  const align = justified(weight, style ? StyleSheet.flatten(style)?.fontFamily : undefined) ? ({ textAlign: 'justify' } as const) : null;
   return (
     <Text
       {...rest}
-      style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * leading) }, style]}
+      style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * leading) }, align, style]}
     />
   );
 }

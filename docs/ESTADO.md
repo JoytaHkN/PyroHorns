@@ -1,30 +1,15 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 (manual de Supervivencia entero en español) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-26 (texto justificado en toda la app) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
 ## Dónde estamos
-- **2026-12-24, reorganización fusionada a main (`075d891`; 0 errores de tipos, 190 pruebas OK, bundle Android OK; sin probar en el móvil):**
-  Rama `reorganizacion-integral` fusionada (fast-forward). SMO completo (SMO-1 a SMO-9): CostGuard, orquestador,
-  failover, cuotas (80 %/95 %), continuidad con checkpoints y persistencia en disco, transferencia entre agentes
-  con scoring, analítica, notificaciones, modo degradado, permisos de agente. 28 pruebas de integración + 76 de validación.
-  Navegación: 4 pestañas (Chat, Proyectos, Explorar, Perfil); sidebar colapsable con acordeón en Explorar; 9 categorías
-  renombradas; Ajustes absorbido en Perfil (7 secciones); tabIdFor completo; historial en Chat.
-  Dashboard visual: MetricCard, ProgressRow, StatusBadge, TimelineRow aplicados al SMO dashboard y Aprendizaje.
-  Ubicar foto: GPS del EXIF y búsqueda de localidad sin internet.
-  Metodología F0-F5 completas: Graphify siempre activo, Understand Anything, proxy gratuito (Claude+OpenCode),
-  pantalla «Elegir agente» con guía de instalación. Codex/Antigravity no admiten proxy (documentado).
-  **Limitaciones Kotlin** (no editables aquí): huella de LocalSend, cancelar espera LocalSend, certificado Chromecast,
-  mosaico/monitor VPN, reinicio OpenCode, `<queries>` de Gadgetbridge.
-  **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
-- **2026-12-24, revisión de errores del SMO (commits `167e9f4`…`61c3778`; 0 errores de tipos, 190 pruebas OK, bundle Android OK; sin probar en el móvil):**
-  Cuotas: estado sin ventanas (`unknown`/`limited`), alertas que se rearman al bajar de nivel, cabeceras reales (`Headers`) y
-  contador de errores que ya no se borra. Modo degradado: el nivel 2 permite la nube gratuita. Continuidad en disco: carpeta
-  anidada, escritura directa y rotación por fecha (**ver en el móvil que aparece `.pyrohorns/continuity/`**). Transferencias: cuota
-  por proveedor del agente (`AGENT_QUOTA_PROVIDER`; solo la de Claude se alimenta hoy). Chat: `send()` libera la reserva de CostGuard
-  si no llega al modelo. Sin revisar: `store/chat.ts`, `store/settings.ts`, el resto de `engine.ts` y las pantallas.
+- **2026-12-24, reorganización y SMO** (detalle en `docs/historial/bitacora-2026-12-24.md`): 4 pestañas, SMO completo, Metodología F0–F5.
+  **Limitaciones Kotlin** (no editables aquí): huella y espera de LocalSend, certificado Chromecast, mosaico/monitor VPN, reinicio OpenCode,
+  `<queries>` de Gadgetbridge. **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
+  Ver en el móvil que aparece `.pyrohorns/continuity/`.
 - **2026-12-25, palabra de activación eliminada** (decisión del usuario; calor y batería): fuera `lib/wake-word*.ts`, `modules/.../wake*.ts`, `PyroHornsWake.kt`
   (servicio, módulo y su `FOREGROUND_SERVICE_MICROPHONE`), el ajuste `wakeWord` y su prueba. El orbe se abre solo con las teclas definidas
   (`PyroHornsAssistActivity`, sin cambios). **El Kotlin se compila solo en GitHub Actions: comprobar que el run de Android sale verde.**
@@ -84,7 +69,9 @@
   (`docs/manual-es/` → `scripts/build-manual-es.py` → `src/data/manual-es.json`). Corregidas erratas de nombres científicos del original (*Fagus*, *Rubus*,
   *Cocos nucifera*, *Loxosceles*…). `tests/manual-es.test.ts` exige ya los 34 capítulos, sin «usted» y con coma decimal. Aviso GPL-3.0 de la traducción
   en `THIRD_PARTY_NOTICES.md`. Sin revisar por una persona: nombres de nudos y algunas especies (ver commit).
-- Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
+- **2026-12-26, texto justificado en toda la app** (pedido; 202 pruebas OK, bundle OK; sin probar en el móvil): `T` justifica por defecto (chats, Markdown,
+  listas, paneles y diálogos); el código y lo monoespaciado no (`theme/justify.ts`), y un `textAlign` propio (centrado) sigue mandando. Sin guiones de corte.
+- Historial anterior: `docs/historial/bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
 1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs) y Fotos pro (elegir fotos, IOPaint, guardar en galería).
