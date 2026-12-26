@@ -1,8 +1,8 @@
-import { addAgentListener, agentRunning, agentStart, agentStop, linuxState } from '@pyrohorns/llama/src/terminal';
+import { agentRunning, agentStop } from '@pyrohorns/llama/src/terminal';
 import { COLOR_ERROR } from '@/theme/tokens';
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
-import { Directory, File } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { Image, PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { ImageViewer } from '@/components/image-viewer';
@@ -10,16 +10,12 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { hostPath } from '@/lib/attachments';
-import { keepWorking } from '@/lib/background';
 import { desktop } from '@/lib/desktop';
-import { diag } from '@/lib/diag-log';
-import { appIn, appOut, errorLines, FOTO_TOOLS, fotoLine, isPhoto, MARCA_BUSCA, PHONE_IN, PHONE_OUT, photoName, PICK_TOOLS, progressText, runScript, toolOf, toolUrl, type FotoTool, type MarcaBusca } from '@/lib/fotos-pro';
-import { JOB_PREFIX } from '@/lib/linux-job';
+import { appIn, appOut, FOTO_TOOLS, iopaintName, isPhoto, MARCA_BUSCA, PHONE_IN, PHONE_OUT, photoName, PICK_TOOLS, toolOf, toolUrl, type FotoTool, type MarcaBusca } from '@/lib/fotos-pro';
 import { errorSummary } from '@/lib/log';
-import { unloadLlamaModel } from '@/providers/llama';
 import { MEJORAR_DEFAULT, MEJORAR_PASOS, type MejorarPaso } from '@/lib/mejorar-fotos';
-import { useLocalServers, waitForServer } from '@/store/local-servers';
+import { appDir, emptyDir, fotoJobId, fotosFail, fotosHalt, fotosStart, lastResult, photosIn, setFotoResult, useFotosPro, type FotoRun } from '@/store/fotos-pro';
+import { useLocalServers } from '@/store/local-servers';
 
 /** Antes y después: arrastra la línea para comparar (la mitad izquierda es el original). */
 function BeforeAfter({ before, after }: { before: string; after: string }) {
@@ -27,12 +23,15 @@ function BeforeAfter({ before, after }: { before: string; after: string }) {
   const [x, setX] = useState(0.5);
   const start = useRef(0.5);
   const width = useRef(0);
+  // El PanResponder se crea una vez: lee la posición de una referencia (con `x` quedaba fija en 0,5 y la línea saltaba al centro).
+  const pos = useRef(0.5);
   width.current = w;
+  pos.current = x;
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: () => (start.current = x),
+      onPanResponderGrant: () => (start.current = pos.current),
       onPanResponderMove: (_e, g) => setX(Math.max(0, Math.min(1, start.current + g.dx / Math.max(width.current, 1)))),
     }),
   ).current;
@@ -66,38 +65,6 @@ function Thumbs({ uris, label, onOpen }: { uris: string[]; label: string; onOpen
   );
 }
 
-const idOf = (tool: FotoTool) => `${JOB_PREFIX}fotos-pro:${tool}`;
-
-/** Carpeta de Debian (`/workspace/…`) vista desde la app; null si Debian no está instalado. */
-function appDir(linuxPath: string): Directory | null {
-  const ws = linuxState('debian').workspace;
-  return ws ? new Directory(`file://${hostPath(linuxPath, ws)}`) : null;
-}
-
-/** Las fotos de una carpeta de la app, la más nueva primero. */
-function photosIn(linuxPath: string): string[] {
-  try {
-    const dir = appDir(linuxPath);
-    if (!dir?.exists) return [];
-    return dir
-      .list()
-      .filter((f): f is File => f instanceof File && isPhoto(f.name))
-      .sort((a, b) => (b.modificationTime ?? 0) - (a.modificationTime ?? 0))
-      .map((f) => f.uri);
-  } catch {
-    return [];
-  }
-}
-
-/** Vacía una carpeta de la app (solo tiene copias) y la deja lista. */
-function emptyDir(linuxPath: string): Directory {
-  const dir = appDir(linuxPath);
-  if (!dir) throw new Error('Falta Debian (Explorar → Terminal Debian).');
-  if (dir.exists) dir.delete();
-  dir.create({ intermediates: true, idempotent: true });
-  return dir;
-}
-
 /**
  * Lo que guardó IOPaint («Save»). Llega con el nombre de la foto original y la galería reconoce las fotos por su nombre (devolvería
  * la original en vez de la editada): se renombra con la hora.
@@ -107,7 +74,7 @@ function iopaintSaves(): string[] {
     const dir = appDir(appOut('todo'));
     if (!dir?.exists) return [];
     for (const f of dir.list()) {
-      if (f instanceof File && isPhoto(f.name) && !f.name.startsWith('iopaint-')) f.rename(`iopaint-${f.modificationTime ?? Date.now()}-${f.name}`);
+      if (f instanceof File && isPhoto(f.name) && !f.name.startsWith('iopaint-')) f.rename(iopaintName(f.name, f.modificationTime ?? Date.now()));
     }
   } catch {
     // Si no se puede renombrar, se muestran igual.
@@ -128,127 +95,63 @@ const isPick = (key: FotoTool): key is PickTool => PICK_TOOLS.includes(key);
 
 /** Quitar marcas de agua, ampliar, mejorar y cambiar la orientación de fotos con herramientas abiertas (en el Linux de la app o en tu PC). */
 export default function FotosPro() {
-  const [tool, setTool] = useState<FotoTool | null>(null);
-  const [status, setStatus] = useState('');
-  const [error, setError] = useState('');
-  const [equipo, setEquipo] = useState('');
-  const [notes, setNotes] = useState<string[]>([]);
+  const { tool, running, status, error, equipo, notes, results } = useFotosPro();
   const [pasos, setPasos] = useState<MejorarPaso[]>(MEJORAR_DEFAULT);
   const [detect, setDetect] = useState<MarcaBusca>('watermark');
   const [open, setOpen] = useState<PickTool | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
-  const [results, setResults] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const [viewer, setViewer] = useState<string | null>(null);
-  const busy = useRef(false);
-  const stop = useRef<(() => void) | null>(null);
-  const done = useRef<(() => void) | null>(null);
+  const [notice, setNotice] = useState('');
+  const preparing = useRef(false);
   const shown = useLocalServers((s) => s.shown);
 
-  const end = () => {
-    stop.current?.();
-    stop.current = null;
-    done.current?.();
-    done.current = null;
-  };
-  useEffect(() => end, []);
   // Lo guardado desde IOPaint se ve aquí al cerrar su página (y al entrar, lo de antes).
   useEffect(() => {
     if (!shown) setSaved(iopaintSaves());
   }, [shown]);
 
+  /** Con una herramienta en marcha no se lanza otra (y otro toque no la reinicia): se dice por qué. La página ya encendida se vuelve a abrir. */
+  const blocked = (key: FotoTool): boolean => {
+    const s = useFotosPro.getState();
+    if (!s.running && !preparing.current) return false;
+    if (s.running && s.tool === key && toolOf(key).serves) useLocalServers.getState().show(fotoJobId(key));
+    else if (s.running && s.tool) setNotice(s.tool === key ? `«${toolOf(key).title}» ya está trabajando: mira su avance abajo.` : `Está en marcha «${toolOf(s.tool).title}»: toca «Detener» abajo para empezar otra.`);
+    return true;
+  };
+
+  const begin = (key: FotoTool, run?: FotoRun) => {
+    setNotice('');
+    if (!blocked(key)) void fotosStart(key, run);
+  };
+
+  /** «Mejorar» sin ningún paso elegido no haría nada (copiaría las fotos tal cual). */
+  const noSteps = (key: PickTool): boolean => {
+    if (key !== 'mejorar' || pasos.length) return false;
+    setNotice('Elige al menos una mejora (por ejemplo «Luz y color»).');
+    return true;
+  };
+
   const halt = () => {
-    busy.current = false;
-    if (tool) {
-      agentStop(idOf(tool));
-      useLocalServers.getState().unregister(idOf(tool));
-    }
-    end();
-    setTool(null);
-    setStatus('');
+    setNotice('');
+    fotosHalt();
   };
 
-  const start = async (key: FotoTool, run?: { entrada: string; salida: string; pasos?: string[]; detect?: MarcaBusca; after?: () => void }) => {
-    // Con una herramienta en marcha, otro toque no la reinicia (relanzaba el script varias veces seguidas).
-    if (busy.current) return;
-    busy.current = true;
-    const id = idOf(key);
-    if (agentRunning(id)) agentStop(id);
-    end();
-    setEquipo('');
-    setNotes([]);
-    setTool(key);
-    setError('');
-    setStatus('Preparando… (la primera vez descarga modelos y puede tardar mucho)');
-    // Los modelos de fotos piden varios GB: el del chat se descarga antes para no quedarse sin memoria.
-    if (key !== 'orientacion') await unloadLlamaModel().catch(() => {});
-    done.current = keepWorking(`Fotos pro: ${toolOf(key).title}`, '', { notify: !toolOf(key).serves });
-    const tail: string[] = [];
-    const listener = addAgentListener((e) => {
-      if (e.id !== id) return;
-      if (e.line === undefined) {
-        listener.remove();
-        busy.current = false;
-        setStatus('');
-        // El error de verdad (traceback de Python, fallo de git…) llega aparte, en `e.error` (stderr).
-        const why = errorLines(e.error, tail);
-        if (e.exit && e.exit !== 130) setError(`${why || 'Sin detalle.'}\n(código ${e.exit})`);
-        else if (!toolOf(key).serves) {
-          setStatus(`Listo. Revisa ${run?.salida ?? PHONE_OUT}`);
-          run?.after?.();
-        }
-        useLocalServers.getState().unregister(id);
-        done.current?.();
-        done.current = null;
-        diag('fotos_pro', 'fin', { tool: key, code: e.exit ?? 0, ...(e.exit && e.exit !== 130 ? { error: why.replace(/\s+/g, ' ').slice(-500) } : {}) });
-        return;
-      }
-      tail.push(e.line);
-      if (tail.length > 30) tail.shift();
-      const ev = fotoLine(e.line);
-      if (!ev) return;
-      if (ev.kind === 'installing') setStatus(`Instalando ${ev.what} (solo la primera vez)…`);
-      else if (ev.kind === 'device') setEquipo(ev.device === 'cuda' ? 'GPU NVIDIA' : 'procesador (sin GPU)');
-      else if (ev.kind === 'warning') setNotes((n) => (n.includes(ev.text) ? n : [...n, ev.text]));
-      else if (ev.kind === 'working') setStatus('Procesando las fotos…');
-      else if (ev.kind === 'progress') setStatus(progressText(ev));
-      else if (ev.kind === 'ready') {
-        // La página se ve dentro de la app (vista local compartida); el botón flotante queda mientras siga encendida.
-        setStatus('Abriendo la página…');
-        useLocalServers.getState().register(id, toolOf(key).title, ev.url, true);
-        void waitForServer(ev.url).then((ok) => {
-          if (ok) setStatus('Encendida. Si cierras la vista, toca «Ver» para volver.');
-          else setError('El servidor no respondió.');
-        });
-      }
-    });
-    stop.current = () => listener.remove();
-    try {
-      await agentStart(
-        id,
-        runScript(key, { base: '$HOME/fotos-pro', entrada: run?.entrada ?? PHONE_IN, salida: run?.salida ?? PHONE_OUT, ...(run?.pasos ? { pasos: run.pasos } : {}), ...(run?.detect ? { detect: run.detect } : {}) }),
-        true,
-      );
-    } catch (e) {
-      busy.current = false;
-      setError(errorSummary(e));
-      end();
-    }
-  };
-
+  /** Al abrir un panel se ve lo último que procesó esa herramienta (sigue en su carpeta aunque hayas salido de la pantalla). */
   const toggle = (key: PickTool) => {
-    if (open !== key) {
-      setPicked([]);
-      setResults([]);
-    }
-    setOpen(open === key ? null : key);
+    setNotice('');
+    if (open === key) return setOpen(null);
+    setPicked([]);
+    setOpen(key);
+    const s = useFotosPro.getState();
+    if (!(s.running && s.tool === key)) setFotoResult(key, lastResult(key));
   };
 
-  const pickPhotos = async () => {
+  const pickPhotos = async (key: PickTool) => {
     const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: true, selectionLimit: 20 });
     if (r.canceled || !r.assets.length) return;
     setPicked(r.assets.map((a) => a.uri));
-    setResults([]);
+    if (!(useFotosPro.getState().running && useFotosPro.getState().tool === key)) setFotoResult(key, null);
   };
 
   /**
@@ -256,30 +159,33 @@ export default function FotosPro() {
    * «Todo el almacenamiento») y las procesa; al terminar se ven aquí, con el antes y el después si es una sola.
    */
   const runPicked = async (key: PickTool) => {
-    if (!picked.length || busy.current) return;
+    setNotice('');
+    if (!picked.length || noSteps(key) || blocked(key)) return;
+    preparing.current = true;
     try {
+      // Un trabajo que quedó de antes (la app se recargó) escribiría en la carpeta que se va a vaciar.
+      if (agentRunning(fotoJobId(key))) agentStop(fotoJobId(key));
       const inDir = emptyDir(appIn(key));
       emptyDir(appOut(key));
       const stamp = Date.now();
       await Promise.all(picked.map((uri, i) => new File(uri).copy(new File(inDir, photoName(uri, stamp, i)))));
     } catch (e) {
-      setTool(key);
-      setError(`No pude preparar las fotos: ${errorSummary(e)}`);
+      fotosFail(key, `No pude preparar las fotos: ${errorSummary(e)}`);
       return;
+    } finally {
+      preparing.current = false;
     }
-    setResults([]);
-    await start(key, {
-      entrada: appIn(key),
-      salida: appOut(key),
-      ...(key === 'mejorar' ? { pasos } : {}),
-      ...(key === 'marcas' ? { detect } : {}),
-      after: () => {
-        const out = photosIn(appOut(key));
-        setResults(out);
-        setStatus(out.length ? `Listo: ${out.length} foto${out.length === 1 ? '' : 's'}. Tócala para verla, guardarla en la galería o compartirla.` : 'Terminó sin fotos nuevas (mira los avisos).');
-      },
-    });
+    await fotosStart(key, { entrada: appIn(key), salida: appOut(key), ...(key === 'mejorar' ? { pasos } : {}), ...(key === 'marcas' ? { detect } : {}) });
   };
+
+  /** «Toda la carpeta del teléfono»: procesa PHONE_IN y deja el resultado en PHONE_OUT (pide «Todo el almacenamiento»). */
+  const runFolder = (key: PickTool) => {
+    setNotice('');
+    if (!noSteps(key)) begin(key, { entrada: PHONE_IN, salida: PHONE_OUT, ...(key === 'mejorar' ? { pasos } : {}), ...(key === 'marcas' ? { detect } : {}) });
+  };
+
+  const result = open ? results[open] : undefined;
+  const pair = result && result.before.length === 1 && result.after.length === 1 ? { before: result.before[0]!, after: result.after[0]! } : null;
 
   return (
     <Screen>
@@ -312,10 +218,11 @@ export default function FotosPro() {
                   icon="chip"
                   title={t.title}
                   subtitle={`${t.what}\n${t.privacy}`}
-                  onPress={() => (isPick(t.key) ? toggle(t.key) : void start(t.key, t.key === 'todo' ? { entrada: appIn('todo'), salida: appOut('todo') } : undefined))}
+                  onPress={() => (isPick(t.key) ? toggle(t.key) : begin(t.key, t.key === 'todo' ? { entrada: appIn('todo'), salida: appOut('todo') } : undefined))}
                 />
               ))}
             </Group>
+            {notice ? <T size={12} style={{ color: COLOR_ERROR }}>{notice}</T> : null}
             {open ? (
               <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
                 <T size={13} weight="semibold">{toolOf(open).title}</T>
@@ -346,21 +253,21 @@ export default function FotosPro() {
                   </>
                 ) : null}
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                  <Pill small primary={!picked.length} label={picked.length ? 'Cambiar fotos' : 'Elegir fotos de la galería'} onPress={() => void pickPhotos()} />
+                  <Pill small primary={!picked.length} label={picked.length ? 'Cambiar fotos' : 'Elegir fotos de la galería'} onPress={() => void pickPhotos(open)} />
                   {picked.length ? <Pill small primary label={`${PICK_COPY[open].run} (${picked.length})`} onPress={() => void runPicked(open)} /> : null}
-                  <Pill small label="Toda la carpeta del teléfono" onPress={() => void start(open, { entrada: PHONE_IN, salida: PHONE_OUT, ...(open === 'mejorar' ? { pasos } : {}), ...(open === 'marcas' ? { detect } : {}) })} />
+                  <Pill small label="Toda la carpeta del teléfono" onPress={() => runFolder(open)} />
                 </View>
-                {picked.length === 1 && results.length === 1 ? (
-                  <BeforeAfter before={picked[0]!} after={results[0]!} />
+                {pair && picked.length <= 1 ? (
+                  <BeforeAfter before={pair.before} after={pair.after} />
                 ) : picked.length === 1 ? (
                   <Image source={{ uri: picked[0] }} resizeMethod="resize" resizeMode="contain" style={{ width: '100%', height: 220, borderRadius: 14 }} />
                 ) : picked.length ? (
                   <Thumbs uris={picked} label="Foto elegida" />
                 ) : null}
-                {results.length ? (
+                {result?.after.length ? (
                   <>
                     <T size={12} weight="semibold">Resultado (toca para guardar o compartir)</T>
-                    <Thumbs uris={results} label="Foto procesada. Toca para verla, guardarla o compartirla" onOpen={setViewer} />
+                    <Thumbs uris={result.after} label="Foto procesada. Toca para verla, guardarla o compartirla" onOpen={setViewer} />
                   </>
                 ) : null}
               </Glass>
@@ -384,11 +291,11 @@ export default function FotosPro() {
             {tool === 'orientacion' ? <T size={11} tone="muted">En la página pega tu llave, sube la foto y toca «Download»: queda en la galería, álbum «PyroHorns».</T> : null}
             {notes.map((n) => <T key={n} size={11} tone="muted">{`Aviso: ${n}`}</T>)}
             {error ? <T size={12} style={{ color: COLOR_ERROR }}>{error}</T> : null}
-            {toolOf(tool).serves ? <Pill small label="Ver" onPress={() => useLocalServers.getState().show(idOf(tool))} /> : null}
-            <Pill small label="Detener" onPress={halt} />
+            {toolOf(tool).serves && running ? <Pill small label="Ver" onPress={() => useLocalServers.getState().show(fotoJobId(tool))} /> : null}
+            <Pill small label={running ? 'Detener' : 'Cerrar'} onPress={halt} />
           </Glass>
         ) : null}
-        {tool && toolOf(tool).serves ? <T size={10} tone="muted">{`Servidor local ${toolUrl(tool)}`}</T> : null}
+        {tool && running && toolOf(tool).serves ? <T size={10} tone="muted">{`Servidor local ${toolUrl(tool)}`}</T> : null}
       </ScrollView>
       {viewer ? <ImageViewer url={viewer} alt="Foto de Fotos pro" onClose={() => setViewer(null)} /> : null}
     </Screen>

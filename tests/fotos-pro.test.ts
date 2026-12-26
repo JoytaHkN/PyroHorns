@@ -9,9 +9,12 @@ import {
   ESRGAN_SHA256,
   EXT_COMMIT,
   FOTO_TOOLS,
+  fotoEnd,
   fotoLine,
   installScript,
+  IOPAINT_LAMA,
   IOPAINT_VERSION,
+  iopaintName,
   isPhoto,
   photoName,
   PICK_TOOLS,
@@ -95,4 +98,24 @@ const de = parseDownload(JSON.stringify({ t: 'descarga-error', error: 'revocado'
 check(!!de && 'error' in de && de.error === 'revocado', 'error de descarga');
 check(downloadName('../Mi foto ñ.png', 'image/png', 7) === '7-Mi_foto_n.png' && downloadName('', 'image/jpeg', 7) === '7-descarga.jpg' && downloadName('x', 'application/json', 7) === '7-x', 'nombre seguro y único');
 check(isImageMime('image/png') && !isImageMime('application/json'), 'solo las imágenes van a la galería');
+// IOPaint baja LaMa al instalar (antes de «listo»): `iopaint start` lo bajaba antes de escuchar y la espera de la página se agotaba.
+const todoRun = runScript('todo', o);
+check(IOPAINT_LAMA === '$BASE/modelos/torch/hub/checkpoints/big-lama.pt', 'LaMa donde lo deja `iopaint download --model-dir` (medido en el teléfono)');
+check(todoRun.includes(`[ -f "${IOPAINT_LAMA}" ] ||`) && todoRun.indexOf('download --model lama --model-dir "$BASE/modelos"') > 0 && todoRun.indexOf('download --model lama') < todoRun.indexOf('@@listo'), 'LaMa se baja antes de abrir la página');
+check(installScript('todo', o).indexOf('download --model lama') < installScript('todo', o).indexOf('@@instalado'), '«Instalar todo» también baja LaMa');
+check(fotoLine('@@instalando el modelo LaMa (≈ 200 MB)')?.kind === 'installing', 'la descarga de LaMa se ve como instalación');
+check(pc.includes('big-lama.pt') && pc.indexOf('download --model lama') < pc.indexOf('SOLO_INSTALAR" = 1'), 'el script del PC también baja LaMa al instalar');
+// Lo guardado desde IOPaint: nombre único y sin espacios ni tildes (en `file://` irían codificados y la galería no lo encontraría).
+check(iopaintName('Mi foto ñ 1.JPG', 5) === 'iopaint-5-Mi_foto_n_1.JPG' && iopaintName('..', 5) === 'iopaint-5-foto.png' && iopaintName('a.png', 6) !== iopaintName('a.png', 5), 'nombre seguro para lo guardado en IOPaint');
+// Final de un trabajo: pantalla y aviso «terminó» (sin nombres de fotos).
+const fail = fotoEnd({ exit: 1, why: 'Traceback…\nMemoryError', serves: false, salida: '/x', fotos: null });
+check(fail.error === 'Traceback…\nMemoryError\n(código 1)' && fail.info.failed === true && !fail.info.text?.includes('Memory') && fail.status === '', 'un error se muestra y el aviso dice que falló (sin el detalle)');
+check(fotoEnd({ exit: 2, why: '', serves: true, salida: '/x', fotos: null }).error === 'Sin detalle.\n(código 2)', 'error sin detalle');
+check(fotoEnd({ exit: 130, why: '', serves: false, salida: '/x', fotos: 3 }).info.skip === true && fotoEnd({ why: '', serves: true, salida: '/x', fotos: null }).info.skip === true, 'detenido o página cerrada: sin aviso');
+check(fotoEnd({ exit: 0, why: '', serves: false, salida: '/sdcard/out', fotos: null }).status === 'Listo. Revisa /sdcard/out', 'carpeta del teléfono: dónde quedaron');
+const none = fotoEnd({ why: '', serves: false, salida: '/x', fotos: 0 });
+check(none.status.startsWith('Terminó sin fotos nuevas') && !none.info.failed, 'sin fotos nuevas');
+const two = fotoEnd({ why: '', serves: false, salida: '/x', fotos: 2 });
+const one = fotoEnd({ why: '', serves: false, salida: '/x', fotos: 1 });
+check(two.status.startsWith('Listo: 2 fotos.') && two.info.text === '2 fotos listas.' && one.info.text === '1 foto lista.', 'cuántas fotos quedaron');
 done();

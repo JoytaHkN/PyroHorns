@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 (Fotos pro) · APK vigente p396 (último descargado: `PyroHorns-44881cd.apk`, SHA-256 `cb0d2333…68ce`, con «Pagos del mes» y «Aprender informática», sin confirmar en el móvil)
+**Última actualización:** 2026-12-26 (Fotos pro, segunda revisión) · APK vigente p396 (último descargado: `PyroHorns-44881cd.apk`, SHA-256 `cb0d2333…68ce`, con «Pagos del mes» y «Aprender informática», sin confirmar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -55,6 +55,11 @@
   «qué buscar» en Quitar marcas. Medido en el teléfono: Ampliar 640 px ≈ 30 s; Mejorar foto de cámara ≈ 10 min (4 pasos); Quitar marcas ≈ 45 s/foto;
   IOPaint ≈ 15 s. La instalación vieja (`/root/fotos-pro`, ≈ 17 GB con CUDA, y `~/.cache/uv`, 6,9 GB) se rehace sola al usar cada herramienta.
   **Sin probar en el móvil:** la interfaz (selector, WebView de IOPaint e Image Extender, guardar en galería).
+- **2026-12-26, Fotos pro, segunda revisión** (0 errores de tipos, 197 pruebas OK, bundle OK): el trabajo vive en `store/fotos-pro.ts` (al salir de
+  la pantalla ya no se suelta el servicio ni salta un «Terminó» falso; al volver se ven avance y resultado; «Detener» y los errores ya no avisan
+  «Terminó»); IOPaint baja LaMa (196 MB) al instalar, no tras «listo» (la espera de 2 min se agotaba); aviso si otra herramienta está en marcha;
+  el antes/después ya no salta al centro; resultados por herramienta; nombres seguros para lo guardado en IOPaint; descargas de la página en
+  base64 nativo y sin copias sobrantes. Sin probar en el móvil.
 - Historial anterior: `docs/historial/bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

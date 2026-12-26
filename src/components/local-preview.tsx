@@ -59,15 +59,21 @@ export function LocalPreviewHost() {
         const dir = ws ? new Directory(`file://${ws}/descargas`) : new Directory(Paths.cache, 'descargas');
         dir.create({ idempotent: true, intermediates: true });
         const file = new File(dir, downloadName(got.name, got.mime, Date.now()));
-        // `write` es asíncrona: la galería tiene que recibir el archivo ya completo.
-        await file.write(Uint8Array.from(atob(got.base64), (c) => c.charCodeAt(0)));
+        // `write` es asíncrona: la galería tiene que recibir el archivo ya completo. En base64 lo decodifica el lado nativo
+        // (con `atob` y un `Uint8Array` se recorrían en JS millones de caracteres por foto).
+        await file.write(got.base64, { encoding: 'base64' });
         const path = decodeURIComponent(plainPath(file.uri));
-        if (isImageMime(got.mime)) {
-          setNote('Guardando en la galería…');
-          await saveImageToGallery(path);
-          setNote(`«${got.name}» quedó en la galería, álbum «PyroHorns».`);
-        } else {
-          await shareFile(path, got.mime);
+        try {
+          if (isImageMime(got.mime)) {
+            setNote('Guardando en la galería…');
+            await saveImageToGallery(path);
+            setNote(`«${got.name}» quedó en la galería, álbum «PyroHorns».`);
+          } else {
+            await shareFile(path, got.mime);
+          }
+        } finally {
+          // La galería y «compartir» guardan su propia copia: esta sobraba y se acumulaba con cada descarga.
+          if (file.exists) file.delete();
         }
       } catch (err) {
         setNote(`No se pudo guardar la descarga: ${errorSummary(err)}`);

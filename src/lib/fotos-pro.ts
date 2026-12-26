@@ -93,6 +93,8 @@ export const TORCH_CPU_INDEX = 'https://download.pytorch.org/whl/cpu';
 /** torch 2.16 quitó `torch.jit.load`, con el que IOPaint y WatermarkRemover-AI cargan LaMa; WatermarkRemover-AI pide ≥ 2.14. Sin `*`: va sin comillas en sh. */
 export const TORCH_SPEC = 'torch>=2.14,<2.16 torchvision';
 export const IOPAINT_PORT = 8081;
+/** Donde IOPaint guarda LaMa con `--model-dir "$BASE/modelos"` (lo pone en `XDG_CACHE_HOME`, y torch.hub baja a `torch/hub/checkpoints`). */
+export const IOPAINT_LAMA = '$BASE/modelos/torch/hub/checkpoints/big-lama.pt';
 export const EXTENDER_PORT = 3081;
 /** Carpetas en el teléfono (el Linux de la app las ve en /sdcard con «Todo el almacenamiento»). */
 export const PHONE_IN = '/sdcard/Pictures/PyroHorns/FotosPro/entrada';
@@ -111,6 +113,12 @@ export const isPhoto = (name: string): boolean => /\.(png|jpe?g|webp)$/i.test(na
 export const photoExt = (uri: string): string => (uri.match(/\.(png|jpe?g|webp)(?:\?|$)/i)?.[1] ?? 'jpg').toLowerCase();
 /** Nombre de la copia: único (la galería reconoce las fotos por su nombre y no guardaría una segunda con el mismo). */
 export const photoName = (uri: string, stamp: number, index: number): string => `foto-${stamp}-${index + 1}.${photoExt(uri)}`;
+/**
+ * Nombre para lo que guardó IOPaint (llega con el de la foto original): único por la hora y sin espacios ni tildes, que en la
+ * dirección `file://` irían codificados y la galería no encontraría el archivo.
+ */
+export const iopaintName = (name: string, stamp: number): string =>
+  `iopaint-${stamp}-${name.normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\w.-]+/g, '_').replace(/^[_.]+/, '').slice(-80) || 'foto.png'}`;
 
 export interface FotoTools {
   key: FotoTool;
@@ -246,6 +254,8 @@ function installLines(tool: FotoTool): string[] {
       'sincuda iopaint "$BASE/iopaint/.listo"',
       'if [ ! -f "$BASE/iopaint/.listo" ]; then echo "@@instalando IOPaint"; entorno iopaint; utorch iopaint; upip iopaint iopaint==' + IOPAINT_VERSION + ' "pydantic<2.11"; singui iopaint; "$BASE/iopaint/bin/python" -c "import iopaint.api" || { echo "IOPaint no arranca: dependencias incompatibles (ver arriba)" >&2; exit 1; }; touch "$BASE/iopaint/.listo"; fi',
       'singui iopaint',
+      // `iopaint start` baja LaMa (≈ 200 MB) antes de escuchar: se baja aquí, para que la espera de la página no se agote la primera vez.
+      `[ -f "${IOPAINT_LAMA}" ] || { echo "@@instalando el modelo LaMa (≈ 200 MB)"; "$BASE/iopaint/bin/iopaint" download --model lama --model-dir "$BASE/modelos"; }`,
     ];
   }
   if (tool === 'marcas') {
@@ -347,4 +357,21 @@ export function errorLines(stderr: string | undefined, tail: string[]): string {
   const err = clean(stderr ?? '');
   const lines = err.length ? err : clean(tail.join('\n'));
   return lines.slice(-8).join('\n');
+}
+
+/**
+ * Cómo queda la pantalla cuando termina una herramienta y qué dice el aviso «terminó» (sin nombres de fotos: el aviso nunca lleva
+ * textos de la persona). `fotos`: cuántas dejó en la carpeta de la app, o null si procesó la carpeta del teléfono.
+ */
+export function fotoEnd(e: { exit?: number; why: string; serves: boolean; salida: string; fotos: number | null }): {
+  status: string;
+  error: string;
+  info: { failed?: boolean; text?: string; skip?: boolean };
+} {
+  if (e.exit && e.exit !== 130) return { status: '', error: `${e.why || 'Sin detalle.'}\n(código ${e.exit})`, info: { failed: true, text: `Código ${e.exit}.` } };
+  if (e.exit === 130 || e.serves) return { status: '', error: '', info: { skip: true } };
+  if (e.fotos === null) return { status: `Listo. Revisa ${e.salida}`, error: '', info: {} };
+  if (!e.fotos) return { status: 'Terminó sin fotos nuevas (mira los avisos).', error: '', info: { text: 'Sin fotos nuevas: mira los avisos.' } };
+  const s = e.fotos === 1 ? '' : 's';
+  return { status: `Listo: ${e.fotos} foto${s}. Tócala para verla, guardarla en la galería o compartirla.`, error: '', info: { text: `${e.fotos} foto${s} lista${s}.` } };
 }

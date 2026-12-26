@@ -51,6 +51,8 @@ esrgan() { if [ "$DEV" = cuda ]; then ESRGAN_PESO=RealESRGAN_x4plus.pth; bajar "
 case "$TOOL" in
   todo)
     if [ ! -f "$BASE/iopaint/.listo" ]; then uvenv iopaint; upip iopaint $TORCH; upip iopaint "iopaint==$IOPAINT_VERSION" "pydantic<2.11"; "$BASE/iopaint/bin/python" -c "import iopaint.api" || { echo "IOPaint no arranca: dependencias incompatibles (ver arriba)" >&2; exit 1; }; touch "$BASE/iopaint/.listo"; fi
+    # LaMa (≈ 200 MB) se baja al instalar, no al abrir la página.
+    [ -f "$BASE/modelos/torch/hub/checkpoints/big-lama.pt" ] || "$BASE/iopaint/bin/iopaint" download --model lama --model-dir "$BASE/modelos"
     [ "$SOLO_INSTALAR" = 1 ] && exit 0
     echo "Abre http://127.0.0.1:8081/"
     exec "$BASE/iopaint/bin/iopaint" start --model lama --device "$DEV" --host 127.0.0.1 --port 8081 --model-dir "$BASE/modelos" --output-dir "$SALIDA" ;;
