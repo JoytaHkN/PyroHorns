@@ -13,6 +13,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import manualEn from '@/data/manual.json';
 import manualEs from '@/data/manual-es.json';
+import manualOwn from '@/data/manual-propio.json';
 import { EMERGENCY_PHONES, GUIDES, KIT, SURVIVAL_LINKS } from '@/data/supervivencia';
 import { addFiles, embedModelPath } from '@/lib/doc-index';
 import { longAnswer } from '@/lib/engine';
@@ -30,10 +31,14 @@ const CHAPTER_EMOJI: Record<string, string> = {
   'Poisonous-Plants': '☠️', FishAndMollusks: '🐟', DangerousArthropods: '🦂', Animals: '🐺', Tools: '🪓', MultiTool: '🔧', RopesAndKnots: '🪢',
   DirectionFinding: '🧭', Signaling: '🚩', Desert: '🏜️', Tropical: '🌴', Cold: '❄️', Sea: '🌊', WaterCrossing: '🛶', Camouflage: '🍃', People: '🤝',
   HostileAreas: '⚠️', ManMadeHazards: '☢️', Weapons: '🏹', 'Self-defense': '🥋', Power: '🔋', BasicMechanicalSkills: '⚙️', CarRepair: '🚗', BlackoutDriving: '🌑',
+  Pesca: '🎣',
 };
 const SPANISH = manualEs as Record<string, string>;
 /** El manual con el texto en español ya traducido (sin modelo); lo que aún no lo está queda en inglés y se traduce a pedido. */
-const manual = manualEn.map((m) => ({ ...m, text: SPANISH[m.id] ?? m.text, spanish: SPANISH[m.id] !== undefined }));
+const translated = manualEn.map((m) => ({ ...m, text: SPANISH[m.id] ?? m.text, spanish: SPANISH[m.id] !== undefined }));
+/** Capítulos propios de PyroHorns (docs/manual-propio), escritos en español; van después de «Peces y moluscos». */
+const OWN_AFTER = translated.findIndex((m) => m.id === 'FishAndMollusks') + 1 || translated.length;
+const manual = [...translated.slice(0, OWN_AFTER), ...manualOwn.map((m) => ({ ...m, spanish: true })), ...translated.slice(OWN_AFTER)];
 /** Con el manual entero traducido no se ofrece traducir con el modelo del teléfono. */
 const ALL_SPANISH = manual.every((m) => m.spanish);
 const fail = (e: unknown) => Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
@@ -111,7 +116,7 @@ export default function Supervivencia() {
           <Item first icon="chat" title="Preguntarle al manual" subtitle={progress ? `Preparando: ${Math.floor(progress.done) + 1} de ${progress.total}` : 'Lo convierte en un cuaderno (la primera vez tarda) y respondes en español'} onPress={() => void ask()} />
         </Group>
         <TileGrid columns={3} items={manual.map((m) => ({ key: m.id, emoji: CHAPTER_EMOJI[m.id] ?? '📄', label: m.title, onPress: () => setChapter(m.id) }))} />
-        <T size={11} tone="muted">{`Manual de Survival Manual, traducido al español (basado en el manual de campo FM 21-76 del Ejército de EE. UU.).${ALL_SPANISH ? '' : ' Los capítulos que aún estén en inglés se pueden traducir con el modelo del teléfono.'}`}</T>
+        <T size={11} tone="muted">{`Manual de Survival Manual, traducido al español (basado en el manual de campo FM 21-76 del Ejército de EE. UU.). ${manualOwn.map((m) => `«${m.title}»`).join(', ')} ${manualOwn.length > 1 ? 'son propios' : 'es propio'} de PyroHorns.${ALL_SPANISH ? '' : ' Los capítulos que aún estén en inglés se pueden traducir con el modelo del teléfono.'}`}</T>
         <SectionLabel>Más recursos</SectionLabel>
         <Group>
           {SURVIVAL_LINKS.map((l, i) => (
