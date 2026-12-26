@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 · APK vigente p396 (último descargado: `PyroHorns-b46b02b.apk`, con «Pagos del mes», sin confirmar en el móvil; «Aprender informática» aún no está en un APK)
+**Última actualización:** 2026-12-26 · APK vigente p396 (último descargado: `PyroHorns-44881cd.apk`, SHA-256 `cb0d2333…68ce`, con «Pagos del mes» y «Aprender informática», sin confirmar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
