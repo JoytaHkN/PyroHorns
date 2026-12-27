@@ -11,26 +11,85 @@ const safeName = (name: string) => name.normalize('NFD').replace(/\p{M}/gu, '').
 /** Nombre único dentro de la carpeta de adjuntos. */
 export const attachName = (name: string, stamp: number) => `${stamp}-${safeName(name)}`;
 
-/** El mensaje con la lista de adjuntos al final. */
-export function withAttachments(text: string, names: string[]): string {
-  if (!names.length) return text;
-  const list = names.map((n) => `${ATTACH_DIR}/${n}`).join('\n');
-  return `${text.trim() || 'Mira lo que adjunto.'}\n\nArchivos adjuntos en el proyecto (ábrelos con tus herramientas; las imágenes se pueden ver):\n${list}`;
+/** Lo que la app leyó de una imagen adjunta con su OCR: el texto, o el motivo por el que no lo hay (`why`). */
+export interface ImageText {
+  /** Nombre del archivo dentro de la carpeta de adjuntos. */
+  name: string;
+  text: string | null;
+  why?: string;
 }
 
+/**
+ * Claude Code abre las imágenes con su herramienta de lectura (salvo que pase por un proxy, que puede llevarlo a un modelo de solo
+ * texto); los demás agentes (OpenCode con un modelo de solo texto, DeepSeek, los locales y los de la nube) reciben solo la ruta y no
+ * las ven: a ellos se les da el texto que la app lee con su OCR.
+ */
+export const agentSeesImages = (agent: string, viaProxy = false): boolean => agent === 'claude' && !viaProxy;
+
 const ATTACH_HEADER = 'Archivos adjuntos en el proyecto (ábrelos con tus herramientas; las imágenes se pueden ver):';
+const OCR_HEADER = 'Texto que la app leyó de esas imágenes con su propio OCR (si tu modelo no admite imágenes no intentes abrirlas: usa este texto; puede tener errores de lectura):';
+
+/** Tope de texto leído por imagen y por mensaje: una captura de texto cabe de sobra; un mensaje no se llena con una sola foto. */
+export const IMAGE_TEXT_CAP = 4000;
+export const IMAGE_TEXT_TOTAL = 10000;
+
+/**
+ * El texto leído de una imagen, listo para ir en un mensaje: sin caracteres de control, sin líneas vacías de más y recortado. Las
+ * líneas que imitan las cabeceras de este mensaje se quitan, para que lo leído de una imagen no pase por una lista de adjuntos.
+ */
+export function cleanImageText(raw: string, cap = IMAGE_TEXT_CAP): string {
+  const text = raw
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .replace(/\r\n?/g, '\n')
+    .split('\n')
+    .map((line) => line.replace(/[ \t]+$/, ''))
+    .filter((line) => !/^\s*(Archivos adjuntos en el proyecto|Texto que la app leyó)/i.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  return text.length > cap ? `${text.slice(0, cap).trimEnd()}\n… (texto recortado)` : text;
+}
+
+/** Un apartado por imagen: su ruta en el proyecto y lo leído (o por qué no hay nada que leer). */
+export function imageTextBlock(reads: ImageText[]): string {
+  let left = IMAGE_TEXT_TOTAL;
+  return reads
+    .map((r) => {
+      const tag = `[${ATTACH_DIR}/${r.name}]`;
+      // Se limpia aquí también: lo que llegue, venga de donde venga, no puede imitar las cabeceras del mensaje.
+      const read = r.text === null ? '' : cleanImageText(r.text);
+      if (!read) return `${tag} ${r.why ?? 'no se pudo leer'}`;
+      if (left <= 0) return `${tag} (el texto leído de las imágenes anteriores ya llenó el mensaje; esta no se incluyó)`;
+      const text = read.length > left ? `${read.slice(0, left).trimEnd()}\n… (texto recortado)` : read;
+      left -= text.length;
+      return `${tag}\n${text}`;
+    })
+    .join('\n');
+}
+
+/** El mensaje con la lista de adjuntos al final y, si la app leyó el texto de sus imágenes, ese texto después de la lista. */
+export function withAttachments(text: string, names: string[], reads: ImageText[] = []): string {
+  if (!names.length) return text;
+  const list = names.map((n) => `${ATTACH_DIR}/${n}`).join('\n');
+  const base = `${text.trim() || 'Mira lo que adjunto.'}\n\n${ATTACH_HEADER}\n${list}`;
+  return reads.length ? `${base}\n\n${OCR_HEADER}\n${imageTextBlock(reads)}` : base;
+}
 
 /** Separa un mensaje enviado con `withAttachments`: el texto del usuario y las rutas (relativas al proyecto) de sus adjuntos. */
 export function splitAttachments(text: string): { body: string; files: string[] } {
-  const at = text.lastIndexOf(ATTACH_HEADER);
+  // Lo leído de las imágenes va al final y no es del usuario: se corta antes de buscar la lista (la última cabecera es la verdadera,
+  // porque `cleanImageText` quita de lo leído cualquier línea que la imite).
+  const ocr = text.lastIndexOf(`\n\n${OCR_HEADER}`);
+  const message = ocr < 0 ? text : text.slice(0, ocr);
+  const at = message.lastIndexOf(ATTACH_HEADER);
   if (at < 0) return { body: text, files: [] };
-  const files = text
+  const files = message
     .slice(at + ATTACH_HEADER.length)
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
   if (!files.length || !files.every((f) => f.startsWith(`${ATTACH_DIR}/`))) return { body: text, files: [] };
-  return { body: text.slice(0, at).trim(), files };
+  return { body: message.slice(0, at).trim(), files };
 }
 
 export const isImageFile = (name: string): boolean => /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(name);

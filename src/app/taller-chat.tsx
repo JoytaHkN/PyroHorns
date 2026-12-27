@@ -46,7 +46,8 @@ import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { cleanTranscript } from '@/lib/voice/text';
 import { FileChip, ImageThumb, PendingThumb, ThumbRow } from '@/components/attachment-thumbs';
-import { ATTACH_DIR, attachName, hostPath, isImageFile, splitAttachments, withAttachments } from '@/lib/attachments';
+import { ATTACH_DIR, agentSeesImages, attachName, hostPath, isImageFile, splitAttachments, withAttachments, type ImageText } from '@/lib/attachments';
+import { readAttachedImages } from '@/lib/ocr';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, claudeCommand, EFFORT_LABEL, PROMPT_PRESETS, sessionName } from '@/lib/workshop';
@@ -314,6 +315,9 @@ export default function WorkshopChat() {
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
+  // Mientras la app lee el texto de las imágenes (OCR) el mensaje aún no sale: aquí, qué va leyendo.
+  const [reading, setReading] = useState('');
+  const sending = useRef(false);
   const [more, setMore] = useState(false);
   const input = useComposerInput();
   const [preview, setPreview] = useState<number[] | null>(null);
@@ -470,7 +474,17 @@ export default function WorkshopChat() {
     queue_resume();
     send(key, message, share);
   };
+  // Un solo envío a la vez: con imágenes, leer su texto tarda unos segundos y un segundo toque no debe mandar el mensaje dos veces.
   const submit = async () => {
+    if (sending.current) return;
+    sending.current = true;
+    try {
+      await submitNow();
+    } finally {
+      sending.current = false;
+    }
+  };
+  const submitNow = async () => {
     follow.resume();
     if ((!text.trim() && !attached.length) || !path) return;
     tapFeedback();
@@ -487,7 +501,19 @@ export default function WorkshopChat() {
       );
       return;
     }
-    const message = withAttachments(text, names);
+    // Los agentes que no ven imágenes (OpenCode con un modelo de solo texto, locales, nube…) reciben el texto que la app lee con su OCR.
+    const pictures = names.filter(isImageFile);
+    let reads: ImageText[] = [];
+    if (pictures.length && !agentSeesImages(agent, !!useSettings.getState().methodology.proxyUrl)) {
+      const root = hostPath(path, linuxState('debian').workspace);
+      setReading('Leyendo el texto de la imagen…');
+      try {
+        reads = await readAttachedImages(pictures.map((name) => ({ name, path: `${root}/${ATTACH_DIR}/${name}` })), setReading);
+      } finally {
+        setReading('');
+      }
+    }
+    const message = withAttachments(text, names, reads);
     if (chat?.busy) {
       // Ocupado: queda en la lista de espera (o reemplaza la que se estaba editando).
       const queue = useQueue.getState();
@@ -670,7 +696,7 @@ export default function WorkshopChat() {
           // Una sola fila que se desliza hacia los lados: con muchas imágenes la caja de escribir no se queda sin sitio.
           <View style={{ paddingBottom: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-              <T size={11} tone="muted">{`${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca una imagen para verla · ✕ para quitarla`}</T>
+              <T size={11} tone="muted">{reading || `${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca una imagen para verla · ✕ para quitarla`}</T>
               {attached.length > 1 ? (
                 <Pressable onPress={() => setAttached([])} accessibilityRole="button" accessibilityLabel="Quitar todos los adjuntos" hitSlop={8}>
                   <T size={11} weight="semibold">Quitar todos</T>
@@ -706,7 +732,7 @@ export default function WorkshopChat() {
                   <SendButton icon="stop" label="Detener" onPress={() => { useQueue.getState().pause(queueKey, true); stop(key); }} />
                 </>
               ) : (
-                <SendButton icon="up" label="Enviar" onPress={submit} dim={!text.trim() && !attached.length} />
+                <SendButton icon="up" label="Enviar" onPress={submit} dim={(!text.trim() && !attached.length) || !!reading} />
               )}
             </View>
           </ComposerShell>

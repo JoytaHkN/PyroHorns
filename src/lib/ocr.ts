@@ -1,7 +1,9 @@
-/** Reconocimiento de texto de PDF escaneados: el idioma se baja una vez y todo corre en el teléfono. */
+/** Reconocimiento de texto de PDF escaneados y de imágenes adjuntas: el idioma se baja una vez y todo corre en el teléfono. */
 import { Directory, File, Paths } from 'expo-file-system';
-import { fileSha256, ocrClose, ocrPage, pdfPageTexts } from '@pyrohorns/llama';
+import { fileSha256, ocrClose, ocrImage, ocrPage, pdfPageTexts } from '@pyrohorns/llama';
+import type { ImageText } from './attachments';
 import { OCR_DATA, OCR_LANGUAGE, OCR_TEXT_LIMIT, blankPages, usablePage } from './documents';
+import { readImageTexts } from './imagen-texto';
 import { plainPath } from './model-files';
 import { downloadWithProgress } from './transfer';
 
@@ -68,3 +70,14 @@ export async function recognizePdf(
     void ocrClose().catch(() => {});
   }
 }
+
+/**
+ * El texto de las imágenes adjuntas al chat del Taller (rutas del teléfono), para los agentes que no las ven. Si el idioma no está,
+ * se baja una vez. No lanza: cada imagen trae su texto o el motivo por el que no lo hay.
+ */
+export const readAttachedImages = (files: { name: string; path: string }[], progress?: (label: string) => void): Promise<ImageText[]> =>
+  readImageTexts(
+    files,
+    { installed: ocrInstalled, install: installOcr, recognize: (path) => ocrImage(`file://${path}`, dataDir(), OCR_LANGUAGE), close: ocrClose },
+    progress,
+  );
