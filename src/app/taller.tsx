@@ -7,6 +7,7 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-n
 import { Icon } from '@/components/icons';
 import { Chip, GlassInput, Pill } from '@/components/premium';
 import { AgentOptions } from '@/components/agent-options';
+import { MetodoOpciones } from '@/components/metodo-proyecto';
 import { Sheet } from '@/components/sheet';
 import { Collapsible, Group, Item, ProgressBar, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -36,6 +37,8 @@ import {
 import { AGENTS_CLI } from '@/data/agent-clis';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { ACCESS } from '@/lib/workshop';
+import { CUANDO_OPCIONES, PARADAS_OPCIONES } from '@/lib/metodo-proyecto';
+import { useMetodo } from '@/store/metodo-proyecto';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
@@ -44,6 +47,7 @@ import { Alert } from '@/components/dialog';
 export default function Taller() {
   const pal = usePalette();
   const options = useSettings((s) => s.workshop);
+  const metodo = useMetodo((s) => s.config);
   const set = useSettings((s) => s.setWorkshop);
   const folders = useSettings((s) => s.workshopFolders);
   const recent = useSettings((s) => s.workshopRecent);
@@ -54,7 +58,7 @@ export default function Taller() {
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const find = useCallback(() => findProjects(state.workspace, share), [state.workspace, share]);
   const [found, setFound] = useState(find);
-  const [panel, setPanel] = useState<'clone' | 'new' | 'options' | null>(null);
+  const [panel, setPanel] = useState<'clone' | 'new' | 'options' | 'metodo' | null>(null);
   const [input, setInput] = useState('');
   const [filter, setFilter] = useState('');
   const [repos, setRepos] = useState<{ nameWithOwner: string; isPrivate: boolean }[]>([]);
@@ -238,6 +242,15 @@ export default function Taller() {
         >
           <AgentOptions change={set} />
           <T size={12} tone="muted">También se cambia dentro del chat. La primera vez inicia sesión en Perfil → Inicio de sesión.</T>
+        </Collapsible>
+        <Collapsible
+          title="📐 Método de proyecto"
+          detail={`${CUANDO_OPCIONES.find((c) => c.id === metodo.cuando)?.label} · ${PARADAS_OPCIONES.find((p) => p.id === metodo.paradas)?.label}`}
+          open={panel === 'metodo'}
+          onToggle={() => setPanel(panel === 'metodo' ? null : 'metodo')}
+        >
+          <T size={12} tone="muted">Para crear algo nuevo por fases (Idea → Aclarar → Plan → Tareas → Hacer). Dentro de cada proyecto: ☰ Herramientas → Método de proyecto.</T>
+          <MetodoOpciones />
         </Collapsible>
 
         {panel === 'new' ? (

@@ -53,12 +53,18 @@ import { useConvs } from './taller-conversaciones';
 import { instructionKey, withInstruction, workshopInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
+import { metodoEnvio, metodoTrasTurno, type MetodoVia } from './metodo-proyecto';
+import { useQueue } from './queue';
 
 export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'dsh' | 'cloud' | 'local';
 
 interface Store {
   chats: Record<string, AgentState>;
-  send: (path: string, text: string, share: boolean) => void;
+  /**
+   * Manda un mensaje al agente del proyecto. `via` (P109): «usuario» puede empezar el Método de proyecto; «seguir» lleva la fase
+   * si hay método pero no empieza uno (botones del método, vuelta del cupo); «app» va tal cual (órdenes como «/understand»).
+   */
+  send: (path: string, text: string, share: boolean, via?: MetodoVia) => void;
   answer: (path: string, toolId: string, allow: boolean) => void;
   stop: (path: string) => void;
   /** Cierra el proceso sin avisar: el siguiente mensaje lo abre de nuevo con las opciones actuales, retomando la conversación. */
@@ -330,7 +336,8 @@ export const useAgent = create<Store>()((set, get) => {
     if (hit && !s.busy && agentOf() === 'claude') startRelief(id, hit);
   };
 
-  const claudeSend = (path: string, text: string, share: boolean) => {
+  /* `text` es lo que se ve en el chat; `wire`, lo que recibe el agente (con la fase del Método de proyecto, si hay). */
+  const claudeSend = (path: string, text: string, share: boolean, wire = text) => {
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
     const eff = grant(path, useSettings.getState().workshop.access);
@@ -351,7 +358,7 @@ export const useAgent = create<Store>()((set, get) => {
           // Pide la lista de modelos de la cuenta; no gasta cuota.
           agentSend(path, initializeLine);
         }
-        if (!agentSend(path, userLine(text))) throw new Error('No se pudo enviar el mensaje.');
+        if (!agentSend(path, userLine(wire))) throw new Error('No se pudo enviar el mensaje.');
       } catch (e) {
         fail(path, e);
       }
@@ -360,7 +367,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   /* ---------- Antigravity ---------- */
 
-  const agySend = (path: string, text: string, share: boolean) => {
+  const agySend = (path: string, text: string, share: boolean, wire = text) => {
     const o = useSettings.getState().workshop;
     const saved = o.model ? useLocalAgents.getState().agy.find((m) => m.id === o.model) : undefined;
     const model = saved?.technical ?? useLocalAgents.getState().agy[0]?.technical;
@@ -377,7 +384,7 @@ export const useAgent = create<Store>()((set, get) => {
       try {
         if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Perfil → Inicio de sesión.');
         agyPrepare(hostPath(path, linuxState('debian').workspace));
-        await agentStart(id, agyTurnScript({ prompt: withInstruction(text, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
+        await agentStart(id, agyTurnScript({ prompt: withInstruction(wire, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         agyReleases.get(id)?.();
@@ -410,7 +417,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   const dshCount = new Map<string, number>();
 
-  const dshSend = (path: string, text: string, share: boolean) => {
+  const dshSend = (path: string, text: string, share: boolean, wire = text) => {
     const o = useSettings.getState().workshop;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('DeepSeek Harness trabajando…', tallerRoute(path)));
@@ -426,7 +433,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Explorar → Instalar todo.');
         const route = await dshRouteFor(o.model, localServerInfos());
         const sessionId = sessionOf('dsh', `taller:${path}`);
-        await agentStart(id, dshTurnScript({ prompt: withInstruction(text, currentInstruction()), route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
+        await agentStart(id, dshTurnScript({ prompt: withInstruction(wire, currentInstruction()), route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         dshCount.delete(id);
@@ -457,7 +464,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   /* ---------- OpenCode ---------- */
 
-  const openCodeSend = (path: string, text: string) => {
+  const openCodeSend = (path: string, text: string, wire = text) => {
     const o = useSettings.getState().workshop;
     const ref = o.model ? modelById(o.model).localAgent : undefined;
     const first = useLocalAgents.getState().openCode[0];
@@ -473,7 +480,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!chosen) throw new Error('No hay modelos de OpenCode: actualízalos en el selector de agente.');
         await runOpenCodeTurn({
           ref: chosen,
-          prompt: withInstruction(text, currentInstruction()),
+          prompt: withInstruction(wire, currentInstruction()),
           sessionKey: `taller:${path}`,
           directory: hostPath(path, linuxState('debian').workspace),
           ...(access === 'plan' ? { agent: 'plan' } : {}),
@@ -538,7 +545,7 @@ export const useAgent = create<Store>()((set, get) => {
     return state;
   };
 
-  const codexSend = (path: string, text: string, share: boolean) => {
+  const codexSend = (path: string, text: string, share: boolean, wire = text) => {
     const o = useSettings.getState().workshop;
     // Codex lleva un solo servidor para todo: con otra conversación del proyecto trabajando no se mezcla (decidido el 2026-12-20).
     turnAccess.set(path, o.access);
@@ -574,7 +581,7 @@ export const useAgent = create<Store>()((set, get) => {
         }
         running.set(path, { agent: 'codex', thread });
         // Codex no deja cambiar las instrucciones de un hilo abierto: si el prompt cambió, va delante del mensaje.
-        const sent = (codexInstr.get(thread) ?? '') === instructionKey(instr) ? text : withInstruction(text, instr);
+        const sent = (codexInstr.get(thread) ?? '') === instructionKey(instr) ? wire : withInstruction(wire, instr);
         const params: Record<string, unknown> = { threadId: thread, input: [{ type: 'text', text: sent }] };
         const model = o.model && useLocalAgents.getState().codex.some((m) => m.technical === o.model) ? o.model : undefined;
         if (model) params.model = model;
@@ -612,7 +619,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   /** «target»: el Agente local en Mi PC usa este mismo bucle con el motor del ordenador como proveedor. */
   /** Falso si no llegó a empezar (sin proveedor, o CostGuard no lo autorizó: lo dice en el chat). */
-  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }, _retries = 0): Promise<boolean> => {
+  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }, _retries = 0, wire = text): Promise<boolean> => {
     const o = useSettings.getState().workshop;
     // SMO-7 Orchestrator: selección + autorización + disponibilidad unificada.
     const pre = await orchestrator.preSend({
@@ -642,7 +649,7 @@ export const useAgent = create<Store>()((set, get) => {
       history = { which, messages };
       cloudHistory.set(path, history);
     }
-    history.messages.push({ role: 'user', content: text });
+    history.messages.push({ role: 'user', content: wire });
     const messages = history.messages;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking(target ? 'Agente local trabajando…' : 'Nube trabajando…', tallerRoute(path)));
@@ -711,7 +718,7 @@ export const useAgent = create<Store>()((set, get) => {
             transferManager.selectTarget(xfer.id);
             transferManager.execute(xfer.id);
             cloudHistory.delete(path);
-            void cloudSend(path, text, share, { providerId: altProvider, apiModel: altModel }, _retries + 1);
+            void cloudSend(path, text, share, { providerId: altProvider, apiModel: altModel }, _retries + 1, wire);
             return;
           }
           diag('taller', target ? 'local_pc_fallo' : 'nube_fallo', { error: errorSummary(e) });
@@ -738,7 +745,7 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   /** Agente local en el teléfono: el modelo del propio motor trabaja en el proyecto con las herramientas de la Nube. */
-  const localPhoneSend = (path: string, text: string, share: boolean) => {
+  const localPhoneSend = (path: string, text: string, share: boolean, wire = text) => {
     const o = useSettings.getState().workshop;
     const problem = phoneModelProblem(o.model);
     if (problem) return note(path, problem);
@@ -753,7 +760,7 @@ export const useAgent = create<Store>()((set, get) => {
       history = { which: model.id, messages };
       localHistory.set(path, history);
     }
-    history.messages.push({ role: 'user', content: text });
+    history.messages.push({ role: 'user', content: wire });
     const messages = history.messages;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Agente local trabajando…', tallerRoute(path)));
@@ -790,9 +797,9 @@ export const useAgent = create<Store>()((set, get) => {
     })();
   };
 
-  const localSend = (path: string, text: string, share: boolean) => {
-    if ((useSettings.getState().workshop.localWhere ?? 'phone') === 'pc') void cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' });
-    else localPhoneSend(path, text, share);
+  const localSend = (path: string, text: string, share: boolean, wire = text) => {
+    if ((useSettings.getState().workshop.localWhere ?? 'phone') === 'pc') void cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' }, 0, wire);
+    else localPhoneSend(path, text, share, wire);
   };
 
   /* ---------- Relevo de Claude Code ---------- */
@@ -884,12 +891,14 @@ export const useAgent = create<Store>()((set, get) => {
     diag('taller', 'relevo', { de: from, a: choice.agent, salto: st.tried.length });
     // El relevo trabaja con sus propios permisos y opciones: solo cambia el agente (y su modelo).
     const message = handoffMessage({ request: st.request, limited: st.limited.map((a) => AGENT_NAME[a]), work: st.work });
-    if (choice.agent === 'codex') codexSend(path, message, st.share);
-    else if (choice.agent === 'opencode') openCodeSend(path, message);
-    else if (choice.agent === 'agy') agySend(path, message, st.share);
-    else if (choice.agent === 'dsh') dshSend(path, message, st.share);
+    // Con un Método de proyecto en curso, el relevo recibe la misma fase (en Hacer, desde la primera tarea sin marcar de tasks.md).
+    const wire = metodoEnvio(path, message, choice.agent, 'seguir');
+    if (choice.agent === 'codex') codexSend(path, message, st.share, wire);
+    else if (choice.agent === 'opencode') openCodeSend(path, message, wire);
+    else if (choice.agent === 'agy') agySend(path, message, st.share, wire);
+    else if (choice.agent === 'dsh') dshSend(path, message, st.share, wire);
     else if (choice.agent === 'cloud') {
-      if (await cloudSend(path, message, st.share)) return;
+      if (await cloudSend(path, message, st.share, undefined, 0, wire)) return;
       // CostGuard no lo autorizó (ya lo dijo en el chat): se prueba el siguiente.
       if (reliefs.get(path)?.token !== token) return;
       transferManager.fail(xfer.id);
@@ -1018,18 +1027,20 @@ export const useAgent = create<Store>()((set, get) => {
 
   return {
     chats: {},
-    send: (path, text, share) => {
+    send: (path, text, share, via = 'usuario') => {
       listen();
       endWait(path);
       shares.set(path, share);
       const agent = agentOf();
-      if (agent === 'claude') claudeSend(path, text, share);
-      else if (agent === 'agy') agySend(path, text, share);
-      else if (agent === 'dsh') dshSend(path, text, share);
-      else if (agent === 'opencode') openCodeSend(path, text);
-      else if (agent === 'cloud') void cloudSend(path, text, share);
-      else if (agent === 'local') localSend(path, text, share);
-      else codexSend(path, text, share);
+      // Método de proyecto (P109): la fase va en el mensaje del turno, no en el prompt del sistema (así Claude Code no se reinicia).
+      const wire = metodoEnvio(path, text, agent, via);
+      if (agent === 'claude') claudeSend(path, text, share, wire);
+      else if (agent === 'agy') agySend(path, text, share, wire);
+      else if (agent === 'dsh') dshSend(path, text, share, wire);
+      else if (agent === 'opencode') openCodeSend(path, text, wire);
+      else if (agent === 'cloud') void cloudSend(path, text, share, undefined, 0, wire);
+      else if (agent === 'local') localSend(path, text, share, wire);
+      else codexSend(path, text, share, wire);
     },
     answer: (path, toolId, allow) => {
       const item = get().chats[path]?.items.find((x) => x.kind === 'tool' && x.id === toolId);
@@ -1162,4 +1173,26 @@ useAgent.subscribe((st, prev) => {
 AppState.addEventListener('change', (state) => {
   if (state === 'active') return;
   for (const path of [...saveTimers.keys()]) saveNow(path);
+});
+
+/* ---------- Método de proyecto (P109): al terminar un turno, la fase siguiente si toca ---------- */
+
+/**
+ * Se mira un instante después de que el chat deja de estar ocupado: si en ese momento empezó un relevo (Claude Code agotó su
+ * cupo), se espera a que el relevo termine su turno, que lleva la misma fase.
+ */
+const metodoFinDeTurno = (path: string) => {
+  const chat = useAgent.getState().chats[path];
+  if (!chat || chat.busy || reliefs.has(path)) return;
+  const items = chat.items;
+  const after = items.slice(items.map((x) => x.kind).lastIndexOf('user') + 1);
+  // Un aviso (error, «Detenido», cupo) o ninguna respuesta: no se avanza solo. Tampoco si esperan mensajes tuyos en la lista.
+  const fallo = after.some((x) => x.kind === 'note') || !after.some((x) => x.kind === 'text') || (useQueue.getState().items[`taller:${path}`] ?? []).length > 0;
+  const next = metodoTrasTurno(path, fallo);
+  if (next) useAgent.getState().send(path, next, shares.get(path) ?? false, 'seguir');
+};
+useAgent.subscribe((st, prev) => {
+  for (const path of Object.keys(st.chats)) {
+    if (prev.chats[path]?.busy && !st.chats[path]?.busy) setTimeout(() => metodoFinDeTurno(path), 300);
+  }
 });

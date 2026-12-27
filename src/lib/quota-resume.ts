@@ -12,7 +12,8 @@ export function resumeDue(): void {
   for (const { path, share } of dueResumes(useClaude.getState().paused, Date.now())) {
     diag('taller', 'reanuda', {});
     // `send` anula la espera (alarma, aviso y pausa de la lista).
-    useAgent.getState().send(path, RESUME_MESSAGE, share);
+    // «seguir»: con un Método de proyecto en curso va con su fase, pero no empieza uno.
+    useAgent.getState().send(path, RESUME_MESSAGE, share, 'seguir');
   }
 }
 

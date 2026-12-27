@@ -1838,7 +1838,7 @@ aunque esté en segunda pantalla.» **Hecho el 2026-12-27 (sin probar en el móv
 
 ### P109 — Método de proyecto tipo Spec Kit en el Taller y el chat (pedido el 2026-12-27; decidido el mismo día, ver el final)
 «Verifica si se puede integrar al Taller y al chat general para que esté siempre activo y sea la guía principal cada vez que pida crear algo, y así lleve el proyecto y trabaje junto a los
-modelos de IA» (video sobre GitHub Spec Kit). **Nada de esto está hecho.** Lo comprobado el 2026-12-27:
+modelos de IA» (video sobre GitHub Spec Kit). **Etapa 1 (Taller) hecha el 2026-12-27, sin probar en el móvil** (detalle al final); etapas 2 (chat) y 3 (un agente por fase), pendientes. Lo comprobado el 2026-12-27:
 - **Spec Kit** (`github/spec-kit`): licencia **MIT** (compatible con GPL-3.0; si se copia texto, aviso en `THIRD_PARTY_NOTICES.md`), v1.5.1 (2026-12-15), activo. Flujo: constitución → specify →
   clarify → plan → tasks → implement (analyze, checklist y converge opcionales); deja `specs/NNN-nombre/{spec,plan,tasks}.md` y `.specify/`.
 - **Probado aquí** (Debian de la app, Python 3.13, arm64; carpeta temporal ya borrada): `pip install specify-cli==1.5.1` tarda 55 s y trae 87 MB de dependencias; `specify init --integration
@@ -1859,6 +1859,25 @@ modelos de IA» (video sobre GitHub Spec Kit). **Nada de esto está hecho.** Lo 
   «Solo donde lo active» (un interruptor por proyecto del Taller y por chat), y «Apagado»; (3) paradas = **A y C** (las dos): ajuste «Paradas» con «Esperar mi aprobación» (tras Aclarar y tras Plan;
   predeterminado) y «Seguido y avisar»; (4) archivos en **español**; (5) orden = **A**: primero el Taller, luego el chat, luego un agente distinto por fase. Lo de (2) y (3) como ajustes
   con valor predeterminado es interpretación mía de que marcó varias letras: si quería otra cosa, se cambia.
+- **Etapa 1 hecha (2026-12-27; sin probar en el móvil).** `lib/metodo-proyecto.ts` (puro: fases, criterio de inicio, textos completos y compactos, avance de `tasks.md`, transiciones, comando de
+  Spec Kit), `store/metodo-proyecto.ts` (ajustes y estado por proyecto), `components/metodo-proyecto.tsx` (franja, panel y ajustes), enganche en `store/agent.ts` (`send` con `via`, relevo y fin de
+  turno) y `tests/metodo-proyecto.test.ts` (110 comprobaciones). Dónde se ve: franja 📐 sobre el chat del Taller con las 5 fases, «3/12 tareas», «Aprobar y seguir», «Volver» y «Saltar al código»;
+  ☰ Herramientas → «📐 Método de proyecto» (interruptor del proyecto, «Empezar con mi próximo mensaje», archivos, «Dejar el método», ajustes e «Instalar Spec Kit real»); Taller → «📐 Método de proyecto»
+  (ajustes). Se distingue de la «🧭 Metodología» (mapa, Understand y proxy para todos los agentes) por el icono y el texto.
+- **Decisiones que tomé sin preguntar (cambiables):** (a) la fase va **en el mensaje de cada turno** (como el prompt de los agentes sin opción propia), nunca en el prompt del sistema: Claude Code no se
+  reinicia al cambiar de fase y en el chat solo se ve tu texto; (b) el estado vive **en el teléfono** (almacén propio `pyrohorns-metodo-proyecto`, por ruta del proyecto), no en un archivo del proyecto:
+  la app no escribe nada allí ni toca `settings` ni el bloque de `AGENTS.md`; «Nueva conversación» no reinicia el método; (c) «Al pedir crear algo nuevo» = verbo de crear + «un/una» + algo que se
+  construye (lista fija: app, pantalla, juego, web, función, bot…), sin modelo; «Siempre» = todo salvo lo pequeño (preguntas, revisar, arreglos cortos, menos de 4 palabras); «Solo donde lo active» = como
+  «Siempre» en los proyectos con el interruptor encendido; (d) el «Saltar» es «Saltar al código» en la franja (no se pregunta antes de enviar) y, para lo que el criterio no detecte, «Empezar con mi
+  próximo mensaje»; (e) la app elige la carpeta `specs/NNN-nombre` (número siguiente y 4 palabras del pedido); (f) con «Esperar»: Idea escribe `spec.md` y hace hasta 5 preguntas → Aclarar espera tus
+  respuestas (parada) → Plan (parada) → Tareas pasa sola a Hacer → Hacer sigue solo mientras marque tareas (como mucho 8 turnos seguidos sin un mensaje tuyo); con «Seguido»: el agente no pregunta
+  (anota suposiciones), todo corre seguido y avisa al celular al terminar o si se detiene; (g) no avanza solo si el turno acabó con un aviso o error, «Detenido», sin respuesta o con mensajes tuyos en la
+  lista de espera; (h) texto compacto (≤ 1000 caracteres, probado) solo para el Agente local (teléfono y Mi PC); DeepSeek Harness con un modelo local recibe el completo; (i) el relevo (P104) y la vuelta del
+  cupo llevan la fase en curso (en Hacer, desde la primera tarea sin marcar) pero nunca empiezan un método; «/understand» y Graphify van tal cual; (j) Spec Kit real: deja escrito
+  `pipx install specify-cli==1.5.1` (si falta) y `specify init --here --integration <agente>` (claude, codex, opencode, agy o dsh, comprobados en la 1.5.1; Nube y local: `none`), sin `--force`.
+- **Para las etapas 2 y 3:** `metodoEnvio(clave, texto, agente, via)` y `metodoTrasTurno` no dependen del Taller; el chat general podrá usar la clave `chat:<id>` (falta decidir de qué carpeta lee
+  `specs/` un chat sin proyecto). Un agente por fase: cambiar `workshop.agent` al pasar de fase en `metodoAccion`/`metodoTrasTurno`.
+- **Preguntas abiertas:** ¿«Siempre» debe empezar también con cambios medianos como «mejora el diseño de la pantalla de inicio»? (hoy sí). ¿Parar también tras Tareas, antes de Hacer? (hoy no, según lo decidido).
 
 ### P110 — Bandit (OverTheWire) en Aprender (pedido el 2026-12-27: «quiero que incluyas este juego, investiga cuál es e inclúyelo»)
 El video (cuenta «Ciber Simple») anuncia «un juego gratis para aprender a hackear, desde el nivel 0» y **no dice el nombre**: lo reserva a quien comenta «JUEGO». Por lo que muestra —empiezas en el nivel 0, cada

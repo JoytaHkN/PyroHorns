@@ -17,6 +17,7 @@ import { tapFeedback } from '@/lib/haptic';
 import { useFollow } from '@/lib/use-follow';
 import { ChatSearchBar } from '@/components/chat-search';
 import { AgentOptions, useModelChoices } from '@/components/agent-options';
+import { MetodoFranja, MetodoPanel } from '@/components/metodo-proyecto';
 import { AddButton, AttachMenu, ComposerShell, MicButton, SendButton, useComposerInput } from '@/components/composer-parts';
 import { Action, ReplyActions, TimeStamp, useCopy } from '@/components/message-actions';
 import { Chip } from '@/components/premium';
@@ -338,6 +339,8 @@ export default function WorkshopChat() {
   const [panel, setPanel] = useState(false);
   const closePanel = useCallback(() => setPanel(false), []);
   const [usage, setUsage] = useState(false);
+  const [metodoOpen, setMetodoOpen] = useState(false);
+  const closeMetodo = useCallback(() => setMetodoOpen(false), []);
   const limits = useClaude((s) => s.limits);
   const spent = useClaude((s) => s.spent[key]);
   const theme = useTheme();
@@ -551,13 +554,13 @@ export default function WorkshopChat() {
   const understandProject = () => {
     closePanel();
     if (!method.understand) return router.push({ pathname: '/metodologia', params: { path, name } });
-    send(key, agent === 'claude' ? '/understand' : 'Usa tu habilidad «understand» (Understand Anything) para analizar este proyecto y guardar su grafo.', share);
+    send(key, agent === 'claude' ? '/understand' : 'Usa tu habilidad «understand» (Understand Anything) para analizar este proyecto y guardar su grafo.', share, 'app');
   };
   const mapProject = () => {
     closePanel();
     void runJob(graphifyInstallScript(), share, 'Preparando el mapa del proyecto…').then(
       ({ code, output }) => {
-        if (code === 0) send(key, GRAPHIFY_COMMAND, share);
+        if (code === 0) send(key, GRAPHIFY_COMMAND, share, 'app');
         else Alert.alert('No se pudo preparar Graphify', output.split('\n').slice(-6).join('\n'));
       },
       (e: unknown) => Alert.alert('No se pudo preparar Graphify', e instanceof Error ? e.message : 'Inténtalo otra vez.'),
@@ -623,6 +626,7 @@ export default function WorkshopChat() {
           }}
         />
       ) : null}
+      <MetodoFranja path={key} busy={busy} onSend={(t) => (follow.resume(), queue_resume(), send(key, t, share, 'seguir'))} onOpen={() => setMetodoOpen(true)} />
       <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
         <FlatList
           ref={list}
@@ -664,7 +668,7 @@ export default function WorkshopChat() {
             asks={options.access === 'ask'}
             onAuthorize={() => (tapFeedback(), startWait(key, share))}
             onCancel={() => endWait(key)}
-            onNow={() => (queue_resume(), send(key, RESUME_MESSAGE, share))}
+            onNow={() => (queue_resume(), send(key, RESUME_MESSAGE, share, 'seguir'))}
           />
         ) : null}
         <View style={{ paddingHorizontal: 8 }}>
@@ -768,6 +772,7 @@ export default function WorkshopChat() {
         {scripts.map((s) => (
           <PanelRow key={s.name} emoji="▶️" title={s.name} subtitle={s.command} onPress={() => run(`run-${sessionName(path)}`, `cd '${path.replace(/'/g, `'\\''`)}' && npm run ${s.name}`)} />
         ))}
+        <PanelRow emoji="📐" title="Método de proyecto" subtitle="Crear algo nuevo por fases: Idea → Aclarar → Plan → Tareas → Hacer" onPress={() => (closePanel(), setMetodoOpen(true))} />
         <PanelRow emoji="🧭" title="Metodología" subtitle="Mapa, entender y proxy para todos los agentes" onPress={() => (closePanel(), router.push({ pathname: '/metodologia', params: { path, name } }))} />
         <PanelRow emoji="🧠" title="Entender este proyecto" subtitle="Understand Anything: explica la arquitectura y los cambios" onPress={understandProject} />
         <PanelRow emoji="🗺️" title="Mapear este proyecto" subtitle="Grafo de dependencias (Graphify) para que no releas todo cada vez" onPress={mapProject} />
@@ -783,6 +788,11 @@ export default function WorkshopChat() {
         <PanelRow emoji="🆕" title="Nueva conversación" subtitle="Guarda la actual en Conversaciones y deja ésta en blanco" onPress={() => (closePanel(), reset(key))} />
       </SidePanel>
       <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
+      <Sheet open={metodoOpen} onClose={closeMetodo}>
+        <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
+          <MetodoPanel path={key} agente={agent} onClose={closeMetodo} />
+        </ScrollView>
+      </Sheet>
       <Sheet open={settingsOpen} onClose={closeSettings}>
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
           <AgentOptions change={change} />
