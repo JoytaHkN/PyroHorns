@@ -7,18 +7,31 @@ import { Button } from 'heroui-native';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
 import { desktop } from '@/lib/desktop';
-import { favoritasDe, gruposParaElegir } from '@/lib/favoritos';
+import { anchoDeAtajo, favoritasDe, gruposParaElegir, nombreCorto, TAMANO_ROTULO } from '@/lib/favoritos';
 import { openFiles } from '@/lib/files-app';
 import { pressHerramienta, type Herramienta } from '@/lib/herramientas';
 import { useFavoritos } from '@/store/favoritos';
+import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Glass, useGlass } from './glass';
 import { Icon } from './icons';
 import { SearchBar } from './premium';
 import { T } from './text';
 
-/** Una función fijada: al tocarla se abre, igual que desde la lista de Explorar. */
-function FavoritoChip({ h }: { h: Herramienta }) {
+/** Lado del cuadro del icono. */
+const ICONO = 52;
+
+/** Un nombre bajo el icono: letra del tamaño de Ajustes, hasta dos líneas, centrado y del ancho del acceso (así no parte palabras). */
+function Rotulo({ texto, ancho, tenue }: { texto: string; ancho: number; tenue?: boolean }) {
+  return (
+    <T size={TAMANO_ROTULO} weight="medium" tone={tenue ? 'muted' : 'text'} leading={1.2} numberOfLines={2} style={{ textAlign: 'center', width: ancho }}>
+      {texto}
+    </T>
+  );
+}
+
+/** Una función fijada: el icono y su nombre debajo, como un acceso de la pantalla de inicio. */
+function FavoritoChip({ h, ancho }: { h: Herramienta; ancho: number }) {
   const look = useGlass();
   // Las funciones «solo teléfono» se ven atenuadas en el escritorio, como en la lista de Explorar.
   const soloMovil = desktop && h.plataforma === 'movil';
@@ -30,22 +43,29 @@ function FavoritoChip({ h }: { h: Herramienta }) {
       accessibilityLabel={h.titulo}
       accessibilityHint={soloMovil ? 'Solo en el teléfono' : undefined}
       style={({ pressed }) => ({
-        flexDirection: 'row',
         alignItems: 'center',
-        gap: 6,
-        borderRadius: 999,
-        borderWidth: 1,
-        borderColor: look.border,
-        backgroundColor: look.chip,
-        paddingVertical: 8,
-        paddingHorizontal: 12,
+        gap: 4,
+        width: ancho,
         opacity: soloMovil ? 0.4 : pressed ? 0.7 : 1,
       })}
     >
-      <T size={15}>{h.icono}</T>
-      <T size={13} weight="medium" numberOfLines={1} style={{ maxWidth: 170 }}>
-        {h.titulo}
-      </T>
+      <View
+        style={{
+          width: ICONO,
+          height: ICONO,
+          borderRadius: 16,
+          borderWidth: 1,
+          borderColor: look.border,
+          backgroundColor: look.chip,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <T size={24} leading={1.2}>
+          {h.icono}
+        </T>
+      </View>
+      <Rotulo texto={nombreCorto(h)} ancho={ancho} />
     </Pressable>
   );
 }
@@ -58,38 +78,45 @@ export function FavoritosFila() {
   const [open, setOpen] = useState(false);
   const favoritas = useMemo(() => favoritasDe(ids), [ids]);
   const vacio = favoritas.length === 0;
+  // El ancho de cada acceso sigue al tamaño de letra de Ajustes: con «Enorme» crece para que los nombres no se partan.
+  const escala = useSettings((s) => s.uiFontScale);
+  const ancho = anchoDeAtajo(escala);
 
   return (
     <View style={{ gap: 8, marginBottom: 6 }}>
       <T size={12} weight="semibold" tone="muted">
         Favoritos
       </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 4, rowGap: 8 }}>
         {favoritas.map((h) => (
-          <FavoritoChip key={h.id} h={h} />
+          <FavoritoChip key={h.id} h={h} ancho={ancho} />
         ))}
         <Pressable
           onPress={() => setOpen(true)}
           accessibilityRole="button"
           accessibilityLabel="Agregar o quitar favoritos"
           style={({ pressed }) => ({
-            flexDirection: 'row',
             alignItems: 'center',
-            gap: 6,
-            borderRadius: 999,
-            borderWidth: 1,
-            borderColor: look.border,
-            paddingVertical: 8,
-            paddingHorizontal: 12,
+            gap: 4,
+            width: ancho,
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <Icon name="plus" size={16} color={pal.muted} />
-          {vacio ? (
-            <T size={13} weight="medium" tone="muted">
-              Agregar favoritos
-            </T>
-          ) : null}
+          <View
+            style={{
+              width: ICONO,
+              height: ICONO,
+              borderRadius: 16,
+              borderWidth: 1,
+              borderColor: look.border,
+              borderStyle: 'dashed',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="plus" size={22} color={pal.muted} />
+          </View>
+          <Rotulo texto={vacio ? 'Agregar' : 'Editar'} ancho={ancho} tenue />
         </Pressable>
       </View>
       {vacio ? (

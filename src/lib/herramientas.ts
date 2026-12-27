@@ -32,6 +32,11 @@ export interface Herramienta {
   id: string;
   ruta: string;
   titulo: string;
+  /**
+   * Nombre corto para donde el título no cabe (el favorito de Explorar: icono con su nombre debajo, en dos líneas). Solo si el título tiene una
+   * palabra muy larga o pasa de dos líneas; `tests/favoritos.test.ts` mide todos los nombres.
+   */
+  corto?: string;
   icono: string;
   categoria: Categoria;
   plataforma: 'todas' | 'movil' | 'escritorio';
@@ -67,7 +72,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'modelos-hf', ruta: '/modelos-hf', titulo: 'Hugging Face', icono: '🤗', categoria: 'ia', plataforma: 'todas' },
   { id: 'servidores-modelos', ruta: '/servidores-modelos', titulo: 'Servidores locales', icono: '🖥️', categoria: 'ia', plataforma: 'movil', requiereDebian: true },
   { id: 'modos', ruta: '/modos', titulo: 'Modos', icono: '🎭', categoria: 'ia', plataforma: 'todas' },
-  { id: 'defaults', ruta: '/defaults', titulo: 'Apps predeterminadas', icono: '📱', categoria: 'ia', plataforma: 'movil' },
+  { id: 'defaults', ruta: '/defaults', titulo: 'Apps predeterminadas', corto: 'Apps por defecto', icono: '📱', categoria: 'ia', plataforma: 'movil' },
   { id: 'benchmark', ruta: '/benchmark', titulo: 'Benchmark', icono: '⏱️', categoria: 'ia', plataforma: 'todas' },
   { id: 'cloud', ruta: '/cloud', titulo: 'Agente en la nube', icono: '☁️', categoria: 'ia', plataforma: 'todas' },
   { id: 'elegir-agente', ruta: '/elegir-agente', titulo: 'Elegir agente', icono: '🧭', categoria: 'ia', plataforma: 'movil', requiereDebian: true },
@@ -88,11 +93,11 @@ export const HERRAMIENTAS: Herramienta[] = [
   // --- Aprendizaje ---
   { id: 'cuadernos', ruta: '/cuadernos', titulo: 'Cuadernos', icono: '📓', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'idiomas', ruta: '/idiomas', titulo: 'Idiomas', icono: '🌍', categoria: 'aprendizaje', plataforma: 'todas' },
-  { id: 'supervivencia', ruta: '/supervivencia', titulo: 'Supervivencia', icono: '🏕️', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'supervivencia', ruta: '/supervivencia', titulo: 'Supervivencia', corto: 'Superviv.', icono: '🏕️', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'materia-drive', ruta: '/materia-drive', titulo: 'Materia Drive', icono: '☁️', categoria: 'aprendizaje', plataforma: 'todas' },
-  { id: 'ciberseguridad', ruta: '/ciberseguridad', titulo: 'Ciberseguridad', icono: '🛡️', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'ciberseguridad', ruta: '/ciberseguridad', titulo: 'Ciberseguridad', corto: 'Ciber', icono: '🛡️', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'aprender', ruta: '/aprender', titulo: 'Aprender informática', icono: '🧠', categoria: 'aprendizaje', plataforma: 'todas' },
-  { id: 'bandit', ruta: '/bandit', titulo: 'Bandit: hackear jugando', icono: '🕹️', categoria: 'aprendizaje', plataforma: 'todas', requiereDebian: true },
+  { id: 'bandit', ruta: '/bandit', titulo: 'Bandit: hackear jugando', corto: 'Bandit', icono: '🕹️', categoria: 'aprendizaje', plataforma: 'todas', requiereDebian: true },
   { id: 'aprendizaje', ruta: '/aprendizaje', titulo: 'Aprendizaje', icono: '📚', categoria: 'aprendizaje', plataforma: 'todas' },
 
   // --- Productividad ---

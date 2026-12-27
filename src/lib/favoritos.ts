@@ -42,3 +42,21 @@ export function gruposParaElegir(term: string): GrupoElegible[] {
     items: HERRAMIENTAS.filter((h) => h.categoria === categoria.id && hallados.has(h.id)),
   })).filter((g) => g.items.length > 0);
 }
+
+/** El nombre que va bajo el icono de un favorito: el corto si la función lo trae, y si no, su título. */
+export const nombreCorto = (h: Pick<Herramienta, 'titulo' | 'corto'>): string => h.corto?.trim() || h.titulo;
+
+/** Tamaño de letra (antes de la escala de Ajustes) del nombre bajo el icono. */
+export const TAMANO_ROTULO = 11;
+
+/**
+ * Ancho de una línea del nombre, en «em»: lo que mide la palabra más ancha de todos los nombres en Sora Medium (6,6 em) con un poco de holgura.
+ * `tests/favoritos.test.ts` comprueba que cada nombre cabe así en dos líneas, sin partir ninguna palabra.
+ */
+export const ANCHO_ROTULO_EM = 6.9;
+
+/**
+ * El ancho de cada favorito (lo que ocupa su nombre) con la escala de letra de Ajustes: el texto se redondea igual que en `T`, así
+ * «Enorme» no parte las palabras. Nunca menos que el icono con su margen.
+ */
+export const anchoDeAtajo = (escala: number): number => Math.max(60, Math.ceil(Math.round(TAMANO_ROTULO * escala) * ANCHO_ROTULO_EM));
