@@ -1894,3 +1894,21 @@ nivel deja una clave para el siguiente, `cat readme` en la primera pantalla, «c
 - **A propósito no se hace:** guardar el texto de los niveles ni traducirlo (necesitaría permiso escrito de OverTheWire); entrar solo con la clave en la línea de comandos (`sshpass`: quedaría en el historial);
   una copia sin conexión de los niveles. **Decidido el 2026-12-27 («3. C»):** no se hace por ahora el «laboratorio» propio sin conexión (niveles inventados desde cero para practicar lo mismo en el Debian de la
   app, como los cursos de P103-B; sería trabajo grande); primero se prueba Bandit en el móvil.
+
+### P111 — Metodología de respuesta del chat general (pedida el 2026-12-27 con un video de 54 s; hecha el mismo día en su versión de texto)
+«Quisiera que el chat general tuviera la siguiente metodología cuando uno le pregunte cosas y deba entregarme información o entregarme indicaciones.» El video es una grabación de ChatGPT contestando por una farmacia de turno:
+sitúa la fecha de hoy, da primero lo directo, lista opciones con sus datos (foto, estado, dirección, teléfono, «Cómo llegar»), muestra un mapa, cierra con la fuente y su fecha y recomienda confirmar por teléfono antes de ir.
+- **Hecho (solo texto):** `METHOD` en `lib/system-prompt.ts` para todos los modelos (fecha y lugar primero, y si falta el lugar lo pregunta; respuesta directa y corta; opciones en lista numerada con nombre, horario o estado, dirección y teléfono;
+  «Fuente:» con fecha; confirmar lo que cambia; pasos numerados con aviso de riesgo y comprobación final para las indicaciones; nunca inventar teléfonos, direcciones ni horarios; sin datos actuales, sugerir el globo de búsqueda). Solo la nube
+  lleva `METHOD_LINKS`: enlaces `[Llamar](tel:…)` y `[Cómo llegar](https://www.google.com/maps/dir/?api=1&destination=…)` que la app ya abre con un toque. `webContext` deja de pedir «1 a 3 frases» cuando piden varias opciones.
+- **No hecho, a propósito:** tarjetas con foto, insignias y mapa dentro del chat (serían pantallas nuevas). **Decisión abierta del usuario:** ¿tarjetas de lugares con «Llamar» y «Cómo llegar» como botones (sin fotos ni mapa), o también mapa?
+  Propuesta antes de tocar nada, de lo más simple a lo más completo: (A) solo texto (hecho); (B) tarjeta por opción con nombre, estado, dirección y dos botones; (C) B más un mapa pequeño (necesita una fuente de mapas con licencia compatible).
+- Pruebas: `tests/metodo-respuesta.test.ts` (19) y `tests/web-search.test.ts`. Sin probar con modelos reales ni en el móvil.
+
+### P112 — Texto del chat: a la izquierda por defecto y Markdown que cabe en pantalla (pedido el 2026-12-27, «corregir definitivamente la presentación y distribución del texto»)
+- **Causa raíz:** `T` justificaba todo por defecto. En Android 8 a 14 el `TextView` de React Native dibuja con `DynamicLayout` (todo texto con estilos y siempre el `selectable`): corta las líneas como si estuvieran justificadas (cada espacio puede
+  encoger hasta 1/3) pero las dibuja sin justificar, así que las líneas llenas se salen de la caja y, con `selectable`, el `TextView` las recorta en el borde derecho. Android 15 ya pasa el modo al dibujo.
+- **Hecho:** `T` va a la izquierda por defecto y tiene la prop `justify`; `justified()` (`theme/justify.ts`) solo la admite en Android 15 o posterior y nunca con letra monoespaciada. Markdown con listas de verdad (sangría francesa, anidadas, casillas),
+  citas con barra, rayas, tablas con columnas a su medida y desplazamiento lateral propio, y bloques de código que se desplazan de lado en vez de partirse; los botones del bloque de código bajan de fila con letra grande.
+  **Consecuencia:** en el teléfono del usuario (Android 12) nada queda justificado, ni el manual de Supervivencia que se justificó el 2026-12-26 (pedido de entonces); el pedido de hoy manda («izquierda por defecto, justificar solo cuando corresponda»).
+- Pruebas: `tests/markdown-layout.test.ts`, `tests/justify.test.ts` reescrita y `tests/markdown.test.ts`. Sin probar en el móvil.
