@@ -3,14 +3,15 @@ import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { memo, useState } from 'react';
-import { Image, Linking, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { isArtifact, saveArtifact } from '@/lib/artifacts';
 import { log } from '@/lib/log';
+import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Icon } from './icons';
 import { ImageViewer } from './image-viewer';
-import { parseBlocks, parseInline, type Inline } from './markdown-parse';
+import { parseBlocks, parseInline, tableColumnWidths, type Block, type Inline, type ListItem } from './markdown-parse';
 import { T } from './text';
 
 export const openUrl = (url: string) => {
@@ -72,7 +73,20 @@ function RemoteImage({ alt, url }: { alt: string; url: string }) {
 }
 
 // memo: mientras llega una respuesta larga solo cambia el último bloque; los anteriores no se vuelven a dibujar.
-const Paragraph = memo(function Paragraph({ text, heading, selectable }: { text: string; heading?: number; selectable?: boolean }) {
+// A la izquierda salvo que se pida `justify` (solo párrafos de prosa, nunca títulos); ver theme/justify.ts.
+const Paragraph = memo(function Paragraph({
+  text,
+  heading,
+  selectable,
+  justify,
+  strong,
+}: {
+  text: string;
+  heading?: number;
+  selectable?: boolean | undefined;
+  justify?: boolean | undefined;
+  strong?: boolean;
+}) {
   const pal = usePalette();
   const parts = parseInline(text);
   const images = parts.filter((p): p is Extract<Inline, { kind: 'image' }> => p.kind === 'image');
@@ -80,7 +94,9 @@ const Paragraph = memo(function Paragraph({ text, heading, selectable }: { text:
     <View style={{ gap: 8 }}>
       <T
         {...(heading ? { weight: 'bold' as const, size: heading <= 2 ? 18 : 16, accessibilityRole: 'header' as const } : {})}
+        {...(strong && !heading ? { weight: 'semibold' as const } : {})}
         {...(selectable ? { selectable: true } : {})}
+        {...(justify && !heading ? { justify: true } : {})}
         leading={heading ? (heading <= 2 ? 1.33 : 1.5) : 1.47}
       >
         {parts.map((p, i) => {
@@ -138,8 +154,9 @@ const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: 
     );
   return (
     <View style={{ backgroundColor: pal.termBg, borderRadius: 12, padding: 12 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <T size={11} weight="mono" style={{ color: pal.termDim }}>
+      {/* Con letra grande los botones no caben en una fila: bajan a la siguiente en vez de salirse por la derecha. */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', columnGap: 12, rowGap: 6, marginBottom: 8 }}>
+        <T size={11} weight="mono" style={{ color: pal.termDim, flexShrink: 1 }}>
           {lang || 'código'}
         </T>
         {/^(sh|bash|shell|zsh|ash|console)$/i.test(lang) && linuxState('debian').installed ? (
@@ -183,43 +200,104 @@ const CodeBlock = memo(function CodeBlock({ lang, text }: { lang: string; text: 
           </T>
         </Pressable>
       </View>
-      <T weight="mono" size={13} leading={1.46} style={{ color: pal.termFg }} selectable>
-        {text}
-      </T>
+      {/* El código no se parte (descuadraría la sangría): las líneas largas se desplazan de lado dentro del bloque. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator keyboardShouldPersistTaps="handled">
+        <T weight="mono" size={13} leading={1.46} style={{ color: pal.termFg }} selectable>
+          {text}
+        </T>
+      </ScrollView>
     </View>
   );
 });
 
-const Table = memo(function Table({ rows }: { rows: string[][] }) {
+/** Tabla con columnas a su medida; si no cabe, se desplaza de lado (solo ella). Si sobra ancho, las columnas lo llenan. */
+const Table = memo(function Table({ rows, selectable }: { rows: string[][]; selectable?: boolean | undefined }) {
   const pal = usePalette();
+  const scale = useSettings((s) => s.uiFontScale);
+  const widths = tableColumnWidths(rows, Math.round(15 * scale));
   return (
     <View style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 12, overflow: 'hidden' }}>
-      {rows.map((row, r) => (
-        <View key={r} style={{ flexDirection: 'row', borderTopWidth: r ? 1 : 0, borderColor: pal.line, backgroundColor: r ? 'transparent' : pal.surface2 }}>
-          {row.map((cell, c) => (
-            <View key={c} style={{ flex: 1, padding: 8, borderLeftWidth: c ? 1 : 0, borderColor: pal.line }}>
-              <Paragraph text={cell} />
+      <ScrollView horizontal showsHorizontalScrollIndicator keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ flexGrow: 1 }}>
+          {rows.map((row, r) => (
+            <View key={r} style={{ flexDirection: 'row', borderTopWidth: r ? 1 : 0, borderColor: pal.line, backgroundColor: r ? 'transparent' : pal.surface2 }}>
+              {row.map((cell, c) => (
+                <View key={c} style={{ flexGrow: 1, flexShrink: 0, flexBasis: widths[c] ?? 0, padding: 8, borderLeftWidth: c ? 1 : 0, borderColor: pal.line }}>
+                  <Paragraph text={cell} selectable={selectable} {...(r === 0 ? { strong: true } : {})} />
+                </View>
+              ))}
             </View>
           ))}
+        </View>
+      </ScrollView>
+    </View>
+  );
+});
+
+/** Lista con sangría francesa: la viñeta queda en su columna y las líneas que se parten se alinean con el texto, no con ella. */
+const List = memo(function List({ items, selectable }: { items: ListItem[]; selectable?: boolean | undefined }) {
+  const scale = useSettings((s) => s.uiFontScale);
+  const step = Math.round(16 * scale);
+  return (
+    <View style={{ gap: 4 }}>
+      {items.map((it, i) => (
+        <View key={i} style={{ flexDirection: 'row', paddingLeft: it.depth * step }}>
+          <T
+            tone={it.ordered ? 'text' : 'muted'}
+            leading={1.47}
+            accessible={false}
+            style={{ minWidth: Math.round((it.ordered ? 22 : 14) * scale), paddingRight: Math.round(6 * scale), textAlign: it.ordered ? 'right' : 'left' }}
+          >
+            {it.marker}
+          </T>
+          <View style={{ flex: 1 }}>
+            <Paragraph text={it.text} selectable={selectable} />
+          </View>
         </View>
       ))}
     </View>
   );
 });
 
-/** `selectable`: se puede mantener pulsado para seleccionar y copiar parte de cada párrafo (el Taller lo usa). */
-export function Markdown({ text, selectable }: { text: string; selectable?: boolean }) {
+function Blocks({ blocks, selectable, justify }: { blocks: Block[]; selectable?: boolean | undefined; justify?: boolean | undefined }) {
+  const pal = usePalette();
+  return (
+    <>
+      {blocks.map((b, i) => {
+        switch (b.kind) {
+          case 'code':
+            return <CodeBlock key={i} lang={b.lang} text={b.text} />;
+          case 'table':
+            return <Table key={i} rows={b.rows} selectable={selectable} />;
+          case 'list':
+            return <List key={i} items={b.items} selectable={selectable} />;
+          case 'quote':
+            return (
+              <View key={i} style={{ borderLeftWidth: 3, borderLeftColor: pal.line, paddingLeft: 10, gap: 6 }}>
+                <Blocks blocks={b.blocks} selectable={selectable} justify={justify} />
+              </View>
+            );
+          case 'rule':
+            return <View key={i} style={{ height: 1, backgroundColor: pal.line, marginVertical: 4 }} />;
+          case 'heading':
+            return <Paragraph key={i} text={b.text} heading={b.level} selectable={selectable} />;
+          default:
+            return <Paragraph key={i} text={b.text} selectable={selectable} justify={justify} />;
+        }
+      })}
+    </>
+  );
+}
+
+/**
+ * `selectable`: se puede mantener pulsado para seleccionar y copiar parte de cada párrafo (el Taller lo usa).
+ * `justify`: justifica los párrafos de prosa (no títulos, listas, tablas ni código); solo para lectura larga y nunca en
+ * Android 14 o anterior (theme/justify.ts). Por defecto, todo a la izquierda.
+ */
+export function Markdown({ text, selectable, justify }: { text: string; selectable?: boolean; justify?: boolean }) {
   return (
     <View style={{ gap: 6 }}>
-      {parseBlocks(text).map((b, i) =>
-        b.kind === 'code' ? (
-          <CodeBlock key={i} lang={b.lang} text={b.text} />
-        ) : b.kind === 'table' ? (
-          <Table key={i} rows={b.rows} />
-        ) : (
-          <Paragraph key={i} text={b.text} {...(selectable ? { selectable: true } : {})} {...(b.kind === 'heading' ? { heading: b.level } : {})} />
-        ),
-      )}
+      <Blocks blocks={parseBlocks(text)} selectable={selectable} justify={justify} />
     </View>
   );
 }

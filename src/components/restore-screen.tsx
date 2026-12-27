@@ -98,7 +98,7 @@ export function RestoreScreen() {
           <Dialog.Overlay />
           <Dialog.Content>
             <Dialog.Title>Empezar de cero</Dialog.Title>
-            <Dialog.Description style={{ textAlign: 'justify' }}>
+            <Dialog.Description>
               Se crea una base nueva y vacía. Los archivos de la copia se conservan aparte, sin borrarlos.
             </Dialog.Description>
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 16 }}>

@@ -41,7 +41,7 @@ export function BackupPasswordDialog({ open, onOpenChange }: { open: boolean; on
         <Dialog.Overlay />
         <Dialog.Content>
           <Dialog.Title>{backupSet ? 'Cambiar contraseña de copia' : 'Contraseña de copia'}</Dialog.Title>
-          <Dialog.Description style={{ textAlign: 'justify' }}>
+          <Dialog.Description>
             Protege la clave de tus conversaciones dentro de la copia de seguridad de Android. Solo se pide al restaurar
             una copia en otro móvil o tras reinstalar.
           </Dialog.Description>
