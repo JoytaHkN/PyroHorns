@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AgentItem } from '@/lib/agent-chat';
+import { migrateConvs } from '@/lib/respuestas-duplicadas';
 import { detach, removeConv, saveInto, type ConvAgent, type SessionIds, type TallerConv } from '@/lib/taller-conversaciones';
 import { persistStorage } from './storage';
 
@@ -52,6 +53,12 @@ export const useConvs = create<State>()(
           active: Object.fromEntries(Object.entries(s.active).filter(([, v]) => v !== id)),
         })),
     }),
-    { name: 'pyrohorns-taller-conversaciones', storage: persistStorage, version: 1 },
+    {
+      name: 'pyrohorns-taller-conversaciones',
+      storage: persistStorage,
+      // 2: se quitan las burbujas repetidas que dejó el fallo de OpenCode (`lib/respuestas-duplicadas.ts`).
+      version: 2,
+      migrate: (persisted, version) => migrateConvs(persisted, version) as State,
+    },
   ),
 );

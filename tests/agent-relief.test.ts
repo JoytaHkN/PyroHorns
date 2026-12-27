@@ -11,6 +11,8 @@ import {
   limitFromText,
   MAX_RELIEF_HOPS,
   migrateAgentRelief,
+  noReliefAlert,
+  noReliefNote,
   pendingRequest,
   redactSecrets,
   reliefNote,
@@ -147,6 +149,22 @@ check(redactSecrets('ghp_abcdefghijklmnopqrstuvwxyz0123 AIzaSyA1234567890abcdefg
 const noteText = reliefNote({ from: 'Claude Code', hit: { kind: 'plan', weekly: false }, when: 'Se reinicia hoy a las 20:20 (en 8 h 20 min)', to: 'Codex', model: 'su modelo por defecto', again: false });
 check(noteText.startsWith('Claude Code llegó a su límite. Se reinicia hoy a las 20:20') && noteText.includes('Sigo con Codex · su modelo por defecto') && noteText.includes('selector'), 'aviso en el chat: límite, hora y relevo');
 check(reliefNote({ from: 'Codex', hit: { kind: 'rate', weekly: false }, when: '', to: 'OpenCode', model: 'Big Pickle', again: true }) === 'Codex también llegó a su límite de peticiones. Sigo con OpenCode · Big Pickle.', 'aviso del segundo salto');
+
+// === Aviso cuando nadie puede seguir (chat y celular) ===
+const skipped = [
+  { name: 'Codex', why: 'sin sesión iniciada' },
+  { name: 'OpenCode', why: 'no está instalado' },
+];
+const nobody = noReliefNote({ from: 'Claude Code', hit: { kind: 'plan', weekly: true }, when: 'Se reinicia hoy a las 20:20 (en 2 h 14 min)', skipped, again: false });
+check(nobody === 'Claude Code llegó a su límite semanal. Se reinicia hoy a las 20:20 (en 2 h 14 min). Ningún otro agente puede seguir ahora: Codex (sin sesión iniciada), OpenCode (no está instalado).', 'aviso del chat: límite, hora y por qué no sigue cada agente');
+check(noReliefNote({ from: 'Claude Code', hit: { kind: 'funds', weekly: false }, when: '', skipped: [], again: false }) === 'Claude Code se quedó sin crédito. No hay otro agente disponible para seguir con el pedido.', 'sin crédito, sin hora y sin agentes en la lista');
+const back = noReliefNote({ from: 'Codex', hit: { kind: 'rate', weekly: false }, when: '', skipped: [{ name: 'OpenCode', why: 'su cupo está agotado' }], again: true, back: 'Claude Code' });
+check(back === 'Codex también llegó a su límite de peticiones. Ningún otro agente puede seguir ahora: OpenCode (su cupo está agotado). Vuelvo a Claude Code.', 'tras un relevo que también se agotó, dice a quién se vuelve');
+check(!nobody.includes('Vuelvo a') && !nobody.includes('también'), 'sin relevo previo, ni «también» ni «Vuelvo a»');
+const alert = noReliefAlert({ from: 'Claude Code', hit: { kind: 'plan', weekly: false }, when: 'Se reinicia hoy a las 20:20 (en 2 h 14 min)', skipped });
+check(alert.title === 'Claude Code llegó a su límite' && alert.text === 'Ningún otro agente pudo seguir con el pedido. Codex (sin sesión iniciada), OpenCode (no está instalado). Se reinicia hoy a las 20:20 (en 2 h 14 min).', 'aviso del celular: título corto y detalle en el cuerpo');
+check(noReliefAlert({ from: 'Claude Code', hit: { kind: 'funds', weekly: false }, when: '', skipped: [] }).text === 'Ningún otro agente pudo seguir con el pedido.', 'aviso del celular sin motivos ni hora');
+check([nobody, back, alert.title, alert.text].every((t) => !/\s{2,}|\.\./.test(t)), 'sin espacios dobles ni puntos repetidos');
 
 // === Cupo anotado en el SMO ===
 quotaManager.markExhausted('relevo-prueba', Date.now() + 60_000);

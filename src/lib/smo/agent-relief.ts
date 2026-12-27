@@ -243,10 +243,36 @@ export function handoffMessage(input: { request: string; limited: readonly strin
 
 /* ---------- Avisos ---------- */
 
+/** Lo que le pasó al agente: «llegó a su límite», «llegó a su límite semanal», «se quedó sin crédito»… */
+const limitWhat = (hit: Pick<LimitHit, 'kind' | 'weekly'>): string =>
+  hit.kind === 'funds' ? 'se quedó sin crédito' : hit.kind === 'rate' ? 'llegó a su límite de peticiones' : `llegó a su límite${hit.weekly ? ' semanal' : ''}`;
+
 /** «Claude Code llegó a su límite. Se reinicia hoy a las 20:20 (en 2 h 14 min). Sigo con Codex · su modelo por defecto. …» */
 export function reliefNote(opts: { from: string; hit: Pick<LimitHit, 'kind' | 'weekly'>; when: string; to: string; model: string; again: boolean }): string {
-  const what = opts.hit.kind === 'funds' ? 'se quedó sin crédito' : opts.hit.kind === 'rate' ? 'llegó a su límite de peticiones' : `llegó a su límite${opts.hit.weekly ? ' semanal' : ''}`;
+  const what = limitWhat(opts.hit);
   const when = opts.when ? ` ${opts.when}.` : '';
   const back = opts.again ? '' : ' No vuelve solo: para regresar a Claude Code, elígelo en el selector de agente.';
   return `${opts.from}${opts.again ? ' también' : ''} ${what}.${when} Sigo con ${opts.to} · ${opts.model}.${back}`;
+}
+
+/** Por qué no pudo seguir cada agente de la lista: «Codex (sin sesión iniciada), OpenCode (no está instalado)». */
+const skippedText = (skipped: readonly { name: string; why: string }[]): string => skipped.map((x) => `${x.name} (${x.why})`).join(', ');
+
+/**
+ * Nadie puede seguir con el pedido: lo que se escribe en el chat. «Claude Code llegó a su límite semanal. Se reinicia hoy a las 20:20
+ * (en 2 h 14 min). Ningún otro agente puede seguir ahora: Codex (sin sesión iniciada), OpenCode (no está instalado).» Si antes se probó
+ * a algún relevo (`back` es el agente al que se vuelve), el que chocó con el límite fue ese relevo.
+ */
+export function noReliefNote(opts: { from: string; hit: Pick<LimitHit, 'kind' | 'weekly'>; when: string; skipped: readonly { name: string; why: string }[]; again: boolean; back?: string }): string {
+  const when = opts.when ? ` ${opts.when}.` : '';
+  const others = opts.skipped.length ? ` Ningún otro agente puede seguir ahora: ${skippedText(opts.skipped)}.` : ' No hay otro agente disponible para seguir con el pedido.';
+  const back = opts.back ? ` Vuelvo a ${opts.back}.` : '';
+  return `${opts.from}${opts.again ? ' también' : ''} ${limitWhat(opts.hit)}.${when}${others}${back}`;
+}
+
+/** El aviso del celular para lo mismo: título corto y el detalle en el cuerpo (la ruta la pone quien lo manda). */
+export function noReliefAlert(opts: { from: string; hit: Pick<LimitHit, 'kind' | 'weekly'>; when: string; skipped: readonly { name: string; why: string }[] }): { title: string; text: string } {
+  const when = opts.when ? ` ${opts.when}.` : '';
+  const why = opts.skipped.length ? ` ${skippedText(opts.skipped)}.` : '';
+  return { title: `${opts.from} ${limitWhat(opts.hit)}`, text: `Ningún otro agente pudo seguir con el pedido.${why}${when}` };
 }

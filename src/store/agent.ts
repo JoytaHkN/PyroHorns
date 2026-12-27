@@ -9,6 +9,7 @@ import { AppState } from 'react-native';
 import { create } from 'zustand';
 import { endWait } from '@/lib/quota-wait';
 import { tallerRoute } from '@/lib/notice-route';
+import { phoneNotice } from '@/lib/phone-notice';
 import { initializeLine } from '@/lib/claude-usage';
 import { agentScript, applyLine, emptyAgent, permissionLine, userLine, type AgentState } from '@/lib/agent-chat';
 import { keepWorking, type DoneInfo } from '@/lib/background';
@@ -30,7 +31,7 @@ import { resolveCloudApiModel } from '@/lib/claude-router';
 import { orchestrator } from '@/lib/smo/orchestrator';
 import { taskContinuity } from '@/lib/smo/continuity';
 import { AGENT_QUOTA_PROVIDER, transferManager } from '@/lib/smo/transfer';
-import { chooseRelief, claudeLimit, handoffMessage, limitFromText, MAX_RELIEF_HOPS, pendingRequest, redactSecrets, reliefNote, turnWork, type LimitHit, type TurnWork } from '@/lib/smo/agent-relief';
+import { chooseRelief, claudeLimit, handoffMessage, limitFromText, MAX_RELIEF_HOPS, noReliefAlert, noReliefNote, pendingRequest, redactSecrets, reliefNote, turnWork, type LimitHit, type ReliefSkip, type TurnWork } from '@/lib/smo/agent-relief';
 import { probeRelief } from '@/lib/agent-relief-probe';
 import { notificationManager } from '@/lib/smo/notifications';
 import { quotaManager } from '@/lib/smo/quota';
@@ -824,15 +825,25 @@ export const useAgent = create<Store>()((set, get) => {
     void hop(path).catch(() => giveUp(path));
   };
 
-  /** Nadie puede seguir: lo de siempre (Claude Code y, si se sabe cuándo vuelve, la tarjeta de espera). */
-  const giveUp = (path: string) => {
+  /**
+   * Nadie puede seguir: se avisa en el chat y en el celular por qué (con cada agente y su motivo) y queda lo de siempre (Claude Code y, si se
+   * sabe cuándo vuelve, la tarjeta de espera). Si ya se había pasado a algún relevo, se vuelve al agente de antes.
+   */
+  const giveUp = (path: string, skipped: readonly ReliefSkip[] = []) => {
     const st = reliefs.get(path);
     reliefs.delete(path);
     if (!st) return;
+    const from = st.limited[st.limited.length - 1] ?? 'claude';
+    const when = st.hit.resetsAt ? resetText(st.hit.resetsAt, Date.now()) : '';
+    const why = skipped.map((x) => ({ name: AGENT_NAME[x.agent], why: x.why }));
+    let back: string | undefined;
     if (st.tried.length) {
       useSettings.getState().setWorkshop(st.prev);
-      addNote(path, `Ningún otro agente pudo seguir con el pedido. Vuelvo a ${AGENT_NAME[st.prev.agent ?? 'claude']}.`);
+      back = AGENT_NAME[st.prev.agent ?? 'claude'];
     }
+    addNote(path, noReliefNote({ from: AGENT_NAME[from], hit: st.hit, when, skipped: why, again: from !== 'claude', ...(back ? { back } : {}) }));
+    const alert = noReliefAlert({ from: AGENT_NAME[from], hit: st.hit, when, skipped: why });
+    phoneNotice(`relevo:${path}`, alert.title, alert.text, tallerRoute(path));
     diag('taller', 'relevo_sin_agente', { probados: st.tried.length });
     update(path, (s) => ({ ...s, busy: false }));
   };
@@ -851,7 +862,7 @@ export const useAgent = create<Store>()((set, get) => {
       if (skip.needsAuth) notificationManager.authRequired(skip.model || AGENT_NAME[skip.agent], AGENT_NAME[skip.agent]);
     }
     const choice = pick.choice;
-    if (!choice) return giveUp(path);
+    if (!choice) return giveUp(path, pick.skipped);
     st.tried.push(choice.agent);
     const from = st.limited[st.limited.length - 1]!;
     useSettings.getState().setWorkshop({ agent: choice.agent, model: choice.model, ...(choice.provider ? { cloudProvider: choice.provider } : {}) });

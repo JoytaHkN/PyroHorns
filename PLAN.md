@@ -1734,24 +1734,48 @@ funciones que tiene la app.»
   Perfil, que ya están en la barra de abajo); quitar un favorito se hace en el selector (sin pulsación larga ni reordenar); el placeholder
   del buscador es «Buscar» (más corto para caber junto al título; el lector de pantalla sigue leyendo «Buscar funciones»).
 
-### P106 — Compras del banco descontadas de su tarjeta, por los 4 últimos dígitos (pedido el 2026-12-27)
+### P106 — Compras del banco descontadas de su tarjeta o cuenta, por los 4 últimos dígitos (pedido el 2026-12-27)
 «Que cada compra que llega con los 4 dígitos de mi tarjeta de crédito se descuente del total de arriba (lo que me queda disponible), y que en este
-apartado pueda registrar los 4 últimos dígitos de mi tarjeta.» Contestó: el total que baja es la píldora de la tarjeta (no el «Gastado» del donut),
-su número es lo disponible, y los dígitos vienen en los avisos del banco.
-- **Dónde se registra:** Finanzas → Patrimonio → cuenta (nueva o al editar): «Últimos 4 dígitos de la tarjeta (opcional)», para tarjeta de crédito,
-  cuenta de banco (débito) y billetera. Admite varias separadas por coma (adicional, virtual). Una tarjeta solo puede estar en una cuenta. La lista
-  de cuentas muestra «Tarjeta terminada en 1234». Se guarda en la cuenta (`Account.cards`); no hay migración (los registros son JSON).
-- **Cómo se leen** (`cardOf` en `lib/finanzas.ts`; `parseBankMail` devuelve `card`): solo vale lo pegado a «tarjeta» (o Visa, Mastercard, Amex, CMR, TC) y
-  enmascarado (`****1234`, `xxxx-1234`, `•••• 1234`) o con «terminada en», «terminación» o «últimos 4 dígitos». Un año, un folio, un número de operación o
-  los dígitos de una cuenta («cuenta ****5678») no cuentan: preferí no descontar a descontar de la cuenta equivocada.
-- **Adónde va** (`accountForNotice`, `lib/cuentas.ts`): 1) la cuenta que tiene esa tarjeta; 2) si no, la que se llama como el banco (como antes), salvo que
-  esa cuenta haya declarado otras tarjetas: entonces el aviso queda sin cuenta, para no bajarle el saldo por una tarjeta ajena. El saldo sigue siendo el de
-  siempre (inicial + movimientos): una compra lo baja y un abono a la tarjeta lo sube.
-- **Notificación y correo** (`relinkToCard`): la notificación suele llegar recortada antes de los dígitos; cuando llega el correo completo de la misma compra,
-  corrige la cuenta del movimiento si estaba sin cuenta o con la que adivinó el nombre del banco. Nunca cambia una cuenta elegida por el usuario.
-- **Canales:** notificaciones, correo por IMAP, correo pegado o compartido, archivos .eml, el modelo de respaldo (los dígitos salen del texto del aviso, no de lo
-  que conteste el modelo) y la importación de Claude, Codex y chats (campo `tarjeta`, que las órdenes ya piden).
-- **A propósito no se hace:** vincular las compras ya anotadas (la cuenta no guarda su fecha de creación: se restarían compras anteriores a su saldo inicial);
-  tocar el «Gastado» del donut (cuenta todo gasto, de la cuenta que sea); contar los pagos de la tarjeta como transferencia propia.
-- **Abierto:** el formulario de la tarjeta pide «lo que debes (con signo menos)» y el usuario usa lo disponible; ver «Pendiente de decisión» en `ESTADO.md`.
-  Falta contrastar con un correo real de sus tarjetas (solo se probó el formato del Banco de Chile y variantes habituales).
+apartado pueda registrar los 4 últimos dígitos de mi tarjeta.» Contestó: el total que baja es la píldora de la tarjeta (no el «Gastado» del donut) y los
+dígitos vienen en los avisos del banco. Al ver los correos reales y decir «ese valor es el cupo de mi tarjeta», se ajustó lo siguiente (los ejemplos y las
+pruebas usan cifras y nombres inventados: aquí no va ningún dato real):
+- **Dónde se registra:** Finanzas → Patrimonio → cuenta (nueva o al editar): «Últimos 4 dígitos (opcional)». Valen los de la tarjeta («Tarjeta de
+  Crédito ****1234») y los de la cuenta («con cargo a Cuenta ****5678», que es como llegan las compras con débito). Admite varios separados por coma
+  y un grupo de dígitos solo puede estar en una cuenta. La lista muestra «Tarjeta terminada en 1234» («Terminada en 5678» en una cuenta de banco). Se
+  guarda en la cuenta (`Account.cards`); sin migración (los registros son JSON).
+- **Cupo de la tarjeta de crédito:** su número es **lo disponible** (positivo): una compra lo baja y un abono lo sube, como cualquier saldo. «Cupo total»
+  (opcional, `Account.limit`) deja que Patrimonio calcule la deuda (`cupo − disponible`) en Pasivos. Sin él, una tarjeta con saldo positivo ni suma ni
+  resta (antes se contaba como plata propia) y una anotada a la antigua, con la deuda en negativo, sigue contando como deuda. El ajuste de saldo
+  habla de «cupo disponible».
+- **Cómo se leen** (`cardsOf` en `lib/finanzas.ts`; `parseBankMail` devuelve `cards`): vale lo pegado a «tarjeta», «cuenta», Visa, Mastercard, Amex, CMR o
+  TC y enmascarado (`****1234`, `xxxx-1234`, `•••• 1234`) o con «terminada en», «terminación» o «últimos 4 dígitos». Un año, un folio o un número de
+  operación no cuentan: se prefiere no descontar a descontar de la cuenta equivocada. Un aviso puede traer varios grupos: vale el primero registrado.
+- **Adónde va** (`accountForNotice`, `lib/cuentas.ts`): 1) la cuenta que tiene esos dígitos; 2) si no, la que se llama como el banco (como antes), salvo
+  que esa cuenta haya declarado otros dígitos: entonces queda sin cuenta, para no bajarle el saldo por una tarjeta ajena.
+- **Pago de la tarjeta** (`paysCard`): en un aviso de «pago de tarjeta» solo valen los dígitos de la cuenta de donde sale la plata, así el cupo no baja con
+  su propio pago. Tampoco sube solo: el abono a la tarjeta se registra a mano.
+- **Notificación y correo** (`relinkToCard`): la notificación suele llegar recortada antes de los dígitos; cuando llega el correo completo de la misma
+  compra, corrige la cuenta del movimiento si estaba sin cuenta o con la que adivinó el nombre del banco. Nunca cambia una cuenta elegida por el usuario.
+- **Canales:** notificaciones, correo por IMAP, correo pegado o compartido, archivos .eml, el modelo de respaldo (los dígitos salen del texto del aviso, no
+  de lo que conteste el modelo) y la importación de Claude, Codex y chats (campo `tarjeta`, que las órdenes ya piden).
+- **A propósito no se hace:** vincular las compras ya anotadas (la cuenta no guarda su fecha de creación: se restarían compras anteriores a su saldo
+  inicial); tocar el «Gastado» del donut (cuenta todo gasto, de la cuenta que sea).
+- **Abierto:** que el pago de la tarjeta suba el cupo solo. Hace falta un aviso de pago de ejemplo para registrarlo como transferencia (no como ingreso).
+  Tampoco se avisa en el celular cada vez que se descuenta una compra (no quedó claro si lo quiere).
+
+### P107 — Aviso cuando nadie puede relevar y limpieza de respuestas duplicadas (pedido el 2026-12-27)
+Respuestas del usuario a lo que quedó abierto en P104 y en el fallo de OpenCode: «sí quiero aviso en el chat y en modo notificación en el celular» y «sí,
+limpia las respuestas duplicadas de los chat guardados».
+- **Aviso sin relevo** (`noReliefNote` y `noReliefAlert` en `lib/smo/agent-relief.ts`; `giveUp` en `store/agent.ts`): si Claude Code (o un relevo) llega a su límite
+  y nadie de la lista puede seguir, el chat lo dice con cada agente y su motivo («Ningún otro agente puede seguir ahora: Codex (sin sesión iniciada), OpenCode (no
+  está instalado)»), con la hora del reinicio si se sabe, y «Vuelvo a …» si ya se había pasado a un relevo. Antes, sin relevo probado, no se decía nada. Solo cuando el
+  relevo está activado.
+- **Notificación en el celular** (`lib/phone-notice.ts`): la misma información, con el canal «Tareas terminadas» (se silencia en los ajustes de Android); tocarla
+  abre el Taller en ese proyecto. Sale aunque la app esté abierta (lo pidió así). Fuera de Android no hace nada y, si no se puede mostrar, el aviso del chat ya está.
+- **Limpieza de lo guardado** (`lib/respuestas-duplicadas.ts`), una sola vez y solo con texto **idéntico** repetido:
+  - *Taller:* dos burbujas seguidas de texto (o de razonamiento) iguales (sin contar espacios del borde, 8 caracteres o más) quedan en una. Se hace al subir el almacén de
+    conversaciones a la versión 2 (`migrate`; si algo no tiene la forma esperada, se deja como está).
+  - *Chat normal:* en las respuestas de los modelos locales de OpenCode (`opencode-local:`) cuyo texto es cada parte dos veces seguidas («PP», «P1P1P2P2»; la segunda copia
+    puede venir sin los saltos de línea del final), queda cada parte una vez. Al abrir el historial en el arranque (`store/boot.ts`), con una marca para no repetirlo; no
+    cambia las fechas de las conversaciones. Partes de menos de 6 caracteres, con menos de 3 letras o textos de más de 100 000 caracteres no se tocan; la búsqueda tiene tope de trabajo.
+  - **A propósito no se hace:** tocar respuestas de otros modelos, ni dos copias separadas por un texto distinto, ni tres seguidas; los resúmenes que se hicieron con texto duplicado quedan como están.

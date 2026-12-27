@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import type { ChatRepo } from '@/db/repo';
 import {
@@ -12,6 +13,8 @@ import {
 import type { BootResult } from '@/db/vault-types';
 import { diag } from '@/lib/diag-log';
 import { errorSummary, log } from '@/lib/log';
+import { cleanConversations } from '@/lib/respuestas-duplicadas';
+import type { ChatData } from '@/types/chat';
 import { attachRepo, flushWrites, useChat } from './chat';
 
 type State = 'loading' | 'ready' | 'locked' | 'unreadable' | 'error';
@@ -30,10 +33,28 @@ interface BootState {
   clearBackupPassword: () => Promise<void>;
 }
 
+/** Una sola vez: quita las respuestas repetidas que dejó el fallo de OpenCode en el historial guardado (`lib/respuestas-duplicadas.ts`). */
+const CLEAN_KEY = 'pyrohorns:limpieza-respuestas-duplicadas:1';
+
+/** Nunca debe impedir abrir la app: si algo falla, el historial queda como estaba y se vuelve a intentar en el próximo arranque. */
+async function cleanDuplicates(repo: ChatRepo, data: ChatData): Promise<ChatData> {
+  try {
+    if (await AsyncStorage.getItem(CLEAN_KEY)) return data;
+    const { conversations, fixed } = cleanConversations(data.conversations);
+    for (const m of fixed) await repo.updateMessage(m);
+    await AsyncStorage.setItem(CLEAN_KEY, String(Date.now())).catch(() => {});
+    if (fixed.length) diag('datos', 'limpieza_duplicados', { mensajes: fixed.length });
+    return fixed.length ? { ...data, conversations } : data;
+  } catch (e) {
+    log.error('db.limpieza', e);
+    return data;
+  }
+}
+
 async function attach(repo: ChatRepo) {
   attachRepo(repo);
   const started = Date.now();
-  const data = await repo.loadAll();
+  const data = await cleanDuplicates(repo, await repo.loadAll());
   useChat.getState().hydrate(data);
   // Para decidir con datos si hace falta cargar el historial por partes: lo que cuesta abrir la base crece con los mensajes.
   diag('datos', 'carga_historial', { ms: Date.now() - started, conversaciones: data.conversations.length, mensajes: data.conversations.reduce((n, c) => n + c.messages.length, 0) });
