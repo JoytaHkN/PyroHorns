@@ -185,7 +185,7 @@ export default function Taller() {
   return (
     <Screen>
       <BackHeader title="Taller" />
-      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingBottom: 8 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingBottom: 8 }} style={{ flexGrow: 0, flexShrink: 0 }}>
         <Chip soft label={agentName} />
         {agent === 'local' ? <Chip soft label={options.localWhere === 'pc' ? 'Mi PC' : 'Teléfono'} /> : null}
         {agent !== 'cloud' ? (

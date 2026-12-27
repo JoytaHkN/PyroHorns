@@ -265,7 +265,7 @@ export default function Escaner() {
       <BackHeader title="Escáner" subtitle="Documentos, identificaciones y recibos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Chip label="✍️ Mis firmas y huellas" soft onPress={() => router.push('/sellos')} />
-        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
           {MODES.map((x) => (
             <Chip key={x.id} label={`${x.emoji} ${x.label}`} soft={mode !== x.id} onPress={() => setMode(x.id)} />
           ))}
@@ -538,7 +538,7 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
           </View>
         ) : (
           <>
-            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
               {FILTERS.map((x) => (
                 <Chip key={x.id} label={x.label} soft={page.filter !== x.id} onPress={() => onChange({ ...page, filter: x.id })} />
               ))}
@@ -551,7 +551,7 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
             {signing ? (
               <View style={{ gap: 6 }}>
                 {seals.length === 0 ? <T size={12} tone="muted">Aún no tienes firmas ni huellas guardadas.</T> : null}
-                <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0 }}>
+                <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
                   {seals.map((x) => (
                     <Chip key={x.id} label={`＋ ${x.name}`} soft onPress={() => addStamp(x)} />
                   ))}
