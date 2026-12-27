@@ -29,7 +29,13 @@ import { localServerInfos } from '@/store/model-servers';
 import { resolveCloudApiModel } from '@/lib/claude-router';
 import { orchestrator } from '@/lib/smo/orchestrator';
 import { taskContinuity } from '@/lib/smo/continuity';
-import { transferManager } from '@/lib/smo/transfer';
+import { AGENT_QUOTA_PROVIDER, transferManager } from '@/lib/smo/transfer';
+import { chooseRelief, claudeLimit, handoffMessage, limitFromText, MAX_RELIEF_HOPS, pendingRequest, redactSecrets, reliefNote, turnWork, type LimitHit, type TurnWork } from '@/lib/smo/agent-relief';
+import { probeRelief } from '@/lib/agent-relief-probe';
+import { notificationManager } from '@/lib/smo/notifications';
+import { quotaManager } from '@/lib/smo/quota';
+import { resetText } from '@/lib/claude-usage';
+import { useSmoConfig } from './smo-config';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
 import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
@@ -41,9 +47,9 @@ import { LOCAL_MODELS } from '@/data/models';
 import { getCloudKey } from '@/lib/cloud';
 import { accesoEfectivo } from '@/lib/permisos-agente';
 import { usePermisosAgente } from './permisos-agente';
-import { useClaude } from './claude';
+import { pendingRejection, useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
-import { instructionKey, withInstruction, workshopInstruction, type Access } from '@/lib/workshop';
+import { instructionKey, withInstruction, workshopInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 
@@ -116,6 +122,33 @@ const running = new Map<string, Running>();
 const pathOfProcess = new Map<string, string>();
 const agyReleases = new Map<string, () => void>();
 
+/* ---------- Relevo cuando Claude Code agota su cupo (P104) ---------- */
+
+interface Relief {
+  /** Cambia en cada relevo: lo que vuelva tarde de uno ya cerrado no hace nada. */
+  token: number;
+  /** El pedido del usuario que quedó pendiente. */
+  request: string;
+  /** Agentes que llegaron a su límite con este pedido, en orden (empieza por Claude Code). */
+  limited: WorkshopAgent[];
+  /** Relevos ya probados con este pedido (como mucho MAX_RELIEF_HOPS). */
+  tried: WorkshopAgent[];
+  /** Lo que hizo el último que llegó al límite. */
+  work: TurnWork;
+  hit: LimitHit;
+  /** El agente, modelo y proveedor de antes: si nadie puede seguir, se vuelve a ellos. */
+  prev: Pick<WorkshopOptions, 'agent' | 'model' | 'cloudProvider'>;
+  share: boolean;
+  /** El agente al que se mandó el traspaso y cuyo turno se espera; null mientras se elige. */
+  inFlight: WorkshopAgent | null;
+  transferId: string | null;
+  checkpointId: string | null;
+}
+const reliefs = new Map<string, Relief>();
+let reliefSeq = 0;
+/** El último «compartir almacenamiento» con que se envió en cada proyecto (el relevo lo repite). */
+const shares = new Map<string, boolean>();
+
 /* ---------- Codex: app-server JSON-RPC ---------- */
 
 interface CodexState {
@@ -180,10 +213,12 @@ export const useAgent = create<Store>()((set, get) => {
   const idle = (path: string) => {
     rest(path);
     update(path, (s) => ({ ...s, busy: false }));
+    afterTurn(path);
   };
   const fail = (path: string, e: unknown) => {
     rest(path);
     note(path, errorSummary(e));
+    afterTurn(path);
   };
 
   /** Acceso de este turno, limitado por los permisos del agente activo. */
@@ -203,6 +238,7 @@ export const useAgent = create<Store>()((set, get) => {
   };
   /** Vacía el estado vivo y olvida los ids de sesión (lo guardado en la lista no se toca). */
   const wipe = (path: string) => {
+    reliefs.delete(path);
     endWait(path);
     cut(path);
     rest(path);
@@ -274,10 +310,14 @@ export const useAgent = create<Store>()((set, get) => {
   /* ---------- Claude Code (como antes) ---------- */
 
   const claudeLine = (id: string, line: string) => {
+    let hit: LimitHit | null = null;
     // Uso del plan, gasto y modelos de la cuenta (solo las líneas que los traen).
     if (/"type":"(rate_limit_event|result|control_response)"/.test(line)) {
       try {
-        useClaude.getState().take(id, JSON.parse(line) as Record<string, unknown>);
+        const parsed = JSON.parse(line) as Record<string, unknown>;
+        // ¿Terminó por el cupo o el crédito? Se mira antes de `take`, que olvida el rechazo anunciado.
+        if (parsed.type === 'result') hit = claudeLimit(parsed, pendingRejection(id), Date.now());
+        useClaude.getState().take(id, parsed);
       } catch {
         // Línea a medias: se ignora.
       }
@@ -286,6 +326,7 @@ export const useAgent = create<Store>()((set, get) => {
     const s = get().chats[id]!;
     if (s.sessionId) useSettings.getState().setAgentSession(id, s.sessionId);
     if (!s.busy) rest(id);
+    if (hit && !s.busy && agentOf() === 'claude') startRelief(id, hit);
   };
 
   const claudeSend = (path: string, text: string, share: boolean) => {
@@ -569,7 +610,8 @@ export const useAgent = create<Store>()((set, get) => {
   });
 
   /** «target»: el Agente local en Mi PC usa este mismo bucle con el motor del ordenador como proveedor. */
-  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }, _retries = 0) => {
+  /** Falso si no llegó a empezar (sin proveedor, o CostGuard no lo autorizó: lo dice en el chat). */
+  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }, _retries = 0): Promise<boolean> => {
     const o = useSettings.getState().workshop;
     // SMO-7 Orchestrator: selección + autorización + disponibilidad unificada.
     const pre = await orchestrator.preSend({
@@ -582,7 +624,7 @@ export const useAgent = create<Store>()((set, get) => {
     });
     if (!pre.allowed) {
       note(path, pre.reason ?? 'Elige un proveedor y un modelo en las opciones del Taller (☰ → Opciones).');
-      return;
+      return false;
     }
     let providerId = pre.providerId!;
     let apiModel = pre.modelId!.includes(':') ? pre.modelId!.split(':').slice(1).join(':') : pre.modelId!;
@@ -675,6 +717,7 @@ export const useAgent = create<Store>()((set, get) => {
           rest(path);
           const message = e instanceof Error ? e.message : errorSummary(e);
           note(path, target ? pcProblem(message) : message);
+          afterTurn(path);
         }
       } finally {
         running.delete(path);
@@ -690,6 +733,7 @@ export const useAgent = create<Store>()((set, get) => {
         });
       }
     })();
+    return true;
   };
 
   /** Agente local en el teléfono: el modelo del propio motor trabaja en el proyecto con las herramientas de la Nube. */
@@ -748,6 +792,132 @@ export const useAgent = create<Store>()((set, get) => {
   const localSend = (path: string, text: string, share: boolean) => {
     if ((useSettings.getState().workshop.localWhere ?? 'phone') === 'pc') void cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' });
     else localPhoneSend(path, text, share);
+  };
+
+  /* ---------- Relevo de Claude Code ---------- */
+
+  /** Claude Code terminó su turno por el cupo o el crédito: si el relevo está activo, otro agente sigue con el pedido. */
+  const startRelief = (path: string, hit: LimitHit) => {
+    if (!useSmoConfig.getState().agentRelief.enabled || reliefs.has(path)) return;
+    const items = get().chats[path]?.items ?? [];
+    const o = useSettings.getState().workshop;
+    const work = turnWork(items);
+    // Continuidad del SMO: la tarea de Claude queda interrumpida, con lo que alcanzó a hacer.
+    const checkpoint = orchestrator.createCheckpoint({ agent: 'claude', provider: 'anthropic', projectPath: path, conversationId: path });
+    taskContinuity.update(checkpoint.id, { status: 'interrupted', operationsPerformed: work.steps.slice(-20), lastMessage: work.lastText ? redactSecrets(work.lastText).slice(0, 300) : null });
+    reliefs.set(path, {
+      token: ++reliefSeq,
+      request: pendingRequest(items),
+      limited: ['claude'],
+      tried: [],
+      work,
+      hit,
+      prev: { agent: o.agent, model: o.model, cloudProvider: o.cloudProvider },
+      share: shares.get(path) ?? false,
+      inFlight: null,
+      transferId: null,
+      checkpointId: checkpoint.id,
+    });
+    diag('taller', 'relevo_inicio', { tipo: hit.kind, semanal: hit.weekly ? 1 : 0 });
+    // Ocupado mientras se elige: la lista de espera no debe mandar nada a Claude entretanto.
+    update(path, (s) => ({ ...s, busy: true }));
+    void hop(path).catch(() => giveUp(path));
+  };
+
+  /** Nadie puede seguir: lo de siempre (Claude Code y, si se sabe cuándo vuelve, la tarjeta de espera). */
+  const giveUp = (path: string) => {
+    const st = reliefs.get(path);
+    reliefs.delete(path);
+    if (!st) return;
+    if (st.tried.length) {
+      useSettings.getState().setWorkshop(st.prev);
+      addNote(path, `Ningún otro agente pudo seguir con el pedido. Vuelvo a ${AGENT_NAME[st.prev.agent ?? 'claude']}.`);
+    }
+    diag('taller', 'relevo_sin_agente', { probados: st.tried.length });
+    update(path, (s) => ({ ...s, busy: false }));
+  };
+
+  /** Elige el siguiente relevo de la lista y le pasa el pedido en un turno nuevo. */
+  const hop = async (path: string): Promise<void> => {
+    const st = reliefs.get(path);
+    if (!st) return;
+    const token = st.token;
+    const order = useSmoConfig.getState().agentRelief.order;
+    const pick = st.tried.length >= MAX_RELIEF_HOPS ? { choice: null, skipped: [] } : await chooseRelief(order, [...st.limited, ...st.tried], (a) => probeRelief(a, st.share));
+    // Se detuvo o se borró la conversación mientras se elegía.
+    if (reliefs.get(path)?.token !== token) return;
+    for (const skip of pick.skipped) {
+      diag('taller', 'relevo_descartado', { agente: skip.agent, motivo: skip.why });
+      if (skip.needsAuth) notificationManager.authRequired(skip.model || AGENT_NAME[skip.agent], AGENT_NAME[skip.agent]);
+    }
+    const choice = pick.choice;
+    if (!choice) return giveUp(path);
+    st.tried.push(choice.agent);
+    const from = st.limited[st.limited.length - 1]!;
+    useSettings.getState().setWorkshop({ agent: choice.agent, model: choice.model, ...(choice.provider ? { cloudProvider: choice.provider } : {}) });
+    const when = st.hit.resetsAt ? resetText(st.hit.resetsAt, Date.now()) : '';
+    addNote(path, reliefNote({ from: AGENT_NAME[from], hit: st.hit, when, to: AGENT_NAME[choice.agent], model: choice.modelLabel, again: from !== 'claude' }));
+    notificationManager.failover(AGENT_NAME[from], AGENT_NAME[choice.agent], st.hit.kind === 'funds' ? 'sin crédito.' : 'límite de uso.');
+    const xfer = transferManager.prepare({
+      reason: st.hit.kind === 'funds' ? 'agent_unavailable' : 'quota_exhausted',
+      fromAgent: from,
+      projectPath: path,
+      conversationId: path,
+      ...(st.checkpointId ? { checkpointId: st.checkpointId } : {}),
+      context: { taskDescription: redactSecrets(st.request).slice(0, 300), operationsCompleted: st.work.steps.slice(-20), filesModified: st.work.files, nextAction: 'Revisar git status y git diff, y terminar el pedido.' },
+    });
+    transferManager.assign(xfer.id, choice.agent);
+    transferManager.execute(xfer.id);
+    st.transferId = xfer.id;
+    st.inFlight = choice.agent;
+    diag('taller', 'relevo', { de: from, a: choice.agent, salto: st.tried.length });
+    // El relevo trabaja con sus propios permisos y opciones: solo cambia el agente (y su modelo).
+    const message = handoffMessage({ request: st.request, limited: st.limited.map((a) => AGENT_NAME[a]), work: st.work });
+    if (choice.agent === 'codex') codexSend(path, message, st.share);
+    else if (choice.agent === 'opencode') openCodeSend(path, message);
+    else if (choice.agent === 'agy') agySend(path, message, st.share);
+    else if (choice.agent === 'dsh') dshSend(path, message, st.share);
+    else if (choice.agent === 'cloud') {
+      if (await cloudSend(path, message, st.share)) return;
+      // CostGuard no lo autorizó (ya lo dijo en el chat): se prueba el siguiente.
+      if (reliefs.get(path)?.token !== token) return;
+      transferManager.fail(xfer.id);
+      st.inFlight = null;
+      update(path, (s) => ({ ...s, busy: true }));
+      return hop(path);
+    }
+  };
+
+  /** Fin de un turno: si era un relevo y también chocó con un límite, se prueba el siguiente; si no, el relevo terminó. */
+  const afterTurn = (path: string) => {
+    const st = reliefs.get(path);
+    if (!st?.inFlight) return;
+    const agent = st.inFlight;
+    st.inFlight = null;
+    const items = get().chats[path]?.items ?? [];
+    const after = items.slice(items.map((x) => x.kind).lastIndexOf('user') + 1);
+    const notes = after.flatMap((x) => (x.kind === 'note' ? [x.text] : []));
+    const now = Date.now();
+    const hit = notes.map((t) => limitFromText(t, now)).find((h): h is LimitHit => !!h) ?? null;
+    if (!hit) {
+      // Terminó (bien o con otro error): el pedido ya lo lleva el relevo, así que la espera del cupo de Claude sobra.
+      if (st.transferId) {
+        if (notes.length) transferManager.fail(st.transferId);
+        else transferManager.complete(st.transferId);
+      }
+      reliefs.delete(path);
+      endWait(path);
+      diag('taller', 'relevo_fin', { agente: agent, error: notes.length ? 1 : 0 });
+      return;
+    }
+    const provider = agent === 'cloud' ? useSettings.getState().workshop.cloudProvider : AGENT_QUOTA_PROVIDER[agent];
+    if (provider && hit.resetsAt) quotaManager.markExhausted(provider, hit.resetsAt * 1000);
+    if (st.transferId) transferManager.fail(st.transferId);
+    st.limited.push(agent);
+    st.work = turnWork(items);
+    st.hit = hit;
+    update(path, (s) => ({ ...s, busy: true }));
+    void hop(path).catch(() => giveUp(path));
   };
 
   const codexEvent = (line: string | undefined, code: number | undefined) => {
@@ -840,6 +1010,7 @@ export const useAgent = create<Store>()((set, get) => {
     send: (path, text, share) => {
       listen();
       endWait(path);
+      shares.set(path, share);
       const agent = agentOf();
       if (agent === 'claude') claudeSend(path, text, share);
       else if (agent === 'agy') agySend(path, text, share);
@@ -879,6 +1050,7 @@ export const useAgent = create<Store>()((set, get) => {
       update(path, (s) => ({ ...s, items: s.items.map((x) => (x.kind === 'tool' && x.id === toolId ? { ...x, status: allow ? 'running' : 'denied' } : x)) }));
     },
     stop: (path) => {
+      reliefs.delete(path);
       cut(path);
       rest(path);
       note(path, 'Detenido. El siguiente mensaje retoma la conversación.');

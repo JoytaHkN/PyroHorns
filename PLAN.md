@@ -1706,3 +1706,16 @@ publica su código ni da licencia de reutilización (y designedtoscale.app es de
   falte). Progreso en `store/aprender.ts`. Enlazado desde Explorar → Aprendizaje y desde cada asignatura de Ciberseguridad.
 - **Comprobado aquí:** las 48 prácticas se ejecutaron en Debian (arm64): todas funcionan (la de AES falla a propósito con la clave equivocada).
   Pruebas: `aprender-simuladores`, `aprender-datos` (coherencia de las 48 lecciones) y `aprender-leccion`.
+
+### P104 — Relevo de Claude Code al agotar su cupo (pedido y aprobado el 2026-12-27)
+«Que Claude Code también sea incluido en el cambio automático del proveedor.» Cuando un turno de Claude Code termina por su límite del
+plan (5 h o semanal; basta el texto del aviso, con o sin 429, o un `rate_limit_event` rechazado) o por falta de crédito, otro agente sigue
+con el pedido en un **turno nuevo** del mismo proyecto (la sesión de Claude no se puede mover):
+- **Elección:** lista ordenada en Opciones del Taller → Claude Code («Si Claude Code llega a su límite, seguir con otro agente», activado
+  por defecto; Codex → OpenCode → Nube; Antigravity y DeepSeek Harness se pueden añadir). Se usa el primero listo y con cupo; lo gratis o
+  de suscripción entra solo, lo de pago solo con la autorización que ya exige el SMO (CostGuard en la Nube; los demás se saltan).
+- **Traspaso:** mensaje visible en el chat (≤ 1500 caracteres, sin claves): pedido pendiente, lo que alcanzó a hacer Claude y que revise
+  `git status`/`git diff` antes de seguir. El relevo usa sus propios permisos. Aviso en el chat y del SMO; el selector pasa al relevo y no
+  vuelve solo a Claude.
+- **Protección:** un relevo por pedido, hasta 3 saltos si el relevo también choca con un límite; sin nadie, lo de siempre (tarjeta de
+  espera, que ahora también sale leyendo la hora del propio aviso). Diseño en `docs/planes/smo-diseno-tecnico.md` §2.12.

@@ -16,7 +16,10 @@ import { phoneAgentModels } from '@/lib/local-agent-engine';
 import { getCloudKey } from '@/lib/cloud';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { ACCESS, EFFORT_LABEL, EFFORTS, MODELS, PROMPT_MAX, PROMPT_PRESETS, type WorkshopOptions } from '@/lib/workshop';
-import { useAgent } from '@/store/agent';
+import { AGENT_RELIEF_DEFAULTS, RELIEF_AGENTS } from '@/lib/smo/agent-relief';
+import { AGENT_NAME, useAgent } from '@/store/agent';
+import { useSmoConfig } from '@/store/smo-config';
+import { Switch } from 'heroui-native';
 import { useClaude } from '@/store/claude';
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
@@ -106,6 +109,43 @@ const PROMPT_HOW: Record<NonNullable<WorkshopOptions['agent']>, string> = {
   cloud: 'Se suma al final de las reglas del agente de la Nube.',
   local: 'Se suma al final de las reglas del Agente local (en modelos pequeños, cuanto más corto, mejor).',
 };
+
+/**
+ * Relevo de Claude Code (P104): si agota su cupo o su crédito, otro agente sigue con el pedido. Se toca un agente para
+ * sumarlo al final de la lista o quitarlo; el número es su turno.
+ */
+function ReliefOptions() {
+  const relief = useSmoConfig((s) => s.agentRelief);
+  const set = useSmoConfig((s) => s.updateAgentRelief);
+  const toggle = (agent: (typeof RELIEF_AGENTS)[number]) =>
+    set({ order: relief.order.includes(agent) ? relief.order.filter((a) => a !== agent) : [...relief.order, agent] });
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <T weight="semibold" style={{ flex: 1 }}>Si Claude Code llega a su límite, seguir con otro agente</T>
+        <Switch isSelected={relief.enabled} onSelectedChange={(enabled: boolean) => set({ enabled })} />
+      </View>
+      {relief.enabled ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {RELIEF_AGENTS.map((agent) => {
+              const at = relief.order.indexOf(agent);
+              return <Chip key={agent} label={at >= 0 ? `${at + 1} · ${AGENT_NAME[agent]}` : `+ ${AGENT_NAME[agent]}`} soft={at < 0} onPress={() => toggle(agent)} />;
+            })}
+            {relief.order.join() !== AGENT_RELIEF_DEFAULTS.order.join() ? <Chip label="Restablecer" soft onPress={() => set({ order: [...AGENT_RELIEF_DEFAULTS.order] })} /> : null}
+          </View>
+          <T size={11} tone="muted">
+            {relief.order.length
+              ? 'Sigue el primero de la lista que esté listo, con sus propios permisos y el pedido pendiente. Los gratis o de tu suscripción entran solos; los de pago, solo con una autorización vigente. No vuelve solo a Claude Code: cámbialo en el selector cuando quieras.'
+              : 'Sin agentes en la lista: al agotarse el cupo se espera a que vuelva, como antes.'}
+          </T>
+        </>
+      ) : (
+        <T size={11} tone="muted">Al agotarse el cupo, se espera a que vuelva (puedes autorizar que siga solo).</T>
+      )}
+    </>
+  );
+}
 
 /** «Prompt del sistema», como en and-code: ninguno, uno de los propios o un texto tuyo. */
 function SystemPrompt({ options, change }: { options: WorkshopOptions; change: (patch: Partial<WorkshopOptions>) => void }) {
@@ -234,6 +274,7 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
         <>
           <T weight="semibold">Nivel de razonamiento</T>
           <Chips values={[{ id: '', label: 'Predeterminado del modelo' }, ...EFFORTS.map((e) => ({ id: e, label: EFFORT_LABEL[e] }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: (e || undefined) as WorkshopOptions['effort'] })} />
+          <ReliefOptions />
         </>
       ) : null}
       <SystemPrompt options={options} change={change} />

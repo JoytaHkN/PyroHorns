@@ -179,6 +179,17 @@ export const transferManager = {
     return best?.agent ?? null;
   },
 
+  /** Fija el destino elegido por quien transfiere (el relevo de Claude Code elige con su propia lista). */
+  assign(transferId: string, agent: WorkshopAgent): boolean {
+    const pkg = transfers.get(transferId);
+    if (!pkg || pkg.status !== 'preparing') return false;
+    pkg.toAgent = agent;
+    pkg.status = 'ready';
+    void persist();
+    notify(pkg);
+    return true;
+  },
+
   execute(transferId: string): boolean {
     const pkg = transfers.get(transferId);
     if (!pkg || pkg.status !== 'ready' || !pkg.toAgent) return false;

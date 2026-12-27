@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-27 (OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-27 (relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -80,6 +80,10 @@
   (`partKey`, `lib/local-agents.ts`) llevaba el nombre del evento, así que el final de OpenCode (`session.text.ended`) nunca coincidía con sus trocitos (`session.text.delta`):
   el Taller pintaba otra burbuja con el texto entero y el chat normal volvía a mandar el texto completo. Ahora comparten clave (mensaje + clase + orden), como el servidor.
   No se corrigen las respuestas que ya quedaron duplicadas en chats guardados.
+- **2026-12-27, relevo de Claude Code al agotar su cupo (P104; 0 errores de tipos, todas las pruebas OK, bundle OK; sin probar en el móvil):**
+  si su turno termina por el límite de 5 h/semanal (basta el texto) o sin crédito, sigue otro agente con el pedido y un traspaso visible
+  (Codex → OpenCode → Nube por defecto; ajuste en Opciones del Taller → Claude Code). Gratis o suscripción entra solo; de pago, solo con
+  autorización del SMO. Hasta 3 saltos; sin nadie, la tarjeta de espera, que ahora también sale con la hora del aviso. Detalle en `PLAN.md` P104.
 - Historial anterior: `docs/historial/bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

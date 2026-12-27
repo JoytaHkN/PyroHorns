@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { persistStorage } from './storage';
 import type { AuthMode } from '@/lib/smo/cost-guard';
+import { AGENT_RELIEF_DEFAULTS, migrateAgentRelief, type AgentReliefConfig } from '@/lib/smo/agent-relief';
 
 export type SelectionStrategy = 'local_first' | 'capability_first' | 'manual';
 
@@ -19,11 +20,14 @@ export interface SmoConfig {
   preferredProvider: string | null;
   disabledProviders: string[];
   economic: EconomicConfig;
+  /** Relevo cuando Claude Code agota su cupo: seguir con otro agente del Taller. */
+  agentRelief: AgentReliefConfig;
 }
 
 interface SmoConfigState extends SmoConfig {
   update: (partial: Partial<SmoConfig>) => void;
   updateEconomic: (partial: Partial<EconomicConfig>) => void;
+  updateAgentRelief: (partial: Partial<AgentReliefConfig>) => void;
 }
 
 const ECONOMIC_DEFAULTS: EconomicConfig = {
@@ -38,6 +42,7 @@ const DEFAULTS: SmoConfig = {
   preferredProvider: null,
   disabledProviders: [],
   economic: ECONOMIC_DEFAULTS,
+  agentRelief: AGENT_RELIEF_DEFAULTS,
 };
 
 function migrateEconomic(raw: unknown): EconomicConfig {
@@ -51,28 +56,32 @@ function migrateEconomic(raw: unknown): EconomicConfig {
   };
 }
 
+/** Lo guardado por versiones anteriores, a la forma de hoy (versión 3: añade `agentRelief`). */
+export function migrateSmoConfig(persisted: unknown, version: number): SmoConfig {
+  if (!persisted || typeof persisted !== 'object') return { ...DEFAULTS };
+  const p = persisted as Record<string, unknown>;
+  return {
+    strategy: p.strategy === 'local_first' || p.strategy === 'capability_first' || p.strategy === 'manual' ? p.strategy : DEFAULTS.strategy,
+    preferredProvider: typeof p.preferredProvider === 'string' ? p.preferredProvider : DEFAULTS.preferredProvider,
+    disabledProviders: Array.isArray(p.disabledProviders) ? p.disabledProviders.filter((x): x is string => typeof x === 'string') : DEFAULTS.disabledProviders,
+    economic: version < 2 ? ECONOMIC_DEFAULTS : migrateEconomic(p.economic),
+    agentRelief: version < 3 ? AGENT_RELIEF_DEFAULTS : migrateAgentRelief(p.agentRelief),
+  };
+}
+
 export const useSmoConfig = create<SmoConfigState>()(
   persist(
     (set) => ({
       ...DEFAULTS,
       update: (partial) => set((s) => ({ ...s, ...partial })),
       updateEconomic: (partial) => set((s) => ({ ...s, economic: { ...s.economic, ...partial } })),
+      updateAgentRelief: (partial) => set((s) => ({ ...s, agentRelief: migrateAgentRelief({ ...s.agentRelief, ...partial }) })),
     }),
     {
       name: 'pyrohorns-smo-config',
       storage: persistStorage,
-      version: 2,
-      migrate: (persisted: unknown, version: number) => {
-        if (!persisted || typeof persisted !== 'object') return { ...DEFAULTS };
-        const p = persisted as Record<string, unknown>;
-        const base = {
-          strategy: p.strategy === 'local_first' || p.strategy === 'capability_first' || p.strategy === 'manual' ? p.strategy : DEFAULTS.strategy,
-          preferredProvider: typeof p.preferredProvider === 'string' ? p.preferredProvider : DEFAULTS.preferredProvider,
-          disabledProviders: Array.isArray(p.disabledProviders) ? p.disabledProviders.filter((x): x is string => typeof x === 'string') : DEFAULTS.disabledProviders,
-        };
-        if (version < 2) return { ...base, economic: ECONOMIC_DEFAULTS };
-        return { ...base, economic: migrateEconomic(p.economic) };
-      },
+      version: 3,
+      migrate: (persisted: unknown, version: number) => migrateSmoConfig(persisted, version),
     },
   ),
 );

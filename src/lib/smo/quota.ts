@@ -33,6 +33,8 @@ export interface ProviderQuota {
 
 const quotas = new Map<string, ProviderQuota>();
 const alertedAt = new Map<string, QuotaAlert>();
+/** Proveedor → hasta cuándo (ms) se sabe agotado por el aviso del propio agente («resets 8:20pm»). Pasada esa hora, vuelve a contar. */
+const exhaustedUntil = new Map<string, number>();
 let thresholds: QuotaThresholds = { warning: 80, critical: 95 };
 
 function emptyQuota(providerId: string): ProviderQuota {
@@ -138,6 +140,7 @@ export const quotaManager = {
   },
 
   isAvailable(providerId: string): boolean {
+    if ((exhaustedUntil.get(providerId) ?? 0) > Date.now()) return false;
     const q = this.get(providerId);
     return q.status === 'available' || q.status === 'unknown';
   },
@@ -167,12 +170,24 @@ export const quotaManager = {
     quotas.set('anthropic', updated);
   },
 
+  /** El agente avisó que agotó su cupo y cuándo vuelve (ms): hasta entonces no cuenta como disponible. */
+  markExhausted(providerId: string, untilMs: number): void {
+    if (untilMs > Date.now()) exhaustedUntil.set(providerId, untilMs);
+  },
+
+  /** Hasta cuándo (ms) está agotado según el último aviso, o null si no lo está. */
+  exhaustedUntil(providerId: string): number | null {
+    const until = exhaustedUntil.get(providerId) ?? 0;
+    return until > Date.now() ? until : null;
+  },
+
   all(): ProviderQuota[] {
     return [...quotas.values()];
   },
 
   clear(providerId: string): void {
     quotas.delete(providerId);
+    exhaustedUntil.delete(providerId);
     alertedAt.delete(providerId);
   },
 

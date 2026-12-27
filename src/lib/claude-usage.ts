@@ -116,20 +116,87 @@ export function rejectedBy(info: unknown, now: number): QuotaStop | null {
   return { resetsAt: raw.resetsAt, weekly: /seven|week/i.test(raw.rateLimitType ?? '') };
 }
 
+/** El texto con que Claude Code (y Codex) anuncian que se acabó el cupo del plan. */
+export const PLAN_LIMIT_TEXT = /hit your (?:session|weekly|usage|5-hour|daily|opus|sonnet)? ?limit|usage limit reached|(?:5-hour|weekly|session) limit reached/i;
+/** Tope de gasto o sin crédito: esperar no lo arregla. */
+export const FUNDS_LIMIT_TEXT = /spend limit|usage credits|credit balance|insufficient[_ ](?:funds|balance|credits?|quota)|exceeded your current quota|payment required/i;
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+
+/** Minutos que una zona va por delante de UTC en ese instante («UTC», «+02:00», «America/Santiago»); null si no se conoce. */
+export function zoneOffset(zone: string, at: number): number | null {
+  const z = zone.trim();
+  if (/^(?:utc|gmt|z)$/i.test(z)) return 0;
+  const fixed = /^(?:utc|gmt)?\s*([+-])(\d{1,2})(?::?(\d{2}))?$/i.exec(z);
+  if (fixed) return (fixed[1] === '-' ? -1 : 1) * (Number(fixed[2]) * 60 + Number(fixed[3] ?? 0));
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: z, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' }).formatToParts(new Date(at));
+    const n = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+    const asUtc = Date.UTC(n('year'), n('month') - 1, n('day'), n('hour') % 24, n('minute'));
+    const offset = Math.round((asUtc - Math.floor(at / 60_000) * 60_000) / 60_000);
+    return Number.isFinite(offset) ? offset : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * La hora de reinicio que trae el propio mensaje: «resets 8:20pm (UTC)», «resets 6pm», «resets Dec 29, 5pm (Europe/Madrid)»,
+ * «resets 20:20» o «try again in 2 days 3 hours». Sin zona, la hora local; si esa hora ya pasó hoy, es la de mañana. Segundos.
+ */
+export function resetFromText(text: string, now: number): QuotaStop | null {
+  const weekly = /week/i.test(text);
+  const m = /\bresets?\s+(?:at\s+|on\s+)?(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?(?:([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(?:at\s+)?)?(\d{1,2})(?::(\d{2}))?\s*(?:([ap])\.?m?\.?(?![a-z]))?(?:\s*\(([^)]{1,40})\))?/i.exec(text);
+  if (m && (m[5] || m[4])) {
+    const half = m[5]?.toLowerCase();
+    let hour = Number(m[3]);
+    const minute = Number(m[4] ?? 0);
+    if (half ? hour < 1 || hour > 12 : hour > 23) return null;
+    if (minute > 59) return null;
+    if (half) hour = (hour % 12) + (half === 'p' ? 12 : 0);
+    const month = m[1] ? MONTHS.indexOf(m[1].toLowerCase()) : -1;
+    const day = month >= 0 ? Number(m[2]) : 0;
+    const offset = m[6] ? zoneOffset(m[6], now) : null;
+    let target: number;
+    if (offset !== null) {
+      const here = new Date(now + offset * 60_000);
+      const at = (y: number, mo: number, d: number) => Date.UTC(y, mo, d, hour, minute) - offset * 60_000;
+      target = month >= 0 ? at(here.getUTCFullYear(), month, day) : at(here.getUTCFullYear(), here.getUTCMonth(), here.getUTCDate());
+      if (month >= 0 && target < now - 86_400_000) target = at(here.getUTCFullYear() + 1, month, day);
+      else if (month < 0 && target <= now) target = at(here.getUTCFullYear(), here.getUTCMonth(), here.getUTCDate() + 1);
+    } else {
+      const here = new Date(now);
+      const at = (y: number, mo: number, d: number) => new Date(y, mo, d, hour, minute, 0, 0).getTime();
+      target = month >= 0 ? at(here.getFullYear(), month, day) : at(here.getFullYear(), here.getMonth(), here.getDate());
+      if (month >= 0 && target < now - 86_400_000) target = at(here.getFullYear() + 1, month, day);
+      else if (month < 0 && target <= now) target = at(here.getFullYear(), here.getMonth(), here.getDate() + 1);
+    }
+    return { resetsAt: Math.floor(target / 1000), weekly };
+  }
+  const rel = /try again in\s+((?:\d+\s*(?:days?|hours?|hrs?|h|minutes?|mins?|m)\b[\s,]*(?:and\s+)?)+)/i.exec(text);
+  if (rel) {
+    let minutes = 0;
+    for (const [, n, unit] of rel[1]!.matchAll(/(\d+)\s*([a-z]+)/gi)) minutes += Number(n) * (/^d/i.test(unit!) ? 1440 : /^h/i.test(unit!) ? 60 : 1);
+    if (minutes > 0) return { resetsAt: Math.floor((now + minutes * 60_000) / 1000), weekly };
+  }
+  return null;
+}
+
 /**
  * ¿La respuesta que acaba de cerrar (`result`) falló por el cupo? Con lo anunciado antes (`rejected`) o, si no llegó, con el texto
- * del error y la ventana que esté llena. Sin saber cuándo vuelve no se ofrece nada: puede ser una espera de segundos.
+ * del error: la ventana que esté llena o, si no hay, la hora que trae el propio mensaje. Sin saber cuándo vuelve no se ofrece nada:
+ * puede ser una espera de segundos.
  */
 export function quotaStop(result: { is_error?: boolean; api_error_status?: unknown; result?: unknown }, rejected: QuotaStop | null, limits: Limits | null, now: number): QuotaStop | null {
   if (!result.is_error) return null;
   const text = typeof result.result === 'string' ? result.result : '';
   if (/spend limit|usage credits|credit balance/i.test(text)) return null;
   if (rejected) return rejected;
-  if (result.api_error_status !== 429 && !/hit your (session|weekly|usage|5-hour)? ?limit|usage limit reached/i.test(text)) return null;
+  if (result.api_error_status !== 429 && !PLAN_LIMIT_TEXT.test(text)) return null;
   const full = (w: LimitWindow | undefined) => (w && w.percent >= 95 && w.resetsAt !== null && w.resetsAt * 1000 > now ? w.resetsAt : null);
   const week = full(limits?.week);
   const five = full(limits?.fiveHour);
-  return week ? { resetsAt: week, weekly: true } : five ? { resetsAt: five, weekly: false } : null;
+  return week ? { resetsAt: week, weekly: true } : five ? { resetsAt: five, weekly: false } : resetFromText(text, now);
 }
 
 /** Lo que se le manda al volver el cupo. */

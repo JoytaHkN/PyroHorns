@@ -110,6 +110,7 @@ Los agentes CLI (Claude Code, Codex, OpenCode, Antigravity, DSH) consumen recurs
 | **Costo observable** | Sí (tokens de respuesta, headers) | Solo si el CLI informa (`rate_limit_event` en Claude Code) |
 | **Control de modelo** | El SMO selecciona antes de cada turno | El SMO solo configura al arrancar (flag `--model`, variable de entorno) |
 | **Failover mid-turn** | Posible (reconstruir mensajes) | **Imposible** (el CLI controla su propia sesión) |
+| **Relevo post-turno** (P104, 2026-12-27) | — | **Implementado para Claude Code:** si su turno termina por el cupo del plan o sin crédito, otro agente sigue en un turno nuevo con un traspaso de texto |
 
 **Consecuencias para el SMO:**
 - Para agentes HTTP, `CostGuard.canSpend()` y `CostGuard.record()` funcionan turno a turno.
@@ -273,7 +274,8 @@ interface AgentExecutionAdapter {
 **Estado actual:** los 7 adaptadores viven en `store/agent.ts`. Los CLI usan `agentStart`/`agentSend`/`agentStop` (módulo nativo); los HTTP usan `runCloudAgent`/`runLocalAgent`.
 
 **Limitaciones documentadas:**
-- Los CLI no permiten inyectar contexto externamente. Una sesión de Claude Code no se puede transferir a Codex.
+- Los CLI no permiten inyectar contexto externamente. Una sesión de Claude Code no se puede transferir a Codex (desde P104, el relevo
+  le pasa a otro agente el pedido y un resumen de lo hecho en un turno nuevo; ver §2.12).
 - Los CLI no informan sobre herramientas individuales ejecutadas (el SMO no tiene visibilidad interna de lo que hacen).
 - Solo los agentes HTTP (`cloud`, `local`) permiten reconstruir el historial de mensajes para failover.
 - La reanudación depende de cada CLI: Claude Code soporta `--continue`; Codex mantiene hilos; los demás varían.
@@ -605,6 +607,20 @@ interface FailoverContext {
 
 **Estado actual:** `providers/cloud.ts` reintenta 2 veces la misma conexión (`RETRIES = 2`, línea 52), pero **no conmuta entre proveedores**. Si el proveedor falla tras los reintentos, el error llega al usuario. **No hay failover inter-proveedor.**
 **Estado:** Propuesto.
+
+**Actualización 2026-12-27 (P104, relevo entre agentes después del turno):** `src/lib/smo/failover.ts` conmuta proveedores HTTP
+(Nube, Agente local en Mi PC) dentro de `cloudSend`. Para los agentes de terminal se añadió un **relevo post-turno**, no a mitad de turno:
+- Módulo puro `src/lib/smo/agent-relief.ts`: `claudeLimit` (texto del límite de 5 h/semanal, con o sin 429, o `rate_limit_event`
+  rechazado; o sin crédito: `spend limit`, `usage credits`, `credit balance`), `chooseRelief` (lista ordenada y configurable, por
+  defecto Codex → OpenCode → Nube; el primero listo y con cupo; gratis o de suscripción entra solo; de pago solo si su envío pasa por
+  CostGuard —la Nube— con autorización vigente; si no, `notificationManager.authRequired` y se salta), `handoffMessage` (≤ 1500
+  caracteres, sin claves) y `MAX_RELIEF_HOPS = 3`. Las sondas de «listo» están en `src/lib/agent-relief-probe.ts`.
+- Cableado en `store/agent.ts` (`startRelief`, `hop`, `afterTurn`, `giveUp`): turno nuevo en el relevo, con sus propios permisos;
+  `transferManager.assign/execute/complete|fail` y un checkpoint `interrupted` de Claude; `notificationManager.failover`; el selector pasa
+  al relevo y no vuelve solo. Si el relevo también choca con un límite, se prueba el siguiente; sin nadie, se vuelve a Claude y a la
+  tarjeta de espera de siempre. `quotaManager.markExhausted` anota el cupo agotado hasta la hora del aviso («resets 8:20pm (UTC)»).
+- **Sigue sin ser posible:** mover la sesión de Claude Code a otro agente (el relevo solo recibe el pedido y un resumen de lo hecho),
+  conmutar a mitad de un turno de un CLI y volver solo a Claude Code cuando regrese su cupo (se hace a mano con el selector).
 
 ### 2.13 TaskContinuityManager — Continuidad y recuperación de tareas
 

@@ -9,6 +9,8 @@ import { quotaManager } from '@/lib/smo/quota';
 
 /** Lo anunciado como rechazado, hasta que la respuesta cierre. */
 const rejected = new Map<string, QuotaStop>();
+/** El rechazo anunciado para ese proyecto que aún no cerró su respuesta (el relevo lo mira antes de `take`). */
+export const pendingRejection = (path: string): QuotaStop | null => rejected.get(path) ?? null;
 
 interface State {
   limits: Limits | null;
@@ -67,8 +69,11 @@ export const useClaude = create<State>()(
             const stop = quotaStop(line, rejected.get(path) ?? null, s.limits, Date.now());
             rejected.delete(path);
             const paused = { ...s.paused };
-            if (stop) paused[path] = { ...stop, authorized: false, share: false };
-            else delete paused[path];
+            if (stop) {
+              paused[path] = { ...stop, authorized: false, share: false };
+              // El SMO también lo sabe: Claude no cuenta como disponible hasta esa hora.
+              quotaManager.markExhausted('anthropic', stop.resetsAt * 1000);
+            } else delete paused[path];
             return { paused };
           });
           set((s) => {
