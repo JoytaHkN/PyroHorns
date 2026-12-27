@@ -12,6 +12,7 @@ import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
+import { CODEX_COMMAND } from '@/data/agent-clis';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { PC_GROUPS, PHONE_GROUPS, installCommand } from '@/data/linux-tools';
 import { DISTROS, type DistroId } from '@/data/linux';
@@ -43,7 +44,7 @@ export default function Terminal() {
 }
 
 /** Botón de la barra: reparte el ancho con los demás de su fila. */
-function Key({ label, onPress, onLongPress, mono, on, wide }: { label: string; onPress: () => void; onLongPress?: () => void; mono?: boolean; on?: boolean; wide?: boolean }) {
+function Key({ label, onPress, onLongPress, mono, on, compact }: { label: string; onPress: () => void; onLongPress?: () => void; mono?: boolean; on?: boolean; compact?: boolean }) {
   const pal = usePalette();
   return (
     <Pressable
@@ -51,7 +52,15 @@ function Key({ label, onPress, onLongPress, mono, on, wide }: { label: string; o
       {...(onLongPress ? { onLongPress, delayLongPress: 350 } : {})}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => ({ ...(wide ? { paddingHorizontal: 11 } : { flex: 1 }), alignItems: 'center', justifyContent: 'center', height: wide ? 30 : 38, borderRadius: 7, backgroundColor: on ? pal.ink : pressed ? pal.surface2 : pal.surface })}
+      style={({ pressed }) => ({
+        flex: 1,
+        minWidth: 0,
+        alignItems: 'center',
+        justifyContent: 'center',
+        ...(compact ? { minHeight: 32, paddingVertical: 4, paddingHorizontal: 4 } : { height: 38 }),
+        borderRadius: 7,
+        backgroundColor: on ? pal.ink : pressed ? pal.surface2 : pal.surface,
+      })}
     >
       <T size={mono ? 12 : 13} weight={mono ? 'mono' : 'regular'} numberOfLines={1} style={on ? { color: pal.bg } : undefined}>
         {label}
@@ -141,6 +150,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   };
 
   const claude = id === 'debian';
+  const codex = id === 'debian';
   const repos = share && new File(REPOS_SCRIPT_URI).exists;
   const kit = id === 'debian';
   const [showTools, setShowTools] = useState(false);
@@ -149,6 +159,45 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
   const tabbed = sessionKey === id;
   const tabs = useTerminalTabs((t) => t.byDistro[id]) ?? { ids: [1], active: 1, next: 2 };
   const liveKey = tabbed ? tabKey(id, tabs.active) : sessionKey;
+  const actions: { label: string; on?: boolean; onPress: () => void }[] = [
+    {
+      label: 'Flotar',
+      // La primera vez Android pide el permiso: al volver, se toca otra vez.
+      onPress: () =>
+        void terminalFloat(liveKey, share).then(
+          (result) => result === 'ok' && router.back(),
+          (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
+        ),
+    },
+    // Queda escrito: se revisa y se pulsa Intro.
+    ...(claude ? [{ label: 'Claude', onPress: () => terminalWrite(CLAUDE_CODE_COMMAND) }] : []),
+    ...(codex ? [{ label: 'Codex', onPress: () => terminalWrite(CODEX_COMMAND) }] : []),
+    ...(kit ? [{ label: 'Kit', on: showTools, onPress: () => setShowTools((v) => !v) }] : []),
+    {
+      label: 'Enlace',
+      onPress: () => {
+        const links = terminalLinks();
+        const url = links[links.length - 1];
+        if (!url) return Alert.alert('Sin enlaces', 'No veo ninguna dirección web en la terminal.');
+        void Clipboard.setStringAsync(url);
+        Alert.alert('Enlace copiado', `${url.length > 90 ? `${url.slice(0, 90)}…` : url}\n\nYa está en el portapapeles: pégalo donde lo necesites.`, [
+          { text: 'Abrir en el navegador', onPress: () => void Linking.openURL(url) },
+          { text: 'Listo', style: 'cancel' },
+        ]);
+      },
+    },
+    ...(repos ? [{ label: 'Repos', onPress: () => terminalWrite(REPOS_COMMAND) }] : []),
+    {
+      label: 'Reiniciar',
+      onPress: () =>
+        Alert.alert('¿Reiniciar la terminal?', 'Se cierra la sesión actual y se abre una nueva.', [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Reiniciar', style: 'destructive', onPress: () => { terminalClose(liveKey); setSession((n) => n + 1); } },
+        ]),
+    },
+  ];
+  const half = Math.ceil(actions.length / 2);
+  const actionRows = actions.length > 4 ? [actions.slice(0, half), actions.slice(half)] : [actions];
   const press = (label: string, send: string) => {
     if (label === 'CTRL') return setCtrl(terminalCtrl());
     if (label === 'ALT') return setAlt(terminalAlt());
@@ -163,8 +212,8 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
 
   return (
     <Screen bar={false} side={false} fill>
-      {/* Cabecera de una línea: en la terminal cada fila cuenta, sobre todo con el teclado abierto. */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, paddingBottom: 2 }}>
+      {/* Cabecera compacta: volver, título y pestañas en una línea; las acciones en dos filas fijas sin desplazamiento lateral. */}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 6, paddingBottom: 4 }}>
         <Pressable
           onPress={() => (router.canGoBack() ? router.back() : router.replace('/chat'))}
           accessibilityRole="button"
@@ -174,72 +223,40 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
         >
           <Icon name="back" size={20} color={pal.text} />
         </Pressable>
-        <T weight="semibold" size={15}>{sessionKey === id ? distro.label : 'Taller'}</T>
-        {state.installed ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="always" style={{ flex: 1 }} contentContainerStyle={{ gap: 4, alignItems: 'center', paddingRight: 8 }}>
-              <Key
-                wide
-                label="Flotar"
-                // La primera vez Android pide el permiso: al volver, se toca otra vez.
-                onPress={() =>
-                  void terminalFloat(liveKey, share).then(
-                    (result) => result === 'ok' && router.back(),
-                    (e) => diag('linux', 'flotante_fallo', { error: errorSummary(e) }),
-                  )
-                }
-              />
-              {/* Queda escrito: se revisa y se pulsa Intro. */}
-              {claude ? <Key wide label="Claude" onPress={() => terminalWrite(CLAUDE_CODE_COMMAND)} /> : null}
-              {kit ? <Key wide label="Kit" on={showTools} onPress={() => setShowTools((v) => !v)} /> : null}
-              <Key
-                wide
-                label="Enlace"
-                onPress={() => {
-                  const links = terminalLinks();
-                  const url = links[links.length - 1];
-                  if (!url) return Alert.alert('Sin enlaces', 'No veo ninguna dirección web en la terminal.');
-                  void Clipboard.setStringAsync(url);
-                  Alert.alert('Enlace copiado', `${url.length > 90 ? `${url.slice(0, 90)}…` : url}\n\nYa está en el portapapeles: pégalo donde lo necesites.`, [
-                    { text: 'Abrir en el navegador', onPress: () => void Linking.openURL(url) },
-                    { text: 'Listo', style: 'cancel' },
-                  ]);
-                }}
-              />
-              {repos ? <Key wide label="Repos" onPress={() => terminalWrite(REPOS_COMMAND)} /> : null}
-              <Key
-                wide
-                label="Reiniciar"
-                onPress={() =>
-                  Alert.alert('¿Reiniciar la terminal?', 'Se cierra la sesión actual y se abre una nueva.', [
-                    { text: 'Cancelar', style: 'cancel' },
-                    { text: 'Reiniciar', style: 'destructive', onPress: () => { terminalClose(liveKey); setSession((n) => n + 1); } },
-                  ])
-                }
-              />
-          </ScrollView>
+        <T weight="semibold" size={15} numberOfLines={1}>{sessionKey === id ? distro.label : 'Taller'}</T>
+        {state.installed && tabbed ? (
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 4 }}>
+            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }} style={{ flexGrow: 0, flexShrink: 1 }}>
+              {tabs.ids.map((n) => (
+                <View key={n} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 10, backgroundColor: n === tabs.active ? pal.ink : pal.line }}>
+                  <Pressable onPress={() => useTerminalTabs.getState().select(id, n)} accessibilityRole="button" accessibilityLabel={`Pestaña ${n}`} style={{ paddingLeft: 12, paddingRight: tabs.ids.length > 1 ? 4 : 12, paddingVertical: 6 }}>
+                    <T size={13} weight="semibold" style={{ color: n === tabs.active ? pal.bg : pal.text }}>{`${n}`}</T>
+                  </Pressable>
+                  {tabs.ids.length > 1 ? (
+                    <Pressable onPress={() => terminalClose(useTerminalTabs.getState().close(id, n))} accessibilityRole="button" accessibilityLabel={`Cerrar pestaña ${n}`} hitSlop={6} style={{ paddingRight: 10, paddingLeft: 2, paddingVertical: 6 }}>
+                      <T size={13} style={{ color: n === tabs.active ? pal.bg : pal.text }}>✕</T>
+                    </Pressable>
+                  ) : null}
+                </View>
+              ))}
+            </ScrollView>
+            {tabs.ids.length < MAX_TABS ? (
+              <Pressable onPress={() => useTerminalTabs.getState().open(id)} accessibilityRole="button" accessibilityLabel="Nueva pestaña" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: pal.line }}>
+                <T size={13} weight="semibold">＋</T>
+              </Pressable>
+            ) : null}
+          </View>
         ) : null}
       </View>
-      {state.installed && tabbed ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 6, paddingBottom: 4 }}>
-          <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }} style={{ flexGrow: 0, flexShrink: 1 }}>
-            {tabs.ids.map((n) => (
-              <View key={n} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 10, backgroundColor: n === tabs.active ? pal.ink : pal.line }}>
-                <Pressable onPress={() => useTerminalTabs.getState().select(id, n)} accessibilityRole="button" accessibilityLabel={`Pestaña ${n}`} style={{ paddingLeft: 12, paddingRight: tabs.ids.length > 1 ? 4 : 12, paddingVertical: 6 }}>
-                  <T size={13} weight="semibold" style={{ color: n === tabs.active ? pal.bg : pal.text }}>{`${n}`}</T>
-                </Pressable>
-                {tabs.ids.length > 1 ? (
-                  <Pressable onPress={() => terminalClose(useTerminalTabs.getState().close(id, n))} accessibilityRole="button" accessibilityLabel={`Cerrar pestaña ${n}`} hitSlop={6} style={{ paddingRight: 10, paddingLeft: 2, paddingVertical: 6 }}>
-                    <T size={13} style={{ color: n === tabs.active ? pal.bg : pal.text }}>✕</T>
-                  </Pressable>
-                ) : null}
-              </View>
-            ))}
-          </ScrollView>
-          {tabs.ids.length < MAX_TABS ? (
-            <Pressable onPress={() => useTerminalTabs.getState().open(id)} accessibilityRole="button" accessibilityLabel="Nueva pestaña" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: pal.line }}>
-              <T size={13} weight="semibold">＋</T>
-            </Pressable>
-          ) : null}
+      {state.installed ? (
+        <View style={{ paddingHorizontal: 6, paddingBottom: 4, gap: 4 }}>
+          {actionRows.map((row, i) => (
+            <View key={i} style={{ flexDirection: 'row', gap: 4 }}>
+              {row.map((a) => (
+                <Key key={a.label} compact label={a.label} on={a.on} onPress={a.onPress} />
+              ))}
+            </View>
+          ))}
         </View>
       ) : null}
       {state.installed ? (

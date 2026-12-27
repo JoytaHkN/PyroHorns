@@ -66,6 +66,9 @@ export function reinstallCli(id: keyof typeof CLI): string {
   return `rm -f /usr/local/bin/${id} ${versionFile(id)}; ${installCli(id)}`;
 }
 
+/** Lo que escribe el botón «Codex» de la terminal: instala la versión fijada si falta y abre Codex. */
+export const CODEX_COMMAND = `${installCli('codex')} && codex`;
+
 /** Lo que se escribe en la terminal del proyecto: instala si falta y abre el agente. */
 export function cliCommand(id: keyof typeof CLI, path: string, access: Access): string {
   // Antigravity va siempre en modo plan: se eligió que solo converse y planifique (P59, 2c).
