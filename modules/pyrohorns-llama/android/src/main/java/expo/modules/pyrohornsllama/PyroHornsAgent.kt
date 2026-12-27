@@ -106,6 +106,12 @@ object PyroHornsAgent {
 
   fun running(id: String) = synchronized(this) { processes[id] != null }
 
+  /** P108: «Cerrar» y el cierre automático paran todos los procesos de Debian que lanzó la app. */
+  fun stopAll() {
+    val ids = synchronized(this) { processes.keys.toList() }
+    ids.forEach { stop(it) }
+  }
+
   fun stop(id: String) {
     val process = synchronized(this) { processes.remove(id) } ?: return
     process.destroy()

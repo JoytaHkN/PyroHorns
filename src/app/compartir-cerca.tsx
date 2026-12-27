@@ -13,6 +13,7 @@ import { fractionOf, requestText, sizeText, upsertPeer, type Peer } from '@/lib/
 import { errorSummary } from '@/lib/log';
 import { pickDocuments, type PickedDoc } from '@/lib/pick';
 import { Spinner } from '@/components/spinner';
+import { keepWorking } from '@/lib/background';
 
 interface Received {
   name: string;
@@ -96,8 +97,11 @@ export default function CompartirCerca() {
   useEffect(() => {
     if (Platform.OS !== 'android') return;
     const sub = onLocalSend(handle);
+    // P108: mientras esta pantalla recibe, la app sigue con el teléfono bloqueado y no se cierra sola.
+    let release: (() => void) | null = null;
     try {
       const info = localSendStart(`PyroHorns ${Platform.constants?.Model ?? ''}`.trim(), receiveDir());
+      release = keepWorking('LocalSend recibiendo', '', { notify: false });
       setReady({ alias: info.alias, ip: info.ip });
       if (!info.ip) setError('No encuentro la red wifi: conéctate a la misma que el otro dispositivo.');
     } catch (e) {
@@ -106,6 +110,7 @@ export default function CompartirCerca() {
     return () => {
       sub.remove();
       localSendStop();
+      release?.();
     };
   }, [handle]);
 

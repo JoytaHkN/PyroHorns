@@ -1788,7 +1788,7 @@ limpia las respuestas duplicadas de los chat guardados».
 ### P108 — Procesos largos en segundo plano y cierre por inactividad (pedido el 2026-12-27; decidido el mismo día, ver el final)
 «Cada vez que se esté generando algún proceso a través del Taller, la biblioteca RAG, el procesamiento de imágenes pro, etc., que el celular pueda quedar bloqueado y la
 app siga procesando sin importar qué, a menos que yo cierre la app. Y si no tiene ningún proceso gestionado o pedido por mí, que la app se cierre a los 15 o 20 minutos
-aunque esté en segunda pantalla.» **Nada de esto está hecho.** Lo que se comprobó:
+aunque esté en segunda pantalla.» **Hecho el 2026-12-27 (sin probar en el móvil; Kotlin nuevo: comprobar que el run de Android sale verde)**, ver «Implementado» al final. Lo que se comprobó antes:
 - **Hoy:** `lib/background.ts` lleva el registro de trabajos y avisa al servicio nativo `PyroHornsWorkService` (en primer plano, tipo `dataSync`, con un `PARTIAL_WAKE_LOCK` de
   tope 3 h que se renueva en cada arranque; Android 12+ puede negarse a arrancarlo desde segundo plano y se captura). Cubre los 33 puntos con `keepWorking` (Taller, RAG, Fotos pro,
   imágenes, descargas, `runJob`, que incluye los torrents…). **Huecos:** los servidores de modelos sueltan su protección al salir de la pantalla; la terminal interactiva y LocalSend no
@@ -1803,6 +1803,25 @@ aunque esté en segunda pantalla.» **Nada de esto está hecho.** Lo que se comp
   Hace falta compilación de Android (Kotlin no se compila aquí) y probar en el teléfono.
 - **Decisiones del usuario (2026-12-27):** (1) «algo en marcha» = **B**: los trabajos del aviso y también lo que se deja encendido (servidores de modelos, terminal abierta,
   LocalSend, transmisión); (2) minutos por defecto = **B**: 20, con selector 15 / 20 / 30 / Nunca; (3) botón «Cerrar» en el aviso de trabajo (detiene todo y cierra) = **A**: sí.
+- **Implementado (2026-12-27):**
+  - *Qué cuenta como «en marcha»:* un registro nativo (`PyroHornsKeep`, en `PyroHornsWorkService.kt`) con cada trabajo del aviso (JavaScript los manda uno por uno con `workHold`/`workRelease`
+    de `PyroHornsSystemModule`; `lib/background.ts`), la terminal (cualquier sesión abierta, «Terminal abierta», desde `PyroHornsTerminal.kt`), los servidores de modelos («Servidor de modelos
+    encendido»: ya no se suelta al salir de su pantalla, solo cuando el proceso termina), LocalSend («LocalSend recibiendo», mientras su pantalla recibe) y la transmisión («Transmitiendo a la tele»,
+    rótulo fijo sin el nombre del televisor). Mientras haya algo, el servicio sigue en primer plano y no hay cierre automático.
+  - *Servicio:* pasa a `specialUse` (sin el tope diario de `dataSync` en Android 15); al acabarse lo último espera **15 s** antes de pararse (una tarea encadenada en segundo plano lo encuentra
+    encendido y no tiene que arrancarlo de nuevo); se actualiza el aviso en vez de rearrancarlo; botón **«Cerrar»** en el aviso.
+  - *Topes (nativos, con el reloj que sigue con la pantalla apagada):* cada trabajo con `maxMs` vence a su hora aunque JavaScript esté detenido; uno que pide la CPU y no trae tope vence a las
+    **24 h** (al volver a la app, `renewWork` renueva lo que sigue en marcha); esperar el cupo no pide CPU y no tiene tope; la terminal renueva sus 24 h al abrirla y, cada 10 min como mucho,
+    cuando escribe algo (una sesión olvidada y quieta suelta la CPU al día). El bloqueo de CPU se pide por tramos de 30 min, renovados cada 10 min mientras haya trabajo: si la app se congela, vence solo.
+    Al arrancar JavaScript se sueltan los trabajos que hubiera dejado una ejecución anterior.
+  - *Cierre automático* (`PyroHornsIdle.kt`; misma lógica pura en `lib/inactividad.ts`, con prueba): `ActivityLifecycleCallbacks` (cuenta todas las pantallas, también el orbe); al pasar a segundo
+    plano, una alarma `ELAPSED_REALTIME_WAKEUP` con `setAndAllowWhileIdle` (inexacta, sin permisos nuevos; puede llegar unos minutos tarde) revisa: si se cumplió el plazo y no hay nada en marcha,
+    cierra. El plazo cuenta desde lo último: salir de la app o que termine lo que estaba en marcha. Ajustes → (junto a «Que la batería no lo cierre») **«Cierre automático»: 15 / 20 / 30 / Nunca,
+    20 por defecto**; el valor se guarda también del lado nativo (SharedPreferences) al arrancar y al cambiarlo.
+  - *Cerrar (botón o inactividad):* para terminal, agentes y servidores de Debian, OpenCode, LocalSend, la terminal flotante y el servicio; cierra las pantallas (`finishAndRemoveTask`) y termina el
+    proceso a los 1,5 s. La VPN vive en su propio proceso y no se toca. El diagnóstico anota `cierre_anterior` (inactividad o botón) al abrir de nuevo.
+  - *Límites (dichos en Ajustes):* no se puede prometer «nunca se corta»: Android o Huawei pueden cerrarla por memoria o ahorro de batería (en Huawei, «Inicio de aplicaciones» → gestionar a mano).
+    Una terminal abierta mantiene la app viva y la CPU despierta hasta 24 h aunque no haga nada (así lo decidió el usuario; el aviso lo muestra y tiene «Cerrar»).
 
 ### P109 — Método de proyecto tipo Spec Kit en el Taller y el chat (pedido el 2026-12-27; decidido el mismo día, ver el final)
 «Verifica si se puede integrar al Taller y al chat general para que esté siempre activo y sea la guía principal cada vez que pida crear algo, y así lleve el proyecto y trabaje junto a los

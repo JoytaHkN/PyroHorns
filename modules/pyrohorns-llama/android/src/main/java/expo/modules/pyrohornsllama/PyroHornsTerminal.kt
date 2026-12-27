@@ -55,14 +55,59 @@ object PyroHornsShell : TerminalSessionClient {
 
   fun open(context: Context, distro: String, shareStorage: Boolean): TerminalSession {
     current = distro
-    sessions[distro]?.let { if (it.isRunning) return it }
+    appContext = context.applicationContext
+    sessions[distro]?.let {
+      if (it.isRunning) {
+        keepAlive(true)
+        return it
+      }
+    }
     val (program, args, env) = PyroHornsLinux.command(context.applicationContext, distro.substringBefore('#'), shareStorage)
-    return TerminalSession(program, PyroHornsLinux.workspace(context).path, args, env, 2000, this).also { sessions[distro] = it }
+    return TerminalSession(program, PyroHornsLinux.workspace(context).path, args, env, 2000, this).also {
+      sessions[distro] = it
+      keepAlive(true)
+    }
   }
 
   fun close(distro: String) {
     sessions.remove(distro)?.finishIfRunning()
+    keepAlive(false)
   }
+
+  /** P108: «Cerrar» y el cierre automático terminan todas las sesiones. */
+  fun closeAll() {
+    val all = sessions.values.toList()
+    sessions.clear()
+    all.forEach { runCatching { it.finishIfRunning() } }
+    keepAlive(false)
+  }
+
+  /** Para avisar al registro de trabajo sin pedir el contexto en cada llamada. */
+  @Volatile private var appContext: Context? = null
+  /** Última renovación del tope de la terminal (elapsedRealtime). */
+  private var renewedAt = 0L
+
+  /**
+   * P108: con una sesión abierta la app no se cierra sola y sigue con el teléfono bloqueado («Terminal abierta» en el aviso).
+   * Tope de 24 h que se renueva al abrirla y, cada 10 min como mucho, cuando la terminal escribe algo: una sesión olvidada y
+   * quieta suelta la CPU al día. `force` renueva ya (al abrirla) o recalcula al cerrar una.
+   */
+  private fun keepAlive(force: Boolean) {
+    val context = appContext ?: return
+    val anyRunning = sessions.values.any { it.isRunning }
+    if (!anyRunning) {
+      renewedAt = 0L
+      PyroHornsKeep.release(context, KEEP_KEY)
+      return
+    }
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (!force && renewedAt != 0L && now - renewedAt < RENEW_MS) return
+    renewedAt = now
+    PyroHornsKeep.hold(context, KEEP_KEY, "Terminal abierta", "", true, 0L)
+  }
+
+  private const val KEEP_KEY = "terminal"
+  private const val RENEW_MS = 10 * 60 * 1000L
 
   /** Deja el texto escrito sin pulsar Intro. Varias líneas van a un archivo, para que no se ejecuten una a una al pegarlas. */
   fun paste(context: Context, text: String) {
@@ -89,10 +134,16 @@ object PyroHornsShell : TerminalSessionClient {
     floating.get()?.onScreenUpdated()
   }
 
-  override fun onTextChanged(changedSession: TerminalSession) = redraw()
+  override fun onTextChanged(changedSession: TerminalSession) {
+    redraw()
+    keepAlive(false)
+  }
 
   override fun onTitleChanged(changedSession: TerminalSession) {}
-  override fun onSessionFinished(finishedSession: TerminalSession) = redraw()
+  override fun onSessionFinished(finishedSession: TerminalSession) {
+    redraw()
+    keepAlive(false)
+  }
 
   override fun onCopyTextToClipboard(session: TerminalSession, text: String) {
     val v = view.get() ?: return

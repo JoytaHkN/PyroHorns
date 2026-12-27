@@ -138,7 +138,8 @@ export const useCast = create<Store>((set, get) => ({
     const current = () => mine === run;
     const image = item.mime.startsWith('image/');
     letGo();
-    release = keepWorking(`Transmitiendo a ${tv.name}`, castRoute, { notify: false });
+    // El aviso de trabajo lleva solo rótulos fijos (P108), no el nombre de la tele.
+    release = keepWorking('Transmitiendo a la tele', castRoute, { notify: false });
     set({ busy: `Enviando a ${tv.name}…`, playing: null, status: null });
     let failure: unknown;
     let remuxFailure: unknown;

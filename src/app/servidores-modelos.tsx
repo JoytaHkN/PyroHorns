@@ -1,6 +1,6 @@
 import { addAgentListener, agentRunning, agentStart, agentStop, linuxRun } from '@pyrohorns/llama/src/terminal';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -23,6 +23,15 @@ import { useModelServers } from '@/store/model-servers';
 import { useSettings } from '@/store/settings';
 
 const idOf = serverJobId;
+/**
+ * P108: «Servidor de modelos encendido» en el aviso de trabajo mientras el servidor corre, aunque se salga de esta pantalla (antes se
+ * soltaba al salir y Android podía frenarlo con la pantalla apagada). Se suelta cuando su proceso termina (Apagar, error o cierre).
+ */
+const serverHolds = new Map<ServerKind, () => void>();
+const releaseServer = (kind: ServerKind) => {
+  serverHolds.get(kind)?.();
+  serverHolds.delete(kind);
+};
 const CONTEXTS = [4096, 8192, 16384];
 const CHECK: Record<ServerKind, string> = {
   llama: '[ -x "$HOME/servidores-modelos/llama/llama-server" ] && echo si || echo no',
@@ -39,7 +48,6 @@ export default function ServidoresModelos() {
   const [model, setModel] = useState('');
   const [context, setContext] = useState(8192);
   const [ollamaName, setOllamaName] = useState('qwen2.5:3b');
-  const done = useRef<(() => void) | null>(null);
   const setMethodology = useSettings((s) => s.setMethodology);
 
   const downloaded = LOCAL_MODELS.filter((m) => canChat(m) && locateModel(m.file) !== null);
@@ -52,7 +60,6 @@ export default function ServidoresModelos() {
   };
   useEffect(() => {
     void refresh();
-    return () => done.current?.();
   }, []);
 
   const install = async (kind: ServerKind) => {
@@ -72,7 +79,8 @@ export default function ServidoresModelos() {
     setStatus('Encendiendo…');
     // Un modelo del chat ocupa memoria: se descarga antes de servir otro.
     await unloadLlamaModel().catch(() => {});
-    done.current = keepWorking(`Servidor de modelos: ${SERVER_INFO[kind].title}`, '', { notify: false });
+    releaseServer(kind);
+    serverHolds.set(kind, keepWorking('Servidor de modelos encendido', '', { notify: false }));
     const tail: string[] = [];
     const id = idOf(kind);
     const listener = addAgentListener((e) => {
@@ -83,8 +91,7 @@ export default function ServidoresModelos() {
         setBusy(null);
         setStatus('');
         if (e.exit && e.exit !== 143 && e.exit !== 130) setError(`${errorLines(e.error, tail) || 'Sin detalle.'}\n(código ${e.exit})`);
-        done.current?.();
-        done.current = null;
+        releaseServer(kind);
         diag('servidores_modelos', 'fin', { kind, code: e.exit ?? 0 });
         return;
       }
@@ -105,8 +112,7 @@ export default function ServidoresModelos() {
       setStatus('');
       setError(errorSummary(e));
       // Sin esto, el aviso «Servidor de modelos» y la CPU despierta quedaban hasta cerrar la app.
-      done.current?.();
-      done.current = null;
+      releaseServer(kind);
     }
   };
 

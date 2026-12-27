@@ -67,10 +67,16 @@
         <action android:name="android.service.quicksettings.action.QS_TILE" />
       </intent-filter>
     </service>
+    <!-- P108: trabajo largo que pidió el usuario (Taller, RAG, Fotos pro, terminal, servidores…). «specialUse» no tiene el tope
+         diario de «dataSync» de Android 15. -->
     <service
       android:name="expo.modules.pyrohornsllama.PyroHornsWorkService"
       android:exported="false"
-      android:foregroundServiceType="dataSync" />
+      android:foregroundServiceType="specialUse">
+      <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="trabajo largo pedido por el usuario" />
+    </service>
+    <!-- P108: revisión del cierre automático por inactividad y botón «Cerrar» del aviso de trabajo. -->
+    <receiver android:name="expo.modules.pyrohornsllama.PyroHornsIdleReceiver" android:exported="false" />
     <!-- P45: control automático de la Autoprueba; lo activa el usuario en Ajustes → Accesibilidad. -->
     <service
       android:name="expo.modules.pyrohornsllama.PyroHornsAccessibilityService"

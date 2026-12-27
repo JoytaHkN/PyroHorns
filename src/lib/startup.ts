@@ -5,7 +5,9 @@ import { useLiveModels } from '@/store/live-models';
 import { AppState, PermissionsAndroid, Platform } from 'react-native';
 import { APP_BUILD } from '@/lib/app-build';
 import { registerDevice } from '@/lib/assistant/device';
-import { setActivityEmit, setDoneHandler, setWorkService } from '@/lib/background';
+import { renewWork, setActivityEmit, setDoneHandler, setWorkService } from '@/lib/background';
+import { normalizeAutoClose } from '@/lib/inactividad';
+import { lastAutoClose, nativeWork, setAutoClose } from '@pyrohorns/llama/src/system';
 import { depurarActividades, recuperarHuerfanas, registrarFin, registrarInicio } from '@/lib/actividad';
 import { buildNotice } from '@/lib/done-notice';
 import { showDone } from '@pyrohorns/llama/src/automations';
@@ -90,7 +92,36 @@ export function registerPhone(): void {
   if (useSettings.persist.hasHydrated()) scanUserModels();
   else useSettings.persist.onFinishHydration(() => void scanUserModels());
   if (Platform.OS === 'android') {
-    setWorkService({ start: startWork, stop: stopWork });
+    // P108: cada trabajo se avisa al lado nativo (sus topes corren aunque JavaScript esté detenido con la pantalla apagada).
+    // Lo que hubiera quedado de una ejecución anterior de JavaScript se suelta antes de empezar.
+    try {
+      nativeWork?.reset();
+    } catch {
+      // sin el registro nativo, el aviso sigue como antes
+    }
+    setWorkService({ start: startWork, stop: stopWork, ...(nativeWork ? { hold: nativeWork.hold, release: nativeWork.release } : {}) });
+    AppState.addEventListener('change', (state) => {
+      if (state === 'active') renewWork();
+    });
+    // P108: los minutos del cierre automático se copian al lado nativo al arrancar y cada vez que cambian.
+    const syncAutoClose = () => {
+      try {
+        setAutoClose(normalizeAutoClose(useSettings.getState().autoCloseMinutes));
+      } catch {
+        // módulo viejo: sin cierre automático
+      }
+    };
+    if (useSettings.persist.hasHydrated()) syncAutoClose();
+    else useSettings.persist.onFinishHydration(syncAutoClose);
+    useSettings.subscribe((now, before) => {
+      if (now.autoCloseMinutes !== before.autoCloseMinutes) syncAutoClose();
+    });
+    try {
+      const last = lastAutoClose();
+      if (last) diag('app', 'cierre_anterior', { motivo: last.split(' ')[0] ?? '' });
+    } catch {
+      // nada que anotar
+    }
     // «Terminó»: cada tarea que acaba avisa con su título y un resumen si la app no está a la vista (siempre activo; se silencia en los ajustes de Android).
     setDoneHandler(({ label, route, ms, info }) => {
       if (AppState.currentState === 'active') return;

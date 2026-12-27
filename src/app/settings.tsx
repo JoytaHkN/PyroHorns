@@ -25,6 +25,7 @@ import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { THEMES } from '@/theme/tokens';
 import { Chips } from '@/components/chips';
+import { AUTO_CLOSE_OPTIONS, autoCloseText, normalizeAutoClose } from '@/lib/inactividad';
 import { useTheme } from '@/theme/use-palette';
 import { LinearGradient } from 'expo-linear-gradient';
 import { usePalette } from '@/theme/use-palette';
@@ -88,6 +89,23 @@ function AssistantControl() {
         }}
       />
     </>
+  );
+}
+
+/** P108: cierre automático por inactividad (15 / 20 / 30 / Nunca). El lado nativo guarda su copia y hace el cierre. */
+function AutoCloseControl() {
+  const minutes = useSettings((s) => s.autoCloseMinutes);
+  const setMinutes = useSettings((s) => s.setAutoCloseMinutes);
+  const value = normalizeAutoClose(minutes);
+  return (
+    <Item icon="sliders" title="Cierre automático" subtitle={autoCloseText(value)}>
+      <View style={{ marginTop: 10, gap: 8 }}>
+        <Chips values={AUTO_CLOSE_OPTIONS} value={String(value) as (typeof AUTO_CLOSE_OPTIONS)[number]['id']} onPick={(id) => setMinutes(normalizeAutoClose(id))} />
+        <T size={12} tone="muted">
+          Con algo en marcha (Taller, bibliotecas, Fotos pro, descargas, servidores de modelos, terminal, LocalSend o transmisión) no se cierra y sigue con el teléfono bloqueado, hasta que termine o toques «Cerrar» en el aviso. Android o Huawei aún pueden cerrarla si falta memoria o por ahorro de batería: en Huawei, «Inicio de aplicaciones» → gestionar a mano (ver arriba) lo evita casi siempre.
+        </T>
+      </View>
+    </Item>
   );
 }
 
@@ -320,6 +338,7 @@ function Settings() {
             subtitle="Desliza la barra de arriba → editar (lápiz) → arrastra «PyroHorns». También: mantén pulsado el icono de la app → «Hablar»."
           />
           <AssistantControl />
+          <AutoCloseControl />
           <Item icon="spark" title="Rutinas" subtitle="Una frase que hace varias cosas seguidas" onPress={() => router.push('/rutinas')} />
         </Group>
         <DictationSettings />

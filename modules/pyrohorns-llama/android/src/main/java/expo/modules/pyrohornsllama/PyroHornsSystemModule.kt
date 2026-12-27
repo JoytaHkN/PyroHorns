@@ -1,9 +1,11 @@
 package expo.modules.pyrohornsllama
 
+import android.content.Context
 import android.os.Process
 import android.os.SystemClock
 import android.system.Os
 import android.system.OsConstants
+import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -37,10 +39,25 @@ class PyroHornsSystemModule : Module() {
     return Stat(text.substring(open + 1, close), (at(14) + at(15)) * 1000L / tickHz, (at(16) + at(17)) * 1000L / tickHz)
   }
 
+  private fun ctx(): Context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
+
   private fun mine(pid: Int): Boolean = runCatching { Os.stat("/proc/$pid").st_uid == Process.myUid() }.getOrDefault(false)
 
   override fun definition() = ModuleDefinition {
     Name("PyroHornsSystem")
+
+    // P108: el cierre automático mira qué pantallas están a la vista desde que arranca la app.
+    OnCreate { appContext.reactContext?.let { PyroHornsIdle.install(it, appContext.currentActivity) } }
+
+    // P108: cada trabajo del aviso, con su tope (0 = el de por defecto). Las claves de JavaScript van con «js:».
+    Function("workHold") { key: String, label: String, route: String, awake: Boolean, maxMs: Double ->
+      PyroHornsKeep.hold(ctx(), "js:$key", label, route, awake, maxMs.toLong())
+    }
+    Function("workRelease") { key: String -> PyroHornsKeep.release(ctx(), "js:$key") }
+    // Al arrancar JavaScript: lo que hubiera dejado una ejecución anterior ya no corre.
+    Function("workReset") { PyroHornsKeep.releasePrefix(ctx(), "js:") }
+    Function("setAutoClose") { minutes: Int -> PyroHornsIdle.setMinutes(ctx(), minutes) }
+    Function("lastAutoClose") { PyroHornsIdle.takeLast(ctx()) }
 
     // JSON: {at, cores, app, others, threads: [[tid, nombre, ms]], procs: [[pid, nombre, ms]]}. «others» suma los procesos aparte
     // vivos (con sus hijos ya terminados) y los que la app ya recogió al terminar.

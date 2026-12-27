@@ -8,6 +8,7 @@ import type { Skill } from '@/lib/skills';
 import { LOCAL_MODELS } from '@/data/models';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
 import { isImageModel } from '@/lib/vision';
+import { AUTO_CLOSE_DEFAULT, type AutoCloseMinutes } from '@/lib/inactividad';
 import type { SearchEngine } from '@/lib/search/engines';
 import { DEFAULT_PREFS, type ProfilePrefs } from '@/lib/profile-prefs';
 import type { ProfileScope } from '@/data/profile';
@@ -151,6 +152,9 @@ interface SettingsState {
   /** Conversaciones guardadas fuera de la lista (no se borran). */
   archived: string[];
   toggleArchived: (id: string) => void;
+  /** P108: minutos en segundo plano sin nada en marcha antes de cerrar la app (0 = nunca). Se copia al lado nativo. */
+  autoCloseMinutes: AutoCloseMinutes;
+  setAutoCloseMinutes: (minutes: AutoCloseMinutes) => void;
   /** Se archivan solas (igual que tocar «Archivar») si pasan más de `autoArchiveDays` sin mensajes nuevos. */
   autoArchive: boolean;
   autoArchiveDays: number;
@@ -254,6 +258,8 @@ export const useSettings = create<SettingsState>()(
       setShortContext: (shortContext) => set({ shortContext }),
       archived: [],
       toggleArchived: (id) => set((s) => ({ archived: s.archived.includes(id) ? s.archived.filter((x) => x !== id) : [...s.archived, id] })),
+      autoCloseMinutes: AUTO_CLOSE_DEFAULT,
+      setAutoCloseMinutes: (autoCloseMinutes) => set({ autoCloseMinutes }),
       autoArchive: false,
       autoArchiveDays: 30,
       setAutoArchive: (autoArchive) => set({ autoArchive }),
