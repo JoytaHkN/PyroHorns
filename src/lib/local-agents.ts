@@ -284,7 +284,9 @@ export function translateOpenCodeEvent(raw: string, sessionId: string): OpenCode
   if (!type) return null;
   const sid = str(data.sessionID) ?? '';
   const mine = sid === sessionId;
-  const partKey = `${str(data.assistantMessageID) ?? ''}:${num(data.ordinal) ?? 0}:${type}`;
+  // Clave de la parte: mensaje + clase (texto o razonamiento) + orden, igual que en el servidor. NO lleva el nombre del evento: el delta
+  // y el final (`ended`) de una misma parte deben dar la misma clave; si no, el final se pinta como una respuesta nueva (salía dos veces).
+  const partKey = `${str(data.assistantMessageID) ?? ''}:${num(data.ordinal) ?? 0}:${type.startsWith('session.reasoning.') ? 'reasoning' : 'text'}`;
   switch (type) {
     case 'server.connected':
       return { type: 'connected' };

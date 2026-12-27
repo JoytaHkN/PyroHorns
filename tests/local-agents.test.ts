@@ -62,6 +62,18 @@ check(delta?.type === 'text' && delta.text === 'hola', 'evento: texto');
 check(ev({ type: 'session.text.delta', data: { sessionID: 'otra', delta: 'x' } }) === null, 'evento: otra sesión se ignora');
 const reasoning = ev({ type: 'session.reasoning.delta', data: { sessionID: sid, delta: 'pienso' } });
 check(reasoning?.type === 'reasoning' && reasoning.text === 'pienso', 'evento: razonamiento');
+/* El delta y el final de una misma parte comparten clave: si no, el final se pintaba como una respuesta nueva (salía dos veces). */
+const part = { sessionID: sid, assistantMessageID: 'm1', ordinal: 2 };
+const d1 = ev({ type: 'session.text.delta', data: { ...part, delta: 'Hola ' } });
+const d2 = ev({ type: 'session.text.delta', data: { ...part, delta: 'mundo' } });
+const ended = ev({ type: 'session.text.ended', data: { ...part, text: 'Hola mundo' } });
+check(d1?.type === 'text' && d2?.type === 'text' && ended?.type === 'text-done' && ended.text === 'Hola mundo', 'parte: los deltas y el final se reconocen, y el final trae el texto completo');
+check(d1?.type === 'text' && d2?.type === 'text' && ended?.type === 'text-done' && d1.partKey === d2.partKey && d1.partKey === ended.partKey, 'parte: delta y final llevan la misma clave (una sola respuesta)');
+const next = ev({ type: 'session.text.delta', data: { ...part, ordinal: 3, delta: 'otra' } });
+const otherMessage = ev({ type: 'session.text.delta', data: { ...part, assistantMessageID: 'm2', delta: 'otra' } });
+check(d1?.type === 'text' && next?.type === 'text' && otherMessage?.type === 'text' && next.partKey !== d1.partKey && otherMessage.partKey !== d1.partKey, 'parte: otro bloque u otro mensaje, otra clave');
+const thought = ev({ type: 'session.reasoning.delta', data: { ...part, delta: 'pienso' } });
+check(d1?.type === 'text' && thought?.type === 'reasoning' && thought.partKey !== d1.partKey, 'parte: el razonamiento no comparte clave con el texto');
 check(ev({ type: 'session.execution.succeeded', data: { sessionID: sid } })?.type === 'idle', 'evento: terminó');
 check(ev({ type: 'session.execution.interrupted', data: { sessionID: sid } })?.type === 'idle', 'evento: interrumpido');
 check(ev({ type: 'session.execution.failed', data: { sessionID: sid, error: { message: 'sin saldo' } } })?.type === 'failed', 'evento: falló');

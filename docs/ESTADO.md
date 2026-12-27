@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-26 (capítulo propio «Pesca» en Supervivencia) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-27 (OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -76,6 +76,10 @@
   y entra en «Preguntarle al manual». Leer río, lago y mar; equipo y lienza; anzuelos y señuelos (también improvisados); pesca con mosca (tippet, lances,
   ninfas, tenkara, atar sin equipo); cebos, nudos, montajes, pesca sin anzuelo y seguridad (marea roja, parásitos, didymo, reglas de Chile).
   `tests/manual-propio.test.ts` lo exige al día con su fuente. Sin revisar por una persona que pesque.
+- **2026-12-27, OpenCode ya no entrega la respuesta duplicada** (pedido; 0 errores de tipos, 203 archivos de pruebas OK; sin probar en el móvil): la clave de cada parte
+  (`partKey`, `lib/local-agents.ts`) llevaba el nombre del evento, así que el final de OpenCode (`session.text.ended`) nunca coincidía con sus trocitos (`session.text.delta`):
+  el Taller pintaba otra burbuja con el texto entero y el chat normal volvía a mandar el texto completo. Ahora comparten clave (mensaje + clase + orden), como el servidor.
+  No se corrigen las respuestas que ya quedaron duplicadas en chats guardados.
 - Historial anterior: `docs/historial/bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
