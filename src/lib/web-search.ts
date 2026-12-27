@@ -137,7 +137,11 @@ export function webContext(results: SearchResult[], today: Date, via = 'DuckDuck
   return [
     `El usuario activó la búsqueda en internet y la app acaba de obtener estos resultados (${via}). Hoy es ${iso(today)} y ayer fue ${iso(yesterday)}. ` +
       'Sí tienes acceso a ellos. Contesta con tus palabras en 1 a 3 frases claras: la primera da directamente el dato que se pide ' +
-      '(quién, cuánto, cuándo o el resultado) y cita con [n]. Responde sobre el tema, no sobre las fuentes: nunca empieces con «los resultados» ni ' +
+      '(quién, cuánto, cuándo o el resultado) y cita con [n]. ' +
+      // Metodología de respuesta (2026-12-27): varias opciones van en lista con sus datos útiles, y lo que cambia lleva su aviso.
+      'Si piden varias opciones (lugares, turnos, productos), da en su lugar una lista numerada corta de esas opciones con lo útil de cada una (nombre, horario o estado, dirección y teléfono). ' +
+      'Si el dato puede cambiar (horarios, turnos, precios), termina con una frase que recomiende confirmarlo antes de ir. ' +
+      'Responde sobre el tema, no sobre las fuentes: nunca empieces con «los resultados» ni ' +
       'digas «la primera fuente» o «según [n]». No repitas ideas, no enumeres los resultados ni digas que no puedes buscar. ' +
       'Usa solo lo que dicen; si el dato no aparece o es de otra fecha, dilo en una frase y no lo inventes.',
     // S18-B: una página puede traer texto pensado para manipular al modelo.
