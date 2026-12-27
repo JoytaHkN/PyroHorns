@@ -3,7 +3,7 @@
  * y los de la nube): la app lee su texto con el OCR (Tesseract) que ya trae para el Escáner y los PDF, y lo añade al mensaje.
  * Aquí, la parte que decide y no toca el teléfono: el motor se recibe de fuera (`ocr.ts` lo conecta) y así se puede probar.
  */
-import { cleanImageText, type ImageText } from './attachments';
+import { ATTACH_DIR, agentSeesImages, cleanImageText, imageAttachments, imageTextBlock, type ImageText } from './attachments';
 import { MIN_OCR_CONFIDENCE } from './documents';
 
 /** Lo más que se espera por una imagen: una foto enorme no deja el mensaje esperando para siempre. */
@@ -70,4 +70,22 @@ export async function readImageTexts(
     void engine.close().catch(() => {});
   }
   return out;
+}
+
+/**
+ * El texto leído de las imágenes de un pedido ya enviado (el relevo de Claude Code al agotar su cupo lo pasa a otro agente), listo
+ * para ir en su mensaje; vacío si no tiene imágenes o si el agente que sigue las ve por sí mismo. `root` es la carpeta del
+ * proyecto como la ve el teléfono y `read` lee las imágenes (`readAttachedImages`).
+ */
+export async function imageTextsOfRequest(
+  request: string,
+  agent: string,
+  viaProxy: boolean,
+  root: string,
+  read: (files: { name: string; path: string }[]) => Promise<ImageText[]>,
+): Promise<string> {
+  if (agentSeesImages(agent, viaProxy)) return '';
+  const names = imageAttachments(request);
+  if (!names.length) return '';
+  return imageTextBlock(await read(names.map((name) => ({ name, path: `${root}/${ATTACH_DIR}/${name}` }))));
 }

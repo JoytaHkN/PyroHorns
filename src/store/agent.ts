@@ -19,7 +19,9 @@ import { errorSummary } from '@/lib/log';
 import { runCloudAgent, type AgentFetch, type WireMsg } from '@/lib/cloud-agent';
 import { proxyEnv } from '@/lib/metodologia';
 import { getProxyKey } from '@/lib/metodologia-key';
-import { hostPath } from '@/lib/attachments';
+import { hostPath, joinImageTexts, splitImageTexts } from '@/lib/attachments';
+import { imageTextsOfRequest } from '@/lib/imagen-texto';
+import { readAttachedImages } from '@/lib/ocr';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { agyTurnScript, parseAgyLine } from '@/lib/local-agents';
 import { modelById } from '@/data/models';
@@ -890,7 +892,12 @@ export const useAgent = create<Store>()((set, get) => {
     st.inFlight = choice.agent;
     diag('taller', 'relevo', { de: from, a: choice.agent, salto: st.tried.length });
     // El relevo trabaja con sus propios permisos y opciones: solo cambia el agente (y su modelo).
-    const message = handoffMessage({ request: st.request, limited: st.limited.map((a) => AGENT_NAME[a]), work: st.work });
+    // Las imágenes del pedido: si el relevo no las ve, recibe también el texto que la app lee de ellas (el traspaso recorta el pedido).
+    const { message: asked, block: known } = splitImageTexts(st.request);
+    const texts = known || (await imageTextsOfRequest(asked, choice.agent, !!useSettings.getState().methodology.proxyUrl, hostPath(path, linuxState('debian').workspace), readAttachedImages).catch(() => ''));
+    // Se detuvo o se borró la conversación mientras se leían las imágenes.
+    if (reliefs.get(path)?.token !== token) return;
+    const message = joinImageTexts(handoffMessage({ request: asked, limited: st.limited.map((a) => AGENT_NAME[a]), work: st.work }), texts);
     // Con un Método de proyecto en curso, el relevo recibe la misma fase (en Hacer, desde la primera tarea sin marcar de tasks.md).
     const wire = metodoEnvio(path, message, choice.agent, 'seguir');
     if (choice.agent === 'codex') codexSend(path, message, st.share, wire);

@@ -1,5 +1,5 @@
-import { ATTACH_DIR, IMAGE_TEXT_CAP, IMAGE_TEXT_TOTAL, agentSeesImages, cleanImageText, imageTextBlock, splitAttachments, withAttachments, type ImageText } from '@/lib/attachments';
-import { readImageTexts, usableImageText, type OcrEngine } from '@/lib/imagen-texto';
+import { ATTACH_DIR, IMAGE_TEXT_CAP, IMAGE_TEXT_TOTAL, agentSeesImages, cleanImageText, imageAttachments, imageTextBlock, joinImageTexts, splitAttachments, splitImageTexts, withAttachments, type ImageText } from '@/lib/attachments';
+import { imageTextsOfRequest, readImageTexts, usableImageText, type OcrEngine } from '@/lib/imagen-texto';
 import { check, done } from './helpers';
 
 // ── Quién ve las imágenes por sí mismo ──────────────────────────────────────────────────────────────────
@@ -135,5 +135,30 @@ const files = [
   const out = await readImageTexts([files[0]!], e);
   check(out[0]!.text === null, 'si al limpiar no queda nada, cuenta como sin texto');
   check((await readImageTexts([], engine().engine)).length === 0, 'sin imágenes no hace nada');
+}
+// ── El relevo (Claude Code agotó su cupo y otro agente sigue con el pedido) ─────────────────────────────
+{
+  const names = ['10-captura.png', '11-nota.pdf'];
+  const asked = withAttachments('Arregla este error', names);
+  const sent = withAttachments('Arregla este error', names, [{ name: '10-captura.png', text: 'Error: no se pudo conectar' }]);
+  const parts = splitImageTexts(sent);
+  check(parts.message === asked && parts.block === `[${ATTACH_DIR}/10-captura.png]\nError: no se pudo conectar`, 'separa el mensaje del texto leído de sus imágenes');
+  check(joinImageTexts(parts.message, parts.block) === sent && joinImageTexts(asked, '') === asked, 'y se vuelven a juntar igual');
+  check(splitImageTexts('hola').block === '' && splitImageTexts('hola').message === 'hola', 'un mensaje sin texto leído no cambia');
+  check(imageAttachments(asked).join() === '10-captura.png' && imageAttachments(sent).join() === '10-captura.png' && imageAttachments('hola').length === 0, 'las imágenes de un mensaje ya enviado (no los otros archivos)');
+
+  const handoff = joinImageTexts('Relevo: Claude Code llegó a su límite. Pedido pendiente del usuario: «Arregla este error»', parts.block);
+  check(splitAttachments(handoff).body === 'Relevo: Claude Code llegó a su límite. Pedido pendiente del usuario: «Arregla este error»', 'el mensaje del relevo tampoco muestra el texto leído en su burbuja');
+
+  const leidas: string[][] = [];
+  const read = async (files: { name: string; path: string }[]): Promise<ImageText[]> => {
+    leidas.push(files.map((f) => f.path));
+    return files.map((f) => ({ name: f.name, text: `Texto de ${f.name}` }));
+  };
+  const texts = await imageTextsOfRequest(asked, 'opencode', false, '/tel/p', read);
+  check(texts === `[${ATTACH_DIR}/10-captura.png]\nTexto de 10-captura.png` && leidas[0]!.join() === `/tel/p/${ATTACH_DIR}/10-captura.png`, 'el relevo que no ve imágenes recibe el texto de las del pedido (solo las imágenes)');
+  check((await imageTextsOfRequest(asked, 'claude', false, '/tel/p', read)) === '' && leidas.length === 1, 'si el relevo ve imágenes por sí mismo no se lee nada');
+  check((await imageTextsOfRequest(asked, 'claude', true, '/tel/p', read)).includes('Texto de 10-captura.png'), 'Claude Code por un proxy cuenta como que no las ve');
+  check((await imageTextsOfRequest('Solo texto', 'codex', false, '/tel/p', read)) === '' && (await imageTextsOfRequest(withAttachments('x', ['9-nota.pdf']), 'codex', false, '/tel/p', read)) === '' && leidas.length === 2, 'sin imágenes en el pedido no se lee nada');
 }
 done();

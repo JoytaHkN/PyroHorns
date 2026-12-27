@@ -67,32 +67,43 @@ export function imageTextBlock(reads: ImageText[]): string {
     .join('\n');
 }
 
+/** El mensaje con el texto leído de sus imágenes (si lo hay) después de todo lo demás. */
+export const joinImageTexts = (message: string, block: string): string => (block ? `${message}\n\n${OCR_HEADER}\n${block}` : message);
+
+/**
+ * Separa el texto leído de las imágenes (siempre va al final y no es del usuario): el mensaje sin él y el texto aparte. La última
+ * cabecera es la verdadera, porque `cleanImageText` quita de lo leído cualquier línea que la imite.
+ */
+export function splitImageTexts(text: string): { message: string; block: string } {
+  const at = text.lastIndexOf(`\n\n${OCR_HEADER}\n`);
+  return at < 0 ? { message: text, block: '' } : { message: text.slice(0, at), block: text.slice(at + OCR_HEADER.length + 3) };
+}
+
 /** El mensaje con la lista de adjuntos al final y, si la app leyó el texto de sus imágenes, ese texto después de la lista. */
 export function withAttachments(text: string, names: string[], reads: ImageText[] = []): string {
   if (!names.length) return text;
   const list = names.map((n) => `${ATTACH_DIR}/${n}`).join('\n');
-  const base = `${text.trim() || 'Mira lo que adjunto.'}\n\n${ATTACH_HEADER}\n${list}`;
-  return reads.length ? `${base}\n\n${OCR_HEADER}\n${imageTextBlock(reads)}` : base;
+  return joinImageTexts(`${text.trim() || 'Mira lo que adjunto.'}\n\n${ATTACH_HEADER}\n${list}`, reads.length ? imageTextBlock(reads) : '');
 }
 
 /** Separa un mensaje enviado con `withAttachments`: el texto del usuario y las rutas (relativas al proyecto) de sus adjuntos. */
 export function splitAttachments(text: string): { body: string; files: string[] } {
-  // Lo leído de las imágenes va al final y no es del usuario: se corta antes de buscar la lista (la última cabecera es la verdadera,
-  // porque `cleanImageText` quita de lo leído cualquier línea que la imite).
-  const ocr = text.lastIndexOf(`\n\n${OCR_HEADER}`);
-  const message = ocr < 0 ? text : text.slice(0, ocr);
+  const { message } = splitImageTexts(text);
   const at = message.lastIndexOf(ATTACH_HEADER);
-  if (at < 0) return { body: text, files: [] };
+  if (at < 0) return { body: message, files: [] };
   const files = message
     .slice(at + ATTACH_HEADER.length)
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
-  if (!files.length || !files.every((f) => f.startsWith(`${ATTACH_DIR}/`))) return { body: text, files: [] };
+  if (!files.length || !files.every((f) => f.startsWith(`${ATTACH_DIR}/`))) return { body: message, files: [] };
   return { body: message.slice(0, at).trim(), files };
 }
 
 export const isImageFile = (name: string): boolean => /\.(jpe?g|png|gif|webp|bmp|heic|heif)$/i.test(name);
+
+/** Los nombres (dentro de la carpeta de adjuntos) de las imágenes que lleva un mensaje ya enviado. */
+export const imageAttachments = (text: string): string[] => splitAttachments(text).files.filter(isImageFile).map((f) => f.slice(ATTACH_DIR.length + 1));
 
 /** Lo que se eligió con «Archivo» en el chat: las imágenes van al modelo de visión y el resto se lee como documento. */
 export function splitPicked<T extends { name: string }>(files: T[]): { images: T[]; documents: T[] } {
