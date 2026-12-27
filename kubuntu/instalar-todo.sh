@@ -47,6 +47,7 @@ s_codex()     { command -v codex >/dev/null 2>&1 || bin_tgz codex "https://githu
 s_opencode()  { command -v opencode >/dev/null 2>&1 || bin_tgz opencode "https://github.com/anomalyco/opencode/releases/download/v$OPENCODE_VERSION/opencode-linux-x64.tar.gz" "$OPENCODE_SHA256" opencode; }
 s_agy()       { command -v agy >/dev/null 2>&1 || bin_tgz agy "https://github.com/google-antigravity/antigravity-cli/releases/download/$AGY_VERSION/agy_cli_linux_x64.tar.gz" "$AGY_SHA256" antigravity; }
 s_graphify()  { command -v graphify >/dev/null 2>&1 || pipx_ "graphifyy==$GRAPHIFY_VERSION"; }
+s_ffmpeg()    { apt_ ffmpeg; }
 s_seg-basicas() { apt_ nmap ncat bind9-dnsutils whois traceroute socat lynis chkrootkit rkhunter clamav; }
 s_geo-sleuth() {
   local d="$MARK/geo-sleuth-src"; rm -rf "$d"
@@ -68,9 +69,9 @@ s_frigate()   {
 }
 
 # id:rango del lote en el que entra (0 mínimo … 4 completo)
-PASOS=(claude:0 codex:0 opencode:0 agy:0 apt-base:1 graphify:1 seg-basicas:3 geo-sleuth:3 gallery-dl:3 fotos-marcas:3 fotos-todo:4 fotos-orientacion:4 fotos-ampliar:4 fotos-mejorar:4 syncthing:4 copyparty:4 ghunt:4 frigate:4)
+PASOS=(claude:0 codex:0 opencode:0 agy:0 apt-base:1 ffmpeg:1 graphify:1 seg-basicas:3 geo-sleuth:3 gallery-dl:3 fotos-marcas:3 fotos-todo:4 fotos-orientacion:4 fotos-ampliar:4 fotos-mejorar:4 syncthing:4 copyparty:4 ghunt:4 frigate:4)
 # apt-base antes que lo que necesita git/pipx
-ORDEN=(apt-base claude codex opencode agy graphify seg-basicas geo-sleuth gallery-dl fotos-marcas fotos-todo fotos-orientacion fotos-ampliar fotos-mejorar syncthing copyparty ghunt frigate)
+ORDEN=(apt-base claude codex opencode agy ffmpeg graphify seg-basicas geo-sleuth gallery-dl fotos-marcas fotos-todo fotos-orientacion fotos-ampliar fotos-mejorar syncthing copyparty ghunt frigate)
 rango() { for p in "${PASOS[@]}"; do [ "${p%%:*}" = "$1" ] && echo "${p##*:}"; done; }
 
 for id in "${ORDEN[@]}"; do

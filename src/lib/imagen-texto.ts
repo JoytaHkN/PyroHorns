@@ -3,7 +3,7 @@
  * y los de la nube): la app lee su texto con el OCR (Tesseract) que ya trae para el Escáner y los PDF, y lo añade al mensaje.
  * Aquí, la parte que decide y no toca el teléfono: el motor se recibe de fuera (`ocr.ts` lo conecta) y así se puede probar.
  */
-import { ATTACH_DIR, agentSeesImages, cleanImageText, imageAttachments, imageTextBlock, type ImageText } from './attachments';
+import { ATTACH_DIR, agentSeesImages, cleanImageText, imageAttachments, imageTextBlock, readsBlock, videoAttachments, type ImageText } from './attachments';
 import { MIN_OCR_CONFIDENCE } from './documents';
 
 /** Lo más que se espera por una imagen: una foto enorme no deja el mensaje esperando para siempre. */
@@ -35,6 +35,14 @@ function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }
 
+/** Para leer los fotogramas de un video: otra etiqueta de progreso y parar a medias (tope de tiempo o «Enviar ya»). */
+export interface ReadOptions {
+  label?: (index: number, total: number) => string;
+  /** Si devuelve true, las imágenes que faltan no se leen (traen el motivo `STOPPED_WHY`). */
+  stopped?: () => boolean;
+}
+export const STOPPED_WHY = 'no se leyó (se acabó el tiempo de lectura o se pidió enviar ya)';
+
 /**
  * El texto de cada imagen, en el mismo orden. Nunca lanza: si el idioma no se puede instalar o una imagen falla, esa imagen trae el
  * motivo (`why`) y el mensaje sale igual; así el agente sabe que no hay OCR que buscar y no insiste.
@@ -44,6 +52,7 @@ export async function readImageTexts(
   engine: OcrEngine,
   progress: (label: string) => void = () => {},
   timeoutMs = IMAGE_OCR_TIMEOUT_MS,
+  options: ReadOptions = {},
 ): Promise<ImageText[]> {
   if (!files.length) return [];
   if (!engine.installed()) {
@@ -57,7 +66,11 @@ export async function readImageTexts(
   const out: ImageText[] = [];
   try {
     for (const [i, f] of files.entries()) {
-      progress(files.length > 1 ? `Leyendo el texto de la imagen ${i + 1} de ${files.length}…` : 'Leyendo el texto de la imagen…');
+      if (options.stopped?.()) {
+        out.push({ name: f.name, text: null, why: STOPPED_WHY });
+        continue;
+      }
+      progress(options.label ? options.label(i, files.length) : files.length > 1 ? `Leyendo el texto de la imagen ${i + 1} de ${files.length}…` : 'Leyendo el texto de la imagen…');
       try {
         const read = await withTimeout(engine.recognize(f.path), timeoutMs);
         const text = usableImageText(read.text, read.confidence) ? cleanImageText(read.text) : '';
@@ -73,9 +86,10 @@ export async function readImageTexts(
 }
 
 /**
- * El texto leído de las imágenes de un pedido ya enviado (el relevo de Claude Code al agotar su cupo lo pasa a otro agente), listo
- * para ir en su mensaje; vacío si no tiene imágenes o si el agente que sigue las ve por sí mismo. `root` es la carpeta del
- * proyecto como la ve el teléfono y `read` lee las imágenes (`readAttachedImages`).
+ * Lo leído de las imágenes y los videos de un pedido ya enviado (el relevo de Claude Code al agotar su cupo lo pasa a otro agente),
+ * listo para ir en su mensaje (formato de `readsBlock`); vacío si no hay nada que leer. Las imágenes se saltan si el agente que sigue
+ * las ve por sí mismo; los videos no (ningún agente los abre). `root` es la carpeta del proyecto como la ve el teléfono y `read` lee
+ * los adjuntos (`readAttachedImages`: a un video le devuelve su apartado ya armado en `video`).
  */
 export async function imageTextsOfRequest(
   request: string,
@@ -84,8 +98,11 @@ export async function imageTextsOfRequest(
   root: string,
   read: (files: { name: string; path: string }[]) => Promise<ImageText[]>,
 ): Promise<string> {
-  if (agentSeesImages(agent, viaProxy)) return '';
-  const names = imageAttachments(request);
-  if (!names.length) return '';
-  return imageTextBlock(await read(names.map((name) => ({ name, path: `${root}/${ATTACH_DIR}/${name}` }))));
+  const images = agentSeesImages(agent, viaProxy) ? [] : imageAttachments(request);
+  const videos = videoAttachments(request);
+  if (!images.length && !videos.length) return '';
+  const reads = await read([...images, ...videos].map((name) => ({ name, path: `${root}/${ATTACH_DIR}/${name}` })));
+  const imageReads = reads.filter((r) => images.includes(r.name));
+  const videoParts = videos.map((name) => reads.find((r) => r.name === name)?.video ?? `[${ATTACH_DIR}/${name}] no se pudo leer el video`);
+  return readsBlock(imageReads.length ? imageTextBlock(imageReads) : '', videoParts.join('\n\n'));
 }

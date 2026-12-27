@@ -47,8 +47,9 @@ import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { cleanTranscript } from '@/lib/voice/text';
 import { FileChip, ImageThumb, PendingThumb, ThumbRow } from '@/components/attachment-thumbs';
-import { ATTACH_DIR, agentSeesImages, attachName, hostPath, isImageFile, splitAttachments, withAttachments, type ImageText } from '@/lib/attachments';
-import { readAttachedImages } from '@/lib/ocr';
+import { ATTACH_DIR, agentSeesImages, attachName, hostPath, isImageFile, isVideoFile, splitAttachments, withAttachments, type ImageText } from '@/lib/attachments';
+import { readAttachedImages, readVideoAttachments } from '@/lib/ocr';
+import { videoTextBlock } from '@/lib/video-texto';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
 import { ACCESS, claudeCommand, EFFORT_LABEL, PROMPT_PRESETS, sessionName } from '@/lib/workshop';
@@ -316,9 +317,14 @@ export default function WorkshopChat() {
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
-  // Mientras la app lee el texto de las imágenes (OCR) el mensaje aún no sale: aquí, qué va leyendo.
+  // Mientras la app lee el texto de las imágenes (OCR) o saca lo que hay en un video el mensaje aún no sale: aquí, qué va leyendo.
   const [reading, setReading] = useState('');
   const sending = useRef(false);
+  // «Enviar ya» (o salir de la pantalla): se para la lectura (ffmpeg, OCR, dictado) y el mensaje sale con lo que haya.
+  const readStop = useRef(false);
+  useEffect(() => () => {
+    readStop.current = true;
+  }, []);
   const [more, setMore] = useState(false);
   const input = useComposerInput();
   const [preview, setPreview] = useState<number[] | null>(null);
@@ -446,11 +452,11 @@ export default function WorkshopChat() {
       return shot.canceled ? [] : shot.assets.map((a) => ({ uri: a.uri, name: a.fileName ?? `foto-${Date.now()}.jpg` }));
     });
 
-  /** Galería del teléfono: se pueden elegir varias imágenes a la vez. */
+  /** Galería del teléfono: se pueden elegir varias imágenes (o videos: la app saca sus fotogramas, su texto y su audio) a la vez. */
   const pickGallery = () =>
     attach(async () => {
-      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, quality: 0.9 });
-      return picked.canceled ? [] : picked.assets.map((a, i) => ({ uri: a.uri, name: a.fileName ?? `imagen-${Date.now()}-${i}.jpg` }));
+      const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images', 'videos'], allowsMultipleSelection: true, quality: 0.9 });
+      return picked.canceled ? [] : picked.assets.map((a, i) => ({ uri: a.uri, name: a.fileName ?? (a.type === 'video' ? `video-${Date.now()}-${i}.mp4` : `imagen-${Date.now()}-${i}.jpg`) }));
     });
 
   /** Copia los adjuntos al proyecto y devuelve sus nombres allí. */
@@ -510,19 +516,31 @@ export default function WorkshopChat() {
       return;
     }
     // Los agentes que no ven imágenes (OpenCode con un modelo de solo texto, locales, nube…) reciben el texto que la app lee con su OCR.
+    // Con videos se lee siempre (también para Claude Code): lo leído queda en el mensaje y, si lo releva otro agente, ya lo tiene.
     const pictures = names.filter(isImageFile);
+    const videos = names.filter(isVideoFile);
+    const sentText = text;
+    const sentFiles = attached;
     let reads: ImageText[] = [];
-    if (pictures.length && !agentSeesImages(agent, !!useSettings.getState().methodology.proxyUrl)) {
+    let videoBlock = '';
+    const readPictures = pictures.length > 0 && (videos.length > 0 || !agentSeesImages(agent, !!useSettings.getState().methodology.proxyUrl));
+    if (readPictures || videos.length) {
       const root = hostPath(path, linuxState('debian').workspace);
-      setReading('Leyendo el texto de la imagen…');
+      const files = (list: string[]) => list.map((name) => ({ name, path: `${root}/${ATTACH_DIR}/${name}` }));
+      readStop.current = false;
+      const stopped = () => readStop.current;
+      setReading(readPictures ? 'Leyendo el texto de la imagen…' : 'Leyendo el video…');
       try {
-        reads = await readAttachedImages(pictures.map((name) => ({ name, path: `${root}/${ATTACH_DIR}/${name}` })), setReading);
+        if (readPictures) reads = await readAttachedImages(files(pictures), setReading, stopped);
+        // Ningún agente abre un video: la app saca fotogramas y hojas (ffmpeg en Debian), su texto (OCR) y el audio (dictado).
+        if (videos.length) videoBlock = videoTextBlock(await readVideoAttachments(files(videos), { progress: setReading, stopped, install: true }));
       } finally {
         setReading('');
       }
     }
-    const message = withAttachments(text, names, reads);
-    if (chat?.busy) {
+    const message = withAttachments(sentText, names, reads, videoBlock);
+    // Leer un video tarda: se mira el estado de AHORA (no el de cuando se tocó «Enviar»).
+    if (useAgent.getState().chats[key]?.busy) {
       // Ocupado: queda en la lista de espera (o reemplaza la que se estaba editando).
       const queue = useQueue.getState();
       if (!(editing && queue.update(queueKey, editing, message))) queue.add(queueKey, { text: message });
@@ -531,8 +549,9 @@ export default function WorkshopChat() {
       send(key, message, share);
     }
     setEditing(null);
-    setText('');
-    setAttached([]);
+    // Lo escrito o adjuntado mientras se leía no se pierde.
+    setText((t) => (t === sentText ? '' : t));
+    setAttached((list) => list.filter((a) => !sentFiles.includes(a)));
   };
   /** Los «scripts» del proyecto, leídos al abrir el panel. */
   const scripts = useMemo(() => {
@@ -701,12 +720,17 @@ export default function WorkshopChat() {
             <Button label="✕" onPress={() => setOffer(null)} />
           </View>
         ) : null}
-        {attached.length ? (
+        {attached.length || reading ? (
           // Una sola fila que se desliza hacia los lados: con muchas imágenes la caja de escribir no se queda sin sitio.
           <View style={{ paddingBottom: 4 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 12 }}>
-              <T size={11} tone="muted">{reading || `${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca una imagen para verla · ✕ para quitarla`}</T>
-              {attached.length > 1 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12 }}>
+              <T size={11} tone="muted" numberOfLines={3} style={{ flexShrink: 1 }}>{reading || `${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca una imagen para verla · ✕ para quitarla`}</T>
+              {reading ? (
+                // Para la lectura (ffmpeg, OCR, dictado) y envía con lo que haya: el mensaje dice qué quedó sin leer.
+                <Pressable onPress={() => { readStop.current = true; }} accessibilityRole="button" accessibilityLabel="Dejar de leer y enviar ya" hitSlop={8}>
+                  <T size={11} weight="semibold">Enviar ya</T>
+                </Pressable>
+              ) : attached.length > 1 ? (
                 <Pressable onPress={() => setAttached([])} accessibilityRole="button" accessibilityLabel="Quitar todos los adjuntos" hitSlop={8}>
                   <T size={11} weight="semibold">Quitar todos</T>
                 </Pressable>

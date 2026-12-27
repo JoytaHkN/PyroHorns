@@ -10,6 +10,7 @@ import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { NODE } from '@/data/linux';
 import { GRAPHIFY_VERSION, graphifyInstallScript } from '@/lib/graphify';
 import { FOTO_TOOLS, installScript as fotoInstall, type FotoTool } from '@/lib/fotos-pro';
+import { FFMPEG_CHECK, FFMPEG_INSTALL_SCRIPT, FFMPEG_SIZE } from '@/lib/video-texto';
 
 /** De menor a mayor: cada lote incluye los anteriores. */
 export type Tier = 'minimo' | 'basico' | 'vision' | 'intermedio' | 'completo';
@@ -106,6 +107,8 @@ export const STEPS: Step[] = [
   cliStep('opencode', `OpenCode ${CLI.opencode.version}`, 50),
   cliStep('agy', `Antigravity ${CLI.agy.version}`, 80),
   { id: 'apt-base', label: 'Herramientas base de Linux', tier: 'basico', kind: 'script', script: `${aptBase} && ${mark('apt-base')}`, check: done('apt-base'), megabytes: 120 },
+  // Para leer los videos adjuntos en el Taller (fotogramas y hojas). Si falta, el Taller lo instala solo con el primer video.
+  { id: 'ffmpeg', label: 'ffmpeg (leer los videos adjuntos en el Taller)', tier: 'basico', kind: 'script', script: FFMPEG_INSTALL_SCRIPT, check: FFMPEG_CHECK, megabytes: FFMPEG_SIZE.downloadMB },
   { id: 'graphify', label: `Graphify ${GRAPHIFY_VERSION} (mapa del código)`, tier: 'basico', kind: 'script', script: graphifyInstallScript(), check: 'command -v graphify >/dev/null 2>&1 || [ -x "$HOME/.local/bin/graphify" ]', megabytes: 150 },
   { id: 'model-chat', label: 'Modelo de chat (LFM3 1,7B)', tier: 'basico', kind: 'model', ref: 'lfm3-1.7b', megabytes: 1116 },
   { id: 'model-embed', label: 'Búsqueda en Cuadernos (Granite)', tier: 'basico', kind: 'model', ref: 'granite-embed', megabytes: 219 },

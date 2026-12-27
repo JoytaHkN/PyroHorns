@@ -1,9 +1,11 @@
 /** Reconocimiento de texto de PDF escaneados y de imágenes adjuntas: el idioma se baja una vez y todo corre en el teléfono. */
 import { Directory, File, Paths } from 'expo-file-system';
 import { fileSha256, ocrClose, ocrImage, ocrPage, pdfPageTexts } from '@pyrohorns/llama';
-import type { ImageText } from './attachments';
+import { isVideoFile, type ImageText } from './attachments';
 import { OCR_DATA, OCR_LANGUAGE, OCR_TEXT_LIMIT, blankPages, usablePage } from './documents';
-import { readImageTexts } from './imagen-texto';
+import { readImageTexts, type OcrEngine } from './imagen-texto';
+import { readAttachedVideos, type FrameOcr } from './video-lectura';
+import { FRAME_OCR_TIMEOUT_MS, videoEntry, type VideoRead, type VideoReadOptions } from './video-texto';
 import { plainPath } from './model-files';
 import { downloadWithProgress } from './transfer';
 
@@ -71,13 +73,27 @@ export async function recognizePdf(
   }
 }
 
+const engine: OcrEngine = { installed: ocrInstalled, install: installOcr, recognize: (path) => ocrImage(`file://${path}`, dataDir(), OCR_LANGUAGE), close: ocrClose };
+
+/** El OCR de los fotogramas de un video (con su propia etiqueta, un tope por fotograma y parada a medias). */
+const frameOcr: FrameOcr = (files, label, progress, stopped) => readImageTexts(files, engine, progress, FRAME_OCR_TIMEOUT_MS, { label, stopped });
+
+/** Los videos adjuntos al Taller (rutas del teléfono): fotogramas, hojas, su texto y el audio (`video-texto.ts`). No lanza. */
+export const readVideoAttachments = (files: { name: string; path: string }[], options: VideoReadOptions = {}): Promise<VideoRead[]> =>
+  readAttachedVideos(files, { ...options, ocr: frameOcr });
+
 /**
  * El texto de las imágenes adjuntas al chat del Taller (rutas del teléfono), para los agentes que no las ven. Si el idioma no está,
- * se baja una vez. No lanza: cada imagen trae su texto o el motivo por el que no lo hay.
+ * se baja una vez. No lanza: cada imagen trae su texto o el motivo por el que no lo hay. A un video (el relevo los pasa aquí con
+ * `imageTextsOfRequest`) le devuelve su apartado ya armado en `video`, sin instalar ffmpeg (haría esperar minutos al relevo).
  */
-export const readAttachedImages = (files: { name: string; path: string }[], progress?: (label: string) => void): Promise<ImageText[]> =>
-  readImageTexts(
-    files,
-    { installed: ocrInstalled, install: installOcr, recognize: (path) => ocrImage(`file://${path}`, dataDir(), OCR_LANGUAGE), close: ocrClose },
-    progress,
-  );
+export async function readAttachedImages(files: { name: string; path: string }[], progress?: (label: string) => void, stopped?: () => boolean): Promise<ImageText[]> {
+  const videos = files.filter((f) => isVideoFile(f.name));
+  const images = files.filter((f) => !isVideoFile(f.name));
+  const read = images.length ? await readImageTexts(images, engine, progress, undefined, stopped ? { stopped } : {}) : [];
+  const seen = videos.length ? await readVideoAttachments(videos, { ...(progress ? { progress } : {}), ...(stopped ? { stopped } : {}) }) : [];
+  return files.map((f) => {
+    const video = seen.find((v) => v.name === f.name);
+    return video ? { name: f.name, text: null, video: videoEntry(video) } : (read.find((r) => r.name === f.name) ?? { name: f.name, text: null, why: 'no se pudo leer' });
+  });
+}
