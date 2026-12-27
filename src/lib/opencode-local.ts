@@ -199,12 +199,23 @@ async function ensureDirectory(directory: string): Promise<void> {
   await linuxRun(`mkdir -p ${quote(directory)}`, shareStorage(), 5).catch(() => {});
 }
 
+/**
+ * Una sesión de OpenCode trabaja en la carpeta con la que se creó. Se guarda junto a ella (`id@carpeta`) para no retomar una
+ * abierta en otra: antes del arreglo del 2026-12-27 el Taller le daba la ruta del teléfono, que dentro de Debian es una carpeta vacía.
+ * Sin carpeta anotada (sesiones antiguas) se supone la de siempre, `/workspace`.
+ */
+export const packSession = (id: string, directory: string): string => `${id}@${directory}`;
+export function unpackSession(saved: string): { id: string; directory: string } {
+  const at = saved.indexOf('@');
+  return at < 0 ? { id: saved, directory: WORKSPACE } : { id: saved.slice(0, at), directory: saved.slice(at + 1) };
+}
+
 async function createSession(server: OpenCodeServer, key?: string, directory = WORKSPACE): Promise<string> {
   await ensureDirectory(directory);
   const created = await request(server, 'api/session', { method: 'POST', body: { title: 'PyroHorns', location: { directory } } });
   const id = createdId(created);
   if (!id) throw new Error('OpenCode no devolvió la sesión nueva.');
-  if (key) saveSession('opencode', key, id);
+  if (key) saveSession('opencode', key, packSession(id, directory));
   return id;
 }
 
@@ -222,7 +233,9 @@ export async function runOpenCodeTurn(o: OpenCodeTurnOptions): Promise<void> {
   await unloadLlamaModel();
   const server = await ensureOpenCodeServer();
   const directory = o.directory ?? WORKSPACE;
-  let sessionId: string = (o.sessionKey ? sessionOf('opencode', o.sessionKey) : undefined) ?? (await createSession(server, o.sessionKey, directory));
+  const saved = o.sessionKey ? sessionOf('opencode', o.sessionKey) : undefined;
+  const kept = saved ? unpackSession(saved) : undefined;
+  let sessionId: string = (kept && kept.directory === directory ? kept.id : undefined) ?? (await createSession(server, o.sessionKey, directory));
   if (!o.ref.provider) throw new Error('El modelo de OpenCode no dice de qué empresa es.');
 
   const ctrl = new AbortController();

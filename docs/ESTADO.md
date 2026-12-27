@@ -25,6 +25,7 @@
   que GitHub lo limpie; cualquier otro clon debe hacer `git fetch && git reset --hard origin/main`).
   **Pago de la tarjeta de crédito (P106, con el aviso de ejemplo del usuario):** ya no se anota como gasto; es una transferencia de la cuenta de origen a la tarjeta (sube el cupo, baja la cuenta, «Gastado» igual).
   **Favoritos como iconos** con su nombre debajo (P105; nombres cortos y ancho según el tamaño de letra; la prueba mide cada nombre).
+- **2026-12-27, tarde: el «fallo» del relevo (causa raíz corregida, sin probar en el móvil):** Codex, OpenCode, Antigravity y DeepSeek Harness recibían la ruta del teléfono como carpeta de trabajo y, dentro de Debian, esa ruta es otra carpeta vacía; por eso Codex «no veía el código ni el video». Ahora reciben `/workspace/…` (detalle en `docs/historial/bitacora-2026-12-27.md`; prueba `tests/ruta-debian-agentes.test.ts`). Pendientes de lo pedido en este chat: texto cortado en el borde derecho (arquitecto en curso), Antigravity en el relevo automático, metodología del video para el chat general y lectura de videos para los agentes.
 - Historial anterior: `docs/historial/bitacora-2026-12-26.md` (manual de Supervivencia en español, texto justificado, capítulo de Pesca), `bitacora-2026-12-25.md`, `bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)

@@ -592,9 +592,9 @@ export default function WorkshopChat() {
       agent === 'claude'
         ? claudeCommand(path, options)
         : agent === 'codex' || agent === 'opencode' || agent === 'agy'
-          ? cliCommand(agent, hostPath(path, linuxState('debian').workspace), options.access)
+          ? cliCommand(agent, path, options.access)
           : agent === 'dsh'
-            ? `cd '${hostPath(path, linuxState('debian').workspace).replace(/'/g, `'\\''`)}' && dsh --profile tui`
+            ? `cd '${path.replace(/'/g, `'\\''`)}' && dsh --profile tui`
             : claudeCommand(path, options);
     terminalQueue(`debian#${session}`, `${cmd}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session } });

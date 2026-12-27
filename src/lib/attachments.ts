@@ -1,7 +1,12 @@
 /** Adjuntos del chat del Taller: se copian al proyecto y se le dice al agente dónde están (los lee con sus herramientas). */
 export const ATTACH_DIR = '.pyrohorns/adjuntos';
 
-/** Carpeta del proyecto como la ve el teléfono (la ruta de Debian `/workspace/…` vive en la carpeta de Linux de la app). */
+/**
+ * Carpeta del proyecto como la ve el teléfono (la ruta de Debian `/workspace/…` vive en la carpeta de Linux de la app).
+ * SOLO para lo que hace la propia app con archivos (expo-file-system). Todo lo que corre DENTRO de Debian (agentes, terminal,
+ * comandos) usa la ruta de Debian: ahí la del teléfono es otra carpeta, vacía. Así se le dio a Codex una carpeta sin el repositorio
+ * (2026-12-27); `tests/ruta-debian-agentes.test.ts` lo vigila.
+ */
 export function hostPath(projectPath: string, workspace: string): string {
   return projectPath.startsWith('/workspace') ? `${workspace}${projectPath.slice('/workspace'.length)}` : projectPath;
 }

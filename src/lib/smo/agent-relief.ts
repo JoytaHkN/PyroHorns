@@ -211,7 +211,7 @@ const joinNames = (names: readonly string[]): string =>
  * El mensaje con que el relevo empieza su turno (se ve en el chat como un mensaje más). Breve, en español, sin secretos y como
  * mucho `HANDOFF_MAX` caracteres: el pedido, lo que alcanzó a hacer el anterior y que compruebe el estado real antes de seguir.
  */
-export function handoffMessage(input: { request: string; limited: readonly string[]; work: TurnWork }): string {
+export function handoffMessage(input: { request: string; limited: readonly string[]; work: TurnWork; project?: string }): string {
   const who = joinNames(input.limited) || 'El agente anterior';
   const last = input.limited[input.limited.length - 1] ?? 'El agente anterior';
   const request = clip(redactSecrets(input.request), 500) || '(no se encontró el pedido: revisa la conversación)';
@@ -228,6 +228,8 @@ export function handoffMessage(input: { request: string; limited: readonly strin
   const lastText = input.work.lastText ? clip(redactSecrets(input.work.lastText), 220) : '';
   const out = [
     `${HANDOFF_PREFIX} ${who} ${input.limited.length > 1 ? 'llegaron' : 'llegó'} a su límite de uso; sigues tú con este pedido en el mismo proyecto.`,
+    // El relevo empieza sin contexto: con la carpeta a la vista no busca el proyecto en otro sitio.
+    ...(input.project ? [`Carpeta del proyecto (dentro de Debian): ${input.project}`] : []),
     '',
     'Pedido pendiente del usuario:',
     `«${request}»`,

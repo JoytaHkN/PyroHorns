@@ -385,8 +385,9 @@ export const useAgent = create<Store>()((set, get) => {
       agyReleases.set(id, release);
       try {
         if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Perfil → Inicio de sesión.');
-        agyPrepare(hostPath(path, linuxState('debian').workspace));
-        await agentStart(id, agyTurnScript({ prompt: withInstruction(wire, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: hostPath(path, linuxState('debian').workspace) }), share);
+        // Antigravity corre dentro de Debian: su carpeta es la de Debian (`/workspace/…`), no la que ve el teléfono.
+        agyPrepare(path);
+        await agentStart(id, agyTurnScript({ prompt: withInstruction(wire, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: path }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         agyReleases.get(id)?.();
@@ -435,7 +436,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Explorar → Instalar todo.');
         const route = await dshRouteFor(o.model, localServerInfos());
         const sessionId = sessionOf('dsh', `taller:${path}`);
-        await agentStart(id, dshTurnScript({ prompt: withInstruction(wire, currentInstruction()), route, access, cwd: hostPath(path, linuxState('debian').workspace), ...(sessionId ? { sessionId } : {}) }), share);
+        await agentStart(id, dshTurnScript({ prompt: withInstruction(wire, currentInstruction()), route, access, cwd: path, ...(sessionId ? { sessionId } : {}) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         dshCount.delete(id);
@@ -484,7 +485,8 @@ export const useAgent = create<Store>()((set, get) => {
           ref: chosen,
           prompt: withInstruction(wire, currentInstruction()),
           sessionKey: `taller:${path}`,
-          directory: hostPath(path, linuxState('debian').workspace),
+          // OpenCode corre dentro de Debian: su carpeta es la de Debian (con la del teléfono trabajaba en una carpeta vacía).
+          directory: path,
           ...(access === 'plan' ? { agent: 'plan' } : {}),
           signal: ctrl.signal,
           sink: {
@@ -564,7 +566,8 @@ export const useAgent = create<Store>()((set, get) => {
         if (!thread && hint) {
           codexResume.delete(path);
           try {
-            const back = (await codexCall('thread/resume', { threadId: hint, ...own })) as { thread?: { id?: string } } | null;
+            // Codex corre dentro de Debian: su carpeta es la de Debian. Con `cwd` también se corrigen los hilos que nacieron en otra.
+            const back = (await codexCall('thread/resume', { threadId: hint, cwd: path, ...own })) as { thread?: { id?: string } } | null;
             thread = back?.thread?.id ?? hint;
             codexInstr.set(thread, instructionKey(instr));
             state.threads.set(path, thread);
@@ -574,7 +577,7 @@ export const useAgent = create<Store>()((set, get) => {
           }
         }
         if (!thread) {
-          const result = (await codexCall('thread/start', { cwd: hostPath(path, linuxState('debian').workspace), ...own })) as { thread?: { id?: string } } | null;
+          const result = (await codexCall('thread/start', { cwd: path, ...own })) as { thread?: { id?: string } } | null;
           thread = result?.thread?.id;
           if (!thread) throw new Error('Codex no devolvió el hilo.');
           codexInstr.set(thread, instructionKey(instr));
@@ -584,7 +587,8 @@ export const useAgent = create<Store>()((set, get) => {
         running.set(path, { agent: 'codex', thread });
         // Codex no deja cambiar las instrucciones de un hilo abierto: si el prompt cambió, va delante del mensaje.
         const sent = (codexInstr.get(thread) ?? '') === instructionKey(instr) ? wire : withInstruction(wire, instr);
-        const params: Record<string, unknown> = { threadId: thread, input: [{ type: 'text', text: sent }] };
+        // `cwd` en cada turno: un hilo abierto antes de este arreglo seguiría en la carpeta equivocada.
+        const params: Record<string, unknown> = { threadId: thread, input: [{ type: 'text', text: sent }], cwd: path };
         const model = o.model && useLocalAgents.getState().codex.some((m) => m.technical === o.model) ? o.model : undefined;
         if (model) params.model = model;
         await codexCall('turn/start', params);
@@ -928,7 +932,7 @@ export const useAgent = create<Store>()((set, get) => {
     const texts = known || (await imageTextsOfRequest(asked, choice.agent, !!useSettings.getState().methodology.proxyUrl, hostPath(path, linuxState('debian').workspace), readAttachedImages).catch(() => ''));
     // Se detuvo o se borró la conversación mientras se leían las imágenes.
     if (reliefs.get(path)?.token !== token) return;
-    const message = joinImageTexts(handoffMessage({ request: asked, limited: st.limited.map((a) => AGENT_NAME[a]), work: st.work }), texts);
+    const message = joinImageTexts(handoffMessage({ request: asked, limited: st.limited.map((a) => AGENT_NAME[a]), work: st.work, project: path }), texts);
     // Con un Método de proyecto en curso, el relevo recibe la misma fase (en Hacer, desde la primera tarea sin marcar de tasks.md).
     const wire = metodoEnvio(path, message, choice.agent, 'seguir');
     if (choice.agent === 'codex') codexSend(path, message, st.share, wire);
