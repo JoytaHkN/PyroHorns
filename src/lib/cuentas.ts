@@ -3,7 +3,7 @@
  * ajustes de saldo, préstamos por persona y patrimonio. Puro: todo se calcula desde los registros guardados, solo en pesos chilenos.
  * El saldo de una cuenta no se guarda: es su saldo inicial más todo lo que se anotó en ella.
  */
-import type { Movement, MoneyRecord } from './finanzas';
+import type { CardPayment, Movement, MoneyRecord } from './finanzas';
 
 export type AccountKind = 'banco' | 'billetera' | 'efectivo' | 'credito' | 'ahorro' | 'otra';
 
@@ -41,12 +41,16 @@ export interface Account {
 export interface Transfer {
   id: string;
   type: 'transfer';
+  /** La cuenta de donde sale. Vacío en un pago de tarjeta anotado por un aviso que no nombra una cuenta registrada. */
   from: string;
+  /** La cuenta a donde entra (en un pago de tarjeta, la tarjeta: su cupo disponible sube). Vacío si el aviso no nombra una tarjeta registrada. */
   to: string;
   amount: number;
   charge?: number;
   at: number;
   archived?: boolean;
+  /** Lo anotó un aviso del banco que paga la tarjeta de crédito. Se puede abrir y elegir las cuentas que falten. */
+  cardPayment?: true;
 }
 
 /** «Mi cuenta no coincide»: se escribe lo que de verdad hay y se guarda la diferencia. */
@@ -201,6 +205,45 @@ export function relinkToCard(m: Movement, byCard: Account, records: MoneyRecord[
   if (m.accountId === byCard.id) return null;
   if (m.accountId && m.accountId !== accountFor(records, bank)?.id) return null;
   return { ...m, account: m.account || bank, accountId: byCard.id };
+}
+
+/** `add`: es nuevo; `update`: ya estaba y el aviso completa una cuenta que le faltaba; `repeat`: ya estaba (`transfer` es el que está). */
+export type PaymentPlan = { action: 'add' | 'update' | 'repeat'; transfer: Transfer };
+
+/** Media hora, o el mismo día, cuentan como el mismo momento: la notificación y el correo del mismo pago llegan con minutos de diferencia. */
+const sameMoment = (a: number, b: number): boolean => Math.abs(a - b) < 30 * 60_000 || new Date(a).toDateString() === new Date(b).toDateString();
+
+/**
+ * Qué hacer con el aviso del banco que dice que se pagó la tarjeta de crédito: una transferencia de la cuenta de donde salió la plata a la
+ * tarjeta (su cupo disponible sube; no es un gasto, las compras ya contaron cuando se hicieron). Cada punta se busca por sus 4 últimos dígitos
+ * (la cuenta de origen, también por el nombre del banco) y queda vacía si no es una cuenta registrada: el pago se anota igual y se completa
+ * al abrirlo. Si ya está (la notificación y el correo son el mismo pago, o lo anotaste a mano), no se repite; si el segundo aviso trae una
+ * cuenta que al primero le faltaba, se completa.
+ */
+export function planCardPayment(records: MoneyRecord[], p: CardPayment, at: number, id: string): PaymentPlan {
+  const to = (p.card && accountForCard(records, [p.card])?.id) || '';
+  // La plata no sale de otra tarjeta de crédito: una cuenta así, aunque se llame como el banco, no es el origen.
+  const origin = accountForNotice(records, p.account, p.from ? [p.from] : []);
+  const from = origin && origin.kind !== 'credito' && origin.id !== to ? origin.id : '';
+  // Una punta que el aviso nombra pero no está registrada solo puede ser la de un pago que tampoco la tenía; si el aviso no la nombra (recortado), vale cualquiera.
+  const compatible = (named: string, known: string, was: string): boolean => (known ? !was || was === known : named ? !was : true);
+  // La notificación recortada se anotó con la cuenta que se llama como el banco (una suposición); el correo trae los dígitos de la cuenta de verdad.
+  const guessed = accountFor(records, p.account)?.id;
+  const corrects = (x: Transfer): boolean => !!x.cardPayment && !!p.from && !!from && !!x.from && x.from !== from && x.from === guessed;
+  const same = transfers(records).find(
+    (x) =>
+      x.amount === p.amount &&
+      sameMoment(x.at, at) &&
+      compatible(p.card, to, x.to) &&
+      (compatible(p.from, from, x.from) || corrects(x)) &&
+      // Uno anotado a mano solo es el mismo pago si va a la misma tarjeta.
+      (x.cardPayment || (!!to && x.to === to)),
+  );
+  if (same) {
+    const filled: Transfer = { ...same, from: corrects(same) ? from : same.from || from, to: same.to || to };
+    return same.cardPayment && (filled.from !== same.from || filled.to !== same.to) ? { action: 'update', transfer: filled } : { action: 'repeat', transfer: same };
+  }
+  return { action: 'add', transfer: { id, type: 'transfer', from, to, amount: p.amount, at, cardPayment: true } };
 }
 
 /**

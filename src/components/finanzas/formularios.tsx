@@ -147,7 +147,7 @@ export function TransferForm({ initial, onDone }: { initial?: Transfer; onDone: 
     if (!from || !to || from === to) return Alert.alert('Elige dos cuentas distintas', 'Una de origen y otra de destino.');
     if (!value) return Alert.alert('Falta el monto', 'Escribe cuánto pasaste.');
     const fee = amountOf(charge) ?? 0;
-    const t: Transfer = { id: initial?.id ?? uid(), type: 'transfer', from, to, amount: value, ...(fee ? { charge: fee } : {}), at };
+    const t: Transfer = { id: initial?.id ?? uid(), type: 'transfer', from, to, amount: value, ...(fee ? { charge: fee } : {}), at, ...(initial?.cardPayment ? { cardPayment: true as const } : {}) };
     const others = records.filter((r) => r.id !== t.id);
     const done = () => (save(t), onDone());
     if (overdraws(from, -(value + fee), others)) {

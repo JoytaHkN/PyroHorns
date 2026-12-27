@@ -3,9 +3,10 @@ import { bankImap, bankTake } from '@pyrohorns/llama';
 import * as SecureStore from 'expo-secure-store';
 import { accountForCard, accountForNotice, relinkToCard } from '@/lib/cuentas';
 import { diag } from '@/lib/diag-log';
-import { categorize, findRepeat, isMovementNotice, movements, parseBankMail } from '@/lib/finanzas';
+import { categorize, findRepeat, isMovementNotice, movements, parseBankMail, parsePayment } from '@/lib/finanzas';
 import { needsModel } from '@/lib/finanzas-modelo';
 import { errorSummary } from '@/lib/log';
+import { savePayment } from '@/lib/pago-tarjeta';
 import { uid, useChat } from '@/store/chat';
 import { mailEvidence, noticeEvidence, type Evidence } from './pagos';
 import { rememberEvidence, runBillMatch, upgradeEvidence } from './pagos-sync';
@@ -37,7 +38,17 @@ type Known = { evidence: Evidence; text: string };
 
 /** Anota un aviso si es un movimiento y no estaba. Devuelve si entró. `known` dice qué se obtuvo, para la lupa de «Pagos del mes». */
 function record(text: string, fallback: number, known: () => Known): boolean {
-  const mail = isMovementNotice(text) ? parseBankMail(text) : null;
+  if (!isMovementNotice(text)) return false;
+  // El pago de la tarjeta de crédito no es un gasto: pasa plata de una cuenta a la tarjeta (su cupo sube). Con la hora de llegada, igual en la
+  // notificación y en el correo, para reconocer que son el mismo pago.
+  const payment = parsePayment(text);
+  if (payment) {
+    const plan = savePayment(payment, fallback);
+    if (plan.action === 'add') rememberEvidence(plan.transfer.id, known());
+    else upgradeEvidence(plan.transfer.id, known());
+    return plan.action === 'add';
+  }
+  const mail = parseBankMail(text);
   if (!mail) return false;
   const records = useChat.getState().money;
   const list = movements(records);

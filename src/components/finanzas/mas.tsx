@@ -14,13 +14,14 @@ import { Markdown } from '@/components/markdown';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { amountOf } from '@/lib/calc';
-import { accountForNotice } from '@/lib/cuentas';
+import { accountForNotice, planCardPayment } from '@/lib/cuentas';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
 import { lastText } from '@/lib/finanzas-auto';
 import { agentCommand, chatOrder, claudeOrder, extractJson, periodText, type Agent } from '@/lib/finanzas-import';
 import { clearWorkspace, importMovements, importWorkspace } from '@/lib/finanzas-sync';
-import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, pesos, summarizeRange } from '@/lib/finanzas';
+import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, parsePayment, pesos, summarizeRange } from '@/lib/finanzas';
+import { savePayment } from '@/lib/pago-tarjeta';
 import { errorSummary } from '@/lib/log';
 import { pickDocuments } from '@/lib/pick';
 import { uid, useChat } from '@/store/chat';
@@ -60,6 +61,14 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
   useEffect(() => () => stop.current?.abort(), []);
 
   const fromMail = (text: string) => {
+    // El pago de la tarjeta de crédito no es un gasto: se revisa como una transferencia de la cuenta de origen a la tarjeta.
+    const payment = parsePayment(text);
+    if (payment) {
+      setPaste(null);
+      const plan = planCardPayment(records, payment, payment.at ?? Date.now(), uid());
+      if (plan.action === 'repeat') return Alert.alert('Ya estaba anotado', 'Ese pago de la tarjeta ya está en tu historial.');
+      return go({ t: 'transfer', initial: plan.transfer });
+    }
     const parsed = parseBankMail(text);
     if (!parsed) return Alert.alert('No encontré un monto', 'Pega el texto completo del aviso del banco, o anótalo a mano.');
     setPaste(null);
@@ -79,7 +88,15 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
       let repeated = 0;
       const unread: string[] = [];
       for (const doc of picked) {
-        const parsed = parseBankMail(await new File(doc.uri).text());
+        const text = await new File(doc.uri).text();
+        const payment = parsePayment(text);
+        if (payment) {
+          // Pago de la tarjeta: una transferencia a la tarjeta, no un gasto.
+          if (savePayment(payment, payment.at ?? (doc.modified || Date.now())).action === 'add') added++;
+          else repeated++;
+          continue;
+        }
+        const parsed = parseBankMail(text);
         if (!parsed) {
           unread.push(doc.name);
           continue;

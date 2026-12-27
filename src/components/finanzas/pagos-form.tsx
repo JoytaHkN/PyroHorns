@@ -8,7 +8,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { calculate, groupDigits } from '@/lib/calc';
 import { accounts } from '@/lib/cuentas';
-import { CATEGORIES, pesos, type Movement } from '@/lib/finanzas';
+import { CATEGORIES, pesos } from '@/lib/finanzas';
 import { finTap } from '@/lib/finanzas-haptic';
 import { BILL_STATES, billState, bills, parseMatch, periodLabel, periodOf, suggestMatch, tickets, unusualAmount, type Bill, type BillTicket, type Evidence } from '@/lib/pagos';
 import { runBillMatch } from '@/lib/pagos-sync';
@@ -177,8 +177,11 @@ export function BillView({ billId, period, go, onDone }: { billId: string; perio
   const now = Date.now();
   const s = billState(bill, tickets(records), period, now);
   const ticket = s.ticket;
-  const movement = ticket?.movementId ? (records.find((r) => r.id === ticket.movementId && r.type === 'mov') as Movement | undefined) : undefined;
-  const account = accounts(records, true).find((a) => a.id === (movement?.accountId ?? bill.accountId));
+  const linked = ticket?.movementId ? records.find((r) => r.id === ticket.movementId) : undefined;
+  const movement = linked?.type === 'mov' ? linked : undefined;
+  // Un pago de la tarjeta ligado a este pago: la cuenta es de donde salió la plata (vacía si el aviso no la decía).
+  const paidFrom = linked?.type === 'transfer' ? linked.from || undefined : undefined;
+  const account = accounts(records, true).find((a) => a.id === (movement?.accountId ?? paidFrom ?? bill.accountId));
   const evidence = ticket?.evidence;
   const store = useChat.getState();
 
@@ -248,6 +251,7 @@ export function BillView({ billId, period, go, onDone }: { billId: string; perio
               {ticket.status === 'por-validar' ? <Pill label="No corresponde" onPress={reject} /> : null}
               {ticket.status === 'pagada' ? <Pill label="Desmarcar" onPress={untick} /> : null}
               {movement ? <Pill small label="Ver el gasto" onPress={() => go({ t: 'mov', initial: movement })} /> : null}
+              {linked?.type === 'transfer' ? <Pill small label="Ver el pago de la tarjeta" onPress={() => go({ t: 'transfer', initial: linked })} /> : null}
             </View>
           </Card>
         ) : (

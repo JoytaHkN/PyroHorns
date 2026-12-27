@@ -3,6 +3,7 @@
  * falta. Cuando la sincronización del banco anota un gasto que calza con uno, queda «por validar» con lo que se obtuvo (monto, comercio,
  * el aviso o el correo) y tú lo validas desde la lupa. Puro: estados, coincidencias y totales. El mes es el del calendario (decidido).
  */
+import type { Transfer } from './cuentas';
 import { pesos, type MoneyRecord, type Movement } from './finanzas';
 import { parseMessage, partSize } from './mime';
 
@@ -228,16 +229,22 @@ export function matchMovement(records: MoneyRecord[], m: Movement, text = ''): {
   return best ? { bill: best.bill, period: best.period } : null;
 }
 
+/** Un pago de la tarjeta (la transferencia que anotó un aviso) visto como un gasto, para que calce con un pago del mes como «Tarjeta de crédito». */
+const paymentAsExpense = (t: Transfer): Movement => ({ id: t.id, type: 'mov', kind: 'gasto', amount: t.amount, category: 'Transferencias', who: 'Pago de tarjeta de crédito', account: '', at: t.at, ...(t.archived ? { archived: true } : {}) });
+
 /**
- * Los tickets «por validar» que faltan: revisa los gastos del mes anterior y del actual que no estén ligados a ningún pago.
- * `evidenceOf` da lo que se guardó del aviso o del correo de ese movimiento (si se sabe).
+ * Los tickets «por validar» que faltan: revisa los gastos (y los pagos de la tarjeta) del mes anterior y del actual que no estén ligados a
+ * ningún pago. `evidenceOf` da lo que se guardó del aviso o del correo de ese movimiento (si se sabe).
  */
 export function pendingMatches(records: MoneyRecord[], now: number, evidenceOf: (movementId: string) => { evidence: Evidence; text: string } | undefined, makeId: () => string): BillTicket[] {
   if (!bills(records).length) return [];
   const from = periodRange(shiftPeriod(periodOf(now), -1)).from;
   const out: BillTicket[] = [];
   let working = records;
-  const list = records.filter((r): r is Movement => r.type === 'mov' && r.kind === 'gasto' && !r.archived && r.at >= from && r.at <= now + 86_400_000).sort((a, b) => a.at - b.at);
+  const list = records
+    .flatMap((r) => (r.type === 'mov' && r.kind === 'gasto' ? [r] : r.type === 'transfer' && r.cardPayment ? [paymentAsExpense(r)] : []))
+    .filter((m) => !m.archived && m.at >= from && m.at <= now + 86_400_000)
+    .sort((a, b) => a.at - b.at);
   for (const m of list) {
     const known = evidenceOf(m.id);
     const hit = matchMovement(working, m, known?.text ?? '');

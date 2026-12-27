@@ -36,7 +36,7 @@ export function ledger(records: MoneyRecord[]): Entry[] {
     if (r.type === 'mov') {
       out.push({ id: r.id, key: r.id, at: r.at, kind: r.kind, amount: r.amount, extra: r.extra ?? 0, title: r.who || r.category, category: r.category, accountIds: r.accountId ? [r.accountId] : [], person: r.who, archived: !!r.archived, place: r.place ?? '', detail: r.detail ?? '', sign: r.kind === 'ingreso' ? 1 : -1 });
     } else if (r.type === 'transfer') {
-      out.push({ id: r.id, key: r.id, at: r.at, kind: 'transfer', amount: r.amount, extra: r.charge ?? 0, title: 'Transferencia', category: 'Transferencias', accountIds: [r.from, r.to], person: '', archived: !!r.archived, place: '', detail: '', sign: 0 });
+      out.push({ id: r.id, key: r.id, at: r.at, kind: 'transfer', amount: r.amount, extra: r.charge ?? 0, title: r.cardPayment ? 'Pago de tarjeta' : 'Transferencia', category: 'Transferencias', accountIds: [r.from, r.to].filter(Boolean), person: '', archived: !!r.archived, place: '', detail: '', sign: 0 });
     } else if (r.type === 'ajuste') {
       out.push({ id: r.id, key: r.id, at: r.at, kind: 'ajuste', amount: Math.abs(r.diff), extra: 0, title: 'Ajuste de saldo', category: 'Ajustes', accountIds: [r.account], person: '', archived: !!r.archived, place: '', detail: '', sign: r.diff >= 0 ? 1 : -1 });
     }

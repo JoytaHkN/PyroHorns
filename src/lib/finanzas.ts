@@ -138,8 +138,17 @@ export interface ParsedMail {
 const CARD_RE =
   /(tarjeta|cuenta|visa|mastercard|amex|cmr|\btc\b)[^$]{0,60}?(?:\*+|(?:[•●]\s*){2,}|\bx{2,}|\bx(?=\d)|(?:terminad[oa]s?|finalizad[oa]s?)\s+en\s+(?:el\s+)?|terminacion\s*:?\s*|ultimos\s+(?:4|cuatro)\s+(?:digitos|numeros|cifras)\s*:?\s*)[\s-]*(\d{4})(?!\d)/g;
 
-/** Un pago de la tarjeta (de la cuenta a la tarjeta): sus dígitos de tarjeta no se usan, porque bajarían el cupo en vez de subirlo. */
-const paysCard = (flat: string): boolean => /\bpago\b[^$]{0,25}?(?:tarjeta|\btc\b)/.test(flat);
+/** Cada tarjeta o cuenta enmascarada que nombra el aviso, con la palabra que la precede («tarjeta», «cuenta», «visa»…), en el orden en que salen. */
+const maskedDigits = (flat: string): { word: string; digits: string }[] => [...flat.matchAll(CARD_RE)].map((m) => ({ word: m[1]!, digits: m[2]! }));
+
+/**
+ * Un pago de la tarjeta de crédito («pago de la tarjeta», «pago de tu Tarjeta de Crédito», «pago TC»), sobre el texto ya en minúsculas y sin
+ * tildes. «Pago con tarjeta» o «pago de servicios con cargo a tarjeta» son compras, y un aviso de compra que en el pie recuerde «el pago de tu
+ * tarjeta» tampoco lo es: si habla de una compra o de un comercio, no es un pago (equivocarse hacia este lado es lo menos grave).
+ */
+const isCardPayment = (flat: string): boolean =>
+  /\bpago\b(?:\s+(?:automatico|programado|total|minimo|facturado|nacional|internacional|realizado|exitoso|efectuado))*\s+(?:de\s+|a\s+)?(?:(?:la|tu|su|mi|una|esta)\s+)?(?:tarjeta|tc)\b/.test(flat) &&
+  !/\bcompra\b|compraste|\bcomercio\b/.test(flat);
 
 /**
  * Los 4 últimos dígitos de las tarjetas y cuentas que nombra un aviso, sobre su texto ya en minúsculas y sin tildes. Solo vale lo que va
@@ -147,11 +156,11 @@ const paysCard = (flat: string): boolean => /\bpago\b[^$]{0,25}?(?:tarjeta|\btc\
  * operación no cuentan. En el aviso de un pago de la tarjeta solo valen los de la cuenta de donde sale.
  */
 function cardsOf(flat: string): string[] {
-  const payment = paysCard(flat);
+  const payment = isCardPayment(flat);
   const found: string[] = [];
-  for (const m of flat.matchAll(CARD_RE)) {
-    if (payment && m[1] !== 'cuenta') continue;
-    if (!found.includes(m[2]!)) found.push(m[2]!);
+  for (const { word, digits } of maskedDigits(flat)) {
+    if (payment && word !== 'cuenta') continue;
+    if (!found.includes(digits)) found.push(digits);
   }
   return found;
 }
@@ -177,6 +186,55 @@ export function parseBankMail(raw: string): ParsedMail | null {
   const date = flat.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d\d)(?:\D{0,10}(\d{1,2}):(\d\d))?/);
   const at = date ? new Date(Number(date[3]), Number(date[2]) - 1, Number(date[1]), Number(date[4] ?? 12), Number(date[5] ?? 0)).getTime() : null;
   return { kind: income ? 'ingreso' : 'gasto', amount, who: who.replace(/\s+/g, ' ').trim(), account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '', at, cards: cardsOf(flat) };
+}
+
+/** Lo que cuenta el aviso de que se pagó la tarjeta de crédito. */
+export interface CardPayment {
+  amount: number;
+  /** Vacío si no se reconoce el banco. */
+  account: string;
+  /** Los 4 últimos dígitos de la tarjeta que se pagó; vacío si el aviso no los trae (una notificación recortada). */
+  card: string;
+  /** Los 4 últimos dígitos de la cuenta de donde salió la plata (enmascarada o con su número completo); vacío si no los trae. */
+  from: string;
+  /** El día que dice el aviso (a mediodía, sin hora), o null. Sirve para lo que se pega o se importa a mano; lo que llega solo usa la hora de llegada. */
+  at: number | null;
+}
+
+const MONTH_NAMES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** El día de un aviso: «25/12/2026» o «viernes 25 de diciembre de 2026» (a mediodía), sobre su texto ya en minúsculas y sin tildes. */
+function noticeDay(flat: string): number | null {
+  const numeric = flat.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d\d)\b/);
+  if (numeric) return new Date(Number(numeric[3]), Number(numeric[2]) - 1, Number(numeric[1]), 12).getTime();
+  const long = flat.match(/\b(\d{1,2}) de (enero|febrero|marzo|abril|mayo|junio|julio|agosto|se[pt]iembre|octubre|noviembre|diciembre) de (20\d\d)\b/);
+  if (!long) return null;
+  const month = MONTH_NAMES.indexOf(long[2] === 'setiembre' ? 'septiembre' : long[2]!);
+  return new Date(Number(long[3]), month, Number(long[1]), 12).getTime();
+}
+
+/**
+ * El pago de la tarjeta de crédito que cuenta un aviso (correo o notificación del banco), o null si no habla de uno o no trae el monto. El monto es
+ * el de «Monto»: lo «Utilizado», el saldo o el cupo son de la tarjeta, no del pago. La fecha es la de llegada: el aviso trae la del día, sin hora.
+ */
+export function parsePayment(raw: string): CardPayment | null {
+  const text = emailText(raw);
+  const flat = plain(text);
+  if (!isCardPayment(flat)) return null;
+  const named = text.match(/\bmonto(?:\s+(?:del\s+pago|pagado|a\s+pagar))?\s*:?\s*\$\s?(\d[\d.]*(?:,\d+)?)/i);
+  const other = [...text.matchAll(/([\s\S]{0,40})\$\s?(\d[\d.]*(?:,\d+)?)/g)].find((m) => !/utilizad|saldo|cupo|disponible|deuda|minimo|mínimo|facturad/i.test(m[1]!));
+  const amount = Number((named?.[1] ?? other?.[2] ?? '').replace(/\./g, '').split(',')[0]);
+  if (!amount) return null;
+  const masked = maskedDigits(flat);
+  // La cuenta de origen puede venir con su número entero («N° de cuenta 00-111-22222-33»): valen sus 4 últimos dígitos.
+  const whole = flat.match(/\bcuenta\b[^\d\n*]{0,30}?(\d+(?:(?:-\s*|\.)\d+)*)/)?.[1]?.replace(/\D/g, '') ?? '';
+  return {
+    amount,
+    account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '',
+    card: masked.find((m) => m.word !== 'cuenta')?.digits ?? '',
+    from: masked.find((m) => m.word === 'cuenta')?.digits ?? (whole.length >= 6 ? whole.slice(-4) : ''),
+    at: noticeDay(flat),
+  };
 }
 
 /** ¿Habla de algo que pasó con tu plata, y no de una promoción? Para lo que entra solo. */

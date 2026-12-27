@@ -1728,9 +1728,15 @@ con el pedido en un **turno nuevo** del mismo proyecto (la sesión de Claude no 
 funciones que tiene la app.»
 - **Buscador:** compacto, en la fila del título (ocupa lo que sobra y no le quita sitio a «Explorar» ni con la letra en «Enorme»). Busca igual
   que antes en todo el registro (`lib/herramientas.ts`, título o id, sin tildes). Mientras hay una búsqueda se ven solo los resultados.
-- **Favoritos:** donde estaba el buscador, una fila de chips (emoji + nombre; saltan de línea si son muchos) que abren la función como en la
-  lista, y un «＋». El «＋» abre un selector con todas las funciones de Explorar (hoy 58) por categoría y con buscador; cada toque agrega o
-  quita (⭐). Sin favoritos, la fila ofrece «Agregar favoritos». Sin límite de cantidad; el orden es el de elección.
+- **Favoritos:** donde estaba el buscador, una fila de accesos (el icono y su nombre debajo, como la pantalla de inicio; saltan de línea si son muchos) que
+  abren la función como en la lista, y un «＋». El «＋» abre un selector con todas las funciones de Explorar (hoy 59) por categoría y con buscador; cada toque agrega o
+  quita (⭐). Sin favoritos, la fila ofrece «Agregar». Sin límite de cantidad; el orden es el de elección.
+- **Como iconos (2026-12-27, «más como iconos, con su nombre debajito, que no ocupe tanto, que se lea todo»):** antes eran píldoras (7 favoritos ocupaban 4 filas); ahora
+  cada acceso es un cuadro de 52 con el icono y el nombre debajo (hasta 2 líneas, centrado), 4 por fila en un teléfono. Las funciones con título largo traen un nombre
+  corto (`Herramienta.corto`: «Bandit», «Ciber», «Superviv.», «Apps por defecto»; el lector de pantalla sigue leyendo el título entero). El ancho de cada acceso sigue al tamaño de
+  letra de Ajustes (`anchoDeAtajo`: 69 / 76 / 90 / 97 px con chica / normal / grande / enorme) para que no se parta ninguna palabra. `tests/favoritos.test.ts` mide los nombres con
+  el ancho real de cada letra de Sora Medium y exige que todos quepan en dos líneas sin partir palabras: una función nueva con un título largo hace fallar la prueba hasta que
+  se le ponga un `corto`. (El primer borrador de los iconos lo dejó otro agente, OpenCode, durante el relevo del 2026-12-27; se rehízo con estas medidas.)
 - **Datos:** `store/favoritos.ts` (solo los `id`, guardado como `pyrohorns-favoritos`; un `id` que una versión futura quite se ignora),
   lógica pura en `lib/favoritos.ts`, interfaz en `components/favoritos.tsx` y prueba `tests/favoritos.test.ts`.
 - **Decisiones que tomé sin preguntar (cambiables):** el selector ofrece solo lo que lista Explorar (no las pestañas Chat, Proyectos y
@@ -1755,8 +1761,17 @@ pruebas usan cifras y nombres inventados: aquí no va ningún dato real):
   operación no cuentan: se prefiere no descontar a descontar de la cuenta equivocada. Un aviso puede traer varios grupos: vale el primero registrado.
 - **Adónde va** (`accountForNotice`, `lib/cuentas.ts`): 1) la cuenta que tiene esos dígitos; 2) si no, la que se llama como el banco (como antes), salvo
   que esa cuenta haya declarado otros dígitos: entonces queda sin cuenta, para no bajarle el saldo por una tarjeta ajena.
-- **Pago de la tarjeta** (`paysCard`): en un aviso de «pago de tarjeta» solo valen los dígitos de la cuenta de donde sale la plata, así el cupo no baja con
-  su propio pago. Tampoco sube solo: el abono a la tarjeta se registra a mano.
+- **Pago de la tarjeta** (resuelto el 2026-12-27, con un aviso de ejemplo del usuario; `parsePayment` en `lib/finanzas.ts`, `planCardPayment` en `lib/cuentas.ts`):
+  el aviso «Pago de Tarjeta de Crédito Nacional» (Origen: tipo y N.º de cuenta entero con guiones; Destino: tarjeta enmascarada y «Utilizado»; «Monto»; fecha larga) ya **no se
+  anota como gasto**: es una **transferencia de la cuenta de origen a la tarjeta** (`Transfer.cardPayment`), así el cupo disponible de la tarjeta sube, la cuenta baja y
+  «Gastado» no cambia (las compras ya contaron cuando se hicieron). El monto es el de «Monto» (lo «Utilizado», el saldo y el cupo son de la tarjeta, no del pago). La tarjeta se
+  busca por sus 4 dígitos; la cuenta de origen, por los 4 últimos dígitos de su número (con o sin máscara) o, si no, por el nombre del banco (nunca una tarjeta de crédito).
+  Una punta que no esté registrada queda vacía y el pago se anota igual («Pago de tarjeta» en el Historial): se abre y se eligen las cuentas que falten. La hora es la de
+  llegada (la del aviso trae solo el día); lo que se pega o se importa a mano usa el día que dice el aviso. Notificación y correo del mismo pago (mismo monto, media hora o el
+  mismo día) no se repiten: el segundo completa la cuenta que al primero le faltaba y corrige la que se había supuesto por el nombre del banco; un pago anotado a mano ese día a la
+  misma tarjeta tampoco se repite. Lo que ya no es pago: «pago con tarjeta» y «pago de servicios con cargo a tarjeta» (compras; antes el «pago» suelto les quitaba los dígitos).
+  Encaja con «Pagos del mes»: un pago llamado «Tarjeta de crédito» lo toma como «por validar». Pegar o importar el aviso a mano abre el formulario de transferencia ya llenado.
+  Límite: dos pagos del mismo monto a la misma tarjeta el mismo día se toman por uno.
 - **Notificación y correo** (`relinkToCard`): la notificación suele llegar recortada antes de los dígitos; cuando llega el correo completo de la misma
   compra, corrige la cuenta del movimiento si estaba sin cuenta o con la que adivinó el nombre del banco. Nunca cambia una cuenta elegida por el usuario.
 - **Canales:** notificaciones, correo por IMAP, correo pegado o compartido, archivos .eml, el modelo de respaldo (los dígitos salen del texto del aviso, no
@@ -1764,9 +1779,7 @@ pruebas usan cifras y nombres inventados: aquí no va ningún dato real):
 - **A propósito no se hace:** vincular las compras ya anotadas (la cuenta no guarda su fecha de creación: se restarían compras anteriores a su saldo
   inicial); tocar el «Gastado» del donut (cuenta todo gasto, de la cuenta que sea).
 - **Decidido el 2026-12-27 («4. A»):** no se avisa en el celular cada vez que se descuenta una compra (el banco ya avisa).
-- **Abierto:** que el pago de la tarjeta suba el cupo solo. A «¿que el pago suba el cupo solo?» contestó «debería reducir el cupo si por algo coloco lo que tengo
-  actualmente y al pagar se reduce», y no quedó claro si habla de las compras con la tarjeta (eso ya baja el cupo) o del pago de la tarjeta (que lo subiría). Se le
-  pregunta con un ejemplo; si quiere que el pago lo suba, hace falta un aviso de pago de ejemplo con cifras cambiadas para registrarlo como transferencia (no como ingreso).
+- **Cerrado el 2026-12-27:** la duda sobre si el pago debía subir el cupo la resolvió con el aviso de ejemplo (ver «Pago de la tarjeta»).
 
 ### P107 — Aviso cuando nadie puede relevar y limpieza de respuestas duplicadas (pedido el 2026-12-27)
 Respuestas del usuario a lo que quedó abierto en P104 y en el fallo de OpenCode: «sí quiero aviso en el chat y en modo notificación en el celular» y «sí,
