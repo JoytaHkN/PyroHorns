@@ -33,6 +33,21 @@ export interface ClaudeModelInfo {
 
 export const noSpent: Spent = { read: 0, written: 0, cost: 0, turns: 0, processCost: 0 };
 
+/** Consumo acumulado entre todos los chats y proyectos del Taller. */
+export function totalSpent(byPath: Record<string, Spent>): Omit<Spent, 'processCost'> {
+  let read = 0;
+  let written = 0;
+  let cost = 0;
+  let turns = 0;
+  for (const s of Object.values(byPath)) {
+    read += s.read;
+    written += s.written;
+    cost += s.cost;
+    turns += s.turns;
+  }
+  return { read, written, cost, turns };
+}
+
 interface Raw {
   utilization?: number;
   resetsAt?: number;

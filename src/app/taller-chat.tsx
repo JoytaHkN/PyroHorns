@@ -24,7 +24,7 @@ import { Chip } from '@/components/premium';
 import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
 import { UsageSheet } from '@/components/usage-sheet';
-import { RESUME_MESSAGE, current, thousands } from '@/lib/claude-usage';
+import { RESUME_MESSAGE, current, thousands, totalSpent } from '@/lib/claude-usage';
 import { GRAPHIFY_COMMAND, graphifyInstallScript } from '@/lib/graphify';
 import { runJob } from '@/lib/linux-job';
 import { applyMethodology, confirmMethodology } from '@/lib/metodologia-run';
@@ -342,12 +342,17 @@ export default function WorkshopChat() {
   const [metodoOpen, setMetodoOpen] = useState(false);
   const closeMetodo = useCallback(() => setMetodoOpen(false), []);
   const limits = useClaude((s) => s.limits);
-  const spent = useClaude((s) => s.spent[key]);
+  const spentMap = useClaude((s) => s.spent);
+  const spent = spentMap[key];
+  const overall = useMemo(() => totalSpent(spentMap), [spentMap]);
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
   const isClaude = agent === 'claude';
   const agentName = AGENT_NAME[agent];
-  const consumption = spent && spent.turns > 0
+  const consumption = overall.turns > 0
+    ? `${thousands(overall.read)} leídos · ${thousands(overall.written)} escritos · US$${overall.cost.toFixed(2).replace('.', ',')}`
+    : 'Aún sin respuestas';
+  const chatConsumption = spent && spent.turns > 0
     ? `${thousands(spent.read)} leídos · ${thousands(spent.written)} escritos · US$${spent.cost.toFixed(2).replace('.', ',')}`
     : 'Aún sin respuestas';
   const modelChoices = useModelChoices(options);
@@ -652,7 +657,7 @@ export default function WorkshopChat() {
           ListFooterComponent={
             <View style={{ gap: 2, paddingTop: 4, paddingHorizontal: 4 }}>
               {chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : null}
-              {spent && spent.turns > 0 ? <T size={11} tone="muted" accessibilityLabel={`Consumo del agente: ${consumption}`}>{`Consumo del agente · ${consumption}`}</T> : null}
+              {overall.turns > 0 ? <T size={11} tone="muted" accessibilityLabel={`Consumo total del agente: ${consumption}`}>{`Consumo total del agente · ${consumption}`}</T> : null}
             </View>
           }
         />
@@ -760,7 +765,9 @@ export default function WorkshopChat() {
         footer={
           <>
             <T size={12} weight="semibold">Esta conversación</T>
-            <T size={11} tone="muted">{spent ? `${thousands(spent.read)} leídos · ${thousands(spent.written)} escritos · US$${spent.cost.toFixed(2).replace('.', ',')}` : 'Aún sin respuestas'}</T>
+            <T size={11} tone="muted">{chatConsumption}</T>
+            <T size={12} weight="semibold" style={{ marginTop: 4 }}>Total general</T>
+            <T size={11} tone="muted">{consumption}</T>
             <T size={11} tone="muted" numberOfLines={1}>{path}</T>
           </>
         }

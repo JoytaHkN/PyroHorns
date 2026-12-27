@@ -19,6 +19,15 @@ export const CLI = {
     url: 'https://github.com/openai/codex/releases/download/rust-v0.175.0/codex-aarch64-unknown-linux-musl.tar.gz',
     sha256: 'c0a23098ae235cb4336e04fe86a19dc0ffc81bcbcc07f7c1cc5e39dc88e11bad',
     binary: 'codex-aarch64-unknown-linux-musl',
+    // Ejecutor de comandos de Codex (paquete aparte en la release oficial, S12-C).
+    extras: [
+      {
+        name: 'codex-code-mode-host',
+        url: 'https://github.com/openai/codex/releases/download/rust-v0.175.0/codex-code-mode-host-aarch64-unknown-linux-musl.tar.gz',
+        sha256: '04f160c7fe00678cbd307dee2287d30bfd04327a25fb6be945966c4bfa091611',
+        binary: 'codex-code-mode-host-aarch64-unknown-linux-musl',
+      },
+    ],
   },
   opencode: {
     version: '2.4.6',
@@ -50,11 +59,18 @@ const versionFile = (id: string) => `/usr/local/bin/.${id}-version`;
 
 export function installCli(id: keyof typeof CLI): string {
   const c = CLI[id];
-  return (
+  const main =
     `{ [ "$(cat ${versionFile(id)} 2>/dev/null)" = "${c.version}" ] && command -v ${id} >/dev/null || { apt update && apt install -y curl ca-certificates git && d=$(mktemp -d) && ` +
     `curl -fL --retry 8 -C - -o "$d/p.tgz" ${c.url} && echo "${c.sha256}  $d/p.tgz" | sha256sum -c - && ` +
-    `tar -xzf "$d/p.tgz" -C "$d" && install -m 0755 "$d/${c.binary}" /usr/local/bin/${id} && echo "${c.version}" > ${versionFile(id)} && rm -rf "$d"; }; }`
+    `tar -xzf "$d/p.tgz" -C "$d" && install -m 0755 "$d/${c.binary}" /usr/local/bin/${id} && echo "${c.version}" > ${versionFile(id)} && rm -rf "$d"; }; }`;
+  const extras = 'extras' in c ? c.extras : [];
+  const extraSteps = extras.map(
+    (e) =>
+      `{ [ "$(cat ${versionFile(e.name)} 2>/dev/null)" = "${c.version}" ] && command -v ${e.name} >/dev/null || { apt update && apt install -y curl ca-certificates && d=$(mktemp -d) && ` +
+      `curl -fL --retry 8 -C - -o "$d/e.tgz" ${e.url} && echo "${e.sha256}  $d/e.tgz" | sha256sum -c - && ` +
+      `tar -xzf "$d/e.tgz" -C "$d" && install -m 0755 "$d/${e.binary}" /usr/local/bin/${e.name} && echo "${c.version}" > ${versionFile(e.name)} && rm -rf "$d"; }; }`,
   );
+  return [main, ...extraSteps].join(' && ');
 }
 
 /**
@@ -63,7 +79,9 @@ export function installCli(id: keyof typeof CLI): string {
  * confirmar que se está en la versión que trae PyroHorns.
  */
 export function reinstallCli(id: keyof typeof CLI): string {
-  return `rm -f /usr/local/bin/${id} ${versionFile(id)}; ${installCli(id)}`;
+  const c = CLI[id];
+  const extras = 'extras' in c ? c.extras.flatMap((e) => [`/usr/local/bin/${e.name}`, versionFile(e.name)]) : [];
+  return `rm -f ${[`/usr/local/bin/${id}`, versionFile(id), ...extras].join(' ')}; ${installCli(id)}`;
 }
 
 /** Lo que escribe el botón «Codex» de la terminal: instala la versión fijada si falta y abre Codex. */

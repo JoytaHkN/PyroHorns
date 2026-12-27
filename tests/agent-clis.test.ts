@@ -26,7 +26,9 @@ check(
   codexCmdOk &&
     !CODEX_COMMAND.includes('\n') &&
     CODEX_COMMAND.endsWith('&& codex') &&
+    CODEX_COMMAND.includes('/usr/local/bin/codex-code-mode-host') &&
+    CODEX_COMMAND.includes(CLI.codex.extras[0].sha256) &&
     CODEX_COMMAND.indexOf('sha256sum -c') < CODEX_COMMAND.indexOf('install -m'),
-  'CODEX_COMMAND es una línea válida que comprueba la huella y abre codex',
+  'CODEX_COMMAND es una línea válida que comprueba las huellas, instala codex-code-mode-host y abre codex',
 );
 done();

@@ -11,7 +11,7 @@ import { modelById } from '@/data/models';
 import { dayKey } from '@/lib/calendar';
 import { compare, usd, verdict } from '@/lib/api-cost';
 import { chatStats } from '@/lib/chat-stats';
-import { current, thousands } from '@/lib/claude-usage';
+import { current, thousands, totalSpent } from '@/lib/claude-usage';
 import { useChat } from '@/store/chat';
 import { useClaude } from '@/store/claude';
 import { usePalette, useTheme } from '@/theme/use-palette';
@@ -37,7 +37,7 @@ export default function Uso() {
   });
   const most = Math.max(1, ...week.map((d) => d.turns));
   const weekCost = week.reduce((n, d) => n + d.cost, 0);
-  const total = Object.values(spent).reduce((n, s) => ({ read: n.read + s.read, written: n.written + s.written }), { read: 0, written: 0 });
+  const total = totalSpent(spent);
   const local = chatStats(conversations, now - WEEK);
   const cmp = compare(days, plan, now);
   const byProject = Object.entries(spent)
