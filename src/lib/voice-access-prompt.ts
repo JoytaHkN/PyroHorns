@@ -1,7 +1,7 @@
 /**
  * Cuándo ofrecer, al abrir la app, instalar o actualizar «PyroHorns Voz». Instalar (falta) se ofrece una sola vez; actualizar,
  * solo cuando la versión que trae esta compilación es más nueva que la instalada, y una sola vez por cada versión nueva
- * (si dices «Ahora no», no vuelve a preguntar hasta la siguiente versión; en Ajustes sigue disponible).
+ * (si dices «Ahora no», no vuelve a preguntar hasta la siguiente versión; en Perfil → Asistente y automatización sigue disponible).
  */
 export type VoiceAccessState = 'unavailable' | 'missing' | 'outdated' | 'installed';
 

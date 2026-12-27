@@ -1,4 +1,8 @@
-/** «Mi perfil»: centro de identidad, personalización, privacidad y configuración del sistema. */
+/**
+ * «Perfil»: el único menú de la identidad, las cuentas y la configuración. Cada fila abre directamente lo que dice: una pantalla propia
+ * o una página de `settings.tsx` con solo ese tema. No hay un «Ajustes» general por el que pasar, y ninguna fila lleva a dos sitios.
+ * `tests/mi-perfil-navegacion.test.ts` lo vigila.
+ */
 import { router } from 'expo-router';
 import { Image, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
@@ -7,9 +11,13 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { PHOTO } from '@/components/profile-fields';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { APP_BUILD } from '@/lib/app-build';
 import { countsOf, summaryOf } from '@/lib/profile-summary';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
+
+/** Abre una página de configuración (`settings.tsx`) con solo su tema. */
+const openSection = (section: string) => () => router.push({ pathname: '/settings', params: { section } });
 
 export default function MiPerfil() {
   const profile = useChat((s) => s.profile);
@@ -20,7 +28,7 @@ export default function MiPerfil() {
 
   return (
     <Screen tabs>
-      <BackHeader title="Perfil" subtitle="Tu identidad, preferencias y configuración del sistema" />
+      <BackHeader title="Perfil" subtitle="Tú, tus cuentas y cómo funciona la app" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         {/* Cabecera de identidad */}
         <Glass raised style={{ borderRadius: 26, padding: 16, flexDirection: 'row', alignItems: 'center', gap: 14 }}>
@@ -31,54 +39,39 @@ export default function MiPerfil() {
           </View>
         </Glass>
 
-        {/* Identidad */}
-        <SectionLabel>Identidad</SectionLabel>
+        <SectionLabel>Tú</SectionLabel>
         <Group>
           <Item first icon="spark" title="Mi identidad" subtitle="Nombre, apodo, foto y datos personales" onPress={() => router.push('/perfil-identidad')} />
-          <Item icon="chat" title="Lo que el asistente sabe de mí" subtitle="Contexto y notas para personalizar" onPress={() => router.push('/perfil-asistente')} />
-          <Item icon="sliders" title="Preferencias" subtitle="Idioma, estilo y detalle de las respuestas" onPress={() => router.push('/perfil-preferencias')} />
+          <Item icon="chat" title="Lo que el asistente sabe de mí" subtitle="Contexto, notas y lo que ha aprendido" onPress={() => router.push('/perfil-asistente')} />
+          <Item icon="sliders" title="Preferencias" subtitle="Idioma, estilo y detalle de las respuestas, voz alta y búsqueda" onPress={() => router.push('/perfil-preferencias')} />
         </Group>
 
-        {/* Apariencia */}
-        <SectionLabel>Apariencia</SectionLabel>
+        <SectionLabel>Cuentas y agentes</SectionLabel>
         <Group>
-          <Item first icon="palette" title="Tema y colores" subtitle="Tema, color, iconos y tamaño de letra" onPress={() => router.push({ pathname: '/settings', params: { section: 'aspecto' } })} />
+          <Item first icon="lock" title="Inicio de sesión" subtitle="GitHub, Claude, ChatGPT, nubes, correo y llaves: una sola vez para toda la app" onPress={() => router.push('/inicio-sesion')} />
+          <Item icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de Gemini, NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
+          <Item icon="tasks" title="Agentes del Taller" subtitle="Elegir agente, versiones, metodología, proveedores, MCP y repositorios" onPress={openSection('agentes')} />
         </Group>
 
-        {/* Voz y asistente */}
-        <SectionLabel>Voz y asistente</SectionLabel>
+        <SectionLabel>La app</SectionLabel>
         <Group>
-          <Item first icon="mic" title="Voz" subtitle="Dictado y voz alta" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
-          <Item icon="wave" title="Asistente del teléfono" subtitle="Reemplazo de Celia, rutinas, alarmas" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
+          <Item first icon="palette" title="Tema y letra" subtitle="Tema oscuro, color, iconos y tamaño de letra" onPress={openSection('aspecto')} />
+          <Item icon="mic" title="Voz y dictado" subtitle="Dictado sin conexión, voz alta y voces" onPress={openSection('voz')} />
+          <Item icon="wave" title="Asistente y automatización" subtitle="Gesto de asistente, acciones, rutinas, tareas y alarmas" onPress={openSection('asistente')} />
+          <Item icon="chat" title="Archivo de chats" subtitle="Archivar solos los chats viejos y limitar los activos" onPress={openSection('sesiones')} />
+          <Item icon="gear" title="Segundo plano y diagnóstico" subtitle="Cierre automático, batería, diagnóstico y rendimiento" onPress={openSection('sistema')} />
         </Group>
 
-        {/* Privacidad y datos */}
         <SectionLabel>Privacidad y datos</SectionLabel>
         <Group>
-          <Item first icon="lock" title="Privacidad" subtitle="Qué guarda y qué usa el asistente" onPress={() => router.push('/perfil-privacidad')} />
+          <Item first icon="lock" title="Privacidad de mi información" subtitle="Qué usa el asistente, huella, copia de seguridad y borrar mi perfil y mis chats" onPress={() => router.push('/perfil-privacidad')} />
           <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o por app" onPress={() => router.push('/vpn')} />
-          <Item icon="trash" title="Borrar mis datos" subtitle="Conversaciones, notas, archivos personales" onPress={() => router.push('/borrar-datos')} />
+          <Item icon="trash" title="Borrar mis datos en internet" subtitle="Redacta la solicitud a empresas y sitios; tú la envías" onPress={() => router.push('/borrar-datos')} />
         </Group>
 
-        {/* Sesiones */}
-        <SectionLabel>Sesiones</SectionLabel>
-        <Group>
-          <Item first icon="chat" title="Gestionar sesiones" subtitle="Archivar chats inactivos, limitar activos" onPress={() => router.push({ pathname: '/settings', params: { section: 'sesiones' } })} />
-        </Group>
-
-        {/* Sistema */}
-        <SectionLabel>Sistema</SectionLabel>
-        <Group>
-          <Item first icon="gear" title="Configuración general" subtitle="Automatización, segundo plano y más" onPress={() => router.push('/settings')} />
-          <Item icon="cloud" title="Agente en la nube" subtitle="Claves, modelos y proveedores" onPress={() => router.push('/cloud')} />
-          <Item icon="tasks" title="Agentes del Taller" subtitle="CLI, elegir agente, metodología" onPress={() => router.push('/agentes-cli')} />
-        </Group>
-
-        {/* Acerca de */}
-        <SectionLabel>Acerca de</SectionLabel>
-        <Group>
-          <Item first icon="spark" title="Inicio de sesión" subtitle="Cuenta y acceso" onPress={() => router.push('/inicio-sesion')} />
-        </Group>
+        <T size={12} tone="muted" style={{ textAlign: 'center', marginTop: 12 }}>
+          {APP_BUILD} · GPL-3.0
+        </T>
       </ScrollView>
     </Screen>
   );

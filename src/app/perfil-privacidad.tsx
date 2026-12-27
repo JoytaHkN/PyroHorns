@@ -1,8 +1,8 @@
-import { Switch } from 'heroui-native';
-import { router } from 'expo-router';
+import { Switch, useToast } from 'heroui-native';
 import { useMemo } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppLockItem } from '@/components/app-lock-item';
+import { BackupPasswordItem } from '@/components/backup-password';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -26,6 +26,8 @@ export default function PerfilPrivacidadScreen() {
   const use = useSettings((s) => s.profileUse);
   const prefs = useSettings((s) => s.prefs);
   const setUse = useSettings((s) => s.setProfileUse);
+  const removeAll = useChat((s) => s.removeAll);
+  const { toast } = useToast();
   const id = countsOf(profile, 'identidad');
   const ctx = countsOf(profile, 'contexto');
   // Lo mismo que lleva la instrucción del modelo: no se reconstruye aparte.
@@ -86,12 +88,12 @@ export default function PerfilPrivacidadScreen() {
         <Group>
           <Item first icon="lock" title="Datos y notas" subtitle={`Cifrados en este teléfono y sin nube. Ahora hay ${id.data + ctx.data} datos y ${ctx.notes} notas.`} />
           <Item icon="image" title="Foto de perfil" subtitle={`${id.photo ? 'Guardada' : 'Sin foto'} · va en la carpeta de la app, como archivo aparte (no cifrado a nivel de archivo).`} />
-          <Item icon="lock" title="Copias de seguridad" subtitle="La contraseña de la copia se cambia en Perfil → Privacidad." onPress={() => router.push({ pathname: '/settings', params: { section: 'datos' } })} />
         </Group>
 
         <SectionLabel>Protección</SectionLabel>
         <Group>
           <AppLockItem />
+          <BackupPasswordItem />
         </Group>
 
         <SectionLabel>Borrar</SectionLabel>
@@ -99,6 +101,17 @@ export default function PerfilPrivacidadScreen() {
           <Item first icon="trash" title="Borrar mi identidad" subtitle="Datos personales y foto" onPress={() => erase('identidad')} />
           <Item icon="trash" title="Borrar lo que el asistente sabe de mí" subtitle="Datos de contexto y notas libres" onPress={() => erase('contexto')} />
           <Item icon="trash" title="Borrar todo mi perfil" subtitle="Los dos apartados" onPress={() => erase('todo')} />
+          <Item
+            icon="trash"
+            title="Borrar todas las conversaciones"
+            subtitle="Solo en este dispositivo"
+            onPress={() =>
+              Alert.alert('¿Borrar todas las conversaciones?', 'Se pierden todas las conversaciones de este dispositivo. No se puede deshacer.', [
+                { text: 'Cancelar', style: 'cancel' },
+                { text: 'Borrar', style: 'destructive', onPress: () => { removeAll(); toast.show({ variant: 'success', label: 'Conversaciones borradas' }); } },
+              ])
+            }
+          />
         </Group>
         <View />
       </ScrollView>

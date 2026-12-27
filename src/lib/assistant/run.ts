@@ -291,7 +291,7 @@ export async function runAction(a: Action): Promise<Outcome> {
       return { result: a.on ? 'Linterna encendida.' : 'Linterna apagada.' };
     }
     case 'screenshot': {
-      if (!(await phone().screenshot())) return { result: 'Para la captura necesito el servicio de accesibilidad: actívalo en Ajustes → Alarmas sin tocar nada.' };
+      if (!(await phone().screenshot())) return { result: 'Para la captura necesito el servicio de accesibilidad: actívalo en Perfil → Asistente y automatización → Alarmas sin tocar nada.' };
       return { result: 'Captura hecha.' };
     }
     case 'setting': {

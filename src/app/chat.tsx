@@ -103,7 +103,7 @@ export default function ChatScreen() {
     const t = armed.current ? setTimeout(() => (armed.current = false), 4000) : undefined;
     return () => t && clearTimeout(t);
   }, [busy, queued, conv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  // Archivado automático (Perfil → Sesiones): una sola vez al abrir el chat, nunca con la app cerrada.
+  // Archivado automático (Perfil → Archivo de chats): una sola vez al abrir el chat, nunca con la app cerrada.
   useEffect(() => {
     sweepAutoArchive();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -183,7 +183,7 @@ export default function ChatScreen() {
   );
   const voiceReady = () => {
     if (voiceModelInstalled()) return true;
-    toast.show({ label: 'Voz sin instalar', description: 'Instálala en Perfil → Voz (una vez, 60 MB).' });
+    toast.show({ label: 'Voz sin instalar', description: 'Instálala en Perfil → Voz y dictado (una vez, 60 MB).' });
     return false;
   };
   const openVoiceMode = (web: boolean) => {

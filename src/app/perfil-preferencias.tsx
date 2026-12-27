@@ -1,3 +1,4 @@
+import { Switch } from 'heroui-native';
 import { router } from 'expo-router';
 import { ScrollView, View } from 'react-native';
 import { Chips } from '@/components/chips';
@@ -38,9 +39,13 @@ const ADDRESS: { id: Address; label: string }[] = [
 export default function PerfilPreferenciasScreen() {
   const prefs = useSettings((s) => s.prefs);
   const setPrefs = useSettings((s) => s.setPrefs);
+  const voiceReply = useSettings((s) => s.voiceReply);
+  const setVoiceReply = useSettings((s) => s.setVoiceReply);
+  const processLog = useSettings((s) => s.processLog);
+  const setProcessLog = useSettings((s) => s.setProcessLog);
   return (
     <Screen>
-      <BackHeader title="Preferencias" subtitle="Cómo quieres que responda el asistente" />
+      <BackHeader title="Preferencias" subtitle="Cómo quieres que responda y se comporte el asistente" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
         <SectionLabel>Respuestas</SectionLabel>
         <Group>
@@ -72,7 +77,21 @@ export default function PerfilPreferenciasScreen() {
         <SectionLabel>Comportamiento</SectionLabel>
         <Group>
           <Item first icon="sliders" title="Modos y habilidades" subtitle="Instrucciones de cada modo y archivos SKILL.md" onPress={() => router.push('/modos')} />
-          <Item icon="chat" title="Responder en voz alta" subtitle="Se cambia en Perfil → Voz" onPress={() => router.push({ pathname: '/settings', params: { section: 'voz' } })} />
+          <Item
+            icon="chat"
+            title="Responder en voz alta"
+            subtitle="Si envías algo dictado, el asistente contesta también en voz"
+            onPress={() => setVoiceReply(!voiceReply)}
+            end={<Switch isSelected={voiceReply} onSelectedChange={setVoiceReply} />}
+          />
+          <Item
+            icon="spark"
+            title="Bitácora de proceso"
+            subtitle="Pasos breves de lo que hizo la app al responder (modelo, documentos, internet, herramientas); se guardan con el mensaje"
+            onPress={() => setProcessLog(!processLog)}
+            end={<Switch isSelected={processLog} onSelectedChange={setProcessLog} />}
+          />
+          <Item icon="globe" title="Búsqueda en internet" subtitle="DuckDuckGo, Gemini o Google, y comparar" onPress={() => router.push('/search')} />
         </Group>
       </ScrollView>
     </Screen>

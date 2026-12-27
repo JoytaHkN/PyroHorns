@@ -28,7 +28,7 @@ export default function BorrarDatos() {
 
   return (
     <Screen keyboard>
-      <BackHeader title="Borrar mis datos" subtitle="Tú decides qué se envía y a quién" />
+      <BackHeader title="Borrar mis datos en internet" subtitle="Pide a empresas y sitios que borren lo que tienen de ti; tú decides qué se envía y a quién" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
           <T size={13} weight="semibold">Cómo funciona</T>

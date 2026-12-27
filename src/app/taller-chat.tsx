@@ -411,7 +411,7 @@ export default function WorkshopChat() {
     }
     if (rec !== 'idle') return;
     if (!voiceModelInstalled()) {
-      Alert.alert('Voz sin instalar', 'Instálala en Perfil → Voz (una vez).');
+      Alert.alert('Voz sin instalar', 'Instálala en Perfil → Voz y dictado (una vez).');
       return;
     }
     setRec('listening');

@@ -1829,7 +1829,7 @@ aunque esté en segunda pantalla.» **Hecho el 2026-12-27 (sin probar en el móv
     Al arrancar JavaScript se sueltan los trabajos que hubiera dejado una ejecución anterior.
   - *Cierre automático* (`PyroHornsIdle.kt`; misma lógica pura en `lib/inactividad.ts`, con prueba): `ActivityLifecycleCallbacks` (cuenta todas las pantallas, también el orbe); al pasar a segundo
     plano, una alarma `ELAPSED_REALTIME_WAKEUP` con `setAndAllowWhileIdle` (inexacta, sin permisos nuevos; puede llegar unos minutos tarde) revisa: si se cumplió el plazo y no hay nada en marcha,
-    cierra. El plazo cuenta desde lo último: salir de la app o que termine lo que estaba en marcha. Ajustes → (junto a «Que la batería no lo cierre») **«Cierre automático»: 15 / 20 / 30 / Nunca,
+    cierra. El plazo cuenta desde lo último: salir de la app o que termine lo que estaba en marcha. Perfil → Segundo plano y diagnóstico (junto a «Que la batería no lo cierre») **«Cierre automático»: 15 / 20 / 30 / Nunca,
     20 por defecto**; el valor se guarda también del lado nativo (SharedPreferences) al arrancar y al cambiarlo.
   - *Cerrar (botón o inactividad):* para terminal, agentes y servidores de Debian, OpenCode, LocalSend, la terminal flotante y el servicio; cierra las pantallas (`finishAndRemoveTask`) y termina el
     proceso a los 1,5 s. La VPN vive en su propio proceso y no se toca. El diagnóstico anota `cierre_anterior` (inactividad o botón) al abrir de nuevo.
