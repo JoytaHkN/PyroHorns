@@ -1,5 +1,5 @@
 import type { AgentItem } from '@/lib/agent-chat';
-import { MAX_ITEMS, MAX_OUTPUT, canResume, detach, filterConvs, lastLine, ofProject, removeConv, saveInto, titleOf, trimItems, type TallerConv } from '@/lib/taller-conversaciones';
+import { MAX_ITEMS, MAX_OUTPUT, canResume, detach, filterConvs, lastLine, ofProject, openVerdict, removeConv, saveInto, titleOf, trimItems, type TallerConv } from '@/lib/taller-conversaciones';
 import { useConvs } from '@/store/taller-conversaciones';
 import { check, done } from './helpers';
 
@@ -72,4 +72,11 @@ check(useConvs.getState().list[0]!.title === 'Nuevo nombre', 'un título vacío 
 check(store.save('/p', 'claude', [], {}), 'sin mensajes no es un fallo');
 useConvs.getState().remove(id1);
 check(useConvs.getState().list.length === 0, 'remove elimina solo la elegida');
+// Tocar la conversación que ya está abierta no cambia nada: se vuelve al chat aunque el agente esté trabajando (captura del 2026-12-27: «El agente está trabajando: detenlo primero»).
+check(openVerdict({ id: 'a', activeId: 'a', busy: true, openInOtherChat: false }) === 'already-open', 'la conversación ya abierta se abre aunque el agente trabaje');
+check(openVerdict({ id: 'a', activeId: 'a', busy: false, openInOtherChat: false }) === 'already-open', 'la ya abierta, con el agente quieto');
+check(openVerdict({ id: 'b', activeId: 'a', busy: true, openInOtherChat: false }) === 'busy', 'cambiar a otra con el agente trabajando: detenlo primero');
+check(openVerdict({ id: 'b', activeId: undefined, busy: true, openInOtherChat: false }) === 'busy', 'sin conversación activa y el agente trabajando: tampoco');
+check(openVerdict({ id: 'b', activeId: 'a', busy: false, openInOtherChat: true }) === 'open-elsewhere', 'abierta en otro chat: no se duplica');
+check(openVerdict({ id: 'b', activeId: 'a', busy: false, openInOtherChat: false }) === 'open', 'cambiar a otra con el agente quieto');
 done();

@@ -19,6 +19,7 @@ check(sum.read === 202 && sum.written === 30 && Math.abs(sum.cost - 1.95) < 1e-9
 check(modelsFrom([{ value: 'default' }, { value: 'opus', displayName: 'Opus' }, { value: "x'; rm", displayName: 'malo' }]).map((m) => m.value).join() === 'opus', 'modelos de la cuenta, sin nada raro');
 check(resetText(3600, 0).includes('en 1 h 0 min') && resetText(null, 0) === '', 'cuándo se reinicia');
 check(thousands(48200) === '48,2 mil' && thousands(900) === '900', 'miles');
+check(thousands(175_984_900) === '176 M' && thousands(1_462_800) === '1,5 M' && thousands(999_960) === '1 M' && thousands(12_300_000) === '12 M' && thousands(999_940) === '999,9 mil', 'millones: sin «175984,9 mil»');
 check(agentScript('/w', { access: 'ask', model: 'claude-x[1m]' }).includes("--model 'claude-x[1m]'"), 'el modelo va citado');
 let state = applyLine(emptyAgent, JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Task', input: { description: 'revisar' } }] } }));
 state = applyLine(state, JSON.stringify({ type: 'assistant', parent_tool_use_id: 't1', message: { content: [{ type: 'text', text: 'pensando' }, { type: 'tool_use', id: 's1', name: 'Read', input: { file_path: '/a' } }] } }));

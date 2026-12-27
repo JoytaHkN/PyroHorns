@@ -8,7 +8,7 @@ import { Chip, EmptyState, GlassInput, Pill, SearchBar } from '@/components/prem
 import { BackHeader, Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
 import { T } from '@/components/text';
-import { canResume, filterConvs, lastLine, ofProject, type TallerConv } from '@/lib/taller-conversaciones';
+import { canResume, filterConvs, lastLine, ofProject, openVerdict, type TallerConv } from '@/lib/taller-conversaciones';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { useConvs } from '@/store/taller-conversaciones';
 import { usePalette } from '@/theme/use-palette';
@@ -39,8 +39,14 @@ export default function TallerConversaciones() {
 
   const open = (c: TallerConv) => {
     const go = () => {
-      if (useAgent.getState().openConv(key, c.id)) router.back();
-      else Alert.alert('No se pudo abrir', useAgent.getState().chats[key]?.busy ? 'El agente está trabajando: detenlo primero.' : 'No se pudo guardar la conversación actual, así que no se cambió nada.');
+      const verdict = openVerdict({ id: c.id, activeId, busy: !!useAgent.getState().chats[key]?.busy, openInOtherChat: Object.entries(actives).some(([k, v]) => v === c.id && k !== key) });
+      // La que ya está abierta no cambia nada: se vuelve al chat aunque el agente esté trabajando.
+      if (verdict === 'already-open') return router.back();
+      if (verdict === 'open' && useAgent.getState().openConv(key, c.id)) return router.back();
+      Alert.alert(
+        'No se pudo abrir',
+        verdict === 'busy' ? 'El agente está trabajando: detenlo primero.' : verdict === 'open-elsewhere' ? 'Esa conversación ya está abierta en otro chat.' : 'No se pudo guardar la conversación actual, así que no se cambió nada.',
+      );
     };
     if (c.id === activeId || canResume(c)) return go();
     Alert.alert('Solo para leer', `${AGENT_NAME[c.agent]} ya no conserva esta sesión. Puedes leerla; si escribes, empezará una sesión nueva sin este contexto.`, [

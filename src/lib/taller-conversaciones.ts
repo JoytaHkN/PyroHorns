@@ -115,3 +115,18 @@ export function canResume(c: TallerConv): boolean {
 /** Conversaciones de un proyecto, la más reciente primero. */
 export const ofProject = (list: TallerConv[], path: string, archived: boolean): TallerConv[] =>
   list.filter((c) => c.path === path && c.archived === archived).sort((a, b) => b.updatedAt - a.updatedAt);
+
+/** Qué pasa al tocar una conversación de la lista. */
+export type OpenVerdict = 'already-open' | 'busy' | 'open-elsewhere' | 'open';
+
+/**
+ * ¿Se puede abrir esta conversación en el chat en vivo del proyecto? La que ya está abierta no cambia nada, así que se «abre» (se vuelve
+ * al chat) aunque el agente esté trabajando; antes, tocarla con el agente ocupado decía «detenlo primero» sin haber nada que cambiar.
+ * Cambiar a otra sí exige que el agente esté quieto (no se mezclan sus mensajes) y que no esté ya abierta en otro chat.
+ */
+export function openVerdict(o: { id: string; activeId: string | undefined; busy: boolean; openInOtherChat: boolean }): OpenVerdict {
+  if (o.activeId === o.id) return 'already-open';
+  if (o.busy) return 'busy';
+  if (o.openInOtherChat) return 'open-elsewhere';
+  return 'open';
+}

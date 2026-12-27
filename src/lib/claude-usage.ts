@@ -115,7 +115,13 @@ export function resetText(resetsAt: number | null, now: number): string {
   return `Se reinicia ${day} a las ${hour} (en ${wait})`;
 }
 
-export const thousands = (n: number): string => (n < 1000 ? String(n) : `${Math.round(n / 100) / 10}`.replace('.', ',') + ' mil');
+/** Cifras de tokens legibles: «900», «48,2 mil», «1,5 M» y «176 M» (antes un total grande salía como «175984,9 mil»). */
+export const thousands = (n: number): string => {
+  if (n < 1000) return String(n);
+  if (n < 999_950) return `${Math.round(n / 100) / 10}`.replace('.', ',') + ' mil';
+  const m = n / 1_000_000;
+  return `${m < 10 ? Math.round(m * 10) / 10 : Math.round(m)}`.replace('.', ',') + ' M';
+};
 
 /** El cupo del plan se agotó: cuándo vuelve y si es el de la semana. */
 export interface QuotaStop {
