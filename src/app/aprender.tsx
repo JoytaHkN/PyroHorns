@@ -12,7 +12,9 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { COURSES, lessonById, lessonKey } from '@/data/aprender';
 import { WEBS } from '@/data/aprender/webs';
+import { LEVEL_COUNT, progress as banditProgress } from '@/lib/bandit';
 import { doneCount, useAprender } from '@/store/aprender';
+import { useBandit } from '@/store/bandit';
 import { usePalette } from '@/theme/use-palette';
 
 const GRADIENT = ['#ff8a3d', '#e8452a'] as const;
@@ -21,6 +23,7 @@ export default function Aprender() {
   const pal = usePalette();
   const lessons = useAprender((s) => s.lessons);
   const last = useAprender((s) => s.last);
+  const banditDone = useBandit((s) => banditProgress(s.levels));
   const total = COURSES.reduce((n, c) => n + c.lessons.length, 0);
   const done = COURSES.reduce((n, c) => n + doneCount(lessons, c.lessons.map((l) => lessonKey(c.id, l.id))), 0);
   const [lastCourse, lastLesson] = (last ?? '').split('/');
@@ -71,6 +74,17 @@ export default function Aprender() {
             </Pressable>
           );
         })}
+
+        <SectionLabel>Juego para practicar la terminal</SectionLabel>
+        <Group>
+          <Item
+            first
+            icon="term"
+            title="Bandit: hackear jugando"
+            subtitle={`Juego gratis de OverTheWire: ${LEVEL_COUNT} niveles con comandos reales de Linux; la clave de cada uno abre el siguiente.${banditDone ? `\nLlevas ${banditDone} de ${LEVEL_COUNT}.` : ''}`}
+            onPress={() => router.push('/bandit')}
+          />
+        </Group>
 
         <SectionLabel>Webs para practicar</SectionLabel>
         <Group>

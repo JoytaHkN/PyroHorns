@@ -13,7 +13,7 @@ import { Glass } from '@/components/glass';
 import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { sameSite, webById } from '@/data/aprender/webs';
+import { sameSite, startUrl, webById } from '@/data/aprender/webs';
 import { useAprender } from '@/store/aprender';
 import { useIncoming } from '@/store/incoming';
 import { usePalette } from '@/theme/use-palette';
@@ -42,10 +42,11 @@ const SLEEP_MS = 20_000;
 
 export default function AprenderWeb() {
   const pal = usePalette();
-  const { w } = useLocalSearchParams<{ w?: string }>();
+  // `u`: una página de esa misma web que se quiere abrir directo (p. ej. el nivel de Bandit); si no es de ella, se ignora.
+  const { w, u } = useLocalSearchParams<{ w?: string; u?: string }>();
   const web = webById(w ?? '');
   const [visit] = useState(() => (web ? useAprender.getState().webs[web.id] : undefined));
-  const [start] = useState(() => (web && visit?.lastUrl && sameSite(web.url, visit.lastUrl) ? visit.lastUrl : web?.url ?? ''));
+  const [start] = useState(() => (web ? startUrl(web.url, u, visit?.lastUrl) : ''));
   const [source, setSource] = useState(start);
   const [current, setCurrent] = useState({ url: start, title: visit?.lastTitle ?? '' });
   const [nav, setNav] = useState({ back: false, forward: false });

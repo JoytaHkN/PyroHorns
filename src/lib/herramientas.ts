@@ -92,6 +92,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'materia-drive', ruta: '/materia-drive', titulo: 'Materia Drive', icono: '☁️', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'ciberseguridad', ruta: '/ciberseguridad', titulo: 'Ciberseguridad', icono: '🛡️', categoria: 'aprendizaje', plataforma: 'todas' },
   { id: 'aprender', ruta: '/aprender', titulo: 'Aprender informática', icono: '🧠', categoria: 'aprendizaje', plataforma: 'todas' },
+  { id: 'bandit', ruta: '/bandit', titulo: 'Bandit: hackear jugando', icono: '🕹️', categoria: 'aprendizaje', plataforma: 'todas', requiereDebian: true },
   { id: 'aprendizaje', ruta: '/aprendizaje', titulo: 'Aprendizaje', icono: '📚', categoria: 'aprendizaje', plataforma: 'todas' },
 
   // --- Productividad ---

@@ -1779,3 +1779,60 @@ limpia las respuestas duplicadas de los chat guardados».
     puede venir sin los saltos de línea del final), queda cada parte una vez. Al abrir el historial en el arranque (`store/boot.ts`), con una marca para no repetirlo; no
     cambia las fechas de las conversaciones. Partes de menos de 6 caracteres, con menos de 3 letras o textos de más de 100 000 caracteres no se tocan; la búsqueda tiene tope de trabajo.
   - **A propósito no se hace:** tocar respuestas de otros modelos, ni dos copias separadas por un texto distinto, ni tres seguidas; los resúmenes que se hicieron con texto duplicado quedan como están.
+
+### P108 — Procesos largos en segundo plano y cierre por inactividad (PROPUESTA; pedido el 2026-12-27, sin decisión)
+«Cada vez que se esté generando algún proceso a través del Taller, la biblioteca RAG, el procesamiento de imágenes pro, etc., que el celular pueda quedar bloqueado y la
+app siga procesando sin importar qué, a menos que yo cierre la app. Y si no tiene ningún proceso gestionado o pedido por mí, que la app se cierre a los 15 o 20 minutos
+aunque esté en segunda pantalla.» **Nada de esto está hecho.** Lo que se comprobó:
+- **Hoy:** `lib/background.ts` lleva el registro de trabajos y avisa al servicio nativo `PyroHornsWorkService` (en primer plano, tipo `dataSync`, con un `PARTIAL_WAKE_LOCK` de
+  tope 3 h que se renueva en cada arranque; Android 12+ puede negarse a arrancarlo desde segundo plano y se captura). Cubre los 33 puntos con `keepWorking` (Taller, RAG, Fotos pro,
+  imágenes, descargas, `runJob`, que incluye los torrents…). **Huecos:** los servidores de modelos sueltan su protección al salir de la pantalla; la terminal interactiva y LocalSend no
+  tienen servicio; un trabajo encadenado desde segundo plano (relevo, cola) puede no lograr arrancar el servicio; el tope de 3 h; y los temporizadores de JavaScript (los `maxMs` de
+  voz, vista previa y acceso) **se pausan con la pantalla apagada** (React Native detiene `JavaTimerManager` con la actividad en pausa), así que no sirven para cerrar la app.
+- **Cierre automático:** no existe nada. Tiene que ser nativo (un temporizador de Kotlin que mire primer plano/segundo plano y si hay trabajo), no de JavaScript.
+- **Evidencia en el teléfono** (informe del 2026-12-24): 3 cierres por «excessive cpu … en segundo plano» de procesos hijos y 1 por poca memoria; no se puede prometer «nunca»:
+  Android y Huawei pueden matar la app con poca memoria (en Huawei hace falta «Administrar manualmente» en el arranque; ya hay accesos en Ajustes).
+- **Diseño propuesto (sin aprobar):** quitar el tope del wake lock mientras haya trabajo; pasar el servicio a `specialUse`; 15 s de gracia nativa antes de pararlo; registrar servidores de
+  modelos, terminal y LocalSend; vencimientos `maxMs` nativos; un controlador nativo de inactividad (`ActivityLifecycleCallbacks`, también para la ventana del orbe) que arma el plazo
+  solo al pasar a segundo plano y, si no hay nada en marcha, cierra con `finishAndRemoveTask()`; ajuste 15 / 20 / 30 / Nunca; quizá un botón «Cerrar» en el aviso de trabajo.
+  Hace falta compilación de Android (Kotlin no se compila aquí) y probar en el teléfono.
+- **Preguntas abiertas:** (1) qué cuenta como «algo en marcha»: A) solo los trabajos del aviso de trabajo, B) esos más lo que se deja encendido (servidores de modelos, terminal abierta,
+  LocalSend, transmisión) *(recomendado)*; (2) minutos por defecto: A) 15, B) 20 *(recomendado)*, con selector 15/20/30/Nunca; (3) botón «Cerrar» en el aviso (detiene todo y cierra): A) sí, B) no.
+
+### P109 — Método de proyecto tipo Spec Kit en el Taller y el chat (PROPUESTA; pedido el 2026-12-27, sin decisión)
+«Verifica si se puede integrar al Taller y al chat general para que esté siempre activo y sea la guía principal cada vez que pida crear algo, y así lleve el proyecto y trabaje junto a los
+modelos de IA» (video sobre GitHub Spec Kit). **Nada de esto está hecho.** Lo comprobado el 2026-12-27:
+- **Spec Kit** (`github/spec-kit`): licencia **MIT** (compatible con GPL-3.0; si se copia texto, aviso en `THIRD_PARTY_NOTICES.md`), v1.5.1 (2026-12-15), activo. Flujo: constitución → specify →
+  clarify → plan → tasks → implement (analyze, checklist y converge opcionales); deja `specs/NNN-nombre/{spec,plan,tasks}.md` y `.specify/`.
+- **Probado aquí** (Debian de la app, Python 3.13, arm64; carpeta temporal ya borrada): `pip install specify-cli==1.5.1` tarda 55 s y trae 87 MB de dependencias; `specify init --integration
+  claude|codex|opencode` funciona **sin red** en ≈ 6 s y deja 30 archivos (≈ 250 KB): `.specify/` y 9 comandos de 8 a 23 mil caracteres, en inglés (136 KB), en `.claude/skills/`,
+  `.agents/skills/` o `.opencode/commands/`; no crea repo git.
+- **Por qué no tal cual:** un solo comando pesa ≈ 5 mil tokens y los modelos locales de la app tienen 8 192 (16 384 en profundo) y el agente local 16 000 caracteres; la app no expande comandos
+  con barra (solo manda `/understand` literal a Claude Code, sin probar); el chat no puede crear proyectos del Taller (sus herramientas: leer, listar, escribir, notas, agenda, internet,
+  ejecutar); llenaría cada proyecto de archivos ajenos y en inglés.
+- **Piezas que ya existen:** `currentInstruction()` (el «Prompt del sistema» llega a todos los agentes: Claude `--append-system-prompt`, Codex `developerInstructions`, OpenCode, Antigravity
+  y DeepSeek Harness como prefijo, Nube y local al final de sus reglas); el bloque con marcas de `lib/metodologia.ts` en `AGENTS.md`; los modos `plan` y `build` del chat; el relevo (P104) y los
+  traspasos del SMO, que con `tasks.md` retomarían en la primera tarea sin marcar; `smo/collaboration.ts` (roles) sin conectar.
+- **Diseño propuesto (sin aprobar):** «Método de proyecto» propio con las mismas carpetas; fases Idea → Aclarar → Plan → Tareas → Hacer; la app lleva la fase y arma el mensaje con textos propios en
+  español (completos para modelos fuertes, ≈ 1 KB para los locales) por los canales de siempre; franja de fases con «Aprobar y seguir», «Volver» y «Saltar al código» y avance «3/12 tareas»; el chat
+  hace Idea y Aclarar y pasa al Taller con un botón; después, un agente distinto por fase. Ajuste «siempre activo»: Apagado / Cuando pido crear algo / Siempre (lo pequeño va directo).
+  Solo TypeScript y texto (sin Kotlin).
+- **Decisiones abiertas:** (1) enfoque: A) propio con las mismas carpetas *(recomendado)*, B) Spec Kit real tal cual, C) A y además instalar el real desde la Terminal; (2) cuándo actúa: A) al pedir
+  crear algo nuevo, con «Saltar» *(recomendado)*, B) siempre, C) solo donde se active; (3) paradas: A) espera «Aprobar» tras Aclarar y tras Plan *(recomendado)*, B) en cada fase, C) corre seguido y avisa;
+  (4) idioma de los archivos: A) español *(recomendado)*, B) inglés; (5) orden: A) Taller, luego chat, luego un agente por fase *(recomendado)*, B) Taller y chat a la vez, C) dejarlo en pendientes.
+
+### P110 — Bandit (OverTheWire) en Aprender (pedido el 2026-12-27: «quiero que incluyas este juego, investiga cuál es e inclúyelo»)
+El video (cuenta «Ciber Simple») anuncia «un juego gratis para aprender a hackear, desde el nivel 0» y **no dice el nombre**: lo reserva a quien comenta «JUEGO». Por lo que muestra —empiezas en el nivel 0, cada
+nivel deja una clave para el siguiente, `cat readme` en la primera pantalla, «comandos reales de Linux», «los servidores están hechos para que los practiques»— es **Bandit, de OverTheWire**
+(confirmado contra su sitio; la cuenta no lo confirma). 34 niveles (0 a 33; la página del 34 dice que aún no existe), por SSH en `bandit.labs.overthewire.org`, puerto 2220.
+- **Licencia: no se copia nada.** Sus reglas (https://overthewire.org/rules/) dicen «todos los derechos reservados… no se permite redistribuir ni reutilizar sin permiso escrito», piden **no publicar
+  credenciales**, no estropear el juego a otros y mencionar a la comunidad con un enlace. Se hizo como P103-A: su sitio se abre tal cual dentro de la app (autor a la vista) y el juego corre en su servidor.
+  En el repo no va ninguna clave (ni la del nivel 0), ni textos de niveles, ni pistas ni soluciones; `tests/bandit.test.ts` falla si aparece una clave de 32 caracteres en esos archivos.
+- **Qué hay** (`app/bandit.tsx`, `lib/bandit.ts`, `store/bandit.ts`): progreso de 34 niveles; «Conectar» deja escrito **sin Intro** en la terminal de Debian el comando (instala `openssh-client` si falta) y,
+  si ya guardaste la clave de ese nivel, la copia al portapapeles para pegarla cuando SSH la pida; «Cómo entrar» y «Objetivo» abren la página oficial del nivel en el visor de la app (`aprender-web` ahora
+  acepta `u`, una página de la misma web, validada con `startUrl`); «Pedir una pista» deja en el chat, sin enviar, un pedido de pista sin solución ni clave; «Anota la clave» (guarda la del siguiente nivel y da
+  por superado el actual) y notas por nivel, solo en el teléfono. Entradas: Explorar → Aprendizaje, Aprender informática y Ciberseguridad. Se mencionó a OverTheWire en `THIRD_PARTY_NOTICES.md`.
+- **Aparte:** `hostOf` ya no confunde `https://sitio.cl:clave@otro.cl` con `sitio.cl` (lo de antes de la «@» es usuario y clave); `startUrl` además rechaza `\`, espacios y direcciones sin https.
+- **A propósito no se hace:** guardar el texto de los niveles ni traducirlo (necesitaría permiso escrito de OverTheWire); entrar solo con la clave en la línea de comandos (`sshpass`: quedaría en el historial);
+  una copia sin conexión de los niveles. **Abierto (necesita decisión del usuario):** un «laboratorio» propio sin conexión, con niveles inventados desde cero para practicar lo mismo en el Debian de la app (como
+  los cursos de P103-B); sería trabajo grande.

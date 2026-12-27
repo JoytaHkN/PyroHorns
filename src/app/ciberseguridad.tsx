@@ -6,6 +6,7 @@ import { StudySession } from '@/components/estudio/session';
 import { AreaBadge, Bar, ProgressRing, TopicRow } from '@/components/estudio/ui';
 import { Pill } from '@/components/premium';
 import { areaOf, overallStats, streakOf, topicStats } from '@/lib/estudio-progreso';
+import { LEVEL_COUNT } from '@/lib/bandit';
 import { DeckReview } from '@/components/deck-review';
 import { SubjectMaterial } from '@/components/subject-material';
 import { Glass } from '@/components/glass';
@@ -213,6 +214,7 @@ export default function Ciberseguridad() {
         ))}
         <Group>
           <Item first icon="spark" title="Aprender informática" subtitle="Criptografía, sistemas operativos, redes, IA y diseño de sistemas, con diagramas animados y simuladores" onPress={() => router.push('/aprender')} />
+          <Item icon="term" title="Bandit: hackear jugando" subtitle={`Juego gratis de OverTheWire: ${LEVEL_COUNT} niveles para aprender la terminal de Linux, con tu progreso y tus claves anotadas`} onPress={() => router.push('/bandit')} />
           <Item icon="spark" title="Auditoría de proyectos" subtitle="TruffleHog, Trivy y Floorplan para practicar sobre tu propio código" onPress={() => router.push('/auditoria')} />
         </Group>
       </ScrollView>

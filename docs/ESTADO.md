@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-27 (aviso sin relevo y limpieza de respuestas duplicadas, P107; compras del banco a su tarjeta o cuenta por los 4 dígitos y cupo, P106; favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-27 (Bandit de OverTheWire en Aprender, P110; propuestas P108 y P109 sin decidir; aviso sin relevo y limpieza de respuestas duplicadas, P107; compras del banco a su tarjeta o cuenta por los 4 dígitos y cupo, P106; favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -49,18 +49,6 @@
   español; tildes que faltaban (Perfil, Explorar, Ajustes…).
   Después: texto de error con color propio por modo (`pal.error`, `<T tone="error">`: 5,4:1 en claro y 5,3:1 en oscuro; `COLOR_ERROR` queda
   para rellenos) y las filas horizontales de chips ya no piden dos toques con el teclado abierto.
-- **2026-12-26, manual de Supervivencia entero en español** (autorizado por el usuario sin más preguntas; 201 pruebas OK, bundle OK): los 30 capítulos
-  que seguían en inglés, traducidos a mano por agentes en paralelo (no con Opus-MT), con tuteo, palabras de Chile, coma decimal y Markdown intacto
-  (`docs/manual-es/` → `scripts/build-manual-es.py` → `src/data/manual-es.json`). Corregidas erratas de nombres científicos del original (*Fagus*, *Rubus*,
-  *Cocos nucifera*, *Loxosceles*…). `tests/manual-es.test.ts` exige ya los 34 capítulos, sin «usted» y con coma decimal. Aviso GPL-3.0 de la traducción
-  en `THIRD_PARTY_NOTICES.md`. Sin revisar por una persona: nombres de nudos y algunas especies (ver commit).
-- **2026-12-26, texto justificado en toda la app** (pedido; 202 pruebas OK, bundle OK; sin probar en el móvil): `T` justifica por defecto (chats, Markdown,
-  listas, paneles y diálogos); el código y lo monoespaciado no (`theme/justify.ts`), y un `textAlign` propio (centrado) sigue mandando. Sin guiones de corte.
-- **2026-12-26, capítulo propio «Pesca en río, lago y mar» en Supervivencia** (pedido; 203 pruebas OK, bundle OK; sin probar en el móvil): texto propio
-  (≈ 47 000 caracteres) en `docs/manual-propio/Pesca.md` → `scripts/build-manual-propio.py` → `src/data/manual-propio.json`; va tras «Peces y moluscos»
-  y entra en «Preguntarle al manual». Leer río, lago y mar; equipo y lienza; anzuelos y señuelos (también improvisados); pesca con mosca (tippet, lances,
-  ninfas, tenkara, atar sin equipo); cebos, nudos, montajes, pesca sin anzuelo y seguridad (marea roja, parásitos, didymo, reglas de Chile).
-  `tests/manual-propio.test.ts` lo exige al día con su fuente. Sin revisar por una persona que pesque.
 - **2026-12-27, OpenCode ya no entrega la respuesta duplicada** (pedido; 0 errores de tipos, 203 archivos de pruebas OK; sin probar en el móvil): la clave de cada parte
   (`partKey`, `lib/local-agents.ts`) llevaba el nombre del evento, así que el final de OpenCode (`session.text.ended`) nunca coincidía con sus trocitos (`session.text.delta`):
   el Taller pintaba otra burbuja con el texto entero y el chat normal volvía a mandar el texto completo. Ahora comparten clave (mensaje + clase + orden), como el servidor.
@@ -82,14 +70,21 @@
   si Claude Code (o un relevo) llega a su límite y ningún agente de la lista puede seguir, el chat dice por qué (cada agente con su motivo) y el celular recibe una notificación que abre el
   Taller. Lo guardado con respuestas duplicadas de OpenCode se limpia una sola vez: burbujas seguidas iguales en el Taller y, en el chat normal, las respuestas de sus modelos locales que
   son la misma parte dos veces (`lib/respuestas-duplicadas.ts`; no cambia fechas). Detalle en `PLAN.md` P107.
-- Historial anterior: `docs/historial/bitacora-2026-12-25.md`, `bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
+- **2026-12-27, Bandit (OverTheWire) en Aprender (P110, pedido; 0 errores de tipos, 207 archivos de pruebas OK, bundle OK; sin probar en el móvil):** el video no nombra el juego; por lo que muestra es
+  **Bandit** (34 niveles por SSH; la clave de cada uno abre el siguiente; la cuenta del video no lo confirma). Sus reglas reservan todos los derechos y piden no publicar claves, así que **no se copia nada**:
+  se abre su sitio dentro de la app y se juega en su servidor. `app/bandit.tsx`: progreso, «Conectar» (deja el `ssh` escrito en la terminal de Debian y copia la clave guardada), páginas oficiales del nivel,
+  pedir una pista al chat sin solución, y anotar claves y notas (solo en el teléfono). Entradas: Explorar → Aprendizaje, Aprender informática y Ciberseguridad. Abierto: un laboratorio propio sin
+  conexión (decisión suya). Detalle en `PLAN.md` P110.
+- Historial anterior: `docs/historial/bitacora-2026-12-26.md` (manual de Supervivencia en español, texto justificado, capítulo de Pesca), `bitacora-2026-12-25.md`, `bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs), Fotos pro (elegir fotos, IOPaint, guardar en galería) los favoritos de Explorar (el «＋», el selector y el buscador junto al título con la letra «Enorme») las tarjetas de Finanzas (registrar los 4 dígitos, poner el cupo disponible y ver bajar la píldora con una compra nueva), el aviso del relevo sin agente (chat y notificación) y abrir un chat viejo de OpenCode para ver que ya no sale duplicado.
+1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs), Fotos pro (elegir fotos, IOPaint, guardar en galería) los favoritos de Explorar (el «＋», el selector y el buscador junto al título con la letra «Enorme») las tarjetas de Finanzas (registrar los 4 dígitos, poner el cupo disponible y ver bajar la píldora con una compra nueva), el aviso del relevo sin agente (chat y notificación) y abrir un chat viejo de OpenCode para ver que ya no sale duplicado y Bandit (Explorar → Aprendizaje: «Conectar» deja el ssh escrito en la terminal, las páginas del nivel en el visor, anotar la clave).
 2. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
 3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 
 ## Pendiente de decisión del usuario
+- **Propuestas sin decidir (2026-12-27; nada está hecho, todo el detalle y las preguntas en `PLAN.md`):** **P108** procesos largos en segundo plano y cierre automático por inactividad (3 preguntas) y
+  **P109** un «método de proyecto» tipo Spec Kit en el Taller y el chat (5 decisiones).
 - **Reserva tras error en el chat** (`engine.ts`, fin de `reply`): las dos ramas hacen `settle(id, null)`, así que con un modelo de pago una
   respuesta fallida deja la reserva en `pending_reconciliation` y consume presupuesto. Decidir si se libera cuando el error ocurre antes de recibir nada.
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.

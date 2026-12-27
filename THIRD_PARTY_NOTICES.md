@@ -210,3 +210,9 @@ Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia
 | Frigate 0.18.x (imagen `ghcr.io/blakeblackshear/frigate`) | MIT | Solo PC: se prepara un `compose.yml`; la imagen la baja Podman/Docker al encenderlo. |
 
 Descartados por licencia (2026-12-22): koboldcpp (AGPL-3.0) y llamafile (licencia sin declarar en GitHub).
+
+## OverTheWire — Bandit (servicio externo; no se copia ni se empaqueta nada)
+Bandit es un juego de la comunidad OverTheWire (https://overthewire.org/wargames/bandit/), gratis y sostenido con donaciones. Sus reglas (https://overthewire.org/rules/) reservan todos los derechos
+sobre sus textos, niveles y archivos y piden no publicar credenciales, así que PyroHorns **no incluye nada suyo**: ni textos de niveles, ni pistas, ni soluciones, ni claves. La app solo abre su sitio en un
+visor (como las webs de «Aprender informática»), deja escrito en la terminal del usuario el comando `ssh` hacia su servidor y guarda en el teléfono lo que el propio usuario anota (progreso, claves que
+va encontrando, notas). Se menciona a la comunidad y se enlaza su sitio, como piden. Revisado el 2026-12-27.
