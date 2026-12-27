@@ -2,7 +2,7 @@ import { terminalQueue } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { Linking, ScrollView, TextInput, View } from 'react-native';
 import { DesktopEngine } from '@/components/desktop-engine';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -10,7 +10,20 @@ import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { MY_PC_MODEL_ID, MY_PC_PORT, pcSteps, publicKeyFrom, publicKeyScript, sshCommand, sshTarget } from '@/data/my-pc';
+import {
+  MY_PC_MODEL_ID,
+  MY_PC_PORT,
+  OPENSSH_PC_INSTALL,
+  TAILSCALE_ANDROID_URL,
+  TAILSCALE_PC_INSTALL,
+  TAILSCALE_PC_IP,
+  pcSteps,
+  publicKeyFrom,
+  publicKeyScript,
+  sshCommand,
+  sshTarget,
+  type PcNetwork,
+} from '@/data/my-pc';
 import { runJob } from '@/lib/linux-job';
 import { desktop } from '@/lib/desktop';
 import { useSettings } from '@/store/settings';
@@ -46,7 +59,10 @@ const INSTALL_APP = "curl -fsSL https://raw.githubusercontent.com/JoytaHkN/PyroH
 function MiPc() {
   const pal = usePalette();
   const [model, setModel] = useState<string | null | undefined>(undefined);
-  const [target, setTarget] = useState('');
+  const network = (useSettings((s) => s.myPcNetwork) ?? 'tailscale') as PcNetwork;
+  const target = useSettings((s) => s.myPcTargets?.[network] ?? '');
+  const setNetwork = (next: PcNetwork) => useSettings.getState().setMyPcNetwork(next);
+  const setTarget = (text: string) => useSettings.getState().setMyPcTarget(network, text);
   const [pub, setPub] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -63,7 +79,7 @@ function MiPc() {
   };
   const tunnel = () => {
     const t = sshTarget(target);
-    if (!t) return Alert.alert('Revisa la dirección', 'Escríbela como usuario@dirección, por ejemplo ana@192.168.1.5.');
+    if (!t) return Alert.alert('Revisa la dirección', network === 'tailscale' ? 'Escríbela como usuario@100.x.y.z (o usuario@equipo.tail….ts.net).' : 'Escríbela como usuario@dirección, por ejemplo ana@192.168.1.5.');
     terminalQueue('debian#mipc', `${sshCommand(t)}\r`);
     router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian', session: 'mipc' } });
   };
@@ -141,14 +157,69 @@ function MiPc() {
 
         <SectionLabel>Paso 3 · Conectar el teléfono con el computador</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
-          <T size={13}>
-            El teléfono y el computador deben estar en el mismo wifi de casa. Escribe aquí el nombre de usuario y la dirección IP de tu computador:
-          </T>
-          <TextInput value={target} onChangeText={setTarget} autoCapitalize="none" autoCorrect={false} placeholder="usuario@192.168.1.5" accessibilityLabel="Usuario y dirección del PC" placeholderTextColor={pal.muted} style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink, fontFamily: fonts.ui }} />
-          <T size={11} tone="muted">
-            ¿No sabes cuáles son? En la Terminal del computador escribe <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para ver el usuario
-            y <T size={11} style={{ fontFamily: fonts.mono }}>hostname -I</T> para ver la dirección IP (el número que empieza por 192.168…).
-          </T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Pill small primary={network === 'tailscale'} label="Cualquier red (Tailscale)" onPress={() => setNetwork('tailscale')} />
+            <Pill small primary={network === 'lan'} label="Solo wifi de casa" onPress={() => setNetwork('lan')} />
+          </View>
+          {network === 'tailscale' ? (
+            <View style={{ gap: 8 }}>
+              <T size={13}>
+                Usa tu PC y el GGUF que tengas cargado desde <T size={13} weight="semibold">cualquier red</T> (datos móviles 4G/5G, otro wifi o fuera de casa), sin abrir puertos en el router.
+              </T>
+              <T size={13} weight="semibold">3-A · Activar OpenSSH en el PC</T>
+              <T size={12} tone="muted">Debe terminar mostrando «active». No uses «tailscale up --ssh» para mantener compatible la llave restringida del paso 4.</T>
+              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{OPENSSH_PC_INSTALL}</T>
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Copiar 3-A" soft onPress={() => copy(OPENSSH_PC_INSTALL)} />
+              </View>
+              <T size={13} weight="semibold">3-B · Instalar Tailscale en el PC (una sola vez)</T>
+              <T size={12} tone="muted">Pega esta línea y abre el enlace que muestra para iniciar sesión en tu cuenta de Tailscale:</T>
+              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{TAILSCALE_PC_INSTALL}</T>
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Copiar 3-B" soft onPress={() => copy(TAILSCALE_PC_INSTALL)} />
+              </View>
+              <T size={13} weight="semibold">3-C · Instalar Tailscale en el celular</T>
+              <T size={12} tone="muted">
+                Instala la app oficial de Tailscale, entra con la <T size={12} weight="semibold">misma cuenta</T> y enciéndela.
+                Android solo deja una VPN activa a la vez: si usas la VPN WireGuard de PyroHorns, se pausará mientras Tailscale esté encendido.
+              </T>
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Descargar Tailscale para Android" soft onPress={() => void Linking.openURL(TAILSCALE_ANDROID_URL)} />
+              </View>
+              <T size={13} weight="semibold">3-D · Escribe tu usuario y la IP de Tailscale del PC</T>
+              <T size={12} tone="muted">
+                En la Terminal del PC ejecuta <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para el usuario y{' '}
+                <T size={11} style={{ fontFamily: fonts.mono }}>{TAILSCALE_PC_IP}</T> para ver la IP privada (empieza por 100…). También sirve el nombre de MagicDNS (<T size={11} style={{ fontFamily: fonts.mono }}>equipo.tail….ts.net</T>).
+              </T>
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Copiar tailscale ip -4" soft onPress={() => copy(TAILSCALE_PC_IP)} />
+              </View>
+            </View>
+          ) : (
+            <View style={{ gap: 8 }}>
+              <T size={13}>
+                El teléfono y el computador deben estar en el mismo wifi de casa. Asegúrate de tener OpenSSH activo en el PC:
+              </T>
+              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{OPENSSH_PC_INSTALL}</T>
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Copiar OpenSSH" soft onPress={() => copy(OPENSSH_PC_INSTALL)} />
+              </View>
+              <T size={11} tone="muted">
+                ¿No sabes tu usuario o IP? En la Terminal del computador escribe <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para ver el usuario
+                y <T size={11} style={{ fontFamily: fonts.mono }}>hostname -I</T> para ver la dirección IP (el número que empieza por 192.168…).
+              </T>
+            </View>
+          )}
+          <TextInput
+            value={target}
+            onChangeText={setTarget}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={network === 'tailscale' ? 'usuario@100.64.0.10' : 'usuario@192.168.1.5'}
+            accessibilityLabel="Usuario y dirección del PC"
+            placeholderTextColor={pal.muted}
+            style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink, fontFamily: fonts.ui }}
+          />
           <View style={{ flexDirection: 'row' }}>
             <Pill small label="Conectar" onPress={tunnel} />
           </View>
@@ -160,6 +231,7 @@ function MiPc() {
           <T size={11} tone="muted">
             Si al escribir la contraseña sale «Permission denied», revisa que el usuario y la dirección estén bien escritos.
             Si dice «Connection refused», asegúrate de que el motor esté en marcha en el computador (paso 2).
+            Si usas Tailscale y no conecta, comprueba que esté encendido en el PC y en el celular con la misma cuenta.
           </T>
         </Glass>
 
@@ -171,7 +243,7 @@ function MiPc() {
           </View>
           {pub ? (
             <View style={{ gap: 12 }}>
-              {pcSteps(pub, user).map((step) => (
+              {pcSteps(pub, user, network).map((step) => (
                 <View key={step.title} style={{ gap: 4 }}>
                   <T size={13} weight="semibold">{step.title}</T>
                   <T size={12} tone="muted">{step.note}</T>

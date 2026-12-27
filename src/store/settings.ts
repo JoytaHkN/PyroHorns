@@ -12,6 +12,7 @@ import { AUTO_CLOSE_DEFAULT, type AutoCloseMinutes } from '@/lib/inactividad';
 import type { SearchEngine } from '@/lib/search/engines';
 import { DEFAULT_PREFS, type ProfilePrefs } from '@/lib/profile-prefs';
 import type { ProfileScope } from '@/data/profile';
+import type { PcNetwork } from '@/data/my-pc';
 import { persistStorage } from './storage';
 
 export type SchemePref = 'dark' | 'light';
@@ -211,6 +212,11 @@ interface SettingsState {
   /** P70: ya se avisó de los ajustes de segundo plano de Huawei. */
   backgroundAsked: boolean;
   setBackgroundAsked: () => void;
+  /** «Mi PC»: red preferida (Tailscale desde cualquier red o wifi local) y último usuario@dirección guardado. */
+  myPcNetwork: PcNetwork;
+  myPcTargets: Record<PcNetwork, string>;
+  setMyPcNetwork: (network: PcNetwork) => void;
+  setMyPcTarget: (network: PcNetwork, target: string) => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -363,6 +369,10 @@ export const useSettings = create<SettingsState>()(
       setModelIcons: (modelIcons) => set({ modelIcons }),
       backgroundAsked: false,
       setBackgroundAsked: () => set({ backgroundAsked: true }),
+      myPcNetwork: 'tailscale',
+      myPcTargets: { tailscale: '', lan: '' },
+      setMyPcNetwork: (myPcNetwork) => set({ myPcNetwork }),
+      setMyPcTarget: (network, target) => set((s) => ({ myPcTargets: { ...(s.myPcTargets ?? { tailscale: '', lan: '' }), [network]: target } })),
       setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),
