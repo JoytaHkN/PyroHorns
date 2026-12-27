@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-27 (relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-27 (favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -10,17 +10,7 @@
   **Limitaciones Kotlin** (no editables aquí): huella y espera de LocalSend, certificado Chromecast, mosaico/monitor VPN, reinicio OpenCode,
   `<queries>` de Gadgetbridge. **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
   Ver en el móvil que aparece `.pyrohorns/continuity/`.
-- **2026-12-25, palabra de activación eliminada** (decisión del usuario; calor y batería): fuera `lib/wake-word*.ts`, `modules/.../wake*.ts`, `PyroHornsWake.kt`
-  (servicio, módulo y su `FOREGROUND_SERVICE_MICROPHONE`), el ajuste `wakeWord` y su prueba. El orbe se abre solo con las teclas definidas
-  (`PyroHornsAssistActivity`, sin cambios). **El Kotlin se compila solo en GitHub Actions: comprobar que el run de Android sale verde.**
-  También: huella al abrir sin esperar a la intro ni a la base; hilos del chat 4 (3 con calor moderado); permiso de contactos y aviso de
-  batería esperan al pase (`useAppGate.passed`); correo del banco sin reintentos con credenciales rechazadas.
-- **2026-12-25, auditoría de rendimiento y memoria** (diagnóstico previo a los cambios; sin tocar telemetría, sesión ni rutas de API): (1) CostGuard: las reservas
-  gratuitas se acumulaban «pendientes» y se serializaban enteras en cada liquidación → ahora se liquidan y se conservan solo las últimas 200 cerradas;
-  (2) historial del agente de nube/local acotado en sitio (`lib/agent-history.ts`, ≈ 100 000 caracteres; antes crecía sin límite y se reenviaba entero);
-  (3) `taskContinuity.prune()` se ejecuta tras `restore()` (antes podaba un mapa vacío); (4) `transfers` con tope en memoria. **Riesgo sin cambiar:** un `llama-server`
-  de los servidores de modelos y el modelo del chat pueden convivir si la puerta de memoria lo permite. Medir: RAM pico en Diagnóstico, CPU en reposo con `ps`, tamaño de petición del Taller.
-- **2026-12-25, servidor de modelos y modelo del chat ya no conviven:** al cargar el modelo del chat con un servidor (llama.cpp/Ollama) encendido se pregunta «Apagar y cargar»; con la carga anticipada no se carga ni se apaga nada (`applyServerRule`, `lib/model-servers-stop.ts`). Sin probar en el móvil.
+- **2026-12-25, palabra de activación eliminada; auditoría de rendimiento y memoria; servidor de modelos y modelo del chat ya no conviven** (detalle en `docs/historial/bitacora-2026-12-25.md`; sin probar en el móvil). El Kotlin de ese día ya compiló en verde en GitHub Actions.
 - **2026-12-25, sondeos y servicios en primer plano** (0 errores de tipos, 192 pruebas OK, bundle OK; sin probar en el móvil): `useActivePoll` (pausa en segundo plano) en VPN, motor de escritorio y contadores de segundos; sondeo de Chromecast a 8 s en segundo plano; visor web: `scan` cada 4 s, sin recorrer todo `performance` y parado con la pestaña oculta; `keepWorking(..., {maxMs})` suelta sola voz (5 min), vista previa (10 min) e inicios de sesión (15 min); corregida la fuga del inicio de sesión de Antigravity si se cancela la espera. Aprobados después (2026-12-25): imágenes con 4 hilos (2 con calor); intro completa solo la primera vez; textos del entorno del prompt más cortos (≈ 25 tokens menos); `diag('datos','carga_historial')` mide la apertura del historial (carga parcial **aplazada**: hoy son 6 mensajes y tocaría búsqueda, resúmenes y persistencia). **Pendiente 9:** se medirá con Diagnóstico → «Consumo (CPU y calor)». La captura del 2026-12-26 (01:07) no sirve: coincidió con las pruebas de Fotos pro del agente (torch en Debian), `ps aux` se corta tras la primera fila (PRoot no da la hora de arranque) y Debian no ve el proceso de la app. Con el móvil caliente y sin agente trabajando: `ps -eo pid,pcpu,pmem,rss,stat,etimes,args --sort=-pcpu | head -8`. Tope de 3 h del servicio (`WAKE_LIMIT_MS`, Kotlin) sin tocar.
 - **2026-12-25, «Pagos del mes» en Finanzas (P102, fases 1 y 2; 0 errores de tipos, 193 pruebas OK, bundle OK; sin probar en el móvil):** pestaña «Pagos»
   con el catastro mensual, ✓ para tickear, «por validar» automático desde el banco/correo, lupa con lo obtenido y el correo original
@@ -84,10 +74,14 @@
   si su turno termina por el límite de 5 h/semanal (basta el texto) o sin crédito, sigue otro agente con el pedido y un traspaso visible
   (Codex → OpenCode → Nube por defecto; ajuste en Opciones del Taller → Claude Code). Gratis o suscripción entra solo; de pago, solo con
   autorización del SMO. Hasta 3 saltos; sin nadie, la tarjeta de espera, que ahora también sale con la hora del aviso. Detalle en `PLAN.md` P104.
-- Historial anterior: `docs/historial/bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
+- **2026-12-27, favoritos en Explorar y buscador junto al título (P105, pedido; 0 errores de tipos, 205 archivos de pruebas OK, bundle OK; sin probar en el móvil):**
+  el buscador pasó a la fila del título («Buscar», compacto) y donde estaba quedan los favoritos: chips que abren la función y un «＋» con el selector
+  de todas las funciones de Explorar (por categoría, con buscador, ⭐ para agregar o quitar). Sin límite; no entran las pestañas; se ocultan al buscar.
+  `lib/favoritos.ts`, `store/favoritos.ts`, `components/favoritos.tsx`. Detalle en `PLAN.md` P105.
+- Historial anterior: `docs/historial/bitacora-2026-12-25.md`, `bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs) y Fotos pro (elegir fotos, IOPaint, guardar en galería).
+1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs), Fotos pro (elegir fotos, IOPaint, guardar en galería) y los favoritos de Explorar (el «＋», el selector y el buscador junto al título con la letra «Enorme»).
 2. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
 3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 

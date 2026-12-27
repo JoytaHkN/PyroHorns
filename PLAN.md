@@ -1719,3 +1719,17 @@ con el pedido en un **turno nuevo** del mismo proyecto (la sesión de Claude no 
   vuelve solo a Claude.
 - **Protección:** un relevo por pedido, hasta 3 saltos si el relevo también choca con un límite; sin nadie, lo de siempre (tarjeta de
   espera, que ahora también sale leyendo la hora del propio aviso). Diseño en `docs/planes/smo-diseno-tecnico.md` §2.12.
+
+### P105 — Favoritos en Explorar y buscador junto al título (pedido el 2026-12-27)
+«Que el buscador esté al lado del Explorar y, en el lugar del buscador, uno pueda agregar los favoritos, que se podrán escoger desde todas las
+funciones que tiene la app.»
+- **Buscador:** compacto, en la fila del título (ocupa lo que sobra y no le quita sitio a «Explorar» ni con la letra en «Enorme»). Busca igual
+  que antes en todo el registro (`lib/herramientas.ts`, título o id, sin tildes). Mientras hay una búsqueda se ven solo los resultados.
+- **Favoritos:** donde estaba el buscador, una fila de chips (emoji + nombre; saltan de línea si son muchos) que abren la función como en la
+  lista, y un «＋». El «＋» abre un selector con todas las funciones de Explorar (hoy 58) por categoría y con buscador; cada toque agrega o
+  quita (⭐). Sin favoritos, la fila ofrece «Agregar favoritos». Sin límite de cantidad; el orden es el de elección.
+- **Datos:** `store/favoritos.ts` (solo los `id`, guardado como `pyrohorns-favoritos`; un `id` que una versión futura quite se ignora),
+  lógica pura en `lib/favoritos.ts`, interfaz en `components/favoritos.tsx` y prueba `tests/favoritos.test.ts`.
+- **Decisiones que tomé sin preguntar (cambiables):** el selector ofrece solo lo que lista Explorar (no las pestañas Chat, Proyectos y
+  Perfil, que ya están en la barra de abajo); quitar un favorito se hace en el selector (sin pulsación larga ni reordenar); el placeholder
+  del buscador es «Buscar» (más corto para caber junto al título; el lector de pantalla sigue leyendo «Buscar funciones»).

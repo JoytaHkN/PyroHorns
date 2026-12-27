@@ -1,14 +1,16 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { LayoutAnimation, Platform, Pressable, ScrollView, TextInput, UIManager, View } from 'react-native';
+import { LayoutAnimation, Platform, Pressable, ScrollView, TextInput, UIManager, useWindowDimensions, View } from 'react-native';
 import { desktop } from '@/lib/desktop';
 import { openFiles } from '@/lib/files-app';
 import { CATEGORIAS, buscarHerramientas, porCategoria, pressHerramienta, type Categoria, type Herramienta } from '@/lib/herramientas';
+import { FavoritosFila } from '@/components/favoritos';
 import { BackHeader, Screen } from '@/components/screen';
 import { Icon } from '@/components/icons';
 import { T } from '@/components/text';
 import { TileGrid, type Tile } from '@/components/tiles';
 import { useGlass } from '@/components/glass';
+import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { fonts } from '@/theme/tokens';
 
@@ -98,6 +100,8 @@ function toTile(h: Herramienta): Tile {
 export default function Explorar() {
   const pal = usePalette();
   const look = useGlass();
+  const { width } = useWindowDimensions();
+  const fontScale = useSettings((s) => s.uiFontScale);
   const [q, setQ] = useState('');
   const [expanded, setExpanded] = useState<Categoria | null>('ia');
 
@@ -109,24 +113,32 @@ export default function Explorar() {
     setExpanded((prev) => (prev === id ? null : id));
   }, []);
 
+  // El buscador va junto al título: ocupa lo que sobra de la fila, sin quitarle sitio a «Explorar» aunque la letra esté en «Enorme».
+  const searchWidth = Math.max(140, Math.min(240, width - 42 - Math.round(135 * fontScale)));
+
   return (
     <Screen tabs>
-      <BackHeader title="Explorar" />
+      <BackHeader
+        title="Explorar"
+        right={
+          <View
+            style={{ width: searchWidth, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: look.chip, borderRadius: 14, borderWidth: 1, borderColor: look.border, paddingHorizontal: 12 }}
+          >
+            <Icon name="search" size={18} color={pal.muted} />
+            <TextInput
+              value={q}
+              onChangeText={setQ}
+              placeholder="Buscar"
+              accessibilityLabel="Buscar funciones"
+              placeholderTextColor={pal.muted}
+              style={{ flex: 1, minWidth: 0, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 8, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
+            />
+          </View>
+        }
+      />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 6, paddingBottom: 40 }}>
-        {/* Barra de búsqueda */}
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: look.chip, borderRadius: 14, borderWidth: 1, borderColor: look.border, paddingHorizontal: 12, marginBottom: 6 }}
-        >
-          <Icon name="search" size={18} color={pal.muted} />
-          <TextInput
-            value={q}
-            onChangeText={setQ}
-            placeholder="Buscar funciones"
-            accessibilityLabel="Buscar funciones"
-            placeholderTextColor={pal.muted}
-            style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 10, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
-          />
-        </View>
+        {/* Donde estaba el buscador: los favoritos y el «＋» para elegirlos entre todas las funciones. Con una búsqueda en curso se ocultan. */}
+        {filtered ? null : <FavoritosFila />}
 
         {filtered ? (
           filtered.length === 0 ? (
