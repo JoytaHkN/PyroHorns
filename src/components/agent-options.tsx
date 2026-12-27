@@ -16,7 +16,10 @@ import { phoneAgentModels } from '@/lib/local-agent-engine';
 import { getCloudKey } from '@/lib/cloud';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { ACCESS, EFFORT_LABEL, EFFORTS, MODELS, PROMPT_MAX, PROMPT_PRESETS, type WorkshopOptions } from '@/lib/workshop';
-import { AGENT_RELIEF_DEFAULTS, RELIEF_AGENTS } from '@/lib/smo/agent-relief';
+import { AGENT_RELIEF_DEFAULTS, EARLY_STEPS, RELIEF_AGENTS } from '@/lib/smo/agent-relief';
+import { AGENT_QUOTA_PROVIDER } from '@/lib/smo/transfer';
+import { resetText } from '@/lib/claude-usage';
+import { useAgentCupo } from '@/store/agent-cupo';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { useSmoConfig } from '@/store/smo-config';
 import { Switch } from 'heroui-native';
@@ -111,37 +114,60 @@ const PROMPT_HOW: Record<NonNullable<WorkshopOptions['agent']>, string> = {
 };
 
 /**
- * Relevo de Claude Code (P104): si agota su cupo o su crédito, otro agente sigue con el pedido. Se toca un agente para
- * sumarlo al final de la lista o quitarlo; el número es su turno.
+ * Relevo entre agentes (P104): si el agente elegido agota su cupo, su crédito o su límite de peticiones, otro sigue con el pedido.
+ * Se toca un agente para sumarlo al final de la lista o quitarlo; el número es su turno. Con los que publican su uso (Claude Code y
+ * Codex), el cambio puede ser antes de agotarse; Antigravity no lo publica: con él solo se cambia al recibir su aviso.
  */
-function ReliefOptions() {
+function ReliefOptions({ agent }: { agent: NonNullable<WorkshopOptions['agent']> }) {
   const relief = useSmoConfig((s) => s.agentRelief);
   const set = useSmoConfig((s) => s.updateAgentRelief);
-  const toggle = (agent: (typeof RELIEF_AGENTS)[number]) =>
-    set({ order: relief.order.includes(agent) ? relief.order.filter((a) => a !== agent) : [...relief.order, agent] });
+  const cupo = useAgentCupo((s) => s.until);
+  const forget = useAgentCupo((s) => s.forget);
+  const name = AGENT_NAME[agent];
+  const key = AGENT_QUOTA_PROVIDER[agent];
+  const until = key ? cupo[key] : undefined;
+  const now = Date.now();
+  const toggle = (a: (typeof RELIEF_AGENTS)[number]) =>
+    set({ order: relief.order.includes(a) ? relief.order.filter((x) => x !== a) : [...relief.order, a] });
   return (
     <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-        <T weight="semibold" style={{ flex: 1 }}>Si Claude Code llega a su límite, seguir con otro agente</T>
+        <T weight="semibold" style={{ flex: 1 }}>{`Si ${name} llega a su límite, seguir con otro agente`}</T>
         <Switch isSelected={relief.enabled} onSelectedChange={(enabled: boolean) => set({ enabled })} />
       </View>
       {relief.enabled ? (
         <>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {RELIEF_AGENTS.map((agent) => {
-              const at = relief.order.indexOf(agent);
-              return <Chip key={agent} label={at >= 0 ? `${at + 1} · ${AGENT_NAME[agent]}` : `+ ${AGENT_NAME[agent]}`} soft={at < 0} onPress={() => toggle(agent)} />;
+            {RELIEF_AGENTS.map((a) => {
+              const at = relief.order.indexOf(a);
+              return <Chip key={a} label={at >= 0 ? `${at + 1} · ${AGENT_NAME[a]}` : `+ ${AGENT_NAME[a]}`} soft={at < 0} onPress={() => toggle(a)} />;
             })}
             {relief.order.join() !== AGENT_RELIEF_DEFAULTS.order.join() ? <Chip label="Restablecer" soft onPress={() => set({ order: [...AGENT_RELIEF_DEFAULTS.order] })} /> : null}
           </View>
           <T size={11} tone="muted">
             {relief.order.length
-              ? 'Sigue el primero de la lista que esté listo, con sus propios permisos y el pedido pendiente. Los gratis o de tu suscripción entran solos; los de pago, solo con una autorización vigente. No vuelve solo a Claude Code: cámbialo en el selector cuando quieras.'
+              ? `Sigue el primero de la lista que esté listo (nunca uno que ya chocó con ese pedido), con sus propios permisos y el pedido pendiente. Los gratis o de tu suscripción entran solos; los de pago, solo con una autorización vigente. No vuelve solo a ${name}: cámbialo en el selector cuando quieras.`
               : 'Sin agentes en la lista: al agotarse el cupo se espera a que vuelva, como antes.'}
           </T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <T weight="semibold" style={{ flex: 1 }}>Cambiar antes de agotarse</T>
+            <Switch isSelected={relief.early} onSelectedChange={(early: boolean) => set({ early })} />
+          </View>
+          {relief.early ? <Chips values={EARLY_STEPS.map((p) => ({ id: String(p), label: `${p} %` }))} value={String(relief.earlyAt)} onPick={(p) => set({ earlyAt: Number(p) })} /> : null}
+          <T size={11} tone="muted">
+            {relief.early
+              ? `Claude Code y Codex dicen cuánto cupo llevan: al pasar del ${relief.earlyAt} %, termina el turno en curso y tu siguiente mensaje ya va al relevo. Antigravity y los demás no lo dicen: con ellos se cambia en cuanto avisan que se agotó.`
+              : 'Se cambia cuando el agente avisa que se agotó. Si ya consta agotado, tu mensaje va directo al relevo.'}
+          </T>
+          {until && until > now ? (
+            <>
+              <T size={12}>{`${name} consta sin cupo. ${resetText(Math.floor(until / 1000), now)}. Mientras, tus mensajes van directo al relevo.`}</T>
+              <Chip label={`Intentar igual con ${name}`} soft onPress={() => key && forget(key)} />
+            </>
+          ) : null}
         </>
       ) : (
-        <T size={11} tone="muted">Al agotarse el cupo, se espera a que vuelva (puedes autorizar que siga solo).</T>
+        <T size={11} tone="muted">Al agotarse el cupo, se espera a que vuelva (con Claude Code puedes autorizar que siga solo).</T>
       )}
     </>
   );
@@ -274,9 +300,10 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
         <>
           <T weight="semibold">Nivel de razonamiento</T>
           <Chips values={[{ id: '', label: 'Predeterminado del modelo' }, ...EFFORTS.map((e) => ({ id: e, label: EFFORT_LABEL[e] }))]} value={options.effort ?? ''} onPick={(e) => change({ effort: (e || undefined) as WorkshopOptions['effort'] })} />
-          <ReliefOptions />
         </>
       ) : null}
+      {/* El Agente local es para tareas cortas: ni dispara ni recibe relevos. */}
+      {agent !== 'local' ? <ReliefOptions agent={agent} /> : null}
       <SystemPrompt options={options} change={change} />
     </View>
   );

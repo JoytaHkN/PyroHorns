@@ -1,16 +1,18 @@
 /**
- * Relevo de Claude Code (P104): ¿está listo cada agente para seguir con el pedido, con qué modelo y cuánto cuesta? Mira lo que la
- * app ya sabe (instalado, sesión, modelos, clave) y, para Codex, pregunta su sesión a la CLI. La decisión está en `smo/agent-relief`.
+ * Relevo entre agentes del Taller (P104): ¿está listo cada agente para seguir con el pedido, con qué modelo y cuánto cuesta? Mira lo
+ * que la app ya sabe (instalado, sesión, modelos, clave, cupo) y, para Codex, pregunta su sesión a la CLI. La decisión está en
+ * `smo/agent-relief`.
  */
 import { cliInstalled, linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { getCloudKey } from './cloud';
 import { refreshOpenCodeModels } from './opencode-local';
-import type { ReliefProbe } from './smo/agent-relief';
+import { nearLimit, type ReliefProbe } from './smo/agent-relief';
 import { availabilityMonitor } from './smo/availability';
 import { quotaManager } from './smo/quota';
 import { AGENT_QUOTA_PROVIDER } from './smo/transfer';
 import type { WorkshopAgent } from '@/store/agent';
+import { useAgentCupo } from '@/store/agent-cupo';
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { useSmoConfig } from '@/store/smo-config';
@@ -30,8 +32,12 @@ async function codex(share: boolean): Promise<ReliefProbe> {
   const raw = String(await linuxRun('codex login status 2>&1 | head -n 3', share, 20).catch(() => ''));
   const out = outputOf(raw);
   if (!/logged in/i.test(out) || /not logged in/i.test(out)) return notReady('codex', 'sin sesión iniciada');
-  // Con la cuenta de ChatGPT va en la suscripción; con una clave de API cobra por uso.
-  return { agent: 'codex', ready: true, cost: /api key/i.test(out) ? 'paid' : 'subscription', quotaOk: quotaOk(AGENT_QUOTA_PROVIDER.codex), modelLabel: 'su modelo por defecto' };
+  // Con la cuenta de ChatGPT va en la suscripción; con una clave de API cobra por uso. Si ya pasó del umbral de «cambiar antes de
+  // agotarse», tampoco releva: se cortaría a la mitad.
+  const relief = useSmoConfig.getState().agentRelief;
+  const usage = useAgentCupo.getState().codex;
+  const near = relief.early && !!nearLimit([usage?.primary, usage?.secondary], relief.earlyAt, Date.now());
+  return { agent: 'codex', ready: true, cost: /api key/i.test(out) ? 'paid' : 'subscription', quotaOk: quotaOk(AGENT_QUOTA_PROVIDER.codex) && !near, modelLabel: 'su modelo por defecto' };
 }
 
 async function openCode(): Promise<ReliefProbe> {

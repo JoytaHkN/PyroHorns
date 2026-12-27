@@ -8,6 +8,7 @@ import {
   handoffMessage,
   HANDOFF_MAX,
   HANDOFF_PREFIX,
+  LEGACY_RELIEF_ORDER,
   limitFromText,
   MAX_RELIEF_HOPS,
   migrateAgentRelief,
@@ -18,6 +19,7 @@ import {
   reliefNote,
   reliefOrder,
   turnWork,
+  upgradeReliefOrder,
   type ReliefProbe,
 } from '@/lib/smo/agent-relief';
 import { migrateSmoConfig } from '@/store/smo-config';
@@ -83,7 +85,8 @@ const probes = (table: Partial<Record<WorkshopAgent, ReliefProbe | Error>>) => {
   return { probe, asked };
 };
 const order = AGENT_RELIEF_DEFAULTS.order;
-check(order.join() === 'codex,opencode,cloud' && AGENT_RELIEF_DEFAULTS.enabled, 'por defecto: activado, Codex → OpenCode → Nube');
+check(order.join() === 'codex,agy,opencode,cloud' && AGENT_RELIEF_DEFAULTS.enabled, 'por defecto: activado, Codex → Antigravity → OpenCode → Nube');
+check(AGENT_RELIEF_DEFAULTS.early && AGENT_RELIEF_DEFAULTS.earlyAt === 95, 'por defecto: cambia antes de agotarse, al 95 %');
 await (async () => {
   let p = probes({ codex: ready('codex', { cost: 'subscription' }), opencode: ready('opencode') });
   let r = await chooseRelief(order, ['claude'], p.probe);
@@ -95,7 +98,7 @@ await (async () => {
   r = await chooseRelief(order, ['claude', 'codex'], p.probe);
   check(r.choice?.agent === 'opencode' && !p.asked.includes('codex'), 'no repite uno ya probado');
   p = probes({ codex: ready('codex', { cost: 'paid' }), opencode: ready('opencode', { cost: 'paid' }), cloud: ready('cloud', { cost: 'unknown', guarded: true }) });
-  r = await chooseRelief(order, ['claude'], p.probe);
+  r = await chooseRelief(LEGACY_RELIEF_ORDER, ['claude'], p.probe);
   check(r.choice?.agent === 'cloud' && r.skipped.length === 2 && r.skipped.every((s) => s.needsAuth), 'de pago sin CostGuard: se salta y pide autorización; la Nube la decide CostGuard');
   p = probes({ codex: ready('codex', { quotaOk: false }), opencode: ready('opencode') });
   r = await chooseRelief(order, ['claude'], p.probe);
@@ -105,23 +108,44 @@ await (async () => {
   check(r.choice?.agent === 'opencode' && r.skipped[0]?.why === 'sin Debian', 'si la comprobación falla, sigue con el siguiente');
   p = probes({});
   r = await chooseRelief(order, ['claude'], p.probe);
-  check(r.choice === null && r.skipped.length === 3, 'nadie listo → nada (queda la espera de siempre)');
+  check(r.choice === null && r.skipped.length === 4, 'nadie listo → nada (queda la espera de siempre)');
   r = await chooseRelief([], ['claude'], probes({ codex: ready('codex') }).probe);
   check(r.choice === null, 'lista vacía → nada');
   p = probes({ agy: ready('agy', { cost: 'subscription' }) });
-  r = await chooseRelief(order, ['claude'], p.probe);
+  r = await chooseRelief(LEGACY_RELIEF_ORDER, ['claude'], p.probe);
   check(r.choice === null && !p.asked.includes('agy'), 'Antigravity no entra si no está en la lista');
+  p = probes({ codex: ready('codex', { quotaOk: false }), agy: ready('agy', { cost: 'subscription' }) });
+  r = await chooseRelief(order, ['claude'], p.probe);
+  check(r.choice?.agent === 'agy', 'por defecto, Antigravity releva si Codex no puede');
+  // Antigravity como origen: el que falló nunca se vuelve a elegir con ese pedido, aunque parezca listo.
+  p = probes({ codex: ready('codex', { cost: 'subscription' }), agy: ready('agy', { cost: 'subscription' }), opencode: ready('opencode') });
+  r = await chooseRelief(order, ['agy'], p.probe);
+  check(r.choice?.agent === 'codex' && !p.asked.includes('agy'), 'Antigravity agotado → Codex, sin preguntarle a Antigravity');
+  r = await chooseRelief(order, ['agy', 'codex'], p.probe);
+  check(r.choice?.agent === 'opencode' && !p.asked.includes('agy'), 'si Codex también choca, sigue OpenCode; nunca de vuelta a Antigravity');
+  r = await chooseRelief(order, ['agy', 'codex', 'opencode', 'cloud'], p.probe);
+  check(r.choice === null, 'si ya chocaron todos, nadie');
 })();
 check(reliefOrder(['dsh', 'claude', 'codex', 'local', 'x', 'dsh', 'agy']).join() === 'dsh,codex,agy', 'la lista solo admite relevos, sin repetir');
 check(MAX_RELIEF_HOPS === 3, 'como mucho 3 saltos por pedido');
 
 // === Configuración ===
 const v2 = migrateSmoConfig({ strategy: 'manual', preferredProvider: 'gemini', disabledProviders: ['nvidia'], economic: { defaultAuthMode: 'global', globalAuthEnabled: true, globalDailyBudgetUsd: 2, projectBudgets: {} } }, 2);
-check(v2.agentRelief.enabled && v2.agentRelief.order.join() === 'codex,opencode,cloud' && v2.economic.defaultAuthMode === 'global' && v2.strategy === 'manual', 'de la versión 2: relevo activado por defecto y lo demás intacto');
+check(v2.agentRelief.enabled && v2.agentRelief.order.join() === 'codex,agy,opencode,cloud' && v2.agentRelief.early && v2.economic.defaultAuthMode === 'global' && v2.strategy === 'manual', 'de la versión 2: relevo activado por defecto y lo demás intacto');
 const v3 = migrateSmoConfig({ agentRelief: { enabled: false, order: ['dsh', 'codex', 'claude', 'dsh'] } }, 3);
 check(!v3.agentRelief.enabled && v3.agentRelief.order.join() === 'dsh,codex', 'versión 3: se respeta lo elegido, limpio');
 check(migrateSmoConfig(null, 3).agentRelief.enabled && migrateSmoConfig({}, 1).economic.defaultAuthMode === 'per_operation', 'datos vacíos o viejos: valores por defecto');
-check(migrateAgentRelief({ enabled: 'si', order: 'codex' }).enabled === true && migrateAgentRelief({ enabled: 'si', order: 'codex' }).order.join() === 'codex,opencode,cloud', 'valores con otro tipo: por defecto');
+check(migrateAgentRelief({ enabled: 'si', order: 'codex' }).enabled === true && migrateAgentRelief({ enabled: 'si', order: 'codex' }).order.join() === 'codex,agy,opencode,cloud', 'valores con otro tipo: por defecto');
+// Versión 3 → 4: a quien no tocó el orden se le suma Antigravity; a quien lo cambió, se le respeta.
+const v3default = migrateSmoConfig({ agentRelief: { enabled: true, order: ['codex', 'opencode', 'cloud'] } }, 3);
+check(v3default.agentRelief.order.join() === 'codex,agy,opencode,cloud' && v3default.agentRelief.early && v3default.agentRelief.earlyAt === 95, 'versión 3 con el orden de antes: pasa al nuevo, con Antigravity y el cambio anticipado');
+const v3custom = migrateSmoConfig({ agentRelief: { enabled: true, order: ['opencode', 'codex'] } }, 3);
+check(v3custom.agentRelief.order.join() === 'opencode,codex', 'versión 3 con un orden propio: intacto');
+const v4removed = migrateSmoConfig({ agentRelief: { enabled: true, order: ['codex', 'opencode', 'cloud'], early: false, earlyAt: 90 } }, 4);
+check(v4removed.agentRelief.order.join() === 'codex,opencode,cloud' && !v4removed.agentRelief.early && v4removed.agentRelief.earlyAt === 90, 'versión 4: quitar Antigravity queda quitado y el umbral se conserva');
+check(migrateAgentRelief({ order: ['codex', 'opencode', 'cloud'] }).order.join() === 'codex,opencode,cloud', 'al editar no se vuelve a sumar Antigravity');
+check(migrateAgentRelief({ earlyAt: 5 }).earlyAt === 50 && migrateAgentRelief({ earlyAt: 120 }).earlyAt === 99 && migrateAgentRelief({ earlyAt: 'x' }).earlyAt === 95, 'umbral acotado entre 50 y 99');
+check(upgradeReliefOrder({ enabled: true, order: ['codex'], early: true, earlyAt: 95 }).order.join() === 'codex', 'la mejora solo toca el orden de antes');
 
 // === Traspaso ===
 const items: AgentItem[] = [

@@ -1,6 +1,6 @@
 // Shim completo del módulo nativo para pruebas en node.
 /** Una prueba que simula Debian pone sus funciones en `globalThis.__agentShim`; sin eso, todo devuelve null como siempre. */
-type AgentShim = { listen?: (l: unknown) => any; running?: (id?: string) => any; start?: (id?: string, script?: string) => any; stop?: (id?: string) => any; linux?: () => any };
+type AgentShim = { listen?: (l: unknown) => any; running?: (id?: string) => any; start?: (id?: string, script?: string) => any; stop?: (id?: string) => any; linux?: () => any; installed?: (name?: string) => any; run?: (script?: string) => any; send?: (id?: string, line?: string) => any };
 const shim = (): AgentShim | undefined => (globalThis as { __agentShim?: AgentShim }).__agentShim;
 export const LocalSendEvent = null;
 export const TerminalView = null;
@@ -12,7 +12,7 @@ export function addDownloadListener() { return null as any; }
 export function addResumeListener() { return null as any; }
 export function addVoiceLevelListener() { return null as any; }
 export function agentRunning(id?: string) { return shim()?.running ? shim()!.running!(id) : (null as any); }
-export function agentSend() { return null as any; }
+export function agentSend(id?: string, line?: string) { return shim()?.send ? shim()!.send!(id, line) : (null as any); }
 export function agentSendRaw() { return null as any; }
 export function agentStart(id?: string, script?: string) { return shim()?.start ? shim()!.start!(id, script) : (null as any); }
 export function agentStop(id?: string) { return shim()?.stop ? shim()!.stop!(id) : (null as any); }
@@ -44,7 +44,7 @@ export function castStatus() { return null as any; }
 export function castStop() { return null as any; }
 export function clearDiagTexts() { return null as any; }
 export function clearDiagnostics() { return null as any; }
-export function cliInstalled() { return null as any; }
+export function cliInstalled(name?: string) { return shim()?.installed ? shim()!.installed!(name) : (null as any); }
 export function closeAssistant() { return null as any; }
 export function coarsePlace() { return null as any; }
 export function contactIndex() { return null as any; }
@@ -74,7 +74,7 @@ export function isCharging() { return null as any; }
 export function keepScreenOn() { return null as any; }
 export function launchApp() { return null as any; }
 export function linuxInstall() { return null as any; }
-export function linuxRun() { return null as any; }
+export function linuxRun(script?: string) { return shim()?.run ? shim()!.run!(script) : (null as any); }
 export function linuxState() { return shim()?.linux ? shim()!.linux!() : (null as any); }
 export function listenOnce() { return null as any; }
 export function localSendAnnounce() { return null as any; }
@@ -160,3 +160,12 @@ export function voiceWarm() { return null as any; }
 export function voicesDir() { return null as any; }
 export function watchFrames() { return null as any; }
 export function writeTextFile() { return null as any; }
+// Motor de modelos (`lib/native.ts`): las pruebas que cargan el Taller entero no lo usan.
+export function cancel() { return null as any; }
+export function complete() { return null as any; }
+export function describeImage() { return null as any; }
+export function generate() { return null as any; }
+export function isLlamaNativeAvailable() { return false; }
+export function loadModel() { return null as any; }
+export function unloadModel() { return null as any; }
+export function warm() { return null as any; }

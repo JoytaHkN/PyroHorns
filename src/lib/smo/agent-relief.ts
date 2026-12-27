@@ -1,6 +1,8 @@
-// SMO — Relevo entre agentes del Taller (P104): cuando Claude Code termina un turno porque agotó su cupo del plan o su crédito,
-// otro agente sigue con el pedido en un turno nuevo. No es un cambio a mitad de turno (imposible con agentes de terminal): la
-// sesión de Claude no se mueve; se le pasa al relevo el pedido y lo que alcanzó a hacer. Puro: quién está listo lo dice `probe`.
+// SMO — Relevo entre agentes del Taller (P104): cuando un agente (Claude Code, Antigravity, Codex, OpenCode, DeepSeek Harness o
+// la Nube) termina un turno porque agotó su cupo, su crédito o su límite de peticiones, otro agente sigue con el pedido en un
+// turno nuevo. No es un cambio a mitad de turno (imposible con agentes de terminal): la sesión del primero no se mueve; se le
+// pasa al relevo el pedido y lo que alcanzó a hacer. Con los que publican su uso (Claude Code y Codex) el cambio puede ser
+// antes: al pasar del umbral, el siguiente mensaje ya va al relevo. Puro: quién está listo lo dice `probe`.
 
 import type { WorkshopAgent } from '../../store/agent';
 import type { AgentItem } from '../agent-chat';
@@ -9,16 +11,32 @@ import type { ErrorCategory } from './types';
 
 /* ---------- Configuración ---------- */
 
-/** Agentes que pueden relevar a Claude Code (el Agente local del teléfono queda fuera: es para tareas cortas). */
+/** Agentes que pueden relevar a otro (el Agente local del teléfono queda fuera: es para tareas cortas). */
 export const RELIEF_AGENTS: WorkshopAgent[] = ['codex', 'opencode', 'cloud', 'agy', 'dsh'];
+/** Agentes cuyo límite dispara el relevo: los que relevan y Claude Code. */
+export const RELIEF_ORIGINS: WorkshopAgent[] = ['claude', ...RELIEF_AGENTS];
 
 export interface AgentReliefConfig {
   enabled: boolean;
   /** En orden de preferencia: se usa el primero que esté listo. */
   order: WorkshopAgent[];
+  /** Cambiar antes de agotarse: con los que publican su uso, al pasar de `earlyAt` el siguiente mensaje ya va al relevo. */
+  early: boolean;
+  /** Porcentaje del cupo usado (de su ventana más llena) a partir del cual se cambia. */
+  earlyAt: number;
 }
 
-export const AGENT_RELIEF_DEFAULTS: AgentReliefConfig = { enabled: true, order: ['codex', 'opencode', 'cloud'] };
+/** Los umbrales que se ofrecen en las opciones. */
+export const EARLY_STEPS = [80, 90, 95, 98] as const;
+const EARLY_DEFAULT = 95;
+
+/**
+ * Las suscripciones primero (Codex y Antigravity entran solos y son los más capaces), luego lo gratis (OpenCode) y al final la
+ * Nube, que puede cobrar y pasa por CostGuard.
+ */
+export const AGENT_RELIEF_DEFAULTS: AgentReliefConfig = { enabled: true, order: ['codex', 'agy', 'opencode', 'cloud'], early: true, earlyAt: EARLY_DEFAULT };
+/** El orden por defecto antes de que Antigravity pudiera relevar (versión 3 de la configuración). */
+export const LEGACY_RELIEF_ORDER: readonly WorkshopAgent[] = ['codex', 'opencode', 'cloud'];
 
 /** Solo agentes que pueden relevar, sin repetir y en el orden dado. */
 export function reliefOrder(order: readonly unknown[]): WorkshopAgent[] {
@@ -27,13 +45,25 @@ export function reliefOrder(order: readonly unknown[]): WorkshopAgent[] {
   return out;
 }
 
+const earlyAtOf = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.round(Math.min(99, Math.max(50, v))) : EARLY_DEFAULT);
+
 export function migrateAgentRelief(raw: unknown): AgentReliefConfig {
   if (!raw || typeof raw !== 'object') return { ...AGENT_RELIEF_DEFAULTS, order: [...AGENT_RELIEF_DEFAULTS.order] };
   const r = raw as Record<string, unknown>;
   return {
     enabled: typeof r.enabled === 'boolean' ? r.enabled : AGENT_RELIEF_DEFAULTS.enabled,
     order: Array.isArray(r.order) ? reliefOrder(r.order) : [...AGENT_RELIEF_DEFAULTS.order],
+    early: typeof r.early === 'boolean' ? r.early : AGENT_RELIEF_DEFAULTS.early,
+    earlyAt: earlyAtOf(r.earlyAt),
   };
+}
+
+/**
+ * De la versión 3 a la 4: quien seguía con el orden por defecto de entonces (no lo tocó) recibe el nuevo, con Antigravity; a quien
+ * lo cambió se le respeta tal cual (puede sumarlo con un toque). Solo al migrar: al editar, quitar Antigravity debe quedar quitado.
+ */
+export function upgradeReliefOrder(cfg: AgentReliefConfig): AgentReliefConfig {
+  return cfg.order.join() === LEGACY_RELIEF_ORDER.join() ? { ...cfg, order: [...AGENT_RELIEF_DEFAULTS.order] } : cfg;
 }
 
 /* ---------- Detección del límite ---------- */
@@ -50,15 +80,136 @@ export interface LimitHit {
 }
 
 const RATE_LIMIT_TEXT = /rate[ _-]?limit(?:ed| exceeded| reached)?|too many requests|\b429\b|quota (?:exceeded|exhausted)|resource[_ ]exhausted/i;
+/**
+ * El cupo de la suscripción de otros agentes. Antigravity (2026-12-27): «Individual quota reached. Please upgrade your subscription
+ * to increase your limits. Resets in 166h56m21s.», con `RESOURCE_EXHAUSTED (code 429)` en su error.
+ */
+const AGENT_PLAN_TEXT = /individual quota reached|upgrade your subscription to increase your limits/i;
 
 /** ¿Este mensaje de error es un límite de cupo, de crédito o de peticiones? Lo demás (red, permisos, detenido) no. */
 export function limitFromText(text: string, now: number): LimitHit | null {
   if (!text) return null;
   if (FUNDS_LIMIT_TEXT.test(text)) return { kind: 'funds', category: 'insufficient_funds', resetsAt: null, weekly: false };
-  const kind: LimitKind | null = PLAN_LIMIT_TEXT.test(text) ? 'plan' : RATE_LIMIT_TEXT.test(text) ? 'rate' : null;
+  const kind: LimitKind | null = PLAN_LIMIT_TEXT.test(text) || AGENT_PLAN_TEXT.test(text) ? 'plan' : RATE_LIMIT_TEXT.test(text) ? 'rate' : null;
   if (!kind) return null;
   const reset = resetFromText(text, now);
   return { kind, category: kind === 'plan' ? 'quota_exhausted' : 'rate_limit', resetsAt: reset?.resetsAt ?? null, weekly: reset?.weekly ?? /week/i.test(text) };
+}
+
+/** Un aviso de Codex que no terminó el turno (lo vuelve a intentar solo). */
+const RETRYING = /\(reintentando\)\s*$/;
+
+/**
+ * ¿Con qué límite terminó el turno? Solo cuentan los avisos (errores) que quedaron tras el último texto del agente: uno anterior
+ * del que se recuperó no cuenta, ni un «(reintentando)». Lo que el agente escribe como respuesta nunca se mira (puede hablar de
+ * «429» o «rate limit» sin haber chocado con nada). Cupo o crédito ganan a un límite de peticiones si hay varios.
+ */
+export function turnLimit(items: readonly AgentItem[], now: number): LimitHit | null {
+  const after = items.slice(items.map((x) => x.kind).lastIndexOf('user') + 1);
+  const tail = after.slice(after.map((x) => x.kind).lastIndexOf('text') + 1);
+  const hits = tail.flatMap((x) => (x.kind === 'note' && !RETRYING.test(x.text) ? [limitFromText(x.text, now)] : [])).filter((h): h is LimitHit => !!h);
+  return hits.find((h) => h.kind !== 'rate') ?? hits[0] ?? null;
+}
+
+/* ---------- Antes de agotarse ---------- */
+
+/** Una ventana de uso que publica el propio agente: Claude Code (5 h y semanal) o Codex (primaria y secundaria). */
+export interface UsageWindow {
+  /** 0..100. */
+  percent: number;
+  /** Segundos desde 1970; null si no lo informa (entonces no se usa: podría ser una cifra vieja). */
+  resetsAt: number | null;
+  weekly: boolean;
+}
+
+/**
+ * ¿Alguna ventana pasó del umbral? La que tarde más en volver (la que de verdad manda). Solo ventanas con hora de reinicio aún
+ * por llegar: sin ella no se sabe si la cifra es de la ventana actual.
+ */
+export function nearLimit(windows: readonly (UsageWindow | null | undefined)[], threshold: number, now: number): (LimitHit & { percent: number }) | null {
+  let best: UsageWindow | null = null;
+  for (const w of windows) {
+    if (!w || w.resetsAt === null || w.resetsAt * 1000 <= now || w.percent < threshold) continue;
+    if (!best || w.resetsAt > best.resetsAt!) best = w;
+  }
+  return best ? { kind: 'plan', category: 'quota_exhausted', resetsAt: best.resetsAt, weekly: best.weekly, percent: Math.round(best.percent) } : null;
+}
+
+/** Lo último que Codex dijo de su cupo (`account/rateLimits/updated`, protocolo v2 de `app-server`, 0.175). */
+export interface CodexUsage {
+  primary: UsageWindow | null;
+  secondary: UsageWindow | null;
+  at: number;
+}
+
+const codexWindow = (raw: unknown): UsageWindow | null => {
+  const w = raw && typeof raw === 'object' ? (raw as { usedPercent?: unknown; windowDurationMins?: unknown; resetsAt?: unknown }) : null;
+  if (!w || typeof w.usedPercent !== 'number' || !Number.isFinite(w.usedPercent)) return null;
+  const mins = typeof w.windowDurationMins === 'number' ? w.windowDurationMins : null;
+  return { percent: Math.min(100, Math.max(0, w.usedPercent)), resetsAt: typeof w.resetsAt === 'number' ? w.resetsAt : null, weekly: mins !== null && mins >= 7 * 1440 && mins < 8 * 1440 };
+};
+
+/**
+ * Suma un aviso de cupo de Codex a lo que ya se sabía. Los avisos son parciales: lo que llega vacío no borra lo anterior. Solo el
+ * cupo general de Codex (`limitId` «codex» o sin él); los de un modelo concreto no deciden el cambio.
+ */
+export function mergeCodexUsage(old: CodexUsage | null, params: unknown, now: number): CodexUsage | null {
+  const snap = (params as { rateLimits?: Record<string, unknown> } | null)?.rateLimits;
+  if (!snap || typeof snap !== 'object') return old;
+  if (snap.limitId !== undefined && snap.limitId !== null && snap.limitId !== 'codex') return old;
+  return {
+    primary: codexWindow(snap.primary) ?? old?.primary ?? null,
+    secondary: codexWindow(snap.secondary) ?? old?.secondary ?? null,
+    at: now,
+  };
+}
+
+/**
+ * Si el aviso dice que el cupo ya se alcanzó (`rateLimitReachedType`), hasta cuándo (ms): la ventana llena que más tarde vuelve
+ * o, si ninguna llega al 100 %, la que más tarde vuelve. Null si no lo dice o no trae una hora por llegar.
+ */
+export function codexReachedUntil(usage: CodexUsage | null, params: unknown, now: number): number | null {
+  const snap = (params as { rateLimits?: Record<string, unknown> } | null)?.rateLimits;
+  if (!snap || typeof snap.rateLimitReachedType !== 'string' || !usage) return null;
+  if (snap.limitId !== undefined && snap.limitId !== null && snap.limitId !== 'codex') return null;
+  const live = [usage.primary, usage.secondary].filter((w): w is UsageWindow => !!w && w.resetsAt !== null && w.resetsAt * 1000 > now);
+  const full = live.filter((w) => w.percent >= 100);
+  const pick = (full.length ? full : live).reduce<number | null>((m, w) => Math.max(m ?? 0, w.resetsAt!), null);
+  return pick === null ? null : pick * 1000;
+}
+
+/** Por qué un mensaje va directo al relevo sin pasar por el agente elegido. */
+export type AheadReason = 'agotado' | 'umbral';
+
+export interface AheadHit {
+  hit: LimitHit;
+  reason: AheadReason;
+  /** Solo con «umbral»: el porcentaje usado. */
+  percent?: number;
+}
+
+/**
+ * Antes de enviar: ¿el agente elegido ya consta sin cupo (`exhaustedUntilMs`, su propio aviso) o, si se pidió cambiar antes,
+ * alguna de sus ventanas publicadas pasó del umbral? Lo primero vale aunque el cambio anticipado esté apagado: es un error seguro.
+ */
+export function aheadOfLimit(input: { exhaustedUntilMs: number | null; windows: readonly (UsageWindow | null | undefined)[]; early: boolean; threshold: number; now: number }): AheadHit | null {
+  if (input.exhaustedUntilMs !== null && input.exhaustedUntilMs > input.now) {
+    return { hit: { kind: 'plan', category: 'quota_exhausted', resetsAt: Math.floor(input.exhaustedUntilMs / 1000), weekly: false }, reason: 'agotado' };
+  }
+  if (!input.early) return null;
+  const near = nearLimit(input.windows, input.threshold, input.now);
+  if (!near) return null;
+  const { percent, ...hit } = near;
+  return { hit, reason: 'umbral', percent };
+}
+
+/** La ventana que publica cada agente, ya como `UsageWindow`, de lo que la app guarda de Claude Code (`useClaude().limits`). */
+export function claudeWindows(limits: { fiveHour?: { percent: number; resetsAt: number | null }; week?: { percent: number; resetsAt: number | null } } | null): UsageWindow[] {
+  if (!limits) return [];
+  return [
+    ...(limits.fiveHour ? [{ ...limits.fiveHour, weekly: false }] : []),
+    ...(limits.week ? [{ ...limits.week, weekly: true }] : []),
+  ];
 }
 
 /**
@@ -255,6 +406,44 @@ export function reliefNote(opts: { from: string; hit: Pick<LimitHit, 'kind' | 'w
   const when = opts.when ? ` ${opts.when}.` : '';
   const back = opts.again ? '' : ' No vuelve solo: para regresar a Claude Code, elígelo en el selector de agente.';
   return `${opts.from}${opts.again ? ' también' : ''} ${what}.${when} Sigo con ${opts.to} · ${opts.model}.${back}`;
+}
+
+/** «no tiene cupo» o «va en el 96 % de su cupo». */
+const aheadWhat = (ahead: Pick<AheadHit, 'reason' | 'percent' | 'hit'>): string =>
+  ahead.reason === 'umbral' ? `va en el ${ahead.percent ?? 0} % de su cupo${ahead.hit.weekly ? ' semanal' : ''}` : 'no tiene cupo';
+
+/**
+ * El mensaje va directo al relevo, sin gastar un turno en el agente elegido: «Antigravity no tiene cupo. Se reinicia el lunes a
+ * las 10:00 (en 7 días). Tu mensaje va directo a Codex · su modelo por defecto. …» o, antes de agotarse, «Claude Code va en el
+ * 96 % de su cupo. … Para no cortarse a la mitad, tu mensaje va a Codex · …».
+ */
+export function directNote(opts: { from: string; ahead: Pick<AheadHit, 'reason' | 'percent' | 'hit'>; when: string; to: string; model: string }): string {
+  const when = opts.when ? ` ${opts.when}.` : '';
+  const go = opts.ahead.reason === 'umbral' ? `Para no cortarse a la mitad, tu mensaje va a ${opts.to} · ${opts.model}.` : `Tu mensaje va directo a ${opts.to} · ${opts.model}.`;
+  return `${opts.from} ${aheadWhat(opts.ahead)}.${when} ${go} No vuelve solo: para regresar a ${opts.from}, elígelo en el selector de agente.`;
+}
+
+/** Nadie más puede seguir: el mensaje va igual al agente elegido (puede que ya tenga cupo), y se dice por qué. */
+export function directFallbackNote(opts: { from: string; ahead: Pick<AheadHit, 'reason' | 'percent' | 'hit'>; when: string; skipped: readonly { name: string; why: string }[] }): string {
+  const when = opts.when ? ` ${opts.when}.` : '';
+  const others = opts.skipped.length ? `ningún otro agente puede seguir ahora: ${skippedText(opts.skipped)}` : 'no hay otro agente disponible';
+  return `${opts.from} ${aheadWhat(opts.ahead)}.${when} Como ${others}, lo intento igual con ${opts.from}.`;
+}
+
+/**
+ * Lo que recibe el relevo cuando el mensaje va directo a él: el pedido completo (es lo que el usuario acaba de escribir, no un
+ * resumen), sin claves, con la carpeta y que revise el estado real antes de empezar (el anterior pudo dejar cambios a medias).
+ */
+export function directMessage(input: { from: string; ahead: Pick<AheadHit, 'reason'>; request: string; project?: string }): string {
+  const why = input.ahead.reason === 'umbral' ? `${input.from} está por agotar su cupo` : `${input.from} no tiene cupo ahora`;
+  return [
+    `${HANDOFF_PREFIX} ${why}; sigues tú en el mismo proyecto.`,
+    ...(input.project ? [`Carpeta del proyecto (dentro de Debian): ${input.project}`] : []),
+    'Antes de empezar, revisa el estado real del proyecto (git status y git diff): puede haber cambios a medias.',
+    '',
+    'Pedido del usuario:',
+    redactSecrets(input.request).trim() || '(vacío)',
+  ].join('\n');
 }
 
 /** Por qué no pudo seguir cada agente de la lista: «Codex (sin sesión iniciada), OpenCode (no está instalado)». */

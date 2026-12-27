@@ -50,12 +50,14 @@ export interface AgentCandidate {
 }
 
 /** Proveedor cuya cuota gasta cada agente de línea de comandos (la cuota se guarda por proveedor, no por agente).
- *  `dsh`, `cloud` y `local` no tienen uno fijo: sin datos de cuota cuentan como disponibles. */
+ *  `dsh`, `cloud` y `local` no tienen uno fijo: sin datos de cuota cuentan como disponibles.
+ *  Codex (cuenta de ChatGPT) y Antigravity (suscripción de Google) llevan una clave propia: su cupo no es el de la API de
+ *  OpenAI ni el de Gemini, y marcarlos agotados no debe frenar a la Nube con esas claves. */
 export const AGENT_QUOTA_PROVIDER: Partial<Record<WorkshopAgent, string>> = {
   claude: 'anthropic',
-  codex: 'openai',
+  codex: 'codex',
   opencode: 'opencode',
-  agy: 'google',
+  agy: 'antigravity',
 };
 
 const STORAGE_KEY = 'pyrohorns-smo-transfers';

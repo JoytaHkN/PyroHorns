@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { persistStorage } from './storage';
 import type { AuthMode } from '@/lib/smo/cost-guard';
-import { AGENT_RELIEF_DEFAULTS, migrateAgentRelief, type AgentReliefConfig } from '@/lib/smo/agent-relief';
+import { AGENT_RELIEF_DEFAULTS, migrateAgentRelief, upgradeReliefOrder, type AgentReliefConfig } from '@/lib/smo/agent-relief';
 
 export type SelectionStrategy = 'local_first' | 'capability_first' | 'manual';
 
@@ -20,7 +20,7 @@ export interface SmoConfig {
   preferredProvider: string | null;
   disabledProviders: string[];
   economic: EconomicConfig;
-  /** Relevo cuando Claude Code agota su cupo: seguir con otro agente del Taller. */
+  /** Relevo cuando un agente del Taller agota su cupo: seguir con otro. */
   agentRelief: AgentReliefConfig;
 }
 
@@ -56,7 +56,10 @@ function migrateEconomic(raw: unknown): EconomicConfig {
   };
 }
 
-/** Lo guardado por versiones anteriores, a la forma de hoy (versión 3: añade `agentRelief`). */
+/**
+ * Lo guardado por versiones anteriores, a la forma de hoy (versión 3: añade `agentRelief`; versión 4: Antigravity en el orden por
+ * defecto y el cambio antes de agotarse).
+ */
 export function migrateSmoConfig(persisted: unknown, version: number): SmoConfig {
   if (!persisted || typeof persisted !== 'object') return { ...DEFAULTS };
   const p = persisted as Record<string, unknown>;
@@ -65,7 +68,7 @@ export function migrateSmoConfig(persisted: unknown, version: number): SmoConfig
     preferredProvider: typeof p.preferredProvider === 'string' ? p.preferredProvider : DEFAULTS.preferredProvider,
     disabledProviders: Array.isArray(p.disabledProviders) ? p.disabledProviders.filter((x): x is string => typeof x === 'string') : DEFAULTS.disabledProviders,
     economic: version < 2 ? ECONOMIC_DEFAULTS : migrateEconomic(p.economic),
-    agentRelief: version < 3 ? AGENT_RELIEF_DEFAULTS : migrateAgentRelief(p.agentRelief),
+    agentRelief: version < 3 ? migrateAgentRelief(null) : version < 4 ? upgradeReliefOrder(migrateAgentRelief(p.agentRelief)) : migrateAgentRelief(p.agentRelief),
   };
 }
 
@@ -80,7 +83,7 @@ export const useSmoConfig = create<SmoConfigState>()(
     {
       name: 'pyrohorns-smo-config',
       storage: persistStorage,
-      version: 3,
+      version: 4,
       migrate: (persisted: unknown, version: number) => migrateSmoConfig(persisted, version),
     },
   ),

@@ -194,13 +194,23 @@ export function resetFromText(text: string, now: number): QuotaStop | null {
     }
     return { resetsAt: Math.floor(target / 1000), weekly };
   }
-  const rel = /try again in\s+((?:\d+\s*(?:days?|hours?|hrs?|h|minutes?|mins?|m)\b[\s,]*(?:and\s+)?)+)/i.exec(text);
-  if (rel) {
-    let minutes = 0;
-    for (const [, n, unit] of rel[1]!.matchAll(/(\d+)\s*([a-z]+)/gi)) minutes += Number(n) * (/^d/i.test(unit!) ? 1440 : /^h/i.test(unit!) ? 60 : 1);
-    if (minutes > 0) return { resetsAt: Math.floor((now + minutes * 60_000) / 1000), weekly };
+  return relativeReset(text, now, weekly);
+}
+
+/** Un plazo: «2 days 3 hours», «166h56m21s» (Antigravity), «3d4h», «45m». Cada unidad, de la más larga a la más corta. */
+const DURATION = /(?:\d+\s*(?:days?|hours?|hrs?|minutes?|mins?|seconds?|secs?|d|h|m|s)(?![a-z])[\s,]*(?:and\s+)?)+/i;
+const RELATIVE = new RegExp(String.raw`(?:try again|resets?|retry|available again)\s+in\s+(${DURATION.source})`, 'i');
+
+/** «try again in 2 days 3 hours» (Codex) o «Resets in 166h56m21s» (Antigravity): ahora más el plazo. */
+function relativeReset(text: string, now: number, weekly: boolean): QuotaStop | null {
+  const rel = RELATIVE.exec(text);
+  if (!rel) return null;
+  let seconds = 0;
+  for (const [, n, unit] of rel[1]!.matchAll(/(\d+)\s*([a-z]+)/gi)) {
+    const u = unit!.toLowerCase();
+    seconds += Number(n) * (u.startsWith('d') ? 86_400 : u.startsWith('h') ? 3600 : u.startsWith('m') ? 60 : 1);
   }
-  return null;
+  return seconds > 0 ? { resetsAt: Math.floor((now + seconds * 1000) / 1000), weekly } : null;
 }
 
 /**

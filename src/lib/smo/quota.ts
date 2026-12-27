@@ -176,6 +176,11 @@ export const quotaManager = {
     if (untilMs > Date.now()) exhaustedUntil.set(providerId, untilMs);
   },
 
+  /** El usuario quiere intentarlo igual («Intentar igual» en las opciones del Taller): se olvida el aviso. */
+  unmarkExhausted(providerId: string): void {
+    exhaustedUntil.delete(providerId);
+  },
+
   /** Hasta cuándo (ms) está agotado según el último aviso, o null si no lo está. */
   exhaustedUntil(providerId: string): number | null {
     const until = exhaustedUntil.get(providerId) ?? 0;
