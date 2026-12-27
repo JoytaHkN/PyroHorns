@@ -1,4 +1,4 @@
-import { advicePrompt, alerts, categorize, emailText, isMovementNotice, isRepeat, parseBankMail, pesos, summarize, type MoneyRecord, type Movement } from '@/lib/finanzas';
+import { advicePrompt, alerts, cardIn, categorize, emailText, isMovementNotice, isRepeat, parseBankMail, pesos, summarize, type MoneyRecord, type Movement } from '@/lib/finanzas';
 import { check, done } from './helpers';
 
 const buy = parseBankMail('Banco de Chile\nTe informamos que se ha realizado una compra por $12.990 con tu Tarjeta de Crédito ****1234 en LIDER EXPRESS el 05/12/2026 18:22.')!;
@@ -34,4 +34,22 @@ check(!isMovementNotice('Santander: participa por $100.000 pagando con tu tarjet
 const first = mov({ amount: 4321, who: 'MINIMARKET CENTRAL', at: chile.at! });
 check(isRepeat([first], { amount: 4321, kind: 'gasto', who: '', at: chile.at! + 600_000 }) && isRepeat([first], { amount: 4321, kind: 'gasto', who: 'MINIMARKET', at: chile.at! }), 'no se anota dos veces');
 check(!isRepeat([first], { amount: 4321, kind: 'gasto', who: 'COPEC', at: chile.at! }) && !isRepeat([first], { amount: 4321, kind: 'gasto', who: 'MINIMARKET CENTRAL', at: chile.at! + 3_600_000 }), 'otra compra sí');
+
+// Los 4 últimos dígitos de la tarjeta que trae el aviso (para descontar la compra de la cuenta correcta).
+check(buy.card === '1234' && chile.card === '1234', `Banco de Chile: «Tarjeta de Crédito ****1234» → ${buy.card} y ${chile.card}`);
+check(cut.card === null, 'la notificación recortada antes de los dígitos no trae tarjeta');
+check(got.card === null, 'una transferencia recibida no trae tarjeta');
+const cardOfText = (t: string) => parseBankMail(`Banco de Chile ${t}`)!.card;
+check(cardOfText('compra por $10.000 con tu tarjeta de crédito terminada en 5678 en COPEC') === '5678', 'terminada en 5678');
+check(cardOfText('compra por $10.000 con tu Tarjeta de Débito N° ************4321') === '4321', 'número enmascarado largo');
+check(cardOfText('compra por $10.000 con Tarjeta de crédito Visa **** 9876') === '9876' && cardOfText('compra por $10.000 con tarjeta xxxx-2222') === '2222', 'con espacio o guion tras la máscara');
+check(cardOfText('compra por $10.000 con tarjeta •••• 1357') === '1357' && cardOfText('compra por $10.000 con tarjeta • • • • 2468') === '2468', 'puntos de máscara, juntos o separados');
+check(cardOfText('compra por $10.000. Tarjeta de crédito\n**** 1234') === '1234', 'la máscara en la línea de abajo');
+check(cardOfText('compra por $10.000 con tarjeta, últimos 4 dígitos: 4444') === '4444' && cardOfText('compra por $10.000 con tarjeta con terminación 5555') === '5555', 'últimos 4 dígitos y terminación');
+check(cardOfText('compra por $10.000 con tarjeta de crédito en LIDER el 05/12/2026 18:22') === null, 'una fecha o un año no son una tarjeta');
+check(cardOfText('compra por $10.000 con tarjeta de crédito. Folio #1234. N° de operación 5678') === null, 'un folio o un número de operación no son una tarjeta');
+check(cardOfText('cargo por compra con tarjeta de débito en tu cuenta corriente ****5678 por $10.000') === null && cardOfText('compra por $10.000 en la cuenta terminada en 7777') === null, 'los dígitos de una cuenta no son los de una tarjeta');
+check(cardOfText('pago de tu Tarjeta de Crédito ****1234 desde tu Cuenta ****5678 por $10.000') === '1234', 'con tarjeta y cuenta en el mismo aviso, vale la tarjeta');
+check(cardIn('<p>Compra por <b>$4.321</b> con Tarjeta de Cr&eacute;dito ****1234</p>') === '1234' && cardIn('hola') === null, 'cardIn lee el correo tal como llegó (HTML)');
+
 done();

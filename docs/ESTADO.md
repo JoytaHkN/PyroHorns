@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-27 (favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-27 (compras del banco a su tarjeta por los 4 dígitos, P106; favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -78,16 +78,23 @@
   el buscador pasó a la fila del título («Buscar», compacto) y donde estaba quedan los favoritos: chips que abren la función y un «＋» con el selector
   de todas las funciones de Explorar (por categoría, con buscador, ⭐ para agregar o quitar). Sin límite; no entran las pestañas; se ocultan al buscar.
   `lib/favoritos.ts`, `store/favoritos.ts`, `components/favoritos.tsx`. Detalle en `PLAN.md` P105.
+- **2026-12-27, Finanzas: cada compra del banco se descuenta de su tarjeta (P106, pedido; 0 errores de tipos, 205 archivos de pruebas OK, bundle OK; sin probar en el móvil):**
+  la cuenta (tarjeta de crédito, banco o billetera) tiene «Últimos 4 dígitos de la tarjeta» (opcional; varios con coma) y la lista de cuentas los muestra. Un aviso que
+  trae la tarjeta (`****1234`, «terminada en 1234»…) cae en esa cuenta y baja su saldo (la píldora de arriba). Si la notificación llega recortada y después el correo
+  completo, el correo corrige la cuenta. Las compras ya anotadas no se vinculan solas. **No he visto un correo real de sus tarjetas** (las capturas no llegaron): lo probado
+  es el formato del Banco de Chile. Detalle en `PLAN.md` P106.
 - Historial anterior: `docs/historial/bitacora-2026-12-25.md`, `bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs), Fotos pro (elegir fotos, IOPaint, guardar en galería) y los favoritos de Explorar (el «＋», el selector y el buscador junto al título con la letra «Enorme»).
+1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs), Fotos pro (elegir fotos, IOPaint, guardar en galería) los favoritos de Explorar (el «＋», el selector y el buscador junto al título con la letra «Enorme») y las tarjetas de Finanzas (registrar los 4 dígitos y ver bajar la píldora con una compra nueva).
 2. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
 3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 
 ## Pendiente de decisión del usuario
 - **Reserva tras error en el chat** (`engine.ts`, fin de `reply`): las dos ramas hacen `settle(id, null)`, así que con un modelo de pago una
   respuesta fallida deja la reserva en `pending_reconciliation` y consume presupuesto. Decidir si se libera cuando el error ocurre antes de recibir nada.
+- **Tarjeta de crédito: «cupo disponible» o «deuda» (P106):** el formulario pide «Lo que debes hoy (con signo menos)» y el usuario usa lo que le queda disponible (positivo).
+  Las compras lo bajan igual en ambos casos, pero Patrimonio cuenta un saldo positivo de tarjeta como plata propia. Decidir si se agrega el «cupo total» para calcularlo bien.
 - **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux

@@ -1,7 +1,7 @@
 /** Trae a Finanzas lo que avisó el banco: notificaciones guardadas y, si está configurado, el correo por IMAP. */
 import { bankImap, bankTake } from '@pyrohorns/llama';
 import * as SecureStore from 'expo-secure-store';
-import { accountFor } from '@/lib/cuentas';
+import { accountForCard, accountForNotice, relinkToCard } from '@/lib/cuentas';
 import { diag } from '@/lib/diag-log';
 import { categorize, findRepeat, isMovementNotice, movements, parseBankMail } from '@/lib/finanzas';
 import { needsModel } from '@/lib/finanzas-modelo';
@@ -39,15 +39,21 @@ type Known = { evidence: Evidence; text: string };
 function record(text: string, fallback: number, known: () => Known): boolean {
   const mail = isMovementNotice(text) ? parseBankMail(text) : null;
   if (!mail) return false;
-  const list = movements(useChat.getState().money);
+  const records = useChat.getState().money;
+  const list = movements(records);
   const at = mail.at ?? fallback;
   const repeat = findRepeat(list, { amount: mail.amount, kind: mail.kind, who: mail.who, at });
   if (repeat) {
     upgradeEvidence(repeat.id, known());
+    // La notificación suele llegar recortada, sin la tarjeta; el correo completo sí la trae: ahí se sabe de qué cuenta salió la compra.
+    const byCard = accountForCard(records, mail.card);
+    const fixed = byCard ? relinkToCard(repeat, byCard, records, mail.account) : null;
+    if (fixed) useChat.getState().saveMoney(fixed);
     return false;
   }
   const id = uid();
-  useChat.getState().saveMoney({ id, type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(accountFor(useChat.getState().money, mail.account) ? { accountId: accountFor(useChat.getState().money, mail.account)!.id } : {}), category: categorize(mail.who, mail.kind, list), at });
+  const account = accountForNotice(records, mail.account, mail.card);
+  useChat.getState().saveMoney({ id, type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(account ? { accountId: account.id } : {}), category: categorize(mail.who, mail.kind, list), at });
   rememberEvidence(id, known());
   return true;
 }

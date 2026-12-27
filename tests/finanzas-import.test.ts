@@ -30,4 +30,18 @@ check(chatOrder('x').includes('comuna') && chatOrder('x').includes('detalle') &&
 check(periodText(new Date(2026, 10, 25).getTime(), new Date(2026, 11, 24, 23, 59).getTime()) === 'del 25 de noviembre al 24 de diciembre de 2026' && claudeOrder('del 25 de noviembre al 24 de diciembre de 2026').includes('del 25 de noviembre') && agentCommand('claude', 'del 1 al 5').includes('del 1 al 5'), 'la orden lleva el período elegido');
 check(extractJson('Claro:\n```json\n[{"a":1}]\n```\nListo') === '[{"a":1}]' && extractJson('texto [1, 2] fin') === '[1, 2]' && extractJson('nada') === null && extractJson('[roto') === null, 'saca el JSON de la respuesta de un chat');
 check(agentCommand('claude').includes("claude -p '") && agentCommand('claude').includes('--allowedTools') && agentCommand('codex').includes('codex exec') && agentCommand('codex').includes('mkdir -p /workspace/finanzas') && !agentCommand('claude').includes('--dangerously'), 'orden de terminal para Claude y Codex, sin saltarse los permisos');
+
+// La tarjeta del movimiento (sus 4 últimos dígitos): se acepta con máscara, sola o con el nombre, y sin ella queda vacía.
+const withCard = parseIncoming(JSON.stringify([
+  { fecha: '2026-12-01', tipo: 'gasto', monto: 1000, comercio: 'a', tarjeta: '****1234' },
+  { fecha: '2026-12-02', tipo: 'gasto', monto: 2000, comercio: 'b', tarjeta: 'Visa 5678' },
+  { fecha: '2026-12-03', tipo: 'gasto', monto: 3000, comercio: 'c', Tarjeta: '4321' },
+  { fecha: '2026-12-04', tipo: 'gasto', monto: 4000, comercio: 'd', tarjeta: '5412 **** **** 9876' },
+  { fecha: '2026-12-05', tipo: 'gasto', monto: 5000, comercio: 'e', tarjeta: 'sin dato' },
+  { fecha: '2026-12-06', tipo: 'gasto', monto: 6000, comercio: 'f' },
+])).items;
+check(withCard.map((i) => i.card).join() === '1234,5678,4321,9876,,', `tarjeta en el JSON: ${withCard.map((i) => i.card).join()}`);
+check(parseIncoming('fecha;tipo;monto;comercio;tarjeta\n2026-12-01;gasto;12.990;Lider;****4455\n').items[0]!.card === '4455', 'tarjeta también en el CSV');
+check(claudeOrder('x').includes('"tarjeta"') && chatOrder('x').includes('"tarjeta"'), 'las órdenes a Claude y a los chats piden la tarjeta');
+
 done();

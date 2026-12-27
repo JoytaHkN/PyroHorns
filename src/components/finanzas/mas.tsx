@@ -14,7 +14,7 @@ import { Markdown } from '@/components/markdown';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { amountOf } from '@/lib/calc';
-import { accountFor } from '@/lib/cuentas';
+import { accountForNotice } from '@/lib/cuentas';
 import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
 import { lastText } from '@/lib/finanzas-auto';
@@ -63,7 +63,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     const parsed = parseBankMail(text);
     if (!parsed) return Alert.alert('No encontré un monto', 'Pega el texto completo del aviso del banco, o anótalo a mano.');
     setPaste(null);
-    const account = accountFor(records, parsed.account);
+    const account = accountForNotice(records, parsed.account, parsed.card);
     go({ t: 'mov', initial: { kind: parsed.kind, amount: parsed.amount, who: parsed.who, account: parsed.account, category: categorize(parsed.who, parsed.kind, list), at: parsed.at ?? Date.now(), ...(account ? { accountId: account.id } : {}) } });
   };
   // Un correo compartido desde la app de correo llega con su texto.
@@ -90,7 +90,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
           repeated++;
           continue;
         }
-        const account = accountFor(now, parsed.account);
+        const account = accountForNotice(now, parsed.account, parsed.card);
         useChat.getState().saveMoney({ id: uid(), type: 'mov', kind: parsed.kind, amount: parsed.amount, who: parsed.who, account: parsed.account, ...(account ? { accountId: account.id } : {}), category: categorize(parsed.who, parsed.kind, movements(now)), at });
         added++;
       }

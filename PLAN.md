@@ -1733,3 +1733,25 @@ funciones que tiene la app.»
 - **Decisiones que tomé sin preguntar (cambiables):** el selector ofrece solo lo que lista Explorar (no las pestañas Chat, Proyectos y
   Perfil, que ya están en la barra de abajo); quitar un favorito se hace en el selector (sin pulsación larga ni reordenar); el placeholder
   del buscador es «Buscar» (más corto para caber junto al título; el lector de pantalla sigue leyendo «Buscar funciones»).
+
+### P106 — Compras del banco descontadas de su tarjeta, por los 4 últimos dígitos (pedido el 2026-12-27)
+«Que cada compra que llega con los 4 dígitos de mi tarjeta de crédito se descuente del total de arriba (lo que me queda disponible), y que en este
+apartado pueda registrar los 4 últimos dígitos de mi tarjeta.» Contestó: el total que baja es la píldora de la tarjeta (no el «Gastado» del donut),
+su número es lo disponible, y los dígitos vienen en los avisos del banco.
+- **Dónde se registra:** Finanzas → Patrimonio → cuenta (nueva o al editar): «Últimos 4 dígitos de la tarjeta (opcional)», para tarjeta de crédito,
+  cuenta de banco (débito) y billetera. Admite varias separadas por coma (adicional, virtual). Una tarjeta solo puede estar en una cuenta. La lista
+  de cuentas muestra «Tarjeta terminada en 1234». Se guarda en la cuenta (`Account.cards`); no hay migración (los registros son JSON).
+- **Cómo se leen** (`cardOf` en `lib/finanzas.ts`; `parseBankMail` devuelve `card`): solo vale lo pegado a «tarjeta» (o Visa, Mastercard, Amex, CMR, TC) y
+  enmascarado (`****1234`, `xxxx-1234`, `•••• 1234`) o con «terminada en», «terminación» o «últimos 4 dígitos». Un año, un folio, un número de operación o
+  los dígitos de una cuenta («cuenta ****5678») no cuentan: preferí no descontar a descontar de la cuenta equivocada.
+- **Adónde va** (`accountForNotice`, `lib/cuentas.ts`): 1) la cuenta que tiene esa tarjeta; 2) si no, la que se llama como el banco (como antes), salvo que
+  esa cuenta haya declarado otras tarjetas: entonces el aviso queda sin cuenta, para no bajarle el saldo por una tarjeta ajena. El saldo sigue siendo el de
+  siempre (inicial + movimientos): una compra lo baja y un abono a la tarjeta lo sube.
+- **Notificación y correo** (`relinkToCard`): la notificación suele llegar recortada antes de los dígitos; cuando llega el correo completo de la misma compra,
+  corrige la cuenta del movimiento si estaba sin cuenta o con la que adivinó el nombre del banco. Nunca cambia una cuenta elegida por el usuario.
+- **Canales:** notificaciones, correo por IMAP, correo pegado o compartido, archivos .eml, el modelo de respaldo (los dígitos salen del texto del aviso, no de lo
+  que conteste el modelo) y la importación de Claude, Codex y chats (campo `tarjeta`, que las órdenes ya piden).
+- **A propósito no se hace:** vincular las compras ya anotadas (la cuenta no guarda su fecha de creación: se restarían compras anteriores a su saldo inicial);
+  tocar el «Gastado» del donut (cuenta todo gasto, de la cuenta que sea); contar los pagos de la tarjeta como transferencia propia.
+- **Abierto:** el formulario de la tarjeta pide «lo que debes (con signo menos)» y el usuario usa lo disponible; ver «Pendiente de decisión» en `ESTADO.md`.
+  Falta contrastar con un correo real de sus tarjetas (solo se probó el formato del Banco de Chile y variantes habituales).

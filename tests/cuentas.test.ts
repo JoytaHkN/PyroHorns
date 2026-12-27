@@ -1,5 +1,5 @@
 // Cuentas, transferencias, ajustes, préstamos y patrimonio (la idea de Tally, solo pesos chilenos).
-import { accountFor, accounts, adjustmentFor, balance, drawsLeft, netWorth, nextDue, overdraws, overpaid, remaining, type Account, type Loan } from '@/lib/cuentas';
+import { accountFor, accountForCard, accountForNotice, accounts, adjustmentFor, balance, cardOwner, cardsLabel, drawsLeft, netWorth, nextDue, overdraws, overpaid, parseCards, relinkToCard, remaining, type Account, type Loan } from '@/lib/cuentas';
 import { summarize, movements, type MoneyRecord, type Movement } from '@/lib/finanzas';
 import { check, done } from './helpers';
 
@@ -54,4 +54,37 @@ const records: MoneyRecord[] = [...base, lent, borrowed, { id: 'pc', type: 'acti
 const worth = netWorth(records);
 check(worth.assets === 400000 && worth.owedToMe === 30000 && worth.iOwe === 90000 + 40000, `patrimonio ${JSON.stringify(worth)}`);
 check(worth.total === worth.accounts + 400000 + 30000 - 130000, 'total = cuentas + activos + lo que te deben − lo que debes');
+
+// Tarjetas: los 4 últimos dígitos que traen los avisos llevan cada compra a su cuenta.
+check(JSON.stringify(parseCards('1234')) === '["1234"]' && JSON.stringify(parseCards('1234, 5678')) === '["1234","5678"]' && JSON.stringify(parseCards('****1234 1234')) === '["1234"]' && JSON.stringify(parseCards('  ')) === '[]', 'parseCards: uno, varios, con máscara o sin nada');
+check(parseCards('123') === null && parseCards('12345') === null && parseCards('1234, 56') === null, 'parseCards: cada grupo lleva exactamente 4 cifras');
+const withCards: MoneyRecord[] = [
+  acc('banco', { name: 'Banco de Chile', start: 500000, cards: ['5678'] }),
+  acc('tc', { name: 'Tarjeta de ejemplo', kind: 'credito', start: 1500000, order: 1, cards: ['1234', '4321'] }),
+  acc('cmr', { name: 'CMR', kind: 'credito', start: 0, order: 2 }),
+  acc('vieja', { name: 'Vieja', kind: 'credito', order: 3, archived: true, cards: ['9999'] }),
+];
+check(cardOwner(withCards, '1234')?.id === 'tc' && cardOwner(withCards, '4321')?.id === 'tc' && cardOwner(withCards, '0000') === undefined, 'cardOwner: quién tiene la tarjeta');
+check(cardOwner(withCards, '1234', 'tc') === undefined && cardOwner(withCards, '9999')?.id === 'vieja', 'cardOwner: sin contar la propia cuenta y contando las archivadas');
+check(accountForCard(withCards, '1234')?.id === 'tc' && accountForCard(withCards, '9999') === undefined && accountForCard(withCards, null) === undefined, 'accountForCard: por los dígitos; una archivada no recibe nada');
+check(accountForNotice(withCards, 'Banco de Chile', '1234')?.id === 'tc', 'un aviso del Banco de Chile con la tarjeta 1234 va a la tarjeta, no a la cuenta que se llama como el banco');
+check(accountForNotice(withCards, 'Banco de Chile', '5678')?.id === 'banco', 'con los dígitos de la cuenta del banco, va a esa cuenta');
+check(accountForNotice(withCards, 'Banco de Chile', null)?.id === 'banco', 'sin dígitos (una transferencia) sigue por el nombre del banco');
+check(accountForNotice(withCards, 'Banco de Chile', '0000') === undefined, 'una tarjeta que nadie registró no se descuenta de la cuenta que declaró otras tarjetas');
+check(accountForNotice(withCards, 'CMR', '0000')?.id === 'cmr', 'una cuenta sin tarjetas registradas recibe por el nombre, como antes');
+check(accountForNotice(withCards, '', '1234')?.id === 'tc' && accountForNotice(withCards, '', null) === undefined, 'sin banco, la tarjeta basta');
+// Lo que se ve en la píldora: la compra con la tarjeta baja lo disponible.
+const bought = mov({ amount: 12990, accountId: accountForNotice(withCards, 'Banco de Chile', '1234')!.id });
+check(balance('tc', [...withCards, bought]) === 1500000 - 12990 && balance('banco', [...withCards, bought]) === 500000, 'la compra baja el saldo de la tarjeta y no el de la cuenta');
+const abono = mov({ kind: 'ingreso', amount: 100000, accountId: 'tc' });
+check(balance('tc', [...withCards, bought, abono]) === 1500000 - 12990 + 100000, 'un abono a la tarjeta sube lo disponible');
+// La notificación recortada (sin tarjeta) y después el correo completo.
+const first = mov({ id: 'n1', amount: 4321, who: '', account: 'Banco de Chile' });
+const fixed = relinkToCard(first, withCards[1] as Account, withCards, 'Banco de Chile');
+check(fixed?.accountId === 'tc' && fixed.id === 'n1' && fixed.amount === 4321, 'relinkToCard: el movimiento sin cuenta queda en la tarjeta');
+check(relinkToCard(fixed!, withCards[1] as Account, withCards, 'Banco de Chile') === null, 'relinkToCard: si ya estaba en esa cuenta, no hay nada que cambiar');
+check(relinkToCard(mov({ accountId: 'banco' }), withCards[1] as Account, withCards, 'Banco de Chile')?.accountId === 'tc', 'relinkToCard: corrige lo que la app adivinó por el nombre del banco');
+check(relinkToCard(mov({ accountId: 'cmr' }), withCards[1] as Account, withCards, 'Banco de Chile') === null, 'relinkToCard: respeta la cuenta que eligió el usuario');
+check(cardsLabel(acc('x')) === '' && cardsLabel({ cards: ['1234'] }) === 'Tarjeta terminada en 1234' && cardsLabel({ cards: ['1234', '5678'] }) === 'Tarjetas terminadas en 1234 y 5678' && cardsLabel({ cards: ['1', '2', '3'] }) === 'Tarjetas terminadas en 1, 2 y 3', 'cardsLabel');
+
 done();

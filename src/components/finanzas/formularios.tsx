@@ -7,7 +7,7 @@ import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { amountOf, calculate } from '@/lib/calc';
-import { ACCOUNT_KINDS, accounts, adjustmentFor, balance, movementDelta, overdraws, type Account, type AccountKind, type Transfer } from '@/lib/cuentas';
+import { ACCOUNT_KINDS, accounts, adjustmentFor, balance, cardOwner, movementDelta, overdraws, parseCards, type Account, type AccountKind, type Transfer } from '@/lib/cuentas';
 import { CATEGORIES, categorize, emojiFor, movements, pesos, type MoneyKind, type Movement } from '@/lib/finanzas';
 import { finTap } from '@/lib/finanzas-haptic';
 import { uid, useChat } from '@/store/chat';
@@ -216,19 +216,30 @@ export function AdjustForm({ accountId, onDone }: { accountId?: string; onDone: 
   );
 }
 
+/** Las cuentas que pueden tener tarjeta: sus compras llegan por aviso del banco con los 4 últimos dígitos. */
+const CARD_KINDS: AccountKind[] = ['credito', 'banco', 'billetera'];
+
 /** Una cuenta: banco, billetera, efectivo, tarjeta de crédito, ahorro. */
 export function AccountForm({ initial, onDone }: { initial?: Account; onDone: () => void }) {
   const records = useChat((s) => s.money);
   const [name, setName] = useState(initial?.name ?? '');
   const [kind, setKind] = useState<AccountKind>(initial?.kind ?? 'banco');
   const [start, setStart] = useState('');
+  const [cardsText, setCardsText] = useState(initial?.cards?.join(', ') ?? '');
+  const hasCards = CARD_KINDS.includes(kind);
   const commit = () => {
     if (!name.trim()) return Alert.alert('Falta el nombre', 'Por ejemplo «Cuenta RUT» o «Efectivo».');
     if (accounts(records, true).some((a) => a.id !== initial?.id && a.name.toLowerCase() === name.trim().toLowerCase())) return Alert.alert('Ya existe', 'Ya tienes una cuenta con ese nombre.');
     const initialBalance = start.trim() ? calculate(start) : 0;
     if (initialBalance === null) return Alert.alert('Saldo no válido', 'Escribe un número, o déjalo vacío.');
+    const cards = hasCards ? parseCards(cardsText) : [];
+    if (cards === null) return Alert.alert('Tarjeta no válida', 'Escribe los 4 últimos dígitos, por ejemplo 1234. Si tienes más de una tarjeta en esta cuenta, sepáralas con una coma.');
+    for (const card of cards) {
+      const owner = cardOwner(records, card, initial?.id);
+      if (owner) return Alert.alert('Esa tarjeta ya está', `Los dígitos ${card} ya los tiene la cuenta «${owner.name}». Cada tarjeta va en una sola cuenta.`);
+    }
     const order = initial?.order ?? accounts(records, true).length;
-    save({ id: initial?.id ?? uid(), type: 'cuenta', name: name.trim(), kind, start: initial ? initial.start : initialBalance, order, ...(initial?.archived ? { archived: true } : {}) });
+    save({ id: initial?.id ?? uid(), type: 'cuenta', name: name.trim(), kind, start: initial ? initial.start : initialBalance, order, ...(initial?.archived ? { archived: true } : {}), ...(cards.length ? { cards } : {}) });
     onDone();
   };
   return (
@@ -243,6 +254,12 @@ export function AccountForm({ initial, onDone }: { initial?: Account; onDone: ()
         ) : (
           <AmountField value={start} onChange={setStart} label={kind === 'credito' ? 'Lo que debes hoy (con signo menos)' : 'Lo que tiene hoy'} placeholder="0" />
         )}
+        {hasCards ? (
+          <>
+            <TextField value={cardsText} onChange={setCardsText} label="Últimos 4 dígitos de la tarjeta (opcional)" placeholder="1234" keyboardType="numbers-and-punctuation" autoCorrect={false} />
+            <T size={12} tone="muted">Los avisos del banco los traen («****1234»): así cada compra que llega sola se descuenta de esta cuenta, aunque tengas otras del mismo banco. Si hay más de una tarjeta aquí (adicional, virtual), sepáralas con una coma.</T>
+          </>
+        ) : null}
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <Pill primary label="Guardar" onPress={commit} />
           <Pill label="Cancelar" onPress={onDone} />

@@ -127,7 +127,22 @@ export interface ParsedMail {
   /** Vacío si no se reconoce el banco. */
   account: string;
   at: number | null;
+  /** Los 4 últimos dígitos de la tarjeta que nombra el aviso («****1234»); null si no los trae. */
+  card: string | null;
 }
+
+/**
+ * Los 4 últimos dígitos de la tarjeta de un aviso, sobre su texto ya en minúsculas y sin tildes. Solo vale lo que está pegado a la palabra
+ * «tarjeta» (o Visa, Mastercard, Amex, CMR, TC) y viene enmascarado («****1234», «xxxx-1234», «•••• 1234») o con las palabras «terminada
+ * en», «terminación» o «últimos 4 dígitos»: un número de operación, un año o los dígitos de una cuenta («cuenta ****5678») no cuentan.
+ */
+const cardOf = (flat: string): string | null =>
+  flat.match(
+    /(?:tarjeta|visa|mastercard|amex|cmr|\btc\b)(?:(?!cuenta)[^$]){0,60}?(?:\*+|(?:[•●]\s*){2,}|\bx{2,}|\bx(?=\d)|(?:terminad[oa]s?|finalizad[oa]s?)\s+en\s+(?:el\s+)?|terminacion\s*:?\s*|ultimos\s+(?:4|cuatro)\s+(?:digitos|numeros|cifras)\s*:?\s*)[\s-]*(\d{4})(?!\d)/,
+  )?.[1] ?? null;
+
+/** Lo mismo, desde el aviso tal como llegó (correo o notificación). */
+export const cardIn = (raw: string): string | null => cardOf(plain(emailText(raw)));
 
 /** Lo que se pueda sacar de un aviso del banco; null si no trae un monto. */
 export function parseBankMail(raw: string): ParsedMail | null {
@@ -146,7 +161,7 @@ export function parseBankMail(raw: string): ParsedMail | null {
     '';
   const date = flat.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d\d)(?:\D{0,10}(\d{1,2}):(\d\d))?/);
   const at = date ? new Date(Number(date[3]), Number(date[2]) - 1, Number(date[1]), Number(date[4] ?? 12), Number(date[5] ?? 0)).getTime() : null;
-  return { kind: income ? 'ingreso' : 'gasto', amount, who: who.replace(/\s+/g, ' ').trim(), account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '', at };
+  return { kind: income ? 'ingreso' : 'gasto', amount, who: who.replace(/\s+/g, ' ').trim(), account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '', at, card: cardOf(flat) };
 }
 
 /** ¿Habla de algo que pasó con tu plata, y no de una promoción? Para lo que entra solo. */

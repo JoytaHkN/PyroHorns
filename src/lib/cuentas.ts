@@ -25,6 +25,11 @@ export interface Account {
   start: number;
   order: number;
   archived?: boolean;
+  /**
+   * Los 4 últimos dígitos de sus tarjetas (débito, crédito, adicional…). Los avisos del banco los traen: así cada compra que llega sola
+   * cae en esta cuenta y baja su saldo, aunque el banco tenga varias.
+   */
+  cards?: string[];
 }
 
 /** Entre cuentas propias: nunca cuenta como gasto. El cargo (comisión del cajero, por ejemplo) sale de la cuenta de origen y sí es gasto. */
@@ -145,6 +150,50 @@ export function accountFor(records: MoneyRecord[], bank: string): Account | unde
   const name = norm(bank);
   if (!name) return undefined;
   return accounts(records).find((a) => norm(a.name) === name) ?? accounts(records).find((a) => norm(a.name).startsWith(name) || name.startsWith(norm(a.name)));
+}
+
+/** «1234» o «1234, 5678» → los grupos de 4 cifras, sin repetir (vacío da []). null si algún grupo no tiene exactamente 4 cifras. */
+export function parseCards(text: string): string[] | null {
+  const groups = text.split(/\D+/).filter(Boolean);
+  if (groups.some((g) => g.length !== 4)) return null;
+  return [...new Set(groups)];
+}
+
+/** La cuenta que ya tiene registrada esa tarjeta (con `except`, sin contar a esa cuenta). Incluye las archivadas. */
+export const cardOwner = (records: MoneyRecord[], card: string, except?: string): Account | undefined =>
+  accounts(records, true).find((a) => a.id !== except && a.cards?.includes(card));
+
+/** La cuenta de la tarjeta que nombra un aviso, por sus 4 últimos dígitos. Una cuenta archivada no recibe nada. */
+export const accountForCard = (records: MoneyRecord[], card: string | null | undefined): Account | undefined =>
+  card ? accounts(records).find((a) => a.cards?.includes(card)) : undefined;
+
+/**
+ * La cuenta a la que va lo que avisa el banco: primero la de la tarjeta (sus 4 dígitos) y, si no hay, la que se llama como el banco.
+ * Una cuenta que declaró sus tarjetas solo recibe las suyas: si el aviso trae otra tarjeta, no se le descuenta por llamarse como el banco.
+ */
+export function accountForNotice(records: MoneyRecord[], bank: string, card: string | null | undefined): Account | undefined {
+  const byCard = accountForCard(records, card);
+  if (byCard) return byCard;
+  const byName = accountFor(records, bank);
+  return card && byName?.cards?.length ? undefined : byName;
+}
+
+/**
+ * La notificación llegó recortada y se anotó sin saber la tarjeta; ahora llega el correo completo, que sí la trae. Devuelve el movimiento con
+ * su cuenta, o null si no hay nada que cambiar. Solo corrige lo que la app misma había adivinado (sin cuenta, o la que se llama como el
+ * banco): si el usuario eligió otra cuenta, se respeta.
+ */
+export function relinkToCard(m: Movement, byCard: Account, records: MoneyRecord[], bank: string): Movement | null {
+  if (m.accountId === byCard.id) return null;
+  if (m.accountId && m.accountId !== accountFor(records, bank)?.id) return null;
+  return { ...m, account: m.account || bank, accountId: byCard.id };
+}
+
+/** «Tarjeta terminada en 1234» (o «Tarjetas terminadas en 1234 y 5678»); vacío si la cuenta no tiene. */
+export function cardsLabel(a: Pick<Account, 'cards'>): string {
+  const cards = a.cards ?? [];
+  if (!cards.length) return '';
+  return cards.length === 1 ? `Tarjeta terminada en ${cards[0]}` : `Tarjetas terminadas en ${cards.slice(0, -1).join(', ')} y ${cards[cards.length - 1]}`;
 }
 
 /** Cuánto queda por devolver en un préstamo (0 si está cerrado). */

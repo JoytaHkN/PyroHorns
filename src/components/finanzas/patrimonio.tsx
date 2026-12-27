@@ -8,7 +8,7 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
-import { accounts, assets, balance, emojiOfAccount, loans, netWorth, nextDue, remaining } from '@/lib/cuentas';
+import { accounts, assets, balance, cardsLabel, emojiOfAccount, loans, netWorth, nextDue, remaining } from '@/lib/cuentas';
 import { pesos } from '@/lib/finanzas';
 import { useChat } from '@/store/chat';
 import type { Go } from './tipos';
@@ -66,7 +66,7 @@ export function Patrimonio({ go }: { go: Go }) {
   };
 
   const accountRow = (a: (typeof all)[number], first: boolean) => (
-    <Item key={a.id} first={first} icon="note" tile={<Tile3D emoji={emojiOfAccount(a)} size={36} />} title={a.name} subtitle={a.archived ? 'Archivada' : undefined} end={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot color={colorOf(all.indexOf(a))} /><Money value={balance(a.id, records)} weight="semibold" size={14} /></View>} onPress={() => accountMenu(a.id)} />
+    <Item key={a.id} first={first} icon="note" tile={<Tile3D emoji={emojiOfAccount(a)} size={36} />} title={a.name} subtitle={a.archived ? 'Archivada' : cardsLabel(a) || undefined} end={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot color={colorOf(all.indexOf(a))} /><Money value={balance(a.id, records)} weight="semibold" size={14} /></View>} onPress={() => accountMenu(a.id)} />
   );
   const loanRow = (l: (typeof lent)[number], first: boolean) => {
     const due = nextDue(l);

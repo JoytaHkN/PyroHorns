@@ -11,8 +11,8 @@ import { useFinanzas } from '@/store/finanzas';
 import { useSettings } from '@/store/settings';
 import { keepWorking } from './background';
 import { diag } from './diag-log';
-import { accountFor } from './cuentas';
-import { movements } from './finanzas';
+import { accountForNotice } from './cuentas';
+import { cardIn, movements } from './finanzas';
 import { after, authProblem, nextWindow, windowText, type AutoAgent, type Entry, type Window } from './finanzas-auto';
 import { agentCommand, dedupe, extractJson, parseIncoming } from './finanzas-import';
 import { modelPrompt } from './finanzas-modelo';
@@ -29,13 +29,16 @@ export interface Imported {
   skipped: number;
 }
 
-/** Mete los movimientos de un JSON o CSV, sin repetir lo que ya está. */
-export function importMovements(text: string): Imported {
+/**
+ * Mete los movimientos de un JSON o CSV, sin repetir lo que ya está. La cuenta sale de la tarjeta (sus 4 últimos dígitos: la del propio
+ * movimiento o, si no la trae, `card`, la del aviso de donde salió) y, si no, del nombre del banco.
+ */
+export function importMovements(text: string, card: string | null = null): Imported {
   const now = useChat.getState().money;
   const { items, skipped } = parseIncoming(text, movements(now));
   const { fresh, repeated } = dedupe(items, movements(now));
   for (const it of fresh) {
-    const account = accountFor(now, it.account);
+    const account = accountForNotice(now, it.account, it.card || card);
     useChat.getState().saveMoney({
       id: uid(),
       type: 'mov',
@@ -151,7 +154,7 @@ export function parserFromSettings(): ModelParse | null {
     const answer = await longAnswer(modelPrompt(raw, at), { maxChars: 1200, ...(parserModel ? { modelId: parserModel } : {}), allowCloud: cloud });
     if (answer === null) throw new Error('El modelo del chat es de la nube: elige uno del teléfono o uno de la nube para leer los avisos.');
     const json = extractJson(cleanArtifact(answer));
-    return json ? importMovements(json).added : 0;
+    return json ? importMovements(json, cardIn(raw)).added : 0;
   };
 }
 
