@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-27 (Bandit de OverTheWire en Aprender, P110; propuestas P108 y P109 sin decidir; aviso sin relevo y limpieza de respuestas duplicadas, P107; compras del banco a su tarjeta o cuenta por los 4 dígitos y cupo, P106; favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-089a544.apk`, SHA-256 `85725724…6d43`, con Fotos pro revisado, escrituras esperadas y «Consumo (CPU y calor)»; sin probar en el móvil)
+**Última actualización:** 2026-12-27 (Bandit de OverTheWire en Aprender, P110; propuestas P108 y P109 sin decidir; aviso sin relevo y limpieza de respuestas duplicadas, P107; compras del banco a su tarjeta o cuenta por los 4 dígitos y cupo, P106; favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-09a0e56.apk`, SHA-256 `0b08704d…93d8`, con Bandit, el relevo de Claude Code, los favoritos de Explorar, las tarjetas de Finanzas y los avisos sin relevo; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
