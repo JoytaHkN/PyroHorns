@@ -20,6 +20,9 @@ import { useConvs } from '@/store/taller-conversaciones';
 /** Con pocos mensajes se ve todo de una vez: los botones de «ir al final» solo estorban. */
 const LONG = 6;
 
+/** Separador fijo (uno nuevo en cada dibujo haría que la lista lo rehiciera entre cada mensaje). */
+const Gap = () => <View style={{ height: 12 }} />;
+
 export default function TallerLeer() {
   const { id = '' } = useLocalSearchParams<{ id?: string }>();
   const conv = useConvs((s) => s.list.find((c) => c.id === id));
@@ -61,7 +64,7 @@ export default function TallerLeer() {
           data={conv.items}
           keyExtractor={(x, i) => `${x.id}:${i}`}
           renderItem={({ item }) => <ReadOnlyItem item={item} path={conv.path} />}
-          ItemSeparatorComponent={() => <View style={{ height: 12 }} />}
+          ItemSeparatorComponent={Gap}
           ListHeaderComponent={
             <View style={{ gap: 4, paddingBottom: 14 }}>
               <T weight="semibold" numberOfLines={2}>{conv.title}</T>
