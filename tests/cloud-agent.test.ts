@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { gate, runCloudAgent, runTool, toolsFor, type AgentFetch, type Shell, type WireMsg } from '@/lib/cloud-agent';
+import { CloudAgentError, gate, runCloudAgent, runTool, toolsFor, type AgentFetch, type Shell, type WireMsg } from '@/lib/cloud-agent';
 import { check, done } from './helpers';
 
 const dir = mkdtempSync(join(tmpdir(), "pyro o'agente-"));
@@ -62,7 +62,30 @@ check(second[2]!.tool_calls!.length === 2 && JSON.stringify(second[2]).includes(
 check(messages.at(-1)!.content === 'Listo.', 'la conversación queda guardada');
 
 const rejected: AgentFetch = async () => ({ ok: false, status: 400, body: null, text: async () => 'tools not supported' });
-check(await fails(runCloudAgent({ url: 'x', providerId: 'p', providerName: 'P', apiModel: 'm', key: null, access: 'full', directory: dir, messages: [], fetcher: rejected, shell, sink: { text() {}, reasoning() {}, tool() {}, note() {}, permission: async () => true } })), 'avisa si el modelo no usa herramientas');
+let rejectedErr: unknown = null;
+try {
+  await runCloudAgent({ url: 'x', providerId: 'p', providerName: 'P', apiModel: 'm', key: null, access: 'full', directory: dir, messages: [], fetcher: rejected, shell, sink: { text() {}, reasoning() {}, tool() {}, note() {}, permission: async () => true } });
+} catch (e) {
+  rejectedErr = e;
+}
+check(rejectedErr instanceof CloudAgentError && rejectedErr.noTools === true && rejectedErr.status === 400, 'avisa si el modelo no usa herramientas y guarda código');
+
+let pollCalls = 0;
+let pollErr: unknown = null;
+const pollFetch: AgentFetch = async () => {
+  pollCalls++;
+  return { ok: true, status: 200, body: sse([]), text: async () => '' };
+};
+try {
+  await runCloudAgent({
+    url: 'x', providerId: 'pollinations', providerName: 'Pollinations', apiModel: 'openai', key: null, access: 'full', directory: dir,
+    messages: [{ role: 'user', content: 'a'.repeat(16_000) }], fetcher: pollFetch, shell,
+    sink: { text() {}, reasoning() {}, tool() {}, note() {}, permission: async () => true },
+  });
+} catch (e) {
+  pollErr = e;
+}
+check(pollCalls === 0 && pollErr instanceof CloudAgentError && pollErr.status === 413, 'Pollinations sin clave corta antes de enviar si pasa de 16 000 caracteres');
 rmSync(dir, { recursive: true, force: true });
 rmSync(outside, { recursive: true, force: true });
 done();

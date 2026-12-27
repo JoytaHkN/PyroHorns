@@ -47,6 +47,10 @@ const foResult = failoverManager.attempt('anthropic', 'anthropic:claude-sonnet',
 check(typeof foResult.found === 'boolean', 'Failover: attempt().found es boolean');
 check(typeof foResult.reason === 'string', 'Failover: attempt().reason es string');
 check(typeof foResult.requiresAuth === 'boolean', 'Failover: attempt().requiresAuth es boolean');
+const foCloud = failoverManager.attempt('openrouter', 'openrouter:x', 'rate_limit', { excludeProviders: ['pollinations'], cloudOnly: true, estimatedContext: 10000, strict: true });
+check(!foCloud.alternative || (foCloud.alternative.provider !== 'pollinations' && foCloud.alternative.provider !== 'local' && foCloud.alternative.provider !== 'mipc'), 'Failover nube: excluye Pollinations y modelos locales/Mi PC');
+import { classifyHttpError } from '@/lib/smo/quota';
+check(classifyHttpError(413) === 'payload_too_large', 'Quota: 413 se clasifica como payload_too_large');
 
 // === D: Recovery ===
 

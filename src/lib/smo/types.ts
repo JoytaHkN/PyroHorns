@@ -65,6 +65,7 @@ export type ErrorCategory =
   | 'quota_exhausted'
   | 'insufficient_funds'
   | 'auth_error'
+  | 'payload_too_large'
   | 'server_error'
   | 'timeout'
   | 'network'

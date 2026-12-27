@@ -57,15 +57,32 @@ function recordFailover(from: string, to: string): void {
   });
 }
 
+export interface FailoverOptions {
+  /** Proveedores que no se deben elegir en este salto (p. ej. los ya probados o Pollinations en el Taller). */
+  excludeProviders?: string[];
+  /** Solo proveedores de nube (excluye modelos del teléfono y «Mi PC»). */
+  cloudOnly?: boolean;
+  /** Exigir herramientas en el candidato. */
+  needsTools?: boolean;
+  /** Contexto estimado en tokens para descartar modelos demasiado pequeños. */
+  estimatedContext?: number;
+  /** Si el resolver no encuentra candidato compatible, no caer a `filtered[0]`. */
+  strict?: boolean;
+}
+
 function findAlternative(
   currentProvider: string,
   currentModel: string,
   freeOnly: boolean,
+  opts?: FailoverOptions,
 ): CatalogModel | null {
   const disabled = new Set(useSmoConfig.getState().disabledProviders);
+  const excluded = new Set(opts?.excludeProviders ?? []);
   const allModels = modelCatalog.all().filter((m) =>
     m.provider !== currentProvider &&
     !disabled.has(m.provider) &&
+    !excluded.has(m.provider) &&
+    (!opts?.cloudOnly || (!m.local && m.provider !== 'mipc')) &&
     availabilityMonitor.isAvailable(m.provider) &&
     quotaManager.isAvailable(m.provider) &&
     !isInCooldown(currentProvider, m.provider),
@@ -80,15 +97,16 @@ function findAlternative(
   const current = modelCatalog.get(currentModel);
   const requirements: TaskRequirements = {
     category: 'general',
-    needsTools: current?.capabilities.tools ?? false,
+    needsTools: opts?.needsTools ?? current?.capabilities.tools ?? false,
     needsThinking: current?.capabilities.thinking ?? false,
     needsVision: current?.capabilities.vision ?? false,
-    estimatedContext: 0,
+    estimatedContext: opts?.estimatedContext ?? 0,
     costPreference: freeOnly ? 'free_only' : 'balanced',
   };
 
   const resolved = capabilityResolver.resolve(requirements, filtered);
-  return resolved.length > 0 ? resolved[0]!.model : filtered[0] ?? null;
+  if (resolved.length > 0) return resolved[0]!.model;
+  return opts?.strict || opts?.cloudOnly || opts?.needsTools || (opts?.estimatedContext ?? 0) > 0 ? null : filtered[0] ?? null;
 }
 
 export const failoverManager = {
@@ -96,12 +114,13 @@ export const failoverManager = {
     currentProvider: string,
     currentModel: string,
     errorCategory: ErrorCategory | 'unavailable',
+    opts?: FailoverOptions,
   ): FailoverResult {
     const current = modelCatalog.get(currentModel);
     const currentIsFree = current ? isFree(current.cost.tier) : false;
 
     // 1. Buscar alternativa gratuita
-    const freeAlt = findAlternative(currentProvider, currentModel, true);
+    const freeAlt = findAlternative(currentProvider, currentModel, true, opts);
     if (freeAlt) {
       const attempt: FailoverAttempt = {
         fromProvider: currentProvider,
@@ -121,7 +140,7 @@ export const failoverManager = {
 
     // 2. Buscar alternativa pagada (requiere autorización)
     if (!currentIsFree) {
-      const paidAlt = findAlternative(currentProvider, currentModel, false);
+      const paidAlt = findAlternative(currentProvider, currentModel, false, opts);
       if (paidAlt) {
         const attempt: FailoverAttempt = {
           fromProvider: currentProvider,

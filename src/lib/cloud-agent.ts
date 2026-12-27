@@ -3,7 +3,7 @@
  * cambiar y ejecutar dentro de la carpeta del repositorio, con los mismos 4 niveles de acceso que los demás agentes.
  * Aquí no hay nada de la app: la red y la shell llegan de fuera, para poder probarlo.
  */
-import { trimWireHistory } from './agent-history';
+import { budgetForProvider, trimWireHistory } from './agent-history';
 import { base64 } from './local-agents';
 import { graphQueryScript } from './metodologia';
 import type { Access } from './workshop';
@@ -304,36 +304,65 @@ export interface CloudAgentOptions {
   instruction?: string;
 }
 
+/** Error HTTP o de capacidad de la API de nube, conservando código y detalle para clasificar el failover. */
+export class CloudAgentError extends Error {
+  override name = 'CloudAgentError';
+  constructor(
+    message: string,
+    readonly status?: number,
+    readonly detail?: string,
+    readonly noTools?: boolean,
+  ) {
+    super(message);
+  }
+}
+
+const POLLINATIONS_FREE_HARD_CHARS = 15_500;
+
 /** Turnos de modelo y herramientas hasta que contesta sin pedir nada más. */
 export async function runCloudAgent(o: CloudAgentOptions): Promise<void> {
   const system: WireMsg = { role: 'system', content: systemPrompt(o.directory, o.access, o.graph, o.instruction) };
+  const tools = toolsFor(o.access, o.graph);
+  const overheadChars = (system.content?.length ?? 0) + JSON.stringify(tools).length;
+  const budget = budgetForProvider(o.providerId, !!o.key);
   const stopped = () => {
     if (o.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
   };
   const run = Date.now().toString(36);
   for (let step = 0; step < MAX_STEPS; step++) {
     stopped();
-    trimWireHistory(o.messages);
+    trimWireHistory(o.messages, budget, overheadChars);
+    const body = JSON.stringify({
+      model: o.apiModel,
+      messages: [system, ...o.messages],
+      tools,
+      stream: true,
+      // OpenAI ya no admite «max_tokens» en sus modelos actuales.
+      ...(o.providerId === 'openai' ? { max_completion_tokens: 8192 } : { max_tokens: 8192 }),
+    });
+    if (o.providerId === 'pollinations' && !o.key && body.length > POLLINATIONS_FREE_HARD_CHARS) {
+      throw new CloudAgentError(
+        `Pollinations sin clave admite máximo 16 000 caracteres contando mensajes y herramientas (esta petición pesa ${body.length.toLocaleString('es-CL')}). Añade una clave de Pollinations o usa OpenRouter, Gemini u OpenCode Zen.`,
+        413,
+        'PAYLOAD_TOO_LARGE',
+      );
+    }
     const res = await o.fetcher(o.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', ...(o.key ? { Authorization: `Bearer ${o.key}` } : {}) },
-      body: JSON.stringify({
-        model: o.apiModel,
-        messages: [system, ...o.messages],
-        tools: toolsFor(o.access, o.graph),
-        stream: true,
-        // OpenAI ya no admite «max_tokens» en sus modelos actuales.
-        ...(o.providerId === 'openai' ? { max_completion_tokens: 8192 } : { max_tokens: 8192 }),
-      }),
+      body,
       ...(o.signal ? { signal: o.signal } : {}),
     });
     if (!res.ok) {
       const detail = (await res.text().catch(() => '')).slice(0, 300);
       const noTools = (res.status === 400 || res.status === 404 || res.status === 422) && /tool|function/i.test(detail);
-      throw new Error(
+      throw new CloudAgentError(
         noTools
           ? `${o.providerName} no deja usar herramientas con este modelo, así que no puede trabajar en el repositorio. Elige otro modelo. (${detail})`
           : `${o.providerName} respondió ${res.status}${detail ? `: ${detail}` : ''}.`,
+        res.status,
+        detail,
+        noTools,
       );
     }
     if (!res.body) throw new Error(`${o.providerName} no devolvió respuesta.`);

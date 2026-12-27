@@ -82,7 +82,8 @@ function cloudToCatalog(cm: (typeof CLOUD_MODELS)[number]): CatalogModel {
       vision: false,
       imagegen: false,
       streaming: true,
-      maxContext: null,
+      // Pollinations sin clave (Classic API) admite 16 000 caracteres (~4 000 tokens).
+      maxContext: providerId === 'pollinations' ? 4000 : null,
     },
     cost: cloudCost(providerId, freeText),
   };

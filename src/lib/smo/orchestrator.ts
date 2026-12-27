@@ -7,7 +7,7 @@ import type { ErrorCategory } from './types';
 import type { WorkshopAgent } from '../../store/agent';
 import { smartRouter } from './router';
 import { costGuard } from './cost-guard';
-import { failoverManager, type FailoverResult } from './failover';
+import { failoverManager, type FailoverOptions, type FailoverResult } from './failover';
 import { freeTierRecovery, type RecoveryCandidate } from './recovery';
 import { healthCheck, type HealthLevel, type HealthReport } from './health';
 import { degradedMode } from './degraded';
@@ -167,9 +167,10 @@ export const orchestrator = {
     providerId: string,
     modelId: string,
     errorCategory: ErrorCategory | 'unavailable',
+    opts?: FailoverOptions,
   ): FailoverResult {
     availabilityMonitor.recordFailure(providerId);
-    const result = failoverManager.attempt(providerId, modelId, errorCategory);
+    const result = failoverManager.attempt(providerId, modelId, errorCategory, opts);
     if (result.found && result.attempt) {
       notificationManager.failover(providerId, result.attempt.toProvider, `Error: ${errorCategory}. Reintentando.`);
     } else {

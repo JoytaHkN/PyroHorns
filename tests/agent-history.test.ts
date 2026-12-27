@@ -1,4 +1,4 @@
-import { WIRE_BUDGET_CHARS, trimLocalHistory, trimWireHistory } from '@/lib/agent-history';
+import { POLLINATIONS_FREE_BUDGET_CHARS, WIRE_BUDGET_CHARS, budgetForProvider, trimLocalHistory, trimWireHistory } from '@/lib/agent-history';
 import type { LocalMsg } from '@/lib/local-agent';
 import type { WireMsg } from '@/lib/cloud-agent';
 import { check, done } from './helpers';
@@ -50,4 +50,10 @@ check(local[0]!.content === 'pedido original' && local.reduce((a, m) => a + m.co
 const short: LocalMsg[] = [{ role: 'user', content: 'a' }, { role: 'assistant', content: 'b' }];
 trimLocalHistory(short);
 check(short.length === 2, 'agente local: pocos mensajes, sin cambios');
+
+// Presupuesto por proveedor y recorte contando system + herramientas.
+check(budgetForProvider('pollinations', false) === POLLINATIONS_FREE_BUDGET_CHARS && budgetForProvider('pollinations', true) === WIRE_BUDGET_CHARS, 'Pollinations sin clave usa presupuesto corto; con clave, el normal');
+const tight = turn(1, 3);
+trimWireHistory(tight, POLLINATIONS_FREE_BUDGET_CHARS, 4000);
+check(size(tight) < 3 * 9000 && size(tight) + 4000 <= POLLINATIONS_FREE_BUDGET_CHARS, 'con presupuesto ajustado recorta salidas recientes hasta caber');
 done();

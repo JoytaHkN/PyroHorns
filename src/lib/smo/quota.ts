@@ -79,6 +79,7 @@ export function classifyHttpError(status: number, body?: string): ErrorCategory 
   }
   if (status === 401 || status === 403) return 'auth_error';
   if (status === 402) return 'insufficient_funds';
+  if (status === 413) return 'payload_too_large';
   if (status >= 500) return 'server_error';
   if (status === 408) return 'timeout';
   return 'unknown';

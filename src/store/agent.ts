@@ -16,7 +16,7 @@ import { keepWorking, type DoneInfo } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { JOB_PREFIX } from '@/lib/linux-job';
 import { errorSummary } from '@/lib/log';
-import { runCloudAgent, type AgentFetch, type WireMsg } from '@/lib/cloud-agent';
+import { CloudAgentError, runCloudAgent, type AgentFetch, type WireMsg } from '@/lib/cloud-agent';
 import { proxyEnv } from '@/lib/metodologia';
 import { getProxyKey } from '@/lib/metodologia-key';
 import { hostPath, joinImageTexts, splitImageTexts } from '@/lib/attachments';
@@ -36,7 +36,7 @@ import { AGENT_QUOTA_PROVIDER, transferManager } from '@/lib/smo/transfer';
 import { chooseRelief, claudeLimit, handoffMessage, limitFromText, MAX_RELIEF_HOPS, noReliefAlert, noReliefNote, pendingRequest, redactSecrets, reliefNote, turnWork, type LimitHit, type ReliefSkip, type TurnWork } from '@/lib/smo/agent-relief';
 import { probeRelief } from '@/lib/agent-relief-probe';
 import { notificationManager } from '@/lib/smo/notifications';
-import { quotaManager } from '@/lib/smo/quota';
+import { classifyHttpError, quotaManager } from '@/lib/smo/quota';
 import { resetText } from '@/lib/claude-usage';
 import { useSmoConfig } from './smo-config';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
@@ -621,13 +621,22 @@ export const useAgent = create<Store>()((set, get) => {
 
   /** «target»: el Agente local en Mi PC usa este mismo bucle con el motor del ordenador como proveedor. */
   /** Falso si no llegó a empezar (sin proveedor, o CostGuard no lo autorizó: lo dice en el chat). */
-  const cloudSend = async (path: string, text: string, share: boolean, target?: { providerId: string; apiModel: string }, _retries = 0, wire = text): Promise<boolean> => {
+  const cloudSend = async (
+    path: string,
+    text: string,
+    share: boolean,
+    target?: { providerId: string; apiModel: string },
+    _retries = 0,
+    wire = text,
+    tried: string[] = [],
+    isLocal = target?.providerId === MY_PC.id,
+  ): Promise<boolean> => {
     const o = useSettings.getState().workshop;
     // SMO-7 Orchestrator: selección + autorización + disponibilidad unificada.
     const pre = await orchestrator.preSend({
       text,
       context: 'workshop',
-      agent: target ? 'local' : 'cloud',
+      agent: isLocal ? 'local' : 'cloud',
       projectPath: path,
       fixedProvider: target?.providerId ?? o.cloudProvider ?? undefined,
       fixedModel: target?.apiModel ?? o.model ?? undefined,
@@ -651,17 +660,25 @@ export const useAgent = create<Store>()((set, get) => {
       history = { which, messages };
       cloudHistory.set(path, history);
     }
-    history.messages.push({ role: 'user', content: wire });
+    if (_retries === 0) {
+      history.messages.push({ role: 'user', content: wire });
+      update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
+    } else {
+      // En un reintento de failover el mensaje del usuario ya está en `items`: no se duplica ni en la vista ni en el envío.
+      const lastUser = history.messages.map((m, i) => (m.role === 'user' ? i : -1)).filter((i) => i >= 0).pop();
+      if (lastUser !== undefined) history.messages[lastUser] = { role: 'user', content: wire };
+      else history.messages.push({ role: 'user', content: wire });
+      update(path, (s) => ({ ...s, busy: true }));
+    }
     const messages = history.messages;
-    update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
-    if (!working.has(path)) working.set(path, keepWorking(target ? 'Agente local trabajando…' : 'Nube trabajando…', tallerRoute(path)));
+    if (!working.has(path)) working.set(path, keepWorking(isLocal ? 'Agente local trabajando…' : 'Nube trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const access = grant(path, o.access);
     const ctrl = new AbortController();
-    running.set(path, { agent: target ? 'local' : 'cloud', abort: ctrl });
+    running.set(path, { agent: isLocal ? 'local' : 'cloud', abort: ctrl });
     // SMO-5: checkpoint de continuidad para esta tarea.
     const checkpoint = orchestrator.createCheckpoint({
-      agent: target ? 'local' : 'cloud',
+      agent: isLocal ? 'local' : 'cloud',
       provider: providerId,
       model: apiModel,
       projectPath: path,
@@ -683,7 +700,7 @@ export const useAgent = create<Store>()((set, get) => {
           key,
           access,
           directory: path,
-          agent: target ? 'local' : 'cloud',
+          agent: isLocal ? 'local' : 'cloud',
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
           instruction: currentInstruction(),
           messages,
@@ -705,14 +722,29 @@ export const useAgent = create<Store>()((set, get) => {
           idle(path);
         } else {
           orchestrator.failCheckpoint(checkpoint.id);
-          const fo = orchestrator.onExecutionError(providerId, `${providerId}:${apiModel}`, 'server_error');
+          const message = e instanceof Error ? e.message : errorSummary(e);
+          const category = e instanceof CloudAgentError && e.status ? classifyHttpError(e.status, e.detail) : 'server_error';
+          const noTools = e instanceof CloudAgentError && Boolean(e.noTools);
+          const skipFailover = isLocal || noTools || category === 'auth_error';
+          const nextTried = [...new Set([...tried, providerId])];
+          const estTokens = Math.ceil(messages.reduce((n, m) => n + (m.content?.length ?? 0), 2500) / 4);
+          const fo = skipFailover
+            ? { found: false as const, alternative: null, reason: '', requiresAuth: false, attempt: null }
+            : orchestrator.onExecutionError(providerId, `${providerId}:${apiModel}`, category, {
+                excludeProviders: [...nextTried, 'pollinations'],
+                cloudOnly: true,
+                estimatedContext: estTokens,
+                strict: true,
+              });
           if (fo.found && fo.alternative && !fo.requiresAuth && _retries < 2) {
             const altProvider = fo.alternative.provider;
             const altModel = fo.alternative.id.includes(':') ? fo.alternative.id.split(':').slice(1).join(':') : fo.alternative.id;
-            diag('taller', 'failover_reintento', { from: providerId, to: altProvider });
+            diag('taller', 'failover_reintento', { from: providerId, to: altProvider, reason: category });
+            const fromName = [...CLOUD_COMPANIES, MY_PC].find((c) => c.id === providerId)?.name ?? providerId;
+            note(path, `${fromName} falló (${category}); probando con ${fo.alternative.name}…`);
             const xfer = transferManager.prepare({
               reason: 'execution_error',
-              fromAgent: target ? 'local' : 'cloud',
+              fromAgent: isLocal ? 'local' : 'cloud',
               projectPath: path,
               checkpointId: checkpoint.id,
               context: { nextAction: `Reintentar con ${altProvider}` },
@@ -720,13 +752,12 @@ export const useAgent = create<Store>()((set, get) => {
             transferManager.selectTarget(xfer.id);
             transferManager.execute(xfer.id);
             cloudHistory.delete(path);
-            void cloudSend(path, text, share, { providerId: altProvider, apiModel: altModel }, _retries + 1, wire);
+            void cloudSend(path, text, share, { providerId: altProvider, apiModel: altModel }, _retries + 1, wire, nextTried, false);
             return;
           }
-          diag('taller', target ? 'local_pc_fallo' : 'nube_fallo', { error: errorSummary(e) });
+          diag('taller', isLocal ? 'local_pc_fallo' : 'nube_fallo', { error: errorSummary(e) });
           rest(path);
-          const message = e instanceof Error ? e.message : errorSummary(e);
-          note(path, target ? pcProblem(message) : message);
+          note(path, isLocal ? pcProblem(message) : message);
           afterTurn(path);
         }
       } finally {
@@ -734,7 +765,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (reservationId) orchestrator.settle(reservationId, null);
         // SMO-6: registrar uso del Taller.
         orchestrator.recordUsage({
-          agent: target ? 'local' : 'cloud',
+          agent: isLocal ? 'local' : 'cloud',
           provider: providerId,
           model: apiModel,
           projectPath: path,
