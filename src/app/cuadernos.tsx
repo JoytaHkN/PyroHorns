@@ -273,7 +273,7 @@ function Notebook({ library }: { library: string }) {
         {tab === 'Fuentes' ? (
           <>
             <Group>
-              <Item first icon="plus" title="Añadir archivos" subtitle="PDF, Word, PowerPoint, texto, audios, videos, fotos, .pkt o .zip" onPress={() => void upload()} />
+              <Item first icon="plus" title="Añadir archivos" subtitle="PDF, Word, PowerPoint, texto, audios, videos, fotos o .zip" onPress={() => void upload()} />
             </Group>
             <AddText library={library} />
             {load ? <ImportBar text={load.text} fraction={load.fraction} file={load.file} files={load.files} onStop={() => (stop.current = true)} /> : null}

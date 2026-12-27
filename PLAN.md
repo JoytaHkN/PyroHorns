@@ -1564,6 +1564,9 @@ no texto inventado por un modelo. Formatos cifrados o antiguos se listan con la 
 documentado por pka2xml (BSD-2-Clause), código propio en TypeScript. De las actividades `.pka` se lee el enunciado y la primera red; la red
 de respuesta (con la que Packet Tracer califica) queda fuera: si el usuario la quiere, es una decisión aparte. Antes de publicar en tiendas,
 revisar la licencia de uso de Cisco (el formato es suyo).
+**RETIRADO el 2026-12-27 por decisión del usuario** («8. B: quitarlo ya»): se borraron `lib/packet-tracer.ts` y su prueba, el aviso de pka2xml en
+`THIRD_PARTY_NOTICES.md` y la rama «paquete» de Materia; los `.pkt/.pka/.pkz` ahora se listan como «sin leer» con el motivo. Lo ya convertido a texto
+(`… (Packet Tracer).txt`) se conserva. Esto cierra el pendiente de la licencia de Cisco antes de F-Droid.
 
 **Transmitir a la tele (2026-12-10, preguntado por el usuario, «como Castify»; espera elección):** A) botón que abre «Compartir pantalla
 inalámbrica» de Android (muestra toda la app; mínimo trabajo; recomendado para empezar); B) enviar un archivo (video, audio, foto o imagen
@@ -1760,8 +1763,10 @@ pruebas usan cifras y nombres inventados: aquí no va ningún dato real):
   de lo que conteste el modelo) y la importación de Claude, Codex y chats (campo `tarjeta`, que las órdenes ya piden).
 - **A propósito no se hace:** vincular las compras ya anotadas (la cuenta no guarda su fecha de creación: se restarían compras anteriores a su saldo
   inicial); tocar el «Gastado» del donut (cuenta todo gasto, de la cuenta que sea).
-- **Abierto:** que el pago de la tarjeta suba el cupo solo. Hace falta un aviso de pago de ejemplo para registrarlo como transferencia (no como ingreso).
-  Tampoco se avisa en el celular cada vez que se descuenta una compra (no quedó claro si lo quiere).
+- **Decidido el 2026-12-27 («4. A»):** no se avisa en el celular cada vez que se descuenta una compra (el banco ya avisa).
+- **Abierto:** que el pago de la tarjeta suba el cupo solo. A «¿que el pago suba el cupo solo?» contestó «debería reducir el cupo si por algo coloco lo que tengo
+  actualmente y al pagar se reduce», y no quedó claro si habla de las compras con la tarjeta (eso ya baja el cupo) o del pago de la tarjeta (que lo subiría). Se le
+  pregunta con un ejemplo; si quiere que el pago lo suba, hace falta un aviso de pago de ejemplo con cifras cambiadas para registrarlo como transferencia (no como ingreso).
 
 ### P107 — Aviso cuando nadie puede relevar y limpieza de respuestas duplicadas (pedido el 2026-12-27)
 Respuestas del usuario a lo que quedó abierto en P104 y en el fallo de OpenCode: «sí quiero aviso en el chat y en modo notificación en el celular» y «sí,
@@ -1780,7 +1785,7 @@ limpia las respuestas duplicadas de los chat guardados».
     cambia las fechas de las conversaciones. Partes de menos de 6 caracteres, con menos de 3 letras o textos de más de 100 000 caracteres no se tocan; la búsqueda tiene tope de trabajo.
   - **A propósito no se hace:** tocar respuestas de otros modelos, ni dos copias separadas por un texto distinto, ni tres seguidas; los resúmenes que se hicieron con texto duplicado quedan como están.
 
-### P108 — Procesos largos en segundo plano y cierre por inactividad (PROPUESTA; pedido el 2026-12-27, sin decisión)
+### P108 — Procesos largos en segundo plano y cierre por inactividad (pedido el 2026-12-27; decidido el mismo día, ver el final)
 «Cada vez que se esté generando algún proceso a través del Taller, la biblioteca RAG, el procesamiento de imágenes pro, etc., que el celular pueda quedar bloqueado y la
 app siga procesando sin importar qué, a menos que yo cierre la app. Y si no tiene ningún proceso gestionado o pedido por mí, que la app se cierre a los 15 o 20 minutos
 aunque esté en segunda pantalla.» **Nada de esto está hecho.** Lo que se comprobó:
@@ -1796,10 +1801,10 @@ aunque esté en segunda pantalla.» **Nada de esto está hecho.** Lo que se comp
   modelos, terminal y LocalSend; vencimientos `maxMs` nativos; un controlador nativo de inactividad (`ActivityLifecycleCallbacks`, también para la ventana del orbe) que arma el plazo
   solo al pasar a segundo plano y, si no hay nada en marcha, cierra con `finishAndRemoveTask()`; ajuste 15 / 20 / 30 / Nunca; quizá un botón «Cerrar» en el aviso de trabajo.
   Hace falta compilación de Android (Kotlin no se compila aquí) y probar en el teléfono.
-- **Preguntas abiertas:** (1) qué cuenta como «algo en marcha»: A) solo los trabajos del aviso de trabajo, B) esos más lo que se deja encendido (servidores de modelos, terminal abierta,
-  LocalSend, transmisión) *(recomendado)*; (2) minutos por defecto: A) 15, B) 20 *(recomendado)*, con selector 15/20/30/Nunca; (3) botón «Cerrar» en el aviso (detiene todo y cierra): A) sí, B) no.
+- **Decisiones del usuario (2026-12-27):** (1) «algo en marcha» = **B**: los trabajos del aviso y también lo que se deja encendido (servidores de modelos, terminal abierta,
+  LocalSend, transmisión); (2) minutos por defecto = **B**: 20, con selector 15 / 20 / 30 / Nunca; (3) botón «Cerrar» en el aviso de trabajo (detiene todo y cierra) = **A**: sí.
 
-### P109 — Método de proyecto tipo Spec Kit en el Taller y el chat (PROPUESTA; pedido el 2026-12-27, sin decisión)
+### P109 — Método de proyecto tipo Spec Kit en el Taller y el chat (pedido el 2026-12-27; decidido el mismo día, ver el final)
 «Verifica si se puede integrar al Taller y al chat general para que esté siempre activo y sea la guía principal cada vez que pida crear algo, y así lleve el proyecto y trabaje junto a los
 modelos de IA» (video sobre GitHub Spec Kit). **Nada de esto está hecho.** Lo comprobado el 2026-12-27:
 - **Spec Kit** (`github/spec-kit`): licencia **MIT** (compatible con GPL-3.0; si se copia texto, aviso en `THIRD_PARTY_NOTICES.md`), v1.5.1 (2026-12-15), activo. Flujo: constitución → specify →
@@ -1817,9 +1822,11 @@ modelos de IA» (video sobre GitHub Spec Kit). **Nada de esto está hecho.** Lo 
   español (completos para modelos fuertes, ≈ 1 KB para los locales) por los canales de siempre; franja de fases con «Aprobar y seguir», «Volver» y «Saltar al código» y avance «3/12 tareas»; el chat
   hace Idea y Aclarar y pasa al Taller con un botón; después, un agente distinto por fase. Ajuste «siempre activo»: Apagado / Cuando pido crear algo / Siempre (lo pequeño va directo).
   Solo TypeScript y texto (sin Kotlin).
-- **Decisiones abiertas:** (1) enfoque: A) propio con las mismas carpetas *(recomendado)*, B) Spec Kit real tal cual, C) A y además instalar el real desde la Terminal; (2) cuándo actúa: A) al pedir
-  crear algo nuevo, con «Saltar» *(recomendado)*, B) siempre, C) solo donde se active; (3) paradas: A) espera «Aprobar» tras Aclarar y tras Plan *(recomendado)*, B) en cada fase, C) corre seguido y avisa;
-  (4) idioma de los archivos: A) español *(recomendado)*, B) inglés; (5) orden: A) Taller, luego chat, luego un agente por fase *(recomendado)*, B) Taller y chat a la vez, C) dejarlo en pendientes.
+- **Decisiones del usuario (2026-12-27):** (1) enfoque = **C**: método propio con las mismas carpetas que Spec Kit y, además, poder instalar el Spec Kit real desde la Terminal (un botón que deja
+  el comando escrito, como en Bandit); (2) cuándo actúa = **A, B y C** (contestó las tres): se hace un ajuste «Cuándo se usa» con «Al pedir crear algo nuevo» (predeterminado, con «Saltar»), «Siempre» y
+  «Solo donde lo active» (un interruptor por proyecto del Taller y por chat), y «Apagado»; (3) paradas = **A y C** (las dos): ajuste «Paradas» con «Esperar mi aprobación» (tras Aclarar y tras Plan;
+  predeterminado) y «Seguido y avisar»; (4) archivos en **español**; (5) orden = **A**: primero el Taller, luego el chat, luego un agente distinto por fase. Lo de (2) y (3) como ajustes
+  con valor predeterminado es interpretación mía de que marcó varias letras: si quería otra cosa, se cambia.
 
 ### P110 — Bandit (OverTheWire) en Aprender (pedido el 2026-12-27: «quiero que incluyas este juego, investiga cuál es e inclúyelo»)
 El video (cuenta «Ciber Simple») anuncia «un juego gratis para aprender a hackear, desde el nivel 0» y **no dice el nombre**: lo reserva a quien comenta «JUEGO». Por lo que muestra —empiezas en el nivel 0, cada
@@ -1834,5 +1841,5 @@ nivel deja una clave para el siguiente, `cat readme` en la primera pantalla, «c
   por superado el actual) y notas por nivel, solo en el teléfono. Entradas: Explorar → Aprendizaje, Aprender informática y Ciberseguridad. Se mencionó a OverTheWire en `THIRD_PARTY_NOTICES.md`.
 - **Aparte:** `hostOf` ya no confunde `https://sitio.cl:clave@otro.cl` con `sitio.cl` (lo de antes de la «@» es usuario y clave); `startUrl` además rechaza `\`, espacios y direcciones sin https.
 - **A propósito no se hace:** guardar el texto de los niveles ni traducirlo (necesitaría permiso escrito de OverTheWire); entrar solo con la clave en la línea de comandos (`sshpass`: quedaría en el historial);
-  una copia sin conexión de los niveles. **Abierto (necesita decisión del usuario):** un «laboratorio» propio sin conexión, con niveles inventados desde cero para practicar lo mismo en el Debian de la app (como
-  los cursos de P103-B); sería trabajo grande.
+  una copia sin conexión de los niveles. **Decidido el 2026-12-27 («3. C»):** no se hace por ahora el «laboratorio» propio sin conexión (niveles inventados desde cero para practicar lo mismo en el Debian de la
+  app, como los cursos de P103-B; sería trabajo grande); primero se prueba Bandit en el móvil.

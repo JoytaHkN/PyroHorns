@@ -30,7 +30,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
   const [all, setAll] = useState(false);
   const stop = useRef(false);
   const [reading, setReading] = useState<{ name: string; text: string } | null>(null);
-  /** Lo que se pasó a texto (Packet Tracer, audios, fotos) se puede leer aquí; los PDF y Word, en su app. */
+  /** Lo que se pasó a texto (audios, fotos) se puede leer aquí; los PDF y Word, en su app. */
   const textFile = (name: string) => new File(Paths.document, 'materia', folderName(subject.name), name);
   const open = (name: string) => {
     if (reading?.name === name) return setReading(null);
@@ -114,9 +114,9 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
           {mine.length > 5 ? <Chip label={all ? 'Ver menos' : 'Ver todo'} soft onPress={() => setAll((v) => !v)} /> : null}
         </>
       ) : (
-        <T size={12} tone="muted">PDF, Word, PowerPoint, Packet Tracer (.pkt/.pka), texto, audios, videos, fotos de apuntes o un .zip con todo.</T>
+        <T size={12} tone="muted">PDF, Word, PowerPoint, texto, audios, videos, fotos de apuntes o un .zip con todo.</T>
       )}
-      {/* Los que antes no se podían leer y ya entraron (por ejemplo, un .pka) dejan de aparecer. */}
+      {/* Los que antes no se podían leer y ya entraron (por ejemplo, tras una actualización) dejan de aparecer. */}
       {unread?.some((n) => !mine.some((d) => d.name.startsWith(n))) ? (
         <T size={12} tone="muted">{`Sin leer (ábrelos con su programa): ${unread.filter((n) => !mine.some((d) => d.name.startsWith(n))).join(' · ')}`}</T>
       ) : null}

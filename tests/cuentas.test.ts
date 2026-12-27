@@ -1,6 +1,7 @@
 // Cuentas, transferencias, ajustes, préstamos y patrimonio (la idea de Tally, solo pesos chilenos).
 import { accountFor, accountForCard, accountForNotice, accounts, adjustmentFor, balance, cardOwner, cardsLabel, drawsLeft, netWorth, nextDue, overdraws, overpaid, parseCards, relinkToCard, remaining, type Account, type Loan } from '@/lib/cuentas';
-import { summarize, movements, type MoneyRecord, type Movement } from '@/lib/finanzas';
+import { summarize, summarizeRange, type MoneyRecord, type Movement } from '@/lib/finanzas';
+import { spendingIn } from '@/lib/resumen';
 import { check, done } from './helpers';
 
 const acc = (id: string, over: Partial<Account> = {}): Account => ({ id, type: 'cuenta', name: id, kind: 'banco', start: 0, order: 0, ...over });
@@ -24,8 +25,10 @@ check(accounts(base).map((a) => a.id).join() === 'banco,efectivo,tarjeta', 'cuen
 
 const withTransfer: MoneyRecord[] = [...base, { id: 't', type: 'transfer', from: 'banco', to: 'efectivo', amount: 20000, charge: 500, at: day(6) }];
 check(balance('banco', withTransfer) === 108100 - 20500 && balance('efectivo', withTransfer) === 40000, 'transferencia: sale con su cargo y entra completa');
-const summed = summarize(movements(withTransfer), new Date(2026, 11, 1));
-check(summed.spent === 30000 + 11900 + 40000 + 5000 && summed.byCategory.find(([c]) => c === 'Otros')?.[1] === 86900, 'la transferencia no cuenta como gasto y el cargo del gasto sí');
+const summed = summarize(withTransfer, new Date(2026, 11, 1));
+check(summed.spent === 30000 + 11900 + 40000 + 5000 + 500 && summed.byCategory.find(([c]) => c === 'Otros')?.[1] === 86900 && summed.byCategory.find(([c]) => c === 'Cargos')?.[1] === 500, 'la transferencia no cuenta como gasto, pero su cargo sí («Cargos»), igual que el cargo de un gasto');
+// Un solo cálculo de «Gastado» en toda la app: el de Resumen (antes «Más» y los avisos no contaban el cargo de las transferencias).
+check(JSON.stringify(summarizeRange(withTransfer, day(1), day(31))) === JSON.stringify(spendingIn(withTransfer, day(1), day(31))), 'summarizeRange y el Resumen dan la misma cifra');
 
 const fix = adjustmentFor('efectivo', 15000, base);
 check(fix === -5000, 'ajuste: la diferencia con lo que de verdad hay');

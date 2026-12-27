@@ -56,7 +56,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     return periodText(period.from, Math.min(period.to, today));
   };
   const list = movements(records);
-  const sum = summarizeRange(list, period.from, period.to);
+  const sum = summarizeRange(records, period.from, period.to);
   useEffect(() => () => stop.current?.abort(), []);
 
   const fromMail = (text: string) => {

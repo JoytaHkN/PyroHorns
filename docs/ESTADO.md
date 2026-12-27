@@ -1,93 +1,35 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-27 (Bandit de OverTheWire en Aprender, P110; propuestas P108 y P109 sin decidir; aviso sin relevo y limpieza de respuestas duplicadas, P107; compras del banco a su tarjeta o cuenta por los 4 dígitos y cupo, P106; favoritos en Explorar, P105; relevo de Claude Code al agotar su cupo, P104; OpenCode ya no duplica la respuesta) · APK vigente p396 (último descargado: `PyroHorns-09a0e56.apk`, SHA-256 `0b08704d…93d8`, con Bandit, el relevo de Claude Code, los favoritos de Explorar, las tarjetas de Finanzas y los avisos sin relevo; sin probar en el móvil)
+**Última actualización:** 2026-12-27 (decisiones del usuario sobre lo pendiente: Packet Tracer retirado, reserva del chat devuelta si falla antes de recibir nada, «Gastado» con un solo cálculo, historial público reescrito, P108 y P109 aprobados; Bandit, P110; sin relevo y duplicadas, P107; tarjetas de Finanzas, P106; favoritos, P105; relevo de Claude Code, P104) · APK vigente p396 (último descargado: `PyroHorns-09a0e56.apk`, hoy commit `a2844d6`, SHA-256 `0b08704d…93d8`, con Bandit, el relevo de Claude Code, los favoritos de Explorar, las tarjetas de Finanzas y los avisos sin relevo; sin probar en el móvil)
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
 ## Dónde estamos
 - **2026-12-24, reorganización y SMO** (detalle en `docs/historial/bitacora-2026-12-24.md`): 4 pestañas, SMO completo, Metodología F0–F5.
   **Limitaciones Kotlin** (no editables aquí): huella y espera de LocalSend, certificado Chromecast, mosaico/monitor VPN, reinicio OpenCode,
-  `<queries>` de Gadgetbridge. **Decisión pendiente:** cifras de gasto duplicadas en Finanzas (`finanzas.ts` vs `resumen.ts`).
-  Ver en el móvil que aparece `.pyrohorns/continuity/`.
-- **2026-12-26, «Aprender informática» (P103; 0 errores de tipos, 196 pruebas OK, bundle OK; sin probar en el móvil):** Explorar → Aprendizaje.
-  A: las 6 webs del video se abren dentro de la app (sin copiar nada: no tienen licencia). B: 6 cursos propios × 8 lecciones con diagrama
-  animado paso a paso, 18 simuladores, repaso y práctica en Debian (las 48 prácticas probadas aquí). Detalle en `PLAN.md` P103.
-  Revisión posterior (mismo día): se cerraba la pantalla al pasar de una lección con 2 preguntas a una con 1; «Siguiente lección» abría en el
-  paso de la anterior; el modo automático reiniciaba su espera con cada redibujo; «atrás» en el chat movía la web escondida; menos redibujos y
-  escrituras en la web; Ciberseguridad ya no carga las 48 lecciones (`catalogo.ts`).
-- **2026-12-26, Fotos pro revisado de punta a punta** (las 5 herramientas instaladas y usadas en un Debian trixie-slim limpio dentro del Debian de la
-  app, en el teléfono; 0 errores de tipos, 196 pruebas OK, bundle OK). No funcionaba: en ARM `torch` bajaba CUDA (≈ 5,5 GB por herramienta), `uv` dejaba
-  enlaces rotos bajo PRoot (ahora instala `pip`; uv solo trae Python 3.11), OpenCV de escritorio sin libGL/libxcb (se cambia por el sin pantalla), torch
-  2.16 quitó `torch.jit.load` (LaMa; se fija < 2.16) y la salida de IOPaint en `/sdcard` exigía «Todo el almacenamiento». Ahora: fotos desde la galería
-  en «Quitar marcas», «Ampliar» y «Mejorar» (carpeta propia `/workspace/fotos-pro`), resultados con guardar/compartir, «Guardadas desde IOPaint»,
-  descargas de Image Extender a la galería, EXIF respetado, avance por foto, Real-ESRGAN compacto sin GPU (16× más rápido), tope de 2048 px sin GPU y
-  «qué buscar» en Quitar marcas. Medido en el teléfono: Ampliar 640 px ≈ 30 s; Mejorar foto de cámara ≈ 10 min (4 pasos); Quitar marcas ≈ 45 s/foto;
-  IOPaint ≈ 15 s. La instalación vieja (`/root/fotos-pro`, ≈ 17 GB con CUDA, y `~/.cache/uv`, 6,9 GB) se rehace sola al usar cada herramienta.
-  **Sin probar en el móvil:** la interfaz (selector, WebView de IOPaint e Image Extender, guardar en galería).
-- **2026-12-26, Fotos pro, segunda revisión** (0 errores de tipos, 197 pruebas OK, bundle OK): el trabajo vive en `store/fotos-pro.ts` (al salir de
-  la pantalla ya no se suelta el servicio ni salta un «Terminó» falso; al volver se ven avance y resultado; «Detener» y los errores ya no avisan
-  «Terminó»); IOPaint baja LaMa (196 MB) al instalar, no tras «listo» (la espera de 2 min se agotaba); aviso si otra herramienta está en marcha;
-  el antes/después ya no salta al centro; resultados por herramienta; nombres seguros para lo guardado en IOPaint; descargas de la página en
-  base64 nativo y sin copias sobrantes. Sin probar en el móvil.
-- **2026-12-26, escrituras de archivos y consumo en Diagnóstico** (0 errores de tipos, 199 pruebas OK, bundle OK; sin probar en el móvil): las 17
-  escrituras/copias de expo-file-system sin `await` ahora se esperan (la copia de Finanzas borraba su respaldo antes de escribirlo; las notas se
-  podían subir a medias); `scripts/revisar-escrituras.mjs` y su prueba avisan si vuelve una. Diagnóstico → «Consumo (CPU y calor)»: CPU de la
-  app por hilo y de sus procesos aparte (Linux, VPN) cada minuto con la app abierta y al pasar a segundo plano y volver, con estado térmico y
-  batería; va también en el informe. **Kotlin nuevo: `PyroHornsSystemModule`** (comprobar que el run de Android sale verde).
-- **2026-12-26, «Prompt del sistema» en el Taller, como en and-code** (0 errores de tipos, 200 pruebas OK, bundle OK; sin probar en el móvil):
-  en las opciones del Taller, «Ninguno (predeterminado del agente)», Programación, Depuración, Investigación, Creatividad (textos propios, no
-  copiados de and-code) o «Personalizado» (hasta 2000 caracteres). Se suma a lo del agente, sin reemplazarlo: Claude Code con `--append-system-prompt`
-  (al cambiarlo se reabre y retoma la sesión), Codex con `developerInstructions` del hilo, Nube y Agente local al final de sus reglas; OpenCode,
-  Antigravity y DeepSeek Harness no tienen opción propia y lo reciben delante de cada mensaje. «Pensamiento» pasa a «Nivel de razonamiento» (Bajo…Máximo).
-  El chat general ya lo tenía: un prompt por modo, editable en Perfil → Preferencias → «Modos y habilidades».
-- **2026-12-26, revisión visual de toda la app** (revisión del código, no en pantalla; 0 errores de tipos, 201 pruebas OK, bundle OK; sin probar en el móvil):
-  modo claro (barra de pestañas siempre negra, separadores y anillo del SMO invisibles); selector Día/Mes/Año que no se desplazaba; interlineados
-  fijos que se montaban al subir el tamaño de letra (`T` admite `leading`; afecta al chat, listas y Markdown); Permisos por agente sin tamaños
-  fijos; contraste WCAG (`theme/contrast.ts`) en simuladores de Aprender, paneles y estados; ruedas de carga con el color del tema (`Spinner`);
-  teclado sobre las claves de la Nube; detalle de Actividad con desplazamiento; toques que cerraban el teclado sin pulsar; estados del SMO en
-  español; tildes que faltaban (Perfil, Explorar, Ajustes…).
-  Después: texto de error con color propio por modo (`pal.error`, `<T tone="error">`: 5,4:1 en claro y 5,3:1 en oscuro; `COLOR_ERROR` queda
-  para rellenos) y las filas horizontales de chips ya no piden dos toques con el teclado abierto.
-- **2026-12-27, OpenCode ya no entrega la respuesta duplicada** (pedido; 0 errores de tipos, 203 archivos de pruebas OK; sin probar en el móvil): la clave de cada parte
-  (`partKey`, `lib/local-agents.ts`) llevaba el nombre del evento, así que el final de OpenCode (`session.text.ended`) nunca coincidía con sus trocitos (`session.text.delta`):
-  el Taller pintaba otra burbuja con el texto entero y el chat normal volvía a mandar el texto completo. Ahora comparten clave (mensaje + clase + orden), como el servidor.
-  Las respuestas que ya estaban guardadas duplicadas se limpian una sola vez (P107).
-- **2026-12-27, relevo de Claude Code al agotar su cupo (P104; 0 errores de tipos, todas las pruebas OK, bundle OK; sin probar en el móvil):**
-  si su turno termina por el límite de 5 h/semanal (basta el texto) o sin crédito, sigue otro agente con el pedido y un traspaso visible
-  (Codex → OpenCode → Nube por defecto; ajuste en Opciones del Taller → Claude Code). Gratis o suscripción entra solo; de pago, solo con
-  autorización del SMO. Hasta 3 saltos; sin nadie, la tarjeta de espera, que ahora también sale con la hora del aviso. Detalle en `PLAN.md` P104.
-- **2026-12-27, favoritos en Explorar y buscador junto al título (P105, pedido; 0 errores de tipos, 205 archivos de pruebas OK, bundle OK; sin probar en el móvil):**
-  el buscador pasó a la fila del título («Buscar», compacto) y donde estaba quedan los favoritos: chips que abren la función y un «＋» con el selector
-  de todas las funciones de Explorar (por categoría, con buscador, ⭐ para agregar o quitar). Sin límite; no entran las pestañas; se ocultan al buscar.
-  `lib/favoritos.ts`, `store/favoritos.ts`, `components/favoritos.tsx`. Detalle en `PLAN.md` P105.
-- **2026-12-27, Finanzas: cada compra del banco se descuenta de su tarjeta o cuenta (P106, pedido; 0 errores de tipos, todas las pruebas OK, bundle OK; sin probar en el móvil):**
-  la cuenta tiene «Últimos 4 dígitos (opcional; varios con coma)», de la tarjeta («Tarjeta de Crédito ****1234») o de la cuenta («con cargo a Cuenta ****5678», como llegan las
-  compras con débito). Un aviso con esos dígitos cae en esa cuenta y baja su saldo (la píldora de arriba); si la notificación llega recortada y después el correo completo, el
-  correo corrige la cuenta. En una tarjeta de crédito el número es el **cupo disponible** (lo dijo el usuario): «Cupo total» (opcional) deja que Patrimonio calcule la deuda, y el
-  pago de la tarjeta no baja el cupo (tampoco lo sube: se anota a mano). Las compras ya anotadas no se vinculan solas. Detalle en `PLAN.md` P106.
-- **2026-12-27, aviso cuando nadie puede relevar y limpieza de respuestas duplicadas (P107, pedido; 0 errores de tipos, todas las pruebas OK, bundle OK; sin probar en el móvil):**
-  si Claude Code (o un relevo) llega a su límite y ningún agente de la lista puede seguir, el chat dice por qué (cada agente con su motivo) y el celular recibe una notificación que abre el
-  Taller. Lo guardado con respuestas duplicadas de OpenCode se limpia una sola vez: burbujas seguidas iguales en el Taller y, en el chat normal, las respuestas de sus modelos locales que
-  son la misma parte dos veces (`lib/respuestas-duplicadas.ts`; no cambia fechas). Detalle en `PLAN.md` P107.
-- **2026-12-27, Bandit (OverTheWire) en Aprender (P110, pedido; 0 errores de tipos, 207 archivos de pruebas OK, bundle OK; sin probar en el móvil):** el video no nombra el juego; por lo que muestra es
-  **Bandit** (34 niveles por SSH; la clave de cada uno abre el siguiente; la cuenta del video no lo confirma). Sus reglas reservan todos los derechos y piden no publicar claves, así que **no se copia nada**:
-  se abre su sitio dentro de la app y se juega en su servidor. `app/bandit.tsx`: progreso, «Conectar» (deja el `ssh` escrito en la terminal de Debian y copia la clave guardada), páginas oficiales del nivel,
-  pedir una pista al chat sin solución, y anotar claves y notas (solo en el teléfono). Entradas: Explorar → Aprendizaje, Aprender informática y Ciberseguridad. Abierto: un laboratorio propio sin
-  conexión (decisión suya). Detalle en `PLAN.md` P110.
+  `<queries>` de Gadgetbridge. Ver en el móvil que aparece `.pyrohorns/continuity/`.
+- **2026-12-26** (detalle en `docs/historial/bitacora-2026-12-26.md`; todo sin probar en el móvil): «Aprender informática» (P103), Fotos pro revisado de punta a punta (dos revisiones),
+  escrituras de archivos sin `await` y consumo (CPU y calor) en Diagnóstico (**Kotlin nuevo: `PyroHornsSystemModule`**: comprobar que el run de Android sale verde), «Prompt del sistema» en el Taller y revisión visual de toda la app.
+- **2026-12-27** (detalle en `docs/historial/bitacora-2026-12-27.md`; todo sin probar en el móvil): OpenCode sin la respuesta duplicada, relevo de Claude Code al agotar su cupo (P104), favoritos en Explorar (P105),
+  compras del banco descontadas de su tarjeta o cuenta por los 4 dígitos y el cupo (P106), aviso cuando nadie puede relevar y limpieza de duplicadas (P107) y Bandit de OverTheWire en Aprender (P110).
+- **2026-12-27, decisiones del usuario sobre lo pendiente** (detalle en `PLAN.md`): **P108** (segundo plano y cierre automático a los 20 min; cuentan como «en marcha» los trabajos, servidores de modelos, terminal, LocalSend y
+  transmisión; botón «Cerrar» en el aviso) y **P109** (método de proyecto: propio, con las carpetas de Spec Kit, y el real instalable desde la Terminal; ajustes «Cuándo se usa» y «Paradas»; primero el Taller) **aprobados, en obra**.
+  Hechos: **Packet Tracer retirado** (licencia de Cisco; los .pkt salen como «sin leer»); **reserva de un modelo de pago devuelta** si el chat falla antes de recibir nada (`lib/reserva-chat.ts`); **«Gastado» con un solo
+  cálculo** (el de Resumen, con los cargos de transferencias en «Cargos»; `summarizeRange` ya lo usa); propuesta visual p535 archivada en `docs/historial/`; sin aviso por cada compra descontada; laboratorio propio de Bandit: no por ahora.
+  **Historial público reescrito** para quitar datos reales de una prueba (5 commits con SHA nuevos desde `52286a7`; el APK `…09a0e56` corresponde ahora al commit `a2844d6`; el SHA viejo sigue accesible por su dirección exacta hasta
+  que GitHub lo limpie; cualquier otro clon debe hacer `git fetch && git reset --hard origin/main`).
 - Historial anterior: `docs/historial/bitacora-2026-12-26.md` (manual de Supervivencia en español, texto justificado, capítulo de Pesca), `bitacora-2026-12-25.md`, `bitacora-2026-12-24.md` y `bitacora-2026-12-22-23.md`.
 
 ## Siguiente paso (orden)
-1. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs), Fotos pro (elegir fotos, IOPaint, guardar en galería) los favoritos de Explorar (el «＋», el selector y el buscador junto al título con la letra «Enorme») las tarjetas de Finanzas (registrar los 4 dígitos, poner el cupo disponible y ver bajar la píldora con una compra nueva), el aviso del relevo sin agente (chat y notificación) y abrir un chat viejo de OpenCode para ver que ya no sale duplicado y Bandit (Explorar → Aprendizaje: «Conectar» deja el ssh escrito en la terminal, las páginas del nivel en el visor, anotar la clave).
-2. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
-3. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
+1. **En obra (aprobado el 2026-12-27):** P108 (segundo plano y cierre automático; es Kotlin: comprobar que el run de Android sale verde) y después P109 (método de proyecto: Taller → chat → un agente por fase). Decisiones en `PLAN.md`.
+2. Probar en el móvil: navegación (4 pestañas, sidebar, historial en Chat), SMO dashboard, Aprendizaje, Ubicar foto, Metodología, Pagos del mes, Aprender informática (diagramas, simuladores, webs), Fotos pro (elegir fotos, IOPaint, guardar en galería) los favoritos de Explorar (el «＋», el selector y el buscador junto al título con la letra «Enorme») las tarjetas de Finanzas (registrar los 4 dígitos, poner el cupo disponible y ver bajar la píldora con una compra nueva), el aviso del relevo sin agente (chat y notificación) y abrir un chat viejo de OpenCode para ver que ya no sale duplicado y Bandit (Explorar → Aprendizaje: «Conectar» deja el ssh escrito en la terminal, las páginas del nivel en el visor, anotar la clave) y que un .pkt de Packet Tracer sale como «sin leer» con su motivo.
+3. Probar Entender y el proxy de Claude Code con FreeLLMAPI.
+4. Etapa 7 de v1: cuentas de nubes, Kaggle, export de ChatGPT, F-Droid, clave de v1 en un PC.
 
 ## Pendiente de decisión del usuario
-- **Propuestas sin decidir (2026-12-27; nada está hecho, todo el detalle y las preguntas en `PLAN.md`):** **P108** procesos largos en segundo plano y cierre automático por inactividad (3 preguntas) y
-  **P109** un «método de proyecto» tipo Spec Kit en el Taller y el chat (5 decisiones).
-- **Reserva tras error en el chat** (`engine.ts`, fin de `reply`): las dos ramas hacen `settle(id, null)`, así que con un modelo de pago una
-  respuesta fallida deja la reserva en `pending_reconciliation` y consume presupuesto. Decidir si se libera cuando el error ocurre antes de recibir nada.
-- **Packet Tracer antes de publicar:** el formato es de Cisco y su licencia de uso puede no permitir abrirlo por fuera; para uso propio está activo, decidir antes de F-Droid.
+- **Pago de la tarjeta que suba el cupo solo (P106):** su respuesta («debería reducir el cupo si por algo coloco lo que tengo actualmente y al pagar se reduce») no deja claro si habla de las compras (ya bajan el cupo)
+  o del pago de la tarjeta (lo subiría); se le preguntó con un ejemplo. Si lo quiere, falta un aviso de pago de ejemplo con cifras cambiadas (detalle en `PLAN.md` P106).
 - Auditoría: `docs/auditoria-2026-12-09.md`.
 - **v1 = B (todo).** Etapas en `PLAN.md` P101. Hechas: 1 a 5 y, de la 6, Codex y OpenCode (en terminal). Comprobado en el móvil: Linux
   (Alpine y Debian), agente creando y ejecutando un archivo y Claude Code. **Sin probar en el móvil:** diseño A, bibliotecas, Taller
@@ -102,8 +44,7 @@
 - El usuario escribe a menudo dictando; confirmar decisiones ambiguas.
 
 ## Abierto (sin decisión)
-- **Propuesta visual p535:** no aprobada. Detalle en `docs/ESTADO-PROPUESTA-VISUAL-P535.md`.
-- F-Droid: la biblioteca de voz precompilada no se admite; compilarla desde el código antes de publicar.
+- F-Droid: la biblioteca de voz precompilada no se admite; decidido el 2026-12-27: compilarla desde el código, en el CI, antes de publicar (etapa 7).
 - 2026-12-17, diagnóstico de motor y agentes: corregido (búsqueda, error de carga, OpenCode sin instalar, puerto OAuth). **Pendiente validar en APK/móvil**.
 - NVIDIA bloqueó la cuenta (esperan verificación). Gemini, OpenRouter y NVIDIA en Ajustes → Agente en la nube con «Actualizar modelos».
 - Dory (parche propio) sin probar en el móvil.

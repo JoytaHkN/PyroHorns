@@ -6,7 +6,6 @@ import { addFiles, type Picked } from '@/lib/doc-index';
 import { dataDir, installOcr, ocrInstalled } from '@/lib/ocr';
 import { folderName, materialKind, whyUnreadable } from '@/lib/materia';
 import { overall, type ImportProgress } from '@/lib/import-progress';
-import { decodePacketTracer, describePacketTracer } from '@/lib/packet-tracer';
 import { dictationReady, transcribeFile } from '@/lib/transcribe-file';
 import { useChat } from '@/store/chat';
 import { useLibrary } from '@/store/library';
@@ -61,14 +60,6 @@ export async function addMaterial(
         const info = new File(inner.uri);
         await safe({ name: inner.name, uri: inner.uri, source: `zip:${file.name}/${inner.name}`, stamp: `${info.size ?? 0}` }, depth + 1);
       }
-      return;
-    }
-    if (kind === 'paquete') {
-      say(`Abriendo ${file.name} (Packet Tracer)…`);
-      const bytes = await new File(file.uri).bytes();
-      // Descifrar ocupa unos segundos al teléfono: se deja pintar el aviso antes.
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      keep(file, 'Packet Tracer', describePacketTracer(decodePacketTracer(bytes), file.name));
       return;
     }
     if (kind === 'audio') {

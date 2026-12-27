@@ -437,7 +437,7 @@ Las siguientes funcionalidades están implementadas y compilan correctamente, pe
 
 ### Funcionalidades incompletas o con advertencia
 - **Codex OAuth (error 400)**: bug conocido en la CLI de OpenAI (falta `response_type`). Aviso mostrado en Ajustes → Taller; sin solución propia hasta que OpenAI publique versión corregida.
-- **Packet Tracer**: activo para uso personal; pendiente decisión antes de publicar en F-Droid (licencia de Cisco).
+- **Packet Tracer**: retirado el 2026-12-27 por decisión del usuario (licencia de Cisco); ya no se abren .pkt/.pka.
 - **F-Droid**: la biblioteca de voz está precompilada; F-Droid exige compilar desde el código fuente. Bloqueante para publicación.
 - **Traducción de Supervivencia**: 30/34 módulos traducidos al español en el momento de esta auditoría; los 4 restantes quedan en inglés.
 - **OpenCode en el teléfono**: causa del error 400 sin confirmar; solo se dispone del mensaje `error=Error` del informe.

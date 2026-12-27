@@ -28,6 +28,7 @@ import { NO_SCREEN, briefAsk, briefContext, screenAsk, screenContext } from './a
 import { screenText } from '@pyrohorns/llama/src/screen';
 import { foldText } from './assistant/template';
 import { buildContext, estimateTokens, summaryDue } from './context';
+import { reservationOutcome } from './reserva-chat';
 import { addStep, firstThought, stepsOn, type StepKind } from './process-steps';
 import { MemoryDeclined } from './memory-rule';
 import { hidePrivate, privateAnswer, privateQuestion } from './profile-private';
@@ -1205,6 +1206,8 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
   };
   let textChars = 0;
   let thinkingChars = 0;
+  /** Llegó algo del modelo (texto, razonamiento, herramienta o uso): con un error antes de eso la reserva se devuelve. */
+  let received = false;
   const report = (estado: string, error?: string) =>
     diag('modelo', 'respuesta', {
       estado,
@@ -1266,6 +1269,7 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       if (t) logStep(convId_, aiId, 'thought', t);
     };
     for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal, conversationId: convId_ })) {
+      if (ev.type !== 'error') received = true;
       switch (ev.type) {
         case 'thinking_delta':
           thinkingChars += ev.text.length;
@@ -1358,7 +1362,8 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     const chatTitle = useChat.getState().conversations.find((c) => c.id === convId_)?.title;
     done(last?.status === 'stopped' ? { skip: true } : { title: chatTitle ? `Respuesta lista · ${chatTitle}` : 'Respuesta lista', text: last?.content ?? '', failed: last?.status === 'error' });
     if (reservationId) {
-      if (last?.status === 'done' && last.usage) orchestrator.settle(reservationId, null);
+      // Un error antes de recibir nada del modelo no gastó presupuesto: se devuelve. Lo demás se concilia después.
+      if (reservationOutcome(last?.status, received) === 'release') orchestrator.release(reservationId);
       else orchestrator.settle(reservationId, null);
     }
   }

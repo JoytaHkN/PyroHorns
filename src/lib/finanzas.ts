@@ -1,4 +1,4 @@
-import { payMonth } from './resumen';
+import { payMonth, spendingIn } from './resumen';
 
 /**
  * Finanzas (la idea de Tally: anotar con un toque y ver en qué se va), con los correos del banco como fuente. Puro: lectura de
@@ -212,17 +212,16 @@ export interface Summary {
   byCategory: [string, number][];
 }
 
-export function summarize(list: Movement[], month: Date): Summary {
-  return summarizeRange(list, new Date(month.getFullYear(), month.getMonth(), 1).getTime(), new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime() - 1);
+export function summarize(records: MoneyRecord[], month: Date): Summary {
+  return summarizeRange(records, new Date(month.getFullYear(), month.getMonth(), 1).getTime(), new Date(month.getFullYear(), month.getMonth() + 1, 1).getTime() - 1);
 }
 
-/** Lo mismo para cualquier período (por ejemplo, de tu día de pago al siguiente). */
-export function summarizeRange(list: Movement[], from: number, to: number): Summary {
-  const of = list.filter((m) => m.at >= from && m.at <= to);
-  const map = new Map<string, number>();
-  for (const m of of) if (m.kind === 'gasto') map.set(m.category, (map.get(m.category) ?? 0) + m.amount + (m.extra ?? 0));
-  const sum = (kind: MoneyKind) => of.reduce((n, m) => (m.kind === kind ? n + m.amount + (kind === 'gasto' ? (m.extra ?? 0) : 0) : n), 0);
-  return { spent: sum('gasto'), income: sum('ingreso'), byCategory: [...map].sort((a, b) => b[1] - a[1]) };
+/**
+ * Lo mismo para cualquier período (por ejemplo, de tu día de pago al siguiente). Es el mismo cálculo de Resumen (`spendingIn`), así «Gastado»
+ * vale lo mismo en todas las pantallas: los cargos de las transferencias cuentan como gasto («Cargos») y para eso hacen falta todos los registros.
+ */
+export function summarizeRange(records: MoneyRecord[], from: number, to: number): Summary {
+  return spendingIn(records, from, to);
 }
 
 /** Avisos que salen de las cuentas, sin modelo. */
@@ -230,8 +229,8 @@ export function alerts(records: MoneyRecord[], now: Date, startDay = 1): string[
   const list = movements(records);
   const cur = payMonth(now, startDay);
   const before = payMonth(new Date(cur.from - 86_400_000), startDay);
-  const month = summarizeRange(list, cur.from, cur.to);
-  const previous = summarizeRange(list, before.from, before.to);
+  const month = summarizeRange(records, cur.from, cur.to);
+  const previous = summarizeRange(records, before.from, before.to);
   const out: string[] = [];
   for (const b of budgets(records)) {
     const spent = month.byCategory.find(([c]) => c === b.category)?.[1] ?? 0;
@@ -257,8 +256,7 @@ export function alerts(records: MoneyRecord[], now: Date, startDay = 1): string[
 
 /** Lo que se le cuenta al modelo local: totales, no los correos. */
 export function advicePrompt(records: MoneyRecord[], month: Date | { from: number; to: number }, label: string): string {
-  const list = movements(records);
-  const now = month instanceof Date ? summarize(list, month) : summarizeRange(list, month.from, month.to);
+  const now = month instanceof Date ? summarize(records, month) : summarizeRange(records, month.from, month.to);
   const lines = now.byCategory.map(([c, n]) => `- ${c}: ${pesos(n)}`).join('\n');
   const limits = budgets(records).map((b) => `- ${b.category}: ${pesos(b.amount)}`).join('\n');
   return (

@@ -1,3 +1,6 @@
+> **ARCHIVADA el 2026-12-27 por decisión del usuario** («10. A»). Nunca se aprobó y quedó vieja: la reorganización del 2026-12-24 y la revisión visual
+> del 2026-12-26 cambiaron la interfaz. Si se quiere una propuesta visual nueva, se regenera contra la pantalla actual. Se conserva solo como historia.
+
 # Estado de referencia visual — PyroHorns p535
 
 Fecha: 2026-12-16
