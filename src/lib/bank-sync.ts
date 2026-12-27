@@ -46,13 +46,13 @@ function record(text: string, fallback: number, known: () => Known): boolean {
   if (repeat) {
     upgradeEvidence(repeat.id, known());
     // La notificación suele llegar recortada, sin la tarjeta; el correo completo sí la trae: ahí se sabe de qué cuenta salió la compra.
-    const byCard = accountForCard(records, mail.card);
+    const byCard = accountForCard(records, mail.cards);
     const fixed = byCard ? relinkToCard(repeat, byCard, records, mail.account) : null;
     if (fixed) useChat.getState().saveMoney(fixed);
     return false;
   }
   const id = uid();
-  const account = accountForNotice(records, mail.account, mail.card);
+  const account = accountForNotice(records, mail.account, mail.cards);
   useChat.getState().saveMoney({ id, type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(account ? { accountId: account.id } : {}), category: categorize(mail.who, mail.kind, list), at });
   rememberEvidence(id, known());
   return true;

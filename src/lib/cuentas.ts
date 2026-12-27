@@ -21,7 +21,10 @@ export interface Account {
   type: 'cuenta';
   name: string;
   kind: AccountKind;
-  /** Lo que tenía al crearla (en una tarjeta de crédito, lo que debe va en negativo). */
+  /**
+   * Lo que tenía al crearla. En una tarjeta de crédito es su cupo disponible (lo que le queda por gastar, como lo muestra el banco): cada compra
+   * lo baja y cada pago lo sube. Una tarjeta anotada a la antigua, con lo que debe en negativo, sigue funcionando.
+   */
   start: number;
   order: number;
   archived?: boolean;
@@ -30,6 +33,8 @@ export interface Account {
    * cae en esta cuenta y baja su saldo, aunque el banco tenga varias.
    */
   cards?: string[];
+  /** Solo en tarjetas de crédito: el cupo total. Con él, Patrimonio calcula lo que debes (cupo total menos cupo disponible). */
+  limit?: number;
 }
 
 /** Entre cuentas propias: nunca cuenta como gasto. El cargo (comisión del cajero, por ejemplo) sale de la cuenta de origen y sí es gasto. */
@@ -163,19 +168,28 @@ export function parseCards(text: string): string[] | null {
 export const cardOwner = (records: MoneyRecord[], card: string, except?: string): Account | undefined =>
   accounts(records, true).find((a) => a.id !== except && a.cards?.includes(card));
 
-/** La cuenta de la tarjeta que nombra un aviso, por sus 4 últimos dígitos. Una cuenta archivada no recibe nada. */
-export const accountForCard = (records: MoneyRecord[], card: string | null | undefined): Account | undefined =>
-  card ? accounts(records).find((a) => a.cards?.includes(card)) : undefined;
+/**
+ * La cuenta de la tarjeta o de la cuenta que nombra un aviso, por sus 4 últimos dígitos (con varios, vale el primero que esté registrado).
+ * Una cuenta archivada no recibe nada.
+ */
+export function accountForCard(records: MoneyRecord[], cards: readonly string[]): Account | undefined {
+  const live = accounts(records);
+  for (const card of cards) {
+    const found = live.find((a) => a.cards?.includes(card));
+    if (found) return found;
+  }
+  return undefined;
+}
 
 /**
- * La cuenta a la que va lo que avisa el banco: primero la de la tarjeta (sus 4 dígitos) y, si no hay, la que se llama como el banco.
- * Una cuenta que declaró sus tarjetas solo recibe las suyas: si el aviso trae otra tarjeta, no se le descuenta por llamarse como el banco.
+ * La cuenta a la que va lo que avisa el banco: primero la de la tarjeta o cuenta que nombra (sus 4 dígitos) y, si no hay, la que se llama como
+ * el banco. Una cuenta que declaró sus dígitos solo recibe lo suyo: si el aviso trae otros, no se le descuenta por llamarse como el banco.
  */
-export function accountForNotice(records: MoneyRecord[], bank: string, card: string | null | undefined): Account | undefined {
-  const byCard = accountForCard(records, card);
+export function accountForNotice(records: MoneyRecord[], bank: string, cards: readonly string[]): Account | undefined {
+  const byCard = accountForCard(records, cards);
   if (byCard) return byCard;
   const byName = accountFor(records, bank);
-  return card && byName?.cards?.length ? undefined : byName;
+  return cards.length && byName?.cards?.length ? undefined : byName;
 }
 
 /**
@@ -189,11 +203,17 @@ export function relinkToCard(m: Movement, byCard: Account, records: MoneyRecord[
   return { ...m, account: m.account || bank, accountId: byCard.id };
 }
 
-/** «Tarjeta terminada en 1234» (o «Tarjetas terminadas en 1234 y 5678»); vacío si la cuenta no tiene. */
-export function cardsLabel(a: Pick<Account, 'cards'>): string {
+/**
+ * Lo que se lee bajo el nombre de la cuenta: «Tarjeta terminada en 1234» (o «Tarjetas terminadas en 1234 y 5678»); en una cuenta de banco, que
+ * puede ser el número de la cuenta o el de su tarjeta de débito, «Terminada en 1234». Vacío si no tiene.
+ */
+export function cardsLabel(a: Pick<Account, 'cards'> & Partial<Pick<Account, 'kind'>>): string {
   const cards = a.cards ?? [];
   if (!cards.length) return '';
-  return cards.length === 1 ? `Tarjeta terminada en ${cards[0]}` : `Tarjetas terminadas en ${cards.slice(0, -1).join(', ')} y ${cards[cards.length - 1]}`;
+  const one = cards.length === 1;
+  const noun = a.kind === 'banco' ? '' : one ? 'tarjeta ' : 'tarjetas ';
+  const text = `${noun}${one ? 'terminada' : 'terminadas'} en ${one ? cards[0] : `${cards.slice(0, -1).join(', ')} y ${cards[cards.length - 1]}`}`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
 /** Cuánto queda por devolver en un préstamo (0 si está cerrado). */
@@ -241,7 +261,9 @@ export function netWorth(records: MoneyRecord[]): NetWorth {
   let cards = 0;
   for (const a of accounts(records)) {
     const b = balance(a.id, records);
-    if (a.kind === 'credito' && b < 0) cards += -b;
+    // El saldo de una tarjeta es su cupo disponible: no es plata tuya. Lo que debes es lo usado del cupo (con el cupo total) o,
+    // sin él, solo lo que quedó bajo cero (una tarjeta anotada a la antigua, con su deuda en negativo).
+    if (a.kind === 'credito') cards += Math.max(0, a.limit !== undefined ? a.limit - b : -b);
     else cash += b;
   }
   const things = assets(records).reduce((n, a) => n + a.value, 0);

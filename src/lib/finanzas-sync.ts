@@ -12,7 +12,7 @@ import { useSettings } from '@/store/settings';
 import { keepWorking } from './background';
 import { diag } from './diag-log';
 import { accountForNotice } from './cuentas';
-import { cardIn, movements } from './finanzas';
+import { cardsIn, movements } from './finanzas';
 import { after, authProblem, nextWindow, windowText, type AutoAgent, type Entry, type Window } from './finanzas-auto';
 import { agentCommand, dedupe, extractJson, parseIncoming } from './finanzas-import';
 import { modelPrompt } from './finanzas-modelo';
@@ -30,15 +30,15 @@ export interface Imported {
 }
 
 /**
- * Mete los movimientos de un JSON o CSV, sin repetir lo que ya está. La cuenta sale de la tarjeta (sus 4 últimos dígitos: la del propio
- * movimiento o, si no la trae, `card`, la del aviso de donde salió) y, si no, del nombre del banco.
+ * Mete los movimientos de un JSON o CSV, sin repetir lo que ya está. La cuenta sale de los 4 últimos dígitos de su tarjeta o cuenta (los del
+ * propio movimiento o, si no los trae, `cards`, los del aviso de donde salió) y, si no, del nombre del banco.
  */
-export function importMovements(text: string, card: string | null = null): Imported {
+export function importMovements(text: string, cards: readonly string[] = []): Imported {
   const now = useChat.getState().money;
   const { items, skipped } = parseIncoming(text, movements(now));
   const { fresh, repeated } = dedupe(items, movements(now));
   for (const it of fresh) {
-    const account = accountForNotice(now, it.account, it.card || card);
+    const account = accountForNotice(now, it.account, it.card ? [it.card] : cards);
     useChat.getState().saveMoney({
       id: uid(),
       type: 'mov',
@@ -154,7 +154,7 @@ export function parserFromSettings(): ModelParse | null {
     const answer = await longAnswer(modelPrompt(raw, at), { maxChars: 1200, ...(parserModel ? { modelId: parserModel } : {}), allowCloud: cloud });
     if (answer === null) throw new Error('El modelo del chat es de la nube: elige uno del teléfono o uno de la nube para leer los avisos.');
     const json = extractJson(cleanArtifact(answer));
-    return json ? importMovements(json, cardIn(raw)).added : 0;
+    return json ? importMovements(json, cardsIn(raw)).added : 0;
   };
 }
 

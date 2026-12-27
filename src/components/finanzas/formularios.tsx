@@ -184,11 +184,12 @@ export function AdjustForm({ accountId, onDone }: { accountId?: string; onDone: 
   const [id, setId] = useState(accountId ?? list[0]?.id ?? '');
   const [real, setReal] = useState('');
   const now = id ? balance(id, records) : 0;
+  const isCard = list.find((a) => a.id === id)?.kind === 'credito';
   const value = real.trim() ? calculate(real) : null;
   const diff = value === null ? null : value - now;
   const commit = () => {
     if (!id) return Alert.alert('Elige una cuenta', 'Primero crea una en Patrimonio.');
-    if (value === null) return Alert.alert('Falta lo que hay', 'Escribe cuánta plata tiene de verdad la cuenta.');
+    if (value === null) return Alert.alert(isCard ? 'Falta el cupo' : 'Falta lo que hay', isCard ? 'Escribe el cupo disponible que muestra el banco.' : 'Escribe cuánta plata tiene de verdad la cuenta.');
     const change = adjustmentFor(id, value, records);
     if (change === 0) return onDone();
     save({ id: uid(), type: 'ajuste', account: id, diff: change, at: Date.now() });
@@ -200,10 +201,10 @@ export function AdjustForm({ accountId, onDone }: { accountId?: string; onDone: 
       <KeyboardAwareScrollView bottomOffset={80} contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <Choice items={accountChoices(records)} value={id} onChange={(x) => setId(x)} />
         <Card>
-          <T size={12} tone="muted">Según la app</T>
+          <T size={12} tone="muted">{isCard ? 'Cupo disponible según la app' : 'Según la app'}</T>
           <T weight="semibold" size={26}>{pesos(now)}</T>
         </Card>
-        <AmountField value={real} onChange={setReal} label="Lo que hay de verdad" placeholder="Saldo real hoy" autoFocus />
+        <AmountField value={real} onChange={setReal} label={isCard ? 'Cupo disponible de verdad' : 'Lo que hay de verdad'} placeholder={isCard ? 'Cupo disponible hoy' : 'Saldo real hoy'} autoFocus />
         {diff !== null && diff !== 0 ? <T size={13}>{`Se anotará un ajuste de ${diff > 0 ? '+' : '−'}${pesos(Math.abs(diff))}.`}</T> : null}
         {diff === 0 ? <T size={13} tone="muted">Ya coincide: no hace falta ajustar.</T> : null}
         <T size={12} tone="muted">¿Se te olvidó anotar varios días? Ajusta el saldo hoy y anota las boletas cuando las encuentres: el ajuste se compensa solo.</T>
@@ -226,12 +227,15 @@ export function AccountForm({ initial, onDone }: { initial?: Account; onDone: ()
   const [kind, setKind] = useState<AccountKind>(initial?.kind ?? 'banco');
   const [start, setStart] = useState('');
   const [cardsText, setCardsText] = useState(initial?.cards?.join(', ') ?? '');
+  const [limitText, setLimitText] = useState(initial?.limit ? String(initial.limit) : '');
   const hasCards = CARD_KINDS.includes(kind);
   const commit = () => {
     if (!name.trim()) return Alert.alert('Falta el nombre', 'Por ejemplo «Cuenta RUT» o «Efectivo».');
     if (accounts(records, true).some((a) => a.id !== initial?.id && a.name.toLowerCase() === name.trim().toLowerCase())) return Alert.alert('Ya existe', 'Ya tienes una cuenta con ese nombre.');
     const initialBalance = start.trim() ? calculate(start) : 0;
     if (initialBalance === null) return Alert.alert('Saldo no válido', 'Escribe un número, o déjalo vacío.');
+    const limit = kind === 'credito' && limitText.trim() ? calculate(limitText) : undefined;
+    if (limit === null || (limit !== undefined && limit <= 0)) return Alert.alert('Cupo total no válido', 'Escribe el cupo total de la tarjeta (un número mayor que cero), o déjalo vacío.');
     const cards = hasCards ? parseCards(cardsText) : [];
     if (cards === null) return Alert.alert('Tarjeta no válida', 'Escribe los 4 últimos dígitos, por ejemplo 1234. Si tienes más de una tarjeta en esta cuenta, sepáralas con una coma.');
     for (const card of cards) {
@@ -239,7 +243,7 @@ export function AccountForm({ initial, onDone }: { initial?: Account; onDone: ()
       if (owner) return Alert.alert('Esa tarjeta ya está', `Los dígitos ${card} ya los tiene la cuenta «${owner.name}». Cada tarjeta va en una sola cuenta.`);
     }
     const order = initial?.order ?? accounts(records, true).length;
-    save({ id: initial?.id ?? uid(), type: 'cuenta', name: name.trim(), kind, start: initial ? initial.start : initialBalance, order, ...(initial?.archived ? { archived: true } : {}), ...(cards.length ? { cards } : {}) });
+    save({ id: initial?.id ?? uid(), type: 'cuenta', name: name.trim(), kind, start: initial ? initial.start : initialBalance, order, ...(initial?.archived ? { archived: true } : {}), ...(cards.length ? { cards } : {}), ...(limit ? { limit } : {}) });
     onDone();
   };
   return (
@@ -252,12 +256,18 @@ export function AccountForm({ initial, onDone }: { initial?: Account; onDone: ()
         {initial ? (
           <T size={12} tone="muted">El saldo se cambia con «Ajustar saldo»: así queda anotada la diferencia.</T>
         ) : (
-          <AmountField value={start} onChange={setStart} label={kind === 'credito' ? 'Lo que debes hoy (con signo menos)' : 'Lo que tiene hoy'} placeholder="0" />
+          <AmountField value={start} onChange={setStart} label={kind === 'credito' ? 'Cupo disponible hoy' : 'Lo que tiene hoy'} placeholder="0" />
         )}
+        {kind === 'credito' ? (
+          <>
+            <AmountField value={limitText} onChange={setLimitText} label="Cupo total (opcional)" placeholder="Lo que te presta el banco" />
+            <T size={12} tone="muted">El cupo disponible es lo que te queda por gastar, como lo muestra el banco: cada compra lo baja y cada pago lo sube. Con el cupo total, Patrimonio calcula cuánto debes.</T>
+          </>
+        ) : null}
         {hasCards ? (
           <>
-            <TextField value={cardsText} onChange={setCardsText} label="Últimos 4 dígitos de la tarjeta (opcional)" placeholder="1234" keyboardType="numbers-and-punctuation" autoCorrect={false} />
-            <T size={12} tone="muted">Los avisos del banco los traen («****1234»): así cada compra que llega sola se descuenta de esta cuenta, aunque tengas otras del mismo banco. Si hay más de una tarjeta aquí (adicional, virtual), sepáralas con una coma.</T>
+            <TextField value={cardsText} onChange={setCardsText} label="Últimos 4 dígitos (opcional)" placeholder="1234" keyboardType="numbers-and-punctuation" autoCorrect={false} />
+            <T size={12} tone="muted">{kind === 'banco' ? 'Los avisos del banco los traen («con cargo a Cuenta ****1234» o el de la tarjeta de débito)' : 'Los avisos del banco los traen («Tarjeta de Crédito ****1234»)'}: así cada compra que llega sola se descuenta de esta cuenta, aunque tengas otras del mismo banco. Si hay más de un número (adicional, virtual, cuenta y tarjeta), sepáralos con una coma.</T>
           </>
         ) : null}
         <View style={{ flexDirection: 'row', gap: 8 }}>

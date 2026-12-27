@@ -8,11 +8,15 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
-import { accounts, assets, balance, cardsLabel, emojiOfAccount, loans, netWorth, nextDue, remaining } from '@/lib/cuentas';
+import { accounts, assets, balance, cardsLabel, emojiOfAccount, loans, netWorth, nextDue, remaining, type Account } from '@/lib/cuentas';
 import { pesos } from '@/lib/finanzas';
 import { useChat } from '@/store/chat';
 import type { Go } from './tipos';
 import { Dot, Money, Tabs, colorOf } from './ui';
+
+/** Lo que se lee bajo el nombre de la cuenta: en una tarjeta de crédito, que su número es el cupo disponible; y los dígitos que tiene registrados. */
+const accountNote = (a: Account): string | undefined =>
+  [a.kind === 'credito' ? `Cupo disponible${a.limit ? ` de ${pesos(a.limit)}` : ''}` : '', cardsLabel(a)].filter(Boolean).join(' · ') || undefined;
 
 const dayShort = (at: number) => new Date(at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 
@@ -66,7 +70,7 @@ export function Patrimonio({ go }: { go: Go }) {
   };
 
   const accountRow = (a: (typeof all)[number], first: boolean) => (
-    <Item key={a.id} first={first} icon="note" tile={<Tile3D emoji={emojiOfAccount(a)} size={36} />} title={a.name} subtitle={a.archived ? 'Archivada' : cardsLabel(a) || undefined} end={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot color={colorOf(all.indexOf(a))} /><Money value={balance(a.id, records)} weight="semibold" size={14} /></View>} onPress={() => accountMenu(a.id)} />
+    <Item key={a.id} first={first} icon="note" tile={<Tile3D emoji={emojiOfAccount(a)} size={36} />} title={a.name} subtitle={a.archived ? 'Archivada' : accountNote(a)} end={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot color={colorOf(all.indexOf(a))} /><Money value={balance(a.id, records)} weight="semibold" size={14} /></View>} onPress={() => accountMenu(a.id)} />
   );
   const loanRow = (l: (typeof lent)[number], first: boolean) => {
     const due = nextDue(l);
@@ -114,6 +118,7 @@ export function Patrimonio({ go }: { go: Go }) {
       ) : (
         <>
           <SectionLabel>Tarjetas de crédito</SectionLabel>
+          <T size={12} tone="muted">El número de cada tarjeta es su cupo disponible: las compras lo bajan y los pagos lo suben.</T>
           {cards.length ? <Group>{cards.map((a, i) => accountRow(a, i === 0))}</Group> : <T size={13} tone="muted">Sin tarjetas. Al crear una cuenta, elige «Tarjeta de crédito».</T>}
           <SectionLabel>Debo</SectionLabel>
           {borrowed.length ? <Group>{borrowed.map((l, i) => loanRow(l, i === 0))}</Group> : <T size={13} tone="muted">No debes nada a nadie.</T>}
