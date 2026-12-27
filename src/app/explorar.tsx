@@ -103,7 +103,7 @@ export default function Explorar() {
   const { width } = useWindowDimensions();
   const fontScale = useSettings((s) => s.uiFontScale);
   const [q, setQ] = useState('');
-  const [expanded, setExpanded] = useState<Categoria | null>('ia');
+  const [expanded, setExpanded] = useState<Categoria | null>(null);
 
   const term = q.trim();
   const filtered = term ? buscarHerramientas(term) : null;

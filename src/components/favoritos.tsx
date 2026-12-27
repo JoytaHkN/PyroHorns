@@ -83,11 +83,11 @@ export function FavoritosFila() {
   const ancho = anchoDeAtajo(escala);
 
   return (
-    <View style={{ gap: 8, marginBottom: 6 }}>
+    <View style={{ gap: 6, marginBottom: 4 }}>
       <T size={12} weight="semibold" tone="muted">
         Favoritos
       </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 4, rowGap: 8 }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 3, rowGap: 6 }}>
         {favoritas.map((h) => (
           <FavoritoChip key={h.id} h={h} ancho={ancho} />
         ))}
