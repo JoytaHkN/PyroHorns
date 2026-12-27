@@ -1,5 +1,6 @@
 import type { AgentItem } from '@/lib/agent-chat';
-import { MAX_ITEMS, MAX_OUTPUT, canResume, detach, filterConvs, lastLine, ofProject, openVerdict, removeConv, saveInto, titleOf, trimItems, type TallerConv } from '@/lib/taller-conversaciones';
+import { withAttachments } from '@/lib/attachments';
+import { MAX_ITEMS, MAX_OUTPUT, canResume, conversationText, detach, filterConvs, lastLine, ofProject, openVerdict, readOnlyVerdict, removeConv, saveInto, titleOf, trimItems, type TallerConv } from '@/lib/taller-conversaciones';
 import { useConvs } from '@/store/taller-conversaciones';
 import { check, done } from './helpers';
 
@@ -79,4 +80,28 @@ check(openVerdict({ id: 'b', activeId: 'a', busy: true, openInOtherChat: false }
 check(openVerdict({ id: 'b', activeId: undefined, busy: true, openInOtherChat: false }) === 'busy', 'sin conversación activa y el agente trabajando: tampoco');
 check(openVerdict({ id: 'b', activeId: 'a', busy: false, openInOtherChat: true }) === 'open-elsewhere', 'abierta en otro chat: no se duplica');
 check(openVerdict({ id: 'b', activeId: 'a', busy: false, openInOtherChat: false }) === 'open', 'cambiar a otra con el agente quieto');
+
+// Leer sin abrirla (pedido del 2026-12-27: «ver y copiar texto desde las demás conversaciones aun cuando se esté trabajando en otra sesión»).
+check(readOnlyVerdict('busy') && readOnlyVerdict('open-elsewhere'), 'con el agente trabajando o abierta en otro chat se ofrece leerla');
+check(!readOnlyVerdict('open') && !readOnlyVerdict('already-open'), 'abrible o ya abierta: no es solo lectura');
+
+// El texto que se copia: lo dicho por el usuario y las respuestas, en orden; sin razonamiento ni herramientas; adjuntos por nombre.
+const who = { user: 'Tú', agent: 'Codex' };
+const sent = withAttachments('Mira esto', ['17-captura.png'], [{ name: '17-captura.png', text: 'Error 404 al cargar' }]);
+const copied = conversationText(
+  [
+    user('1', 'Hola'),
+    { kind: 'thinking', id: 't', text: 'razonamiento interno' },
+    { kind: 'tool', id: 'x', name: 'Bash', detail: 'ls -la', status: 'done', output: 'salida larga' },
+    bot('2', '  Respuesta uno \n'),
+    { kind: 'note', id: 'n', text: 'Sigue Codex' },
+    user('3', sent),
+    bot('4', 'Veo el error'),
+  ],
+  who,
+);
+check(copied === 'Tú:\nHola\n\nCodex:\nRespuesta uno\n\n(Sigue Codex)\n\nTú:\nMira esto\nAdjuntos: captura.png\n\nCodex:\nVeo el error', 'texto copiable: orden, adjuntos por nombre y nada más');
+check(!/Error 404|razonamiento|ls -la|salida larga/.test(copied), 'no arrastra el texto leído de la imagen, el razonamiento ni las herramientas');
+check(conversationText([], who) === '' && conversationText([bot('1', '   ')], who) === '', 'sin nada que copiar devuelve vacío');
+check(conversationText([user('1', withAttachments('', ['5-a.png']))], who) === 'Tú:\nMira lo que adjunto.\nAdjuntos: a.png', 'solo adjuntos: conserva el texto por defecto y el nombre');
 done();

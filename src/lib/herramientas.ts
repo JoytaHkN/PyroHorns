@@ -203,6 +203,7 @@ function normalize(s: string): string {
 //   proyecto-archivos — archivos de un proyecto (se abre desde projects)
 //   taller-chat    — chat del taller (se abre desde taller)
 //   taller-conversaciones — conversaciones del taller (se abre desde taller)
+//   taller-leer    — lectura de una conversación del taller (se abre desde taller-conversaciones)
 //   idioma         — pantalla de un idioma individual
 //   perfil-identidad    — sub-pantalla de mi-perfil
 //   perfil-asistente    — sub-pantalla de mi-perfil
@@ -232,6 +233,7 @@ export const PANTALLAS_EXCLUIDAS: Record<string, string> = {
   'proyecto-archivos': 'Archivos de un proyecto, se abre desde projects',
   'taller-chat': 'Chat del taller, se abre desde taller',
   'taller-conversaciones': 'Conversaciones del taller, se abre desde taller',
+  'taller-leer': 'Lectura de una conversación del taller, se abre desde taller-conversaciones',
   idioma: 'Pantalla de un idioma, se abre desde idiomas',
   'perfil-identidad': 'Sub-pantalla de mi-perfil',
   'perfil-asistente': 'Sub-pantalla de mi-perfil',

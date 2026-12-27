@@ -8,7 +8,7 @@ import { Chip, EmptyState, GlassInput, Pill, SearchBar } from '@/components/prem
 import { BackHeader, Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
 import { T } from '@/components/text';
-import { canResume, filterConvs, lastLine, ofProject, openVerdict, type TallerConv } from '@/lib/taller-conversaciones';
+import { canResume, filterConvs, lastLine, ofProject, openVerdict, readOnlyVerdict, type TallerConv } from '@/lib/taller-conversaciones';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { useConvs } from '@/store/taller-conversaciones';
 import { usePalette } from '@/theme/use-palette';
@@ -37,18 +37,24 @@ export default function TallerConversaciones() {
   const shown = useMemo(() => filterConvs(ofProject(list, path, tab === 'archivadas'), query), [list, path, tab, query]);
   const counts = useMemo(() => ({ a: ofProject(list, path, false).length, r: ofProject(list, path, true).length }), [list, path]);
 
+  /** Ver y copiar su texto sin abrirla en el chat: no cambia nada, así que no necesita al agente quieto. */
+  const read = (c: TallerConv) => router.push({ pathname: '/taller-leer', params: { id: c.id } });
+
+  const verdictOf = (c: TallerConv) =>
+    openVerdict({ id: c.id, activeId, busy: !!useAgent.getState().chats[key]?.busy, openInOtherChat: Object.entries(actives).some(([k, v]) => v === c.id && k !== key) });
+
   const open = (c: TallerConv) => {
     const go = () => {
-      const verdict = openVerdict({ id: c.id, activeId, busy: !!useAgent.getState().chats[key]?.busy, openInOtherChat: Object.entries(actives).some(([k, v]) => v === c.id && k !== key) });
+      const verdict = verdictOf(c);
       // La que ya está abierta no cambia nada: se vuelve al chat aunque el agente esté trabajando.
       if (verdict === 'already-open') return router.back();
-      if (verdict === 'open' && useAgent.getState().openConv(key, c.id)) return router.back();
-      Alert.alert(
-        'No se pudo abrir',
-        verdict === 'busy' ? 'El agente está trabajando: detenlo primero.' : verdict === 'open-elsewhere' ? 'Esa conversación ya está abierta en otro chat.' : 'No se pudo guardar la conversación actual, así que no se cambió nada.',
-      );
+      // Con el agente trabajando (o abierta en otro chat) no se puede abrir, pero sí leer: antes solo avisaba «detenlo primero».
+      if (readOnlyVerdict(verdict)) return read(c);
+      if (useAgent.getState().openConv(key, c.id)) return router.back();
+      Alert.alert('No se pudo abrir', 'No se pudo guardar la conversación actual, así que no se cambió nada.');
     };
-    if (c.id === activeId || canResume(c)) return go();
+    // Si solo se puede leer no hay sesión que retomar: no se pregunta nada.
+    if (c.id === activeId || canResume(c) || readOnlyVerdict(verdictOf(c))) return go();
     Alert.alert('Solo para leer', `${AGENT_NAME[c.agent]} ya no conserva esta sesión. Puedes leerla; si escribes, empezará una sesión nueva sin este contexto.`, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Abrir', onPress: go },
@@ -109,7 +115,7 @@ export default function TallerConversaciones() {
             text={tab === 'activas' ? 'Al tocar «Nueva conversación», la actual queda aquí para retomarla.' : 'Mantén pulsada una conversación para archivarla.'}
           />
         )}
-        {shown.length ? <T size={11} tone="muted" style={{ textAlign: 'center' }}>Toca para abrir. Mantén pulsada para renombrar, archivar o eliminar.</T> : null}
+        {shown.length ? <T size={11} tone="muted" style={{ textAlign: 'center' }}>Toca para abrir (con el agente trabajando, se abre solo para leer y copiar). Mantén pulsada para leer, renombrar, archivar o eliminar.</T> : null}
       </ScrollView>
 
       <Sheet open={!!menu} onClose={() => setMenu(null)}>
@@ -118,6 +124,7 @@ export default function TallerConversaciones() {
             <T weight="bold" size={16} numberOfLines={2}>{menu.title}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Pill small label="Abrir" icon="chat" primary onPress={() => { const c = menu; setMenu(null); open(c); }} />
+              <Pill small label="Leer y copiar" icon="select" onPress={() => { const c = menu; setMenu(null); read(c); }} />
               <Pill small label="Renombrar" icon="edit" onPress={() => { setTitle(menu.title); setRenaming(menu); setMenu(null); }} />
               {!liveKey(menu.id) ? (
                 <Pill small label={menu.archived ? 'Desarchivar' : 'Archivar'} icon="box" onPress={() => { useConvs.getState().archive(menu.id, !menu.archived); setMenu(null); }} />

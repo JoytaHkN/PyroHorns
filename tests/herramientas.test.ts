@@ -68,7 +68,7 @@ check(tabOk, 'tabIdFor devuelve un tab valido para cada ruta del registro');
 // --- tabIdFor cubre pantallas excluidas navegables ---
 const navegables = [
   '/note', '/notas-ajustes', '/material', '/biblioteca-nueva',
-  '/proyecto-archivos', '/taller-chat', '/taller-conversaciones',
+  '/proyecto-archivos', '/taller-chat', '/taller-conversaciones', '/taller-leer',
   '/idioma', '/perfil-identidad', '/perfil-asistente',
   '/perfil-preferencias', '/perfil-privacidad', '/inicio-sesion',
 ];

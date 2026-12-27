@@ -3,6 +3,7 @@
  * Todo puro: el almacén persistente (store/taller-conversaciones.ts) solo aplica estas funciones.
  */
 import type { AgentItem } from './agent-chat';
+import { splitAttachments } from './attachments';
 
 export type ConvAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'dsh' | 'cloud' | 'local';
 
@@ -129,4 +130,40 @@ export function openVerdict(o: { id: string; activeId: string | undefined; busy:
   if (o.busy) return 'busy';
   if (o.openInOtherChat) return 'open-elsewhere';
   return 'open';
+}
+
+/**
+ * ¿Hay que mostrarla solo para leer? Cuando no se puede abrir en el chat (el agente trabaja o ya está abierta en otro chat) la lista ya
+ * no avisa «detenlo primero» y deja ver y copiar su texto: leer no cambia nada, así que no necesita al agente quieto.
+ */
+export const readOnlyVerdict = (v: OpenVerdict): boolean => v === 'busy' || v === 'open-elsewhere';
+
+/** Quién habla en el texto que se copia de una conversación. */
+export interface Speakers {
+  user: string;
+  agent: string;
+}
+
+/** Nombre de un adjunto sin la ruta ni el número con que la app lo guardó. */
+const attachedName = (file: string) => (file.split('/').pop() ?? file).replace(/^\d+-/, '');
+
+/**
+ * Texto plano de una conversación, para copiarla o compartirla: lo que dijo el usuario y lo que respondió el agente, en orden.
+ * Deja fuera el razonamiento y las herramientas (son ruido y pueden ser enormes; cada tarjeta ofrece copiar lo suyo). Los adjuntos van
+ * en una línea con sus nombres, sin el texto que la app leyó de ellos (ya no es el mensaje del usuario).
+ */
+export function conversationText(items: AgentItem[], who: Speakers): string {
+  const parts: string[] = [];
+  for (const x of items) {
+    if (x.kind === 'user') {
+      const { body, files } = splitAttachments(x.text);
+      const lines = [body.trim(), files.length ? `Adjuntos: ${files.map(attachedName).join(', ')}` : ''].filter(Boolean);
+      if (lines.length) parts.push(`${who.user}:\n${lines.join('\n')}`);
+    } else if (x.kind === 'text') {
+      if (x.text.trim()) parts.push(`${who.agent}:\n${x.text.trim()}`);
+    } else if (x.kind === 'note') {
+      if (x.text.trim()) parts.push(`(${x.text.trim()})`);
+    }
+  }
+  return parts.join('\n\n');
 }
