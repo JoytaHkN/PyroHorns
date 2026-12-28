@@ -21,6 +21,11 @@ necesario está en este repo**, no en la memoria de ningún agente.
 - **Planes antes que código.** Si cambia el alcance o hay una decisión abierta, propón y espera su
   visto bueno. No des por definitivo nada que haya dejado pendiente.
 - **Código y datos de terceros.** Antes de copiar, enlazar o empaquetar código o datos ajenos, verifica su licencia (`gh api repos/<dueño>/<repo> --jq .license`, o su fichero LICENSE/NOTICE) y compárala con la de PyroHorns (GPL-3.0-only). Lo que sea AGPL, tenga licencia dudosa o no tenga ninguna no se integra sin decisión del titular. Los datos grandes van fuera del repo (`APK IA/datasets/`), con su huella SHA-256 y, si se usan en la app, su atribución en `THIRD_PARTY_NOTICES.md`.
+- **Datos reales del usuario: nunca en el repo (es público).** Pruebas, `ESTADO.md`, `PLAN.md`, bitácoras y mensajes de commit usan
+  valores inventados («Tienda de ejemplo», «Tarjeta de ejemplo», `4321`, montos y fechas inventados), aunque el usuario mande capturas o
+  correos reales para mostrar el fallo: ni dígitos, cupos, saldos ni montos de sus tarjetas o cuentas, ni el nombre del producto de su
+  tarjeta, ni comercios, ciudades, fechas u horas de sus compras, ni su nombre. Antes de cada commit de Finanzas, `git grep` de lo que se
+  vio en sus capturas. Pasó dos veces (2026-12-27 y 2026-12-28); reescribir el historial público solo lo decide el usuario.
 - **Seguridad: solo lo elegido.** Aplica únicamente las medidas S1–S19 de `PLAN.md` §4. No añadas
   restricciones ni avisos por tu cuenta; si crees que hace falta uno nuevo, preséntalo como opciones
   (de la más libre a la más protegida) y que decida.

@@ -194,4 +194,6 @@
 - 2026-12-16 · `493f2f1` · APK p534 descargado del run Android 311 y comprobado con `check-apk.py`; sin probar en el móvil.
 - 2026-12-16 · En curso · Taller: tarjetas de herramientas plegadas, barra de agente/modelo, menú unificado de adjuntos/cámara, miniaturas y micrófono coherente con el chat general; typecheck y 148 pruebas OK, pendiente CI/móvil.
 - 2026-12-16 · `fb20ddd` · APK p535 compilado por CI, descargado y comprobado; sin probar en el móvil.
-- 2026-12-28 · `a44b565` · Finanzas: al repetir un aviso de tarjeta de crédito sin 4 dígitos (notificación y luego correo completo), se reasigna a la única tarjeta de crédito; prueba y `sh scripts/sync-build.sh` OK; sin probar en el móvil.
+- 2026-12-28 · `0ea5f21` · Finanzas: al repetir un aviso de tarjeta de crédito sin 4 dígitos (notificación y luego correo completo), se reasigna a la única tarjeta de crédito; prueba y `sh scripts/sync-build.sh` OK; sin probar en el móvil.
+- 2026-12-28 · `ee148ca` · Datos inventados en las pruebas de la tarjeta sin dígitos y en `ESTADO.md` (traían una compra real y el nombre real de la tarjeta); la regla «Datos reales del usuario: nunca en el repo» pasa a `AGENTS.md`; tipos y 219 archivos de pruebas OK.
+- 2026-12-28 · `0ea5f21` · APK descargado por trozos a `APK IA/apk/PyroHorns-0ea5f21.apk` (SHA-256 `86111c3a…37ff`), comprobado con `check-apk.py --sha`; sin probar en el móvil.
