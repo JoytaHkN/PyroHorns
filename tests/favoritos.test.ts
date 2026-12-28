@@ -138,6 +138,7 @@ const leer = (file: string) => readFileSync(file, 'utf8');
 const pantalla = leer('src/components/favoritos.tsx');
 check(/rejillaDeAtajos\(medida, escala\)/.test(pantalla) && /onLayout=/.test(pantalla) && /marginHorizontal: -SALIDA_FILA/.test(pantalla), 'pantalla: la fila mide su ancho al dibujarse y se sale de los márgenes lo que dice SALIDA_FILA');
 check(!/columnGap/.test(pantalla), 'pantalla: sin separación fija entre columnas (el ancho se reparte entero entre los accesos)');
+check(/const ICONO = 60/.test(pantalla) && /rowGap: 0/.test(pantalla), 'pantalla: recuadros más anchos y sin separación vertical adicional');
 for (const archivo of ['src/app/explorar.tsx', 'src/components/explorer-sidebar.tsx']) {
   const fuente = leer(archivo);
   check(/useState<Categoria \| null>\(null\)/.test(fuente) && !/useState<Categoria \| null>\('/.test(fuente), `${archivo}: ninguna categoría arranca desplegada`);

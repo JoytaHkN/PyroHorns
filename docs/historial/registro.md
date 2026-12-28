@@ -2,6 +2,8 @@
 
 > Una línea por bloque cerrado, con el SHA del commit. Añadir al final.
 
+- **2026-12-28** · P105: recuadros de favoritos de 60 dp y separación vertical 0; typecheck y 219 archivos de pruebas OK; sin probar en el móvil (commit posterior al cierre).
+
 - **2026-11-23** · F1 (commit `c8234c0`) y F1.1 (commit `66dd555`). Repo creado y hecho público;
   Pages activado; secretos de firma cargados; Dependabot ajustado (#7 y #9 cerrados); documentos de
   traspaso entre agentes (`AGENTS.md`, este archivo).

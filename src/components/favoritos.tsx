@@ -19,7 +19,9 @@ import { SearchBar } from './premium';
 import { T } from './text';
 
 /** Lado del cuadro del icono. */
-const ICONO = 52;
+// La celda sigue midiendo lo que necesita el rótulo, pero el recuadro ocupa más de ella para
+// dejar menos aire entre favoritos sin cambiar el número de columnas.
+const ICONO = 60;
 
 /** Un nombre bajo el icono: letra del tamaño de Ajustes, hasta dos líneas, centrado y del ancho del acceso (así no parte palabras). */
 function Rotulo({ texto, ancho, tenue }: { texto: string; ancho: number; tenue?: boolean }) {
@@ -94,7 +96,7 @@ export function FavoritosFila() {
           const ancha = Math.floor(e.nativeEvent.layout.width);
           setMedida((antes) => (antes === ancha ? antes : ancha));
         }}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', rowGap: 4, marginHorizontal: -SALIDA_FILA }}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', rowGap: 0, marginHorizontal: -SALIDA_FILA }}
       >
         {favoritas.map((h) => (
           <FavoritoChip key={h.id} h={h} ancho={ancho} />
