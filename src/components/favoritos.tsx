@@ -7,7 +7,7 @@ import { Button } from 'heroui-native';
 import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
 import { desktop } from '@/lib/desktop';
-import { anchoDeAtajo, favoritasDe, gruposParaElegir, nombreCorto, TAMANO_ROTULO } from '@/lib/favoritos';
+import { favoritasDe, gruposParaElegir, nombreCorto, rejillaDeAtajos, SALIDA_FILA, TAMANO_ROTULO } from '@/lib/favoritos';
 import { openFiles } from '@/lib/files-app';
 import { pressHerramienta, type Herramienta } from '@/lib/herramientas';
 import { useFavoritos } from '@/store/favoritos';
@@ -44,7 +44,7 @@ function FavoritoChip({ h, ancho }: { h: Herramienta; ancho: number }) {
       accessibilityHint={soloMovil ? 'Solo en el teléfono' : undefined}
       style={({ pressed }) => ({
         alignItems: 'center',
-        gap: 4,
+        gap: 2,
         width: ancho,
         opacity: soloMovil ? 0.4 : pressed ? 0.7 : 1,
       })}
@@ -78,16 +78,24 @@ export function FavoritosFila() {
   const [open, setOpen] = useState(false);
   const favoritas = useMemo(() => favoritasDe(ids), [ids]);
   const vacio = favoritas.length === 0;
-  // El ancho de cada acceso sigue al tamaño de letra de Ajustes: con «Enorme» crece para que los nombres no se partan.
+  // Los accesos se reparten el ancho de la fila entera (sin huecos): cuántos caben y cuánto mide cada uno sale de lo que mide la fila
+  // ya dibujada y del tamaño de letra de Ajustes (con «Enorme» caben menos y más anchos, para que los nombres no se partan).
   const escala = useSettings((s) => s.uiFontScale);
-  const ancho = anchoDeAtajo(escala);
+  const [medida, setMedida] = useState(0);
+  const { celda: ancho } = rejillaDeAtajos(medida, escala);
 
   return (
-    <View style={{ gap: 6, marginBottom: 4 }}>
+    <View style={{ gap: 4, marginBottom: 2 }}>
       <T size={12} weight="semibold" tone="muted">
         Favoritos
       </T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: 3, rowGap: 6 }}>
+      <View
+        onLayout={(e) => {
+          const ancha = Math.floor(e.nativeEvent.layout.width);
+          setMedida((antes) => (antes === ancha ? antes : ancha));
+        }}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', rowGap: 4, marginHorizontal: -SALIDA_FILA }}
+      >
         {favoritas.map((h) => (
           <FavoritoChip key={h.id} h={h} ancho={ancho} />
         ))}
@@ -97,7 +105,7 @@ export function FavoritosFila() {
           accessibilityLabel="Agregar o quitar favoritos"
           style={({ pressed }) => ({
             alignItems: 'center',
-            gap: 4,
+            gap: 2,
             width: ancho,
             opacity: pressed ? 0.7 : 1,
           })}

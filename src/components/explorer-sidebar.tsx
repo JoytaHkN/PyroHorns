@@ -96,7 +96,8 @@ export function ExplorerSidebar({ visible, onClose, activeId }: {
   activeId: string | null;
 }) {
   const pal = usePalette();
-  const [expanded, setExpanded] = useState<Categoria | null>('ia');
+  // Ninguna categoría arranca desplegada: cada una se abre solo cuando se la toca (pedido del usuario, 2026-12-27).
+  const [expanded, setExpanded] = useState<Categoria | null>(null);
 
   const toggle = useCallback((id: Categoria) => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);

@@ -1,5 +1,6 @@
 // Favoritos de Explorar: alternar, resolver los id guardados y lo que ofrece el selector (todas las funciones, agrupadas y con búsqueda).
-import { alternarFavorito, ANCHO_ROTULO_EM, anchoDeAtajo, favoritasDe, gruposParaElegir, nombreCorto } from '@/lib/favoritos';
+import { readFileSync } from 'node:fs';
+import { alternarFavorito, ANCHO_ROTULO_EM, anchoDeAtajo, favoritasDe, gruposParaElegir, nombreCorto, rejillaDeAtajos, SALIDA_FILA, TAMANO_ROTULO } from '@/lib/favoritos';
 import { CATEGORIAS, HERRAMIENTAS } from '@/lib/herramientas';
 import { useFavoritos } from '@/store/favoritos';
 import { check, done } from './helpers';
@@ -67,8 +68,30 @@ check(useFavoritos.getState().ids.length === 0, 'almacén: queda vacío al quita
 // --- el nombre bajo el icono: legible, sin partir palabras, en dos líneas como mucho ---
 check(nombreCorto({ titulo: 'Taller' }) === 'Taller' && nombreCorto({ titulo: 'Bandit: hackear jugando', corto: 'Bandit' }) === 'Bandit', 'nombre: el corto si lo hay, y si no el título');
 check(nombreCorto({ titulo: 'Taller', corto: '  ' }) === 'Taller', 'nombre: un corto en blanco no cuenta');
-check(anchoDeAtajo(1) === 76 && anchoDeAtajo(0.88) === 69 && anchoDeAtajo(1.15) === 90 && anchoDeAtajo(1.3) === 97, 'ancho: crece con el tamaño de letra de Ajustes (chica, normal, grande, enorme)');
-check(anchoDeAtajo(0.5) >= 60, 'ancho: nunca menos que el icono con su margen');
+check(TAMANO_ROTULO === 10, 'nombre: va a 10 sp (con 11 la palabra más ancha ya no cabe en cinco por fila en un teléfono de 362 dp)');
+check(anchoDeAtajo(1) === 68 && anchoDeAtajo(0.88) === 62 && anchoDeAtajo(1.15) === 82 && anchoDeAtajo(1.3) === 89, 'ancho mínimo: crece con el tamaño de letra de Ajustes (chica, normal, grande, enorme)');
+check(anchoDeAtajo(0.5) >= 60, 'ancho mínimo: nunca menos que el icono con su margen');
+
+// --- la cuadrícula: cuántos accesos caben por fila y cuánto mide cada uno (pedido del 2026-12-27: «reduce el espacio entre los favoritos») ---
+// Un teléfono de 362 dp: Explorar le deja 16 dp de relleno por lado y la fila se sale `SALIDA_FILA` más hacia cada lado.
+const fila362 = 362 - 2 * 16 + 2 * SALIDA_FILA;
+const sinSalida = fila362 - 2 * SALIDA_FILA;
+check(rejillaDeAtajos(fila362, 1).columnas === 5 && rejillaDeAtajos(fila362, 1).celda === 70, 'rejilla: en un teléfono de 362 dp caben cinco por fila, de 70 dp cada uno');
+check(rejillaDeAtajos(sinSalida, 1).columnas === 4 && rejillaDeAtajos(sinSalida, 1).celda === 82, 'rejilla: sin la salida de la fila solo caben cuatro, de 82 dp (el hueco de ≈ 28 dp entre iconos que se quería quitar)');
+check(Math.ceil(10 / rejillaDeAtajos(fila362, 1).columnas) === 2 && Math.ceil(10 / rejillaDeAtajos(sinSalida, 1).columnas) === 3, 'rejilla: nueve favoritos y «Editar» ocupan dos filas en vez de tres');
+check(rejillaDeAtajos(fila362, 1.15).columnas === 4 && rejillaDeAtajos(fila362, 1.15).celda === 87, 'rejilla: con letra «Grande» caben cuatro, de 87 dp');
+check(rejillaDeAtajos(fila362, 1.3).columnas === 3 && rejillaDeAtajos(fila362, 1.3).celda === 116, 'rejilla: con letra «Enorme» caben tres, de 116 dp');
+check(rejillaDeAtajos(0, 1).columnas === 4 && rejillaDeAtajos(0, 1).celda === anchoDeAtajo(1) && rejillaDeAtajos(Number.NaN, 1).columnas === 4, 'rejilla: antes de medir la fila supone cuatro con el ancho mínimo');
+check(rejillaDeAtajos(40, 1).columnas === 1 && rejillaDeAtajos(40, 1).celda === anchoDeAtajo(1), 'rejilla: si no cabe ni uno, una columna del ancho mínimo (el nombre no se parte)');
+let rejillaOk = true;
+for (const escala of [0.88, 1, 1.15, 1.3]) {
+  for (let ancho = 200; ancho <= 900; ancho += 7) {
+    const { columnas, celda } = rejillaDeAtajos(ancho, escala);
+    // Nunca menos que el mínimo, nunca más ancho que la fila y sin hueco a la derecha (sobra menos de 1 dp por columna).
+    if (celda < anchoDeAtajo(escala) || columnas * celda > ancho || ancho - columnas * celda >= columnas) rejillaOk = false;
+  }
+}
+check(rejillaOk, 'rejilla: de 200 a 900 dp y con las cuatro letras de Ajustes, cada celda cabe, cabe el nombre y no sobra un hueco');
 
 // Ancho de cada letra en Sora Medium (la letra de la app), en «em»: se midió en el archivo de la fuente (Sora_500Medium.ttf). Lo que no esté aquí se
 // cuenta ancho (0,75) para no quedarse corto.
@@ -106,5 +129,18 @@ const nombres = HERRAMIENTAS.map((h) => nombreCorto(h).toLowerCase());
 check(new Set(nombres).size === nombres.length, 'nombre: dos funciones no se llaman igual bajo el icono');
 check(HERRAMIENTAS.every((h) => h.corto === undefined || (h.corto.trim().length > 0 && h.corto.length < h.titulo.length)), 'nombre: un corto es de verdad más corto que el título');
 check(lineas('Documentos', ANCHO_ROTULO_EM) === 1 && lineas('Apps predeterminadas', ANCHO_ROTULO_EM) === null, 'la medida distingue lo que cabe de lo que se partiría');
+// La celda mínima (ANCHO_ROTULO_EM) deja holgura sobre la palabra más ancha: si una función nueva se la come, que falle y se le ponga un `corto`.
+const masAncha = Math.max(...HERRAMIENTAS.flatMap((h) => nombreCorto(h).split(' ').map(em)));
+check(masAncha + 0.15 <= ANCHO_ROTULO_EM, `holgura: la palabra más ancha mide ${masAncha.toFixed(2)} em y la celda mínima ${ANCHO_ROTULO_EM} em (hacen falta 0,15 em de holgura)`);
+
+// --- la pantalla: la fila se mide, y ninguna categoría arranca desplegada ---
+const leer = (file: string) => readFileSync(file, 'utf8');
+const pantalla = leer('src/components/favoritos.tsx');
+check(/rejillaDeAtajos\(medida, escala\)/.test(pantalla) && /onLayout=/.test(pantalla) && /marginHorizontal: -SALIDA_FILA/.test(pantalla), 'pantalla: la fila mide su ancho al dibujarse y se sale de los márgenes lo que dice SALIDA_FILA');
+check(!/columnGap/.test(pantalla), 'pantalla: sin separación fija entre columnas (el ancho se reparte entero entre los accesos)');
+for (const archivo of ['src/app/explorar.tsx', 'src/components/explorer-sidebar.tsx']) {
+  const fuente = leer(archivo);
+  check(/useState<Categoria \| null>\(null\)/.test(fuente) && !/useState<Categoria \| null>\('/.test(fuente), `${archivo}: ninguna categoría arranca desplegada`);
+}
 
 done();

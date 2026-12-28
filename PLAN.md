@@ -1732,11 +1732,18 @@ funciones que tiene la app.»
   abren la función como en la lista, y un «＋». El «＋» abre un selector con todas las funciones de Explorar (hoy 59) por categoría y con buscador; cada toque agrega o
   quita (⭐). Sin favoritos, la fila ofrece «Agregar». Sin límite de cantidad; el orden es el de elección.
 - **Como iconos (2026-12-27, «más como iconos, con su nombre debajito, que no ocupe tanto, que se lea todo»):** antes eran píldoras (7 favoritos ocupaban 4 filas); ahora
-  cada acceso es un cuadro de 52 con el icono y el nombre debajo (hasta 2 líneas, centrado), 4 por fila en un teléfono. Las funciones con título largo traen un nombre
+  cada acceso es un cuadro de 52 con el icono y el nombre debajo (hasta 2 líneas, centrado), 4 por fila en un teléfono (hoy 5, ver el punto de abajo). Las funciones con título largo traen un nombre
   corto (`Herramienta.corto`: «Bandit», «Ciber», «Superviv.», «Apps por defecto»; el lector de pantalla sigue leyendo el título entero). El ancho de cada acceso sigue al tamaño de
-  letra de Ajustes (`anchoDeAtajo`: 69 / 76 / 90 / 97 px con chica / normal / grande / enorme) para que no se parta ninguna palabra. `tests/favoritos.test.ts` mide los nombres con
+  letra de Ajustes (`anchoDeAtajo`, hoy 62 / 68 / 82 / 89 px con chica / normal / grande / enorme) para que no se parta ninguna palabra. `tests/favoritos.test.ts` mide los nombres con
   el ancho real de cada letra de Sora Medium y exige que todos quepan en dos líneas sin partir palabras: una función nueva con un título largo hace fallar la prueba hasta que
   se le ponga un `corto`. (El primer borrador de los iconos lo dejó otro agente, OpenCode, durante el relevo del 2026-12-27; se rehízo con estas medidas.)
+- **Más compactos y categorías plegadas (2026-12-27, noche; «reduce el espacio entre los favoritos ya que desperdician mucho espacio y los menús desplegables solo se desplegarán cuando uno los presione»):**
+  la captura del teléfono (letra normal, sin escalado del sistema: «Aprendizaje» medía 67,8 dp = 6,16 em × 11 sp) mostraba cada acceso en 76 dp para un icono de 52: ≈ 28 dp de hueco entre iconos, solo
+  4 por fila y 3 filas con 9 favoritos y «Editar» (≈ 256 dp). El primer arreglo (`441f0d6`, otro agente) solo quitó 1 o 2 dp de separación. **Decisión:** la fila se mide con `onLayout`, se sale `SALIDA_FILA` = 10 dp hacia cada lado
+  del relleno de la pantalla y reparte su ancho entero entre los accesos (`rejillaDeAtajos`: columnas = ancho de la fila ÷ ancho mínimo, celda = el ancho repartido, sin hueco a la derecha); el nombre baja de 11 a 10 sp y
+  `ANCHO_ROTULO_EM` de 6,9 a 6,8 (la palabra más ancha mide 6,59 em; la prueba exige 0,15 em de holgura). Resultado en un teléfono de 362 dp: 5 por fila de 70 dp, dos filas (≈ 180 dp, −30 %), primer icono a ras
+  de «Favoritos»; con letra «Grande» o «Enorme» caben 4 o 3 por fila. El icono sigue en 52. Separaciones: entre filas 4, icono–nombre 2, título–fila 4. **Categorías de Explorar:** ninguna arranca desplegada, ni en la pantalla ni en el
+  panel lateral (antes se abría «Inteligencia artificial»); se abren solo al tocarlas. Los plegados del selector de agente (P91) no se tocaron. Sin probar en el móvil.
 - **Datos:** `store/favoritos.ts` (solo los `id`, guardado como `pyrohorns-favoritos`; un `id` que una versión futura quite se ignora),
   lógica pura en `lib/favoritos.ts`, interfaz en `components/favoritos.tsx` y prueba `tests/favoritos.test.ts`.
 - **Decisiones que tomé sin preguntar (cambiables):** el selector ofrece solo lo que lista Explorar (no las pestañas Chat, Proyectos y

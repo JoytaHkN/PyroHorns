@@ -103,6 +103,7 @@ export default function Explorar() {
   const { width } = useWindowDimensions();
   const fontScale = useSettings((s) => s.uiFontScale);
   const [q, setQ] = useState('');
+  // Ninguna categoría arranca desplegada: cada una se abre solo cuando se la toca (pedido del usuario, 2026-12-27).
   const [expanded, setExpanded] = useState<Categoria | null>(null);
 
   const term = q.trim();
