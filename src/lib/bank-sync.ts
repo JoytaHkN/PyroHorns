@@ -57,7 +57,8 @@ function record(text: string, fallback: number, known: () => Known): boolean {
   if (repeat) {
     upgradeEvidence(repeat.id, known());
     // La notificación suele llegar recortada, sin la tarjeta; el correo completo sí la trae: ahí se sabe de qué cuenta salió la compra.
-    const byCard = accountForCard(records, mail.cards);
+    // Si no trae los 4 dígitos pero sí dice «tarjeta de crédito», se asigna a la única tarjeta de crédito registrada.
+    const byCard = accountForCard(records, mail.cards) ?? (mail.creditCard && !mail.cards.length ? accountForNotice(records, mail.account, [], true) : undefined);
     const fixed = byCard ? relinkToCard(repeat, byCard, records, mail.account) : null;
     if (fixed) useChat.getState().saveMoney(fixed);
     return false;

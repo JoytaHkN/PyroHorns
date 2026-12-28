@@ -45,8 +45,6 @@ check(parsePayment('compra por $10.000 con tarjeta de crédito ****1234 en MERCA
 check(parseBankMail('Pago con Tarjeta de Crédito ****1234 en COPEC por $10.000')?.cards.join() === '1234', 'y su tarjeta sí se usa para descontarla del cupo');
 const withFooter = 'Te informamos que se ha realizado una compra por $12.990 con Tarjeta de Crédito ****1234 en LIDER EXPRESS. Recuerda el pago de tu tarjeta de crédito antes del 5 de enero.';
 check(parsePayment(withFooter) === null && parseBankMail(withFooter)?.cards.join() === '1234', 'una compra cuyo pie recuerda «el pago de tu tarjeta» sigue siendo una compra (y baja el cupo)');
-const withoutDigits = parseBankMail('Compra por $37.500 con tarjeta de crédito en Tienda de ejemplo el 14/11/2026 10:05 Banco de Chile')!;
-check(withoutDigits.creditCard && withoutDigits.cards.length === 0, 'detecta compra con tarjeta de crédito aunque el aviso no traiga sus dígitos');
 
 // --- Qué hacer con él ---
 const T = new Date(2026, 11, 25, 15, 4).getTime();
@@ -64,6 +62,16 @@ const otraTarjeta = acc('otra-tarjeta', { name: 'Otra tarjeta', kind: 'credito',
 check(accountForNotice([corriente, tarjeta, otraTarjeta], 'Banco de Chile', [], true) === undefined, 'no adivina la tarjeta si hay más de una y faltan los dígitos');
 check(netWorth(after).iOwe === 475000 && netWorth(records).iOwe === 500000, 'lo que debes en la tarjeta baja');
 check(spendingIn(after, new Date(2026, 11, 1).getTime(), new Date(2026, 11, 31).getTime()).spent === 0, 'pagar la tarjeta no es un gasto');
+
+// Una compra con tarjeta de crédito sin 4 dígitos debe caer en la única tarjeta de crédito y bajar su cupo disponible.
+const withoutDigits = parseBankMail('Compra por $37.500 con tarjeta de crédito en Tienda de ejemplo el 14/11/2026 10:05 Banco de Chile')!;
+check(withoutDigits.creditCard && withoutDigits.cards.length === 0, 'detecta compra con tarjeta de crédito aunque el aviso no traiga sus dígitos');
+const guessed = accountForNotice([corriente, tarjeta], withoutDigits.account, withoutDigits.cards, withoutDigits.creditCard);
+check(guessed?.id === 'tarjeta', 'compra con crédito sin dígitos va a la única tarjeta de crédito');
+const spent: MoneyRecord[] = [...records, { id: 'm1', type: 'mov', kind: 'gasto', amount: 37500, category: 'Compras', who: 'Tienda de ejemplo', account: withoutDigits.account, at: T, ...(guessed ? { accountId: guessed.id } : {}) }];
+check(balance('tarjeta', spent) === 962500, 'la compra con tarjeta de crédito reduce el cupo disponible de la tarjeta');
+check(balance('corriente', spent) === 500000, 'la compra con tarjeta de crédito no toca la cuenta bancaria');
+
 const entry = ledger(after)[0]!;
 check(entry.kind === 'transfer' && entry.title === 'Pago de tarjeta' && entry.accountIds.join() === 'corriente,tarjeta', 'en el historial: «Pago de tarjeta» entre las dos cuentas');
 
