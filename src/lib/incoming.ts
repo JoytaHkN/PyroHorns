@@ -4,7 +4,7 @@ import { parseBankMail } from '@/lib/finanzas';
 import { parseIcs, toAgenda } from '@/lib/ics';
 import { useChat } from '@/store/chat';
 import { diag } from '@/lib/diag-log';
-import { parseIncoming } from '@/lib/incoming-parse';
+import { incomingScreen, parseIncoming } from '@/lib/incoming-parse';
 import { useIncoming } from '@/store/incoming';
 import { takeIncoming } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
@@ -13,24 +13,6 @@ import { Alert } from '@/components/dialog';
 export async function checkIncoming(): Promise<void> {
   const incoming = parseIncoming(await takeIncoming());
   if (!incoming) return;
-  if (incoming.kind === 'torrent') {
-    diag('entrante', 'torrent', {});
-    const target = { pathname: '/torrents' as const, params: { enlace: incoming.text, t: String(Date.now()) } };
-    if (useIncoming.getState().introDone) router.push(target);
-    else useIncoming.setState({ landing: target });
-    return;
-  }
-  if (incoming.kind === 'calendar' || incoming.kind === 'media') {
-    diag('entrante', incoming.kind, {});
-    const target: { pathname: string; params: Record<string, string> } =
-      incoming.kind === 'media'
-        ? { pathname: '/transcribir', params: { uri: incoming.text, t: String(Date.now()) } }
-        : { pathname: '/calendario', params: { orden: incoming.text, t: String(Date.now()) } };
-    // Con la intro todavía en pantalla, el inicio la reemplazaría: se deja anotado y entra desde ahí.
-    if (useIncoming.getState().introDone) router.push(target);
-    else useIncoming.setState({ landing: target });
-    return;
-  }
   if (incoming.kind === 'ics') {
     // Un calendario que otra app abrió con PyroHorns: se pregunta antes de importar (S11).
     const events = toAgenda(parseIcs(incoming.text), `archivo:${incoming.text.length}`, Date.now());
@@ -55,15 +37,14 @@ export async function checkIncoming(): Promise<void> {
     router.navigate('/chat');
     return;
   }
-  // Un aviso de un banco conocido va a Finanzas, donde se revisa antes de guardarlo (S11).
-  if (parseBankMail(incoming.text)?.account) {
-    diag('entrante', 'banco', {});
-    const target = { pathname: '/finanzas' as const, params: { correo: incoming.text, t: String(Date.now()) } };
-    if (useIncoming.getState().introDone) router.push(target);
-    else useIncoming.setState({ landing: target });
-    return;
-  }
-  diag('entrante', incoming.kind, { caracteres: incoming.text.length });
-  useIncoming.getState().set(incoming.text);
-  router.push({ pathname: '/note', params: { incoming: incoming.kind } });
+  const text = incoming.kind === 'share' || incoming.kind === 'create';
+  const bank = text && !!parseBankMail(incoming.text)?.account;
+  const screen = incomingScreen(incoming, bank, Date.now());
+  if (!screen) return;
+  diag('entrante', bank ? 'banco' : incoming.kind, text && !bank ? { caracteres: incoming.text.length } : {});
+  if (screen.pathname === '/note') useIncoming.getState().set(incoming.text);
+  // Con la intro todavía en pantalla (la app estaba cerrada), al terminar reemplaza con el chat lo que se abra encima, y con ello lo
+  // recibido: un enlace compartido se perdía. Se deja anotado y entra desde ahí.
+  if (useIncoming.getState().introDone) router.push(screen);
+  else useIncoming.setState({ landing: screen });
 }

@@ -6,6 +6,34 @@ export interface Incoming {
   text: string;
 }
 
+/** Una pantalla de la app con sus parámetros. */
+export interface IncomingScreen {
+  pathname: string;
+  params: Record<string, string>;
+}
+
+/**
+ * La pantalla que abre lo recibido: el torrent, el audio o video (para transcribirlo), la orden de calendario, el aviso de un banco
+ * conocido (`bankMail`: va a Finanzas, donde se revisa antes de guardarlo) o el texto, que abre una nota nueva sin guardar (S11).
+ * null si no abre ninguna: la imagen va al chat y el .ics pregunta antes de importar.
+ */
+export function incomingScreen(incoming: Incoming, bankMail: boolean, now: number): IncomingScreen | null {
+  const t = String(now);
+  switch (incoming.kind) {
+    case 'torrent':
+      return { pathname: '/torrents', params: { enlace: incoming.text, t } };
+    case 'media':
+      return { pathname: '/transcribir', params: { uri: incoming.text, t } };
+    case 'calendar':
+      return { pathname: '/calendario', params: { orden: incoming.text, t } };
+    case 'share':
+    case 'create':
+      return bankMail ? { pathname: '/finanzas', params: { correo: incoming.text, t } } : { pathname: '/note', params: { incoming: incoming.kind } };
+    default:
+      return null;
+  }
+}
+
 export function parseIncoming(raw: string): Incoming | null {
   if (!raw) return null;
   try {

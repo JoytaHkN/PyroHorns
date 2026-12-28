@@ -20,6 +20,11 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.views.ExpoView
 import java.lang.ref.WeakReference
+import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
 import org.json.JSONArray
 
 private const val TAG = "PyroHornsTerminal"
@@ -254,6 +259,15 @@ class PyroHornsTerminalView(context: Context, appContext: AppContext) : ExpoView
 class PyroHornsTerminalModule : Module() {
   private fun ctx(): Context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
+  /**
+   * Lo que corre dentro de Linux y puede tardar minutos (un comando, instalar, arrancar un agente) va en un hilo propio. Expo atiende
+   * todas las funciones asíncronas de la app en uno solo: ahí, un comando largo (la actualización de Finanzas con Claude Code, hasta
+   * 15 min) hacía esperar a todo lo demás, también a recoger lo que comparte otra app (un enlace de Instagram tardaba lo que tardara el
+   * comando). Entre ellas siguen una tras otra, como antes.
+   */
+  private val linuxThread = Executors.newSingleThreadExecutor { Thread(it, "PyroHorns.linux").apply { isDaemon = true } }.asCoroutineDispatcher()
+  private val linuxQueue = CoroutineScope(SupervisorJob() + linuxThread)
+
   override fun definition() = ModuleDefinition {
     Name("PyroHornsTerminal")
     Events("onAgent")
@@ -261,7 +275,11 @@ class PyroHornsTerminalModule : Module() {
       PyroHornsAgent.listener = { event -> sendEvent("onAgent", event) }
       appContext.reactContext?.let { context -> Thread { PyroHornsLinux.removeRetired(context) }.start() }
     }
-    AsyncFunction("agentStart") { id: String, script: String, share: Boolean -> PyroHornsAgent.start(ctx(), id, script, share) }
+    OnDestroy {
+      linuxQueue.cancel()
+      linuxThread.close()
+    }
+    AsyncFunction("agentStart") { id: String, script: String, share: Boolean -> PyroHornsAgent.start(ctx(), id, script, share) }.runOnQueue(linuxQueue)
     Function("agentSend") { id: String, line: String -> PyroHornsAgent.send(id, line) }
     Function("agentSendRaw") { id: String, text: String -> PyroHornsAgent.sendRaw(id, text) }
     Function("agentRunning") { id: String -> PyroHornsAgent.running(id) }
@@ -270,7 +288,7 @@ class PyroHornsTerminalModule : Module() {
     Function("agyPrepare") { workspace: String? -> PyroHornsAgy.prepare(ctx(), workspace) }
     Function("agyHasToken") { PyroHornsAgy.hasToken(ctx()) }
     Function("agyLogout") { PyroHornsAgy.logout(ctx()) }
-    AsyncFunction("openCodeStart") { share: Boolean -> PyroHornsOpenCode.start(ctx(), share) }
+    AsyncFunction("openCodeStart") { share: Boolean -> PyroHornsOpenCode.start(ctx(), share) }.runOnQueue(linuxQueue)
     Function("openCodeStatus") { PyroHornsOpenCode.status() }
     Function("openCodeStop") { PyroHornsOpenCode.stop() }
     Function("openCodeConfig") { json: String -> PyroHornsOpenCode.setConfig(json) }
@@ -279,10 +297,10 @@ class PyroHornsTerminalModule : Module() {
       PyroHornsLinux.removeAlpine(ctx())
       mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx(), distro), "workspace" to PyroHornsLinux.workspace(ctx()).path)
     }
-    AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }
+    AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }.runOnQueue(linuxQueue)
     Function("terminalPaste") { text: String -> PyroHornsShell.paste(ctx(), text) }
     Function("terminalQueue") { key: String, text: String -> PyroHornsShell.queue(key, text) }
-    AsyncFunction("linuxInstall") { distro: String, archive: String -> PyroHornsLinux.install(ctx(), distro, archive) }
+    AsyncFunction("linuxInstall") { distro: String, archive: String -> PyroHornsLinux.install(ctx(), distro, archive) }.runOnQueue(linuxQueue)
     Function("terminalWrite") { text: String -> PyroHornsShell.session?.write(text) }
     Function("terminalLinks") { PyroHornsShell.links() }
     Function("terminalAlt") { PyroHornsShell.alt = !PyroHornsShell.alt; PyroHornsShell.alt }
