@@ -349,8 +349,9 @@ export default function WorkshopChat() {
   const closeMetodo = useCallback(() => setMetodoOpen(false), []);
   const limits = useClaude((s) => s.limits);
   const spentMap = useClaude((s) => s.spent);
+  const lifetime = useClaude((s) => s.lifetime);
   const spent = spentMap[key];
-  const overall = useMemo(() => totalSpent(spentMap), [spentMap]);
+  const overall = useMemo(() => lifetime ?? totalSpent(spentMap), [lifetime, spentMap]);
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
   const isClaude = agent === 'claude';
@@ -790,7 +791,7 @@ export default function WorkshopChat() {
           <>
             <T size={12} weight="semibold">Esta conversación</T>
             <T size={11} tone="muted">{chatConsumption}</T>
-            <T size={12} weight="semibold" style={{ marginTop: 4 }}>Total general</T>
+            <T size={12} weight="semibold" style={{ marginTop: 4 }}>Total acumulado</T>
             <T size={11} tone="muted">{consumption}</T>
             <T size={11} tone="muted" numberOfLines={1}>{path}</T>
           </>

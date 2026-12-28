@@ -48,6 +48,21 @@ export function totalSpent(byPath: Record<string, Spent>): Omit<Spent, 'processC
   return { read, written, cost, turns };
 }
 
+/**
+ * Total persistente desde que PyroHorns empezó a registrar respuestas.
+ * No depende de que la conversación siga en `spent`.
+ */
+export type LifetimeSpent = Omit<Spent, 'processCost'>;
+
+export function addLifetimeSpent(total: LifetimeSpent, before: Spent, after: Spent): LifetimeSpent {
+  return {
+    read: total.read + after.read - before.read,
+    written: total.written + after.written - before.written,
+    cost: total.cost + after.cost - before.cost,
+    turns: total.turns + after.turns - before.turns,
+  };
+}
+
 interface Raw {
   utilization?: number;
   resetsAt?: number;

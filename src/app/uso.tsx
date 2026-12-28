@@ -24,7 +24,7 @@ export default function Uso() {
   const pal = usePalette();
   const theme = useTheme();
   const conversations = useChat((s) => s.conversations);
-  const { limits, days, spent, plan, setPlan } = useClaude();
+  const { limits, days, spent, lifetime, plan, setPlan } = useClaude();
   const [detail, setDetail] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -37,7 +37,7 @@ export default function Uso() {
   });
   const most = Math.max(1, ...week.map((d) => d.turns));
   const weekCost = week.reduce((n, d) => n + d.cost, 0);
-  const total = totalSpent(spent);
+  const total = lifetime ?? totalSpent(spent);
   const local = chatStats(conversations, now - WEEK);
   const cmp = compare(days, plan, now);
   const byProject = Object.entries(spent)
@@ -72,7 +72,7 @@ export default function Uso() {
               </View>
             ))}
           </View>
-          <T size={12} tone="muted">{`${week.reduce((n, d) => n + d.turns, 0)} respuestas · US$${weekCost.toFixed(2).replace('.', ',')} en la semana · ${thousands(total.read + total.written)} tokens en total`}</T>
+          <T size={12} tone="muted">{`${week.reduce((n, d) => n + d.turns, 0)} respuestas · US$${weekCost.toFixed(2).replace('.', ',')} en la semana · ${thousands(total.read + total.written)} tokens acumulados · US$${total.cost.toFixed(2).replace('.', ',')} desde el inicio del registro`}</T>
         </Glass>
         <SectionLabel>Lo que costaría por API</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 14, gap: 8 }}>

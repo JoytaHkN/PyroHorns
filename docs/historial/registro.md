@@ -4,6 +4,7 @@
 
 - **2026-12-28** · P105 (`6d6baa5`): recuadros de favoritos de 60 dp y separación vertical 0; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
 - **2026-12-28** · Corrección del relevo de Claude (`390a78c`): el umbral anticipado usa solo la ventana activa de 5 horas, no la semanal; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
+- **2026-12-28** · Total histórico de Claude persistente (pendiente de commit): suma todos los chats y conserva el US$ acumulado aunque se borre una conversación; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
 
 - **2026-11-23** · F1 (commit `c8234c0`) y F1.1 (commit `66dd555`). Repo creado y hecho público;
   Pages activado; secretos de firma cargados; Dependabot ajustado (#7 y #9 cerrados); documentos de

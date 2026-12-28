@@ -1,4 +1,4 @@
-import { addResult, current, mergeLimits, modelsFrom, noSpent, resetText, thousands, totalSpent } from '@/lib/claude-usage';
+import { addLifetimeSpent, addResult, current, mergeLimits, modelsFrom, noSpent, resetText, thousands, totalSpent } from '@/lib/claude-usage';
 import { agentScript, applyLine, emptyAgent } from '@/lib/agent-chat';
 import { scriptsOf } from '@/lib/project-actions';
 import { check, done } from './helpers';
@@ -16,6 +16,8 @@ const c = addResult(b, { total_cost_usd: 0.1, usage: {} });
 check(a.read === 152 && b.written === 10 && Math.abs(b.cost - 0.7) < 1e-9 && Math.abs(c.cost - 0.8) < 1e-9 && c.turns === 3, `el costo acumulado no se cuenta dos veces ${JSON.stringify(c)}`);
 const sum = totalSpent({ p1: b, p2: { read: 50, written: 20, cost: 1.25, turns: 2, processCost: 1.25 } });
 check(sum.read === 202 && sum.written === 30 && Math.abs(sum.cost - 1.95) < 1e-9 && sum.turns === 4, 'totalSpent suma el consumo de todos los chats');
+const lifetime = addLifetimeSpent({ read: 202, written: 30, cost: 1.95, turns: 4 }, b, { ...b, read: 300, written: 40, cost: 1.8, turns: 5 });
+check(lifetime.read === 350 && lifetime.written === 60 && Math.abs(lifetime.cost - 3.05) < 1e-9 && lifetime.turns === 7, 'el total acumulado suma solo el nuevo consumo del proceso');
 check(modelsFrom([{ value: 'default' }, { value: 'opus', displayName: 'Opus' }, { value: "x'; rm", displayName: 'malo' }]).map((m) => m.value).join() === 'opus', 'modelos de la cuenta, sin nada raro');
 check(resetText(3600, 0).includes('en 1 h 0 min') && resetText(null, 0) === '', 'cuándo se reinicia');
 check(thousands(48200) === '48,2 mil' && thousands(900) === '900', 'miles');

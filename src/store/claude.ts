@@ -1,7 +1,7 @@
 /** Uso del Taller: límites del plan, gasto por proyecto, actividad por día y los modelos de la cuenta. Se conserva al cerrar. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { addResult, current, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, type ClaudeModelInfo, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
+import { addLifetimeSpent, addResult, current, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, totalSpent, type ClaudeModelInfo, type LifetimeSpent, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
 import { DEFAULT_PLAN } from '@/lib/api-cost';
 import { dayKey } from '@/lib/calendar';
 import { persistStorage } from './storage';
@@ -16,6 +16,8 @@ interface State {
   limits: Limits | null;
   models: ClaudeModelInfo[];
   spent: Record<string, Spent>;
+  /** Acumulado histórico; no se elimina al borrar una conversación. */
+  lifetime?: LifetimeSpent;
   /** Por día: respuestas y dólares. Se guardan las últimas semanas. */
   days: Record<string, { turns: number; cost: number }>;
   /** Proyectos detenidos porque se agotó el cupo; `authorized`: sigue solo cuando vuelva. */
@@ -35,6 +37,7 @@ export const useClaude = create<State>()(
       limits: null,
       models: [],
       spent: {},
+      lifetime: undefined,
       days: {},
       paused: {},
       plan: DEFAULT_PLAN,
@@ -79,10 +82,13 @@ export const useClaude = create<State>()(
           set((s) => {
             const before = s.spent[path] ?? noSpent;
             const after = addResult(before, line);
+            // Compatibilidad: las instalaciones anteriores no tenían este acumulador.
+            // Se inicia con todos los chats guardados y, desde aquí, ya no depende de ellos.
+            const lifetime = addLifetimeSpent(s.lifetime ?? totalSpent(s.spent), before, after);
             const key = dayKey(new Date());
             const day = s.days[key] ?? { turns: 0, cost: 0 };
             const days = { ...s.days, [key]: { turns: day.turns + 1, cost: day.cost + after.cost - before.cost } };
-            return { spent: { ...s.spent, [path]: after }, days: Object.fromEntries(Object.entries(days).sort().slice(-60)) };
+            return { spent: { ...s.spent, [path]: after }, lifetime, days: Object.fromEntries(Object.entries(days).sort().slice(-60)) };
           });
         }
       },
