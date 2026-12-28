@@ -44,6 +44,7 @@ import android.view.WindowManager
 import androidx.core.os.bundleOf
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.functions.Coroutine
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import expo.modules.kotlin.modules.ModuleDefinitionBuilder
@@ -1167,7 +1168,7 @@ class PyroHornsLlamaModule : Module() {
     Function("openNotificationSettings") { PyroHornsBank.openSettings(appCtx()) }
     AsyncFunction("recentNotifications") Coroutine { limit: Int ->
       withContext(Dispatchers.IO) { PyroHornsNotifications.recent(appCtx(), limit) }
-    }
+    }.runOnQueue(PyroHornsThreads.intake)
     Function("dismissNotification") { key: String -> PyroHornsNotifications.dismiss(key) }
     Function("replyToNotification") { key: String, text: String -> PyroHornsNotifications.reply(key, text) }
     AsyncFunction("requestSmsPermission") { promise: Promise ->
@@ -1178,7 +1179,7 @@ class PyroHornsLlamaModule : Module() {
       } else {
         Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
       }
-    }
+    }.runOnQueue(Queues.MAIN)
     AsyncFunction("readRecentSms") { limit: Int ->
       val context = appCtx()
       check(context.checkSelfPermission(Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED) { "Sin permiso de SMS." }
@@ -1194,7 +1195,7 @@ class PyroHornsLlamaModule : Module() {
         }
       }
       out.toString()
-    }
+    }.runOnQueue(PyroHornsThreads.sms)
     AsyncFunction("sendSms") { number: String, body: String, promise: Promise ->
       val context = appCtx()
       check(context.checkSelfPermission(Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED) { "Sin permiso de SMS." }
@@ -1206,10 +1207,18 @@ class PyroHornsLlamaModule : Module() {
       } catch (e: Exception) {
         promise.reject("sms_enviar", e.message ?: "No se pudo enviar el SMS.", e)
       }
-    }
+    }.runOnQueue(PyroHornsThreads.sms)
   }
 
   override fun definition() = ModuleDefinition {
+    defineParte1()
+    defineParte2()
+    defineParte3()
+    defineParte4()
+  }
+
+  // Parte de `definition()`: el registro de todas las funciones está cerca del tope de 64 KB de Java por método.
+  private fun ModuleDefinitionBuilder.defineParte1() {
     Name("PyroHornsLlama")
 
     Events("onEvent", "onVoiceLevel", "onDownload")
@@ -1238,7 +1247,7 @@ class PyroHornsLlamaModule : Module() {
           value
         }
       }
-    }
+    }.runOnQueue(PyroHornsThreads.intake)
     OnNewIntent { intent ->
       arrived = intent
       captureRoute(intent)
@@ -1340,23 +1349,23 @@ class PyroHornsLlamaModule : Module() {
     Function("voicesDir") { PyroHornsVoices.root(appCtx()).path }
     AsyncFunction("voiceExtract") Coroutine { source: String, dest: String, data: String, stamp: String ->
       withContext(Dispatchers.IO) { PyroHornsVoices.extract(appCtx(), source, insideVoices(dest), insideVoices(data), stamp) }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
     Function("voicePrune") { keep: List<String> -> PyroHornsVoices.prune(appCtx(), keep) }
     // P48: modelos de dictado de sherpa-onnx.
     Function("dictationDir") { PyroHornsAsr.root(appCtx()).path }
     AsyncFunction("dictationExtract") Coroutine { archive: String, dest: String, kind: String, stamp: String ->
       withContext(Dispatchers.IO) { PyroHornsAsr.extract(insideVoices(archive), insideVoices(dest), kind, stamp) }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
     AsyncFunction("voiceSpeak") { dir: String, data: String, text: String, sid: Int, speed: Double, pitch: Double, promise: Promise ->
       PyroHornsVoices.speak(File(dir), File(data), text, sid, speed.toFloat(), pitch.toFloat()) { error ->
         if (error == null) promise.resolve(null) else promise.reject("ERR_VOICE", error.message ?: "No se pudo leer con la voz.", error)
       }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
     Function("voiceStop") { PyroHornsVoices.stop() }
     Function("voiceWarm") { dir: String, data: String -> PyroHornsVoices.warm(File(dir), File(data)) }
     AsyncFunction("voiceMeasure") Coroutine { dir: String, data: String, text: String, sid: Int ->
       withContext(Dispatchers.IO) { PyroHornsVoices.measure(File(dir), File(data), text, sid) }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
     Function("voiceDelete") { path: String ->
       PyroHornsVoices.release()
       PyroHornsAsr.release()
@@ -1385,23 +1394,23 @@ class PyroHornsLlamaModule : Module() {
     // v1 etapa 3: documentos.
     AsyncFunction("readDocument") Coroutine { uri: String, kind: String ->
       withContext(Dispatchers.IO) { PyroHornsDocuments.read(appCtx(), uri, kind) }
-    }
+    }.runOnQueue(PyroHornsThreads.work)
     // Auditoría de privacidad en el teléfono: permisos de las apps con icono y contenido de un APK.
-    AsyncFunction("appsAudit") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apps(appCtx()) } }
-    AsyncFunction("apkAudit") Coroutine { path: String -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apk(appCtx(), path) } }
+    AsyncFunction("appsAudit") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apps(appCtx()) } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("apkAudit") Coroutine { path: String -> withContext(Dispatchers.IO) { PyroHornsAppAudit.apk(appCtx(), path) } }.runOnQueue(PyroHornsThreads.work)
     // Los colores del orbe siguen al tema elegido.
     Function("setOrbColors") { colors: List<String> -> OrbColors.set(appCtx(), colors) }
     // Transmitir a la tele: pantalla del sistema, DLNA y Chromecast.
     Function("castMirror") { PyroHornsCast.mirrorSettings(appCtx()) }
-    AsyncFunction("castDiscover") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.discover(appCtx()) } }
+    AsyncFunction("castDiscover") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.discover(appCtx()) } }.runOnQueue(PyroHornsThreads.work)
     AsyncFunction("castPlay") Coroutine { device: String, uri: String, mime: String, title: String ->
       withContext(Dispatchers.IO) { PyroHornsCast.play(appCtx(), device, uri, mime, title) }
-    }
-    AsyncFunction("castStop") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.stop(appCtx()) } }
-    AsyncFunction("castSink") Coroutine { device: String -> withContext(Dispatchers.IO) { PyroHornsCast.sink(appCtx(), device) } }
-    AsyncFunction("castRemux") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsCast.remux(appCtx(), uri) } }
-    AsyncFunction("castStatus") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.status() } }
-    AsyncFunction("castControl") Coroutine { action: String, value: Int -> withContext(Dispatchers.IO) { PyroHornsCast.control(action, value) } }
+    }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("castStop") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.stop(appCtx()) } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("castSink") Coroutine { device: String -> withContext(Dispatchers.IO) { PyroHornsCast.sink(appCtx(), device) } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("castRemux") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsCast.remux(appCtx(), uri) } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("castStatus") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsCast.status() } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("castControl") Coroutine { action: String, value: Int -> withContext(Dispatchers.IO) { PyroHornsCast.control(action, value) } }.runOnQueue(PyroHornsThreads.work)
     // Salud: pide a Gadgetbridge que exporte ya (solo lo hace si el usuario lo permitió allí).
     Function("healthExport") {
       var found = false
@@ -1418,33 +1427,33 @@ class PyroHornsLlamaModule : Module() {
     Function("bankTake") { PyroHornsBank.take(appCtx()) }
     AsyncFunction("bankImap") Coroutine { host: String, user: String, password: String, after: Double, days: Int, terms: List<String> ->
       withContext(Dispatchers.IO) { PyroHornsBank.imap(host, user, password, after.toLong(), days, terms) }
-    }
+    }.runOnQueue(PyroHornsThreads.work)
     // PyroHorns como calendario (A): calendarios y eventos de Android, avisos, icono y acceso directo.
-    AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }
-    AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }
-    AsyncFunction("calendarReminder") { id: String -> PyroHornsCalendar.reminder(appCtx(), id.toLong()) }
-    AsyncFunction("calendarSave") { json: String -> PyroHornsCalendar.save(appCtx(), json) }
-    AsyncFunction("calendarRemove") { id: String, instanceStart: Double -> PyroHornsCalendar.remove(appCtx(), id.toLong(), instanceStart.toLong()) }
-    AsyncFunction("calendarCreateLocal") { name: String -> PyroHornsCalendar.createLocal(appCtx(), name) }
+    AsyncFunction("calendarList") { PyroHornsCalendar.calendars(appCtx()) }.runOnQueue(PyroHornsThreads.calendar)
+    AsyncFunction("calendarEvents") { start: Double, end: Double -> PyroHornsCalendar.events(appCtx(), start.toLong(), end.toLong()) }.runOnQueue(PyroHornsThreads.calendar)
+    AsyncFunction("calendarReminder") { id: String -> PyroHornsCalendar.reminder(appCtx(), id.toLong()) }.runOnQueue(PyroHornsThreads.calendar)
+    AsyncFunction("calendarSave") { json: String -> PyroHornsCalendar.save(appCtx(), json) }.runOnQueue(PyroHornsThreads.calendar)
+    AsyncFunction("calendarRemove") { id: String, instanceStart: Double -> PyroHornsCalendar.remove(appCtx(), id.toLong(), instanceStart.toLong()) }.runOnQueue(PyroHornsThreads.calendar)
+    AsyncFunction("calendarCreateLocal") { name: String -> PyroHornsCalendar.createLocal(appCtx(), name) }.runOnQueue(PyroHornsThreads.calendar)
     Function("isCalendarApp") { PyroHornsCalendar.isCalendarApp(appCtx()) }
-    AsyncFunction("setCalendarApp") { on: Boolean -> PyroHornsCalendar.setCalendarApp(appCtx(), on) }
-    AsyncFunction("pinCalendarShortcut") { PyroHornsCalendar.pinShortcut(appCtx()) }
+    AsyncFunction("setCalendarApp") { on: Boolean -> PyroHornsCalendar.setCalendarApp(appCtx(), on) }.runOnQueue(PyroHornsThreads.calendar)
+    AsyncFunction("pinCalendarShortcut") { PyroHornsCalendar.pinShortcut(appCtx()) }.runOnQueue(PyroHornsThreads.calendar)
     // Material de una asignatura: descomprimir un .zip y reconocer el texto de una foto.
-    AsyncFunction("unzipFiles") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsDocuments.unzip(appCtx(), uri) } }
+    AsyncFunction("unzipFiles") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsDocuments.unzip(appCtx(), uri) } }.runOnQueue(PyroHornsThreads.work)
     // Escáner de documentos (OpenCV): detectar el papel, enderezarlo y limpiarlo, y juntar las páginas en un PDF.
-    AsyncFunction("scanDetect") Coroutine { path: String, minArea: Double -> withContext(Dispatchers.IO) { PyroHornsScanner.detect(path, minArea) } }
+    AsyncFunction("scanDetect") Coroutine { path: String, minArea: Double -> withContext(Dispatchers.IO) { PyroHornsScanner.detect(path, minArea) } }.runOnQueue(PyroHornsThreads.work)
     AsyncFunction("scanProcess") Coroutine { path: String, corners: String, mode: String, rotate: Int, out: String, maxSide: Int ->
       withContext(Dispatchers.IO) { PyroHornsScanner.process(path, corners, mode, rotate, out, maxSide) }
-    }
-    AsyncFunction("scanCompose") Coroutine { front: String, back: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.compose(front, back, out) } }
-    AsyncFunction("scanSeal") Coroutine { path: String, tint: String, sensitivity: Double, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.seal(path, tint, sensitivity, out) } }
-    AsyncFunction("scanStamps") Coroutine { path: String, stamps: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.stamps(path, stamps, out) } }
-    AsyncFunction("scanPdf") Coroutine { paths: String, texts: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.pdf(appCtx(), paths, texts, out) } }
+    }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("scanCompose") Coroutine { front: String, back: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.compose(front, back, out) } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("scanSeal") Coroutine { path: String, tint: String, sensitivity: Double, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.seal(path, tint, sensitivity, out) } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("scanStamps") Coroutine { path: String, stamps: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.stamps(path, stamps, out) } }.runOnQueue(PyroHornsThreads.work)
+    AsyncFunction("scanPdf") Coroutine { paths: String, texts: String, out: String -> withContext(Dispatchers.IO) { PyroHornsScanner.pdf(appCtx(), paths, texts, out) } }.runOnQueue(PyroHornsThreads.work)
     AsyncFunction("ocrImage") Coroutine { uri: String, dataDir: String, language: String ->
       withContext(Dispatchers.IO) { PyroHornsOcr.recognizeImage(appCtx(), uri, dataDir, language) }
-    }
+    }.runOnQueue(PyroHornsThreads.ocr)
     // Transcribir un archivo de audio por tramos (el texto de cada uno, con el modelo de dictado elegido).
-    AsyncFunction("audioOpen") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsAudioFile.open(appCtx(), uri) } }
+    AsyncFunction("audioOpen") Coroutine { uri: String -> withContext(Dispatchers.IO) { PyroHornsAudioFile.open(appCtx(), uri) } }.runOnQueue(PyroHornsThreads.audio)
     AsyncFunction("audioChunk") Coroutine { index: Int, modelPath: String, threads: Int ->
       withContext(Dispatchers.IO) {
         val samples = PyroHornsAudioFile.chunk(appCtx(), index)
@@ -1454,24 +1463,27 @@ class PyroHornsLlamaModule : Module() {
           else -> whisperNative.transcribe(whisperFor(modelPath), samples, threads, "", (ceil(samples.size / 16000.0 * 50).toInt() + 192).coerceIn(512, 1500), "es")
         }
       }
-    }
-    AsyncFunction("audioClose") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAudioFile.close(appCtx()) } }
+    }.runOnQueue(PyroHornsThreads.audio)
+    AsyncFunction("audioClose") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsAudioFile.close(appCtx()) } }.runOnQueue(PyroHornsThreads.audio)
+  }
+  // Parte de `definition()`: el registro de todas las funciones está cerca del tope de 64 KB de Java por método.
+  private fun ModuleDefinitionBuilder.defineParte2() {
     // PDF escaneados: texto por página y reconocimiento de la foto de una página.
     AsyncFunction("pdfPageTexts") Coroutine { uri: String ->
       withContext(Dispatchers.IO) { PyroHornsOcr.pageTexts(appCtx(), uri) }
-    }
+    }.runOnQueue(PyroHornsThreads.ocr)
     AsyncFunction("ocrPage") Coroutine { uri: String, index: Int, dataDir: String, language: String ->
       withContext(Dispatchers.IO) { PyroHornsOcr.recognize(appCtx(), uri, index, dataDir, language) }
-    }
-    AsyncFunction("ocrClose") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsOcr.close() } }
+    }.runOnQueue(PyroHornsThreads.ocr)
+    AsyncFunction("ocrClose") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsOcr.close() } }.runOnQueue(PyroHornsThreads.ocr)
     AsyncFunction("embedTexts") Coroutine { model: String, texts: List<String>, threads: Int ->
       withContext(Dispatchers.IO) {
         val flat = native.embed(model, texts.toTypedArray(), threads) ?: error("No se pudo usar el modelo de búsqueda.")
         val size = if (texts.isEmpty()) 0 else flat.size / texts.size
         List(texts.size) { i -> List(size) { j -> flat[i * size + j].toDouble() } }
       }
-    }
-    AsyncFunction("embedFree") Coroutine { -> withContext(Dispatchers.IO) { native.embedFree() } }
+    }.runOnQueue(PyroHornsThreads.model)
+    AsyncFunction("embedFree") Coroutine { -> withContext(Dispatchers.IO) { native.embedFree() } }.runOnQueue(PyroHornsThreads.model)
     // S15: con algo por aprobar, los toques que llegan con otra app tapando la pantalla se ignoran.
     Function("filterObscuredTouches") { on: Boolean ->
       val view = appContext.currentActivity?.window?.decorView
@@ -1504,14 +1516,14 @@ class PyroHornsLlamaModule : Module() {
           (o["method"] as? String) ?: "euler_a", (o["lora"] as? String) ?: "", (o["taesd"] as? String) ?: ""
         ) ?: ""
       }
-    }
+    }.runOnQueue(PyroHornsThreads.work)
     Function("imageProgress") { if (PyroHornsImageNative.available) PyroHornsImageNative.progress().toList() else listOf(0, 0) }
     Function("imageCancel") { if (PyroHornsImageNative.available) PyroHornsImageNative.cancel() }
 
     // P85: lo generado vive en la carpeta privada de la app (la galería no la ve). Esto lo copia a Imágenes/PyroHorns.
     AsyncFunction("saveImageToGallery") Coroutine { path: String ->
       withContext(Dispatchers.IO) { saveToGallery(appCtx(), File(path)) }
-    }
+    }.runOnQueue(PyroHornsThreads.files)
     // Compartir un archivo de un proyecto: se copia a la caché y sale por el proveedor de archivos de la app.
     AsyncFunction("shareFile") { path: String, mime: String ->
       val context = appCtx()
@@ -1527,7 +1539,7 @@ class PyroHornsLlamaModule : Module() {
       context.startActivity(
         Intent.createChooser(send, "Compartir archivo").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
       )
-    }
+    }.runOnQueue(PyroHornsThreads.files)
     Function("shareImage") { uri: String ->
       val image = Uri.parse(uri)
       val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, image)
@@ -1592,7 +1604,7 @@ class PyroHornsLlamaModule : Module() {
           sendEvent("onDownload", bundleOf("path" to dest, "done" to done.toDouble(), "total" to total.toDouble()))
         }
       }
-    }
+    }.runOnQueue(PyroHornsThreads.work)
     Function("cancelDownload") { dest: String -> PyroHornsDownloader.cancel(dest) }
 
     View(PyroHornsOrbView::class) {
@@ -1653,20 +1665,20 @@ class PyroHornsLlamaModule : Module() {
 
     AsyncFunction("fullDiagnostics") Coroutine { logcatLines: Int ->
       withContext(Dispatchers.IO) { fullDiagnostics(appCtx(), logcatLines) }
-    }
+    }.runOnQueue(PyroHornsThreads.work)
 
     // Para guardar el informe donde el usuario y su agente puedan leerlo (con «todos los archivos»).
     AsyncFunction("writeTextFile") { path: String, text: String ->
       val file = File(path)
       file.parentFile?.mkdirs()
       file.writeText(text)
-    }
+    }.runOnQueue(PyroHornsThreads.files)
 
     Function("clearDiagnostics") {
       File(diagnosticsDir(), "crash-last.log").delete()
     }
 
-    AsyncFunction("isAvailable") { true }
+    AsyncFunction("isAvailable") { true }.runOnQueue(PyroHornsThreads.work)
 
     // «Acceso a todos los archivos» (S3-A): permite abrir los GGUF directo desde /sdcard.
     Function("hasAllFilesAccess") {
@@ -1679,6 +1691,9 @@ class PyroHornsLlamaModule : Module() {
       if (file.isFile && file.canRead()) file.length() else -1L
     }
 
+  }
+  // Parte de `definition()`: el registro de todas las funciones está cerca del tope de 64 KB de Java por método.
+  private fun ModuleDefinitionBuilder.defineParte3() {
     Function("requestAllFilesAccess") {
       val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
       val specific = Intent(
@@ -1702,7 +1717,7 @@ class PyroHornsLlamaModule : Module() {
       } else {
         Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
       }
-    }
+    }.runOnQueue(Queues.MAIN)
 
     // Ubicación aproximada (P55-B): solo al preguntar por dónde está el teléfono; permiso de «ubicación aproximada».
     AsyncFunction("requestLocationPermission") { promise: Promise ->
@@ -1713,16 +1728,16 @@ class PyroHornsLlamaModule : Module() {
       } else {
         Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
       }
-    }
+    }.runOnQueue(Queues.MAIN)
 
     // La última posición conocida del teléfono, redondeada a ~1 km; no se guarda ni sale del teléfono. JSON o "".
     // Consulta rápida de la última posición guardada por el sistema: no hace falta un hilo aparte.
-    AsyncFunction("coarsePlace") { coarsePlace(appCtx()) }
+    AsyncFunction("coarsePlace") { coarsePlace(appCtx()) }.runOnQueue(PyroHornsThreads.work)
 
     // Las localidades más cercanas a un punto (P55-E). Primero la más cercana, luego las siguientes.
     AsyncFunction("nearestPlaces") { lat: Double, lon: Double, count: Int ->
       nearestPlaces(lat, lon, count)
-    }
+    }.runOnQueue(PyroHornsThreads.work)
 
     AsyncFunction("requestContactsPermission") { promise: Promise ->
       val context = appCtx()
@@ -1732,7 +1747,7 @@ class PyroHornsLlamaModule : Module() {
       } else {
         Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
       }
-    }
+    }.runOnQueue(Queues.MAIN)
 
     // Toda la agenda: id, nombre, favorito y si tiene teléfono, para buscar por una parte del nombre (P37-6).
     AsyncFunction("contactIndex") {
@@ -1763,7 +1778,7 @@ class PyroHornsLlamaModule : Module() {
         }
       }
       out.toString()
-    }
+    }.runOnQueue(PyroHornsThreads.contacts)
 
     // Teléfonos y correos de los contactos elegidos, en el orden pedido (JSON).
     AsyncFunction("contactDetails") { ids: List<String> ->
@@ -1797,14 +1812,14 @@ class PyroHornsLlamaModule : Module() {
         )
       }
       out.toString()
-    }
+    }.runOnQueue(PyroHornsThreads.contacts)
 
     // Abre el marcador con el número; no llama: el usuario pulsa llamar.
     AsyncFunction("dialNumber") { number: String ->
       appCtx().startActivity(
         Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(number))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
       )
-    }
+    }.runOnQueue(PyroHornsThreads.contacts)
 
     // Abre el chat de WhatsApp con el número; el usuario envía el mensaje.
     AsyncFunction("openWhatsApp") { number: String ->
@@ -1815,7 +1830,7 @@ class PyroHornsLlamaModule : Module() {
       } catch (e: ActivityNotFoundException) {
         throw IllegalStateException("No hay WhatsApp ni navegador para abrir el chat.", e)
       }
-    }
+    }.runOnQueue(PyroHornsThreads.contacts)
 
     AsyncFunction("requestMicrophonePermission") { promise: Promise ->
       val context = appCtx()
@@ -1825,7 +1840,7 @@ class PyroHornsLlamaModule : Module() {
       } else {
         Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, wanted)
       }
-    }
+    }.runOnQueue(Queues.MAIN)
 
     // Escucha y devuelve lo dicho en español. Se resuelve cuando termina la escucha (silencio, parar o tiempo máximo).
     // `prompt` es el vocabulario que se enseña a whisper (órdenes y nombres de contactos).
@@ -1844,7 +1859,7 @@ class PyroHornsLlamaModule : Module() {
           text
         }
       }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
 
     AsyncFunction("listenOnce") Coroutine { modelPath: String, threads: Int, maxSeconds: Double, silenceSeconds: Double, prompt: String, language: String ->
       withContext(Dispatchers.IO) {
@@ -1860,7 +1875,7 @@ class PyroHornsLlamaModule : Module() {
           speechLanguage = "es"
         }
       }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
 
     // Nombres de los favoritos (pista para la voz). Lista vacía sin permiso de contactos.
     AsyncFunction("contactNames") { limit: Int ->
@@ -1882,7 +1897,7 @@ class PyroHornsLlamaModule : Module() {
         }
       }
       names
-    }
+    }.runOnQueue(PyroHornsThreads.contacts)
 
     // Abre la app Calendario en el día indicado (solo lectura: no crea nada).
     AsyncFunction("openCalendarAt") { millis: Double ->
@@ -1892,16 +1907,16 @@ class PyroHornsLlamaModule : Module() {
       } catch (e: ActivityNotFoundException) {
         throw IllegalStateException("Este teléfono no tiene una app de calendario.", e)
       }
-    }
+    }.runOnQueue(PyroHornsThreads.calendar)
 
     // Síncrona: solo levanta una marca y no espera turno en la cola de funciones del módulo.
     AsyncFunction("voiceSelfTest") Coroutine { phrase: String, modelPaths: List<String>, threads: Int, prompt: String ->
       withContext(Dispatchers.IO) { voiceSelfTest(phrase, modelPaths, threads, prompt) }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
 
     AsyncFunction("ttsReport") Coroutine { phrase: String ->
       withContext(Dispatchers.IO) { ttsReport(phrase) }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
 
     // Cuántos calendarios hay y cuántos admiten escritura, sin escribir nada.
     AsyncFunction("calendarSummary") {
@@ -1928,7 +1943,7 @@ class PyroHornsLlamaModule : Module() {
         }
       }
       JSONObject().put("total", total).put("writable", writable).put("visible", visible).toString()
-    }
+    }.runOnQueue(PyroHornsThreads.calendar)
 
     // P52: eventos de los calendarios visibles entre dos instantes (JSON), para «¿qué tengo mañana?». Solo lectura.
     AsyncFunction("listEvents") { startMs: Double, endMs: Double ->
@@ -1965,17 +1980,20 @@ class PyroHornsLlamaModule : Module() {
         }
       }
       events.toString()
-    }
+    }.runOnQueue(PyroHornsThreads.calendar)
 
     // Texto de un archivo, o vacío si no está (el guion de la Autoprueba).
+  }
+  // Parte de `definition()`: el registro de todas las funciones está cerca del tope de 64 KB de Java por método.
+  private fun ModuleDefinitionBuilder.defineParte4() {
     AsyncFunction("readTextFile") { path: String ->
       val file = File(path)
       if (file.isFile && file.canRead()) file.readText().take(20000) else ""
-    }
+    }.runOnQueue(PyroHornsThreads.files)
 
     AsyncFunction("recordSample") Coroutine { path: String ->
       withContext(Dispatchers.IO) { recordSample(path) }
-    }
+    }.runOnQueue(PyroHornsThreads.voice)
 
     Function("stopListening") {
       stopListening.set(true)
@@ -1989,7 +2007,7 @@ class PyroHornsLlamaModule : Module() {
 
     AsyncFunction("fileSha256") Coroutine { path: String ->
       withContext(Dispatchers.IO) { sha256Of(path) }
-    }
+    }.runOnQueue(PyroHornsThreads.files)
 
     // Guarda el evento y lo vuelve a leer: devuelve (JSON) su id, el calendario donde quedó y si ese calendario está visible.
     AsyncFunction("addEvent") { title: String, startMs: Double, endMs: Double ->
@@ -2023,12 +2041,12 @@ class PyroHornsLlamaModule : Module() {
         .put("calendar", calendar.name)
         .put("visible", calendar.visible)
         .toString()
-    }
+    }.runOnQueue(PyroHornsThreads.calendar)
 
     AsyncFunction("deleteEvent") { id: String ->
       val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id.toLong())
       appCtx().contentResolver.delete(uri, null, null) > 0
-    }
+    }.runOnQueue(PyroHornsThreads.calendar)
 
     // Crea la alarma directamente (2026-12-01: sin tocar nada). El Reloj no muestra pantalla; la app ya anunció la hora.
     // El Reloj de Huawei ignora SKIP_UI y abre su editor: con el control por accesibilidad encendido se pulsa su ✓.
@@ -2046,12 +2064,12 @@ class PyroHornsLlamaModule : Module() {
       } else {
         service.confirmAlarm { openClock(intent) }
       }
-    }
+    }.runOnQueue(PyroHornsThreads.alarm)
 
     // Abre la lista de alarmas sin crear ninguna (Autoprueba).
     AsyncFunction("showAlarms") {
       openClock(Intent(AlarmClock.ACTION_SHOW_ALARMS))
-    }
+    }.runOnQueue(PyroHornsThreads.alarm)
 
     AsyncFunction("setTimer") { seconds: Int, label: String ->
       openClock(
@@ -2060,11 +2078,11 @@ class PyroHornsLlamaModule : Module() {
           .putExtra(AlarmClock.EXTRA_MESSAGE, label)
           .putExtra(AlarmClock.EXTRA_SKIP_UI, true)
       )
-    }
+    }.runOnQueue(PyroHornsThreads.alarm)
 
     AsyncFunction("loadModel") Coroutine { path: String, contextTokens: Int, threads: Int, useMmap: Boolean ->
       withContext(Dispatchers.IO) { native.loadModel(path, contextTokens, threads, useMmap) }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     AsyncFunction("generate") Coroutine { handle: Long, roles: List<String>, contents: List<String>, threads: Int, noThink: Boolean ->
       withContext(Dispatchers.IO) {
@@ -2079,22 +2097,22 @@ class PyroHornsLlamaModule : Module() {
           }
         })
       }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     AsyncFunction("warm") Coroutine { handle: Long, roles: List<String>, contents: List<String>, threads: Int ->
       withContext(Dispatchers.IO) { native.warm(handle, roles.toTypedArray(), contents.toTypedArray(), threads) }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     AsyncFunction("complete") Coroutine { handle: Long, roles: List<String>, contents: List<String>, threads: Int, noThink: Boolean, maxTokens: Int, singleLine: Boolean ->
       withContext(Dispatchers.IO) {
         native.complete(handle, roles.toTypedArray(), contents.toTypedArray(), threads, noThink, maxTokens, singleLine)
       }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     // Prueba de rendimiento (P13): devuelve JSON con los tiempos de prefill y generación.
     AsyncFunction("bench") Coroutine { handle: Long, nPrompt: Int, nGen: Int, threads: Int ->
       withContext(Dispatchers.IO) { native.bench(handle, nPrompt, nGen, threads) }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     // Estado del equipo (P13): batería, temperatura de la batería, estado térmico de Android y ahorro de energía.
     // Todo sin permisos: la batería llega por el broadcast fijo ACTION_BATTERY_CHANGED.
@@ -2187,7 +2205,7 @@ class PyroHornsLlamaModule : Module() {
 
     AsyncFunction("cancel") Coroutine { handle: Long ->
       withContext(Dispatchers.IO) { native.cancel(handle) }
-    }
+    }.runOnQueue(PyroHornsThreads.modelControl)
 
     AsyncFunction("describeImage") Coroutine { handle: Long, mmproj: String, image: String, prompt: String, threads: Int, maxTokens: Int ->
       withContext(Dispatchers.IO) {
@@ -2200,15 +2218,15 @@ class PyroHornsLlamaModule : Module() {
           small?.delete()
         }
       }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     AsyncFunction("unloadVision") Coroutine { handle: Long ->
       withContext(Dispatchers.IO) { native.unloadVision(handle) }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     AsyncFunction("unloadModel") Coroutine { handle: Long ->
       withContext(Dispatchers.IO) { native.unloadModel(handle) }
-    }
+    }.runOnQueue(PyroHornsThreads.model)
 
     // Selector de archivos con chooser del sistema: muestra todos los gestores de archivos instalados.
     // A diferencia de expo-document-picker (ACTION_OPEN_DOCUMENT), ACTION_GET_CONTENT permite elegir app.
@@ -2258,6 +2276,6 @@ class PyroHornsLlamaModule : Module() {
       val activity = appContext.currentActivity
       if (activity == null) { pendingPick = null; promise.resolve(null) }
       else activity.startActivityForResult(chooser, PICK_FILE_REQUEST)
-    }
+    }.runOnQueue(Queues.MAIN)
   }
 }

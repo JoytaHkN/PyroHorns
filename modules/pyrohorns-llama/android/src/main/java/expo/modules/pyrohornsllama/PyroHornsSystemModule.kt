@@ -88,6 +88,6 @@ class PyroHornsSystemModule : Module() {
           .put("procs", procs)
           .toString()
       }
-    }
+    }.runOnQueue(PyroHornsThreads.work)
   }
 }

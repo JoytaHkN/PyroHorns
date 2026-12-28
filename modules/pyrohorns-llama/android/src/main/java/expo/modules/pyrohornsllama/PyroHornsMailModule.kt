@@ -22,7 +22,7 @@ class PyroHornsMailModule : Module() {
     Name("PyroHornsMail")
     AsyncFunction("bankMailFetch") Coroutine { host: String, user: String, password: String, messageId: String, uid: Double ->
       withContext(Dispatchers.IO) { PyroHornsBank.fetch(host, user, password, messageId, uid.toLong()) }
-    }
+    }.runOnQueue(PyroHornsThreads.work)
     // Solo archivos de la caché de la app (los adjuntos que se acaban de bajar).
     AsyncFunction("viewFile") { path: String, mime: String ->
       val context = appCtx()
@@ -36,6 +36,6 @@ class PyroHornsMailModule : Module() {
       } catch (e: ActivityNotFoundException) {
         throw IllegalStateException("No hay ninguna app para abrir este archivo.", e)
       }
-    }
+    }.runOnQueue(PyroHornsThreads.files)
   }
 }
