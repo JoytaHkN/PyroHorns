@@ -63,7 +63,7 @@ function record(text: string, fallback: number, known: () => Known): boolean {
     return false;
   }
   const id = uid();
-  const account = accountForNotice(records, mail.account, mail.cards);
+  const account = accountForNotice(records, mail.account, mail.cards, mail.creditCard);
   useChat.getState().saveMoney({ id, type: 'mov', kind: mail.kind, amount: mail.amount, who: mail.who, account: mail.account, ...(account ? { accountId: account.id } : {}), category: categorize(mail.who, mail.kind, list), at });
   rememberEvidence(id, known());
   return true;

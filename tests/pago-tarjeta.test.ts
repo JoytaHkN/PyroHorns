@@ -1,6 +1,6 @@
 // El aviso del banco de que se pagó la tarjeta de crédito (P106): sube el cupo de la tarjeta, baja la cuenta de origen y no cuenta como gasto.
 // El formato es el del Banco de Chile; todas las cifras son inventadas (el repo es público).
-import { balance, netWorth, planCardPayment, type Account, type Transfer } from '@/lib/cuentas';
+import { accountForNotice, balance, netWorth, planCardPayment, type Account, type Transfer } from '@/lib/cuentas';
 import { cardsIn, isMovementNotice, parseBankMail, parsePayment, type MoneyRecord } from '@/lib/finanzas';
 import { needsModel } from '@/lib/finanzas-modelo';
 import { ledger } from '@/lib/historial';
@@ -45,6 +45,8 @@ check(parsePayment('compra por $10.000 con tarjeta de crédito ****1234 en MERCA
 check(parseBankMail('Pago con Tarjeta de Crédito ****1234 en COPEC por $10.000')?.cards.join() === '1234', 'y su tarjeta sí se usa para descontarla del cupo');
 const withFooter = 'Te informamos que se ha realizado una compra por $12.990 con Tarjeta de Crédito ****1234 en LIDER EXPRESS. Recuerda el pago de tu tarjeta de crédito antes del 5 de enero.';
 check(parsePayment(withFooter) === null && parseBankMail(withFooter)?.cards.join() === '1234', 'una compra cuyo pie recuerda «el pago de tu tarjeta» sigue siendo una compra (y baja el cupo)');
+const withoutDigits = parseBankMail('Compra por $37.500 con tarjeta de crédito en Tienda de ejemplo el 14/11/2026 10:05 Banco de Chile')!;
+check(withoutDigits.creditCard && withoutDigits.cards.length === 0, 'detecta compra con tarjeta de crédito aunque el aviso no traiga sus dígitos');
 
 // --- Qué hacer con él ---
 const T = new Date(2026, 11, 25, 15, 4).getTime();
@@ -57,6 +59,9 @@ const plan = planCardPayment(records, pay, T, 't1');
 check(plan.action === 'add' && plan.transfer.from === 'corriente' && plan.transfer.to === 'tarjeta' && plan.transfer.amount === 25000 && plan.transfer.cardPayment === true && plan.transfer.at === T, 'pago nuevo: de la cuenta a la tarjeta, a la hora de llegada');
 const after: MoneyRecord[] = [...records, plan.transfer];
 check(balance('tarjeta', after) === 1025000 && balance('corriente', after) === 475000, 'el cupo disponible de la tarjeta sube y la cuenta baja');
+check(accountForNotice([corriente, tarjeta], 'Banco de Chile', [], true)?.id === 'tarjeta', 'asigna a la única tarjeta de crédito una compra sin 4 dígitos');
+const otraTarjeta = acc('otra-tarjeta', { name: 'Otra tarjeta', kind: 'credito', start: 500000, cards: ['9999'], limit: 500000 });
+check(accountForNotice([corriente, tarjeta, otraTarjeta], 'Banco de Chile', [], true) === undefined, 'no adivina la tarjeta si hay más de una y faltan los dígitos');
 check(netWorth(after).iOwe === 475000 && netWorth(records).iOwe === 500000, 'lo que debes en la tarjeta baja');
 check(spendingIn(after, new Date(2026, 11, 1).getTime(), new Date(2026, 11, 31).getTime()).spent === 0, 'pagar la tarjeta no es un gasto');
 const entry = ledger(after)[0]!;

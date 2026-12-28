@@ -189,9 +189,16 @@ export function accountForCard(records: MoneyRecord[], cards: readonly string[])
  * La cuenta a la que va lo que avisa el banco: primero la de la tarjeta o cuenta que nombra (sus 4 dígitos) y, si no hay, la que se llama como
  * el banco. Una cuenta que declaró sus dígitos solo recibe lo suyo: si el aviso trae otros, no se le descuenta por llamarse como el banco.
  */
-export function accountForNotice(records: MoneyRecord[], bank: string, cards: readonly string[]): Account | undefined {
+export function accountForNotice(records: MoneyRecord[], bank: string, cards: readonly string[], creditCard = false): Account | undefined {
   const byCard = accountForCard(records, cards);
   if (byCard) return byCard;
+  if (creditCard) {
+    const named = accountFor(records, bank);
+    if (named?.kind === 'credito') return named;
+    const creditCards = accounts(records).filter((a) => a.kind === 'credito');
+    // Sin dígitos solo es seguro elegir cuando hay una única tarjeta de crédito registrada.
+    return creditCards.length === 1 ? creditCards[0] : undefined;
+  }
   const byName = accountFor(records, bank);
   return cards.length && byName?.cards?.length ? undefined : byName;
 }

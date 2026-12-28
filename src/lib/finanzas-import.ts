@@ -13,12 +13,14 @@ export interface Incoming {
   account: string;
   /** Los 4 últimos dígitos de la tarjeta, si el movimiento los trae («1234»); vacío si no. */
   card: string;
+  /** El agente identificó que el gasto fue con crédito, aunque faltaran los 4 dígitos. */
+  creditCard: boolean;
   place: string;
   detail: string;
 }
 
 const FIELDS =
-  'Cada movimiento: {"fecha":"AAAA-MM-DD","hora":"HH:MM","tipo":"gasto" o "ingreso","monto":número entero en pesos,"comercio":"nombre del local","comuna":"comuna o ciudad si la sabes","detalle":"qué se compró, si hay boleta o detalle (lista corta)","categoria":"opcional","cuenta":"banco","tarjeta":"4 últimos dígitos de la tarjeta, solo si el aviso los trae"}. ' +
+  'Cada movimiento: {"fecha":"AAAA-MM-DD","hora":"HH:MM","tipo":"gasto" o "ingreso","monto":número entero en pesos,"comercio":"nombre del local","comuna":"comuna o ciudad si la sabes","detalle":"qué se compró, si hay boleta o detalle (lista corta)","categoria":"opcional","cuenta":"banco","medio_pago":"tarjeta de crédito, débito, cuenta o efectivo si el aviso lo dice","tarjeta":"4 últimos dígitos de la tarjeta, solo si el aviso los trae"}. ' +
   'Una compra con tarjeta es gasto; una transferencia que me llegó es ingreso. Incluye la hora exacta de cada compra. No incluyas publicidad, sorteos ni avisos sin monto, y no repitas el mismo movimiento.';
 
 /** «del 25 de noviembre al 24 de diciembre de 2026» a partir de dos fechas (milisegundos). */
@@ -112,7 +114,19 @@ function build(raw: Record<string, unknown>, history: Movement[]): Incoming | nu
   const category = String(get('categoria', 'category') ?? '').trim();
   const items = get('detalle', 'items', 'productos', 'compra', 'detail', 'articulos');
   const detail = (Array.isArray(items) ? items.map((i) => (typeof i === 'object' && i ? Object.values(i as Record<string, unknown>).join(' ') : String(i))).join('; ') : String(items ?? '')).trim().slice(0, 600);
-  return { at, kind, amount, who, category: category || categorize(who, kind, history), account: String(get('cuenta', 'banco', 'account') ?? '').trim(), card: String(get('tarjeta', 'card') ?? '').match(/(\d{4})\D*$/)?.[1] ?? '', place: String(get('comuna', 'ciudad', 'lugar', 'sucursal', 'place') ?? '').trim().slice(0, 60), detail };
+  const payment = plain([String(get('medio_pago', 'metodo_pago', 'forma_pago', 'payment_method') ?? ''), detail, who].join(' '));
+  return {
+    at,
+    kind,
+    amount,
+    who,
+    category: category || categorize(who, kind, history),
+    account: String(get('cuenta', 'banco', 'account') ?? '').trim(),
+    card: String(get('tarjeta', 'card') ?? '').match(/(\d{4})\D*$/)?.[1] ?? '',
+    creditCard: /tarjeta\s+de\s+credito|\btc\b/.test(payment),
+    place: String(get('comuna', 'ciudad', 'lugar', 'sucursal', 'place') ?? '').trim().slice(0, 60),
+    detail,
+  };
 }
 
 /** Lee un arreglo JSON (o {movimientos:[…]}) o un CSV con encabezados. Devuelve los válidos y cuántas filas no se entendieron. */

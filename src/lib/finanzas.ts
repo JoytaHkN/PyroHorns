@@ -132,6 +132,8 @@ export interface ParsedMail {
    * en el orden en que salen. Vacío si no trae ninguno.
    */
   cards: string[];
+  /** El aviso dice que la compra fue con tarjeta de crédito, aunque no traiga sus 4 dígitos. */
+  creditCard: boolean;
 }
 
 /** Lo que va entre «tarjeta» o «cuenta» y los 4 dígitos: una máscara («****», «xxxx-», «••••») o «terminada en», «terminación», «últimos 4 dígitos». */
@@ -185,7 +187,15 @@ export function parseBankMail(raw: string): ParsedMail | null {
     '';
   const date = flat.match(/\b(\d{1,2})[/-](\d{1,2})[/-](20\d\d)(?:\D{0,10}(\d{1,2}):(\d\d))?/);
   const at = date ? new Date(Number(date[3]), Number(date[2]) - 1, Number(date[1]), Number(date[4] ?? 12), Number(date[5] ?? 0)).getTime() : null;
-  return { kind: income ? 'ingreso' : 'gasto', amount, who: who.replace(/\s+/g, ' ').trim(), account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '', at, cards: cardsOf(flat) };
+  return {
+    kind: income ? 'ingreso' : 'gasto',
+    amount,
+    who: who.replace(/\s+/g, ' ').trim(),
+    account: BANKS.find(([, re]) => re.test(flat))?.[0] ?? '',
+    at,
+    cards: cardsOf(flat),
+    creditCard: /tarjeta\s+de\s+credito|\btc\b/.test(flat) && !isCardPayment(flat),
+  };
 }
 
 /** Lo que cuenta el aviso de que se pagó la tarjeta de crédito. */

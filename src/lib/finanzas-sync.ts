@@ -38,7 +38,7 @@ export function importMovements(text: string, cards: readonly string[] = []): Im
   const { items, skipped } = parseIncoming(text, movements(now));
   const { fresh, repeated } = dedupe(items, movements(now));
   for (const it of fresh) {
-    const account = accountForNotice(now, it.account, it.card ? [it.card] : cards);
+    const account = accountForNotice(now, it.account, it.card ? [it.card] : cards, it.creditCard);
     useChat.getState().saveMoney({
       id: uid(),
       type: 'mov',

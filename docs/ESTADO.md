@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-28 (P105: recuadros de favoritos más juntos; relevo de Claude usa el cupo activo de 5 horas y no la ventana semanal; consumo histórico persistente en US$; 219 pruebas OK; sin probar en el móvil) · Las modificaciones necesitan un APK nuevo.
+**Última actualización:** 2026-12-28 (P105: recuadros de favoritos más juntos; relevo de Claude usa el cupo activo de 5 horas y no la ventana semanal; consumo histórico persistente en US$; compras con tarjeta sin dígitos asignadas al crédito; 219 pruebas OK; sin probar en el móvil) · Las modificaciones necesitan un APK nuevo.
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -37,6 +37,7 @@
  - **2026-12-28, P105:** los recuadros de favoritos pasan de 52 a 60 dp y la separación vertical adicional pasa a 0, manteniendo las celdas, columnas y nombres sin partir; `sh scripts/sync-build.sh` terminó con 219 archivos de pruebas OK. Sin probar en el móvil; falta compilar e instalar el APK nuevo.
 - **2026-12-28, relevo:** el cambio anticipado de Claude Code ya solo mira su ventana activa de 5 horas; la semanal sigue visible en «Uso», pero no provoca el aviso «va en el 95 % de su cupo semanal». Pruebas de `agent-relief-agy.test.ts` añadidas; sin probar en el móvil.
 - **2026-12-28, consumo:** el total del agente ya no depende de la conversación activa ni baja al borrar un chat: `lifetime` conserva lecturas, escrituras, respuestas y **US$ acumulados** desde que PyroHorns empezó a registrarlos; las instalaciones anteriores se inicializan con los chats ya guardados. «Uso» y el panel del Taller muestran «desde el inicio del registro»; 219 pruebas OK. Sin probar en el móvil.
+- **2026-12-28, Finanzas:** causa corregida: un aviso/importación que decía «tarjeta de crédito» pero no traía los 4 dígitos podía caer en la cuenta bancaria o quedar sin cuenta; ahora se asigna a la única tarjeta de crédito registrada y, si hay varias, no se adivina. Así cada compra reduce el cupo disponible de la tarjeta de crédito cuando corresponde. Pruebas de correo e importación JSON; 219 pruebas OK. Sin probar en el móvil.
 
 ## Siguiente paso (orden)
 1. **En obra (aprobado el 2026-12-27):** P109 etapas 2 (chat general) y 3 (un agente por fase) tras probar la 1 en el móvil; dos preguntas abiertas en `PLAN.md` (¿«Siempre» también con cambios medianos?, ¿parar tras Tareas?). P108 (segundo plano y cierre automático) está hecho y subido (`050a30f`): el run de Android compiló el Kotlin nuevo (verde); falta probarlo en el móvil.
