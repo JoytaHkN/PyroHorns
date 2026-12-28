@@ -5,7 +5,7 @@
 - **2026-12-28** · P105 (`6d6baa5`): recuadros de favoritos de 60 dp y separación vertical 0; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
 - **2026-12-28** · Corrección del relevo de Claude (`390a78c`): el umbral anticipado usa solo la ventana activa de 5 horas, no la semanal; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
 - **2026-12-28** · Total histórico de Claude persistente (`f1cfb67`): suma todos los chats y conserva el US$ acumulado aunque se borre una conversación; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
-- **2026-12-28** · Compras con tarjeta sin dígitos (`dadc0a3`): asignación segura a la única tarjeta de crédito; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
+- **2026-12-28** · Compras con tarjeta sin dígitos (`ab22239`): asignación segura a la única tarjeta de crédito; typecheck y 219 archivos de pruebas OK; sin probar en el móvil.
 
 - **2026-11-23** · F1 (commit `c8234c0`) y F1.1 (commit `66dd555`). Repo creado y hecho público;
   Pages activado; secretos de firma cargados; Dependabot ajustado (#7 y #9 cerrados); documentos de
@@ -194,6 +194,7 @@
 - 2026-12-16 · `493f2f1` · APK p534 descargado del run Android 311 y comprobado con `check-apk.py`; sin probar en el móvil.
 - 2026-12-16 · En curso · Taller: tarjetas de herramientas plegadas, barra de agente/modelo, menú unificado de adjuntos/cámara, miniaturas y micrófono coherente con el chat general; typecheck y 148 pruebas OK, pendiente CI/móvil.
 - 2026-12-16 · `fb20ddd` · APK p535 compilado por CI, descargado y comprobado; sin probar en el móvil.
-- 2026-12-28 · `0ea5f21` · Finanzas: al repetir un aviso de tarjeta de crédito sin 4 dígitos (notificación y luego correo completo), se reasigna a la única tarjeta de crédito; prueba y `sh scripts/sync-build.sh` OK; sin probar en el móvil.
-- 2026-12-28 · `ee148ca` · Datos inventados en las pruebas de la tarjeta sin dígitos y en `ESTADO.md` (traían una compra real y el nombre real de la tarjeta); la regla «Datos reales del usuario: nunca en el repo» pasa a `AGENTS.md`; tipos y 219 archivos de pruebas OK.
-- 2026-12-28 · `0ea5f21` · APK descargado por trozos a `APK IA/apk/PyroHorns-0ea5f21.apk` (SHA-256 `86111c3a…37ff`), comprobado con `check-apk.py --sha`; sin probar en el móvil.
+- 2026-12-28 · `d7f758b` · Finanzas: al repetir un aviso de tarjeta de crédito sin 4 dígitos (notificación y luego correo completo), se reasigna a la única tarjeta de crédito; prueba y `sh scripts/sync-build.sh` OK; sin probar en el móvil.
+- 2026-12-28 · `4b47776` · Datos inventados en las pruebas de la tarjeta sin dígitos y en `ESTADO.md` (traían una compra real y el nombre real de la tarjeta); la regla «Datos reales del usuario: nunca en el repo» pasa a `AGENTS.md`; tipos y 219 archivos de pruebas OK.
+- 2026-12-28 · `d7f758b` · APK descargado por trozos a `APK IA/apk/PyroHorns-0ea5f21.apk` (SHA-256 `86111c3a…37ff`; el nombre lleva el SHA anterior a la reescritura), comprobado con `check-apk.py --sha`; sin probar en el móvil.
+- 2026-12-28 · `85e6f1f` · Historial público reescrito por segunda vez (opción C): 5 commits con SHA nuevos desde `ab22239` (`ab22239`, `89d1f78`, `d7f758b`, `4b47776`, `85e6f1f`), mismo autor, fechas, mensajes y árbol final; `git push --force-with-lease`. Ningún PR, fork, rama ni etiqueta contiene los commits viejos; la solicitud de purga a GitHub Soporte (sin datos) queda en `APK IA/soporte-github/` para que la envíe el usuario.
