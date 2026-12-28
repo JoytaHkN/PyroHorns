@@ -16,7 +16,7 @@ import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, 
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
 import { getCloudKey } from '@/lib/cloud';
-import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
+import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, serviceCopy, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
 import { keepWorking } from '@/lib/background';
 import { runJob } from '@/lib/linux-job';
 import { CLOUDS, connectedClouds, statusScript as cloudStatusScript, type CloudId } from '@/lib/nubes';
@@ -288,13 +288,14 @@ export default function InicioSesion() {
         {SERVICES.map((s) => {
           const st = status?.[s.id];
           const mine = active?.service === s.id;
+          const copy = serviceCopy(s.id, st);
           return (
             <Glass key={s.id} raised style={card}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <T size={24}>{s.emoji}</T>
                 <View style={{ flex: 1 }}>
                   <T weight="semibold">{s.label}</T>
-                  <T size={12} tone="muted">{st === undefined ? 'Mirando…' : st.state === 'ok' ? `✓ Conectado${st.who ? ` como ${st.who}` : ''}` : st.state === 'falta' ? 'No instalado: se instala al iniciar sesión' : 'Sin iniciar sesión'}</T>
+                  <T size={12} tone="muted">{copy.line}</T>
                 </View>
               </View>
               <T size={12} tone="muted">{s.blurb}</T>
@@ -334,7 +335,7 @@ export default function InicioSesion() {
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                  <Chip label={st?.state === 'ok' ? 'Entrar con otra cuenta' : 'Iniciar sesión'} soft={st?.state === 'ok'} onPress={() => void start(s.id)} />
+                  <Chip label={copy.action} soft={st?.state === 'ok'} onPress={() => void start(s.id)} />
                   {st?.state === 'ok' ? <Chip label="Cerrar sesión" soft onPress={() => signOut(s.id)} /> : null}
                 </View>
               )}

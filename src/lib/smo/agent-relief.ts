@@ -120,6 +120,8 @@ export interface UsageWindow {
   /** Segundos desde 1970; null si no lo informa (entonces no se usa: podría ser una cifra vieja). */
   resetsAt: number | null;
   weekly: boolean;
+  /** Lo que dura la ventana, en minutos, si el agente lo dice (Codex: 300 = 5 horas, 10 080 = semana). */
+  mins?: number | null;
 }
 
 /**
@@ -146,7 +148,7 @@ const codexWindow = (raw: unknown): UsageWindow | null => {
   const w = raw && typeof raw === 'object' ? (raw as { usedPercent?: unknown; windowDurationMins?: unknown; resetsAt?: unknown }) : null;
   if (!w || typeof w.usedPercent !== 'number' || !Number.isFinite(w.usedPercent)) return null;
   const mins = typeof w.windowDurationMins === 'number' ? w.windowDurationMins : null;
-  return { percent: Math.min(100, Math.max(0, w.usedPercent)), resetsAt: typeof w.resetsAt === 'number' ? w.resetsAt : null, weekly: mins !== null && mins >= 7 * 1440 && mins < 8 * 1440 };
+  return { percent: Math.min(100, Math.max(0, w.usedPercent)), resetsAt: typeof w.resetsAt === 'number' ? w.resetsAt : null, weekly: mins !== null && mins >= 7 * 1440 && mins < 8 * 1440, mins };
 };
 
 /**
@@ -162,6 +164,17 @@ export function mergeCodexUsage(old: CodexUsage | null, params: unknown, now: nu
     secondary: codexWindow(snap.secondary) ?? old?.secondary ?? null,
     at: now,
   };
+}
+
+/**
+ * La respuesta de `account/rateLimits/read` con la forma del aviso `account/rateLimits/updated`, para sumarla igual: el cupo «codex»
+ * de `rateLimitsByLimitId` si viene por separado y, si no, el general. Null si no trae nada.
+ */
+export function codexReadAsUpdate(result: unknown): { rateLimits: Record<string, unknown> } | null {
+  const r = result && typeof result === 'object' ? (result as { rateLimits?: unknown; rateLimitsByLimitId?: unknown }) : null;
+  const byId = r?.rateLimitsByLimitId && typeof r.rateLimitsByLimitId === 'object' ? (r.rateLimitsByLimitId as Record<string, unknown>).codex : undefined;
+  const snap = byId ?? r?.rateLimits;
+  return snap && typeof snap === 'object' ? { rateLimits: snap as Record<string, unknown> } : null;
 }
 
 /**

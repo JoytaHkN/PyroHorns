@@ -4,14 +4,14 @@
  * leer su estado y sacar de su salida la dirección y el código que hay que usar en el navegador.
  */
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
-import { installCli } from '@/data/agent-clis';
+import { codexPreparar } from '@/data/agent-clis';
 
 export type Service = 'github' | 'claude' | 'codex';
 
 export const SERVICES: { id: Service; label: string; emoji: string; blurb: string }[] = [
   { id: 'github', label: 'GitHub', emoji: '🐙', blurb: 'Subir proyectos, clonar tus repositorios y usar «Subir a GitHub» del Taller.' },
   { id: 'claude', label: 'Claude (Claude Code)', emoji: '🟠', blurb: 'El Taller con Claude y «Obtener con Claude» de Finanzas. Tu suscripción o consola de Anthropic.' },
-  { id: 'codex', label: 'ChatGPT (Codex)', emoji: '🟢', blurb: 'El Taller con Codex y «Obtener con Codex» de Finanzas. Tu cuenta de ChatGPT.' },
+  { id: 'codex', label: 'ChatGPT (Codex)', emoji: '🟢', blurb: 'El Taller con Codex, el botón «Codex» de la terminal y «Obtener con Codex» de Finanzas. Tu cuenta de ChatGPT: se asocia una sola vez, aquí.' },
 ];
 
 const head = 'exec 2>&1; export DEBIAN_FRONTEND=noninteractive';
@@ -61,6 +61,25 @@ export interface Status {
   who?: string;
 }
 
+/**
+ * ¿`codex login status` dice que hay cuenta? Con cuenta escribe «Logged in using ChatGPT» (o «… an API key»); sin ella, «Not logged
+ * in» (CLI 0.175, comprobado el 2026-12-28). Vale con el código de salida delante, como lo devuelve `linuxRun`.
+ */
+export const codexConCuenta = (output: string): boolean => /^logged in\b/im.test(plain(output));
+
+/** Lo que dice y ofrece cada tarjeta. Codex se instala una sola vez (aquí o con el botón de la terminal); aquí solo se asocia la cuenta. */
+export function serviceCopy(service: Service, st: Status | undefined): { line: string; action: string } {
+  if (st === undefined) return { line: 'Mirando…', action: 'Iniciar sesión' };
+  if (service === 'codex') {
+    if (st.state === 'ok') return { line: '✓ Cuenta asociada: la usan la terminal y el Taller', action: 'Asociar otra cuenta' };
+    if (st.state === 'no') return { line: 'Instalado: falta asociar tu cuenta de ChatGPT', action: 'Asociar cuenta' };
+    return { line: 'No instalado: se instala una sola vez (aquí o con el botón «Codex» de la terminal)', action: 'Instalar y asociar cuenta' };
+  }
+  if (st.state === 'ok') return { line: `✓ Conectado${st.who ? ` como ${st.who}` : ''}`, action: 'Entrar con otra cuenta' };
+  if (st.state === 'falta') return { line: 'No instalado: se instala al iniciar sesión', action: 'Iniciar sesión' };
+  return { line: 'Sin iniciar sesión', action: 'Iniciar sesión' };
+}
+
 export function parseStatus(output: string): Record<Service, Status> {
   const out: Record<Service, Status> = { github: { state: 'no' }, claude: { state: 'no' }, codex: { state: 'no' } };
   for (const line of output.split('\n')) {
@@ -79,7 +98,8 @@ export function loginScript(service: Service): string {
     case 'claude':
       return `${head} && ${CLAUDE_CODE_COMMAND.replace(/ && claude$/, '')} && ${claudeRoutingScript} && claude auth login --claudeai`;
     case 'codex':
-      return `${head} && ${installCli('codex')} && codex login --device-auth`;
+      // La misma preparación que el botón de la terminal: si ya se instaló allí, no se repite nada y solo se asocia la cuenta.
+      return `${head} && ${codexPreparar()} && codex login --device-auth`;
   }
 }
 

@@ -39,6 +39,7 @@ import {
   claudeLimit,
   claudeDailyWindows,
   codexReachedUntil,
+  codexReadAsUpdate,
   directFallbackNote,
   directMessage,
   directNote,
@@ -65,7 +66,8 @@ import { classifyHttpError, quotaManager } from '@/lib/smo/quota';
 import { current, resetText } from '@/lib/claude-usage';
 import { useSmoConfig } from './smo-config';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
-import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
+import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexFaltaCuenta, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
+import { CODEX_SIN_CUENTA } from '@/data/agent-clis';
 import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { MY_PC } from '@/data/my-pc';
@@ -106,6 +108,8 @@ interface Store {
   restore: (path: string) => void;
   /** Pide a Codex sus modelos (enciende su servidor si hace falta) para el selector. */
   codexModels: (share: boolean) => void;
+  /** Pide a Codex su uso del plan (enciende su servidor si hace falta) para el círculo del Taller. */
+  refreshCodexUsage: (share: boolean) => Promise<void>;
 }
 
 export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity', dsh: 'DeepSeek Harness', cloud: 'API en la nube', local: 'Agente local' };
@@ -610,11 +614,37 @@ export const useAgent = create<Store>()((set, get) => {
       await agentStart(state.id, `exec codex -c 'sandbox_mode="danger-full-access"' app-server`, share);
       // El servidor de Codex no negocia versión: solo se presenta el cliente.
       await codexCall('initialize', { clientInfo: { name: 'pyrohorns', title: 'PyroHorns', version: '1' } });
+      // Un solo inicio de Codex: la cuenta se asocia en Perfil. Sin ella se avisa ya, no tras ≈ 30 s de reintentos y un 401.
+      // Si la pregunta falla (otra versión), se sigue como antes.
+      if (codexFaltaCuenta(await codexCall('account/read', {}).catch(() => null))) throw new Error(CODEX_SIN_CUENTA);
     } catch (e) {
       codex = null;
+      // Se cierra: al volver a intentarlo arranca de nuevo y lee la cuenta recién asociada.
+      agentStop(state.id);
       throw e;
     }
+    // El círculo de uso del Taller parte con la cifra de ahora, no con la del último turno.
+    void readCodexUsage();
     return state;
+  };
+
+  /** Suma un aviso de cupo de Codex (o la respuesta de `account/rateLimits/read`) y, si ya se alcanzó, lo anota agotado. */
+  const applyCodexLimits = (params: unknown) => {
+    // El cupo de la cuenta (no de un hilo): se guarda para cambiar antes de agotarse y, si ya se alcanzó, se anota agotado.
+    const cupo = useAgentCupo.getState();
+    const now = Date.now();
+    const usage = mergeCodexUsage(cupo.codex, params, now);
+    if (usage !== cupo.codex) cupo.setCodex(usage);
+    const until = codexReachedUntil(usage, params, now);
+    const key = AGENT_QUOTA_PROVIDER.codex;
+    if (until && key) cupo.mark(key, until);
+  };
+
+  /** Pregunta a Codex su uso del plan. Sin cuenta o sin red no cambia nada. */
+  const readCodexUsage = async () => {
+    const result = await codexCall('account/rateLimits/read', { excludeResetCreditDetails: true }).catch(() => null);
+    const update = codexReadAsUpdate(result);
+    if (update) applyCodexLimits(update);
   };
 
   const codexSend = (path: string, text: string, share: boolean, wire = text) => {
@@ -1150,14 +1180,7 @@ export const useAgent = create<Store>()((set, get) => {
       }
       const params = env.params ?? {};
       if (env.method === 'account/rateLimits/updated') {
-        // El cupo de la cuenta (no de un hilo): se guarda para cambiar antes de agotarse y, si ya se alcanzó, se anota agotado.
-        const cupo = useAgentCupo.getState();
-        const now = Date.now();
-        const usage = mergeCodexUsage(cupo.codex, params, now);
-        if (usage !== cupo.codex) cupo.setCodex(usage);
-        const until = codexReachedUntil(usage, params, now);
-        const key = AGENT_QUOTA_PROVIDER.codex;
-        if (until && key) cupo.mark(key, until);
+        applyCodexLimits(params);
         return;
       }
       const thread = typeof params.threadId === 'string' ? params.threadId : undefined;
@@ -1301,6 +1324,16 @@ export const useAgent = create<Store>()((set, get) => {
           // Sin sesión de ChatGPT o sin Codex instalado: el selector enseña lo que ya tuviera.
         }
       })();
+    },
+    refreshCodexUsage: async (share) => {
+      try {
+        // Un servidor recién encendido ya pregunta su uso al arrancar: no se pide dos veces.
+        const running = !!codex?.alive;
+        await codexEnsure(share);
+        if (running) await readCodexUsage();
+      } catch {
+        // Sin cuenta o sin Codex instalado: el círculo enseña lo último que se supo.
+      }
     },
     reset: (path) => {
       // Primero se guarda; si falla, ni los mensajes ni los ids de sesión se tocan.

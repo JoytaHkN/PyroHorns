@@ -36,6 +36,16 @@ export const codexResult = (id: number | string, result: unknown): string => JSO
 export const codexError = (id: number | string, code: number, message: string): string =>
   JSON.stringify({ jsonrpc: '2.0', id, error: { code, message } });
 
+/**
+ * La respuesta de `account/read`: ¿falta asociar una cuenta? Sin cuenta, Codex no avisa al empezar el turno: reintenta 10 veces
+ * (≈ 30 s) y termina con «401 Unauthorized» (comprobado con la 0.175 el 2026-12-28); `account/read` lo dice al instante. Solo cuenta
+ * si el proveedor la exige (`requiresOpenaiAuth`): un modelo propio sin cuenta de OpenAI sigue funcionando.
+ */
+export function codexFaltaCuenta(result: unknown): boolean {
+  const r = asObject(result);
+  return !!r && r.account === null && r.requiresOpenaiAuth === true;
+}
+
 /** Lo que un agente produce, ya en la forma que pinta el chat del Taller. */
 export type WorkshopEvent =
   | { kind: 'text'; text: string; id?: string; replace?: boolean }

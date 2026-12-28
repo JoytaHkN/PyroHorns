@@ -6,6 +6,7 @@
 import { cliInstalled, linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { getCloudKey } from './cloud';
+import { codexConCuenta } from './inicio-sesion';
 import { refreshOpenCodeModels } from './opencode-local';
 import { nearLimit, type ReliefProbe } from './smo/agent-relief';
 import { availabilityMonitor } from './smo/availability';
@@ -31,7 +32,7 @@ async function codex(share: boolean): Promise<ReliefProbe> {
   if (!cliInstalled('codex')) return notReady('codex', 'no está instalado');
   const raw = String(await linuxRun('codex login status 2>&1 | head -n 3', share, 20).catch(() => ''));
   const out = outputOf(raw);
-  if (!/logged in/i.test(out) || /not logged in/i.test(out)) return notReady('codex', 'sin sesión iniciada');
+  if (!codexConCuenta(out)) return notReady('codex', 'sin sesión iniciada');
   // Con la cuenta de ChatGPT va en la suscripción; con una clave de API cobra por uso. Si ya pasó del umbral de «cambiar antes de
   // agotarse», tampoco releva: se cortaría a la mitad.
   const relief = useSmoConfig.getState().agentRelief;

@@ -84,12 +84,38 @@ export function reinstallCli(id: keyof typeof CLI): string {
   return `rm -f ${[`/usr/local/bin/${id}`, versionFile(id), ...extras].join(' ')}; ${installCli(id)}`;
 }
 
-/** Lo que escribe el botón «Codex» de la terminal: instala la versión fijada si falta y abre Codex. */
-export const CODEX_COMMAND = `${installCli('codex')} && codex`;
+/*
+ * Un solo inicio de Codex (aprobado el 2026-12-28). La terminal, Perfil → Inicio de sesión y el Taller corren en el mismo Debian
+ * (HOME=/root), así que comparten la instalación y la cuenta (/root/.codex). Se instala una sola vez, desde cualquiera de los
+ * dos sitios, y la cuenta se asocia solo en Perfil: los demás la comprueban y, si falta, mandan allí. Antes la terminal abría
+ * Codex sin cuenta (su propia pantalla de entrada) y el Taller esperaba ≈ 30 s de reintentos hasta un «401 Unauthorized».
+ */
+
+/** Dónde se asocia la cuenta de Codex. */
+export const CODEX_ASOCIAR = 'Perfil → Inicio de sesión → ChatGPT (Codex)';
+/** Lo que se dice cuando Codex no tiene cuenta (sin comillas simples: va dentro de un `echo '…'`). */
+export const CODEX_SIN_CUENTA = `Codex no tiene una cuenta asociada. Asóciala una vez en ${CODEX_ASOCIAR}: la terminal y el Taller usan esa misma cuenta.`;
+
+/** Comprueba que el ejecutor de comandos de Codex arranca (sin él, Codex no puede correr órdenes). */
+export const codexValidarEjecutor = (): string =>
+  `{ codex-code-mode-host --help >/dev/null 2>&1 || { echo 'El ejecutor de comandos de Codex (codex-code-mode-host) no arranca: reinstálalo en Perfil → Agentes del Taller → Versiones y actualizaciones.'; false; }; }`;
+
+/**
+ * Deja Codex listo: instala o actualiza Codex y su ejecutor de comandos (solo si falta o cambió la versión fijada, con su huella)
+ * y comprueba que el ejecutor arranca. La misma para la terminal, Perfil y la terminal del proyecto.
+ */
+export const codexPreparar = (): string => `${installCli('codex')} && ${codexValidarEjecutor()}`;
+
+/** Abre Codex solo si tiene cuenta (`codex login status` sale con 0; sin cuenta, con 1); si no, dice dónde asociarla. */
+export const codexSiHayCuenta = (run: string): string =>
+  `if codex login status >/dev/null 2>&1; then ${run}; else echo '${CODEX_SIN_CUENTA}'; fi`;
+
+/** Lo que escribe el botón «Codex» de la terminal: lo deja listo (sin repetir lo hecho) y lo abre si ya tiene cuenta. */
+export const CODEX_COMMAND = `${codexPreparar()} && ${codexSiHayCuenta('codex')}`;
 
 /** Lo que se escribe en la terminal del proyecto: instala si falta y abre el agente. */
 export function cliCommand(id: keyof typeof CLI, path: string, access: Access): string {
   // Antigravity va siempre en modo plan: se eligió que solo converse y planifique (P59, 2c).
-  const run = id === 'codex' ? `codex ${CODEX_ACCESS[access]}` : id === 'agy' ? 'agy --mode plan' : 'opencode';
-  return `${installCli(id)} && cd ${quote(path)} && git config --global --replace-all safe.directory '*' && git config --global core.createObject rename && ${run}`;
+  const run = id === 'codex' ? codexSiHayCuenta(`codex ${CODEX_ACCESS[access]}`) : id === 'agy' ? 'agy --mode plan' : 'opencode';
+  return `${id === 'codex' ? codexPreparar() : installCli(id)} && cd ${quote(path)} && git config --global --replace-all safe.directory '*' && git config --global core.createObject rename && ${run}`;
 }

@@ -1,5 +1,5 @@
 import { hasAllFilesAccess } from '@pyrohorns/llama';
-import { TerminalView, terminalLinks, linuxState, terminalAlt, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
+import { TerminalView, cliInstalled, linuxRun, terminalLinks, linuxState, terminalAlt, terminalClose, terminalCtrl, terminalFloat, terminalUnfloat, terminalWrite } from '@pyrohorns/llama/src/terminal';
 import { File } from 'expo-file-system';
 import * as Clipboard from 'expo-clipboard';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -12,7 +12,8 @@ import { Icon } from '@/components/icons';
 import { Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
-import { CODEX_COMMAND } from '@/data/agent-clis';
+import { CODEX_ASOCIAR, CODEX_COMMAND } from '@/data/agent-clis';
+import { codexConCuenta } from '@/lib/inicio-sesion';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { PC_GROUPS, PHONE_GROUPS, installCommand } from '@/data/linux-tools';
 import { DISTROS, type DistroId } from '@/data/linux';
@@ -151,6 +152,29 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
 
   const claude = id === 'debian';
   const codex = id === 'debian';
+  const checkingCodex = useRef(false);
+  /**
+   * Un solo inicio de Codex: la cuenta se asocia en Perfil y aquí solo se comprueba. Sin instalar, la orden lo instala en la terminal
+   * (una sola vez) y, si después falta la cuenta, lo dice. Si la comprobación no responde, la orden escrita vuelve a mirarlo.
+   */
+  const openCodex = async () => {
+    if (checkingCodex.current) return;
+    if (!cliInstalled('codex')) return terminalWrite(CODEX_COMMAND);
+    checkingCodex.current = true;
+    try {
+      const status = String(await linuxRun('codex login status 2>&1 | head -n 3', share, 15).catch(() => ''));
+      if (/not logged in/i.test(status) && !codexConCuenta(status)) {
+        Alert.alert('Falta asociar tu cuenta', `Codex ya está instalado. Asocia tu cuenta de ChatGPT una sola vez en ${CODEX_ASOCIAR}; después la terminal y el Taller la usan sin volver a entrar.`, [
+          { text: 'Ahora no', style: 'cancel' },
+          { text: 'Asociar cuenta', onPress: () => router.push('/inicio-sesion') },
+        ]);
+        return;
+      }
+    } finally {
+      checkingCodex.current = false;
+    }
+    terminalWrite(CODEX_COMMAND);
+  };
   const repos = share && new File(REPOS_SCRIPT_URI).exists;
   const kit = id === 'debian';
   const [showTools, setShowTools] = useState(false);
@@ -171,7 +195,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
     },
     // Queda escrito: se revisa y se pulsa Intro.
     ...(claude ? [{ label: 'Claude', onPress: () => terminalWrite(CLAUDE_CODE_COMMAND) }] : []),
-    ...(codex ? [{ label: 'Codex', onPress: () => terminalWrite(CODEX_COMMAND) }] : []),
+    ...(codex ? [{ label: 'Codex', onPress: () => void openCodex() }] : []),
     ...(kit ? [{ label: 'Kit', on: showTools, onPress: () => setShowTools((v) => !v) }] : []),
     {
       label: 'Enlace',

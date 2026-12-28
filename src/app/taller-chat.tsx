@@ -23,7 +23,10 @@ import { Action, ReplyActions, TimeStamp, useCopy } from '@/components/message-a
 import { Chip } from '@/components/premium';
 import { Ring } from '@/components/ring';
 import { PanelRow, SidePanel } from '@/components/side-panel';
-import { UsageSheet } from '@/components/usage-sheet';
+import { CodexUsageSheet, UsageSheet } from '@/components/usage-sheet';
+import { codexCirculo } from '@/lib/codex-uso';
+import { AGENT_QUOTA_PROVIDER } from '@/lib/smo/transfer';
+import { useAgentCupo } from '@/store/agent-cupo';
 import { RESUME_MESSAGE, current, thousands, totalSpent } from '@/lib/claude-usage';
 import { GRAPHIFY_COMMAND, graphifyInstallScript } from '@/lib/graphify';
 import { runJob } from '@/lib/linux-job';
@@ -345,6 +348,7 @@ export default function WorkshopChat() {
   const [panel, setPanel] = useState(false);
   const closePanel = useCallback(() => setPanel(false), []);
   const [usage, setUsage] = useState(false);
+  const [codexUsageOpen, setCodexUsageOpen] = useState(false);
   const [metodoOpen, setMetodoOpen] = useState(false);
   const closeMetodo = useCallback(() => setMetodoOpen(false), []);
   const limits = useClaude((s) => s.limits);
@@ -354,6 +358,10 @@ export default function WorkshopChat() {
   const overall = useMemo(() => lifetime ?? totalSpent(spentMap), [lifetime, spentMap]);
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
+  // Círculo de Codex (aprobado el 2026-12-28): su ventana principal; al tocarlo, las dos y si consta sin cupo.
+  const codexUso = useAgentCupo((s) => s.codex);
+  const codexHasta = useAgentCupo((s) => s.until[AGENT_QUOTA_PROVIDER.codex ?? 'codex']);
+  const codexAhora = codexCirculo(codexUso, codexHasta, Date.now());
   const isClaude = agent === 'claude';
   const agentName = AGENT_NAME[agent];
   const consumption = overall.turns > 0
@@ -759,6 +767,11 @@ export default function WorkshopChat() {
                   <Ring percent={five?.percent ?? 0} size={30} color={theme.colors[1]} />
                 </Pressable>
               ) : null}
+              {agent === 'codex' ? (
+                <Pressable onPress={() => { setCodexUsageOpen(true); void useAgent.getState().refreshCodexUsage(share); }} accessibilityRole="button" accessibilityLabel={codexAhora.agotadoHasta !== null ? 'Codex sin cupo por ahora' : codexAhora.principal ? `Uso de Codex: ${codexAhora.percent} por ciento` : 'Uso del plan de Codex'} hitSlop={8}>
+                  <Ring percent={codexAhora.percent} size={30} color={theme.colors[1]} />
+                </Pressable>
+              ) : null}
               <MicButton listening={rec === 'listening'} working={rec === 'transcribing'} onPress={dictate} />
               {chat?.busy ? (
                 <>
@@ -820,6 +833,7 @@ export default function WorkshopChat() {
         <PanelRow emoji="🆕" title="Nueva conversación" subtitle="Guarda la actual en Conversaciones y deja ésta en blanco" onPress={() => (closePanel(), reset(key))} />
       </SidePanel>
       <UsageSheet open={usage} onClose={() => setUsage(false)} limits={limits} />
+      <CodexUsageSheet open={codexUsageOpen} onClose={() => setCodexUsageOpen(false)} usage={codexUso} agotadoHasta={codexHasta ?? null} />
       <Sheet open={metodoOpen} onClose={closeMetodo}>
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
           <MetodoPanel path={key} agente={agent} onClose={closeMetodo} />
