@@ -61,7 +61,7 @@ class PyroHornsSystemModule : Module() {
 
     // JSON: {at, cores, app, others, threads: [[tid, nombre, ms]], procs: [[pid, nombre, ms]]}. «others» suma los procesos aparte
     // vivos (con sus hijos ya terminados) y los que la app ya recogió al terminar.
-    AsyncFunction("cpuSample") Coroutine { ->
+    val cpuSampleFn = AsyncFunction("cpuSample") Coroutine { ->
       withContext(Dispatchers.IO) {
         val self = Process.myPid()
         val app = stat("/proc/self/stat")
@@ -88,6 +88,7 @@ class PyroHornsSystemModule : Module() {
           .put("procs", procs)
           .toString()
       }
-    }.runOnQueue(PyroHornsThreads.work)
+    }
+    cpuSampleFn.runOnQueue(PyroHornsThreads.work)
   }
 }

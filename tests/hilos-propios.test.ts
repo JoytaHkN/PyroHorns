@@ -44,9 +44,10 @@ function asyncCalls(src: string): Call[] {
         }
       }
     }
-    const nl = src.indexOf('\n', end);
-    const tail = src.slice(end, nl < 0 ? src.length : nl);
-    const q = tail.match(/\.runOnQueue\(([^)]+)\)/);
+    // El hilo propio va después del cuerpo de la función: pegado a la misma línea (una sola línea)
+    // o en la siguiente línea (forma val: `xFn.runOnQueue(...)`).
+    const after = src.slice(end, end + 200);
+    const q = after.match(/\.runOnQueue\(([^)]+)\)/);
     out.push({ name: m[1] ?? '', queue: q ? (q[1] ?? '').trim() : null, body: src.slice(start, end) });
   }
   return out;
