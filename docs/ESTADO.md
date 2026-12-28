@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-28 (P105: recuadros de favoritos más juntos, con prueba automática; verificación local completa en verde; sin probar en el móvil) · APK de la compilación anterior sigue siendo `PyroHorns-58a55d0.apk`; esta modificación aún necesita un APK nuevo.
+**Última actualización:** 2026-12-28 (P105: recuadros de favoritos más juntos; relevo de Claude usa el cupo activo de 5 horas y no la ventana semanal; 219 pruebas OK; sin probar en el móvil) · Las modificaciones necesitan un APK nuevo.
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
@@ -35,6 +35,7 @@
   celda mínima 68 dp): **5 por fila de 70 dp = 2 filas (≈ 180 dp)**; con letra «Grande» o «Enorme» caben 4 o 3. Las categorías de Explorar arrancan plegadas **también en el panel lateral** (`explorer-sidebar.tsx` seguía abriendo «Inteligencia artificial»). Prueba: `tests/favoritos.test.ts`.
 
  - **2026-12-28, P105:** los recuadros de favoritos pasan de 52 a 60 dp y la separación vertical adicional pasa a 0, manteniendo las celdas, columnas y nombres sin partir; `sh scripts/sync-build.sh` terminó con 219 archivos de pruebas OK. Sin probar en el móvil; falta compilar e instalar el APK nuevo.
+- **2026-12-28, relevo:** el cambio anticipado de Claude Code ya solo mira su ventana activa de 5 horas; la semanal sigue visible en «Uso», pero no provoca el aviso «va en el 95 % de su cupo semanal». Pruebas de `agent-relief-agy.test.ts` añadidas; sin probar en el móvil.
 
 ## Siguiente paso (orden)
 1. **En obra (aprobado el 2026-12-27):** P109 etapas 2 (chat general) y 3 (un agente por fase) tras probar la 1 en el móvil; dos preguntas abiertas en `PLAN.md` (¿«Siempre» también con cambios medianos?, ¿parar tras Tareas?). P108 (segundo plano y cierre automático) está hecho y subido (`050a30f`): el run de Android compiló el Kotlin nuevo (verde); falta probarlo en el móvil.

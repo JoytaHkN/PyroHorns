@@ -37,7 +37,7 @@ import {
   aheadOfLimit,
   chooseRelief,
   claudeLimit,
-  claudeWindows,
+  claudeDailyWindows,
   codexReachedUntil,
   directFallbackNote,
   directMessage,
@@ -980,8 +980,8 @@ export const useAgent = create<Store>()((set, get) => {
     const limits = agent === 'claude' ? useClaude.getState().limits : null;
     const codexUsage = agent === 'codex' ? useAgentCupo.getState().codex : null;
     const fiveHour = current(limits?.fiveHour, now);
-    const week = current(limits?.week, now);
-    const windows = agent === 'claude' ? claudeWindows({ ...(fiveHour ? { fiveHour } : {}), ...(week ? { week } : {}) }) : [codexUsage?.primary, codexUsage?.secondary];
+    // El cambio anticipado responde al uso activo de 5 horas; la ventana semanal se informa aparte, pero no decide este aviso.
+    const windows = agent === 'claude' ? claudeDailyWindows(fiveHour ? { fiveHour } : null) : [codexUsage?.primary, codexUsage?.secondary];
     return aheadOfLimit({ exhaustedUntilMs: key ? quotaManager.exhaustedUntil(key) : null, windows, early: relief.early, threshold: relief.earlyAt, now });
   };
 

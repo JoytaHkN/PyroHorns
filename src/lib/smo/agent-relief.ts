@@ -212,6 +212,11 @@ export function claudeWindows(limits: { fiveHour?: { percent: number; resetsAt: 
   ];
 }
 
+/** Ventana que usa el cambio anticipado de Claude: el cupo activo de 5 horas, no la acumulación semanal. */
+export function claudeDailyWindows(limits: { fiveHour?: { percent: number; resetsAt: number | null } } | null): UsageWindow[] {
+  return limits?.fiveHour ? [{ ...limits.fiveHour, weekly: false }] : [];
+}
+
 /**
  * ¿El turno de Claude Code (`result`) terminó por su cupo del plan o por falta de crédito? Basta el texto (con o sin 429) o un
  * `rate_limit_event` rechazado antes; no hace falta que la ventana anotada esté llena. Un 429 pasajero sin ese texto no cuenta.

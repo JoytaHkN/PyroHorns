@@ -5,6 +5,7 @@ import { resetFromText } from '@/lib/claude-usage';
 import {
   aheadOfLimit,
   claudeWindows,
+  claudeDailyWindows,
   codexReachedUntil,
   directFallbackNote,
   directMessage,
@@ -92,6 +93,9 @@ check(aheadOfLimit({ exhaustedUntilMs: null, windows: [{ percent: 97, resetsAt: 
 check(aheadOfLimit({ exhaustedUntilMs: null, windows: [{ percent: 97, resetsAt: h(1), weekly: false }], early: true, threshold: 98, now }) === null, 'el umbral elegido manda');
 const cw = claudeWindows({ fiveHour: { percent: 40, resetsAt: h(1) }, week: { percent: 96, resetsAt: h(50) } });
 check(cw.length === 2 && cw[1]!.weekly && nearLimit(cw, 95, now)?.weekly === true && claudeWindows(null).length === 0, 'las ventanas de Claude Code (5 h y semanal)');
+const dailyOnly = claudeDailyWindows({ fiveHour: { percent: 96, resetsAt: h(1) } });
+check(dailyOnly.length === 1 && !dailyOnly[0]!.weekly && nearLimit(claudeDailyWindows({ fiveHour: { percent: 94, resetsAt: h(1) } }), 95, now) === null, 'el relevo anticipado de Claude usa solo el cupo activo de 5 horas');
+check(nearLimit(claudeDailyWindows({ fiveHour: { percent: 94, resetsAt: h(1) }, week: { percent: 99, resetsAt: h(50) } } as Parameters<typeof claudeDailyWindows>[0]), 95, now) === null, 'el cupo semanal no dispara el relevo anticipado');
 
 // === Lo que Codex publica de su cupo (`account/rateLimits/updated`, forma de la 0.175) ===
 const snap = (over: Record<string, unknown>) => ({ rateLimits: { limitId: 'codex', limitName: null, normalModelSlug: null, primary: null, secondary: null, credits: null, individualLimit: null, spendControlReached: null, planType: 'plus', rateLimitReachedType: null, ...over } });
