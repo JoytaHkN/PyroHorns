@@ -6,6 +6,7 @@ import { fetch as expoFetch } from 'expo/fetch';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { getOpencodeKey } from '@/lib/metodologia-key';
 import { opencodeProxyConfig } from '@/lib/opencode-proxy';
+import { cuentaDe, opencodeDataHome } from '@/lib/cuentas-dobles';
 import { cliInstalled, linuxRun, openCodeConfig, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
 import type { LocalAgentRef } from '@/data/models';
 import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/types';
@@ -43,10 +44,17 @@ export async function ensureOpenCodeServer(): Promise<OpenCodeServer> {
   const { opencodeUrl, opencodeModel } = useSettings.getState().methodology;
   const key = opencodeUrl ? ((await getOpencodeKey().catch(() => null)) ?? '') : '';
   openCodeConfig(opencodeUrl && opencodeModel ? opencodeProxyConfig(opencodeUrl, opencodeModel, key) : '');
+  // Spec 002: con la cuenta elegida. Si el servidor corre con la otra, el nativo lo reabre con esta.
+  const dataHome = opencodeDataHome(cuentaDe(useSettings.getState().cuentaAgente, 'opencode'));
   const status = openCodeStatus();
-  if (status.running && status.port && status.password) return { port: status.port, username: status.username ?? 'opencode', password: status.password };
-  return openCodeStart(shareStorage());
+  if (status.running && status.port && status.password && startedHome === dataHome) return { port: status.port, username: status.username ?? 'opencode', password: status.password };
+  const server = await openCodeStart(shareStorage(), dataHome);
+  startedHome = dataHome;
+  return server;
 }
+
+/** La carpeta de datos con que se encendió el servidor desde aquí (null: la de la app). */
+let startedHome: string | null = null;
 
 export const stopOpenCodeServer = (): void => openCodeStop();
 

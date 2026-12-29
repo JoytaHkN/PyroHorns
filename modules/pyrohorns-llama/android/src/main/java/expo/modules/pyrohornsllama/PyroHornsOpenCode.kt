@@ -35,20 +35,27 @@ object PyroHornsOpenCode {
   }
 
   @Synchronized
-  fun start(context: Context, shareStorage: Boolean): Map<String, Any> {
+  /** Spec 002: carpeta de datos de la cuenta con que corre el servidor («» = la de siempre, la cuenta de la app). */
+  @Volatile private var homesKey: String = ""
+
+  /** `dataHome`: la carpeta de datos (con su sesión) de la cuenta de la terminal; null para la de la app. Los ajustes son comunes. */
+  fun start(context: Context, shareStorage: Boolean, dataHome: String? = null): Map<String, Any> {
+    val wanted = dataHome ?: ""
     check(PyroHornsLinux.installed(context, "debian")) { "Debian no está instalado (menú → Terminal)." }
     val rootfs = PyroHornsLinux.rootfs(context, "debian")
     val binary = File(rootfs, "usr/local/bin/opencode")
     check(binary.isFile) { "Falta OpenCode en Debian: prepáralo primero." }
 
     val existing = process
-    if (existing != null && existing.isAlive && port > 0 && password.isNotEmpty() && probe(port, password)) {
+    if (existing != null && existing.isAlive && port > 0 && password.isNotEmpty() && homesKey == wanted && probe(port, password)) {
       return mapOf("port" to port, "username" to USERNAME, "password" to password)
     }
     stop()
 
     File(rootfs, "root/.config/opencode").mkdirs()
     File(rootfs, "root/.local/share/opencode").mkdirs()
+    if (dataHome != null) File(rootfs, "${dataHome.removePrefix("/")}/opencode").mkdirs()
+    homesKey = wanted
 
     val chosenPort = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { it.localPort }
     val secretBytes = ByteArray(24).also { SecureRandom().nextBytes(it) }
@@ -71,6 +78,7 @@ object PyroHornsOpenCode {
     env.forEach { builder.environment()[it.substringBefore('=')] = it.substringAfter('=') }
     builder.environment().apply {
       put("HOME", "/root")
+      if (dataHome != null) put("XDG_DATA_HOME", dataHome)
       put("USER", "root")
       put("LOGNAME", "root")
       put("XDG_CONFIG_HOME", "/root/.config")

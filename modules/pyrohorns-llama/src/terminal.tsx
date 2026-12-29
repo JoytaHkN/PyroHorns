@@ -28,7 +28,7 @@ export interface OpenCodeServerInfo {
   username: string;
   password: string;
 }
-export const openCodeStart = async (_shareStorage: boolean): Promise<OpenCodeServerInfo> => {
+export const openCodeStart = async (_shareStorage: boolean, _dataHome: string | null = null): Promise<OpenCodeServerInfo> => {
   throw new Error('Solo en Android.');
 };
 export const openCodeStatus = (): { running: boolean; port?: number; username?: string; password?: string } => ({ running: false });

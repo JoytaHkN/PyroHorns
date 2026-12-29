@@ -7,6 +7,8 @@ import type { LocalAgentRef } from '@/data/models';
 import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/types';
 import { unloadLlamaModel } from '@/providers/llama';
 import { saveSession, sessionOf, useLocalAgents } from '@/store/local-agents';
+import { useSettings } from '@/store/settings';
+import { cuentaDe, slotPrefix } from '@/lib/cuentas-dobles';
 import { agyModelId, agyModelsScript, agyTurnScript, parseAgyLine, parseAgyModels, promptFrom, type AgyLine, type AgyModel } from './local-agents';
 
 const MODELS_TIMEOUT_MS = 95_000;
@@ -95,7 +97,10 @@ export async function* agyStream(ref: LocalAgentRef, messages: ProviderMessage[]
     return;
   }
   const chat = opts.conversationId;
-  const saved = chat ? sessionOf('agy', chat) : undefined;
+  // Spec 002: la cuenta elegida para Antigravity; su conversación se guarda aparte con la de la terminal.
+  const slot = cuentaDe(useSettings.getState().cuentaAgente, 'antigravity');
+  const chatKey = chat && slot === 'terminal' ? `${chat}:terminal` : chat;
+  const saved = chatKey ? sessionOf('agy', chatKey) : undefined;
   const id = `agy:chat:${Date.now()}`;
   const queue: Queued[] = [];
   let closed = false;
@@ -122,7 +127,7 @@ export async function* agyStream(ref: LocalAgentRef, messages: ProviderMessage[]
   opts.signal?.addEventListener('abort', onAbort, { once: true });
   let text = '';
   try {
-    await agentStart(id, agyTurnScript({ prompt, model: ref.model, conversationId: saved, access: 'plan' }), false);
+    await agentStart(id, slotPrefix('antigravity', slot) + agyTurnScript({ prompt, model: ref.model, conversationId: saved, access: 'plan' }), false);
     while (!closed || queue.length) {
       if (!queue.length) await new Promise<void>((resolve) => (wake = resolve));
       const item = queue.shift()!;
@@ -131,7 +136,7 @@ export async function* agyStream(ref: LocalAgentRef, messages: ProviderMessage[]
         if (item.code !== 0) throw new Error(`Antigravity se cerró (código ${item.code}). ${(item.error ?? '').trim().slice(0, 400)}`.trim());
         break;
       }
-      if (item.conversationId && chat && item.conversationId !== saved) saveSession('agy', chat, item.conversationId);
+      if (item.conversationId && chatKey && item.conversationId !== saved) saveSession('agy', chatKey, item.conversationId);
       if (item.kind === 'text' && item.text) {
         text += item.text;
         yield { type: 'token', text: item.text };

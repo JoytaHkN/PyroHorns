@@ -5,7 +5,8 @@
  */
 import { cliInstalled, linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
-import { getCloudKey } from './cloud';
+import { agentCloudKey } from './cloud';
+import { cuentaDe, withSlot } from './cuentas-dobles';
 import { codexConCuenta } from './inicio-sesion';
 import { refreshOpenCodeModels } from './opencode-local';
 import { nearLimit, type ReliefProbe } from './smo/agent-relief';
@@ -30,7 +31,8 @@ const outputOf = (raw: string): string => raw.slice(raw.indexOf('\n') + 1);
 
 async function codex(share: boolean): Promise<ReliefProbe> {
   if (!cliInstalled('codex')) return notReady('codex', 'no está instalado');
-  const raw = String(await linuxRun('codex login status 2>&1 | head -n 3', share, 20).catch(() => ''));
+  // Spec 002: la cuenta elegida para Codex (la de la app, salvo que se haya elegido la de la terminal).
+  const raw = String(await linuxRun(`${withSlot('codex', cuentaDe(useSettings.getState().cuentaAgente, 'codex'), 'codex login status')} 2>&1 | head -n 3`, share, 20).catch(() => ''));
   const out = outputOf(raw);
   if (!codexConCuenta(out)) return notReady('codex', 'sin sesión iniciada');
   // Con la cuenta de ChatGPT va en la suscripción; con una clave de API cobra por uso. Si ya pasó del umbral de «cambiar antes de
@@ -56,7 +58,7 @@ async function cloud(): Promise<ReliefProbe> {
   if (!provider) return notReady('cloud', 'sin proveedor elegido en Nube (API)');
   if (useSmoConfig.getState().disabledProviders.includes(provider.id)) return notReady('cloud', 'proveedor desactivado');
   if (!linuxState('debian').installed) return notReady('cloud', 'falta Debian');
-  const key = await getCloudKey(provider.id as Parameters<typeof getCloudKey>[0]).catch(() => null);
+  const key = await agentCloudKey(provider.id as Parameters<typeof agentCloudKey>[0]).catch(() => null);
   if (!key && !provider.keyless) return notReady('cloud', `falta la clave de ${provider.name}`);
   const free = provider.models.find((m) => FREE_CLOUD.test(m.apiModel));
   const model = free ?? provider.models[0];

@@ -288,7 +288,7 @@ class PyroHornsTerminalModule : Module() {
     Function("agyPrepare") { workspace: String? -> PyroHornsAgy.prepare(ctx(), workspace) }
     Function("agyHasToken") { PyroHornsAgy.hasToken(ctx()) }
     Function("agyLogout") { PyroHornsAgy.logout(ctx()) }
-    AsyncFunction("openCodeStart") { share: Boolean -> PyroHornsOpenCode.start(ctx(), share) }.runOnQueue(linuxQueue)
+    AsyncFunction("openCodeStart") { share: Boolean, dataHome: String? -> PyroHornsOpenCode.start(ctx(), share, dataHome) }.runOnQueue(linuxQueue)
     Function("openCodeStatus") { PyroHornsOpenCode.status() }
     Function("openCodeStop") { PyroHornsOpenCode.stop() }
     Function("openCodeConfig") { json: String -> PyroHornsOpenCode.setConfig(json) }

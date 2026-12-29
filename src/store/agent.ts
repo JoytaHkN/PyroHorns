@@ -76,7 +76,7 @@ import { MY_PC } from '@/data/my-pc';
 import { runLocalAgent, type LocalMsg } from '@/lib/local-agent';
 import { phoneGenerate, phoneModelProblem } from '@/lib/local-agent-engine';
 import { LOCAL_MODELS } from '@/data/models';
-import { getCloudKey } from '@/lib/cloud';
+import { agentCloudKey } from '@/lib/cloud';
 import { accesoEfectivo } from '@/lib/permisos-agente';
 import { usePermisosAgente } from './permisos-agente';
 import { pendingRejection, useClaude } from './claude';
@@ -84,6 +84,7 @@ import { useConvs } from './taller-conversaciones';
 import { instructionKey, withInstruction, workshopInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
+import { cuentaDe, slotPrefix, type DualService, type Slot } from '@/lib/cuentas-dobles';
 import { metodoEnvio, metodoTrasTurno, type MetodoVia } from './metodo-proyecto';
 import { useQueue } from './queue';
 
@@ -228,6 +229,12 @@ interface CodexState {
   projects: Map<string, string>;
 }
 let codex: CodexState | null = null;
+/** Spec 002: la cuenta con que se encendió el servidor de Codex (si cambia, se reabre). */
+let codexSlot: Slot = 'app';
+/** La cuenta elegida para ese agente (por defecto, la de la app). */
+const slotOf = (service: DualService): Slot => cuentaDe(useSettings.getState().cuentaAgente, service);
+/** La conversación de Antigravity es de cada cuenta: con la de la terminal se guarda aparte. */
+const agyKey = (path: string): string => (slotOf('antigravity') === 'terminal' ? `taller:${path}:terminal` : `taller:${path}`);
 
 /* ---------- Ayudas de pintado ---------- */
 
@@ -407,7 +414,7 @@ export const useAgent = create<Store>()((set, get) => {
     if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
     const eff = grant(path, useSettings.getState().workshop.access);
     // El prompt del sistema va en la orden de arranque: si cambia, también se reabre.
-    const started = `${eff}|${instructionKey(currentInstruction())}`;
+    const started = `${eff}|${instructionKey(currentInstruction())}|${slotOf('claude')}`;
     void (async () => {
       try {
         // El proceso conserva el modo con que se abrió: si ahora toca otro acceso, se reabre (retoma la conversación).
@@ -419,7 +426,7 @@ export const useAgent = create<Store>()((set, get) => {
           startedAccess.set(path, started);
           const settings = useSettings.getState();
           const key = settings.methodology.proxyUrl ? ((await getProxyKey().catch(() => null)) ?? '') : '';
-          await agentStart(path, agentScript(path, { ...settings.workshop, access: eff }, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
+          await agentStart(path, slotPrefix('claude', slotOf('claude')) + agentScript(path, { ...settings.workshop, access: eff }, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
           // Pide la lista de modelos de la cuenta; no gasta cuota.
           agentSend(path, initializeLine);
         }
@@ -450,7 +457,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Perfil → Inicio de sesión.');
         // Antigravity corre dentro de Debian: su carpeta es la de Debian (`/workspace/…`), no la que ve el teléfono.
         agyPrepare(path);
-        await agentStart(id, agyTurnScript({ prompt: withInstruction(wire, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', `taller:${path}`), access, cwd: path }), share);
+        await agentStart(id, slotPrefix('antigravity', slotOf('antigravity')) + agyTurnScript({ prompt: withInstruction(wire, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', agyKey(path)), access, cwd: path }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         agyReleases.get(id)?.();
@@ -467,7 +474,7 @@ export const useAgent = create<Store>()((set, get) => {
     if (line !== undefined) {
       const parsed = parseAgyLine(line);
       if (!parsed) return;
-      if (parsed.conversationId) saveSession('agy', `taller:${path}`, parsed.conversationId);
+      if (parsed.conversationId) saveSession('agy', agyKey(path), parsed.conversationId);
       const events = agyWorkshopEvents(parsed);
       if (events.some((ev) => ev.kind === 'idle')) endedProcs.add(id);
       applyWorkshop(path, events);
@@ -617,12 +624,19 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   const codexEnsure = async (share: boolean): Promise<CodexState> => {
+    // Si se eligió otra cuenta, el servidor se reabre con ella (los hilos siguen: comparten el historial).
+    if (codex?.alive && codexSlot !== slotOf('codex')) {
+      agentStop(codex.id);
+      codex = null;
+      for (let i = 0; i < 30 && agentRunning('codex:taller'); i++) await new Promise((r) => setTimeout(r, 100));
+    }
     if (codex?.alive) return codex;
     if (!cliInstalled('codex')) throw new Error('Falta Codex: instálalo desde Perfil → Inicio de sesión (o la terminal).');
     const state: CodexState = { id: 'codex:taller', alive: true, next: 1, pending: new Map(), threads: new Map(), projects: new Map() };
     codex = state;
     try {
-      await agentStart(state.id, `exec codex -c 'sandbox_mode="danger-full-access"' app-server`, share);
+      codexSlot = slotOf('codex');
+      await agentStart(state.id, `${slotPrefix('codex', codexSlot)}exec codex -c 'sandbox_mode="danger-full-access"' app-server`, share);
       // El servidor de Codex no negocia versión: solo se presenta el cliente.
       await codexCall('initialize', { clientInfo: { name: 'pyrohorns', title: 'PyroHorns', version: '1' } });
       // Un solo inicio de Codex: la cuenta se asocia en Perfil. Sin ella se avisa ya, no tras ≈ 30 s de reintentos y un 401.
@@ -802,7 +816,7 @@ export const useAgent = create<Store>()((set, get) => {
       try {
         const provider = [...CLOUD_COMPANIES, MY_PC].find((c) => c.id === providerId);
         if (!provider) throw new Error(`Proveedor «${providerId}» no encontrado.`);
-        const key = await getCloudKey(provider.id);
+        const key = await agentCloudKey(provider.id);
         if (!key && !provider.keyless) throw new Error(`Falta la clave de ${provider.name}. Añádela en Perfil → Agente en la nube.`);
         if (!linuxState('debian').installed) throw new Error('Para trabajar en el repositorio hace falta Debian: instálalo en Explorar → Terminal.');
         await runCloudAgent({

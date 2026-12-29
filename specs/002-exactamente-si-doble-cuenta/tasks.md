@@ -11,7 +11,7 @@
 - [x] T004 Mostrar cada una de las dos cuentas de claude, codex, opencode, openrouter y antigravity por separado en el Inicio de sesión, con su estado (conectada / sin iniciar sesión) y sus acciones («Entrar con otra cuenta», «Cerrar sesión» solo para esa cuenta) (src/app/inicio-sesion.tsx, src/lib/inicio-sesion.ts)
 - [x] T005 Mantener el modo sin clave de OpenCode (sus modelos free siguen disponibles sin inicio de sesión) y dar a la segunda cuenta (de pago) su llave/API key, configurada con el mismo mecanismo que los agentes que ya se usan en el apartado del Taller (src/lib/inicio-sesion.ts, nubes/llaves de nube)
 - [x] T006 Permitir elegir la cuenta a usar al seleccionar el agente en el Taller y en el chat general (incluidas las cuentas que no están conectadas) (src/components/agent-picker.tsx, src/app/taller-chat.tsx, src/app/chat.tsx)
-- [ ] T007 Hacer que el avance (lo que el agente alcanzó a hacer) y los saltos de agente (cambio entre agentes) funcionen con la cuenta elegida, como ya ocurre hoy con una sola cuenta (src/store/agent.ts, src/lib/smo/agent-relief.ts)
+- [x] T007 Hacer que el avance (lo que el agente alcanzó a hacer) y los saltos de agente (cambio entre agentes) funcionen con la cuenta elegida, como ya ocurre hoy con una sola cuenta (src/store/agent.ts, src/lib/smo/agent-relief.ts)
 
 ## Pruebas
 

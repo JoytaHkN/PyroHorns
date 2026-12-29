@@ -25,7 +25,7 @@ interface Native {
   agyPrepare(workspace: string | null): void;
   agyHasToken(): boolean;
   agyLogout(): void;
-  openCodeStart(shareStorage: boolean): Promise<OpenCodeServerInfo>;
+  openCodeStart(shareStorage: boolean, dataHome: string | null): Promise<OpenCodeServerInfo>;
   openCodeStatus(): { running: boolean; port?: number; username?: string; password?: string };
   openCodeStop(): void;
   openCodeConfig(json: string): void;
@@ -71,7 +71,8 @@ export const cliInstalled = (id: string) => native.cliInstalled(id);
 export const agyPrepare = (workspace: string | null = null) => native.agyPrepare(workspace);
 export const agyHasToken = () => native.agyHasToken();
 export const agyLogout = () => native.agyLogout();
-export const openCodeStart = (shareStorage: boolean) => native.openCodeStart(shareStorage);
+/** `dataHome`: carpeta de datos de la cuenta de la terminal (spec 002); null o nada, la de la app. */
+export const openCodeStart = (shareStorage: boolean, dataHome: string | null = null) => native.openCodeStart(shareStorage, dataHome);
 export const openCodeStatus = () => native.openCodeStatus();
 export const openCodeStop = () => native.openCodeStop();
 export const openCodeConfig = (json: string) => native.openCodeConfig(json);

@@ -16,7 +16,7 @@ import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, 
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
 import { deleteCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
-import { agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
+import { cuentaDe, opencodeDataHome, agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
 import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, serviceCopy, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
 import { keepWorking } from '@/lib/background';
@@ -103,7 +103,7 @@ export default function InicioSesion() {
     if (!oc?.installed) return installAgent('opencode');
     setAgentBusy('opencode');
     const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
-    void openCodeStart(share)
+    void openCodeStart(share, opencodeDataHome(cuentaDe(useSettings.getState().cuentaAgente, 'opencode')))
       .then(() => refreshOpenCodeModels())
       .then((list) => Alert.alert('OpenCode encendido', `${list.length} modelos disponibles, sin clave. Elígelos en el chat, arriba del cuadro de escribir.`))
       .catch((e: unknown) => Alert.alert('No se pudo encender OpenCode', e instanceof Error ? e.message : 'Inténtalo otra vez.'))

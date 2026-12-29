@@ -7,6 +7,9 @@ import {
   cuentaDe,
   dualLine,
   dualOfAgent,
+  keyFromRun,
+  opencodeDataHome,
+  slotPrefix,
   dualLogoutScript,
   opencodeKeyScript,
   validKey,
@@ -61,6 +64,21 @@ check(opciones.includes('dualOfAgent(agent, options.cloudProvider)') && opciones
 check(['opencode', 'antigravity', 'openrouter'].every((x) => picker.includes(`<CuentaSelector service="${x}" />`)), 'el chat general también (OpenCode, Antigravity y OpenRouter)');
 check(selector.includes('SLOTS.map') && !selector.includes('disabled'), 'las dos cuentas se pueden elegir, conectadas o no');
 
+
+// T007: cada agente arranca con la cuenta elegida (Taller, chat general, servidor de OpenCode, llave de OpenRouter y sondas del relevo).
+const rd = (f: string) => readFileSync(join(process.cwd(), f), 'utf8');
+const store = rd('src/store/agent.ts');
+check(store.includes("slotPrefix('claude', slotOf('claude')) + agentScript(") && store.includes("|${slotOf('claude')}`"), 'Claude del Taller arranca con su cuenta y se reabre si cambia');
+check(store.includes("${slotPrefix('codex', codexSlot)}exec codex") && store.includes("codexSlot !== slotOf('codex')"), 'Codex del Taller también');
+check(store.includes("slotPrefix('antigravity', slotOf('antigravity'))") && store.includes("saveSession('agy', agyKey(path)"), 'Antigravity del Taller, con la conversación de esa cuenta');
+check(rd('src/lib/agy-local.ts').includes("slotPrefix('antigravity', slot) + agyTurnScript("), 'Antigravity del chat general también');
+check(rd('src/lib/opencode-local.ts').includes('openCodeStart(shareStorage(), dataHome)') && rd('modules/pyrohorns-llama/android/src/main/java/expo/modules/pyrohornsllama/PyroHornsOpenCode.kt').includes('put("XDG_DATA_HOME", dataHome)'), 'el servidor de OpenCode usa la sesión de la cuenta elegida');
+check(opencodeDataHome('app') === null && opencodeDataHome('terminal') === `${terminalDir('opencode')}/data`, 'OpenCode con la de la app usa sus carpetas de siempre');
+check(rd('src/lib/cloud.ts').includes('createCloudProvider(expoFetch as unknown as CloudFetch, agentCloudKey)') && store.includes('await agentCloudKey(provider.id)'), 'el chat y la Nube del Taller usan la llave de OpenRouter de la cuenta elegida');
+check(rd('src/lib/agent-relief-probe.ts').includes("withSlot('codex', cuentaDe(") && rd('src/lib/agent-relief-probe.ts').includes('agentCloudKey('), 'los saltos de agente miran la cuenta elegida');
+check(keyFromRun('0\nsk-or-v1-ejemplo123\n') === 'sk-or-v1-ejemplo123' && keyFromRun('1\ncat: no existe') === null && keyFromRun('0\n') === null, 'la llave de la terminal se lee bien y sin ella no hay llave');
+check(slotPrefix('claude', 'app') === '' && slotPrefix('codex', 'app') === '' && slotPrefix('antigravity', 'app') === '', 'con la cuenta de la app, nada cambia');
+
 // De verdad en bash: programas de mentira que guardan su «sesión» donde les dicen, en un /root temporal.
 const root = mkdtempSync(join(tmpdir(), 'cuentas-'));
 const bin = join(root, 'bin');
@@ -87,6 +105,10 @@ try {
   check(s.claude.app === 'no' && s.claude.terminal === 'ok', 'cerrar una cuenta deja la otra disponible');
   check(s.opencode.app === 'falta' && s.antigravity.terminal === 'falta', 'sin instalar: «falta» en las dos');
 
+  // El avance se comparte (historial de conversaciones), la sesión no.
+  sh(`${slotPrefix('claude', 'terminal')} claude auth status >/dev/null; echo conversacion > /root/.claude/projects/p.jsonl`);
+  check(readFileSync(join(root, 'home', '.pyrohorns/cuentas-terminal/claude/projects/p.jsonl'), 'utf8').includes('conversacion'), 'la cuenta de la terminal ve el historial de conversaciones (el avance sigue)');
+  check(sh(`${slotPrefix('claude', 'terminal')} claude auth status`).includes('true') && sh('claude auth status').includes('false'), 'y cada una conserva su propia sesión');
   // OpenCode: llave de pago por cuenta, sin tocar la otra; sin llave no hay auth.json (modo gratis).
   sh(opencodeKeyScript('terminal', 'llave-de-ejemplo-123'));
   const ocT = readFileSync(join(root, 'home', '.pyrohorns/cuentas-terminal/opencode/data/opencode/auth.json'), 'utf8');

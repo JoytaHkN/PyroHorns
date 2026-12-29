@@ -36,7 +36,7 @@ export function slotEnv(service: DualService, slot: Slot): string {
     case 'codex':
       return `CODEX_HOME=${dir}`;
     case 'opencode':
-      return `XDG_DATA_HOME=${dir}/data XDG_CONFIG_HOME=${dir}/config`;
+      return `XDG_DATA_HOME=${dir}/data`;
     case 'antigravity':
       return `HOME=${dir}`;
     case 'openrouter':
@@ -175,10 +175,10 @@ export function opencodeKeyScript(slot: Slot, key: string): string {
   return `exec 2>&1; mkdir -p ${dir} && umask 077 && printf '%s' '{"opencode":{"type":"api","key":"${key.trim()}"}}' > ${dir}/auth.json && chmod 600 ${dir}/auth.json`;
 }
 
-/** Antes de abrir Antigravity con la cuenta de la terminal: su HOME, con los mismos ajustes que la de la app (no su sesión). */
+/** Antes de abrir Antigravity con la cuenta de la terminal: su HOME, con los mismos ajustes que la de la app (carpetas de confianza; no su sesión), copiados cada vez. */
 export const agyTerminalPrefix = (): string => {
   const dir = terminalDir('antigravity');
-  return `mkdir -p ${dir}/.gemini/antigravity-cli && { [ -f ${dir}/.gemini/antigravity-cli/settings.json ] || cp /root/.gemini/antigravity-cli/settings.json ${dir}/.gemini/antigravity-cli/ 2>/dev/null || true; } && export HOME=${dir};`;
+  return `mkdir -p ${dir}/.gemini/antigravity-cli && { cp -f /root/.gemini/antigravity-cli/settings.json ${dir}/.gemini/antigravity-cli/ 2>/dev/null || true; } && export HOME=${dir};`;
 };
 
 /** ¿Ya tiene sesión la cuenta de Antigravity de la terminal? Imprime «SI» si la tiene. */
@@ -193,4 +193,38 @@ export function dualOfAgent(agent: string, cloudProvider?: string): DualService 
   if (agent === 'agy') return 'antigravity';
   if (agent === 'cloud' && cloudProvider === 'openrouter') return 'openrouter';
   return null;
+}
+
+/**
+ * Lo que se pone antes de la orden de un agente para que use la cuenta elegida (`''` con la de la app). Claude y Codex comparten con la
+ * cuenta de la app su historial de conversaciones (no su sesión): así el avance y los saltos de agente siguen igual con cualquiera.
+ */
+export function slotPrefix(service: DualService, slot: Slot): string {
+  if (slot === 'app') return '';
+  const dir = terminalDir(service);
+  // `-L` también: un enlace a algo que aún no existe cuenta como hecho (si no, `ln` falla y la cadena se corta).
+  const link = (target: string, name: string) => `{ [ -e ${dir}/${name} ] || [ -L ${dir}/${name} ] || ln -s ${target} ${dir}/${name}; }`;
+  switch (service) {
+    case 'claude':
+      return `mkdir -p ${dir} /root/.claude/projects && ${link('/root/.claude/projects', 'projects')} && ${link('/root/.claude/agents', 'agents')} && ${link('/root/.claude/CLAUDE.md', 'CLAUDE.md')} && export CLAUDE_CONFIG_DIR=${dir}; `;
+    case 'codex':
+      return `mkdir -p ${dir} /root/.codex/sessions && ${link('/root/.codex/sessions', 'sessions')} && export CODEX_HOME=${dir}; `;
+    case 'antigravity':
+      return `${agyTerminalPrefix()} `;
+    case 'opencode':
+      return `mkdir -p ${dir}/data && export XDG_DATA_HOME=${dir}/data; `;
+    case 'openrouter':
+      return `export ${slotEnv('openrouter', 'terminal')}; `;
+  }
+}
+
+/** Carpeta de datos (con la sesión) de OpenCode para su servidor; null con la cuenta de la app (la de siempre). Los ajustes son comunes. */
+export const opencodeDataHome = (slot: Slot): string | null => (slot === 'app' ? null : `${terminalDir('opencode')}/data`);
+
+/** Saca la llave de OpenRouter de la terminal de lo que devuelve `linuxRun` («código\nsalida»). */
+export function keyFromRun(raw: string): string | null {
+  const lines = raw.split('\n');
+  if (lines[0]?.trim() !== '0') return null;
+  const key = lines.slice(1).join('').trim();
+  return validKey(key) ? key : null;
 }
