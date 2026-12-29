@@ -183,3 +183,14 @@ export const agyTerminalPrefix = (): string => {
 
 /** ¿Ya tiene sesión la cuenta de Antigravity de la terminal? Imprime «SI» si la tiene. */
 export const agyTerminalTokenScript = (): string => `[ -f ${terminalDir('antigravity')}/${AGY_TOKEN_REL} ] && echo SI || echo NO`;
+
+/**
+ * El servicio de doble cuenta de un agente del Taller o del chat general, o null si no tiene (DeepSeek Harness, local, otras nubes).
+ * `cloudProvider`: la nube elegida en «Nube (API)» o en el chat general.
+ */
+export function dualOfAgent(agent: string, cloudProvider?: string): DualService | null {
+  if (agent === 'claude' || agent === 'codex' || agent === 'opencode') return agent;
+  if (agent === 'agy') return 'antigravity';
+  if (agent === 'cloud' && cloudProvider === 'openrouter') return 'openrouter';
+  return null;
+}

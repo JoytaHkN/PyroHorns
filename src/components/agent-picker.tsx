@@ -13,6 +13,7 @@ import { formatTokens } from '@/lib/context';
 import { completeProviderOAuth, connectProviderKey, listIntegrations, refreshOpenCodeModels, startProviderOAuth, type Integration, type ProviderOAuth } from '@/lib/opencode-local';
 import { isImageModel } from '@/lib/vision';
 import { activeModelId, useSettings } from '@/store/settings';
+import { CuentaSelector } from './cuenta-selector';
 import { useLocalAgents } from '@/store/local-agents';
 import { usePalette } from '@/theme/use-palette';
 import { Tile3D } from './icons';
@@ -514,7 +515,10 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                           onToggle={() => toggle(section.key)}
                         >
                           {section.groups.map((g) => (
-                            <CloudGroup key={g.c.id} name={g.c.name} note={g.c.free} models={g.models} active={s.modelOverride} onPick={(id) => (id ? pick(id) : s.setModelOverride(null))} open={expanded.includes(g.c.id)} onToggle={() => toggle(g.c.id)} favoriteOf={favoriteOf} />
+                            <View key={g.c.id} style={{ gap: 6 }}>
+                              <CloudGroup name={g.c.name} note={g.c.free} models={g.models} active={s.modelOverride} onPick={(id) => (id ? pick(id) : s.setModelOverride(null))} open={expanded.includes(g.c.id)} onToggle={() => toggle(g.c.id)} favoriteOf={favoriteOf} />
+                              {g.c.id === 'openrouter' && expanded.includes(g.c.id) ? <View style={{ paddingHorizontal: 6 }}><CuentaSelector service="openrouter" /></View> : null}
+                            </View>
                           ))}
                         </Collapsible>
                       );
@@ -543,6 +547,9 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                         {group.models.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
                       </Collapsible>
                     ))}
+                    <View style={{ paddingHorizontal: 6 }}>
+                      <CuentaSelector service="opencode" />
+                    </View>
                     <Collapsible title="Conectar un proveedor" detail="Cuentas y claves dentro de OpenCode" open={openMain.includes('oc-connect')} onToggle={() => flip('oc-connect')}>
                       <ProviderConnect />
                     </Collapsible>
@@ -570,6 +577,9 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                           <T size={12} weight="semibold">Entrar →</T>
                         </Pressable>
                       )}
+                    </View>
+                    <View style={{ paddingHorizontal: 6 }}>
+                      <CuentaSelector service="antigravity" />
                     </View>
                     {agy.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
                   </Collapsible>

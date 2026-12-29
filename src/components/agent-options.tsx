@@ -28,6 +28,8 @@ import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Chips } from './chips';
+import { CuentaSelector } from './cuenta-selector';
+import { dualOfAgent } from '@/lib/cuentas-dobles';
 import { Chip } from './premium';
 import { T } from './text';
 
@@ -242,6 +244,10 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
     <View style={{ gap: 10 }}>
       <T weight="semibold">Agente</T>
       <Chips values={[...AGENTS_CLI, { id: 'dsh', label: '🐋 DeepSeek Harness' }, { id: 'cloud', label: '☁️ Nube (API)' }, { id: 'local', label: '🧠 Agente local' }]} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
+      {(() => {
+        const dual = dualOfAgent(agent, options.cloudProvider);
+        return dual ? <CuentaSelector service={dual} /> : null;
+      })()}
       <T weight="semibold">Nivel de acceso</T>
       <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
       <T size={11} tone="muted">

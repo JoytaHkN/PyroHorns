@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import {
   cuentaDe,
   dualLine,
+  dualOfAgent,
   dualLogoutScript,
   opencodeKeyScript,
   validKey,
@@ -49,6 +50,16 @@ check(loginScript('codex', 'terminal').includes(`env CODEX_HOME=${terminalDir('c
 
 // T005: OpenCode sin clave sigue; la llave de pago es de cada cuenta.
 check(validKey('sk-or-v1-abc123def456') && !validKey('con espacio') && !validKey("x'; rm -rf /") && !validKey('corta'), 'solo llaves válidas (nada que rompa la orden)');
+
+
+// T006: al elegir el agente se elige la cuenta (Taller y chat general), aunque no esté conectada.
+check(dualOfAgent('claude') === 'claude' && dualOfAgent('agy') === 'antigravity' && dualOfAgent('cloud', 'openrouter') === 'openrouter' && dualOfAgent('cloud', 'gemini') === null && dualOfAgent('dsh') === null, 'cada agente del Taller sabe cuál es su doble cuenta');
+const opciones = readFileSync(join(process.cwd(), 'src/components/agent-options.tsx'), 'utf8');
+const picker = readFileSync(join(process.cwd(), 'src/components/agent-picker.tsx'), 'utf8');
+const selector = readFileSync(join(process.cwd(), 'src/components/cuenta-selector.tsx'), 'utf8');
+check(opciones.includes('dualOfAgent(agent, options.cloudProvider)') && opciones.includes('<CuentaSelector service={dual} />'), 'el Taller deja elegir la cuenta del agente');
+check(['opencode', 'antigravity', 'openrouter'].every((x) => picker.includes(`<CuentaSelector service="${x}" />`)), 'el chat general también (OpenCode, Antigravity y OpenRouter)');
+check(selector.includes('SLOTS.map') && !selector.includes('disabled'), 'las dos cuentas se pueden elegir, conectadas o no');
 
 // De verdad en bash: programas de mentira que guardan su «sesión» donde les dicen, en un /root temporal.
 const root = mkdtempSync(join(tmpdir(), 'cuentas-'));
