@@ -15,7 +15,7 @@ import { acquireAgy, refreshAgyModels } from '@/lib/agy-local';
 import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, agyOAuthUrl, stripAnsi } from '@/lib/local-agents';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
-import { deleteCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
+import { deleteCloudKey, forgetTerminalCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
 import { cuentaDe, opencodeDataHome, agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
 import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, serviceCopy, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
@@ -197,8 +197,12 @@ export default function InicioSesion() {
   // La CLI sigue abierta después de entrar: se confirma por el token y se cierra.
   useEffect(() => {
     if (!agyId) return;
+    // Con la cuenta de la terminal cada mirada arranca Debian: no se lanza otra hasta que vuelva la anterior.
+    let looking = false;
     const timer = setInterval(() => {
-      void agyHasSession(agySlotRef.current).then((ok) => {
+      if (looking) return;
+      looking = true;
+      void agyHasSession(agySlotRef.current).finally(() => { looking = false; }).then((ok) => {
         if (!ok) return;
         agentStop(agyId);
         setAgyActive(null);
@@ -235,11 +239,11 @@ export default function InicioSesion() {
 
   const refresh = useCallback(async () => {
     if (installed) {
-      const [a, b] = [await runJob(statusScript(), false, 'Mirando tus cuentas…'), await runJob(cloudStatusScript(), false, 'Mirando tus nubes…')];
+      // Las cuentas de siempre y las dobles en un solo arranque de Debian (cada lector toma solo sus líneas).
+      const [a, b] = [await runJob(`${statusScript()}; ${dualStatusScript()}`, false, 'Mirando tus cuentas…'), await runJob(cloudStatusScript(), false, 'Mirando tus nubes…')];
       setStatus(parseStatus(a.output));
       setClouds(connectedClouds(b.output));
-      const d = await runJob(dualStatusScript(), false, 'Mirando tus cuentas…');
-      setDual(parseDualStatus(d.output, !!(await getCloudKey('openrouter').catch(() => null))));
+      setDual(parseDualStatus(a.output, !!(await getCloudKey('openrouter').catch(() => null))));
     } else {
       setStatus({ github: { state: 'falta' }, claude: { state: 'falta' }, codex: { state: 'falta' } });
       setClouds([]);
@@ -304,7 +308,7 @@ export default function InicioSesion() {
         text: 'Cerrar sesión',
         style: 'destructive',
         onPress: () =>
-          void (service === 'openrouter' && slot === 'app' ? deleteCloudKey('openrouter') : runJob(dualLogoutScript(service, slot), false, 'Cerrando sesión…'))
+          void (forgetTerminalCloudKey(), service === 'openrouter' && slot === 'app' ? deleteCloudKey('openrouter') : runJob(dualLogoutScript(service, slot), false, 'Cerrando sesión…'))
             .then(() => {
               if (service === 'antigravity' && slot === 'app') refreshAgents();
               return refresh();
@@ -322,6 +326,7 @@ export default function InicioSesion() {
       else {
         const script = keyFor.service === 'openrouter' ? openrouterTerminalKeyScript(key) : opencodeKeyScript(keyFor.slot, key);
         const r = await runJob(script, false, 'Guardando la llave…');
+        forgetTerminalCloudKey();
         if (r.code !== 0) throw new Error(plain(r.output).trim().slice(-200) || `Código ${r.code}`);
       }
       setKeyFor(null);

@@ -4,6 +4,7 @@ import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
+  asInTerminal,
   cuentaDe,
   dualLine,
   dualOfAgent,
@@ -114,9 +115,14 @@ try {
   const ocT = readFileSync(join(root, 'home', '.pyrohorns/cuentas-terminal/opencode/data/opencode/auth.json'), 'utf8');
   check(JSON.parse(ocT).opencode.key === 'llave-de-ejemplo-123', 'la llave de pago de la terminal queda en su auth.json');
   check(!sh('ls ' + join(root, 'home', '.local/share/opencode') + ' 2>/dev/null || echo NADA').includes('auth.json'), 'la cuenta de la app de OpenCode sigue sin llave (modelos gratis)');
+  // El botón «Codex» de la terminal mira la cuenta que usará `codex` ahí: la de la app hasta que se prepara la de la terminal.
+  const antes = sh(asInTerminal('codex', 'codex login status'));
+  check(antes.includes('CUENTA=app') && antes.includes('Not logged in'), 'sin preparar la terminal, el botón mira la cuenta de la app');
   // La terminal interactiva carga las funciones; las órdenes de la app (no interactivas) no.
   sh(installTerminalShellScript());
   sh(installTerminalShellScript());
+  const despues = sh(asInTerminal('codex', 'codex login status'));
+  check(despues.includes('CUENTA=terminal') && despues.includes('Logged in using ChatGPT'), 'ya preparada, mira la de la terminal (con sesión aunque la de la app no la tenga)');
   const rc = readFileSync(join(root, 'home', '.bashrc'), 'utf8');
   check(rc.split('PyroHorns cuentas').length === 2, 'la línea en .bashrc se añade una sola vez');
   const env = { ...process.env, PATH: `${bin}:/usr/bin:/bin`, HOME: join(root, 'home') };
@@ -126,6 +132,15 @@ try {
   check(fix(terminalShellBlock()).includes('agy() {') && terminalShellBlock().includes('OPENROUTER_API_KEY'), 'también Antigravity, OpenCode y la llave de OpenRouter');
 } finally {
   rmSync(root, { recursive: true, force: true });
+}
+
+// Lo que se repetía de más: la llave de la terminal se leía de Debian en cada llamada a la nube, la pantalla arrancaba Debian una vez
+// más para las cuentas dobles y la espera de Antigravity lanzaba una mirada nueva cada 2 s aunque la anterior no hubiera vuelto.
+{
+  const cloud = readFileSync(join(process.cwd(), 'src/lib/cloud.ts'), 'utf8');
+  check(/terminalKey && Date\.now\(\) - terminalKey\.at < TERMINAL_KEY_MS/.test(cloud) && (screen.match(/forgetTerminalCloudKey\(\)/g) ?? []).length >= 2, 'la llave de OpenRouter de la terminal se guarda unos minutos y se olvida al cambiarla o quitarla');
+  check(screen.includes('runJob(`${statusScript()}; ${dualStatusScript()}`') && !screen.includes('runJob(dualStatusScript()'), 'las cuentas de siempre y las dobles se miran en un solo arranque');
+  check(/if \(looking\) return;/.test(screen), 'Antigravity: no se lanza otra mirada hasta que vuelva la anterior');
 }
 
 // Kotlin no se compila aquí: `@Synchronized` solo vale para funciones (el 29/12 cayó encima de una propiedad y el APK no compiló).

@@ -70,6 +70,18 @@ export function terminalShellBlock(): string {
 export const TERMINAL_SHELL_FILE = '/root/.pyrohorns/cuentas-terminal.sh';
 const SOURCE_LINE = `case $- in *i*) [ -f ${TERMINAL_SHELL_FILE} ] && . ${TERMINAL_SHELL_FILE};; esac # PyroHorns cuentas`;
 
+/**
+ * Corre `command` con la cuenta que usa la terminal interactiva: la de la terminal si ya se instalaron sus funciones (al iniciar
+ * esa cuenta), y si no, la de la app. Las órdenes de la app no son interactivas y, sin esto, mirarían siempre la de la app.
+ * Escribe primero `CUENTA=terminal` o `CUENTA=app`.
+ */
+export function asInTerminal(service: DualService, command: string): string {
+  return (
+    `if [ -f ${TERMINAL_SHELL_FILE} ] && grep -q 'PyroHorns cuentas' /root/.bashrc 2>/dev/null; ` +
+    `then echo CUENTA=terminal; ${withSlot(service, 'terminal', command)}; else echo CUENTA=app; ${command}; fi`
+  );
+}
+
 /** Deja las funciones listas para la terminal interactiva (las órdenes de la app no las cargan: no son interactivas). Idempotente. */
 export function installTerminalShellScript(): string {
   return (

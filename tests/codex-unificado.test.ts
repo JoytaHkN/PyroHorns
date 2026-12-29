@@ -71,7 +71,7 @@ check(!codexConCuenta('Not logged in') && !codexConCuenta('1\nWARNING: proceedin
 // === Perfil: Codex instalado solo ofrece asociar la cuenta ===
 check(serviceCopy('codex', { state: 'no' }).action === 'Asociar cuenta' && serviceCopy('codex', { state: 'no' }).line.startsWith('Instalado'), 'instalado sin cuenta: «Asociar cuenta»');
 check(serviceCopy('codex', { state: 'falta' }).action === 'Instalar y asociar cuenta' && serviceCopy('codex', { state: 'falta' }).line.includes('terminal'), 'sin instalar: se instala una sola vez, aquí o en la terminal');
-check(serviceCopy('codex', { state: 'ok' }).action === 'Asociar otra cuenta' && serviceCopy('codex', { state: 'ok' }).line.includes('Taller'), 'con cuenta: la usan la terminal y el Taller');
+check(serviceCopy('codex', { state: 'ok' }).action === 'Asociar otra cuenta' && serviceCopy('codex', { state: 'ok' }).line.includes('Taller'), 'con cuenta: la usan el Taller y el chat general (la terminal tiene la suya, spec 002)');
 check(serviceCopy('github', { state: 'ok', who: 'usuario-de-ejemplo' }).line === '✓ Conectado como usuario-de-ejemplo' && serviceCopy('claude', { state: 'falta' }).action === 'Iniciar sesión' && serviceCopy('github', undefined).line === 'Mirando…', 'GitHub y Claude siguen igual');
 
 // === El Taller pregunta la cuenta antes del turno (`account/read`) ===

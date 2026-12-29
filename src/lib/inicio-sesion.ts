@@ -72,7 +72,7 @@ export const codexConCuenta = (output: string): boolean => /^logged in\b/im.test
 export function serviceCopy(service: Service, st: Status | undefined): { line: string; action: string } {
   if (st === undefined) return { line: 'Mirando…', action: 'Iniciar sesión' };
   if (service === 'codex') {
-    if (st.state === 'ok') return { line: '✓ Cuenta asociada: la usan la terminal y el Taller', action: 'Asociar otra cuenta' };
+    if (st.state === 'ok') return { line: '✓ Cuenta asociada: la usan el Taller y el chat general', action: 'Asociar otra cuenta' };
     if (st.state === 'no') return { line: 'Instalado: falta asociar tu cuenta de ChatGPT', action: 'Asociar cuenta' };
     return { line: 'No instalado: se instala una sola vez (aquí o con el botón «Codex» de la terminal)', action: 'Instalar y asociar cuenta' };
   }

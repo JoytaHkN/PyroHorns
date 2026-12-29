@@ -25,7 +25,18 @@ export const deleteCloudKey = (p: CloudProviderId) => SecureStore.deleteItemAsyn
 export async function agentCloudKey(p: CloudProviderId): Promise<string | null> {
   if (p !== 'openrouter' || cuentaDe(useSettings.getState().cuentaAgente, 'openrouter') !== 'terminal') return getCloudKey(p);
   if (!linuxState('debian').installed) return null;
-  return keyFromRun(await linuxRun(`cat ${OPENROUTER_TERMINAL_FILE}`, false, 10).catch(() => ''));
+  // Se pide en cada llamada a la nube y leerla arranca Debian: se guarda unos minutos (se olvida al cambiarla o quitarla).
+  if (terminalKey && Date.now() - terminalKey.at < TERMINAL_KEY_MS) return terminalKey.key;
+  const key = keyFromRun(await linuxRun(`cat ${OPENROUTER_TERMINAL_FILE}`, false, 10).catch(() => ''));
+  terminalKey = key ? { key, at: Date.now() } : null;
+  return key;
+}
+
+const TERMINAL_KEY_MS = 5 * 60_000;
+let terminalKey: { key: string; at: number } | null = null;
+/** Tras poner, cambiar o quitar la llave de OpenRouter de la terminal. */
+export function forgetTerminalCloudKey(): void {
+  terminalKey = null;
 }
 
 export function registerCloud() {
