@@ -1,6 +1,7 @@
 import { withDay } from '@/lib/estudio-progreso';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { DualService, Slot } from '@/lib/cuentas-dobles';
 import { modelForMode, type ModeId } from '@/data/agents';
 import type { ToolPermission } from '@/lib/tools';
 import type { WorkshopOptions } from '@/lib/workshop';
@@ -45,6 +46,9 @@ interface SettingsState {
   /** R11: cómo selecciona el selector automático y qué proveedores integra, elegidos en ventana con opciones. */
   autoSelector: { mode: 'auto' | 'manual' | 'hybrid'; providers: string[] };
   setAutoSelector: (v: { mode: 'auto' | 'manual' | 'hybrid'; providers: string[] }) => void;
+  /** Spec 002: qué cuenta usa cada agente en el Taller y el chat general (si falta, la de la app). */
+  cuentaAgente: Partial<Record<DualService, Slot>>;
+  setCuentaAgente: (service: DualService, slot: Slot) => void;
   /** Cómo lee la app los GGUF (S3): carpeta de la app (sin permisos) o todo el almacenamiento. */
   modelAccess: ModelAccess;
   /** Responder en voz alta cuando la pregunta llegó por voz. */
@@ -326,6 +330,8 @@ export const useSettings = create<SettingsState>()(
       modelOverride: null,
       autoSelector: { mode: 'auto', providers: ['openrouter', 'opencode', 'ollama', 'nvidia', 'google'] },
       setAutoSelector: (autoSelector) => set({ autoSelector }),
+      cuentaAgente: {},
+      setCuentaAgente: (service, slot) => set((st) => ({ cuentaAgente: { ...st.cuentaAgente, [service]: slot } })),
       modelAccess: DEFAULT_MODEL_ACCESS,
       assistant: 'auto',
       voiceReply: true,

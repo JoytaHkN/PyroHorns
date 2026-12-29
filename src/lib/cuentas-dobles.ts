@@ -1,0 +1,156 @@
+/**
+ * Dos cuentas por agente (spec 002): una para la app (Taller y chat general) y otra para la terminal, independientes entre sí. Puro.
+ *
+ * - La cuenta de la app vive donde ha vivido siempre (`/root/.claude`, `/root/.codex`, `/root/.local/share/opencode`, `/root/.gemini` y la
+ *   llave de OpenRouter en el almacén cifrado), así que las sesiones que ya había siguen siendo de la app.
+ * - La de la terminal vive en su propia carpeta (`TERMINAL_BASE/<servicio>`). Las órdenes la eligen con una variable de entorno delante; en
+ *   la terminal interactiva, unas funciones de bash (solo en shells interactivas) hacen que `claude`, `codex`, `opencode` y `agy` usen la
+ *   suya sin escribir nada más. Iniciar, usar o cerrar una cuenta no toca los archivos de la otra.
+ */
+
+export type Slot = 'app' | 'terminal';
+export type DualService = 'claude' | 'codex' | 'opencode' | 'openrouter' | 'antigravity';
+
+export const SLOTS: Slot[] = ['app', 'terminal'];
+export const DUAL_SERVICES: DualService[] = ['claude', 'codex', 'opencode', 'openrouter', 'antigravity'];
+export const SLOT_LABEL: Record<Slot, string> = { app: 'Cuenta de la app', terminal: 'Cuenta de la terminal' };
+
+/** Carpeta de las cuentas de la terminal dentro del Debian de la app. */
+export const TERMINAL_BASE = '/root/.pyrohorns/cuentas-terminal';
+export const terminalDir = (service: DualService): string => `${TERMINAL_BASE}/${service}`;
+/** Llave de OpenRouter de la terminal (la de la app sigue en el almacén cifrado, con las demás nubes). */
+export const OPENROUTER_TERMINAL_FILE = `${terminalDir('openrouter')}/llave`;
+/** Sesión de Antigravity: relativa a su HOME (la de la app, en `/root`; la de la terminal, en su carpeta). */
+export const AGY_TOKEN_REL = '.gemini/antigravity-cli/antigravity-oauth-token';
+
+/**
+ * Variables que eligen la cuenta de un servicio. Vacío para la app (lo de siempre). Antigravity no tiene variable propia: se le da otro
+ * HOME. OpenRouter no es un programa: su llave va en `OPENROUTER_API_KEY`.
+ */
+export function slotEnv(service: DualService, slot: Slot): string {
+  if (slot === 'app') return '';
+  const dir = terminalDir(service);
+  switch (service) {
+    case 'claude':
+      return `CLAUDE_CONFIG_DIR=${dir}`;
+    case 'codex':
+      return `CODEX_HOME=${dir}`;
+    case 'opencode':
+      return `XDG_DATA_HOME=${dir}/data XDG_CONFIG_HOME=${dir}/config`;
+    case 'antigravity':
+      return `HOME=${dir}`;
+    case 'openrouter':
+      return `OPENROUTER_API_KEY="$(cat ${OPENROUTER_TERMINAL_FILE} 2>/dev/null)"`;
+  }
+}
+
+/** La orden con la cuenta elegida (`env VAR=… orden` también vale tras `&&` y dentro de `if`). */
+export function withSlot(service: DualService, slot: Slot, command: string): string {
+  const env = slotEnv(service, slot);
+  if (!env) return command;
+  return `mkdir -p ${terminalDir(service)} && env ${env} ${command}`;
+}
+
+const PROGRAM: Record<Exclude<DualService, 'openrouter'>, string> = { claude: 'claude', codex: 'codex', opencode: 'opencode', antigravity: 'agy' };
+
+/** Lo que se carga en cada terminal interactiva: cada programa usa la cuenta de la terminal. */
+export function terminalShellBlock(): string {
+  const fns = (Object.keys(PROGRAM) as (keyof typeof PROGRAM)[]).map(
+    (s) => `${PROGRAM[s]}() { mkdir -p ${terminalDir(s)}; env ${slotEnv(s, 'terminal')} ${PROGRAM[s]} "$@"; }`,
+  );
+  // `env` busca el programa en el PATH, no la función: no se llama a sí misma.
+  return [
+    '# PyroHorns: cuentas de la terminal (spec 002). Lo escribe la app; se rehace solo.',
+    ...fns,
+    `[ -s ${OPENROUTER_TERMINAL_FILE} ] && export OPENROUTER_API_KEY="$(cat ${OPENROUTER_TERMINAL_FILE})"`,
+    '',
+  ].join('\n');
+}
+
+export const TERMINAL_SHELL_FILE = '/root/.pyrohorns/cuentas-terminal.sh';
+const SOURCE_LINE = `case $- in *i*) [ -f ${TERMINAL_SHELL_FILE} ] && . ${TERMINAL_SHELL_FILE};; esac # PyroHorns cuentas`;
+
+/** Deja las funciones listas para la terminal interactiva (las órdenes de la app no las cargan: no son interactivas). Idempotente. */
+export function installTerminalShellScript(): string {
+  return (
+    `mkdir -p ${TERMINAL_BASE} && chmod 700 /root/.pyrohorns ${TERMINAL_BASE} && ` +
+    `cat > ${TERMINAL_SHELL_FILE} <<'PYROEOF'\n${terminalShellBlock()}PYROEOF\n` +
+    `grep -q 'PyroHorns cuentas' /root/.bashrc 2>/dev/null || echo '${SOURCE_LINE}' >> /root/.bashrc`
+  );
+}
+
+export type DualState = 'ok' | 'no' | 'falta';
+export type DualStatus = Record<DualService, Record<Slot, DualState>>;
+
+const TAG: Record<DualService, string> = { claude: 'CLAUDE', codex: 'CODEX', opencode: 'OPENCODE', openrouter: 'OPENROUTER', antigravity: 'AGY' };
+
+function checkFor(service: DualService, slot: Slot): string {
+  const tag = `${TAG[service]} ${slot}`;
+  const run = (cmd: string) => (slot === 'app' ? cmd : `env ${slotEnv(service, slot)} ${cmd}`);
+  switch (service) {
+    case 'claude':
+      return `if command -v claude >/dev/null; then ${run('claude auth status --json')} 2>/dev/null | grep -Eq '"loggedIn": *true' && echo "${tag} ok" || echo "${tag} no"; else echo "${tag} falta"; fi`;
+    case 'codex':
+      return `if command -v codex >/dev/null; then ${run('codex login status')} 2>&1 | grep -qiE '^logged in' && echo "${tag} ok" || echo "${tag} no"; else echo "${tag} falta"; fi`;
+    case 'opencode': {
+      const data = slot === 'app' ? '/root/.local/share' : `${terminalDir('opencode')}/data`;
+      // Sin llave también funciona (modelos gratis): «ok» solo dice que esta cuenta tiene su llave o sesión propia.
+      return `if command -v opencode >/dev/null; then [ -s ${data}/opencode/auth.json ] && grep -q '"' ${data}/opencode/auth.json && echo "${tag} ok" || echo "${tag} no"; else echo "${tag} falta"; fi`;
+    }
+    case 'antigravity': {
+      const home = slot === 'app' ? '/root' : terminalDir('antigravity');
+      return `if command -v agy >/dev/null; then [ -f ${home}/${AGY_TOKEN_REL} ] && echo "${tag} ok" || echo "${tag} no"; else echo "${tag} falta"; fi`;
+    }
+    case 'openrouter':
+      // La llave de la app está en el almacén cifrado (la mira la app); aquí solo la de la terminal.
+      return slot === 'app' ? '' : `[ -s ${OPENROUTER_TERMINAL_FILE} ] && echo "${tag} ok" || echo "${tag} no"`;
+  }
+}
+
+/** Una línea por servicio y cuenta: «CLAUDE app ok», «AGY terminal no»… */
+export function dualStatusScript(): string {
+  const parts = DUAL_SERVICES.flatMap((s) => SLOTS.map((slot) => checkFor(s, slot))).filter(Boolean);
+  return `exec 2>&1 </dev/null; ${parts.join('; ')}`;
+}
+
+export function emptyDualStatus(): DualStatus {
+  return Object.fromEntries(DUAL_SERVICES.map((s) => [s, { app: 'no', terminal: 'no' }])) as DualStatus;
+}
+
+export function parseDualStatus(output: string, openrouterApp = false): DualStatus {
+  const out = emptyDualStatus();
+  const byTag = Object.fromEntries(Object.entries(TAG).map(([s, t]) => [t, s as DualService]));
+  for (const line of output.split('\n')) {
+    const m = /^(CLAUDE|CODEX|OPENCODE|OPENROUTER|AGY) (app|terminal) (ok|no|falta)$/.exec(line.trim());
+    const service = m ? byTag[m[1]!] : undefined;
+    if (!m || !service) continue;
+    out[service][m[2] as Slot] = m[3] as DualState;
+  }
+  out.openrouter.app = openrouterApp ? 'ok' : 'no';
+  return out;
+}
+
+/** Cierra solo esa cuenta: la otra no se toca. */
+export function dualLogoutScript(service: DualService, slot: Slot): string {
+  switch (service) {
+    case 'claude':
+      return `exec 2>&1; ${withSlot(service, slot, 'claude auth logout')}`;
+    case 'codex':
+      return `exec 2>&1; ${withSlot(service, slot, 'codex logout')}`;
+    case 'opencode':
+      return `exec 2>&1; rm -f ${slot === 'app' ? '/root/.local/share' : `${terminalDir('opencode')}/data`}/opencode/auth.json`;
+    case 'antigravity':
+      return `exec 2>&1; rm -f ${slot === 'app' ? '/root' : terminalDir('antigravity')}/${AGY_TOKEN_REL}`;
+    case 'openrouter':
+      return `exec 2>&1; rm -f ${OPENROUTER_TERMINAL_FILE}`;
+  }
+}
+
+const sq = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+/** Guarda la llave de OpenRouter de la terminal (solo legible por root). */
+export const openrouterTerminalKeyScript = (key: string): string =>
+  `exec 2>&1; mkdir -p ${terminalDir('openrouter')} && umask 077 && printf '%s' ${sq(key.trim())} > ${OPENROUTER_TERMINAL_FILE} && chmod 600 ${OPENROUTER_TERMINAL_FILE}`;
+
+/** La cuenta que usa un agente en el Taller y el chat general: la elegida o, si no se eligió, la de la app. */
+export const cuentaDe = (elegidas: Partial<Record<DualService, Slot>>, service: DualService): Slot => elegidas[service] ?? 'app';
