@@ -34,11 +34,11 @@ object PyroHornsOpenCode {
     if (process?.isAlive == true) stop()
   }
 
-  @Synchronized
   /** Spec 002: carpeta de datos de la cuenta con que corre el servidor («» = la de siempre, la cuenta de la app). */
   @Volatile private var homesKey: String = ""
 
   /** `dataHome`: la carpeta de datos (con su sesión) de la cuenta de la terminal; null para la de la app. Los ajustes son comunes. */
+  @Synchronized
   fun start(context: Context, shareStorage: Boolean, dataHome: String? = null): Map<String, Any> {
     val wanted = dataHome ?: ""
     check(PyroHornsLinux.installed(context, "debian")) { "Debian no está instalado (menú → Terminal)." }

@@ -1,6 +1,6 @@
 // Spec 002: dos cuentas por agente (app y terminal), independientes. Las órdenes se corren de verdad en bash con rutas temporales.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
@@ -126,6 +126,22 @@ try {
   check(fix(terminalShellBlock()).includes('agy() {') && terminalShellBlock().includes('OPENROUTER_API_KEY'), 'también Antigravity, OpenCode y la llave de OpenRouter');
 } finally {
   rmSync(root, { recursive: true, force: true });
+}
+
+// Kotlin no se compila aquí: `@Synchronized` solo vale para funciones (el 29/12 cayó encima de una propiedad y el APK no compiló).
+{
+  const dir = join(process.cwd(), 'modules/pyrohorns-llama/android/src/main/java/expo/modules/pyrohornsllama');
+  const malos: string[] = [];
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.kt'))) {
+    const lines = readFileSync(join(dir, f), 'utf8').split('\n');
+    lines.forEach((l, i) => {
+      if (l.trim() !== '@Synchronized') return;
+      let j = i + 1;
+      while (j < lines.length && /^\s*(\/\*\*|\*|\/\/|@\w+\s*$|$)/.test(lines[j] ?? '')) j++;
+      if (!/\bfun\b/.test(lines[j] ?? '')) malos.push(`${f}:${i + 1}`);
+    });
+  }
+  check(malos.length === 0, `@Synchronized solo sobre funciones (${malos.join(', ')})`);
 }
 
 done();
