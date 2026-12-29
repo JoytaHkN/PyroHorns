@@ -87,6 +87,18 @@ export const fetching = () => running;
 export const cancelFetch = () => {
   cancelled = true;
 };
+/**
+ * El botón de «Más» usa la misma carpeta que la actualización automática (la vacía y la lee). Las órdenes de Linux ya no esperan
+ * en fila unas a otras, así que las dos no pueden correr a la vez: quien toma el turno lo devuelve al terminar.
+ */
+export function claimFetch(): boolean {
+  if (running) return false;
+  running = true;
+  return true;
+}
+export function releaseFetch(): void {
+  running = false;
+}
 
 /** Una petición: corre el agente con la ventana, importa y devuelve cómo fue. */
 async function ask(agent: Exclude<AutoAgent, 'off'>, w: Window, auto: boolean): Promise<Entry> {

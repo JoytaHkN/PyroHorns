@@ -263,7 +263,8 @@ class PyroHornsTerminalModule : Module() {
    * Lo que corre dentro de Linux y puede tardar minutos (un comando, instalar, arrancar un agente) va en un hilo propio. Expo atiende
    * todas las funciones asíncronas de la app en uno solo: ahí, un comando largo (la actualización de Finanzas con Claude Code, hasta
    * 15 min) hacía esperar a todo lo demás, también a recoger lo que comparte otra app (un enlace de Instagram tardaba lo que tardara el
-   * comando). Entre ellas siguen una tras otra, como antes.
+   * comando). Arrancar agentes, OpenCode e instalar siguen una tras otra, como antes; `linuxRun` va en su propio pool
+   * (`PyroHornsThreads.linuxRun`): cada orden es un proceso aparte y la de Finanzas no debe hacer esperar a las demás.
    */
   private val linuxThread = Executors.newSingleThreadExecutor { Thread(it, "PyroHorns.linux").apply { isDaemon = true } }.asCoroutineDispatcher()
   private val linuxQueue = CoroutineScope(SupervisorJob() + linuxThread)
@@ -297,7 +298,7 @@ class PyroHornsTerminalModule : Module() {
       PyroHornsLinux.removeAlpine(ctx())
       mapOf("supported" to PyroHornsLinux.supported(ctx()), "installed" to PyroHornsLinux.installed(ctx(), distro), "workspace" to PyroHornsLinux.workspace(ctx()).path)
     }
-    AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }.runOnQueue(linuxQueue)
+    AsyncFunction("linuxRun") { script: String, shareStorage: Boolean, seconds: Int -> PyroHornsLinux.run(ctx(), script, shareStorage, seconds) }.runOnQueue(PyroHornsThreads.linuxRun)
     Function("terminalPaste") { text: String -> PyroHornsShell.paste(ctx(), text) }
     Function("terminalQueue") { key: String, text: String -> PyroHornsShell.queue(key, text) }
     AsyncFunction("linuxInstall") { distro: String, archive: String -> PyroHornsLinux.install(ctx(), distro, archive) }.runOnQueue(linuxQueue)

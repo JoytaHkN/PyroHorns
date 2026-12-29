@@ -19,7 +19,7 @@ import { longAnswer } from '@/lib/engine';
 import { cleanArtifact } from '@/lib/estudio';
 import { lastText } from '@/lib/finanzas-auto';
 import { agentCommand, chatOrder, claudeOrder, extractJson, periodText, type Agent } from '@/lib/finanzas-import';
-import { clearWorkspace, importMovements, importWorkspace } from '@/lib/finanzas-sync';
+import { claimFetch, clearWorkspace, importMovements, importWorkspace, releaseFetch } from '@/lib/finanzas-sync';
 import { advicePrompt, budgets, categorize, emojiFor, movements, parseBankMail, parsePayment, pesos, summarizeRange } from '@/lib/finanzas';
 import { savePayment } from '@/lib/pago-tarjeta';
 import { errorSummary } from '@/lib/log';
@@ -126,6 +126,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
   /** Un toque: Claude Code o Codex, dentro del Linux de la app, leen los correos y dejan el archivo; después se importa solo. */
   const runAgent = async (agent: Agent) => {
     if (agentBusy) return;
+    if (!claimFetch()) return Alert.alert('Ya se están buscando', 'La actualización automática de tus finanzas está en marcha; espera a que termine y vuelve a tocar.');
     setAgentBusy(agent);
     const done = keepWorking('Buscando tus movimientos…');
     try {
@@ -139,6 +140,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
     } catch (e) {
       Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
     } finally {
+      releaseFetch();
       done();
       setAgentBusy(null);
     }

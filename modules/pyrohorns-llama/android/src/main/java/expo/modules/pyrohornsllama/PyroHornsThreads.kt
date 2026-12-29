@@ -29,17 +29,22 @@ object PyroHornsThreads {
     return CoroutineScope(SupervisorJob() + executor.asCoroutineDispatcher())
   }
 
-  /** Pool con tope: hasta `max` llamadas simultáneas, cada una en su hilo; el resto espera en la cola del pool. */
+  /**
+   * Pool con tope: hasta `max` llamadas simultáneas, cada una en su hilo; el resto espera en la cola del pool.
+   * Base = tope a propósito: con una cola sin límite, Java solo crea hilos por encima de la base cuando la cola se llena (nunca),
+   * así que con base 2 el pool se quedaba en 2 hilos y dos trabajos largos hacían esperar a todos. Los hilos ociosos se cierran
+   * a los 60 s (`allowCoreThreadTimeOut`).
+   */
   private fun pool(name: String, max: Int): CoroutineScope {
     val next = AtomicInteger()
     val executor = ThreadPoolExecutor(
-      2,
+      max,
       max,
       60L,
       TimeUnit.SECONDS,
       LinkedBlockingQueue(),
       { thread("$name-${next.incrementAndGet()}", it) },
-    )
+    ).apply { allowCoreThreadTimeOut(true) }
     return CoroutineScope(SupervisorJob() + executor.asCoroutineDispatcher())
   }
 
@@ -61,4 +66,9 @@ object PyroHornsThreads {
   val modelControl = serial("PyroHorns.modelControl")
   /** Generación de imágenes, descargas, IMAP, Chromecast, escáner, diagnóstico…: trabajo independiente. */
   val work = pool("PyroHorns.work", 8)
+  /**
+   * Órdenes sueltas en Debian (`linuxRun`): comprobar una cuenta, leer un video, una herramienta de un agente, la actualización de
+   * Finanzas (hasta 15 min)… Cada una es un proceso aparte; en un solo hilo, la de Finanzas hacía esperar a todas las demás.
+   */
+  val linuxRun = pool("PyroHorns.linuxRun", 4)
 }

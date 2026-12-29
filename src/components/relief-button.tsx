@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Alert } from '@/components/dialog';
 import { tapFeedback } from '@/lib/haptic';
 import { canTriggerManualRelief, type ManualReliefAvailability } from '@/lib/manual-relief';
 import { manualReliefState, useAgent } from '@/store/agent';
@@ -12,15 +13,20 @@ import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
 import { T } from './text';
 
-/** Estado reactivo del botón en el Taller: se actualiza al cambiar el chat y cada segundo (por si vence un límite). */
+/**
+ * Estado reactivo del botón en el Taller: se actualiza al cambiar el chat y, solo mientras el agente trabaja, cada segundo (por si
+ * vence un límite). Úsalo dentro de un componente pequeño (`WorkshopReliefButton`), no en la pantalla del chat: el reloj volvería
+ * a dibujar toda la conversación cada segundo.
+ */
 export function useWorkshopRelief(path: string): ManualReliefAvailability & { hops: number; jump: () => ManualReliefAvailability } {
   const busy = useAgent((s) => !!s.chats[path]?.busy);
   const items = useAgent((s) => s.chats[path]?.items);
   const [, setTick] = useState(0);
   useEffect(() => {
+    if (!busy) return;
     const id = setInterval(() => setTick((n) => n + 1), 1000);
     return () => clearInterval(id);
-  }, []);
+  }, [busy]);
   const state = manualReliefState(path);
   const can = canTriggerManualRelief(state);
   // `busy` y `items` se leen para suscribir el componente a los cambios del turno.
@@ -31,6 +37,22 @@ export function useWorkshopRelief(path: string): ManualReliefAvailability & { ho
     hops: state.hops,
     jump: () => useAgent.getState().manualRelief(path),
   };
+}
+
+/** Botón del Taller con su propio estado, para que el reloj del salto no vuelva a dibujar el chat entero. */
+export function WorkshopReliefButton({ path }: { path: string }) {
+  const relief = useWorkshopRelief(path);
+  return (
+    <ReliefButton
+      available={relief.available}
+      reason={relief.reason}
+      hops={relief.hops}
+      onPress={() => {
+        const res = relief.jump();
+        if (!res.available) Alert.alert('Salto de agente', res.reason ?? 'El salto aún no está disponible.');
+      }}
+    />
+  );
 }
 
 export function ReliefButton({

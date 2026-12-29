@@ -66,7 +66,7 @@ import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
 import { AgentQuestionModal } from '@/components/question-modal';
-import { ReliefButton, useWorkshopRelief } from '@/components/relief-button';
+import { WorkshopReliefButton } from '@/components/relief-button';
 import { useTheme } from '@/theme/use-palette';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
@@ -389,7 +389,6 @@ export default function WorkshopChat() {
   };
   const ask = items.find((x) => x.kind === 'tool' && x.status === 'ask');
   const waiting = !!ask;
-  const relief = useWorkshopRelief(key);
   // S15: con algo por aprobar, se ignoran los toques que lleguen con otra app tapando la pantalla.
   useEffect(() => {
     if (!waiting) return;
@@ -791,15 +790,7 @@ export default function WorkshopChat() {
             ]}
           />
         </View>
-        <ReliefButton
-          available={relief.available}
-          reason={relief.reason}
-          hops={relief.hops}
-          onPress={() => {
-            const res = relief.jump();
-            if (!res.available) Alert.alert('Salto de agente', res.reason ?? 'El salto aún no está disponible.');
-          }}
-        />
+        <WorkshopReliefButton path={key} />
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
       <SidePanel

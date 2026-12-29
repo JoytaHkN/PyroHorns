@@ -29,9 +29,10 @@ test('el botón flotante existe en el Taller y en el chat general y solo se acti
   assert.ok(btn.includes('jump: () => useAgent.getState().manualRelief(path)'));
 
   const taller = read('src/app/taller-chat.tsx');
-  assert.ok(taller.includes('<ReliefButton'));
-  assert.ok(taller.includes('useWorkshopRelief(key)'));
-  assert.ok(taller.includes('relief.jump()'));
+  assert.ok(taller.includes('<WorkshopReliefButton path={key} />'));
+  // El reloj del botón no puede vivir en la pantalla del chat: la volvería a dibujar entera cada segundo.
+  assert.ok(!taller.includes('useWorkshopRelief('));
+  assert.ok(btn.includes('relief.jump()') && btn.includes('if (!busy) return;'));
 
   const chat = read('src/app/chat.tsx');
   assert.ok(chat.includes('<ReliefButton'));

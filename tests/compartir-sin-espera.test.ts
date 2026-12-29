@@ -12,8 +12,10 @@ const llama = read(`${dir}/PyroHornsLlamaModule.kt`);
 const line = (src: string, name: string) => src.split('\n').find((l) => l.includes(`AsyncFunction("${name}")`)) ?? '';
 
 // 1. Expo atiende todas las funciones asíncronas en un solo hilo: lo que espera a Linux (hasta 15 min) va en el suyo.
+// `linuxRun` va en su propio pool (las órdenes sueltas no se esperan entre sí); las demás, en el hilo único de Linux.
+const linuxLane = (name: string) => (name === 'linuxRun' ? '.runOnQueue(PyroHornsThreads.linuxRun)' : '.runOnQueue(linuxQueue)');
 for (const name of ['linuxRun', 'linuxInstall', 'agentStart', 'openCodeStart']) {
-  check(line(terminal, name).trimEnd().endsWith('.runOnQueue(linuxQueue)'), `${name} corre en el hilo de Linux, no en el de todas`);
+  check(line(terminal, name).trimEnd().endsWith(linuxLane(name)), `${name} corre en un hilo de Linux, no en el de todas`);
 }
 check(/Executors\.newSingleThreadExecutor/.test(terminal), 'el hilo de Linux es uno solo: sus comandos siguen uno tras otro, como antes');
 check(/OnDestroy \{\s*linuxQueue\.cancel\(\)\s*linuxThread\.close\(\)/.test(terminal), 'el hilo de Linux se cierra con el módulo');
@@ -21,7 +23,7 @@ const waitsForLinux = /PyroHornsLinux\.(run|install)\(|PyroHornsAgent\.start\(|P
 const offenders = readdirSync(dir)
   .filter((f) => f.endsWith('.kt'))
   .flatMap((f) => read(`${dir}/${f}`).split('\n').map((l) => [f, l] as const))
-  .filter(([, l]) => l.includes('AsyncFunction(') && waitsForLinux.test(l) && !l.includes('.runOnQueue(linuxQueue)'));
+  .filter(([, l]) => l.includes('AsyncFunction(') && waitsForLinux.test(l) && !l.includes('.runOnQueue(linuxQueue)') && !l.includes('.runOnQueue(PyroHornsThreads.linuxRun)'));
 check(offenders.length === 0, `ninguna otra función asíncrona espera a Linux en el hilo de todas${offenders.length ? `: ${offenders.map(([f]) => f).join(', ')}` : ''}`);
 check(/AsyncFunction\("takeIncoming"\) Coroutine \{[\s\S]{0,200}?withContext\(Dispatchers\.IO\)/.test(llama), 'recoger lo compartido lee fuera del hilo de todas');
 

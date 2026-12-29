@@ -44,13 +44,18 @@ object PyroHornsLinux {
    * Carpeta con **solo** las dos librerías de proot. Sus variables las hereda lo que corre dentro: apuntando a todas las de la
    * app, un sistema de dentro podía cargar la libc++ de PyroHorns en vez de la suya (pasó con Termux).
    */
+  @Synchronized
   private fun prootLibs(context: Context): File {
     val dir = File(base(context), "prootlibs").apply { mkdirs() }
     for (name in listOf("libtalloc.so", "libandroid-shmem.so")) {
       val link = File(dir, name)
-      // Se rehace: la carpeta de la app cambia en cada actualización.
+      val target = File(context.applicationInfo.nativeLibraryDir, name).path
+      // Se rehace solo si apunta a otro sitio (la carpeta de la app cambia en cada actualización). Antes se borraba en cada orden:
+      // con órdenes a la vez, otra podía arrancar proot justo sin la librería o fallar al crear el enlace («File exists»).
+      val now = try { Os.readlink(link.path) } catch (_: Exception) { null }
+      if (now == target) continue
       link.delete()
-      Os.symlink(File(context.applicationInfo.nativeLibraryDir, name).path, link.path)
+      Os.symlink(target, link.path)
     }
     return dir
   }
@@ -174,6 +179,7 @@ object PyroHornsLinux {
    * operadora, p. ej. DNS64 en redes solo IPv6), y todo lo que usa Debian (git, apt, el Taller) parecía bloqueado con datos.
    * Se rehace cada vez que se abre una sesión; si algo falla se deja el archivo como estaba.
    */
+  @Synchronized
   private fun refreshDns(context: Context, distro: String) {
     try {
       val file = File(rootfs(context, distro), "etc/resolv.conf")

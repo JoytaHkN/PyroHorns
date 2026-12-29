@@ -70,7 +70,12 @@ check(queue('takeIncoming') === 'PyroHornsThreads.intake', 'recoger lo compartid
 check(queue('recentNotifications') === 'PyroHornsThreads.intake', 'leer notificaciones va en la misma cola rápida');
 check(queue('shareFile') === 'PyroHornsThreads.files', 'copiar un archivo para compartirlo no ocupa el hilo de nadie más');
 check(queue('downloadFile') !== queue('takeIncoming') && queue('imageGenerate') !== queue('takeIncoming'), 'descargar y generar imágenes no retrasan lo compartido');
-check(queue('linuxRun') === 'linuxQueue' && queue('agentStart') === 'linuxQueue', 'Linux conserva su hilo único de antes');
+check(queue('agentStart') === 'linuxQueue' && queue('openCodeStart') === 'linuxQueue' && queue('linuxInstall') === 'linuxQueue', 'arrancar agentes, OpenCode e instalar Linux conservan su hilo único');
+check(queue('linuxRun') === 'PyroHornsThreads.linuxRun', 'las órdenes sueltas de Linux van en su pool: la actualización de Finanzas no hace esperar a las demás');
+// Ya no hay fila entre órdenes de Linux: el botón de Finanzas y la actualización automática (misma carpeta) se turnan con un candado.
+const mas = read('src/components/finanzas/mas.tsx');
+const sync = read('src/lib/finanzas-sync.ts');
+check(/if \(!claimFetch\(\)\)/.test(mas) && /finally \{\s*releaseFetch\(\);/.test(mas) && /export function claimFetch\(\): boolean \{\s*if \(running\) return false;/.test(sync), 'Finanzas no corre dos búsquedas a la vez sobre la misma carpeta');
 
 // 3. Compatibilidades: las funciones que comparten estado siguen una tras otra en el mismo hilo.
 const groups: Record<string, string[]> = {
@@ -111,7 +116,11 @@ const helper = read(`${dir}/PyroHornsThreads.kt`);
 check(/isDaemon = true/.test(helper), 'los hilos propios son daemon: no impiden cerrar el proceso');
 check(/newSingleThreadExecutor/.test(helper), 'las colas con estado son de un solo hilo: conservan el orden');
 check(/ThreadPoolExecutor\([\s\S]*?TimeUnit\.SECONDS/.test(helper), 'el pool de trabajo tiene tope de hilos y los reutiliza');
-for (const name of ['intake', 'sms', 'calendar', 'alarm', 'contacts', 'files', 'voice', 'audio', 'ocr', 'model', 'modelControl', 'work']) {
+// Con una cola sin límite, Java no pasa de la base: base = tope, o el pool de 8 se quedaba en 2 hilos.
+check(/ThreadPoolExecutor\(\s*max,\s*max,/.test(helper) && /allowCoreThreadTimeOut\(true\)/.test(helper), 'el pool usa de verdad todos sus hilos y cierra los ociosos');
+const linux = read(`${dir}/PyroHornsLinux.kt`);
+check(/@Synchronized\s+private fun prootLibs/.test(linux) && /Os\.readlink/.test(linux) && /@Synchronized\s+private fun refreshDns/.test(linux), 'órdenes de Linux a la vez: los enlaces de proot y las DNS no se rehacen a medias');
+for (const name of ['intake', 'sms', 'calendar', 'alarm', 'contacts', 'files', 'voice', 'audio', 'ocr', 'model', 'modelControl', 'work', 'linuxRun']) {
   check(new RegExp(`val ${name} = (serial|pool)\\("PyroHorns\\.${name}"`).test(helper), `PyroHornsThreads define el hilo ${name}`);
 }
 
