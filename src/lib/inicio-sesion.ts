@@ -5,6 +5,7 @@
  */
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { codexPreparar } from '@/data/agent-clis';
+import { installTerminalShellScript, withSlot, type Slot } from '@/lib/cuentas-dobles';
 
 export type Service = 'github' | 'claude' | 'codex';
 
@@ -91,15 +92,17 @@ export function parseStatus(output: string): Record<Service, Status> {
 }
 
 /** Instala la herramienta si falta (con su huella fijada) y empieza el inicio de sesión. */
-export function loginScript(service: Service): string {
+export function loginScript(service: Service, slot: Slot = 'app'): string {
+  // Spec 002: la cuenta de la terminal se guarda aparte (su carpeta) y la terminal queda lista para usarla; la de la app, donde siempre.
+  const terminal = slot === 'terminal' ? `${installTerminalShellScript()} && ` : '';
   switch (service) {
     case 'github':
       return `${head} && { command -v gh >/dev/null || { apt-get update && apt-get install -y git gh ca-certificates; }; } && gh auth login --hostname github.com --git-protocol https --web && gh auth setup-git`;
     case 'claude':
-      return `${head} && ${CLAUDE_CODE_COMMAND.replace(/ && claude$/, '')} && ${claudeRoutingScript} && claude auth login --claudeai`;
+      return `${head} && ${CLAUDE_CODE_COMMAND.replace(/ && claude$/, '')} && ${claudeRoutingScript} && ${terminal}${withSlot('claude', slot, 'claude auth login --claudeai')}`;
     case 'codex':
       // La misma preparación que el botón de la terminal: si ya se instaló allí, no se repite nada y solo se asocia la cuenta.
-      return `${head} && ${codexPreparar()} && codex login --device-auth`;
+      return `${head} && ${codexPreparar()} && ${terminal}${withSlot('codex', slot, 'codex login --device-auth')}`;
   }
 }
 

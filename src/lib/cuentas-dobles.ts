@@ -154,3 +154,32 @@ export const openrouterTerminalKeyScript = (key: string): string =>
 
 /** La cuenta que usa un agente en el Taller y el chat general: la elegida o, si no se eligió, la de la app. */
 export const cuentaDe = (elegidas: Partial<Record<DualService, Slot>>, service: DualService): Slot => elegidas[service] ?? 'app';
+
+/** Lo que dice cada cuenta en el Inicio de sesión. */
+export function dualLine(state: DualState | undefined): string {
+  if (state === undefined) return 'Mirando…';
+  if (state === 'ok') return '✓ Conectada';
+  if (state === 'falta') return 'No instalado: se instala al iniciar sesión';
+  return 'Sin iniciar sesión';
+}
+
+/** Una llave aceptable: sin espacios ni comillas (así va segura en la orden y en el JSON). */
+export const validKey = (key: string): boolean => /^[A-Za-z0-9._:-]{8,300}$/.test(key.trim());
+
+/**
+ * La llave de pago de OpenCode para esa cuenta (su `auth.json`, proveedor «opencode»). Sin llave, OpenCode sigue con sus modelos gratis.
+ * Solo llaves válidas (`validKey`).
+ */
+export function opencodeKeyScript(slot: Slot, key: string): string {
+  const dir = `${slot === 'app' ? '/root/.local/share' : `${terminalDir('opencode')}/data`}/opencode`;
+  return `exec 2>&1; mkdir -p ${dir} && umask 077 && printf '%s' '{"opencode":{"type":"api","key":"${key.trim()}"}}' > ${dir}/auth.json && chmod 600 ${dir}/auth.json`;
+}
+
+/** Antes de abrir Antigravity con la cuenta de la terminal: su HOME, con los mismos ajustes que la de la app (no su sesión). */
+export const agyTerminalPrefix = (): string => {
+  const dir = terminalDir('antigravity');
+  return `mkdir -p ${dir}/.gemini/antigravity-cli && { [ -f ${dir}/.gemini/antigravity-cli/settings.json ] || cp /root/.gemini/antigravity-cli/settings.json ${dir}/.gemini/antigravity-cli/ 2>/dev/null || true; } && export HOME=${dir};`;
+};
+
+/** ¿Ya tiene sesión la cuenta de Antigravity de la terminal? Imprime «SI» si la tiene. */
+export const agyTerminalTokenScript = (): string => `[ -f ${terminalDir('antigravity')}/${AGY_TOKEN_REL} ] && echo SI || echo NO`;

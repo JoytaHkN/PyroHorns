@@ -5,7 +5,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   cuentaDe,
+  dualLine,
   dualLogoutScript,
+  opencodeKeyScript,
+  validKey,
   dualStatusScript,
   DUAL_SERVICES,
   installTerminalShellScript,
@@ -15,6 +18,7 @@ import {
   terminalShellBlock,
   withSlot,
 } from '@/lib/cuentas-dobles';
+import { loginScript } from '@/lib/inicio-sesion';
 import { check, done } from './helpers';
 
 // Estado por defecto y elección.
@@ -30,6 +34,21 @@ check(new Set(DUAL_SERVICES.map(terminalDir)).size === DUAL_SERVICES.length, 'ca
 const st = parseDualStatus('CLAUDE app ok\nCLAUDE terminal no\nCODEX app falta\nAGY terminal ok\nOPENCODE app no\nbasura', true);
 check(st.claude.app === 'ok' && st.claude.terminal === 'no' && st.codex.app === 'falta' && st.antigravity.terminal === 'ok' && st.antigravity.app === 'no', 'el estado de una cuenta no se mezcla con el de la otra');
 check(st.openrouter.app === 'ok' && parseDualStatus('').openrouter.app === 'no', 'OpenRouter de la app sale del almacén cifrado');
+
+
+// T003 y T004: la pantalla muestra OpenRouter y cada cuenta por separado, con acciones solo para ella.
+const screen = readFileSync(join(process.cwd(), 'src/app/inicio-sesion.tsx'), 'utf8');
+const prog = screen.slice(screen.indexOf('CUENTAS DE PROGRAMACIÓN'), screen.indexOf('AGENTES LOCALES'));
+check(prog.includes('<T weight="semibold">OpenRouter</T>') && prog.includes("slotRow('openrouter', 'app'") && prog.includes("slotRow('openrouter', 'terminal'"), 'OpenRouter es una entrada propia de «Cuentas de programación», con sus dos cuentas');
+check(prog.includes("slotRow(s.id, 'terminal'") && prog.includes("s.id !== 'github'"), 'Claude y Codex muestran también su cuenta de la terminal (GitHub sigue con una)');
+check(screen.includes("slotRow('antigravity', 'terminal'") && screen.includes("slotRow('opencode', 'app'") && screen.includes("slotRow('opencode', 'terminal'"), 'Antigravity y OpenCode también, por separado');
+check(screen.includes('signOutSlot(service, slot, label)') && screen.includes('dualLogoutScript(service, slot)'), '«Cerrar sesión» cierra solo esa cuenta');
+check(dualLine(undefined) === 'Mirando…' && dualLine('ok') === '✓ Conectada' && dualLine('no') === 'Sin iniciar sesión', 'cada cuenta dice su estado');
+check(loginScript('claude').endsWith('claude auth login --claudeai') && !loginScript('claude').includes('CLAUDE_CONFIG_DIR'), 'iniciar la de la app, como siempre');
+check(loginScript('codex', 'terminal').includes(`env CODEX_HOME=${terminalDir('codex')} codex login --device-auth`) && loginScript('claude', 'terminal').includes('PyroHorns cuentas'), 'iniciar la de la terminal la guarda aparte y deja la terminal lista');
+
+// T005: OpenCode sin clave sigue; la llave de pago es de cada cuenta.
+check(validKey('sk-or-v1-abc123def456') && !validKey('con espacio') && !validKey("x'; rm -rf /") && !validKey('corta'), 'solo llaves válidas (nada que rompa la orden)');
 
 // De verdad en bash: programas de mentira que guardan su «sesión» donde les dicen, en un /root temporal.
 const root = mkdtempSync(join(tmpdir(), 'cuentas-'));
@@ -57,6 +76,11 @@ try {
   check(s.claude.app === 'no' && s.claude.terminal === 'ok', 'cerrar una cuenta deja la otra disponible');
   check(s.opencode.app === 'falta' && s.antigravity.terminal === 'falta', 'sin instalar: «falta» en las dos');
 
+  // OpenCode: llave de pago por cuenta, sin tocar la otra; sin llave no hay auth.json (modo gratis).
+  sh(opencodeKeyScript('terminal', 'llave-de-ejemplo-123'));
+  const ocT = readFileSync(join(root, 'home', '.pyrohorns/cuentas-terminal/opencode/data/opencode/auth.json'), 'utf8');
+  check(JSON.parse(ocT).opencode.key === 'llave-de-ejemplo-123', 'la llave de pago de la terminal queda en su auth.json');
+  check(!sh('ls ' + join(root, 'home', '.local/share/opencode') + ' 2>/dev/null || echo NADA').includes('auth.json'), 'la cuenta de la app de OpenCode sigue sin llave (modelos gratis)');
   // La terminal interactiva carga las funciones; las órdenes de la app (no interactivas) no.
   sh(installTerminalShellScript());
   sh(installTerminalShellScript());

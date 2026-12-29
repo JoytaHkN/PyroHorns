@@ -15,7 +15,9 @@ import { acquireAgy, refreshAgyModels } from '@/lib/agy-local';
 import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, agyOAuthUrl, stripAnsi } from '@/lib/local-agents';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
-import { getCloudKey } from '@/lib/cloud';
+import { deleteCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
+import { agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
+import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, serviceCopy, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
 import { keepWorking } from '@/lib/background';
 import { runJob } from '@/lib/linux-job';
@@ -24,11 +26,11 @@ import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
-import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Spinner } from '@/components/spinner';
 
 interface Active {
   service: Service;
+  slot: Slot;
   id: string;
   output: string;
 }
@@ -45,6 +47,11 @@ export default function InicioSesion() {
   const [mail, setMail] = useState<string | null | undefined>(undefined);
   const [keys, setKeys] = useState<string[] | null>(null);
   const [active, setActive] = useState<Active | null>(null);
+  // Spec 002: cada agente con dos cuentas (app y terminal), cada una con su estado.
+  const [dual, setDual] = useState<DualStatus | null>(null);
+  /** La llave que se está escribiendo (OpenCode u OpenRouter, de una cuenta). */
+  const [keyFor, setKeyFor] = useState<{ service: 'opencode' | 'openrouter'; slot: Slot } | null>(null);
+  const [keyText, setKeyText] = useState('');
   const [code, setCode] = useState('');
   const opened = useRef<string | null>(null);
   // Agentes locales sin clave: OpenCode (su servidor en el teléfono) y Antigravity (Google).
@@ -52,6 +59,11 @@ export default function InicioSesion() {
   const [agy, setAgy] = useState<{ installed: boolean; token: boolean; count: number } | null>(null);
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
   const [agyActive, setAgyActive] = useState<{ id: string; output: string } | null>(null);
+  /** Qué cuenta de Antigravity se está iniciando (spec 002). */
+  const [agySlot, setAgySlot] = useState<Slot>('app');
+  const agySlotRef = useRef<Slot>('app');
+  /** ¿Ya tiene sesión esa cuenta? La de la app la mira el módulo nativo; la de la terminal, su archivo en Debian. */
+  const agyHasSession = async (slot: Slot) => (slot === 'app' ? agyHasToken() : (await linuxRun(agyTerminalTokenScript(), false, 10).catch(() => '')).includes('SI'));
   const agyMenu = useRef(false);
   const agyLink = useRef<string | null>(null);
   const agyWaiting = useRef<string | null>(null);
@@ -114,12 +126,14 @@ export default function InicioSesion() {
   };
 
   /** Entra en Antigravity sin terminal: la CLI en un PTY, eligiendo «Google OAuth» y pegando el código. */
-  const startAgy = () => {
+  const startAgy = (slot: Slot = 'app') => {
     if (agyActive || agentBusy) return;
     if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     if (!cliInstalled('agy')) return installAgent('agy');
     agyPrepare('/workspace');
-    const id = `agy:login:${Date.now()}`;
+    const id = `agy:login:${slot}:${Date.now()}`;
+    setAgySlot(slot);
+    agySlotRef.current = slot;
     agyMenu.current = false;
     agyLink.current = null;
     agyWaiting.current = id;
@@ -146,12 +160,14 @@ export default function InicioSesion() {
         agyRelease.current?.();
         agyRelease.current = null;
         setAgyActive(null);
-        const ok = agyHasToken();
-        refreshAgents();
-        if (ok) Alert.alert('Antigravity', 'Entraste con tu cuenta de Google.');
-        else if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo entrar', 'Antigravity se cerró antes de terminar. Prueba otra vez.');
+        void agyHasSession(slot).then((ok) => {
+          refreshAgents();
+          void refresh().catch(() => {});
+          if (ok) Alert.alert('Antigravity', `Entraste con tu cuenta de Google (${SLOT_LABEL[slot].toLowerCase()}).`);
+          else if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo entrar', 'Antigravity se cerró antes de terminar. Prueba otra vez.');
+        });
       });
-      void agentStart(id, agyLoginScript(), false).catch((e: unknown) => {
+      void agentStart(id, slot === 'terminal' ? `${agyTerminalPrefix()} ${agyLoginScript()}` : agyLoginScript(), false).catch((e: unknown) => {
         off.remove();
         release();
         agyRelease.current?.();
@@ -182,10 +198,12 @@ export default function InicioSesion() {
   useEffect(() => {
     if (!agyId) return;
     const timer = setInterval(() => {
-      if (!agyHasToken()) return;
-      agentStop(agyId);
-      setAgyActive(null);
-      refreshAgents();
+      void agyHasSession(agySlotRef.current).then((ok) => {
+        if (!ok) return;
+        agentStop(agyId);
+        setAgyActive(null);
+        refreshAgents();
+      });
     }, 2000);
     return () => clearInterval(timer);
   }, [agyId, refreshAgents]);
@@ -220,9 +238,12 @@ export default function InicioSesion() {
       const [a, b] = [await runJob(statusScript(), false, 'Mirando tus cuentas…'), await runJob(cloudStatusScript(), false, 'Mirando tus nubes…')];
       setStatus(parseStatus(a.output));
       setClouds(connectedClouds(b.output));
+      const d = await runJob(dualStatusScript(), false, 'Mirando tus cuentas…');
+      setDual(parseDualStatus(d.output, !!(await getCloudKey('openrouter').catch(() => null))));
     } else {
       setStatus({ github: { state: 'falta' }, claude: { state: 'falta' }, codex: { state: 'falta' } });
       setClouds([]);
+      setDual(parseDualStatus('', !!(await getCloudKey('openrouter').catch(() => null))));
     }
     setMail((await readMailbox())?.user ?? null);
     const names: string[] = [];
@@ -231,14 +252,14 @@ export default function InicioSesion() {
   }, [installed]);
   useEffect(() => void refresh().catch(() => {}), [refresh]);
 
-  const start = async (service: Service) => {
+  const start = async (service: Service, slot: Slot = 'app') => {
     if (active) return;
     if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
-    const id = `login:${service}:${Date.now()}`;
+    const id = `login:${service}:${slot}:${Date.now()}`;
     let out = '';
     opened.current = null;
     setCode('');
-    setActive({ service, id, output: '' });
+    setActive({ service, slot, id, output: '' });
     const release = keepWorking('Iniciando sesión…', '/inicio-sesion', { notify: false, maxMs: 15 * 60_000 });
     const listener = addAgentListener((e) => {
       if (e.id !== id) return;
@@ -260,7 +281,7 @@ export default function InicioSesion() {
       if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo iniciar sesión', plain(out).split('\n').filter(Boolean).slice(-4).join('\n').slice(0, 300) || 'Inténtalo otra vez.');
     });
     try {
-      await agentStart(id, loginScript(service), false);
+      await agentStart(id, loginScript(service, slot), false);
     } catch (e) {
       listener.remove();
       release();
@@ -274,6 +295,71 @@ export default function InicioSesion() {
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Cerrar sesión', style: 'destructive', onPress: () => void runJob(logoutScript(service), false, 'Cerrando sesión…').then(refresh) },
     ]);
+
+  /** Cierra solo esa cuenta (spec 002): la otra sigue igual. */
+  const signOutSlot = (service: DualService, slot: Slot, label: string) =>
+    Alert.alert('Cerrar sesión', `Se cierra la ${SLOT_LABEL[slot].toLowerCase()} de ${label}. La otra cuenta sigue igual.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Cerrar sesión',
+        style: 'destructive',
+        onPress: () =>
+          void (service === 'openrouter' && slot === 'app' ? deleteCloudKey('openrouter') : runJob(dualLogoutScript(service, slot), false, 'Cerrando sesión…'))
+            .then(() => {
+              if (service === 'antigravity' && slot === 'app') refreshAgents();
+              return refresh();
+            })
+            .catch(() => {}),
+      },
+    ]);
+  const saveKey = async () => {
+    if (!keyFor) return;
+    const key = keyText.trim();
+    if (!validKey(key)) return Alert.alert('Llave no válida', 'Pega la llave completa, sin espacios.');
+    try {
+      if (keyFor.service === 'openrouter' && keyFor.slot === 'app') await saveCloudKey('openrouter', key);
+      else if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
+      else {
+        const script = keyFor.service === 'openrouter' ? openrouterTerminalKeyScript(key) : opencodeKeyScript(keyFor.slot, key);
+        const r = await runJob(script, false, 'Guardando la llave…');
+        if (r.code !== 0) throw new Error(plain(r.output).trim().slice(-200) || `Código ${r.code}`);
+      }
+      setKeyFor(null);
+      setKeyText('');
+      await refresh();
+    } catch (e) {
+      Alert.alert('No se pudo guardar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
+    }
+  };
+  /** Una cuenta del agente: su estado y sus acciones, solo para ella. */
+  const slotRow = (service: DualService, slot: Slot, label: string, onLogin: (() => void) | null, loginLabel?: string) => {
+    const st = dual?.[service][slot];
+    const writing = keyFor?.service === service && keyFor.slot === slot;
+    return (
+      <View key={`${service}-${slot}`} style={{ gap: 6, borderTopWidth: 1, borderColor: pal.line, paddingTop: 8 }}>
+        <T size={12} weight="semibold">{SLOT_LABEL[slot]}</T>
+        <T size={12} tone="muted">{dualLine(st)}</T>
+        {writing ? (
+          <View style={{ gap: 6 }}>
+            <TextInput value={keyText} onChangeText={setKeyText} autoCapitalize="none" autoCorrect={false} secureTextEntry placeholder="Pega aquí la llave" placeholderTextColor={pal.muted} accessibilityLabel={`Llave de ${label}, ${SLOT_LABEL[slot]}`} style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8, color: pal.text, fontFamily: fonts.mono }} />
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Chip label="Guardar la llave" onPress={() => void saveKey()} />
+              <Chip label="Cancelar" soft onPress={() => { setKeyFor(null); setKeyText(''); }} />
+            </View>
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            {onLogin ? <Chip label={loginLabel ?? (st === 'ok' ? 'Entrar con otra cuenta' : 'Iniciar sesión')} soft={st === 'ok'} onPress={onLogin} /> : null}
+            {st === 'ok' ? <Chip label="Cerrar sesión" soft onPress={() => signOutSlot(service, slot, label)} /> : null}
+          </View>
+        )}
+      </View>
+    );
+  };
+  const askKey = (service: 'opencode' | 'openrouter', slot: Slot) => {
+    setKeyText('');
+    setKeyFor({ service, slot });
+  };
 
   const info = active ? pending(active.output) : null;
   const card = { borderRadius: 20, padding: 14, gap: 8 } as const;
@@ -295,10 +381,11 @@ export default function InicioSesion() {
                 <T size={24}>{s.emoji}</T>
                 <View style={{ flex: 1 }}>
                   <T weight="semibold">{s.label}</T>
-                  <T size={12} tone="muted">{copy.line}</T>
+                  <T size={12} tone="muted">{s.id === 'github' ? copy.line : `${SLOT_LABEL.app}: ${copy.line}`}</T>
                 </View>
               </View>
               <T size={12} tone="muted">{s.blurb}</T>
+              {mine ? <T size={12} weight="semibold">{`Iniciando: ${SLOT_LABEL[active!.slot].toLowerCase()}`}</T> : null}
               {mine && info ? (
                 <View style={{ gap: 8, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 10 }}>
                   {!info.url && !info.code ? (
@@ -339,9 +426,22 @@ export default function InicioSesion() {
                   {st?.state === 'ok' ? <Chip label="Cerrar sesión" soft onPress={() => signOut(s.id)} /> : null}
                 </View>
               )}
+              {s.id !== 'github' && !mine ? slotRow(s.id, 'terminal', s.label, () => void start(s.id, 'terminal')) : null}
             </Glass>
           );
         })}
+        <Glass raised style={card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <T size={24}>🔀</T>
+            <View style={{ flex: 1 }}>
+              <T weight="semibold">OpenRouter</T>
+              <T size={12} tone="muted">Muchos modelos con una sola llave (de openrouter.ai/keys).</T>
+            </View>
+          </View>
+          <T size={12} tone="muted">La de la app la usan el Taller y el chat general (es la misma de «Llaves de modelos en la nube»); la de la terminal queda en `OPENROUTER_API_KEY` al abrir la terminal.</T>
+          {slotRow('openrouter', 'app', 'OpenRouter', () => askKey('openrouter', 'app'), dual?.openrouter.app === 'ok' ? 'Cambiar la llave' : 'Poner la llave')}
+          {slotRow('openrouter', 'terminal', 'OpenRouter', () => askKey('openrouter', 'terminal'), dual?.openrouter.terminal === 'ok' ? 'Cambiar la llave' : 'Poner la llave')}
+        </Glass>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>AGENTES LOCALES · SIN CLAVE</T>
         <Glass raised style={card}>
@@ -363,6 +463,9 @@ export default function InicioSesion() {
             )}
             {oc?.running ? <Chip label="Ver modelos en el chat" soft onPress={() => router.navigate('/chat')} /> : null}
           </View>
+          <T size={12} tone="muted">Los modelos gratis siguen sin clave. Para los de pago, cada cuenta lleva su propia llave:</T>
+          {slotRow('opencode', 'app', 'OpenCode', oc?.installed ? () => askKey('opencode', 'app') : null, dual?.opencode.app === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
+          {slotRow('opencode', 'terminal', 'OpenCode', oc?.installed ? () => askKey('opencode', 'terminal') : null, dual?.opencode.terminal === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
         </Glass>
         <Glass raised style={card}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -370,7 +473,7 @@ export default function InicioSesion() {
             <View style={{ flex: 1 }}>
               <T weight="semibold">Antigravity</T>
               <T size={12} tone="muted">
-                {agy === null ? 'Mirando…' : !installed ? 'Falta Debian' : !agy.installed ? 'No instalado: se instala al entrar' : agy.token ? `✓ Conectado con Google${agy.count ? ` · ${agy.count} modelos` : ''}` : 'Sin iniciar sesión'}
+                {agy === null ? 'Mirando…' : !installed ? 'Falta Debian' : !agy.installed ? 'No instalado: se instala al entrar' : agy.token ? `${SLOT_LABEL.app}: ✓ Conectada con Google${agy.count ? ` · ${agy.count} modelos` : ''}` : `${SLOT_LABEL.app}: sin iniciar sesión`}
               </T>
             </View>
           </View>
@@ -405,11 +508,13 @@ export default function InicioSesion() {
           ) : (
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               {!agy?.installed ? <Chip label={agentBusy === 'agy' ? 'Instalando…' : 'Instalar Antigravity'} soft onPress={() => installAgent('agy')} /> : null}
-              {agy?.installed ? <Chip label={agy.token ? 'Entrar con otra cuenta' : 'Iniciar sesión con Google'} onPress={startAgy} /> : null}
+              {agy?.installed ? <Chip label={agy.token ? 'Entrar con otra cuenta' : 'Iniciar sesión con Google'} onPress={() => startAgy()} /> : null}
               {agy?.installed && agy.token ? <Chip label={agentBusy === 'agy-models' ? 'Buscando…' : 'Actualizar modelos'} soft onPress={findAgyModels} /> : null}
               {agy?.installed && agy.token ? <Chip label="Cerrar sesión" soft onPress={agySignOut} /> : null}
             </View>
           )}
+          {agy?.installed && !agyActive ? slotRow('antigravity', 'terminal', 'Antigravity', () => startAgy('terminal'), dual?.antigravity.terminal === 'ok' ? 'Entrar con otra cuenta' : 'Iniciar sesión con Google') : null}
+          {agyActive ? <T size={12} weight="semibold">{`Iniciando: ${SLOT_LABEL[agySlot].toLowerCase()}`}</T> : null}
         </Glass>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>NUBES DE ARCHIVOS</T>
