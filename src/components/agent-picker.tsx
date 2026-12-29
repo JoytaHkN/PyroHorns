@@ -20,10 +20,14 @@ import { ModeSkills } from './mode-skills';
 import { ModelTile } from './model-tile';
 import { Chip } from './premium';
 import { Collapsible, SectionLabel } from './list';
+import { ModelWheel, type WheelOption } from './model-wheel';
+import { AutoSelectorConfigModal } from './question-modal';
 import { T } from './text';
 import { Alert } from '@/components/dialog';
 import { locateModel } from '@/lib/native';
 import { scanUserModels } from '@/lib/user-models';
+import { sortModelsByCapability, SELECTOR_PROVIDERS, type AutoModelCandidate } from '@/lib/auto-model-selector';
+import { chatCapabilityScores } from '@/lib/chat-relief';
 
 /** Emoji de cada modo (P91: mismas baldosas 3D que Ajustes). */
 export const MODE_EMOJI: Record<string, string> = {
@@ -248,6 +252,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const toggleFavorite = useLocalAgents((x) => x.toggleFavorite);
   const touch = useLocalAgents((x) => x.touch);
   const [query, setQuery] = useState('');
+  const [configOpen, setConfigOpen] = useState(false);
   const [runtime, setRuntime] = useState<Runtime>('auto');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -328,6 +333,26 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const favoriteModels = resolve(favorites);
   const recentModels = resolve(recents);
 
+  /* R6, R7 y R9: la lista de modelos se muestra como rueda compacta, ordenada por capacidad cuando el selector es automático. */
+  const wheelOptions = useMemo<WheelOption[]>(() => {
+    const off = new Set(SELECTOR_PROVIDERS.map((p) => p.id).filter((id) => !s.autoSelector.providers.includes(id)));
+    const candidates: AutoModelCandidate[] = [
+      ...phone.map((m) => ({ id: m.id, label: m.name, provider: 'phone', available: true, scores: chatCapabilityScores(m) })),
+      ...cloudAll.map((m) => ({ id: m.id, label: m.name, provider: m.cloud?.provider ?? 'cloud', available: true, scores: chatCapabilityScores(m) })),
+      ...openCode.map((m) => ({ id: m.id, label: m.name, provider: m.providerId ?? 'opencode', available: true, scores: chatCapabilityScores(m) })),
+      ...agy.map((m) => ({ id: m.id, label: m.name, provider: 'agy', available: true, scores: chatCapabilityScores(m) })),
+    ];
+    const kept = candidates.filter((c) => c.id === s.modelOverride || !off.has(c.provider));
+    const ordered = s.autoSelector.mode === 'manual' ? kept : sortModelsByCapability(kept);
+    return ordered.map((c) => ({ id: c.id, label: c.label, hint: allModels.find((m) => m.id === c.id)?.hint }));
+  }, [phone, cloudAll, openCode, agy, allModels, s.autoSelector, s.modelOverride]);
+  const wheelAt = wheelOptions.findIndex((o) => o.id === s.modelOverride);
+  const moveWheel = (delta: number) => {
+    const at = wheelAt < 0 ? (delta > 0 ? 0 : wheelOptions.length - 1) : wheelAt + delta;
+    const next = wheelOptions[Math.max(0, Math.min(wheelOptions.length - 1, at))];
+    if (next) pick(next.id);
+  };
+
   const modelRow = (m: { id: string; name: string; hint?: string; thinking?: boolean }) => (
     <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} hint={`${m.hint ?? ''}${m.thinking ? ' · 🧠 razona' : ''}`.trim()} on={s.modelOverride === m.id} onPress={() => pick(m.id)} favorite={favoriteOf(m.id)} />
   );
@@ -364,6 +389,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const runtimeLabel = RUNTIMES.find((r) => r.id === runtime)!;
 
   return (
+    <>
     <Dialog isOpen={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay />
@@ -380,6 +406,20 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
             accessibilityLabel="Buscar modelos"
             style={{ borderRadius: 14, borderWidth: 1, borderColor: pal.line, color: pal.text, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}
           />
+          {!q && wheelOptions.length ? (
+            <View style={{ gap: 4, marginTop: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <T size={12} weight="semibold" tone="muted" style={{ flex: 1 }}>Modelos · rueda</T>
+                <Pressable onPress={() => moveWheel(-1)} accessibilityRole="button" accessibilityLabel="Modelo anterior" hitSlop={8} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+                  <T size={14}>▲</T>
+                </Pressable>
+                <Pressable onPress={() => moveWheel(1)} accessibilityRole="button" accessibilityLabel="Modelo siguiente" hitSlop={8} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
+                  <T size={14}>▼</T>
+                </Pressable>
+              </View>
+              <ModelWheel options={wheelOptions} value={s.modelOverride} onChange={pick} visibleItems={3} />
+            </View>
+          ) : null}
           <ScrollView
             style={{ maxHeight: Math.max(240, height * 0.5) }}
             contentContainerStyle={{ gap: 8, paddingTop: 8, paddingBottom: 8 }}
@@ -591,6 +631,9 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
             )}
           </ScrollView>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
+            <Button variant="ghost" style={{ flex: 1 }} onPress={() => setConfigOpen(true)}>
+              <Button.Label>⚙️ Selector automático</Button.Label>
+            </Button>
             <Button variant="ghost" style={{ flex: 1 }} onPress={() => { onOpenChange(false); router.push('/cloud'); }}>
               <Button.Label>Conectar un proveedor</Button.Label>
             </Button>
@@ -601,5 +644,13 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog>
+    <AutoSelectorConfigModal
+      open={configOpen}
+      initialMode={s.autoSelector.mode}
+      initialProviders={s.autoSelector.providers}
+      onSave={(mode, providers) => { s.setAutoSelector({ mode, providers }); setConfigOpen(false); }}
+      onClose={() => setConfigOpen(false)}
+    />
+    </>
   );
 }

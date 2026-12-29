@@ -380,7 +380,7 @@ const joinNames = (names: readonly string[]): string =>
  * El mensaje con que el relevo empieza su turno (se ve en el chat como un mensaje más). Breve, en español, sin secretos y como
  * mucho `HANDOFF_MAX` caracteres: el pedido, lo que alcanzó a hacer el anterior y que compruebe el estado real antes de seguir.
  */
-export function handoffMessage(input: { request: string; limited: readonly string[]; work: TurnWork; project?: string }): string {
+export function handoffMessage(input: { request: string; limited: readonly string[]; work: TurnWork; project?: string; manual?: boolean }): string {
   const who = joinNames(input.limited) || 'El agente anterior';
   const last = input.limited[input.limited.length - 1] ?? 'El agente anterior';
   const request = clip(redactSecrets(input.request), 500) || '(no se encontró el pedido: revisa la conversación)';
@@ -396,7 +396,9 @@ export function handoffMessage(input: { request: string; limited: readonly strin
   }
   const lastText = input.work.lastText ? clip(redactSecrets(input.work.lastText), 220) : '';
   const out = [
-    `${HANDOFF_PREFIX} ${who} ${input.limited.length > 1 ? 'llegaron' : 'llegó'} a su límite de uso; sigues tú con este pedido en el mismo proyecto.`,
+    input.manual
+      ? `${HANDOFF_PREFIX} ${who} terminó su turno; sigues tú con este pedido en el mismo proyecto (salto manual).`
+      : `${HANDOFF_PREFIX} ${who} ${input.limited.length > 1 ? 'llegaron' : 'llegó'} a su límite de uso; sigues tú con este pedido en el mismo proyecto.`,
     // El relevo empieza sin contexto: con la carpeta a la vista no busca el proyecto en otro sitio.
     ...(input.project ? [`Carpeta del proyecto (dentro de Debian): ${input.project}`] : []),
     '',
@@ -424,6 +426,11 @@ export function reliefNote(opts: { from: string; hit: Pick<LimitHit, 'kind' | 'w
   const when = opts.when ? ` ${opts.when}.` : '';
   const back = opts.again ? '' : ' No vuelve solo: para regresar a Claude Code, elígelo en el selector de agente.';
   return `${opts.from}${opts.again ? ' también' : ''} ${what}.${when} Sigo con ${opts.to} · ${opts.model}.${back}`;
+}
+
+/** Aviso del salto pedido con el botón (no hubo límite): se pasan el pedido y lo hecho, igual que en un relevo. */
+export function manualReliefNote(opts: { from: string; to: string; model: string }): string {
+  return `Salto manual: ${opts.from} termina su turno y sigue ${opts.to} · ${opts.model}, con el pedido pendiente y lo que ya se hizo.`;
 }
 
 /** «no tiene cupo» o «va en el 96 % de su cupo». */
@@ -472,11 +479,12 @@ const skippedText = (skipped: readonly { name: string; why: string }[]): string 
  * (en 2 h 14 min). Ningún otro agente puede seguir ahora: Codex (sin sesión iniciada), OpenCode (no está instalado).» Si antes se probó
  * a algún relevo (`back` es el agente al que se vuelve), el que chocó con el límite fue ese relevo.
  */
-export function noReliefNote(opts: { from: string; hit: Pick<LimitHit, 'kind' | 'weekly'>; when: string; skipped: readonly { name: string; why: string }[]; again: boolean; back?: string }): string {
+export function noReliefNote(opts: { from: string; hit: Pick<LimitHit, 'kind' | 'weekly'>; when: string; skipped: readonly { name: string; why: string }[]; again: boolean; back?: string; manual?: boolean }): string {
   const when = opts.when ? ` ${opts.when}.` : '';
   const others = opts.skipped.length ? ` Ningún otro agente puede seguir ahora: ${skippedText(opts.skipped)}.` : ' No hay otro agente disponible para seguir con el pedido.';
   const back = opts.back ? ` Vuelvo a ${opts.back}.` : '';
-  return `${opts.from}${opts.again ? ' también' : ''} ${limitWhat(opts.hit)}.${when}${others}${back}`;
+  const why = opts.manual ? `${opts.from} terminó su turno, pero` : `${opts.from}${opts.again ? ' también' : ''} ${limitWhat(opts.hit)}.`;
+  return `${why}${opts.manual ? '' : when}${others}${back}`;
 }
 
 /** El aviso del celular para lo mismo: título corto y el detalle en el cuerpo (la ruta la pone quien lo manda). */

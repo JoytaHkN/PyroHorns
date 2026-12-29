@@ -25,7 +25,13 @@ import { Glass } from '@/components/glass';
 import { RoundButton, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { modeById } from '@/data/agents';
-import { contextTokens, modelById } from '@/data/models';
+import { CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
+import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
+import { chatCapabilityScores, canTriggerChatRelief, buildChatHandoff, pickNextChatAgent, type ChatReliefCandidate } from '@/lib/chat-relief';
+import { limitFromText } from '@/lib/smo/agent-relief';
+import { getCloudKey } from '@/lib/cloud';
+import { ReliefButton } from '@/components/relief-button';
+import { useLocalAgents } from '@/store/local-agents';
 import { findMatches, stepMatch } from '@/lib/chat-search';
 import { conversationTokens, formatTokens } from '@/lib/context';
 import { cloudAvailable } from '@/lib/cloud';
@@ -34,7 +40,7 @@ import { send, sendImages, stop, instructionFor } from '@/lib/engine';
 import { visionReady } from '@/lib/native';
 import { discardImage, pickImage, readImageDataUrl, takePhoto, type PickedImage } from '@/lib/vision-pick';
 import { cameraRequest } from '@/lib/camera-request';
-import { unreadableImageMessage } from '@/lib/vision';
+import { isImageModel, unreadableImageMessage } from '@/lib/vision';
 import { listen, stopMic } from '@/lib/voice/listen';
 import { voiceModelInstalled } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
@@ -91,6 +97,55 @@ export default function ChatScreen() {
   };
   const last = messages[messages.length - 1];
   const busy = !!last && last.role === 'assistant' && (last.status === 'thinking' || last.status === 'streaming');
+
+  /* Salto manual de agente en el chat general (R1–R5 y R9). */
+  const openCodeModels = useLocalAgents((x) => x.openCode);
+  const agyModels = useLocalAgents((x) => x.agy);
+  const touchModel = useLocalAgents((x) => x.touch);
+  const [tried, setTried] = useState<string[]>([]);
+  const lastUser = [...messages].reverse().find((m) => m.role === 'user');
+  const relief = canTriggerChatRelief({ busy, hops: tried.length, limitHit: !busy, hasRequest: !!lastUser });
+  const jump = async () => {
+    const keyed = [...new Set(CLOUD_COMPANIES.filter((c) => !c.keyless).map((c) => c.id))];
+    const keys = new Map(await Promise.all(keyed.map(async (id) => [id, !!(await getCloudKey(id))] as const)));
+    const candidates: ChatReliefCandidate[] = [
+      ...LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m) && locateModel(m.file) !== null).map((m) => ({
+        id: m.id, label: m.name, provider: 'phone', available: true, scores: chatCapabilityScores(m),
+      })),
+      ...CLOUD_MODELS.filter((m) => m.cloud && (CLOUD_COMPANIES.find((c) => c.id === m.cloud!.provider)?.keyless || keys.get(m.cloud!.provider))).map((m) => ({
+        id: m.id, label: m.name, provider: m.cloud!.provider, available: true, scores: chatCapabilityScores(m),
+      })),
+      ...openCodeModels.map((m) => ({
+        id: m.id, label: m.name, provider: 'opencode', available: true, scores: chatCapabilityScores({ thinking: true, tools: true, defaultCtx: 65536 }),
+      })),
+      ...agyModels.map((m) => ({
+        id: m.id, label: m.name, provider: 'agy', available: true, scores: chatCapabilityScores({ thinking: true, tools: true, defaultCtx: 65536 }),
+      })),
+    ];
+    const next = pickNextChatAgent(candidates, [model.id, ...tried], tried.length);
+    if (!next.available || !next.picked) {
+      toast.show({ label: 'Salto de agente', description: next.reason ?? 'No hay otro agente listo para seguir.' });
+      return;
+    }
+    const chosen = next.picked;
+    setTried((prev) => [...prev, chosen.id]);
+    useSettings.getState().setModelOverride(chosen.id);
+    touchModel(chosen.id);
+    const limit = last && last.role === 'assistant' ? limitFromText(last.content, Date.now()) : null;
+    const answered = last && last.role === 'assistant' && last.status === 'done' && !limit;
+    if (conv && lastUser && !answered) {
+      const work = {
+        steps: messages.filter((m) => m.role === 'assistant' && m.content.trim()).slice(-6).map((m) => (m.content.trim().split('\n')[0] ?? '').slice(0, 120)),
+        files: [],
+        lastText: last && last.role === 'assistant' ? last.content.slice(0, 220) : null,
+      };
+      const handoff = buildChatHandoff({ from: model.name, request: lastUser.content, work });
+      void send(handoff, conv.id, { web: !!lastUser.web, cloud: CLOUD_COMPANIES.some((c) => c.id === chosen.provider) });
+    } else {
+      toast.show({ label: 'Salto de agente', description: `Sigue ${chosen.label}; el pedido y lo hecho quedan en la conversación.` });
+    }
+  };
+
   // Lista de espera: lo escrito mientras trabaja sale solo, en orden, cuando queda libre.
   const armed = useRef(false);
   const queueKey = conv?.id ?? 'nuevo';
@@ -219,6 +274,7 @@ export default function ChatScreen() {
 
   // `spoken`: el texto se dictó, así que la respuesta puede leerse (ajuste «Responder en voz alta»).
   const onSend = (text: string, web = false, cloud = false, spoken: { heard?: string } | null = null) => {
+    setTried([]);
     if (cloud && !cloudAvailable) return;
     // P20 (cámara): «sácame una foto» abre la cámara real en vez de mandar el texto a un modelo.
     if (!cloud && !web && cameraRequest(text)) {
@@ -241,6 +297,7 @@ export default function ChatScreen() {
     }
   };
   const onSendImage = (images: PickedImage[], text: string, ocr: boolean) => {
+    setTried([]);
     void sendImages(images.map((i) => i.path), text, visionReady, conv?.id, ocr, readImageDataUrl).finally(() => images.forEach((i) => discardImage(i.path)));
   };
 
@@ -435,6 +492,12 @@ export default function ChatScreen() {
           useQueue.getState().pause(conv.id, true);
           stop(conv.id);
         }} onOpenAgent={() => setPicker(true)} />
+        <ReliefButton
+          available={relief.available}
+          reason={relief.reason}
+          hops={tried.length}
+          onPress={() => void jump()}
+        />
       </KeyboardAvoidingView>
       <SidePanel open={panel} onClose={closePanel} title="Esta conversación">
         <Glass raised style={{ marginHorizontal: 12, marginVertical: 6, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

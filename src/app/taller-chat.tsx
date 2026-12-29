@@ -65,6 +65,8 @@ import { sessionOf } from '@/store/local-agents';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
+import { AgentQuestionModal } from '@/components/question-modal';
+import { ReliefButton, useWorkshopRelief } from '@/components/relief-button';
 import { useTheme } from '@/theme/use-palette';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
@@ -118,7 +120,6 @@ function Answer({ text, at }: { text: string; at?: number | undefined }) {
 function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (text: string) => void }) {
   const pal = usePalette();
   const copy = useCopy();
-  const answer = useAgent((s) => s.answer);
   const [all, setAll] = useState(false);
   const [details, setDetails] = useState(false);
   const shown = useMemo(() => (item.kind === 'user' ? splitAttachments(item.text) : { body: '', files: [] as string[] }), [item]);
@@ -154,7 +155,7 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
         <T size={13} weight="semibold" style={{ flex: 1 }}>{`${item.name === 'Task' || item.name === 'Agent' ? '🤖 Subagente' : item.name} · ${STATUS[item.status]}`}</T>
         <T size={12} tone="muted">{details ? '⌃' : '›'}</T>
       </Pressable>
-      {item.status !== 'done' || details ? <T size={12} weight="mono" selectable numberOfLines={item.status === 'ask' ? 14 : details ? 8 : 2}>{item.detail}</T> : null}
+      {(item.status !== 'done' && item.status !== 'ask') || details ? <T size={12} weight="mono" selectable numberOfLines={details ? 8 : 2}>{item.detail}</T> : null}
       {item.steps?.length ? (
         <Pressable onPress={() => setAll((v) => !v)} accessibilityRole="button" accessibilityLabel="Ver los pasos del subagente" style={{ gap: 2, borderLeftWidth: 2, borderColor: pal.line, paddingLeft: 8 }}>
           {(all ? item.steps : item.steps.slice(-3)).map((step, i) => (
@@ -170,12 +171,6 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
             <T size={11} weight="semibold">Copiar salida</T>
           </Pressable>
         </>
-      ) : null}
-      {item.status === 'ask' ? (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button label="Permitir" strong onPress={() => (tapFeedback(), answer(path, item.id, true))} />
-          <Button label="No" onPress={() => (tapFeedback(), answer(path, item.id, false))} />
-        </View>
       ) : null}
       {item.output && item.status !== 'ask' && !details ? <T size={11} tone="muted">Toca para ver la salida</T> : null}
     </Glass>
@@ -392,7 +387,9 @@ export default function WorkshopChat() {
     const index = matches[n];
     if (index !== undefined) list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.3 });
   };
-  const waiting = items.some((x) => x.kind === 'tool' && x.status === 'ask');
+  const ask = items.find((x) => x.kind === 'tool' && x.status === 'ask');
+  const waiting = !!ask;
+  const relief = useWorkshopRelief(key);
   // S15: con algo por aprobar, se ignoran los toques que lleguen con otra app tapando la pantalla.
   useEffect(() => {
     if (!waiting) return;
@@ -794,6 +791,15 @@ export default function WorkshopChat() {
             ]}
           />
         </View>
+        <ReliefButton
+          available={relief.available}
+          reason={relief.reason}
+          hops={relief.hops}
+          onPress={() => {
+            const res = relief.jump();
+            if (!res.available) Alert.alert('Salto de agente', res.reason ?? 'El salto aún no está disponible.');
+          }}
+        />
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
       <SidePanel
@@ -845,6 +851,18 @@ export default function WorkshopChat() {
           <T size={12} tone="muted">El cambio vale desde el siguiente mensaje y la conversación sigue donde estaba.</T>
         </ScrollView>
       </Sheet>
+      <AgentQuestionModal
+        open={!!ask}
+        title={`Aprobación · ${ask?.kind === 'tool' ? ask.name : ''}`}
+        message={ask?.kind === 'tool' ? ask.detail : ''}
+        options={[{ id: 'allow', label: 'Permitir' }, { id: 'deny', label: 'No' }]}
+        onSelect={(id) => {
+          if (ask?.kind === 'tool') (tapFeedback(), useAgent.getState().answer(key, ask.id, id === 'allow'));
+        }}
+        onClose={() => {
+          if (ask?.kind === 'tool') useAgent.getState().answer(key, ask.id, false);
+        }}
+      />
     </Screen>
   );
 }

@@ -44,6 +44,7 @@ import {
   directMessage,
   directNote,
   handoffMessage,
+  manualReliefNote,
   MAX_RELIEF_HOPS,
   mergeCodexUsage,
   noReliefAlert,
@@ -60,6 +61,7 @@ import {
   type TurnWork,
 } from '@/lib/smo/agent-relief';
 import { probeRelief } from '@/lib/agent-relief-probe';
+import { canTriggerManualRelief, type ManualReliefAvailability, type ManualReliefState } from '@/lib/manual-relief';
 import { useAgentCupo } from './agent-cupo';
 import { notificationManager } from '@/lib/smo/notifications';
 import { classifyHttpError, quotaManager } from '@/lib/smo/quota';
@@ -94,6 +96,8 @@ interface Store {
    * si hay método pero no empieza uno (botones del método, vuelta del cupo); «app» va tal cual (órdenes como «/understand»).
    */
   send: (path: string, text: string, share: boolean, via?: MetodoVia) => void;
+  /** Salto manual pedido con el botón flotante (R1–R5). Devuelve si pudo generarse o por qué no. */
+  manualRelief: (path: string) => ManualReliefAvailability;
   answer: (path: string, toolId: string, allow: boolean) => void;
   stop: (path: string) => void;
   /** Cierra el proceso sin avisar: el siguiente mensaje lo abre de nuevo con las opciones actuales, retomando la conversación. */
@@ -186,9 +190,16 @@ interface Relief {
   inFlight: WorkshopAgent | null;
   transferId: string | null;
   checkpointId: string | null;
+  /** Lo pidió el usuario con el botón flotante (no hubo límite). */
+  manual?: boolean;
 }
 const reliefs = new Map<string, Relief>();
 let reliefSeq = 0;
+/**
+ * Agentes ya usados en saltos manuales del pedido actual, por proyecto (R2 y R5). Se limpia al escribir un mensaje nuevo o al
+ * detener/cambiar la conversación; mientras tanto ordena los saltos y no deja pasar de 3 agentes.
+ */
+const manualHops = new Map<string, WorkshopAgent[]>();
 /** El agente que lleva el turno de cada conversación (el selector puede cambiar mientras tanto). */
 const turnAgent = new Map<string, WorkshopAgent>();
 /**
@@ -959,7 +970,7 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   /** Empieza a buscar quién sigue con el pedido (tras un turno que chocó con el límite, o antes de enviar). */
-  const beginRelief = (path: string, init: { request: string; from: WorkshopAgent; work: TurnWork; hit: LimitHit; direct: Relief['direct'] }) => {
+  const beginRelief = (path: string, init: { request: string; from: WorkshopAgent; work: TurnWork; hit: LimitHit; direct: Relief['direct']; limited?: WorkshopAgent[]; tried?: WorkshopAgent[]; manual?: boolean }) => {
     const o = useSettings.getState().workshop;
     // Continuidad del SMO: la tarea queda interrumpida, con lo que alcanzó a hacer.
     const checkpoint = orchestrator.createCheckpoint({ agent: init.from, provider: quotaKeyOf(init.from) ?? init.from, projectPath: path, conversationId: path });
@@ -967,9 +978,9 @@ export const useAgent = create<Store>()((set, get) => {
     reliefs.set(path, {
       token: ++reliefSeq,
       request: init.request,
-      limited: [init.from],
+      limited: init.limited ?? [init.from],
       direct: init.direct,
-      tried: [],
+      tried: init.tried ?? [],
       work: init.work,
       hit: init.hit,
       prev: { agent: o.agent, model: o.model, cloudProvider: o.cloudProvider },
@@ -977,8 +988,10 @@ export const useAgent = create<Store>()((set, get) => {
       inFlight: null,
       transferId: null,
       checkpointId: checkpoint.id,
+      ...(init.manual ? { manual: true } : {}),
     });
-    diag('taller', init.direct ? 'relevo_directo' : 'relevo_inicio', { de: init.from, tipo: init.direct?.ahead.reason ?? init.hit.kind, semanal: init.hit.weekly ? 1 : 0 });
+    if (init.manual) manualHops.set(path, [...(init.tried ?? [])]);
+    diag('taller', init.manual ? 'salto_manual' : init.direct ? 'relevo_directo' : 'relevo_inicio', { de: init.from, tipo: init.direct?.ahead.reason ?? init.hit.kind, semanal: init.hit.weekly ? 1 : 0 });
     // Ocupado mientras se elige: la lista de espera no debe mandar nada al agente que se deja.
     update(path, (s) => ({ ...s, busy: true }));
     void hop(path).catch(() => giveUp(path));
@@ -1052,7 +1065,7 @@ export const useAgent = create<Store>()((set, get) => {
       useSettings.getState().setWorkshop(st.prev);
       back = AGENT_NAME[st.prev.agent ?? 'claude'];
     }
-    addNote(path, noReliefNote({ from: AGENT_NAME[from], hit: st.hit, when, skipped: why, again: st.limited.length > 1, ...(back ? { back } : {}) }));
+    addNote(path, noReliefNote({ from: AGENT_NAME[from], hit: st.hit, when, skipped: why, again: st.limited.length > 1, ...(back ? { back } : {}), ...(st.manual ? { manual: true } : {}) }));
     const alert = noReliefAlert({ from: AGENT_NAME[from], hit: st.hit, when, skipped: why });
     phoneNotice(`relevo:${path}`, alert.title, alert.text, tallerRoute(path));
     diag('taller', 'relevo_sin_agente', { probados: st.tried.length });
@@ -1082,13 +1095,15 @@ export const useAgent = create<Store>()((set, get) => {
     const when = st.hit.resetsAt ? resetText(st.hit.resetsAt, Date.now()) : '';
     addNote(
       path,
-      direct
-        ? directNote({ from: AGENT_NAME[from], ahead: direct.ahead, when, to: AGENT_NAME[choice.agent], model: choice.modelLabel })
-        : reliefNote({ from: AGENT_NAME[from], hit: st.hit, when, to: AGENT_NAME[choice.agent], model: choice.modelLabel, again: st.limited.length > 1 }),
+      st.manual
+        ? manualReliefNote({ from: AGENT_NAME[from], to: AGENT_NAME[choice.agent], model: choice.modelLabel })
+        : direct
+          ? directNote({ from: AGENT_NAME[from], ahead: direct.ahead, when, to: AGENT_NAME[choice.agent], model: choice.modelLabel })
+          : reliefNote({ from: AGENT_NAME[from], hit: st.hit, when, to: AGENT_NAME[choice.agent], model: choice.modelLabel, again: st.limited.length > 1 }),
     );
-    notificationManager.failover(AGENT_NAME[from], AGENT_NAME[choice.agent], st.hit.kind === 'funds' ? 'sin crédito.' : direct?.ahead.reason === 'umbral' ? 'cupo casi agotado.' : 'límite de uso.');
+    notificationManager.failover(AGENT_NAME[from], AGENT_NAME[choice.agent], st.manual ? 'salto manual.' : st.hit.kind === 'funds' ? 'sin crédito.' : direct?.ahead.reason === 'umbral' ? 'cupo casi agotado.' : 'límite de uso.');
     const xfer = transferManager.prepare({
-      reason: st.hit.kind === 'funds' ? 'agent_unavailable' : 'quota_exhausted',
+      reason: st.manual ? 'manual' : st.hit.kind === 'funds' ? 'agent_unavailable' : 'quota_exhausted',
       fromAgent: from,
       projectPath: path,
       conversationId: path,
@@ -1098,6 +1113,10 @@ export const useAgent = create<Store>()((set, get) => {
     transferManager.assign(xfer.id, choice.agent);
     transferManager.execute(xfer.id);
     st.transferId = xfer.id;
+    if (st.manual) {
+      const used = manualHops.get(path) ?? [];
+      if (!used.includes(choice.agent)) manualHops.set(path, [...used, choice.agent]);
+    }
     diag('taller', 'relevo', { de: from, a: choice.agent, salto: st.tried.length });
     // El relevo trabaja con sus propios permisos y opciones: solo cambia el agente (y su modelo).
     // Las imágenes del pedido: si el relevo no las ve, recibe también el texto que la app lee de ellas (el traspaso recorta el pedido).
@@ -1110,7 +1129,7 @@ export const useAgent = create<Store>()((set, get) => {
     // Directo: en el chat queda tu mensaje tal cual; el relevo lo recibe completo con el contexto. Si no, el traspaso de siempre.
     const message = direct
       ? joinImageTexts(directMessage({ from: AGENT_NAME[from], ahead: direct.ahead, request: asked, project: path }), texts)
-      : joinImageTexts(handoffMessage({ request: asked, limited: st.limited.map((a) => AGENT_NAME[a]), work: st.work, project: path }), texts);
+      : joinImageTexts(handoffMessage({ request: asked, limited: st.limited.map((a) => AGENT_NAME[a]), ...(st.manual ? { manual: true } : {}), work: st.work, project: path }), texts);
     const shown = direct ? st.request : message;
     // Con un Método de proyecto en curso, el relevo recibe la misma fase (en Hacer, desde la primera tarea sin marcar de tasks.md).
     const wire = metodoEnvio(path, message, choice.agent, direct?.via ?? 'seguir');
@@ -1150,6 +1169,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (notes) transferManager.fail(st.transferId);
         else transferManager.complete(st.transferId);
       }
+      if (st.manual) manualHops.set(path, [...new Set([...(manualHops.get(path) ?? []), ...st.tried, agent])]);
       reliefs.delete(path);
       endWait(path);
       diag('taller', 'relevo_fin', { agente: agent, error: notes ? 1 : 0 });
@@ -1260,6 +1280,7 @@ export const useAgent = create<Store>()((set, get) => {
     send: (path, text, share, via = 'usuario') => {
       listen();
       endWait(path);
+      if (via === 'usuario') manualHops.delete(path);
       shares.set(path, share);
       const agent = agentOf();
       // Sin cupo (o pasado del umbral): directo al relevo, que lleva la fase del Método igual que un envío normal.
@@ -1267,6 +1288,27 @@ export const useAgent = create<Store>()((set, get) => {
       // Método de proyecto (P109): la fase va en el mensaje del turno, no en el prompt del sistema (así Claude Code no se reinicia).
       const wire = metodoEnvio(path, text, agent, via);
       void dispatch(agent, path, text, share, wire);
+    },
+    manualRelief: (path) => {
+      const st = reliefs.get(path);
+      if (st) return { available: false, reason: 'El salto ya está en marcha.' };
+      const can = canTriggerManualRelief(manualReliefState(path));
+      if (!can.available) return can;
+      const items = get().chats[path]?.items ?? [];
+      if (!items.some((x) => x.kind === 'user')) return { available: false, reason: 'Escribe un pedido antes de saltar de agente.' };
+      const from = turnAgent.get(path) ?? agentOf();
+      const prior = manualHops.get(path) ?? [];
+      beginRelief(path, {
+        request: pendingRequest(items),
+        from,
+        work: turnWork(items),
+        hit: turnLimit(items, Date.now()) ?? { kind: 'rate', category: 'rate_limit', resetsAt: null, weekly: false },
+        direct: null,
+        limited: [...new Set([...prior, from])],
+        tried: prior,
+        manual: true,
+      });
+      return { available: true };
     },
     answer: (path, toolId, allow) => {
       const item = get().chats[path]?.items.find((x) => x.kind === 'tool' && x.id === toolId);
@@ -1300,6 +1342,7 @@ export const useAgent = create<Store>()((set, get) => {
     stop: (path) => {
       const st = reliefs.get(path);
       reliefs.delete(path);
+      manualHops.delete(path);
       cut(path);
       rest(path);
       // Iba directo al relevo y aún no se mandó: que no se pierda lo que escribiste.
@@ -1342,10 +1385,12 @@ export const useAgent = create<Store>()((set, get) => {
         return;
       }
       useConvs.getState().detach(path);
+      manualHops.delete(path);
       wipe(path);
     },
     discard: (path) => {
       useConvs.getState().detach(path);
+      manualHops.delete(path);
       wipe(path);
     },
     restore: (path) => {
@@ -1371,6 +1416,7 @@ export const useAgent = create<Store>()((set, get) => {
       if (Object.entries(useConvs.getState().active).some(([k, v]) => v === id && k !== path)) return false;
       if (!persistLive(path)) return false;
       wipe(path);
+      manualHops.delete(path);
       const ids = conv.sessionIds;
       if (ids.claude) useSettings.getState().setAgentSession(path, ids.claude);
       if (ids.opencode) saveSession('opencode', `taller:${path}`, ids.opencode);
@@ -1435,3 +1481,18 @@ useAgent.subscribe((st, prev) => {
     if (prev.chats[path]?.busy && !st.chats[path]?.busy) setTimeout(() => metodoFinDeTurno(path), 300);
   }
 });
+
+/* ---------- Botón flotante de salto manual (R1–R5) ---------- */
+
+/** Estado que decide si el botón flotante puede generar el salto en este proyecto. */
+export function manualReliefState(path: string): ManualReliefState {
+  const st = reliefs.get(path);
+  const chat = useAgent.getState().chats[path];
+  const busy = !!chat?.busy || !!st;
+  return {
+    busy,
+    hops: st ? st.tried.length : (manualHops.get(path)?.length ?? 0),
+    // El salto está disponible cuando el agente llegó a su límite o terminó su turno.
+    limitHit: !!st || !busy || !!turnLimit(chat?.items ?? [], Date.now()),
+  };
+}

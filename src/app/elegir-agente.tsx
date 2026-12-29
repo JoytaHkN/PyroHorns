@@ -40,9 +40,13 @@ export default function ElegirAgente() {
 
   const act = (step: StepId) => {
     if (step === 'install') return void install();
-    if (step === 'login') return router.push(guide.id === 'cloud' ? '/cloud' : '/inicio-sesion');
+    if (step === 'login') return router.push(guide.id === 'cloud' || guide.id === 'openrouter' ? '/cloud' : '/inicio-sesion');
     if (step === 'method') return router.push('/metodologia');
-    useSettings.getState().setWorkshop({ agent: guide.id });
+    if (guide.id === 'openrouter') {
+      useSettings.getState().setWorkshop({ agent: 'cloud', cloudProvider: 'openrouter' });
+    } else {
+      useSettings.getState().setWorkshop({ agent: guide.id });
+    }
     router.push('/taller');
   };
 
