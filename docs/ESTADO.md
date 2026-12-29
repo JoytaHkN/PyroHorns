@@ -1,7 +1,7 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-29 (OpenCode: botón flotante de salto de agente en el Taller y en el chat general, rueda compacta de modelos, OpenRouter como agente, orden por capacidad y ventanas con opciones para preguntas y aprobaciones — `specs/001-incluyera-boton-cual-yo`, R1–R11 y T1–T7 cerradas; 225 archivos de pruebas OK; sin probar en el móvil) · Último APK descargado: `APK IA/apk/PyroHorns-1be6cd4.apk` (SHA-256 `7c6fa7a4…fc75`, comprobado con `check-apk.py --sha`), con todo lo del 27 y el 28/12.
+**Última actualización:** 2026-12-29 (OpenCode: botón flotante de salto de agente en el Taller y en el chat general, rueda compacta de modelos, OpenRouter como agente, orden por capacidad y ventanas con opciones para preguntas y aprobaciones — `specs/001-incluyera-boton-cual-yo`, R1–R11 y T1–T7 cerradas; 225 archivos de pruebas OK; sin probar en el móvil) · Último APK descargado: `APK IA/apk/PyroHorns-fa83dfd.apk` (140 676 063 bytes, SHA-256 `746f730d…b5c4`, comprobado con `check-apk.py --sha fa83dfd…`), con todo lo del 27, 28 y 29/12; CI, Android y Escritorio en verde; sin probar en el móvil.
 
 - **APK vigente: p396** (`eff8a69`), SHA-256 `a261e18791c405c6010366a28d85a1f22927f7645556867e6143da4552d8b1a0`, en `APK IA/apk/PyroHorns-p396.apk`. Incluye reorganización integral, SMO, sidebar overlay y textos de navegación corregidos.
 
