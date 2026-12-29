@@ -15,9 +15,9 @@
 
 ## Pruebas
 
-- [ ] T008 Añadir pruebas de las funciones de estado de cada cuenta y de la independencia entre cuentas (tests/)
-- [ ] T009 Añadir pruebas de la selección del agente en el Taller/chat general con la cuenta elegida (tests/)
+- [x] T008 Añadir pruebas de las funciones de estado de cada cuenta y de la independencia entre cuentas (tests/)
+- [x] T009 Añadir pruebas de la selección del agente en el Taller/chat general con la cuenta elegida (tests/)
 
 ## Cierre
 
-- [ ] T010 Actualizar docs/ESTADO.md y docs/historial/registro.md, revisar `git diff --check`, commit y push si aplica (docs/)
+- [x] T010 Actualizar docs/ESTADO.md y docs/historial/registro.md, revisar `git diff --check`, commit y push si aplica (docs/)
