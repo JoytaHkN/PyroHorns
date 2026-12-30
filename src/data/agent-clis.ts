@@ -94,7 +94,10 @@ export function reinstallCli(id: keyof typeof CLI): string {
 /** Dónde se asocia la cuenta de Codex. */
 export const CODEX_ASOCIAR = 'Perfil → Inicio de sesión → ChatGPT (Codex)';
 /** Lo que se dice cuando Codex no tiene cuenta (sin comillas simples: va dentro de un `echo '…'`). */
-export const CODEX_SIN_CUENTA = `Codex no tiene una cuenta asociada. Asóciala una vez en ${CODEX_ASOCIAR}: la terminal y el Taller usan esa misma cuenta.`;
+export const CODEX_SIN_CUENTA = `Codex no tiene una cuenta asociada. Asóciala una vez en ${CODEX_ASOCIAR}.`;
+/** El mismo aviso en el Taller o el chat, diciendo cuál de las dos cuentas falta (spec 002: la app y la terminal tienen la suya). */
+export const codexSinCuenta = (slot: 'app' | 'terminal'): string =>
+  `Codex no tiene asociada la cuenta ${slot === 'terminal' ? 'de la terminal' : 'de la app'}. Asóciala una vez en ${CODEX_ASOCIAR}.`;
 
 /** Comprueba que el ejecutor de comandos de Codex arranca (sin él, Codex no puede correr órdenes). */
 export const codexValidarEjecutor = (): string =>

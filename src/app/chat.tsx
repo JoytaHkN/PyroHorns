@@ -27,7 +27,7 @@ import { T } from '@/components/text';
 import { modeById } from '@/data/agents';
 import { CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
-import { chatCapabilityScores, canTriggerChatRelief, buildChatHandoff, pickNextChatAgent, type ChatReliefCandidate } from '@/lib/chat-relief';
+import { chatCapabilityScores, canTriggerChatRelief, buildChatHandoff, jumpIsCloud, pickNextChatAgent, type ChatReliefCandidate } from '@/lib/chat-relief';
 import { limitFromText } from '@/lib/smo/agent-relief';
 import { getCloudKey } from '@/lib/cloud';
 import { ReliefButton } from '@/components/relief-button';
@@ -140,7 +140,7 @@ export default function ChatScreen() {
         lastText: last && last.role === 'assistant' ? last.content.slice(0, 220) : null,
       };
       const handoff = buildChatHandoff({ from: model.name, request: lastUser.content, work });
-      void send(handoff, conv.id, { web: !!lastUser.web, cloud: CLOUD_COMPANIES.some((c) => c.id === chosen.provider) });
+      void send(handoff, conv.id, { web: !!lastUser.web, cloud: jumpIsCloud(chosen.id, CLOUD_MODELS) });
     } else {
       toast.show({ label: 'Salto de agente', description: `Sigue ${chosen.label}; el pedido y lo hecho quedan en la conversación.` });
     }

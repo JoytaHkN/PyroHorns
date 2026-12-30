@@ -20,12 +20,12 @@
 | 10 | `bea2820` | 29/12 | C | app | Spec 002: dudas resueltas (T001) y dos cuentas por agente, app y terminal, independientes (T002) | pendiente |
 | 11 | `e263ded` | 29/12 | F | documentación | Documentación: P118 (descargar videos) decidido y para después de P109 | pendiente |
 | 12 | `548d1b3` | 29/12 | F | documentación | Documentación: APK fa83dfd descargado y comprobado | pendiente |
-| 13 | `fa83dfd` | 29/12 | B | app | Botón de salto de agente, rueda de modelos, OpenRouter y ventanas de preguntas (R1-R11) | pendiente |
+| 13 | `fa83dfd` | 29/12 | B | app | Botón de salto de agente, rueda de modelos, OpenRouter y ventanas de preguntas (R1-R11) | fallo reparado (ver tabla) |
 | 14 | `bac5a5c` | 28/12 | A | app | Corrige la asignación de hilos: el runOnQueue va en una línea aparte del val | sin fallos |
 | 15 | `cccf616` | 28/12 | A | app | Hilo propio para todas las funciones nativas asíncronas, sin perder el orden de las unidas | sin fallos |
 | 16 | `973d229` | 28/12 | A | app | Compartir con PyroHorns sin espera: hilo propio para Linux y nada perdido tras la intro | fallo reparado (ver tabla) |
 | 17 | `c12f6c8` | 28/12 | F | documentación | Documentación: APK 1be6cd4 descargado (un solo inicio de Codex y su círculo de uso) | pendiente |
-| 18 | `1be6cd4` | 28/12 | B | app | Codex: un solo inicio (terminal, Perfil y Taller) y círculo de uso en el Taller (P117) | pendiente |
+| 18 | `1be6cd4` | 28/12 | B | app | Codex: un solo inicio (terminal, Perfil y Taller) y círculo de uso en el Taller (P117) | texto corregido (ver tabla) |
 | 19 | `8c74b7d` | 28/12 | F | documentación | Documentación: historial reescrito por segunda vez y propuestas de Codex aprobadas | pendiente |
 | 20 | `85e6f1f` | 28/12 | F | documentación | Documentación: APK 0ea5f21 descargado, regla de datos reales para todos los agentes y decisiones pendientes | pendiente |
 | 21 | `4b47776` | 28/12 | F | documentación | Pruebas y ESTADO con datos inventados: quita una compra real y el nombre real de la tarjeta | pendiente |
@@ -33,9 +33,9 @@
 | 23 | `89d1f78` | 28/12 | F | documentación | Completa el registro del cupo de tarjetas | pendiente |
 | 24 | `ab22239` | 28/12 | D | app | Corrige el cupo de compras con tarjeta | pendiente |
 | 25 | `decda91` | 28/12 | F | documentación | Completa el registro del consumo histórico | pendiente |
-| 26 | `f1cfb67` | 28/12 | B | app | Conserva el consumo histórico del agente | pendiente |
+| 26 | `f1cfb67` | 28/12 | B | app | Conserva el consumo histórico del agente | sin fallos |
 | 27 | `591e130` | 28/12 | F | documentación | Completa el registro del relevo de Claude | pendiente |
-| 28 | `390a78c` | 28/12 | B | app | Corrige el aviso de cupo diario de Claude | pendiente |
+| 28 | `390a78c` | 28/12 | B | app | Corrige el aviso de cupo diario de Claude | sin fallos |
 | 29 | `ef1342b` | 28/12 | F | documentación | Completa el registro del ajuste de favoritos | pendiente |
 | 30 | `6d6baa5` | 28/12 | E | app | Junta más los recuadros de favoritos | pendiente |
 
@@ -47,6 +47,8 @@ son solo documentación y no recompilan).
 ## Fallos encontrados
 | Área | Commit que lo trajo | Causa | Cómo se nota | Prueba | Arreglo |
 |---|---|---|---|---|---|
+| B | `fa83dfd` | El salto del chat general decidía «nube» por el nombre del proveedor; los modelos locales de OpenCode llevan «opencode», que también es una empresa de nube | Al saltar a un OpenCode local, el pedido se enviaba a otro modelo de la nube elegido solo | `tests/boton-salto-integracion.test.ts` (falla sin el arreglo) | `jumpIsCloud` en `chat-relief.ts`: nube solo si el modelo elegido es de la nube |
+| B | `1be6cd4` + spec 002 | El aviso de Codex sin cuenta decía que la terminal y el Taller comparten cuenta (ya no) y no decía cuál faltaba | Texto equivocado en el Taller y en la terminal | `tests/codex-unificado.test.ts` | `CODEX_SIN_CUENTA` sin esa frase; `codexSinCuenta(slot)` en el Taller |
 
 ## Notas de la revisión
 - **A · colas nativas:** 96 funciones asíncronas, todas con cola. Las de un hilo (voz, modelo, calendario, contactos, archivos, OCR,
@@ -54,6 +56,9 @@ son solo documentación y no recompilan).
   correo, diagnóstico) son corrutinas que ya saltaban a `Dispatchers.IO`, o sea que ya corrían en paralelo antes de `cccf616`; las tres
   que no lo son (`isAvailable`, `coarsePlace`, `nearestPlaces`) no comparten estado. `linuxRun` en paralelo: `run` no guarda estado
   propio y los enlaces de proot y las DNS van de a una (`38ca6f1`). Kotlin compiló en verde desde `b49238d`.
+- **B · agentes:** la ventana de aprobación no niega sola al cerrarse (heroui solo llama `onOpenChange` por acción del usuario); el
+  selector automático usa los mismos identificadores que el catálogo; el total acumulado se inicia sin contar dos veces; el aviso de
+  cupo de Claude mira solo las 5 horas; el reloj del salto ya quedó fuera de la pantalla del Taller (`38ca6f1`).
 
 ## Resumen
 

@@ -69,7 +69,7 @@ import { current, resetText } from '@/lib/claude-usage';
 import { useSmoConfig } from './smo-config';
 import { runOpenCodeTurn } from '@/lib/opencode-local';
 import { agyWorkshopEvents, codexApprovalItem, codexEnvelope, codexError, codexFaltaCuenta, codexItemEvents, codexRequest, codexResult, openCodeToolEvent, type WorkshopEvent } from '@/lib/workshop-agents';
-import { CODEX_SIN_CUENTA } from '@/data/agent-clis';
+import { codexSinCuenta } from '@/data/agent-clis';
 import { sessionOf, saveSession, useLocalAgents } from '@/store/local-agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { MY_PC } from '@/data/my-pc';
@@ -641,7 +641,7 @@ export const useAgent = create<Store>()((set, get) => {
       await codexCall('initialize', { clientInfo: { name: 'pyrohorns', title: 'PyroHorns', version: '1' } });
       // Un solo inicio de Codex: la cuenta se asocia en Perfil. Sin ella se avisa ya, no tras ≈ 30 s de reintentos y un 401.
       // Si la pregunta falla (otra versión), se sigue como antes.
-      if (codexFaltaCuenta(await codexCall('account/read', {}).catch(() => null))) throw new Error(CODEX_SIN_CUENTA);
+      if (codexFaltaCuenta(await codexCall('account/read', {}).catch(() => null))) throw new Error(codexSinCuenta(codexSlot));
     } catch (e) {
       codex = null;
       // Se cierra: al volver a intentarlo arranca de nuevo y lee la cuenta recién asociada.

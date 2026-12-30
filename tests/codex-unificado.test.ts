@@ -4,7 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CLI, CODEX_ASOCIAR, CODEX_COMMAND, CODEX_SIN_CUENTA, cliCommand, codexPreparar, codexSiHayCuenta, codexValidarEjecutor, installCli } from '@/data/agent-clis';
+import { CLI, CODEX_ASOCIAR, CODEX_COMMAND, CODEX_SIN_CUENTA, cliCommand, codexPreparar, codexSiHayCuenta, codexSinCuenta, codexValidarEjecutor, installCli } from '@/data/agent-clis';
 import { codexConCuenta, loginScript, serviceCopy } from '@/lib/inicio-sesion';
 import { codexFaltaCuenta } from '@/lib/workshop-agents';
 import { codexReadAsUpdate, mergeCodexUsage } from '@/lib/smo/agent-relief';
@@ -19,6 +19,8 @@ check(loginScript('codex').includes(prep) && loginScript('codex').endsWith('code
 check(CODEX_COMMAND.startsWith(prep) && cliCommand('codex', '/w', 'edits').startsWith(prep), 'la terminal y la del proyecto, también');
 check(!cliCommand('opencode', '/w', 'edits').includes('login status') && !cliCommand('agy', '/w', 'edits').includes('login status'), 'los otros agentes no cambian');
 check(!CODEX_SIN_CUENTA.includes("'") && CODEX_SIN_CUENTA.includes(CODEX_ASOCIAR), 'el aviso cabe en un echo y dice dónde asociar la cuenta');
+// Spec 002: la app y la terminal tienen cada una su cuenta; el aviso ya no dice que comparten una, y el del Taller dice cuál falta.
+check(!CODEX_SIN_CUENTA.includes('misma cuenta') && codexSinCuenta('terminal').includes('de la terminal') && codexSinCuenta('app').includes('de la app'), 'el aviso dice qué cuenta falta y no que la comparten');
 
 // === La orden de verdad, con un `codex` y un ejecutor de mentira ===
 const dir = mkdtempSync(join(tmpdir(), 'codex-falso-'));
@@ -80,7 +82,7 @@ check(!codexFaltaCuenta({ account: { type: 'chatgpt', email: null, planType: 'pl
 check(!codexFaltaCuenta({ account: null, requiresOpenaiAuth: false }) && !codexFaltaCuenta(null) && !codexFaltaCuenta(undefined) && !codexFaltaCuenta('x'), 'un proveedor sin cuenta de OpenAI, o una respuesta rara, no bloquea');
 const store = readFileSync('src/store/agent.ts', 'utf8');
 const ensure = store.slice(store.indexOf('const codexEnsure ='), store.indexOf('const applyCodexLimits ='));
-check(ensure.indexOf("codexCall('initialize'") < ensure.indexOf("codexCall('account/read'") && ensure.includes('throw new Error(CODEX_SIN_CUENTA)') && ensure.includes('agentStop(state.id)'), 'codexEnsure: sin cuenta, cierra el servidor y lo dice');
+check(ensure.indexOf("codexCall('initialize'") < ensure.indexOf("codexCall('account/read'") && ensure.includes('throw new Error(codexSinCuenta(codexSlot))') && ensure.includes('agentStop(state.id)'), 'codexEnsure: sin cuenta, cierra el servidor y lo dice');
 
 // === Uso del plan: `account/rateLimits/read` como el aviso de siempre ===
 const now = Date.UTC(2026, 10, 14, 13, 5);

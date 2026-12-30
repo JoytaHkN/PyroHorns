@@ -11,6 +11,13 @@ import { sortModelsByCapability, type AutoModelCandidate, type CapabilityScores 
 
 export type ChatReliefCandidate = AutoModelCandidate;
 
+/**
+ * ¿El salto va a un modelo de la nube? Solo si el elegido está en la lista de modelos de nube. Mirar el proveedor no sirve: los
+ * modelos locales de OpenCode llevan «opencode», que también es una empresa de nube (OpenCode Zen), y el chat los mandaba como nube a
+ * otro modelo elegido por su cuenta.
+ */
+export const jumpIsCloud = (chosenId: string, cloudModels: readonly { id: string }[]): boolean => cloudModels.some((m) => m.id === chosenId);
+
 /** Puntuación de capacidad a partir de las capacidades declaradas del modelo en el catálogo. */
 export function chatCapabilityScores(model: {
   thinking?: boolean;

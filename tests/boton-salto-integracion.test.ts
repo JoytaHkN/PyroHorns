@@ -7,6 +7,7 @@ import {
   buildChatHandoff,
   canTriggerChatRelief,
   chatCapabilityScores,
+  jumpIsCloud,
   pickNextChatAgent,
   type ChatReliefCandidate,
 } from '../src/lib/chat-relief';
@@ -102,4 +103,13 @@ test('la puntuación de capacidad refleja razonamiento, herramientas y contexto'
   assert.ok(strong.coding > plain.coding);
   assert.ok(strong.reasoning > plain.reasoning);
   assert.ok(strong.tools > plain.tools);
+});
+
+test('el salto del chat va por la nube solo si el modelo elegido es de la nube (un OpenCode local no)', () => {
+  const nube = [{ id: 'opencode:big-pickle' }, { id: 'openrouter:modelo-de-ejemplo' }];
+  assert.equal(jumpIsCloud('opencode:big-pickle', nube), true);
+  assert.equal(jumpIsCloud('opencode-local:modelo-de-ejemplo', nube), false);
+  const chat = read('src/app/chat.tsx');
+  assert.ok(chat.includes('cloud: jumpIsCloud(chosen.id, CLOUD_MODELS)'));
+  assert.ok(!chat.includes('cloud: CLOUD_COMPANIES.some((c) => c.id === chosen.provider)'));
 });

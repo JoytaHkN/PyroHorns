@@ -17,7 +17,7 @@
   `src/lib/incoming*.ts`)
 - [ ] T004 Área A: reparar lo encontrado, anotar el resultado de cada commit y subir el lote; esperar el run de Android en verde
   (`revision.md`, archivos afectados)
-- [ ] T005 Área B, agentes, relevo y consumo: revisar `fa83dfd`, `390a78c`, `f1cfb67` y `1be6cd4` (salto de agente, ventanas de
+- [x] T005 Área B, agentes, relevo y consumo: revisar `fa83dfd`, `390a78c`, `f1cfb67` y `1be6cd4` (salto de agente, ventanas de
   aprobación, rueda de modelos, aviso de cupo, total acumulado, inicio único de Codex) (`src/store/agent.ts`, `src/app/chat.tsx`,
   `src/app/taller-chat.tsx`, `src/components/*.tsx`, `src/lib/*relief*.ts`, `src/store/claude.ts`, `src/data/agent-clis.ts`)
 - [ ] T006 Área B: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
