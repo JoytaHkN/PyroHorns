@@ -5,11 +5,13 @@ import { useToast } from 'heroui-native';
 import { memo, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { isArtifact, saveArtifact } from '@/lib/artifacts';
+import { leerComparar, leerDetalles, leerLista, leerTarjetas } from '@/lib/bloques-ricos';
 import { log } from '@/lib/log';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Icon } from './icons';
+import { CompararBloque, ListaBloque, TarjetasBloque } from './bloques-ricos';
 import { ImageViewer } from './image-viewer';
 import { parseBlocks, parseInline, tableColumnWidths, type Block, type Inline, type ListItem } from './markdown-parse';
 import { T } from './text';
@@ -259,6 +261,55 @@ const List = memo(function List({ items, selectable }: { items: ListItem[]; sele
   );
 });
 
+const RICO = /^(tarjetas|comparar|lista|detalles)$/i;
+
+/**
+ * Bloques de presentación (P029): ```tarjetas, ```comparar, ```lista y ```detalles se dibujan como tarjetas; si no se pueden leer
+ * (o el modelo aún los está escribiendo), salen como código, igual que antes.
+ */
+function BloqueRico({ lang, text, selectable, justify }: { lang: string; text: string; selectable?: boolean | undefined; justify?: boolean | undefined }) {
+  const tipo = lang.toLowerCase();
+  if (tipo === 'tarjetas') {
+    const t = leerTarjetas(text);
+    if (t) return <TarjetasBloque tarjetas={t} selectable={selectable} />;
+  } else if (tipo === 'comparar') {
+    const c = leerComparar(text);
+    if (c) return <CompararBloque comparacion={c} selectable={selectable} />;
+  } else if (tipo === 'lista') {
+    const l = leerLista(text);
+    if (l) return <ListaBloque casillas={l} />;
+  } else if (tipo === 'detalles') {
+    const d = leerDetalles(text);
+    if (d) return <Detalles titulo={d.titulo} cuerpo={d.cuerpo} selectable={selectable} justify={justify} />;
+  }
+  return <CodeBlock lang={lang} text={text} />;
+}
+
+/** Sección plegada: el título con ▸/▾ y, al tocarlo, su contenido en Markdown. */
+function Detalles({ titulo, cuerpo, selectable, justify }: { titulo: string; cuerpo: string; selectable?: boolean | undefined; justify?: boolean | undefined }) {
+  const pal = usePalette();
+  const [open, setOpen] = useState(false);
+  return (
+    <View style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 12, overflow: 'hidden' }}>
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={`${titulo}. ${open ? 'Plegar' : 'Desplegar'}`}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 8, padding: 10, backgroundColor: pal.surface2 }}
+      >
+        <T size={13} tone="muted">{open ? '▾' : '▸'}</T>
+        <T size={14} weight="semibold" style={{ flex: 1 }}>{titulo}</T>
+      </Pressable>
+      {open ? (
+        <View style={{ padding: 10, gap: 8 }}>
+          <Blocks blocks={parseBlocks(cuerpo)} selectable={selectable} justify={justify} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function Blocks({ blocks, selectable, justify }: { blocks: Block[]; selectable?: boolean | undefined; justify?: boolean | undefined }) {
   const pal = usePalette();
   return (
@@ -266,7 +317,7 @@ function Blocks({ blocks, selectable, justify }: { blocks: Block[]; selectable?:
       {blocks.map((b, i) => {
         switch (b.kind) {
           case 'code':
-            return <CodeBlock key={i} lang={b.lang} text={b.text} />;
+            return RICO.test(b.lang) ? <BloqueRico key={i} lang={b.lang} text={b.text} selectable={selectable} justify={justify} /> : <CodeBlock key={i} lang={b.lang} text={b.text} />;
           case 'table':
             return <Table key={i} rows={b.rows} selectable={selectable} />;
           case 'list':

@@ -6,6 +6,7 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { Address, ReplyDetail, ReplyLanguage, ReplyStyle } from '@/lib/profile-prefs';
+import type { Presentacion } from '@/lib/bloques-ricos';
 import { useSettings } from '@/store/settings';
 
 const LANGUAGES: { id: ReplyLanguage; label: string }[] = [
@@ -27,6 +28,11 @@ const DETAILS: { id: ReplyDetail; label: string }[] = [
   { id: 'breve', label: 'Breve' },
   { id: 'normal', label: 'Normal' },
   { id: 'detallado', label: 'Detallado' },
+];
+const PRESENTATIONS: { id: Presentacion; label: string }[] = [
+  { id: 'adaptativo', label: 'Adaptativo' },
+  { id: 'sencillo', label: 'Sencillo' },
+  { id: 'visual', label: 'Visual' },
 ];
 const ADDRESS: { id: Address; label: string }[] = [
   { id: 'auto', label: 'Como siempre' },
@@ -62,6 +68,15 @@ export default function PerfilPreferenciasScreen() {
           <Item icon="note" title="Nivel de detalle" subtitle="Cuánto se extiende al responder.">
             <View style={{ marginTop: 10 }}>
               <Chips values={DETAILS} value={prefs.detail} onPick={(detail) => setPrefs({ detail })} />
+            </View>
+          </Item>
+          <Item
+            icon="palette"
+            title="Estilo de respuesta"
+            subtitle="Adaptativo: elige el formato según lo que preguntas (tarjetas, tablas para comparar, listas para marcar). Sencillo: solo texto. Visual: más tarjetas. Solo modelos de la nube."
+          >
+            <View style={{ marginTop: 10 }}>
+              <Chips values={PRESENTATIONS} value={prefs.presentation ?? 'adaptativo'} onPick={(presentation) => setPrefs({ presentation })} />
             </View>
           </Item>
           <Item icon="spark" title="Cómo llamarme" subtitle="Usa un dato de Mi identidad que el asistente pueda ver.">

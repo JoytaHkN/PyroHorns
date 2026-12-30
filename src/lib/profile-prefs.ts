@@ -3,6 +3,8 @@
  * Puro (sin el teléfono). «auto» no añade nada: el asistente se comporta como antes. Estas frases entran en la instrucción
  * del modelo (`instructionFor`), así que lo que el usuario elige aquí es lo que el modelo recibe, y la vista de privacidad lo muestra.
  */
+import type { Presentacion } from './bloques-ricos';
+
 export type ReplyLanguage = 'auto' | 'es' | 'en' | 'pt' | 'fr' | 'de' | 'it';
 export type ReplyStyle = 'auto' | 'cercano' | 'formal';
 export type ReplyDetail = 'auto' | 'breve' | 'normal' | 'detallado';
@@ -13,9 +15,11 @@ export interface ProfilePrefs {
   style: ReplyStyle;
   detail: ReplyDetail;
   address: Address;
+  /** «Estilo de respuesta» (P029): cómo presenta la información. Opcional para las preferencias guardadas antes. */
+  presentation?: Presentacion;
 }
 
-export const DEFAULT_PREFS: ProfilePrefs = { language: 'auto', style: 'auto', detail: 'auto', address: 'auto' };
+export const DEFAULT_PREFS: ProfilePrefs = { language: 'auto', style: 'auto', detail: 'auto', address: 'auto', presentation: 'adaptativo' };
 
 export const LANGUAGE_NAMES: Record<Exclude<ReplyLanguage, 'auto'>, string> = {
   es: 'español',

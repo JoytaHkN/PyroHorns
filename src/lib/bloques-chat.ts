@@ -189,4 +189,9 @@ export const GUIA_TRAYECTO =
   'Mientras trabajas, antes de cada paso o grupo de pasos escribe en el chat una frase corta en español con lo que vas a hacer y por qué ' +
   '(por ejemplo: «Reviso cómo se guarda el consumo para ver por qué es igual en todos los proyectos»), y al terminar, qué cambiaste.';
 
-export const GUIA_TALLER = `${GUIA_TRAYECTO} ${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA}`;
+/** Presentación en el Taller (P029): lo justo para que las tarjetas de la app sirvan también aquí, sin la guía larga del chat. */
+export const GUIA_PRESENTACION_TALLER =
+  'Para comparar alternativas usa un bloque ```comparar``` (tabla Markdown y debajo «recomendada: …» y «conclusión: …») y, al terminar un trabajo, ' +
+  'resume lo que cambiaste en un bloque ```lista``` con «- [x] …» por cada cambio y «- [ ] …» por lo que falte o el usuario deba probar.';
+
+export const GUIA_TALLER = `${GUIA_TRAYECTO} ${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA} ${GUIA_PRESENTACION_TALLER}`;

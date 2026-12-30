@@ -1,4 +1,5 @@
 import { modelById } from '@/data/models';
+import { guiaPresentacion, type Presentacion } from './bloques-ricos';
 import { DETAIL_TEXT, type ReplyDetail } from './profile-prefs';
 
 /**
@@ -37,7 +38,13 @@ export const METHOD_LINKS =
   ' Si tienes la dirección o el teléfono, añade enlaces que se abren con un toque, así (cambia lo que va en mayúsculas y usa + en vez de espacios): [Llamar](tel:+NÚMERO_CON_CÓDIGO_DE_PAÍS) y [Cómo llegar](https://www.google.com/maps/dir/?api=1&destination=DIRECCIÓN+Y+CIUDAD).';
 
 /** Instrucción que recibe el modelo antes de la conversación. */
-export function systemPrompt(modelId: string, environment?: string, modeText?: string, detail: ReplyDetail = 'auto'): string {
+export function systemPrompt(
+  modelId: string,
+  environment?: string,
+  modeText?: string,
+  detail: ReplyDetail = 'auto',
+  presentacion: Presentacion = 'adaptativo',
+): string {
   const model = modelById(modelId);
   const where = model.cloud
     ? 'Funcionas en un servicio en la nube. '
@@ -50,5 +57,5 @@ export function systemPrompt(modelId: string, environment?: string, modeText?: s
         ? 'Responde en el idioma del usuario. En programación y planificación sé completo y concreto; en lo demás, breve.'
         : 'Responde en su idioma, de forma breve y directa; extiéndete solo si lo pide o la tarea lo requiere.';
   const env = `${modeText ? ` ${modeText}` : ''}${environment ? ` ${environment}` : ''}`;
-  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${model.cloud ? '' : HONESTY}${ABILITIES}${METHOD}${model.cloud ? METHOD_LINKS + OPTIONS : ''}${env}`;
+  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${model.cloud ? '' : HONESTY}${ABILITIES}${METHOD}${model.cloud ? METHOD_LINKS + OPTIONS + guiaPresentacion(presentacion) : ''}${env}`;
 }

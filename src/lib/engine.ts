@@ -679,6 +679,7 @@ export const instructionFor = (
     environment(),
     [modePrompt(mode, settings.modePrompts), skillsPrompt(settings.skills, mode, settings.chatSkills[conversation]), toolInstructions(tools, !!toolHost?.linux?.()), preferencesText()].filter(Boolean).join('\n'),
     settings.prefs.detail,
+    settings.prefs.presentation ?? 'adaptativo',
   );
 };
 
