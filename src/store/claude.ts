@@ -7,6 +7,8 @@ import { dayKey } from '@/lib/calendar';
 import { persistStorage } from './storage';
 import { quotaManager } from '@/lib/smo/quota';
 import { mezclarConsumo } from '@/lib/consumo-pasado';
+import { cuentaDe, cupoKey } from '@/lib/cuentas-dobles';
+import { useSettings } from './settings';
 
 /** Lo anunciado como rechazado, hasta que la respuesta cierre. */
 const rejected = new Map<string, QuotaStop>();
@@ -82,8 +84,8 @@ export const useClaude = create<State>()(
             const paused = { ...s.paused };
             if (stop) {
               paused[path] = { ...stop, authorized: false, share: false };
-              // El SMO también lo sabe: Claude no cuenta como disponible hasta esa hora.
-              quotaManager.markExhausted('anthropic', stop.resetsAt * 1000);
+              // El SMO también lo sabe: Claude no cuenta como disponible hasta esa hora (con la cuenta que se agotó; spec 002, D).
+              quotaManager.markExhausted(cupoKey('anthropic', cuentaDe(useSettings.getState().cuentaAgente, 'claude')), stop.resetsAt * 1000);
             } else delete paused[path];
             return { paused };
           });

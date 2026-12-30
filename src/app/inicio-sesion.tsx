@@ -16,7 +16,7 @@ import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, 
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
 import { deleteCloudKey, forgetTerminalCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
-import { cuentaDe, opencodeDataHome, agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
+import { cuentaDe, cuentaTerminalDe, installTerminalShellScript, opencodeDataHome, agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
 import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, serviceCopy, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
 import { keepWorking } from '@/lib/background';
@@ -24,6 +24,8 @@ import { runJob } from '@/lib/linux-job';
 import { CLOUDS, connectedClouds, statusScript as cloudStatusScript, type CloudId } from '@/lib/nubes';
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
+import { elegirCuentaTerminal, useCuentasEstado } from '@/store/cuentas-estado';
+import { Chips } from '@/components/chips';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { Spinner } from '@/components/spinner';
@@ -167,7 +169,7 @@ export default function InicioSesion() {
           else if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo entrar', 'Antigravity se cerró antes de terminar. Prueba otra vez.');
         });
       });
-      void agentStart(id, slot === 'terminal' ? `${agyTerminalPrefix()} ${agyLoginScript()}` : agyLoginScript(), false).catch((e: unknown) => {
+      void agentStart(id, slot === 'terminal' ? `${installTerminalShellScript(useSettings.getState().cuentaTerminal)} && ${agyTerminalPrefix()} ${agyLoginScript()}` : agyLoginScript(), false).catch((e: unknown) => {
         off.remove();
         release();
         agyRelease.current?.();
@@ -197,7 +199,7 @@ export default function InicioSesion() {
   // La CLI sigue abierta después de entrar: se confirma por el token y se cierra.
   useEffect(() => {
     if (!agyId) return;
-    // Con la cuenta de la terminal cada mirada arranca Debian: no se lanza otra hasta que vuelva la anterior.
+    // Con la Cuenta 2 cada mirada arranca Debian: no se lanza otra hasta que vuelva la anterior.
     let looking = false;
     const timer = setInterval(() => {
       if (looking) return;
@@ -243,7 +245,10 @@ export default function InicioSesion() {
       const [a, b] = [await runJob(`${statusScript()}; ${dualStatusScript()}`, false, 'Mirando tus cuentas…'), await runJob(cloudStatusScript(), false, 'Mirando tus nubes…')];
       setStatus(parseStatus(a.output));
       setClouds(connectedClouds(b.output));
-      setDual(parseDualStatus(a.output, !!(await getCloudKey('openrouter').catch(() => null))));
+      const both = parseDualStatus(a.output, !!(await getCloudKey('openrouter').catch(() => null)));
+      setDual(both);
+      // Lo mismo sirve al escoger el agente (Taller y chat general): así no se vuelve a mirar enseguida.
+      useCuentasEstado.getState().set(both);
     } else {
       setStatus({ github: { state: 'falta' }, claude: { state: 'falta' }, codex: { state: 'falta' } });
       setClouds([]);
@@ -285,7 +290,7 @@ export default function InicioSesion() {
       if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo iniciar sesión', plain(out).split('\n').filter(Boolean).slice(-4).join('\n').slice(0, 300) || 'Inténtalo otra vez.');
     });
     try {
-      await agentStart(id, loginScript(service, slot), false);
+      await agentStart(id, loginScript(service, slot, useSettings.getState().cuentaTerminal), false);
     } catch (e) {
       listener.remove();
       release();
@@ -374,6 +379,7 @@ export default function InicioSesion() {
       <BackHeader title="Inicio de sesión" subtitle="Entra una vez y vale para toda la app" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">Aquí están todas las cuentas. Lo que inicies aquí queda listo para el Taller, Finanzas, «Subir a GitHub», las nubes y lo demás: no hace falta repetirlo en la terminal (la terminal queda para casos excepcionales).</T>
+        <T size={12} tone="muted">Claude, Codex, OpenCode, OpenRouter y Antigravity tienen dos cuentas independientes, Cuenta 1 y Cuenta 2. Cuál usa el agente se elige al escogerlo, en el Taller o en el chat general; cuál usa la terminal, aquí, en cada uno.</T>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>CUENTAS DE PROGRAMACIÓN</T>
         {SERVICES.map((s) => {
@@ -432,6 +438,7 @@ export default function InicioSesion() {
                 </View>
               )}
               {s.id !== 'github' && !mine ? slotRow(s.id, 'terminal', s.label, () => void start(s.id, 'terminal')) : null}
+              {s.id !== 'github' ? <TerminalCuenta service={s.id} /> : null}
             </Glass>
           );
         })}
@@ -443,7 +450,7 @@ export default function InicioSesion() {
               <T size={12} tone="muted">Muchos modelos con una sola llave (de openrouter.ai/keys).</T>
             </View>
           </View>
-          <T size={12} tone="muted">La de la app la usan el Taller y el chat general (es la misma de «Llaves de modelos en la nube»); la de la terminal queda en `OPENROUTER_API_KEY` al abrir la terminal.</T>
+          <T size={12} tone="muted">La Cuenta 1 es la de «Llaves de modelos en la nube» (cifrada en el teléfono); la Cuenta 2 se guarda en Debian. En el Taller y el chat general eliges cuál usar al escoger OpenRouter; la terminal usa la Cuenta 2 (queda en `OPENROUTER_API_KEY`), porque la llave cifrada de la 1 no sale de la app.</T>
           {slotRow('openrouter', 'app', 'OpenRouter', () => askKey('openrouter', 'app'), dual?.openrouter.app === 'ok' ? 'Cambiar la llave' : 'Poner la llave')}
           {slotRow('openrouter', 'terminal', 'OpenRouter', () => askKey('openrouter', 'terminal'), dual?.openrouter.terminal === 'ok' ? 'Cambiar la llave' : 'Poner la llave')}
         </Glass>
@@ -471,6 +478,7 @@ export default function InicioSesion() {
           <T size={12} tone="muted">Los modelos gratis siguen sin clave. Para los de pago, cada cuenta lleva su propia llave:</T>
           {slotRow('opencode', 'app', 'OpenCode', oc?.installed ? () => askKey('opencode', 'app') : null, dual?.opencode.app === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
           {slotRow('opencode', 'terminal', 'OpenCode', oc?.installed ? () => askKey('opencode', 'terminal') : null, dual?.opencode.terminal === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
+          <TerminalCuenta service="opencode" />
         </Glass>
         <Glass raised style={card}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
@@ -520,6 +528,7 @@ export default function InicioSesion() {
           )}
           {agy?.installed && !agyActive ? slotRow('antigravity', 'terminal', 'Antigravity', () => startAgy('terminal'), dual?.antigravity.terminal === 'ok' ? 'Entrar con otra cuenta' : 'Iniciar sesión con Google') : null}
           {agyActive ? <T size={12} weight="semibold">{`Iniciando: ${SLOT_LABEL[agySlot].toLowerCase()}`}</T> : null}
+          {agy?.installed ? <TerminalCuenta service="antigravity" /> : null}
         </Glass>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>NUBES DE ARCHIVOS</T>
@@ -552,5 +561,28 @@ export default function InicioSesion() {
         </Glass>
       </ScrollView>
     </Screen>
+  );
+}
+
+/**
+ * Spec 002 (corrección A): qué cuenta usa la terminal para este agente. Por defecto la Cuenta 2 (lo de siempre); con la Cuenta 1, el
+ * programa se llama tal cual. Al cambiarla se rehacen las funciones de la terminal.
+ */
+function TerminalCuenta({ service }: { service: Exclude<DualService, 'openrouter'> }) {
+  const elegida = useSettings((s) => cuentaTerminalDe(s.cuentaTerminal, service));
+  const [busy, setBusy] = useState(false);
+  const pick = (slot: Slot) => {
+    if (busy || slot === elegida) return;
+    setBusy(true);
+    void elegirCuentaTerminal(service, slot)
+      .then((r) => (r.ok ? undefined : Alert.alert('No se pudo preparar la terminal', r.detail || 'Inténtalo otra vez.')))
+      .finally(() => setBusy(false));
+  };
+  return (
+    <View style={{ gap: 6, borderTopWidth: 1, borderColor: 'transparent', paddingTop: 4 }}>
+      <T size={12} weight="semibold">{busy ? 'En la terminal: guardando…' : 'En la terminal usa'}</T>
+      <Chips values={(['app', 'terminal'] as Slot[]).map((id) => ({ id, label: SLOT_LABEL[id] }))} value={elegida} onPick={pick} />
+      <T size={11} tone="muted">Vale para las terminales que abras desde ahora y para los botones «Claude» y «Codex» de la terminal.</T>
+    </View>
   );
 }

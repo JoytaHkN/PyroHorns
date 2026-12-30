@@ -5,7 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   asInTerminal,
+  cuentaChip,
   cuentaDe,
+  cuentasVisibles,
+  cuentaTerminalDe,
+  cupoKey,
+  otraCuenta,
+  SLOT_LABEL,
+  terminalRefresh,
   dualLine,
   dualOfAgent,
   keyFromRun,
@@ -61,9 +68,34 @@ check(dualOfAgent('claude') === 'claude' && dualOfAgent('agy') === 'antigravity'
 const opciones = readFileSync(join(process.cwd(), 'src/components/agent-options.tsx'), 'utf8');
 const picker = readFileSync(join(process.cwd(), 'src/components/agent-picker.tsx'), 'utf8');
 const selector = readFileSync(join(process.cwd(), 'src/components/cuenta-selector.tsx'), 'utf8');
-check(opciones.includes('dualOfAgent(agent, options.cloudProvider)') && opciones.includes('<CuentaSelector service={dual} />'), 'el Taller deja elegir la cuenta del agente');
-check(['opencode', 'antigravity', 'openrouter'].every((x) => picker.includes(`<CuentaSelector service="${x}" />`)), 'el chat general también (OpenCode, Antigravity y OpenRouter)');
-check(selector.includes('SLOTS.map') && !selector.includes('disabled'), 'las dos cuentas se pueden elegir, conectadas o no');
+check(opciones.includes('dualOfAgent(agent, options.cloudProvider)') && opciones.includes('<CuentaSelector service={chosenDual} />'), 'el Taller deja elegir la cuenta del agente, justo debajo de los agentes');
+check(opciones.includes('label: `${a.label} · ${SLOT_LABEL[chosenSlot]}`'), 'el agente escogido dice con qué cuenta («Claude Code · Cuenta 2»)');
+check(['claude', 'opencode', 'antigravity', 'openrouter'].every((x) => picker.includes(`<CuentaSelector service="${x}"`)), 'el chat general también (Claude Code, OpenCode, Antigravity y OpenRouter)');
+check(selector.includes('cuentasVisibles(state, elegida)') && selector.includes('＋ Cuenta 2') && selector.includes("router.push('/inicio-sesion')") && !selector.includes('disabled'), 'la Cuenta 2 se ofrece si tiene sesión o ya está elegida; si no, «＋ Cuenta 2» lleva a iniciarla');
+
+// Corrección A (P026, aprobada el 2026-12-30): «Cuenta 1» y «Cuenta 2» en toda la interfaz; los ids y las carpetas no cambian.
+check(SLOT_LABEL.app === 'Cuenta 1' && SLOT_LABEL.terminal === 'Cuenta 2' && otraCuenta('app') === 'terminal' && otraCuenta('terminal') === 'app', 'se llaman Cuenta 1 y Cuenta 2');
+{
+  const ui = ['src/app/inicio-sesion.tsx', 'src/components/cuenta-selector.tsx', 'src/components/agent-options.tsx', 'src/components/agent-picker.tsx', 'src/app/terminal/[kind].tsx', 'src/lib/agent-relief-probe.ts'].map((f) => readFileSync(join(process.cwd(), f), 'utf8')).join('\n');
+  check(!/cuenta de la (app|terminal)/i.test(ui), 'ningún texto dice ya «cuenta de la app» o «cuenta de la terminal»');
+}
+check(cuentasVisibles(undefined, 'app').length === 2 && cuentasVisibles({ app: 'ok', terminal: 'ok' }, 'app').length === 2, 'mientras se mira, o con sesión, se ofrecen las dos');
+check(cuentasVisibles({ app: 'ok', terminal: 'no' }, 'app').join() === 'app' && cuentasVisibles({ app: 'ok', terminal: 'no' }, 'terminal').length === 2, 'la Cuenta 2 sin sesión no se ofrece (salvo que ya esté elegida)');
+check(cuentaChip('claude', 'terminal', 'ok') === 'Cuenta 2 ✓' && cuentaChip('claude', 'app', 'no') === 'Cuenta 1 · sin sesión' && cuentaChip('opencode', 'terminal', 'no') === 'Cuenta 2 · sin llave' && cuentaChip('codex', 'app', undefined) === 'Cuenta 1', 'cada cuenta dice su estado al escoger el agente');
+check(cupoKey('anthropic', 'app') === 'anthropic' && cupoKey('anthropic', 'terminal') === 'anthropic:cuenta2', 'cada cuenta se agota por su lado (la 1 conserva la clave de siempre)');
+// La terminal usa la cuenta que elijas (por defecto la 2, como hasta ahora).
+check(cuentaTerminalDe({}, 'claude') === 'terminal' && cuentaTerminalDe({ claude: 'app' }, 'claude') === 'app' && cuentaTerminalDe({ openrouter: 'app' }, 'openrouter') === 'terminal', 'la terminal usa la Cuenta 2 salvo que elijas la 1 (OpenRouter siempre la 2)');
+{
+  const block = terminalShellBlock({ claude: 'app' });
+  check(!block.includes('claude() {') && block.includes('unset -f claude') && block.includes('codex() {') && block.includes('agy() {'), 'con la Cuenta 1 para Claude, `claude` se llama tal cual; los demás siguen con la 2');
+  check(terminalShellBlock() === terminalShellBlock({}) && terminalShellBlock().includes('claude() {'), 'sin elegir nada, lo de siempre');
+  check(loginScript('codex', 'terminal', { codex: 'app' }).includes('unset -f codex'), 'iniciar la Cuenta 2 respeta la cuenta elegida para la terminal');
+  check(asInTerminal('codex', 'codex login status', 'app') === 'echo CUENTA=app; codex login status', 'el botón «Codex» mira la Cuenta 1 si es la de la terminal');
+  check(terminalRefresh('claude').endsWith('; claude') && terminalRefresh('claude').includes('. /root/.pyrohorns/cuentas-terminal.sh'), 'los botones de la terminal vuelven a cargar las funciones antes');
+  const term = readFileSync(join(process.cwd(), 'src/app/terminal/[kind].tsx'), 'utf8');
+  check(term.includes('terminalWrite(terminalRefresh(CLAUDE_CODE_COMMAND))') && term.includes('terminalWrite(terminalRefresh(CODEX_COMMAND))') && term.includes("asInTerminal('codex', 'codex login status', elegida)"), 'los botones «Claude» y «Codex» respetan la cuenta elegida para la terminal');
+  check(screen.includes('<TerminalCuenta service={s.id} />') && screen.includes('<TerminalCuenta service="opencode" />') && screen.includes('<TerminalCuenta service="antigravity" />') && screen.includes('elegirCuentaTerminal(service, slot)'), 'en Inicio de sesión se elige la cuenta de la terminal de cada agente');
+}
 
 
 // T007: cada agente arranca con la cuenta elegida (Taller, chat general, servidor de OpenCode, llave de OpenRouter y sondas del relevo).
@@ -130,6 +162,15 @@ try {
   const nonInter = execFileSync('bash', ['-c', `claude auth status`], { env, encoding: 'utf8' });
   check(inter.includes('true') && nonInter.includes('false'), 'en la terminal, `claude` usa la cuenta de la terminal; fuera, la de la app');
   check(fix(terminalShellBlock()).includes('agy() {') && terminalShellBlock().includes('OPENROUTER_API_KEY'), 'también Antigravity, OpenCode y la llave de OpenRouter');
+  // Corrección A: elegir la Cuenta 1 para Claude en la terminal reescribe las funciones; una terminal ya abierta la toma con el botón.
+  sh(installTerminalShellScript({ claude: 'app' }));
+  const inter1 = execFileSync('bash', ['-ic', fix(`. ${join(root, 'home', '.bashrc')} >/dev/null 2>&1; claude auth status`)], { env, encoding: 'utf8' });
+  check(inter1.includes('false'), 'con la Cuenta 1 elegida, `claude` en la terminal usa la 1 (sin variables)');
+  sh(installTerminalShellScript({}));
+  const abierta = execFileSync('bash', ['-ic', fix(`. ${join(root, 'home', '.bashrc')} >/dev/null 2>&1; claude auth status\n${installTerminalShellScript({ claude: 'app' })} >/dev/null\n${terminalRefresh('claude auth status')}`)], { env, encoding: 'utf8' });
+  const lineas = abierta.trim().split('\n');
+  check(lineas[0]?.includes('true') && lineas[lineas.length - 1]?.includes('false'), 'una terminal abierta con la Cuenta 2 pasa a la 1 al tocar el botón (vuelve a cargar las funciones)');
+  check(sh(asInTerminal('codex', 'codex login status', 'app')).includes('CUENTA=app'), 'el botón «Codex» con la Cuenta 1 elegida no mira la 2');
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

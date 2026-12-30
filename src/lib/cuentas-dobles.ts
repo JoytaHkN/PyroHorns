@@ -1,11 +1,15 @@
 /**
- * Dos cuentas por agente (spec 002): una para la app (Taller y chat general) y otra para la terminal, independientes entre sí. Puro.
+ * Dos cuentas por agente (spec 002): «Cuenta 1» y «Cuenta 2», independientes entre sí. Puro.
  *
- * - La cuenta de la app vive donde ha vivido siempre (`/root/.claude`, `/root/.codex`, `/root/.local/share/opencode`, `/root/.gemini` y la
- *   llave de OpenRouter en el almacén cifrado), así que las sesiones que ya había siguen siendo de la app.
- * - La de la terminal vive en su propia carpeta (`TERMINAL_BASE/<servicio>`). Las órdenes la eligen con una variable de entorno delante; en
- *   la terminal interactiva, unas funciones de bash (solo en shells interactivas) hacen que `claude`, `codex`, `opencode` y `agy` usen la
- *   suya sin escribir nada más. Iniciar, usar o cerrar una cuenta no toca los archivos de la otra.
+ * - La Cuenta 1 (id interno `app`) vive donde ha vivido siempre (`/root/.claude`, `/root/.codex`, `/root/.local/share/opencode`,
+ *   `/root/.gemini` y la llave de OpenRouter en el almacén cifrado), así que las sesiones que ya había siguen siendo suyas.
+ * - La Cuenta 2 (id interno `terminal`, por su origen) vive en su propia carpeta (`TERMINAL_BASE/<servicio>`). Las órdenes la eligen con
+ *   una variable de entorno delante. Iniciar, usar o cerrar una cuenta no toca los archivos de la otra.
+ * - El Taller y el chat general usan la cuenta elegida al escoger el agente (`cuentaDe`, por defecto la 1); la terminal interactiva, la
+ *   elegida para ella (`cuentaTerminalDe`, por defecto la 2): unas funciones de bash (solo en shells interactivas) hacen que `claude`,
+ *   `codex`, `opencode` y `agy` usen la Cuenta 2 sin escribir nada más; con la Cuenta 1, el programa se llama tal cual.
+ *
+ * Los ids `app` y `terminal` se quedan como están (son los valores guardados y las carpetas): solo cambia lo que se ve.
  */
 
 export type Slot = 'app' | 'terminal';
@@ -13,7 +17,16 @@ export type DualService = 'claude' | 'codex' | 'opencode' | 'openrouter' | 'anti
 
 export const SLOTS: Slot[] = ['app', 'terminal'];
 export const DUAL_SERVICES: DualService[] = ['claude', 'codex', 'opencode', 'openrouter', 'antigravity'];
-export const SLOT_LABEL: Record<Slot, string> = { app: 'Cuenta de la app', terminal: 'Cuenta de la terminal' };
+export const SLOT_LABEL: Record<Slot, string> = { app: 'Cuenta 1', terminal: 'Cuenta 2' };
+/** La otra cuenta del mismo agente. */
+export const otraCuenta = (slot: Slot): Slot => (slot === 'app' ? 'terminal' : 'app');
+/** Nombre de cada servicio en los avisos. */
+export const DUAL_NAME: Record<DualService, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', openrouter: 'OpenRouter', antigravity: 'Antigravity' };
+/**
+ * Clave de cupo de una cuenta (lo que se anota agotado en el SMO): la Cuenta 1 conserva la de siempre (`anthropic`, `codex`…), así lo ya
+ * anotado sigue valiendo; la Cuenta 2 tiene la suya, para que agotar una no deje a la otra sin trabajo.
+ */
+export const cupoKey = (base: string, slot: Slot): string => (slot === 'app' ? base : `${base}:cuenta2`);
 
 /** Carpeta de las cuentas de la terminal dentro del Debian de la app. */
 export const TERMINAL_BASE = '/root/.pyrohorns/cuentas-terminal';
@@ -53,10 +66,22 @@ export function withSlot(service: DualService, slot: Slot, command: string): str
 
 const PROGRAM: Record<Exclude<DualService, 'openrouter'>, string> = { claude: 'claude', codex: 'codex', opencode: 'opencode', antigravity: 'agy' };
 
-/** Lo que se carga en cada terminal interactiva: cada programa usa la cuenta de la terminal. */
-export function terminalShellBlock(): string {
-  const fns = (Object.keys(PROGRAM) as (keyof typeof PROGRAM)[]).map(
-    (s) => `${PROGRAM[s]}() { mkdir -p ${terminalDir(s)}; env ${slotEnv(s, 'terminal')} ${PROGRAM[s]} "$@"; }`,
+/** Servicios cuya cuenta de la terminal se elige (OpenRouter no: la llave de su Cuenta 1 está cifrada en la app y bash no la ve). */
+export const TERMINAL_CHOICE_SERVICES = Object.keys(PROGRAM) as Exclude<DualService, 'openrouter'>[];
+
+/** La cuenta que usa la terminal interactiva para ese servicio: la elegida o, si no se eligió, la Cuenta 2 (lo de siempre). */
+export const cuentaTerminalDe = (elegidas: Partial<Record<DualService, Slot>>, service: DualService): Slot =>
+  service === 'openrouter' ? 'terminal' : (elegidas[service] ?? 'terminal');
+
+/**
+ * Lo que se carga en cada terminal interactiva: con la Cuenta 2, una función que pone su carpeta; con la Cuenta 1, nada (y se quita la
+ * función si quedaba de antes: el archivo se vuelve a cargar al tocar los botones «Claude» y «Codex»).
+ */
+export function terminalShellBlock(elegidas: Partial<Record<DualService, Slot>> = {}): string {
+  const fns = TERMINAL_CHOICE_SERVICES.map((s) =>
+    cuentaTerminalDe(elegidas, s) === 'terminal'
+      ? `${PROGRAM[s]}() { mkdir -p ${terminalDir(s)}; env ${slotEnv(s, 'terminal')} ${PROGRAM[s]} "$@"; }`
+      : `unset -f ${PROGRAM[s]} 2>/dev/null || true`,
   );
   // `env` busca el programa en el PATH, no la función: no se llama a sí misma.
   return [
@@ -71,25 +96,35 @@ export const TERMINAL_SHELL_FILE = '/root/.pyrohorns/cuentas-terminal.sh';
 const SOURCE_LINE = `case $- in *i*) [ -f ${TERMINAL_SHELL_FILE} ] && . ${TERMINAL_SHELL_FILE};; esac # PyroHorns cuentas`;
 
 /**
- * Corre `command` con la cuenta que usa la terminal interactiva: la de la terminal si ya se instalaron sus funciones (al iniciar
- * esa cuenta), y si no, la de la app. Las órdenes de la app no son interactivas y, sin esto, mirarían siempre la de la app.
- * Escribe primero `CUENTA=terminal` o `CUENTA=app`.
+ * Corre `command` con la cuenta que usa la terminal interactiva. Con la Cuenta 1 elegida para la terminal, la 1. Con la 2 (lo de
+ * siempre): la 2 si ya se instalaron sus funciones (al iniciar esa cuenta o al elegirla), y si no, la 1. Las órdenes de la app no son
+ * interactivas y, sin esto, mirarían siempre la 1. Escribe primero `CUENTA=terminal` o `CUENTA=app`.
  */
-export function asInTerminal(service: DualService, command: string): string {
+export function asInTerminal(service: DualService, command: string, elegida: Slot = 'terminal'): string {
+  if (elegida === 'app') return `echo CUENTA=app; ${command}`;
   return (
     `if [ -f ${TERMINAL_SHELL_FILE} ] && grep -q 'PyroHorns cuentas' /root/.bashrc 2>/dev/null; ` +
     `then echo CUENTA=terminal; ${withSlot(service, 'terminal', command)}; else echo CUENTA=app; ${command}; fi`
   );
 }
 
-/** Deja las funciones listas para la terminal interactiva (las órdenes de la app no las cargan: no son interactivas). Idempotente. */
-export function installTerminalShellScript(): string {
+/**
+ * Deja las funciones listas para la terminal interactiva (las órdenes de la app no las cargan: no son interactivas), con la cuenta
+ * elegida para cada servicio. Idempotente: se rehace al iniciar la Cuenta 2 o al cambiar la elección.
+ */
+export function installTerminalShellScript(elegidas: Partial<Record<DualService, Slot>> = {}): string {
   return (
     `mkdir -p ${TERMINAL_BASE} && chmod 700 /root/.pyrohorns ${TERMINAL_BASE} && ` +
-    `cat > ${TERMINAL_SHELL_FILE} <<'PYROEOF'\n${terminalShellBlock()}PYROEOF\n` +
+    `cat > ${TERMINAL_SHELL_FILE} <<'PYROEOF'\n${terminalShellBlock(elegidas)}PYROEOF\n` +
     `grep -q 'PyroHorns cuentas' /root/.bashrc 2>/dev/null || echo '${SOURCE_LINE}' >> /root/.bashrc`
   );
 }
+
+/**
+ * Delante de una orden que se escribe en la terminal abierta (botones «Claude» y «Codex»): vuelve a cargar las funciones, por si la
+ * cuenta elegida para la terminal cambió después de abrirla.
+ */
+export const terminalRefresh = (command: string): string => `[ -f ${TERMINAL_SHELL_FILE} ] && . ${TERMINAL_SHELL_FILE}; ${command}`;
 
 export type DualState = 'ok' | 'no' | 'falta';
 export type DualStatus = Record<DualService, Record<Slot, DualState>>;
@@ -123,6 +158,11 @@ function checkFor(service: DualService, slot: Slot): string {
 export function dualStatusScript(): string {
   const parts = DUAL_SERVICES.flatMap((s) => SLOTS.map((slot) => checkFor(s, slot))).filter(Boolean);
   return `exec 2>&1 </dev/null; ${parts.join('; ')}`;
+}
+
+/** Solo una cuenta de un servicio (para el relevo entre cuentas): la misma línea que `dualStatusScript`. */
+export function dualCheckScript(service: DualService, slot: Slot): string {
+  return `exec 2>&1 </dev/null; ${checkFor(service, slot) || 'true'}`;
 }
 
 export function emptyDualStatus(): DualStatus {
@@ -164,8 +204,25 @@ const sq = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 export const openrouterTerminalKeyScript = (key: string): string =>
   `exec 2>&1; mkdir -p ${terminalDir('openrouter')} && umask 077 && printf '%s' ${sq(key.trim())} > ${OPENROUTER_TERMINAL_FILE} && chmod 600 ${OPENROUTER_TERMINAL_FILE}`;
 
-/** La cuenta que usa un agente en el Taller y el chat general: la elegida o, si no se eligió, la de la app. */
+/** La cuenta que usa un agente en el Taller y el chat general: la elegida o, si no se eligió, la Cuenta 1. */
 export const cuentaDe = (elegidas: Partial<Record<DualService, Slot>>, service: DualService): Slot => elegidas[service] ?? 'app';
+
+/**
+ * Las cuentas que se ofrecen al escoger el agente: la 1 siempre; la 2 si tiene sesión (o llave), si ya está elegida o si aún no se sabe
+ * (mientras se mira). Si no, en su lugar va «＋ Cuenta 2», que lleva a iniciarla.
+ */
+export function cuentasVisibles(state: Partial<Record<Slot, DualState>> | undefined, elegida: Slot): Slot[] {
+  const second = !state || state.terminal === undefined || state.terminal === 'ok' || elegida === 'terminal';
+  return second ? ['app', 'terminal'] : ['app'];
+}
+
+/** «Cuenta 1 ✓», «Cuenta 2 · sin sesión» (OpenCode y OpenRouter: «sin llave»)… Sin estado conocido, solo el nombre. */
+export function cuentaChip(service: DualService, slot: Slot, state: DualState | undefined): string {
+  if (state === 'ok') return `${SLOT_LABEL[slot]} ✓`;
+  if (state === 'no') return `${SLOT_LABEL[slot]} · ${service === 'opencode' || service === 'openrouter' ? 'sin llave' : 'sin sesión'}`;
+  if (state === 'falta') return `${SLOT_LABEL[slot]} · sin instalar`;
+  return SLOT_LABEL[slot];
+}
 
 /** Lo que dice cada cuenta en el Inicio de sesión. */
 export function dualLine(state: DualState | undefined): string {
@@ -187,13 +244,13 @@ export function opencodeKeyScript(slot: Slot, key: string): string {
   return `exec 2>&1; mkdir -p ${dir} && umask 077 && printf '%s' '{"opencode":{"type":"api","key":"${key.trim()}"}}' > ${dir}/auth.json && chmod 600 ${dir}/auth.json`;
 }
 
-/** Antes de abrir Antigravity con la cuenta de la terminal: su HOME, con los mismos ajustes que la de la app (carpetas de confianza; no su sesión), copiados cada vez. */
+/** Antes de abrir Antigravity con la Cuenta 2: su HOME, con los mismos ajustes que la Cuenta 1 (carpetas de confianza; no su sesión), copiados cada vez. */
 export const agyTerminalPrefix = (): string => {
   const dir = terminalDir('antigravity');
   return `mkdir -p ${dir}/.gemini/antigravity-cli && { cp -f /root/.gemini/antigravity-cli/settings.json ${dir}/.gemini/antigravity-cli/ 2>/dev/null || true; } && export HOME=${dir};`;
 };
 
-/** ¿Ya tiene sesión la cuenta de Antigravity de la terminal? Imprime «SI» si la tiene. */
+/** ¿Ya tiene sesión la Cuenta 2 de Antigravity? Imprime «SI» si la tiene. */
 export const agyTerminalTokenScript = (): string => `[ -f ${terminalDir('antigravity')}/${AGY_TOKEN_REL} ] && echo SI || echo NO`;
 
 /**

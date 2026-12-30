@@ -145,7 +145,7 @@ const v4removed = migrateSmoConfig({ agentRelief: { enabled: true, order: ['code
 check(v4removed.agentRelief.order.join() === 'codex,opencode,cloud' && !v4removed.agentRelief.early && v4removed.agentRelief.earlyAt === 90, 'versión 4: quitar Antigravity queda quitado y el umbral se conserva');
 check(migrateAgentRelief({ order: ['codex', 'opencode', 'cloud'] }).order.join() === 'codex,opencode,cloud', 'al editar no se vuelve a sumar Antigravity');
 check(migrateAgentRelief({ earlyAt: 5 }).earlyAt === 50 && migrateAgentRelief({ earlyAt: 120 }).earlyAt === 99 && migrateAgentRelief({ earlyAt: 'x' }).earlyAt === 95, 'umbral acotado entre 50 y 99');
-check(upgradeReliefOrder({ enabled: true, order: ['codex'], early: true, earlyAt: 95 }).order.join() === 'codex', 'la mejora solo toca el orden de antes');
+check(upgradeReliefOrder({ enabled: true, order: ['codex'], early: true, earlyAt: 95, cuentas: true }).order.join() === 'codex', 'la mejora solo toca el orden de antes');
 
 // === Traspaso ===
 const items: AgentItem[] = [

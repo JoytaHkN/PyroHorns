@@ -34,6 +34,8 @@ import { orchestrator } from '@/lib/smo/orchestrator';
 import { taskContinuity } from '@/lib/smo/continuity';
 import { AGENT_QUOTA_PROVIDER, transferManager } from '@/lib/smo/transfer';
 import {
+  accountReliefNote,
+  accountResumeMessage,
   aheadOfLimit,
   chooseRelief,
   claudeLimit,
@@ -53,6 +55,8 @@ import {
   redactSecrets,
   RELIEF_ORIGINS,
   reliefNote,
+  SHARED_HISTORY_AGENTS,
+  wantsOtherAccount,
   turnLimit,
   turnWork,
   type AheadHit,
@@ -60,7 +64,7 @@ import {
   type ReliefSkip,
   type TurnWork,
 } from '@/lib/smo/agent-relief';
-import { probeRelief } from '@/lib/agent-relief-probe';
+import { agentQuotaKey, probeOtherAccount, probeRelief } from '@/lib/agent-relief-probe';
 import { canTriggerManualRelief, type ManualReliefAvailability, type ManualReliefState } from '@/lib/manual-relief';
 import { useAgentCupo } from './agent-cupo';
 import { notificationManager } from '@/lib/smo/notifications';
@@ -84,7 +88,8 @@ import { useConvs } from './taller-conversaciones';
 import { instructionKey, withInstruction, tallerInstruction, workshopInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
-import { cuentaDe, slotPrefix, type DualService, type Slot } from '@/lib/cuentas-dobles';
+import { cuentaDe, cupoKey, dualOfAgent, otraCuenta, slotPrefix, SLOT_LABEL, type DualService, type Slot } from '@/lib/cuentas-dobles';
+import { cambiarCuentaAgente } from './cuentas-estado';
 import { metodoEnvio, metodoTrasTurno, type MetodoVia } from './metodo-proyecto';
 import { useQueue } from './queue';
 
@@ -194,6 +199,12 @@ interface Relief {
   checkpointId: string | null;
   /** Lo pidió el usuario con el botón flotante (no hubo límite). */
   manual?: boolean;
+  /** Spec 002, D: agentes cuya otra cuenta ya se probó con este pedido (una vez cada uno). */
+  cuentas: WorkshopAgent[];
+  /** Por qué no pudo seguir la otra cuenta (se suma al aviso de «nadie puede seguir»). */
+  accountSkips: { name: string; why: string }[];
+  /** Ya se siguió con la otra cuenta: si después nadie puede seguir, no se reintenta con el agente que se agotó. */
+  switched?: boolean;
 }
 const reliefs = new Map<string, Relief>();
 let reliefSeq = 0;
@@ -211,8 +222,8 @@ const turnAgent = new Map<string, WorkshopAgent>();
 const reliefTurn = new Map<string, string>();
 /** Procesos de Antigravity y DeepSeek Harness cuyo turno ya cerró con su resultado (el proceso sale un instante después). */
 const endedProcs = new Set<string>();
-/** Proveedor de la Nube o clave de cupo de cada agente (lo que se anota agotado). */
-const quotaKeyOf = (agent: WorkshopAgent): string | undefined => (agent === 'cloud' ? (useSettings.getState().workshop.cloudProvider ?? undefined) : AGENT_QUOTA_PROVIDER[agent]);
+/** Proveedor de la Nube o clave de cupo de cada agente (lo que se anota agotado), con la cuenta elegida (spec 002, D). */
+const quotaKeyOf = (agent: WorkshopAgent): string | undefined => (agent === 'cloud' ? (useSettings.getState().workshop.cloudProvider ?? undefined) : agentQuotaKey(agent));
 /** El id del último mensaje del usuario en la conversación. */
 const lastUserId = (items: readonly AgentState['items'][number][]): string | undefined => [...items].reverse().find((x) => x.kind === 'user')?.id;
 /** El último «compartir almacenamiento» con que se envió en cada proyecto (el relevo lo repite). */
@@ -423,6 +434,9 @@ export const useAgent = create<Store>()((set, get) => {
     const s = get().chats[id]!;
     if (s.sessionId) useSettings.getState().setAgentSession(id, s.sessionId);
     if (!s.busy) rest(id);
+    // Spec 002, D: Claude Code puede ser quien sigue el pedido (con su otra cuenta). Su turno terminó: el relevo acaba o, si también
+    // chocó con el límite, sigue con el siguiente.
+    if (!s.busy && /"type":"result"/.test(line) && reliefs.get(id)?.inFlight === 'claude') return afterTurn(id, hit);
     if (hit && !s.busy && (turnAgent.get(id) ?? agentOf()) === 'claude') startRelief(id, hit, 'claude');
   };
 
@@ -644,6 +658,8 @@ export const useAgent = create<Store>()((set, get) => {
   const codexEnsure = async (share: boolean): Promise<CodexState> => {
     // Si se eligió otra cuenta, el servidor se reabre con ella (los hilos siguen: comparten el historial).
     if (codex?.alive && codexSlot !== slotOf('codex')) {
+      // Los hilos abiertos se retoman con la otra cuenta en su primer mensaje (comparten `sessions`): sin esto, empezaban de cero.
+      for (const [path, thread] of codex.threads) codexResume.set(path, thread);
       agentStop(codex.id);
       codex = null;
       for (let i = 0; i < 30 && agentRunning('codex:taller'); i++) await new Promise((r) => setTimeout(r, 100));
@@ -679,7 +695,8 @@ export const useAgent = create<Store>()((set, get) => {
     const usage = mergeCodexUsage(cupo.codex, params, now);
     if (usage !== cupo.codex) cupo.setCodex(usage);
     const until = codexReachedUntil(usage, params, now);
-    const key = AGENT_QUOTA_PROVIDER.codex;
+    // El cupo es de la cuenta con que corre el servidor (spec 002, D).
+    const key = cupoKey(AGENT_QUOTA_PROVIDER.codex ?? 'codex', codexSlot);
     if (until && key) cupo.mark(key, until);
   };
 
@@ -1022,6 +1039,8 @@ export const useAgent = create<Store>()((set, get) => {
       transferId: null,
       checkpointId: checkpoint.id,
       ...(init.manual ? { manual: true } : {}),
+      cuentas: [],
+      accountSkips: [],
     });
     if (init.manual) manualHops.set(path, [...(init.tried ?? [])]);
     diag('taller', init.manual ? 'salto_manual' : init.direct ? 'relevo_directo' : 'relevo_inicio', { de: init.from, tipo: init.direct?.ahead.reason ?? init.hit.kind, semanal: init.hit.weekly ? 1 : 0 });
@@ -1085,8 +1104,8 @@ export const useAgent = create<Store>()((set, get) => {
     if (!st) return;
     const from = st.limited[st.limited.length - 1] ?? 'claude';
     const when = st.hit.resetsAt ? resetText(st.hit.resetsAt, Date.now()) : '';
-    const why = skipped.map((x) => ({ name: AGENT_NAME[x.agent], why: x.why }));
-    if (st.direct && !st.tried.length) {
+    const why = [...st.accountSkips, ...skipped.map((x) => ({ name: AGENT_NAME[x.agent], why: x.why }))];
+    if (st.direct && !st.tried.length && !st.switched) {
       if (st.checkpointId) orchestrator.failCheckpoint(st.checkpointId);
       addNote(path, directFallbackNote({ from: AGENT_NAME[from], ahead: st.direct.ahead, when, skipped: why }));
       diag('taller', 'relevo_directo_sin_agente', { de: from });
@@ -1105,11 +1124,58 @@ export const useAgent = create<Store>()((set, get) => {
     update(path, (s) => ({ ...s, busy: false }));
   };
 
+  /**
+   * Spec 002, corrección D: el agente que llegó a su límite sigue con su otra cuenta si tiene sesión y cupo (una vez por pedido).
+   * Claude Code y Codex retoman la misma conversación (comparten el historial entre cuentas); Antigravity recibe el traspaso. Verdadero
+   * si ya no hay que buscar otro agente (siguió con la otra cuenta, o se detuvo mientras se comprobaba).
+   */
+  const otherAccount = async (path: string, st: Relief, token: number): Promise<boolean> => {
+    const from = st.limited[st.limited.length - 1];
+    if (!from || st.manual || !wantsOtherAccount(useSmoConfig.getState().agentRelief, from, st.cuentas)) return false;
+    st.cuentas.push(from);
+    const service = dualOfAgent(from);
+    if (!service) return false;
+    const now = slotOf(service);
+    const other = otraCuenta(now);
+    const probe = await probeOtherAccount(from, other, st.share).catch(() => ({ ready: false, why: 'no se pudo comprobar' }));
+    if (reliefs.get(path)?.token !== token) return true;
+    if (!probe.ready) {
+      st.accountSkips.push({ name: `${AGENT_NAME[from]} · ${SLOT_LABEL[other]}`, why: probe.why ?? 'no está lista' });
+      diag('taller', 'relevo_cuenta_descartada', { agente: from, motivo: probe.why ?? '' });
+      return false;
+    }
+    cambiarCuentaAgente(service, other);
+    st.switched = true;
+    // Envío directo (ya constaba sin cupo o pasó del umbral) mientras nadie haya chocado después.
+    const direct = st.limited.length === 1 ? st.direct : null;
+    const when = st.hit.resetsAt ? resetText(st.hit.resetsAt, Date.now()) : '';
+    const fromName = `${AGENT_NAME[from]} · ${SLOT_LABEL[now]}`;
+    addNote(path, accountReliefNote({ agent: AGENT_NAME[from], from: SLOT_LABEL[now], to: SLOT_LABEL[other], when, ...(direct ? { ahead: direct.ahead } : { hit: st.hit }) }));
+    notificationManager.failover(fromName, `${AGENT_NAME[from]} · ${SLOT_LABEL[other]}`, direct?.ahead.reason === 'umbral' ? 'cupo casi agotado.' : 'límite de uso.');
+    diag('taller', 'relevo_cuenta', { agente: from, a: other });
+    const shared = SHARED_HISTORY_AGENTS.includes(from);
+    // Claude Code y Codex: la misma conversación sigue, así que basta el pedido (directo) o «continúa». Antigravity empieza otra.
+    const message = direct
+      ? shared
+        ? st.request
+        : directMessage({ from: fromName, ahead: direct.ahead, request: st.request, project: path })
+      : shared
+        ? accountResumeMessage({ agent: AGENT_NAME[from], from: SLOT_LABEL[now], to: SLOT_LABEL[other] })
+        : handoffMessage({ request: st.request, limited: [fromName], work: st.work, project: path });
+    const shown = direct ? st.request : message;
+    st.inFlight = from;
+    await dispatch(from, path, shown, st.share, metodoEnvio(path, message, from, direct?.via ?? 'seguir'));
+    return true;
+  };
+
   /** Elige el siguiente relevo de la lista y le pasa el pedido en un turno nuevo. Nunca vuelve a uno que ya chocó con este pedido. */
   const hop = async (path: string): Promise<void> => {
     const st = reliefs.get(path);
     if (!st) return;
     const token = st.token;
+    // Spec 002, D: primero, el mismo agente con su otra cuenta.
+    if (await otherAccount(path, st, token)) return;
+    if (reliefs.get(path)?.token !== token) return;
     const order = useSmoConfig.getState().agentRelief.order;
     const pick = st.tried.length >= MAX_RELIEF_HOPS ? { choice: null, skipped: [] } : await chooseRelief(order, [...st.limited, ...st.tried], (a) => probeRelief(a, st.share));
     // Se detuvo o se borró la conversación mientras se elegía.
@@ -1179,13 +1245,14 @@ export const useAgent = create<Store>()((set, get) => {
    * Fin de un turno de cualquier agente. Si era un relevo y también chocó con un límite, se prueba el siguiente (sin volver a uno que
    * ya chocó); si terminó de otro modo, el relevo acabó. Si no había relevo y el turno chocó con el límite de su agente, empieza uno.
    */
-  const afterTurn = (path: string) => {
+  const afterTurn = (path: string, known?: LimitHit | null) => {
     const st = reliefs.get(path);
     // Se está eligiendo un relevo: este «terminó» es del turno que ya se dejó.
     if (st && !st.inFlight) return;
     const items = get().chats[path]?.items ?? [];
     const now = Date.now();
-    const hit = turnLimit(items, now);
+    // Claude Code lo dice en su `result` (`claudeLimit`); los demás, en su aviso de error.
+    const hit = known !== undefined ? (known ?? turnLimit(items, now)) : turnLimit(items, now);
     if (!st) {
       const agent = turnAgent.get(path) ?? agentOf();
       // Claude Code lo decide en su `result` (con el rechazo anunciado antes); el Agente local es para tareas cortas.
@@ -1292,8 +1359,10 @@ export const useAgent = create<Store>()((set, get) => {
       else {
         rest(e.id);
         diag('taller', 'fin', { codigo: e.exit });
-        if (e.exit !== 0) note(e.id, `Claude Code se cerró (código ${e.exit}). ${e.error?.trim() || 'Comprueba en la terminal que iniciaste sesión.'}`);
+        if (e.exit !== 0) note(e.id, `Claude Code se cerró (código ${e.exit}). ${e.error?.trim() || 'Comprueba en Perfil → Inicio de sesión que la cuenta elegida tiene sesión.'}`);
         else update(e.id, (s) => ({ ...s, busy: false }));
+        // Seguía el pedido con su otra cuenta (spec 002, D) y se cerró sin terminar el turno: el relevo no queda colgado.
+        if (reliefs.get(e.id)?.inFlight === 'claude') afterTurn(e.id);
       }
     });
   };

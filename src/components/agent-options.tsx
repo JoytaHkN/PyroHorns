@@ -16,7 +16,7 @@ import { phoneAgentModels } from '@/lib/local-agent-engine';
 import { getCloudKey } from '@/lib/cloud';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { ACCESS, EFFORT_LABEL, EFFORTS, MODELS, PROMPT_MAX, PROMPT_PRESETS, type WorkshopOptions } from '@/lib/workshop';
-import { AGENT_RELIEF_DEFAULTS, EARLY_STEPS, RELIEF_AGENTS } from '@/lib/smo/agent-relief';
+import { ACCOUNT_RELIEF_AGENTS, AGENT_RELIEF_DEFAULTS, EARLY_STEPS, RELIEF_AGENTS } from '@/lib/smo/agent-relief';
 import { AGENT_QUOTA_PROVIDER } from '@/lib/smo/transfer';
 import { resetText } from '@/lib/claude-usage';
 import { useAgentCupo } from '@/store/agent-cupo';
@@ -29,7 +29,7 @@ import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Chips } from './chips';
 import { CuentaSelector } from './cuenta-selector';
-import { dualOfAgent } from '@/lib/cuentas-dobles';
+import { cuentaDe, cupoKey, dualOfAgent, otraCuenta, SLOT_LABEL } from '@/lib/cuentas-dobles';
 import { ModelWheelPicker } from './model-wheel';
 import { Chip } from './premium';
 import { useWorkshopRelief } from './relief-button';
@@ -157,7 +157,11 @@ function ReliefOptions({ agent, path }: { agent: NonNullable<WorkshopOptions['ag
   const cupo = useAgentCupo((s) => s.until);
   const forget = useAgentCupo((s) => s.forget);
   const name = AGENT_NAME[agent];
-  const key = AGENT_QUOTA_PROVIDER[agent];
+  // Lo agotado es de cada cuenta (spec 002, D): se mira el de la cuenta elegida.
+  const dual = dualOfAgent(agent);
+  const cuenta = useSettings((s) => (dual ? cuentaDe(s.cuentaAgente, dual) : null));
+  const base = AGENT_QUOTA_PROVIDER[agent];
+  const key = base && cuenta ? cupoKey(base, cuenta) : base;
   const until = key ? cupo[key] : undefined;
   const now = Date.now();
   const toggle = (a: (typeof RELIEF_AGENTS)[number]) =>
@@ -183,6 +187,19 @@ function ReliefOptions({ agent, path }: { agent: NonNullable<WorkshopOptions['ag
               ? `Sigue el primero de la lista que esté listo (nunca uno que ya chocó con ese pedido), con sus propios permisos y el pedido pendiente. Los gratis o de tu suscripción entran solos; los de pago, solo con una autorización vigente. No vuelve solo a ${name}: cámbialo en el selector cuando quieras.`
               : 'Sin agentes en la lista: al agotarse el cupo se espera a que vuelva, como antes.'}
           </T>
+          {ACCOUNT_RELIEF_AGENTS.includes(agent) && cuenta ? (
+            <>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <T weight="semibold" style={{ flex: 1 }}>{`Antes, seguir con la ${SLOT_LABEL[otraCuenta(cuenta)]} de ${name}`}</T>
+                <Switch isSelected={relief.cuentas !== false} onSelectedChange={(cuentas: boolean) => set({ cuentas })} />
+              </View>
+              <T size={11} tone="muted">
+                {relief.cuentas !== false
+                  ? `Si la ${SLOT_LABEL[cuenta]} se agota y la ${SLOT_LABEL[otraCuenta(cuenta)]} tiene sesión y cupo, sigue ${name} con ella (mismo agente${agent === 'agy' ? '; Antigravity empieza otra conversación con el pedido y lo hecho' : ', misma conversación'}). Solo si las dos se agotan pasa al siguiente de la lista.`
+                  : `Al agotarse la ${SLOT_LABEL[cuenta]}, pasa directo al siguiente agente de la lista.`}
+              </T>
+            </>
+          ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <T weight="semibold" style={{ flex: 1 }}>Cambiar antes de agotarse</T>
             <Switch isSelected={relief.early} onSelectedChange={(early: boolean) => set({ early })} />
@@ -195,7 +212,7 @@ function ReliefOptions({ agent, path }: { agent: NonNullable<WorkshopOptions['ag
           </T>
           {until && until > now ? (
             <>
-              <T size={12}>{`${name} consta sin cupo. ${resetText(Math.floor(until / 1000), now)}. Mientras, tus mensajes van directo al relevo.`}</T>
+              <T size={12}>{`${name}${cuenta ? ` (${SLOT_LABEL[cuenta]})` : ''} consta sin cupo. ${resetText(Math.floor(until / 1000), now)}. Mientras, tus mensajes van directo al relevo.`}</T>
               <Chip label={`Intentar igual con ${name}`} soft onPress={() => key && forget(key)} />
             </>
           ) : null}
@@ -257,6 +274,8 @@ export function AgentOptions({ change, path }: { change: (patch: Partial<Worksho
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const openCodeReady = agent === 'opencode' && cliInstalled('opencode');
+  const chosenDual = dualOfAgent(agent, options.cloudProvider);
+  const chosenSlot = useSettings((s) => (chosenDual ? cuentaDe(s.cuentaAgente, chosenDual) : 'app'));
 
   const loadOpenCode = () => {
     if (busy) return;
@@ -276,11 +295,9 @@ export function AgentOptions({ change, path }: { change: (patch: Partial<Worksho
   return (
     <View style={{ gap: 10 }}>
       <T weight="semibold">Agente</T>
-      <Chips values={[...AGENTS_CLI, { id: 'dsh', label: '🐋 DeepSeek Harness' }, { id: 'cloud', label: '☁️ Nube (API)' }, { id: 'local', label: '🧠 Agente local' }]} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
-      {(() => {
-        const dual = dualOfAgent(agent, options.cloudProvider);
-        return dual ? <CuentaSelector service={dual} /> : null;
-      })()}
+      <Chips values={[...AGENTS_CLI, { id: 'dsh', label: '🐋 DeepSeek Harness' }, { id: 'cloud', label: '☁️ Nube (API)' }, { id: 'local', label: '🧠 Agente local' }].map((a) => (a.id === agent && chosenDual ? { ...a, label: `${a.label} · ${SLOT_LABEL[chosenSlot]}` } : a))} value={agent} onPick={(id) => change({ agent: id as WorkshopOptions['agent'], model: undefined })} />
+      {/* Spec 002 (A): la cuenta se escoge con el agente, justo debajo (Cuenta 1 o Cuenta 2, con su estado). */}
+      {chosenDual ? <CuentaSelector service={chosenDual} /> : null}
       <T weight="semibold">Nivel de acceso</T>
       <Chips values={ACCESS} value={options.access} onPick={(access) => change({ access })} />
       <T size={11} tone="muted">

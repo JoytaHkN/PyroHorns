@@ -24,6 +24,11 @@ export interface AgentReliefConfig {
   early: boolean;
   /** Porcentaje del cupo usado (de su ventana más llena) a partir del cual se cambia. */
   earlyAt: number;
+  /**
+   * Spec 002, corrección D: antes de pasar a otro agente, seguir con la otra cuenta del mismo (Cuenta 1 ↔ Cuenta 2) si tiene sesión y
+   * cupo. Mismo agente y mismo historial; solo si las dos están agotadas se pasa al siguiente de `order`.
+   */
+  cuentas: boolean;
 }
 
 /** Los umbrales que se ofrecen en las opciones. */
@@ -34,7 +39,7 @@ const EARLY_DEFAULT = 95;
  * Las suscripciones primero (Codex y Antigravity entran solos y son los más capaces), luego lo gratis (OpenCode) y al final la
  * Nube, que puede cobrar y pasa por CostGuard.
  */
-export const AGENT_RELIEF_DEFAULTS: AgentReliefConfig = { enabled: true, order: ['codex', 'agy', 'opencode', 'cloud'], early: true, earlyAt: EARLY_DEFAULT };
+export const AGENT_RELIEF_DEFAULTS: AgentReliefConfig = { enabled: true, order: ['codex', 'agy', 'opencode', 'cloud'], early: true, earlyAt: EARLY_DEFAULT, cuentas: true };
 /** El orden por defecto antes de que Antigravity pudiera relevar (versión 3 de la configuración). */
 export const LEGACY_RELIEF_ORDER: readonly WorkshopAgent[] = ['codex', 'opencode', 'cloud'];
 
@@ -55,6 +60,7 @@ export function migrateAgentRelief(raw: unknown): AgentReliefConfig {
     order: Array.isArray(r.order) ? reliefOrder(r.order) : [...AGENT_RELIEF_DEFAULTS.order],
     early: typeof r.early === 'boolean' ? r.early : AGENT_RELIEF_DEFAULTS.early,
     earlyAt: earlyAtOf(r.earlyAt),
+    cuentas: typeof r.cuentas === 'boolean' ? r.cuentas : AGENT_RELIEF_DEFAULTS.cuentas,
   };
 }
 
@@ -305,6 +311,37 @@ export async function chooseRelief(order: readonly WorkshopAgent[], exclude: rea
     else skipped.push({ agent, why: 'es de pago y no hay autorización que lo cubra', needsAuth: true, model: p.modelLabel });
   }
   return { choice: null, skipped };
+}
+
+/* ---------- Relevo entre las dos cuentas del mismo agente (spec 002, corrección D) ---------- */
+
+/**
+ * Agentes cuyo cupo es de la cuenta y que pueden seguir con la otra sin perder el hilo: Claude Code y Codex comparten el historial entre
+ * cuentas (retoman la misma conversación); Antigravity empieza una conversación nueva con la otra cuenta y recibe el traspaso.
+ * OpenCode (modelos gratis; su servidor tendría que reiniciarse) y la Nube no.
+ */
+export const ACCOUNT_RELIEF_AGENTS: readonly WorkshopAgent[] = ['claude', 'codex', 'agy'];
+/** Los que retoman la misma conversación con la otra cuenta (no necesitan el traspaso, solo «continúa»). */
+export const SHARED_HISTORY_AGENTS: readonly WorkshopAgent[] = ['claude', 'codex'];
+
+/** ¿Se prueba la otra cuenta de este agente? Solo una vez por pedido y por agente, con la opción activada. */
+export function wantsOtherAccount(cfg: Pick<AgentReliefConfig, 'cuentas'>, agent: WorkshopAgent, alreadyTried: readonly WorkshopAgent[]): boolean {
+  return cfg.cuentas !== false && ACCOUNT_RELIEF_AGENTS.includes(agent) && !alreadyTried.includes(agent);
+}
+
+/** «Cuenta 1 de Claude Code sin cupo: sigo con la Cuenta 2.» (con la hora de vuelta, si se sabe). */
+export function accountReliefNote(opts: { agent: string; from: string; to: string; when: string; hit?: Pick<LimitHit, 'kind' | 'weekly'>; ahead?: Pick<AheadHit, 'reason' | 'percent' | 'hit'> }): string {
+  const what = opts.ahead?.reason === 'umbral' ? `va en el ${opts.ahead.percent ?? 0} % de su cupo` : opts.hit?.kind === 'funds' ? 'sin crédito' : 'sin cupo';
+  const when = opts.when ? ` ${opts.when}.` : '';
+  return `${opts.from} de ${opts.agent} ${what}: sigo con la ${opts.to}.${when} Mismo agente; si la ${opts.to} también se agota, sigue el relevo de siempre.`;
+}
+
+/**
+ * Lo que recibe el mismo agente al seguir con la otra cuenta en la misma conversación (Claude Code y Codex). Empieza por «Relevo:» para
+ * que `pendingRequest` no lo tome por el pedido del usuario.
+ */
+export function accountResumeMessage(opts: { agent: string; from: string; to: string }): string {
+  return `${HANDOFF_PREFIX} la ${opts.from} de ${opts.agent} se quedó sin cupo y sigues con la ${opts.to}, en la misma conversación. Continúa con lo que estabas haciendo (revisa antes git status y git diff: puede haber cambios a medias); si no alcanzaste a empezar, atiende el último pedido del usuario.`;
 }
 
 /* ---------- Traspaso ---------- */

@@ -61,6 +61,7 @@ import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { dueNext, useQueue } from '@/store/queue';
 import { useSettings } from '@/store/settings';
+import { cuentaDe, cupoKey, dualOfAgent, SLOT_LABEL } from '@/lib/cuentas-dobles';
 import { sessionOf } from '@/store/local-agents';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
@@ -378,10 +379,16 @@ export default function WorkshopChat() {
   const five = current(limits?.fiveHour, Date.now());
   // Círculo de Codex (aprobado el 2026-12-28): su ventana principal; al tocarlo, las dos y si consta sin cupo.
   const codexUso = useAgentCupo((s) => s.codex);
-  const codexHasta = useAgentCupo((s) => s.until[AGENT_QUOTA_PROVIDER.codex ?? 'codex']);
+  // El cupo agotado es de cada cuenta (spec 002, corrección D): el círculo mira el de la cuenta elegida.
+  const codexCuenta = useSettings((s) => cuentaDe(s.cuentaAgente, 'codex'));
+  const codexHasta = useAgentCupo((s) => s.until[cupoKey(AGENT_QUOTA_PROVIDER.codex ?? 'codex', codexCuenta)]);
   const codexAhora = codexCirculo(codexUso, codexHasta, Date.now());
   const isClaude = agent === 'claude';
+  // Spec 002 (A): con qué cuenta trabaja el agente se ve junto a su nombre («Claude Code · Cuenta 2»).
+  const dualService = dualOfAgent(agent, options.cloudProvider);
+  const cuenta = useSettings((s) => (dualService ? cuentaDe(s.cuentaAgente, dualService) : null));
   const agentName = AGENT_NAME[agent];
+  const agentAccount = `${agentName}${cuenta ? ` · ${SLOT_LABEL[cuenta]}` : ''}`;
   const consumption = spentText(overall);
   const chatConsumption = spentText(spent);
   const projectConsumption = spentText(projectSpent);
@@ -669,7 +676,7 @@ export default function WorkshopChat() {
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
           <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir entorno, agente y modelo" style={{ alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 9, paddingVertical: 3 }}>
-            <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : `Teléfono · ${chosenModel ?? 'elige modelo'}`} · ${ACCESS.find((a) => a.id === options.access)!.label}` : `${agentName} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${EFFORT_LABEL[options.effort]}` : ''}${options.prompt ? ` · ${PROMPT_PRESETS.find((p) => p.id === options.prompt)?.label ?? ''}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
+            <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentAccount} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : `Teléfono · ${chosenModel ?? 'elige modelo'}`} · ${ACCESS.find((a) => a.id === options.access)!.label}` : `${agentAccount} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${EFFORT_LABEL[options.effort]}` : ''}${options.prompt ? ` · ${PROMPT_PRESETS.find((p) => p.id === options.prompt)?.label ?? ''}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
           </Pressable>
         </View>
         <Chip label="☰ Herramientas" onPress={() => setPanel(true)} />
@@ -790,7 +797,7 @@ export default function WorkshopChat() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <AddButton open={more} onPress={() => { Keyboard.dismiss(); setMore((v) => !v); }} />
               <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir agente y modelo" style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 12, paddingVertical: 7 }}>
-                <T size={13} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>{`${agentName}${chosenModel && options.model ? ` · ${chosenModel}` : ''}`}</T>
+                <T size={13} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>{`${cuenta === 'terminal' ? agentAccount : agentName}${chosenModel && options.model ? ` · ${chosenModel}` : ''}`}</T>
                 <T size={11} tone="muted">▾</T>
               </Pressable>
               <View style={{ flex: 1 }} />

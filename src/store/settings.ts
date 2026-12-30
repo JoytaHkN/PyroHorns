@@ -55,6 +55,9 @@ interface SettingsState {
   /** Spec 002: qué cuenta usa cada agente en el Taller y el chat general (si falta, la de la app). */
   cuentaAgente: Partial<Record<DualService, Slot>>;
   setCuentaAgente: (service: DualService, slot: Slot) => void;
+  /** La cuenta que usa la terminal interactiva para cada servicio (por defecto, la Cuenta 2; ver `cuentaTerminalDe`). */
+  cuentaTerminal: Partial<Record<DualService, Slot>>;
+  setCuentaTerminal: (service: DualService, slot: Slot) => void;
   /** Cómo lee la app los GGUF (S3): carpeta de la app (sin permisos) o todo el almacenamiento. */
   modelAccess: ModelAccess;
   /** Responder en voz alta cuando la pregunta llegó por voz. */
@@ -345,6 +348,8 @@ export const useSettings = create<SettingsState>()(
       setAutoSelector: (autoSelector) => set({ autoSelector }),
       cuentaAgente: {},
       setCuentaAgente: (service, slot) => set((st) => ({ cuentaAgente: { ...st.cuentaAgente, [service]: slot } })),
+      cuentaTerminal: {},
+      setCuentaTerminal: (service, slot) => set((st) => ({ cuentaTerminal: { ...st.cuentaTerminal, [service]: slot } })),
       modelAccess: DEFAULT_MODEL_ACCESS,
       assistant: 'auto',
       voiceReply: true,

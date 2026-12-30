@@ -83,7 +83,8 @@ export const useSmoConfig = create<SmoConfigState>()(
     {
       name: 'pyrohorns-smo-config',
       storage: persistStorage,
-      version: 4,
+      // Versión 5: `agentRelief.cuentas` (relevo entre las dos cuentas del mismo agente); lo pone `migrateAgentRelief`.
+      version: 5,
       migrate: (persisted: unknown, version: number) => migrateSmoConfig(persisted, version),
     },
   ),

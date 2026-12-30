@@ -13,7 +13,7 @@ import { Screen } from '@/components/screen';
 import { Group, Item } from '@/components/list';
 import { T } from '@/components/text';
 import { CODEX_ASOCIAR, CODEX_COMMAND } from '@/data/agent-clis';
-import { asInTerminal } from '@/lib/cuentas-dobles';
+import { asInTerminal, cuentaTerminalDe, SLOT_LABEL, terminalRefresh } from '@/lib/cuentas-dobles';
 import { codexConCuenta } from '@/lib/inicio-sesion';
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { PC_GROUPS, PHONE_GROUPS, installCommand } from '@/data/linux-tools';
@@ -160,13 +160,14 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
    */
   const openCodex = async () => {
     if (checkingCodex.current) return;
-    if (!cliInstalled('codex')) return terminalWrite(CODEX_COMMAND);
+    if (!cliInstalled('codex')) return terminalWrite(terminalRefresh(CODEX_COMMAND));
     checkingCodex.current = true;
     try {
-      // La cuenta que usará `codex` en esta terminal (spec 002): la de la terminal si ya se preparó; si no, la de la app.
-      const status = String(await linuxRun(`{ ${asInTerminal('codex', 'codex login status')}; } 2>&1 | head -n 4`, share, 15).catch(() => ''));
+      // La cuenta que usará `codex` en esta terminal (spec 002): la elegida para la terminal (por defecto la 2, si ya se preparó).
+      const elegida = cuentaTerminalDe(useSettings.getState().cuentaTerminal, 'codex');
+      const status = String(await linuxRun(`{ ${asInTerminal('codex', 'codex login status', elegida)}; } 2>&1 | head -n 4`, share, 15).catch(() => ''));
       if (/not logged in/i.test(status) && !codexConCuenta(status)) {
-        const which = status.includes('CUENTA=terminal') ? 'la cuenta de la terminal' : 'tu cuenta de ChatGPT';
+        const which = `la ${SLOT_LABEL[status.includes('CUENTA=terminal') ? 'terminal' : 'app']} (tu cuenta de ChatGPT)`;
         Alert.alert('Falta asociar tu cuenta', `Codex ya está instalado. Asocia ${which} una sola vez en ${CODEX_ASOCIAR}.`, [
           { text: 'Ahora no', style: 'cancel' },
           { text: 'Asociar cuenta', onPress: () => router.push('/inicio-sesion') },
@@ -176,7 +177,8 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
     } finally {
       checkingCodex.current = false;
     }
-    terminalWrite(CODEX_COMMAND);
+    // Vuelve a cargar las funciones de las cuentas: si se cambió la cuenta elegida para la terminal con ella abierta, vale la nueva.
+    terminalWrite(terminalRefresh(CODEX_COMMAND));
   };
   const repos = share && new File(REPOS_SCRIPT_URI).exists;
   const kit = id === 'debian';
@@ -197,7 +199,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
         ),
     },
     // Queda escrito: se revisa y se pulsa Intro.
-    ...(claude ? [{ label: 'Claude', onPress: () => terminalWrite(CLAUDE_CODE_COMMAND) }] : []),
+    ...(claude ? [{ label: 'Claude', onPress: () => terminalWrite(terminalRefresh(CLAUDE_CODE_COMMAND)) }] : []),
     ...(codex ? [{ label: 'Codex', onPress: () => void openCodex() }] : []),
     ...(kit ? [{ label: 'Kit', on: showTools, onPress: () => setShowTools((v) => !v) }] : []),
     {

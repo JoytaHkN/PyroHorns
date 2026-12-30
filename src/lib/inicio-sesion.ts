@@ -5,7 +5,7 @@
  */
 import { CLAUDE_CODE_COMMAND } from '@/data/claude-code';
 import { codexPreparar } from '@/data/agent-clis';
-import { installTerminalShellScript, withSlot, type Slot } from '@/lib/cuentas-dobles';
+import { installTerminalShellScript, withSlot, type DualService, type Slot } from '@/lib/cuentas-dobles';
 
 export type Service = 'github' | 'claude' | 'codex';
 
@@ -92,9 +92,9 @@ export function parseStatus(output: string): Record<Service, Status> {
 }
 
 /** Instala la herramienta si falta (con su huella fijada) y empieza el inicio de sesión. */
-export function loginScript(service: Service, slot: Slot = 'app'): string {
-  // Spec 002: la cuenta de la terminal se guarda aparte (su carpeta) y la terminal queda lista para usarla; la de la app, donde siempre.
-  const terminal = slot === 'terminal' ? `${installTerminalShellScript()} && ` : '';
+export function loginScript(service: Service, slot: Slot = 'app', terminalChoice: Partial<Record<DualService, Slot>> = {}): string {
+  // Spec 002: la Cuenta 2 se guarda aparte (su carpeta) y la terminal queda lista para usar la cuenta elegida para ella; la 1, donde siempre.
+  const terminal = slot === 'terminal' ? `${installTerminalShellScript(terminalChoice)} && ` : '';
   switch (service) {
     case 'github':
       return `${head} && { command -v gh >/dev/null || { apt-get update && apt-get install -y git gh ca-certificates; }; } && gh auth login --hostname github.com --git-protocol https --web && gh auth setup-git`;

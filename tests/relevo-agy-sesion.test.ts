@@ -30,7 +30,7 @@ check(scripts.length === 0, 'la cuenta de la app no arranca Debian para saberlo'
 // Cuenta de la terminal: su sesión es otra, aunque la de la app la tenga.
 useSettings.getState().setCuentaAgente('antigravity', 'terminal');
 p = await probeRelief('agy', false);
-check(!p.ready && /terminal no tiene sesión/.test(p.why ?? ''), 'cuenta de la terminal sin sesión: no lo elige, aunque la de la app sí tenga');
+check(!p.ready && /sin sesión de Google en la Cuenta 2/.test(p.why ?? ''), 'Cuenta 2 (la de la terminal) sin sesión: no lo elige, aunque la Cuenta 1 sí tenga');
 check(scripts.some((s) => s.includes('cuentas-terminal/antigravity') && s.includes('antigravity-oauth-token')), 'mira el token en la carpeta de la cuenta de la terminal');
 terminalToken = true;
 appToken = false;
