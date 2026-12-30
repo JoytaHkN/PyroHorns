@@ -10,6 +10,7 @@ import { log } from '@/lib/log';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { tableColumnWidths } from './markdown-parse';
+import { MapaTarjeta } from './bloques-visuales';
 import { Pill } from './premium';
 import { T } from './text';
 
@@ -38,6 +39,7 @@ export function TarjetasBloque({ tarjetas, selectable }: { tarjetas: Tarjeta[]; 
             <T size={15} weight="semibold" selectable={selectable} style={{ flexShrink: 1 }}>{t.titulo}</T>
             {t.estado ? <Etiqueta texto={t.estado} /> : null}
           </View>
+          {t.coordenadas ? <MapaTarjeta lat={t.coordenadas.lat} lon={t.coordenadas.lon} nombre={t.titulo} /> : null}
           {t.direccion ? <T size={13} tone="muted" selectable={selectable}>{`📍 ${t.direccion}`}</T> : null}
           {t.telefono ? <T size={13} tone="muted" selectable={selectable}>{`📞 ${t.telefono}`}</T> : null}
           {t.campos.map((c, k) => (

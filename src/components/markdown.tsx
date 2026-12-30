@@ -15,6 +15,8 @@ import { CompararBloque, ListaBloque, TarjetasBloque } from './bloques-ricos';
 import { ImageViewer } from './image-viewer';
 import { parseBlocks, parseInline, tableColumnWidths, type Block, type Inline, type ListItem } from './markdown-parse';
 import { T } from './text';
+import { DiagramaBloque, GraficoBloque, LineaTiempoBloque } from './bloques-visuales';
+import { leerDiagrama, leerGrafico, leerLineaTiempo } from '@/lib/bloques-visuales';
 
 export const openUrl = (url: string) => {
   Linking.openURL(url).catch((e: unknown) => log.warn('link.open_failed', { error: String(e).slice(0, 80) }));
@@ -261,7 +263,7 @@ const List = memo(function List({ items, selectable }: { items: ListItem[]; sele
   );
 });
 
-const RICO = /^(tarjetas|comparar|lista|detalles)$/i;
+const RICO = /^(tarjetas|comparar|lista|detalles|gr[aá]fico|diagrama|l[ií]nea-tiempo|cronolog[ií]a)$/i;
 
 /**
  * Bloques de presentación (P029): ```tarjetas, ```comparar, ```lista y ```detalles se dibujan como tarjetas; si no se pueden leer
@@ -281,6 +283,15 @@ function BloqueRico({ lang, text, selectable, justify }: { lang: string; text: s
   } else if (tipo === 'detalles') {
     const d = leerDetalles(text);
     if (d) return <Detalles titulo={d.titulo} cuerpo={d.cuerpo} selectable={selectable} justify={justify} />;
+  } else if (tipo === 'grafico' || tipo === 'gráfico') {
+    const g = leerGrafico(text);
+    if (g) return <GraficoBloque grafico={g} />;
+  } else if (tipo === 'diagrama') {
+    const d = leerDiagrama(text);
+    if (d) return <DiagramaBloque diagrama={d} />;
+  } else {
+    const h = leerLineaTiempo(text);
+    if (h) return <LineaTiempoBloque hitos={h} selectable={selectable} />;
   }
   return <CodeBlock lang={lang} text={text} />;
 }

@@ -10,9 +10,11 @@
  * Puro (sin React) para probarlo en node. Si un bloque no se puede leer, el chat lo muestra como código, igual que antes.
  */
 
+import { FORMATOS_VISUALES, LENGUAJES_VISUALES, leerCoordenadas } from './bloques-visuales';
+
 export type Presentacion = 'adaptativo' | 'sencillo' | 'visual';
 
-export const LENGUAJES_RICOS = new Set(['tarjetas', 'comparar', 'lista', 'detalles']);
+export const LENGUAJES_RICOS = new Set(['tarjetas', 'comparar', 'lista', 'detalles', ...LENGUAJES_VISUALES]);
 
 const MAX_TARJETAS = 12;
 const MAX_CAMPOS = 8;
@@ -32,12 +34,15 @@ export interface Tarjeta {
   telefono?: string;
   direccion?: string;
   web?: string;
+  /** «coordenadas: lat, lon»: la app dibuja el mapa (etapa 3). */
+  coordenadas?: { lat: number; lon: number };
 }
 
 const CLAVES_ESTADO = /^(estado|state|status|etiqueta)$/i;
 const CLAVES_TELEFONO = /^(tel[eé]fono|tel|fono|phone|celular|whatsapp)$/i;
 const CLAVES_DIRECCION = /^(direcci[oó]n|address|ubicaci[oó]n|lugar)$/i;
 const CLAVES_WEB = /^(web|sitio|p[aá]gina|url|enlace|link)$/i;
+const CLAVES_COORD = /^(coordenadas|coords|gps|lat(itud)?\s*,\s*lon(gitud)?)$/i;
 const CAMPO = /^\s*[-*•]?\s*\**([^:*]{1,30}?)\**\s*:\s*(.+)$/;
 const TITULO = /^\s*(?:#{1,4}\s+|\d{1,2}[.)]\s+)?\*\*(.+?)\*\*\s*$|^\s*#{1,4}\s+(.+)$/;
 const NOTA = /^\s*[-*•]\s+(.+)$/;
@@ -64,6 +69,7 @@ export function leerTarjetas(texto: string): Tarjeta[] | null {
       else if (CLAVES_TELEFONO.test(clave) && telefonoMarcable(valor)) actual.telefono = valor;
       else if (CLAVES_DIRECCION.test(clave)) actual.direccion = valor;
       else if (CLAVES_WEB.test(clave) && /^https?:\/\/\S+$/i.test(valor)) actual.web = valor;
+      else if (CLAVES_COORD.test(clave) && leerCoordenadas(valor)) actual.coordenadas = leerCoordenadas(valor)!;
       else if (actual.campos.length < MAX_CAMPOS) actual.campos.push({ clave, valor });
       continue;
     }
@@ -186,7 +192,8 @@ const FORMATOS =
   '```tarjetas``` para lugares, productos u opciones con datos (cada una con «## Nombre» y debajo «estado: …», «dirección: …», «teléfono: …», «web: …» u otros «clave: valor»; nunca inventes datos); ' +
   '```comparar``` para comparar alternativas (una tabla Markdown con una columna por alternativa y, debajo, «recomendada: …» y «conclusión: …»); ' +
   '```lista``` para pasos o comprobaciones que el usuario irá marcando («- [ ] …»); ' +
-  '```detalles``` para lo largo y opcional (primera línea, el título; debajo, el contenido).';
+  '```detalles``` para lo largo y opcional (primera línea, el título; debajo, el contenido); ' +
+  FORMATOS_VISUALES;
 
 const GUIA: Record<Presentacion, string> = {
   adaptativo:
@@ -195,7 +202,7 @@ const GUIA: Record<Presentacion, string> = {
     FORMATOS,
   sencillo: ' Responde con texto, listas y tablas simples; no uses tarjetas ni otros bloques especiales.',
   visual:
-    ' Prefiere lo visual cuando ayude a entender: ```tarjetas``` para opciones con datos, ```comparar``` para alternativas, ```lista``` para pasos y ```detalles``` para lo largo; un párrafo corto de contexto antes de cada bloque, sin saturar.' +
+    ' Prefiere lo visual cuando ayude a entender: ```tarjetas``` para opciones con datos, ```comparar``` para alternativas, ```lista``` para pasos, ```grafico``` para cifras, ```diagrama``` para procesos, ```linea-tiempo``` para fechas y ```detalles``` para lo largo; un párrafo corto de contexto antes de cada bloque, sin saturar.' +
     FORMATOS,
 };
 

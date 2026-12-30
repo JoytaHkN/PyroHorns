@@ -227,3 +227,4 @@
 - 2026-12-30 · (este commit) · Modelos GGUF por pestañas y tarjetas (estilo OpenRouter) y, por defecto, el mejor de cada área según la RAM del equipo (P036); prueba `mejores-modelos`; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Método de proyecto: «Siempre» solo con proyectos o funciones nuevas y parada tras Tareas (P038 6a y 6b); prueba `metodo-proyecto`.
 - 2026-12-30 · (este commit) · Consumo de Claude Code desde el inicio de cada proyecto, recuperado de sus registros en Debian (P038 punto 3, P003/P025); prueba `consumo-pasado`; sin probar en el móvil.
+- 2026-12-30 · (este commit) · Presentación, etapa 3 (P119, aprobada en P038): gráfico, diagrama, línea de tiempo, mapa de OpenStreetMap en tarjetas y respuesta en PDF; prueba `bloques-visuales`; sin probar en el móvil.

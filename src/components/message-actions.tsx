@@ -4,6 +4,8 @@ import { useToast } from 'heroui-native';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, Share, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { exportArtifactPdf } from '@/lib/cuaderno-pdf';
+import { respuestaHtml, tituloDeRespuesta } from '@/lib/respuesta-pdf';
 import { shortTime } from '@/lib/time-label';
 import { speakText, stopSpeaking } from '@/lib/voice/speak';
 import { usePalette } from '@/theme/use-palette';
@@ -40,7 +42,17 @@ export function ReplyActions({ text, at, children }: { text: string; at?: number
   const pal = usePalette();
   const insets = useSafeAreaInsets();
   const copy = useCopy();
+  const { toast } = useToast();
   const [speaking, setSpeaking] = useState(false);
+  // P119, etapa 3: la respuesta como PDF, con sus tablas, tarjetas, gráficos y diagramas.
+  const guardarPdf = () => {
+    const titulo = tituloDeRespuesta(text);
+    const fecha = new Date(at ?? Date.now()).toLocaleString('es-CL', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    void exportArtifactPdf(respuestaHtml(text, titulo, fecha), titulo).then(
+      (archivo) => toast.show(`PDF guardado: ${archivo}`),
+      () => toast.show('No se guardó el PDF'),
+    );
+  };
   const [picking, setPicking] = useState(false);
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -57,6 +69,7 @@ export function ReplyActions({ text, at, children }: { text: string; at?: number
         }}
       />
       <Action icon="select" label="Seleccionar texto de la respuesta" onPress={() => setPicking(true)} />
+      <Action icon="down" label="Guardar la respuesta en PDF" onPress={guardarPdf} />
       {children}
       <TimeStamp at={at} />
       <Modal visible={picking} animationType="slide" statusBarTranslucent onRequestClose={() => setPicking(false)}>

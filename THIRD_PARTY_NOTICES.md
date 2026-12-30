@@ -197,3 +197,9 @@ Bandit es un juego de la comunidad OverTheWire (https://overthewire.org/wargames
 sobre sus textos, niveles y archivos y piden no publicar credenciales, así que PyroHorns **no incluye nada suyo**: ni textos de niveles, ni pistas, ni soluciones, ni claves. La app solo abre su sitio en un
 visor (como las webs de «Aprender informática»), deja escrito en la terminal del usuario el comando `ssh` hacia su servidor y guarda en el teléfono lo que el propio usuario anota (progreso, claves que
 va encontrando, notas). Se menciona a la comunidad y se enlaza su sitio, como piden. Revisado el 2026-12-27.
+
+## OpenStreetMap — mapas de las tarjetas (servicio externo; no se empaqueta nada)
+Cuando una respuesta trae una tarjeta con «coordenadas», la app pide al momento 4 teselas del servidor público de OpenStreetMap
+(`tile.openstreetmap.org`) para dibujar el lugar. Los datos son © colaboradores de OpenStreetMap, con licencia ODbL, y las teselas
+CC BY-SA 2.0; el mapa muestra «© OpenStreetMap» como pide su política de uso (https://operations.osmfoundation.org/policies/tiles/).
+Solo se piden las teselas de las tarjetas que se ven (sin descargas masivas ni copias guardadas por la app). Revisado el 2026-12-30.
