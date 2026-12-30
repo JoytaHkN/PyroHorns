@@ -5,6 +5,7 @@ import { LOCAL_MODELS } from '@/data/models';
 import { IMAGE_PROFILES, chosenProfile } from '@/lib/imagegen';
 import { AREAS, areaDe, areaPorId, cabe, fijarEquipo, mejorDisponible, ordenarPorEquipo, recomendado } from '@/lib/mejores-modelos';
 import { isImageModel } from '@/lib/vision';
+import { activeModelId, modeModelId } from '@/store/settings';
 import { check, done } from './helpers';
 
 const ids = new Set(LOCAL_MODELS.map((m) => m.id));
@@ -78,5 +79,15 @@ check(/AREAS\.map/.test(pantalla) && /accessibilityRole="tab"/.test(pantalla), '
 check(/⭐ Mejor para ti/.test(pantalla) && /holgura\(/.test(pantalla), 'pantalla: tarjetas con la estrella y cuánto cabe');
 check(/uiFontScale > 1\.15 \? 1 : 2/.test(pantalla), 'pantalla: dos columnas; una con letra grande');
 check(/medirEquipo\(\)/.test(readFileSync('src/lib/user-models.ts', 'utf8')), 'el equipo se mide al revisar las carpetas de modelos');
+
+// --- un modelo por especialidad (P036 C) ---
+fijarEquipo({ ramGiB: null, instalado: todos });
+const nube = 'nvidia:nvidia/nemotron-3-ultra-550b-a55b';
+check(modeModelId({ mode: 'plan', modeloPorModo: { plan: nube } }) === nube, 'especialidad: Planificación usa el modelo elegido');
+check(modeModelId({ mode: 'code', modeloPorModo: { plan: nube } }) === 'qwen3-1.7b-libre', 'especialidad: los demás modos siguen en automático');
+check(modeModelId({ mode: 'plan', modeloPorModo: { plan: 'ya-no-existe' } }) === 'lfm3-1.7b', 'especialidad: si el elegido ya no existe, automático');
+check(activeModelId({ mode: 'plan', modelOverride: 'qwen3-1.7b', modeloPorModo: { plan: nube } }) === 'qwen3-1.7b', 'el modelo elegido a mano en el chat manda');
+check(activeModelId({ mode: 'plan', modelOverride: 'minicpm-v-1b', modeloPorModo: { plan: nube } }) === nube, 'un modelo de imágenes fijado no conversa: se usa el de la especialidad');
+check(/function Especialidades/.test(pantalla) && /setModeloPorModo/.test(pantalla), 'pantalla: «Modelo por especialidad» con su rueda');
 
 done();

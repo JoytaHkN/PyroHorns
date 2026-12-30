@@ -7,9 +7,11 @@ import { AREAS, areaDe, areaPorId, holgura, ordenarPorEquipo, recomendado, type 
 import { usePalette } from '@/theme/use-palette';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { MODES } from '@/data/agents';
+import { MODES, modelForMode, type ModeId } from '@/data/agents';
 import { DOWNLOADS } from '@/data/downloads';
-import { LOCAL_MODELS, canChat, estimateRamGiB, sizeGB, sizeText, type LocalModel } from '@/data/models';
+import { CLOUD_MODELS, LOCAL_MODELS, canChat, estimateRamGiB, modelById, sizeGB, sizeText, type LocalModel } from '@/data/models';
+import { ModelWheelPicker } from '@/components/model-wheel';
+import type { WheelOption } from '@/lib/model-wheel';
 import { TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateMmproj, locateModel } from '@/lib/native';
 import { isImageModel } from '@/lib/vision';
@@ -469,6 +471,8 @@ export default function Models() {
         </View>
         {opened ? <Group>{row(opened, 0, !DOWNLOADS[opened.id])}</Group> : null}
 
+        <Especialidades />
+
         <SectionLabel>{`Hugging Face${deviceRamGiB ? ` · para tu teléfono (${deviceRamGiB.toFixed(1)} GB RAM)` : ''}`}</SectionLabel>
         {hfBusy && !hfModels ? <Spinner style={{ marginVertical: 12 }} /> : null}
         {hfModels
@@ -534,5 +538,74 @@ export default function Models() {
         </Group>
       </ScrollView>
     </Screen>
+  );
+}
+
+/** Lo que hace cada modo, con los nombres de la tabla de especialidades (P036 C). */
+const PAPEL: Partial<Record<ModeId, string>> = {
+  general: 'Conversación del día a día',
+  plan: 'Arquitecto: planifica y diseña',
+  build: 'Construye proyectos completos',
+  code: 'Programador principal',
+  debug: 'Depuración: diagnóstico y correcciones',
+  research: 'Investiga y resume fuentes',
+  automation: 'Tareas y scripts repetibles',
+};
+
+/**
+ * Un modelo por especialidad (P036 C, aprobado en P038): cada modo del chat puede usar un modelo elegido (del teléfono, de tu PC o de
+ * la nube). Sin elegir, el mejor de su área que cabe en el teléfono. Elegir un modelo a mano en el chat sigue mandando sobre esto.
+ */
+function Especialidades() {
+  const settings = useSettings();
+  const [open, setOpen] = useState(false);
+  const [editing, setEditing] = useState<ModeId | null>(null);
+  const here = (m: LocalModel) => locateModel(m.file) !== null;
+  const options = (mode: ModeId): WheelOption[] => [
+    { id: 'auto', label: `Automático · ${modelForMode(mode).name}`, hint: 'El mejor de su área para tu teléfono' },
+    ...LOCAL_MODELS.filter((m) => canChat(m) && !isImageModel(m) && here(m)).map((m) => ({ id: m.id, label: m.name, hint: `En el teléfono · ${sizeText(m)}` })),
+    ...CLOUD_MODELS.map((m) => ({ id: m.id, label: m.name, hint: m.role })),
+  ];
+  return (
+    <View style={{ gap: 8 }}>
+      <Pressable onPress={() => setOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 6 }}>
+        <T size={16}>🎯</T>
+        <T weight="semibold" size={14} style={{ flex: 1 }}>Modelo por especialidad</T>
+        <T size={12} tone="muted">{`${Object.keys(settings.modeloPorModo).length} elegidos ${open ? '▾' : '▸'}`}</T>
+      </Pressable>
+      {open ? (
+        <>
+          <T size={12} tone="muted">Cada modo del chat usa su modelo. «Automático» elige el mejor de su área que cabe en tu teléfono. Si eliges un modelo a mano en el chat, ese manda.</T>
+          <Group>
+            {MODES.map((mode, i) => {
+              const chosen = settings.modeloPorModo[mode.id];
+              const name = chosen ? modelById(chosen).name : `Automático · ${modelForMode(mode.id).name}`;
+              return (
+                <View key={mode.id}>
+                  <Item
+                    first={i === 0}
+                    icon={mode.icon}
+                    title={mode.label}
+                    subtitle={`${PAPEL[mode.id] ?? mode.hint} · ${name}`}
+                    onPress={() => setEditing((e) => (e === mode.id ? null : mode.id))}
+                    end={chosen ? <PlasmaTag>Elegido</PlasmaTag> : undefined}
+                  />
+                  {editing === mode.id ? (
+                    <View style={{ paddingHorizontal: 12, paddingBottom: 12 }}>
+                      <ModelWheelPicker
+                        title={mode.label}
+                        options={options(mode.id)}
+                        value={chosen ?? 'auto'}
+                        onChange={(id) => settings.setModeloPorModo(mode.id, id === 'auto' ? null : id)}
+                      />
+                    </View>
+                  ) : null}
+                </View>
+              );
+            })}
+          </Group>
+        </>
+      ) : null}
+    </View>
   );
 }

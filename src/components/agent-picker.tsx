@@ -5,14 +5,14 @@ import { ScrollView } from 'react-native-gesture-handler';
 import { router } from 'expo-router';
 import { agyHasToken, cliInstalled, openCodeStatus } from '@pyrohorns/llama/src/terminal';
 import { MY_PC } from '@/data/my-pc';
-import { MODES, modeById, modelForMode } from '@/data/agents';
+import { MODES, modeById } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
 import { refreshAgyModels } from '@/lib/agy-local';
 import { formatTokens } from '@/lib/context';
 import { completeProviderOAuth, connectProviderKey, listIntegrations, refreshOpenCodeModels, startProviderOAuth, type Integration, type ProviderOAuth } from '@/lib/opencode-local';
 import { isImageModel } from '@/lib/vision';
-import { activeModelId, useSettings } from '@/store/settings';
+import { activeModelId, modeModelId, useSettings } from '@/store/settings';
 import { CuentaSelector } from './cuenta-selector';
 import { useLocalAgents } from '@/store/local-agents';
 import { usePalette } from '@/theme/use-palette';
@@ -243,7 +243,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const s = useSettings();
   const pal = usePalette();
   const current = modelById(activeModelId(s));
-  const auto = modelForMode(s.mode);
+  const auto = modelById(modeModelId(s));
   // Lo que ahorra la memoria ligera con este modelo (0: no cambia).
   const saved = current.cloud || current.localAgent ? 0 : Math.round(((current.defaultCtx - contextTokens(current, false, true)) * current.kvKBPerToken) / 1024);
   const openCode = useLocalAgents((x) => x.openCode);

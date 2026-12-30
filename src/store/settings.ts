@@ -6,7 +6,7 @@ import { modelForMode, type ModeId } from '@/data/agents';
 import type { ToolPermission } from '@/lib/tools';
 import type { WorkshopOptions } from '@/lib/workshop';
 import type { Skill } from '@/lib/skills';
-import { LOCAL_MODELS } from '@/data/models';
+import { AGENT_MODELS, CLOUD_MODELS, LOCAL_MODELS } from '@/data/models';
 import { DEFAULT_MODEL_ACCESS, type ModelAccess } from '@/lib/model-files';
 import { isImageModel } from '@/lib/vision';
 import { AUTO_CLOSE_DEFAULT, type AutoCloseMinutes } from '@/lib/inactividad';
@@ -43,6 +43,9 @@ interface SettingsState {
   deep: boolean;
   /** Modelo elegido a mano en "Avanzado"; null = el que corresponde al modo (D1). */
   modelOverride: string | null;
+  /** Modelo elegido para cada modo o especialidad (P036 C, aprobado en P038). Sin elegir: el mejor del área para el equipo. */
+  modeloPorModo: Partial<Record<ModeId, string>>;
+  setModeloPorModo: (mode: ModeId, id: string | null) => void;
   /** R11: cómo selecciona el selector automático y qué proveedores integra, elegidos en ventana con opciones. */
   autoSelector: { mode: 'auto' | 'manual' | 'hybrid'; providers: string[] };
   /** Botón flotante «Salto de agente» sobre el chat (Taller y chat general). Apagado: el salto está en las opciones del agente y en el panel. */
@@ -334,6 +337,7 @@ export const useSettings = create<SettingsState>()(
       acceptRed: () => set({ redAccepted: true }),
       deep: false,
       modelOverride: null,
+      modeloPorModo: {},
       autoSelector: { mode: 'auto', providers: ['openrouter', 'opencode', 'ollama', 'nvidia', 'google'] },
       // Pedido del usuario (2026-12-30): el botón fijo molestaba sobre el chat; por defecto no flota.
       jumpFloating: false,
@@ -404,15 +408,32 @@ export const useSettings = create<SettingsState>()(
       setDeep: (deep) => set({ deep }),
       toggleDeep: () => set((s) => ({ deep: !s.deep })),
       setModelOverride: (modelOverride) => set({ modelOverride }),
+      setModeloPorModo: (mode, id) =>
+        set((s) => {
+          const modeloPorModo = { ...s.modeloPorModo };
+          if (id) modeloPorModo[mode] = id;
+          else delete modeloPorModo[mode];
+          return { modeloPorModo };
+        }),
       setModelAccess: (modelAccess) => set({ modelAccess }),
     }),
     { name: 'pyrohorns-settings', storage: persistStorage, version: 1 },
   ),
 );
 
-export function activeModelId(s: Pick<SettingsState, 'mode' | 'modelOverride'>): string {
+export function activeModelId(s: Pick<SettingsState, 'mode' | 'modelOverride'> & { modeloPorModo?: Partial<Record<ModeId, string>> }): string {
+  return s.modelOverride ? overrideOrMode(s, s.modelOverride) : modeModelId(s);
+}
+
+/** El modelo del modo: el elegido para esa especialidad, si sigue existiendo; si no, el mejor de su área para el equipo. */
+export function modeModelId(s: Pick<SettingsState, 'mode'> & { modeloPorModo?: Partial<Record<ModeId, string>> }): string {
+  const elegido = s.modeloPorModo?.[s.mode];
+  const existe = elegido && (LOCAL_MODELS.some((m) => m.id === elegido) || CLOUD_MODELS.some((m) => m.id === elegido) || AGENT_MODELS.some((m) => m.id === elegido));
+  return existe ? elegido : modelForMode(s.mode).id;
+}
+
+function overrideOrMode(s: Pick<SettingsState, 'mode'> & { modeloPorModo?: Partial<Record<ModeId, string>> }, override: string): string {
   // Los modelos de imágenes no conversan (2026-12-03: Qwen3-VL mezclaba chino): si quedó uno fijado, el chat usa el del modo.
-  const fixed = s.modelOverride ? LOCAL_MODELS.find((m) => m.id === s.modelOverride) : undefined;
-  if (fixed && isImageModel(fixed)) return modelForMode(s.mode).id;
-  return s.modelOverride ?? modelForMode(s.mode).id;
+  const fixed = LOCAL_MODELS.find((m) => m.id === override);
+  return fixed && isImageModel(fixed) ? modeModelId(s) : override;
 }
