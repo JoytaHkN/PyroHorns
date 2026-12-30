@@ -31,6 +31,7 @@ import { chatCapabilityScores, canTriggerChatRelief, buildChatHandoff, jumpIsClo
 import { limitFromText } from '@/lib/smo/agent-relief';
 import { getCloudKey } from '@/lib/cloud';
 import { ReliefButton } from '@/components/relief-button';
+import { ChatDock } from '@/components/local-preview';
 import { useLocalAgents } from '@/store/local-agents';
 import { findMatches, stepMatch } from '@/lib/chat-search';
 import { conversationTokens, formatTokens } from '@/lib/context';
@@ -457,11 +458,11 @@ export default function ChatScreen() {
 
         </View>
 
-        {follow.away && messages.length ? (
-          <View style={{ alignItems: 'center', paddingBottom: 4 }}>
-            <Chip label="↓ Ir al final" onPress={toEnd} />
-          </View>
-        ) : null}
+        {/* Una sola fila sobre el cuadro de escribir: «Ir al final», «Salto de agente» (si flota) y los «Ver …», sin taparse. */}
+        <ChatDock>
+          {follow.away && messages.length ? <Chip label="↓ Ir al final" onPress={toEnd} /> : null}
+          {settings.jumpFloating ? <ReliefButton inline available={relief.available} reason={relief.reason} hops={tried.length} onPress={() => void jump()} /> : null}
+        </ChatDock>
 
         {skill ? (
           <View style={{ alignItems: 'center', paddingBottom: 4 }}>
@@ -492,14 +493,6 @@ export default function ChatScreen() {
           useQueue.getState().pause(conv.id, true);
           stop(conv.id);
         }} onOpenAgent={() => setPicker(true)} />
-        {settings.jumpFloating ? (
-          <ReliefButton
-            available={relief.available}
-            reason={relief.reason}
-            hops={tried.length}
-            onPress={() => void jump()}
-          />
-        ) : null}
       </KeyboardAvoidingView>
       <SidePanel open={panel} onClose={closePanel} title="Esta conversación">
         <Glass raised style={{ marginHorizontal: 12, marginVertical: 6, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>

@@ -32,14 +32,14 @@ test('el botón flotante existe en el Taller y en el chat general y solo se acti
 
   const taller = read('src/app/taller-chat.tsx');
   // Pedido del 2026-12-30: el botón ya no queda fijo; solo flota si se enciende en las opciones.
-  assert.ok(taller.includes('{jumpFloating ? <WorkshopReliefButton path={key} /> : null}'));
+  assert.ok(taller.includes('{jumpFloating ? <WorkshopReliefButton path={key} inline /> : null}'));
   assert.ok(taller.includes('<AgentOptions change={change} path={key} />'));
   // El reloj del botón no puede vivir en la pantalla del chat: la volvería a dibujar entera cada segundo.
   assert.ok(!taller.includes('useWorkshopRelief('));
   assert.ok(btn.includes('relief.jump()') && btn.includes('if (!busy) return;'));
 
   const chat = read('src/app/chat.tsx');
-  assert.ok(/\{settings\.jumpFloating \? \(\s*<ReliefButton/.test(chat));
+  assert.ok(chat.includes('{settings.jumpFloating ? <ReliefButton inline'));
   assert.ok(chat.includes('canTriggerChatRelief('));
   assert.ok(chat.includes('pickNextChatAgent('));
 });
@@ -56,6 +56,20 @@ test('el salto se activa desde las opciones del agente y el panel del chat, y el
   const chat = read('src/app/chat.tsx');
   assert.ok(chat.includes('emoji="🔀"') && chat.includes('if (relief.available) void jump();'));
   assert.ok(chat.includes('setJumpFloating(!settings.jumpFloating)'));
+});
+
+test('los botones sobre el cuadro de escribir van en una fila y no se tapan (captura del 2026-12-30)', () => {
+  const taller = read('src/app/taller-chat.tsx');
+  const chat = read('src/app/chat.tsx');
+  for (const src of [taller, chat]) {
+    const dock = src.slice(src.indexOf('<ChatDock>'), src.indexOf('</ChatDock>'));
+    assert.ok(dock.includes('↓ Ir al final') && dock.includes('Relief'), 'Ir al final y el salto en la misma fila');
+  }
+  const host = read('src/components/local-preview.tsx');
+  assert.ok(host.includes('!current && !docked &&'), 'los «Ver …» no flotan donde hay fila');
+  assert.ok(host.includes('useEffect(() => useLocalServers.getState().dock(), [])'), 'la fila se anuncia mientras está abierta');
+  const btn = read('src/components/relief-button.tsx');
+  assert.ok(btn.includes("inline ? { alignItems: 'flex-end', gap: 6 } : { position: 'absolute'"), 'en la fila, el salto no flota');
 });
 
 test('R10: las aprobaciones del agente se presentan en ventana con opciones, no como botones en el chat', () => {

@@ -40,10 +40,11 @@ export function useWorkshopRelief(path: string): ManualReliefAvailability & { ho
 }
 
 /** Botón del Taller con su propio estado, para que el reloj del salto no vuelva a dibujar el chat entero. */
-export function WorkshopReliefButton({ path }: { path: string }) {
+export function WorkshopReliefButton({ path, inline }: { path: string; inline?: boolean }) {
   const relief = useWorkshopRelief(path);
   return (
     <ReliefButton
+      inline={inline}
       available={relief.available}
       reason={relief.reason}
       hops={relief.hops}
@@ -61,6 +62,7 @@ export function ReliefButton({
   hops = 0,
   onPress,
   bottom,
+  inline,
 }: {
   available: boolean;
   reason?: string;
@@ -68,12 +70,14 @@ export function ReliefButton({
   onPress: () => void;
   /** Distancia desde el borde inferior; por defecto deja sitio al compositor y a la barra de gestos. */
   bottom?: number;
+  /** En la fila de botones del chat (`ChatDock`), sin flotar: así no se monta sobre «Ir al final» ni «Ver …». */
+  inline?: boolean | undefined;
 }) {
   const pal = usePalette();
   const insets = useSafeAreaInsets();
   const [hint, setHint] = useState<string | null>(null);
   return (
-    <View pointerEvents="box-none" style={{ position: 'absolute', right: 12, bottom: bottom ?? insets.bottom + 116, alignItems: 'flex-end', gap: 6, zIndex: 5 }}>
+    <View pointerEvents="box-none" style={inline ? { alignItems: 'flex-end', gap: 6 } : { position: 'absolute', right: 12, bottom: bottom ?? insets.bottom + 116, alignItems: 'flex-end', gap: 6, zIndex: 5 }}>
       {hint ? (
         <Glass raised style={{ maxWidth: 260, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 }}>
           <T size={11} tone="muted">{hint}</T>

@@ -67,6 +67,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
 import { AgentQuestionModal } from '@/components/question-modal';
 import { WorkshopReliefButton } from '@/components/relief-button';
+import { ChatDock } from '@/components/local-preview';
 import { PreguntasCard, VistaPreviaCard } from '@/components/bloques-chat';
 import { leerPreguntas, leerVistaPrevia, preguntasComoTexto } from '@/lib/bloques-chat';
 import { useTheme } from '@/theme/use-palette';
@@ -713,11 +714,11 @@ export default function WorkshopChat() {
             </View>
           }
         />
-        {follow.away ? (
-          <View style={{ alignItems: 'center' }}>
-            <Button label="↓ Ir al final" onPress={() => { follow.resume(); list.current?.scrollToEnd({ animated: true }); }} />
-          </View>
-        ) : null}
+        {/* Una sola fila sobre el cuadro de escribir: «Ir al final», «Salto de agente» (si flota) y los «Ver …», sin taparse. */}
+        <ChatDock>
+          {follow.away ? <Button label="↓ Ir al final" onPress={() => { follow.resume(); list.current?.scrollToEnd({ animated: true }); }} /> : null}
+          {jumpFloating ? <WorkshopReliefButton path={key} inline /> : null}
+        </ChatDock>
         {paused && !busy ? (
           <QuotaCard
             stop={paused}
@@ -818,7 +819,6 @@ export default function WorkshopChat() {
             ]}
           />
         </View>
-        {jumpFloating ? <WorkshopReliefButton path={key} /> : null}
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
       <SidePanel

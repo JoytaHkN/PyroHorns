@@ -21,6 +21,12 @@ interface Store {
   unregister: (id: string) => void;
   show: (id: string) => void;
   hide: () => void;
+  /**
+   * Pantallas con su propia fila de botones sobre el cuadro de escribir (el Taller y el chat general): mientras están abiertas,
+   * los «Ver …» van en esa fila y no flotan encima (se tapaban con «Ir al final» y «Salto de agente»). Cuenta las abiertas.
+   */
+  docked: number;
+  dock: () => () => void;
 }
 
 const watchers = new Map<string, boolean>();
@@ -58,6 +64,16 @@ export const useLocalServers = create<Store>()((set, get) => ({
     if (get().servers.some((x) => x.id === id)) set({ shown: id });
   },
   hide: () => set({ shown: null }),
+  docked: 0,
+  dock: () => {
+    set((s) => ({ docked: s.docked + 1 }));
+    let done = false;
+    return () => {
+      if (done) return;
+      done = true;
+      set((s) => ({ docked: Math.max(0, s.docked - 1) }));
+    };
+  },
 }));
 
 /** Para otras partes de la app (una simulación, una página que el usuario pidió): abre una dirección local ya levantada. */

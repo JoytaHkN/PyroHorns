@@ -2,7 +2,7 @@
  * Vista previa de cualquier servidor local, dentro de la app: un botón flotante aparece en cuanto un programa levanta su página
  * (IOPaint, Image Extender, el proyecto del Taller, una simulación…) y la abre encima de la pantalla actual.
  */
-import { useCallback, useEffect, useRef, useState, type ComponentType, type Ref } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ActivityIndicator, Modal, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -32,6 +32,50 @@ function Btn({ label, onPress, strong }: { label: string; onPress: () => void; s
 }
 
 /** Se monta una vez en la raíz de la app. */
+/** Los «Ver …» de los servidores encendidos (y «Levantando …»). Flotan sobre la app o van en la fila de una pantalla que los acoge. */
+export function LocalServerPills() {
+  const pal = usePalette();
+  const servers = useLocalServers((s) => s.servers);
+  const open = useLocalServers((s) => s.shown);
+  if (open) return null;
+  return (
+    <>
+      {servers.filter((x) => x.state === 'ready').map((x) => (
+        <Pressable key={x.id} onPress={() => useLocalServers.getState().show(x.id)} accessibilityRole="button" accessibilityLabel={`Abrir la vista de ${x.title}`}>
+          <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 9 }}>
+            <T size={14}>🌐</T>
+            <T size={13} weight="semibold" numberOfLines={1}>{`Ver ${shortTitle(x.title)}`}</T>
+          </Glass>
+        </Pressable>
+      ))}
+      {servers.filter((x) => x.state === 'starting').map((x) => (
+        <Glass key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
+          <ActivityIndicator size="small" color={pal.text} />
+          <T size={12} tone="muted" numberOfLines={1}>{`Levantando ${shortTitle(x.title)}…`}</T>
+        </Glass>
+      ))}
+    </>
+  );
+}
+
+/**
+ * Fila de botones sobre el cuadro de escribir (Taller y chat general): «Ir al final», «Salto de agente» si flota y los «Ver …»
+ * de los servidores, uno al lado del otro y sin taparse (antes cada uno flotaba por su cuenta y se montaban). Si no hay
+ * ninguno, no ocupa sitio.
+ */
+export function ChatDock({ children }: { children?: ReactNode }) {
+  const servers = useLocalServers((s) => s.servers.length > 0 && !s.shown);
+  useEffect(() => useLocalServers.getState().dock(), []);
+  const own = Array.isArray(children) ? children.some(Boolean) : !!children;
+  if (!own && !servers) return null;
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 10, paddingBottom: 6 }}>
+      {children}
+      <LocalServerPills />
+    </View>
+  );
+}
+
 export function LocalPreviewHost() {
   const pal = usePalette();
   const insets = useSafeAreaInsets();
@@ -96,6 +140,7 @@ export function LocalPreviewHost() {
 
   const ready = servers.filter((x) => x.state === 'ready');
   const waiting = servers.filter((x) => x.state === 'starting');
+  const docked = useLocalServers((x) => x.docked > 0);
   const hide = () => useLocalServers.getState().hide();
   const go = (value: string) => {
     const next = previewUrl(value);
@@ -104,22 +149,9 @@ export function LocalPreviewHost() {
 
   return (
     <>
-      {!current && (ready.length > 0 || waiting.length > 0) ? (
+      {!current && !docked && (ready.length > 0 || waiting.length > 0) ? (
         <View pointerEvents="box-none" style={{ position: 'absolute', right: 12, bottom: insets.bottom + 92, gap: 8, alignItems: 'flex-end' }}>
-          {ready.map((x) => (
-            <Pressable key={x.id} onPress={() => useLocalServers.getState().show(x.id)} accessibilityRole="button" accessibilityLabel={`Abrir la vista de ${x.title}`}>
-              <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 }}>
-                <T size={14}>🌐</T>
-                <T size={13} weight="semibold">{`Ver ${shortTitle(x.title)}`}</T>
-              </Glass>
-            </Pressable>
-          ))}
-          {waiting.map((x) => (
-            <Glass key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 }}>
-              <ActivityIndicator size="small" color={pal.text} />
-              <T size={12} tone="muted">{`Levantando ${shortTitle(x.title)}…`}</T>
-            </Glass>
-          ))}
+          <LocalServerPills />
         </View>
       ) : null}
       <Modal visible={!!current} animationType="slide" onRequestClose={hide} statusBarTranslucent>
