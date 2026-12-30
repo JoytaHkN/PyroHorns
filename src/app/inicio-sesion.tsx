@@ -16,10 +16,11 @@ import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, 
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
 import { deleteCloudKey, forgetTerminalCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
-import { cuentaDe, cuentaTerminalDe, installTerminalShellScript, opencodeDataHome, agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
+import { cuentaDe, cuentaTerminalDe, installTerminalShellScript, opencodeDataHome, agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualCheckScript, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
 import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, serviceCopy, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
 import { keepWorking } from '@/lib/background';
+import { diag } from '@/lib/diag-log';
 import { runJob } from '@/lib/linux-job';
 import { CLOUDS, connectedClouds, statusScript as cloudStatusScript, type CloudId } from '@/lib/nubes';
 import { useLocalAgents } from '@/store/local-agents';
@@ -286,8 +287,17 @@ export default function InicioSesion() {
       listener.remove();
       release();
       setActive(null);
-      void refresh().then(() => (e.exit === 0 ? undefined : undefined));
-      if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo iniciar sesión', plain(out).split('\n').filter(Boolean).slice(-4).join('\n').slice(0, 300) || 'Inténtalo otra vez.');
+      void refresh();
+      const tail = plain(out).split('\n').filter(Boolean).slice(-4).join('\n').slice(0, 300);
+      if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo iniciar sesión', tail || 'Inténtalo otra vez.');
+      else if (e.exit === 0 && service !== 'github') {
+        // El programa terminó sin error pero la sesión puede no haber quedado: antes esto pasaba en silencio y la pantalla seguía igual.
+        void runJob(dualCheckScript(service, slot), false, 'Comprobando la sesión…').then((r) => {
+          if (parseDualStatus(r.output)[service][slot] === 'ok') return;
+          diag('login', 'sin_sesion', { service, slot, exit: e.exit, tail });
+          Alert.alert('La sesión no quedó iniciada', `${tail || 'El programa terminó sin mostrar nada.'}\n\nToca «Iniciar sesión» otra vez y, cuando se abra la página, entra y pega el código si te lo pide.`);
+        }).catch(() => {});
+      }
     });
     try {
       await agentStart(id, loginScript(service, slot, useSettings.getState().cuentaTerminal), false);
