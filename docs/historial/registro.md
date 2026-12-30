@@ -229,3 +229,4 @@
 - 2026-12-30 · (este commit) · Consumo de Claude Code desde el inicio de cada proyecto, recuperado de sus registros en Debian (P038 punto 3, P003/P025); prueba `consumo-pasado`; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Presentación, etapa 3 (P119, aprobada en P038): gráfico, diagrama, línea de tiempo, mapa de OpenStreetMap en tarjetas y respuesta en PDF; prueba `bloques-visuales`; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Modelo por especialidad: cada modo del chat con su modelo elegido o automático (P036 C, aprobado en P038); prueba en `mejores-modelos`; sin probar en el móvil.
+- 2026-12-30 · (este commit) · APK `PyroHorns-1fddb9c.apk` descargado y comprobado (P040).
