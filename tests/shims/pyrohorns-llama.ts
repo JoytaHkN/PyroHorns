@@ -1,6 +1,6 @@
 // Shim completo del módulo nativo para pruebas en node.
 /** Una prueba que simula Debian pone sus funciones en `globalThis.__agentShim`; sin eso, todo devuelve null como siempre. */
-type AgentShim = { listen?: (l: unknown) => any; running?: (id?: string) => any; start?: (id?: string, script?: string) => any; stop?: (id?: string) => any; linux?: () => any; installed?: (name?: string) => any; run?: (script?: string) => any; send?: (id?: string, line?: string) => any };
+type AgentShim = { listen?: (l: unknown) => any; running?: (id?: string) => any; start?: (id?: string, script?: string) => any; stop?: (id?: string) => any; linux?: () => any; installed?: (name?: string) => any; run?: (script?: string) => any; send?: (id?: string, line?: string) => any; ocStatus?: () => any; ocStart?: () => any };
 const shim = (): AgentShim | undefined => (globalThis as { __agentShim?: AgentShim }).__agentShim;
 export const LocalSendEvent = null;
 export const TerminalView = null;
@@ -94,8 +94,8 @@ export function openAccessibilitySettings() { return null as any; }
 export function openAssistantSettings() { return null as any; }
 export function openBackgroundSettings() { return null as any; }
 export function openCodeConfig() { return null as any; }
-export function openCodeStart() { return null as any; }
-export function openCodeStatus() { return null as any; }
+export function openCodeStart() { return shim()?.ocStart ? shim()!.ocStart!() : (null as any); }
+export function openCodeStatus() { return shim()?.ocStatus ? shim()!.ocStatus!() : (null as any); }
 export function openCodeStop() { return null as any; }
 export function openDefaultAppsSettings() { return null as any; }
 export function pdfPageTexts() { return null as any; }

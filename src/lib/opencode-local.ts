@@ -230,6 +230,9 @@ async function createSession(server: OpenCodeServer, key?: string, directory = W
 const applyModel = (server: OpenCodeServer, session: string, ref: LocalAgentRef) =>
   request(server, `api/session/${enc(session)}/model`, { method: 'POST', body: { model: { id: ref.model, providerID: ref.provider } } });
 
+/** OpenCode respondió que esa sesión no existe. */
+const gone = (e: unknown): boolean => /OpenCode respondió 404/.test(e instanceof Error ? e.message : '');
+
 const sendPrompt = (server: OpenCodeServer, session: string, text: string) =>
   request(server, `api/session/${enc(session)}/prompt`, { method: 'POST', body: { text, resume: true } });
 
@@ -253,9 +256,20 @@ export async function runOpenCodeTurn(o: OpenCodeTurnOptions): Promise<void> {
   };
   o.signal?.addEventListener('abort', onAbort, { once: true });
 
-  try {
+  // La sesión guardada puede ya no existir (se borró, o es de la otra cuenta de OpenCode: cada una guarda las suyas, spec 002). Se
+  // nota aquí mismo, al poner el modelo (404), antes de abrir nada: se crea una nueva y se sigue.
+  const prepare = async () => {
     if (o.agent) await request(server, `api/session/${enc(sessionId)}/agent`, { method: 'POST', body: { agent: o.agent } }).catch(() => {});
     await applyModel(server, sessionId, o.ref);
+  };
+  try {
+    try {
+      await prepare();
+    } catch (e) {
+      if (!gone(e)) throw e;
+      sessionId = await createSession(server, o.sessionKey, directory);
+      await prepare();
+    }
     const res = await expoFetch(`http://127.0.0.1:${server.port}/api/event`, {
       headers: { Authorization: auth(server), Accept: 'text/event-stream', 'Cache-Control': 'no-cache' },
       signal: ctrl.signal,
@@ -266,7 +280,7 @@ export async function runOpenCodeTurn(o: OpenCodeTurnOptions): Promise<void> {
       await sendPrompt(server, sessionId, o.prompt);
     } catch (e) {
       // La sesión guardada ya no existe (servidor reiniciado o sesión borrada): una nueva y se reintenta.
-      if (!/404/.test(e instanceof Error ? e.message : '')) throw e;
+      if (!gone(e)) throw e;
       sessionId = await createSession(server, o.sessionKey, directory);
       await applyModel(server, sessionId, o.ref);
       await sendPrompt(server, sessionId, o.prompt);

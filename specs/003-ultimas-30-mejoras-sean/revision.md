@@ -9,15 +9,15 @@
 |---|---|---|---|---|---|---|
 | A | `973d229` (ya pasaba con torrents, calendario, audio y banco) | Lo recibido espera a que termine la intro, pero si la app arranca en otra pantalla (enlace `pyrohorns://chat?…` con la app cerrada) la intro nunca sale y la puerta no se abre | Todo lo que se comparte en esa sesión (enlaces, notas, avisos del banco) no abre nada | `tests/compartir-sin-espera.test.ts` §4 (falla sin el arreglo) | `introPassed` en `incoming-parse.ts`; `_layout.tsx` abre la puerta (y lo anotado) al arrancar fuera de la intro |
 | 1 | `90e76eb` | 29/12 | F | documentación | Documentación: la revisión de los 30 cambios compila en Android | pendiente |
-| 2 | `33a9188` | 29/12 | C | app | Revisión de los últimos 30 cambios (2): cuentas dobles sin trabajo repetido | pendiente |
+| 2 | `33a9188` | 29/12 | C | app | Revisión de los últimos 30 cambios (2): cuentas dobles sin trabajo repetido | sin fallos |
 | 3 | `38ca6f1` | 29/12 | A, D | app | Revisión de los últimos 30 cambios: menos trabajo de más y sin esperas entre órdenes de Linux | A: sin fallos; D: en revisión |
 | 4 | `9e64573` | 29/12 | F | documentación | Documentación: spec 002 con el run de Android en verde | pendiente |
 | 5 | `b49238d` | 29/12 | A | app | Spec 002: el APK no compilaba por un @Synchronized sobre una propiedad en OpenCode | sin fallos |
-| 6 | `427a1f2` | 29/12 | C | app | Spec 002: pruebas de la cuenta elegida y cierre (T009-T010) | pendiente |
-| 7 | `7d64251` | 29/12 | C | app | Spec 002: cada agente trabaja con la cuenta elegida, con el avance y los saltos de agente (T007) | pendiente |
-| 8 | `5283677` | 29/12 | C | app | Spec 002: elegir la cuenta del agente en el Taller y el chat general (T006) | pendiente |
-| 9 | `0080aba` | 29/12 | C | app | Spec 002: OpenRouter en Cuentas de programación, las dos cuentas por separado y llave de pago de OpenCode por cuenta (T003-T005) | pendiente |
-| 10 | `bea2820` | 29/12 | C | app | Spec 002: dudas resueltas (T001) y dos cuentas por agente, app y terminal, independientes (T002) | pendiente |
+| 6 | `427a1f2` | 29/12 | C | app | Spec 002: pruebas de la cuenta elegida y cierre (T009-T010) | sin fallos |
+| 7 | `7d64251` | 29/12 | C | app | Spec 002: cada agente trabaja con la cuenta elegida, con el avance y los saltos de agente (T007) | fallo reparado (ver tabla) |
+| 8 | `5283677` | 29/12 | C | app | Spec 002: elegir la cuenta del agente en el Taller y el chat general (T006) | sin fallos |
+| 9 | `0080aba` | 29/12 | C | app | Spec 002: OpenRouter en Cuentas de programación, las dos cuentas por separado y llave de pago de OpenCode por cuenta (T003-T005) | sin fallos |
+| 10 | `bea2820` | 29/12 | C | app | Spec 002: dudas resueltas (T001) y dos cuentas por agente, app y terminal, independientes (T002) | sin fallos |
 | 11 | `e263ded` | 29/12 | F | documentación | Documentación: P118 (descargar videos) decidido y para después de P109 | pendiente |
 | 12 | `548d1b3` | 29/12 | F | documentación | Documentación: APK fa83dfd descargado y comprobado | pendiente |
 | 13 | `fa83dfd` | 29/12 | B | app | Botón de salto de agente, rueda de modelos, OpenRouter y ventanas de preguntas (R1-R11) | fallo reparado (ver tabla) |
@@ -49,6 +49,7 @@ son solo documentación y no recompilan).
 |---|---|---|---|---|---|
 | B | `fa83dfd` | El salto del chat general decidía «nube» por el nombre del proveedor; los modelos locales de OpenCode llevan «opencode», que también es una empresa de nube | Al saltar a un OpenCode local, el pedido se enviaba a otro modelo de la nube elegido solo | `tests/boton-salto-integracion.test.ts` (falla sin el arreglo) | `jumpIsCloud` en `chat-relief.ts`: nube solo si el modelo elegido es de la nube |
 | B | `1be6cd4` + spec 002 | El aviso de Codex sin cuenta decía que la terminal y el Taller comparten cuenta (ya no) y no decía cuál faltaba | Texto equivocado en el Taller y en la terminal | `tests/codex-unificado.test.ts` | `CODEX_SIN_CUENTA` sin esa frase; `codexSinCuenta(slot)` en el Taller |
+| C | `7d64251` (spec 002; la recuperación ya era incompleta) | La sesión de OpenCode guardada para un proyecto puede no existir en la cuenta elegida (cada cuenta guarda las suyas); poner el modelo respondía 404 antes de llegar a la recuperación | Al cambiar la cuenta de OpenCode, el siguiente mensaje del proyecto fallaba con «OpenCode respondió 404» | `tests/opencode-sesion-perdida.test.ts` (servidor falso; falla sin el arreglo) | `opencode-local.ts`: la recuperación (sesión nueva y seguir) cubre también agente y modelo |
 
 ## Notas de la revisión
 - **A · colas nativas:** 96 funciones asíncronas, todas con cola. Las de un hilo (voz, modelo, calendario, contactos, archivos, OCR,
@@ -59,6 +60,9 @@ son solo documentación y no recompilan).
 - **B · agentes:** la ventana de aprobación no niega sola al cerrarse (heroui solo llama `onOpenChange` por acción del usuario); el
   selector automático usa los mismos identificadores que el catálogo; el total acumulado se inicia sin contar dos veces; el aviso de
   cupo de Claude mira solo las 5 horas; el reloj del salto ya quedó fuera de la pantalla del Taller (`38ca6f1`).
+- **C · dos cuentas:** el servidor nativo de OpenCode se reutiliza si ya corre con la misma cuenta y se reabre si cambia; Claude, Codex
+  y Antigravity arrancan con la cuenta elegida; los sondeos del relevo de Codex y de la nube miran la cuenta elegida. Observación,
+  anterior a estos 30 cambios: el sondeo de Antigravity mira que esté instalado, no que tenga sesión (con o sin spec 002).
 
 ## Resumen
 

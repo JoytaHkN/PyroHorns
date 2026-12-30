@@ -20,8 +20,8 @@
 - [x] T005 Área B, agentes, relevo y consumo: revisar `fa83dfd`, `390a78c`, `f1cfb67` y `1be6cd4` (salto de agente, ventanas de
   aprobación, rueda de modelos, aviso de cupo, total acumulado, inicio único de Codex) (`src/store/agent.ts`, `src/app/chat.tsx`,
   `src/app/taller-chat.tsx`, `src/components/*.tsx`, `src/lib/*relief*.ts`, `src/store/claude.ts`, `src/data/agent-clis.ts`)
-- [ ] T006 Área B: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
-- [ ] T007 Área C, dos cuentas por agente: revisar `bea2820`, `0080aba`, `5283677`, `7d64251`, `427a1f2` y `33a9188` (que la cuenta
+- [x] T006 Área B: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
+- [x] T007 Área C, dos cuentas por agente: revisar `bea2820`, `0080aba`, `5283677`, `7d64251`, `427a1f2` y `33a9188` (que la cuenta
   elegida llegue al Taller, al chat, al relevo y a los sondeos; que la terminal use la suya; que cerrar una no toque la otra)
   (`src/lib/cuentas-dobles.ts`, `src/app/inicio-sesion.tsx`, `src/lib/cloud.ts`, `src/lib/agy-local.ts`, `src/lib/opencode-local.ts`,
   `PyroHornsOpenCode.kt`)
