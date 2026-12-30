@@ -85,9 +85,10 @@ son solo documentación y no recompilan).
 - **Observación fuera del alcance** (anterior a estos 30): el sondeo del relevo de Antigravity miraba que estuviera instalado, no que
   tuviera sesión. **Arreglado después, a pedido del usuario (2026-12-30):** ahora mira la sesión de la cuenta elegida (app o terminal);
   prueba `tests/relevo-agy-sesion.test.ts`, que falla sin el arreglo.
-- **Comprobaciones:** tipos y 228 archivos de pruebas OK, paquete de Android exportado; CI, Android y Escritorio en verde en los cuatro lotes con código (`79926dc`, `71d5f34`, `9bf626c`, `ab0bcbe`).
-- **APK:** `APK IA/apk/PyroHorns-ab0bcbe.apk`, 140 700 639 bytes, SHA-256 `bfc8b97a6762b84e…5de88f095de2ee22`, comprobado con
-  `check-apk.py --sha` (59 bibliotecas, 7 variantes de CPU, clases JNI y permisos presentes).
+- **Comprobaciones:** tipos y 229 archivos de pruebas OK, paquete de Android exportado; CI, Android y Escritorio en verde en los lotes con
+  código (`79926dc`, `71d5f34`, `9bf626c`, `ab0bcbe`) y en el arreglo posterior del relevo (`937f071`).
+- **APK:** `APK IA/apk/PyroHorns-937f071.apk`, 140 700 639 bytes, SHA-256 `8a7b3b03c88eb71b…764fc24a093cc7f3`, comprobado con
+  `check-apk.py --sha 937f0718b03ce1ed2c4e6b8e334689b0667a1f75` (59 bibliotecas, 7 variantes de CPU, clases JNI y permisos presentes).
 
 ## Qué probar en el móvil
 1. Con la app cerrada, abrir un enlace `pyrohorns://chat?texto=hola`; después compartir un enlace de Instagram: debe abrir la nota al
