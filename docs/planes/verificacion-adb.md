@@ -1,6 +1,6 @@
 # Plan: verificación de la app por ADB con una tablet conectada al computador (2026-12-30)
 
-Estado: **propuesta, sin código.** Esperan decisión las preguntas del final. Nada de esto se ha probado: aquí (Alpine, sin dispositivo) solo
+Estado: **etapa 1 hecha (2026-12-30): `scripts/verificar-adb.sh` con `ficha`, `preparar`, `limite` y `cierres`, probado contra un adb falso (`tests/verificar-adb.test.ts`); sin probar en la tablet.** Decisiones del usuario: tablet Huawei MatePad 11.5S, USB primero (luego Wi-Fi), computador Linux, el script pregunta y explica antes de cambiar ajustes, empezar solo por F0 + F1 + §2, y el mismo script sirve para cualquier celular. Las fases F2 a F5 siguen en propuesta. Nada de esto se ha probado: aquí (Alpine, sin dispositivo) solo
 hay `adb 1.0.41` instalado. Los comandos de Android que se citan son de memoria y se confirman contra la tablet en la fase 0.
 
 ## 1. Pedido
