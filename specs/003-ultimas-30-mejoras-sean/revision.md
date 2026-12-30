@@ -8,35 +8,35 @@
 | # | Commit | Fecha | Área | Tipo | Mensaje | Estado |
 |---|---|---|---|---|---|---|
 | A | `973d229` (ya pasaba con torrents, calendario, audio y banco) | Lo recibido espera a que termine la intro, pero si la app arranca en otra pantalla (enlace `pyrohorns://chat?…` con la app cerrada) la intro nunca sale y la puerta no se abre | Todo lo que se comparte en esa sesión (enlaces, notas, avisos del banco) no abre nada | `tests/compartir-sin-espera.test.ts` §4 (falla sin el arreglo) | `introPassed` en `incoming-parse.ts`; `_layout.tsx` abre la puerta (y lo anotado) al arrancar fuera de la intro |
-| 1 | `90e76eb` | 29/12 | F | documentación | Documentación: la revisión de los 30 cambios compila en Android | pendiente |
+| 1 | `90e76eb` | 29/12 | F | documentación | Documentación: la revisión de los 30 cambios compila en Android | sin fallos |
 | 2 | `33a9188` | 29/12 | C | app | Revisión de los últimos 30 cambios (2): cuentas dobles sin trabajo repetido | sin fallos |
 | 3 | `38ca6f1` | 29/12 | A, D | app | Revisión de los últimos 30 cambios: menos trabajo de más y sin esperas entre órdenes de Linux | sin fallos (A y D) |
-| 4 | `9e64573` | 29/12 | F | documentación | Documentación: spec 002 con el run de Android en verde | pendiente |
+| 4 | `9e64573` | 29/12 | F | documentación | Documentación: spec 002 con el run de Android en verde | sin fallos |
 | 5 | `b49238d` | 29/12 | A | app | Spec 002: el APK no compilaba por un @Synchronized sobre una propiedad en OpenCode | sin fallos |
 | 6 | `427a1f2` | 29/12 | C | app | Spec 002: pruebas de la cuenta elegida y cierre (T009-T010) | sin fallos |
 | 7 | `7d64251` | 29/12 | C | app | Spec 002: cada agente trabaja con la cuenta elegida, con el avance y los saltos de agente (T007) | fallo reparado (ver tabla) |
 | 8 | `5283677` | 29/12 | C | app | Spec 002: elegir la cuenta del agente en el Taller y el chat general (T006) | sin fallos |
 | 9 | `0080aba` | 29/12 | C | app | Spec 002: OpenRouter en Cuentas de programación, las dos cuentas por separado y llave de pago de OpenCode por cuenta (T003-T005) | sin fallos |
 | 10 | `bea2820` | 29/12 | C | app | Spec 002: dudas resueltas (T001) y dos cuentas por agente, app y terminal, independientes (T002) | sin fallos |
-| 11 | `e263ded` | 29/12 | F | documentación | Documentación: P118 (descargar videos) decidido y para después de P109 | pendiente |
-| 12 | `548d1b3` | 29/12 | F | documentación | Documentación: APK fa83dfd descargado y comprobado | pendiente |
+| 11 | `e263ded` | 29/12 | F | documentación | Documentación: P118 (descargar videos) decidido y para después de P109 | sin fallos |
+| 12 | `548d1b3` | 29/12 | F | documentación | Documentación: APK fa83dfd descargado y comprobado | sin fallos |
 | 13 | `fa83dfd` | 29/12 | B | app | Botón de salto de agente, rueda de modelos, OpenRouter y ventanas de preguntas (R1-R11) | fallo reparado (ver tabla) |
 | 14 | `bac5a5c` | 28/12 | A | app | Corrige la asignación de hilos: el runOnQueue va en una línea aparte del val | sin fallos |
 | 15 | `cccf616` | 28/12 | A | app | Hilo propio para todas las funciones nativas asíncronas, sin perder el orden de las unidas | sin fallos |
 | 16 | `973d229` | 28/12 | A | app | Compartir con PyroHorns sin espera: hilo propio para Linux y nada perdido tras la intro | fallo reparado (ver tabla) |
-| 17 | `c12f6c8` | 28/12 | F | documentación | Documentación: APK 1be6cd4 descargado (un solo inicio de Codex y su círculo de uso) | pendiente |
+| 17 | `c12f6c8` | 28/12 | F | documentación | Documentación: APK 1be6cd4 descargado (un solo inicio de Codex y su círculo de uso) | dato desactualizado corregido |
 | 18 | `1be6cd4` | 28/12 | B | app | Codex: un solo inicio (terminal, Perfil y Taller) y círculo de uso en el Taller (P117) | texto corregido (ver tabla) |
-| 19 | `8c74b7d` | 28/12 | F | documentación | Documentación: historial reescrito por segunda vez y propuestas de Codex aprobadas | pendiente |
-| 20 | `85e6f1f` | 28/12 | F | documentación | Documentación: APK 0ea5f21 descargado, regla de datos reales para todos los agentes y decisiones pendientes | pendiente |
-| 21 | `4b47776` | 28/12 | F | documentación | Pruebas y ESTADO con datos inventados: quita una compra real y el nombre real de la tarjeta | pendiente |
+| 19 | `8c74b7d` | 28/12 | F | documentación | Documentación: historial reescrito por segunda vez y propuestas de Codex aprobadas | sin fallos |
+| 20 | `85e6f1f` | 28/12 | F | documentación | Documentación: APK 0ea5f21 descargado, regla de datos reales para todos los agentes y decisiones pendientes | sin fallos |
+| 21 | `4b47776` | 28/12 | F | documentación | Pruebas y ESTADO con datos inventados: quita una compra real y el nombre real de la tarjeta | sin fallos |
 | 22 | `d7f758b` | 28/12 | D | app | Corrige la reasignación de compras de crédito repetidas | sin fallos |
-| 23 | `89d1f78` | 28/12 | F | documentación | Completa el registro del cupo de tarjetas | pendiente |
+| 23 | `89d1f78` | 28/12 | F | documentación | Completa el registro del cupo de tarjetas | sin fallos |
 | 24 | `ab22239` | 28/12 | D | app | Corrige el cupo de compras con tarjeta | fallo reparado (ver tabla) |
-| 25 | `decda91` | 28/12 | F | documentación | Completa el registro del consumo histórico | pendiente |
+| 25 | `decda91` | 28/12 | F | documentación | Completa el registro del consumo histórico | sin fallos |
 | 26 | `f1cfb67` | 28/12 | B | app | Conserva el consumo histórico del agente | sin fallos |
-| 27 | `591e130` | 28/12 | F | documentación | Completa el registro del relevo de Claude | pendiente |
+| 27 | `591e130` | 28/12 | F | documentación | Completa el registro del relevo de Claude | sin fallos |
 | 28 | `390a78c` | 28/12 | B | app | Corrige el aviso de cupo diario de Claude | sin fallos |
-| 29 | `ef1342b` | 28/12 | F | documentación | Completa el registro del ajuste de favoritos | pendiente |
+| 29 | `ef1342b` | 28/12 | F | documentación | Completa el registro del ajuste de favoritos | sin fallos |
 | 30 | `6d6baa5` | 28/12 | E | app | Junta más los recuadros de favoritos | sin fallos |
 
 ## Punto de partida
@@ -51,6 +51,7 @@ son solo documentación y no recompilan).
 | B | `1be6cd4` + spec 002 | El aviso de Codex sin cuenta decía que la terminal y el Taller comparten cuenta (ya no) y no decía cuál faltaba | Texto equivocado en el Taller y en la terminal | `tests/codex-unificado.test.ts` | `CODEX_SIN_CUENTA` sin esa frase; `codexSinCuenta(slot)` en el Taller |
 | C | `7d64251` (spec 002; la recuperación ya era incompleta) | La sesión de OpenCode guardada para un proyecto puede no existir en la cuenta elegida (cada cuenta guarda las suyas); poner el modelo respondía 404 antes de llegar a la recuperación | Al cambiar la cuenta de OpenCode, el siguiente mensaje del proyecto fallaba con «OpenCode respondió 404» | `tests/opencode-sesion-perdida.test.ts` (servidor falso; falla sin el arreglo) | `opencode-local.ts`: la recuperación (sesión nueva y seguir) cubre también agente y modelo |
 | D | `ab22239` | Con «tarjeta de crédito» y 4 dígitos que no son de ninguna tarjeta registrada, la compra se asignaba igual a la única tarjeta de crédito (o a la que se llama como el banco) | La compra de otra tarjeta bajaba el cupo de la registrada | `tests/pago-tarjeta.test.ts` (falla sin el arreglo) | `accountForNotice`: con dígitos desconocidos solo vale una tarjeta de crédito sin dígitos anotados |
+| F | `c12f6c8` y anteriores | `ESTADO.md` decía a la vez «APK vigente: p396» y «Último APK descargado: fa83dfd»; el paso 3 mandaba a instalar `1be6cd4`; tres bloques seguían con «comprobar que el run de Android sale verde» ya comprobado; la prueba de las dos cuentas ya no tenía 40 comprobaciones | Instrucciones contradictorias para el usuario y para otro agente | (documentación) | `ESTADO.md` corregido; `PyroHorns-fa83dfd.apk.sha256` creado junto al APK |
 
 ## Notas de la revisión
 - **A · colas nativas:** 96 funciones asíncronas, todas con cola. Las de un hilo (voz, modelo, calendario, contactos, archivos, OCR,
@@ -67,6 +68,12 @@ son solo documentación y no recompilan).
 - **D · Finanzas:** la reasignación de compras repetidas (`d7f758b`) solo actúa sin dígitos; el candado entre el botón y la
   actualización automática (`38ca6f1`) devuelve el turno en `finally`. Todo con datos inventados.
 - **E · favoritos:** el recuadro de 60 dp nunca supera la celda (`anchoDeAtajo` tiene un mínimo de 60) con ninguna escala de letra.
+- **F · documentación:** el APK `fa83dfd` coincide en tamaño (140 676 063 bytes) y huella (`746f730d…b5c4`) con lo anotado; todos los
+  commits citados existen; el registro ya cita `ab22239` (SHA nuevo tras reescribir el historial); P118 está en `PLAN.md`; `4b47776` quedó
+  vacío tras la reescritura del historial (sus cambios se fundieron en los commits anteriores), coherente con «árbol final idéntico».
+- **F · datos reales (R9):** búsqueda sobre todo lo agregado por los 30 commits, lo no subido y sus mensajes, sin imprimir valores:
+  0 datos reales. Las tres líneas de pruebas que coinciden son una frase genérica de 5 palabras («detalle» de 8 movimientos distintos) y
+  dos montos redondos (múltiplos de mil) de commits anteriores a estos 30.
 
 ## Resumen
 

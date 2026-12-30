@@ -30,10 +30,10 @@
   búsqueda manual y automática) (`src/lib/cuentas.ts`, `src/lib/finanzas*.ts`, `src/lib/bank-sync.ts`, `src/components/finanzas/mas.tsx`)
 - [x] T010 [P] Área E, favoritos: revisar `6d6baa5` con letra normal, grande y enorme (`src/components/favoritos.tsx`,
   `src/lib/favoritos.ts`)
-- [ ] T011 Áreas D y E: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
-- [ ] T012 [P] Área F, documentación: comprobar frente a git y el código lo que afirman `90e76eb`, `9e64573`, `e263ded`, `548d1b3`,
+- [x] T011 Áreas D y E: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
+- [x] T012 [P] Área F, documentación: comprobar frente a git y el código lo que afirman `90e76eb`, `9e64573`, `e263ded`, `548d1b3`,
   `c12f6c8`, `8c74b7d` y `85e6f1f` (SHA, APK, pasos y estado) (`docs/ESTADO.md`, `PLAN.md`, `docs/historial/registro.md`)
-- [ ] T013 [P] Área F, registro y datos: revisar `4b47776`, `89d1f78`, `decda91`, `591e130` y `ef1342b`, y buscar datos reales del
+- [x] T013 [P] Área F, registro y datos: revisar `4b47776`, `89d1f78`, `decda91`, `591e130` y `ef1342b`, y buscar datos reales del
   usuario en los 30 commits, con 0 coincidencias reales (R9) (`docs/historial/registro.md`, `tests/`)
 - [ ] T014 Área F: corregir lo desactualizado o falso, anotar y subir el lote (`revision.md`, documentos afectados)
 
