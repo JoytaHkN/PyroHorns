@@ -24,7 +24,7 @@ export default function Uso() {
   const pal = usePalette();
   const theme = useTheme();
   const conversations = useChat((s) => s.conversations);
-  const { limits, days, spent, lifetime, plan, setPlan } = useClaude();
+  const { limits, days, spent, lifetime, projectLifetime, plan, setPlan } = useClaude();
   const [detail, setDetail] = useState(false);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
@@ -40,7 +40,8 @@ export default function Uso() {
   const total = lifetime ?? totalSpent(spent);
   const local = chatStats(conversations, now - WEEK);
   const cmp = compare(days, plan, now);
-  const byProject = Object.entries(spent)
+  // Cada proyecto, desde que se usa (si aún no tiene acumulado, lo de su conversación abierta).
+  const byProject = Object.entries({ ...spent, ...projectLifetime })
     .filter(([, s]) => s.cost > 0)
     .sort((a, b) => b[1].cost - a[1].cost)
     .slice(0, 5);

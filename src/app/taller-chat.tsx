@@ -27,7 +27,7 @@ import { CodexUsageSheet, UsageSheet } from '@/components/usage-sheet';
 import { codexCirculo } from '@/lib/codex-uso';
 import { AGENT_QUOTA_PROVIDER } from '@/lib/smo/transfer';
 import { useAgentCupo } from '@/store/agent-cupo';
-import { RESUME_MESSAGE, current, thousands, totalSpent } from '@/lib/claude-usage';
+import { RESUME_MESSAGE, current, spentText, totalSpent } from '@/lib/claude-usage';
 import { GRAPHIFY_COMMAND, graphifyInstallScript } from '@/lib/graphify';
 import { runJob } from '@/lib/linux-job';
 import { applyMethodology, confirmMethodology } from '@/lib/metodologia-run';
@@ -352,6 +352,8 @@ export default function WorkshopChat() {
   const lifetime = useClaude((s) => s.lifetime);
   const spent = spentMap[key];
   const overall = useMemo(() => lifetime ?? totalSpent(spentMap), [lifetime, spentMap]);
+  // Consumo de ESTE proyecto desde que se usa (pedido del 2026-12-30): el total general era el mismo en todos los proyectos.
+  const projectSpent = useClaude((s) => s.projectLifetime?.[key]) ?? spent;
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
   // Círculo de Codex (aprobado el 2026-12-28): su ventana principal; al tocarlo, las dos y si consta sin cupo.
@@ -360,12 +362,9 @@ export default function WorkshopChat() {
   const codexAhora = codexCirculo(codexUso, codexHasta, Date.now());
   const isClaude = agent === 'claude';
   const agentName = AGENT_NAME[agent];
-  const consumption = overall.turns > 0
-    ? `${thousands(overall.read)} leídos · ${thousands(overall.written)} escritos · US$${overall.cost.toFixed(2).replace('.', ',')}`
-    : 'Aún sin respuestas';
-  const chatConsumption = spent && spent.turns > 0
-    ? `${thousands(spent.read)} leídos · ${thousands(spent.written)} escritos · US$${spent.cost.toFixed(2).replace('.', ',')}`
-    : 'Aún sin respuestas';
+  const consumption = spentText(overall);
+  const chatConsumption = spentText(spent);
+  const projectConsumption = spentText(projectSpent);
   const modelChoices = useModelChoices(options);
   const cloudProvider = CLOUD_COMPANIES.find((c) => c.id === (options.cloudProvider ?? ''));
   const chosenModel = modelChoices.find((m) => m.id === (options.model ?? ''))?.label;
@@ -682,7 +681,7 @@ export default function WorkshopChat() {
           ListFooterComponent={
             <View style={{ gap: 2, paddingTop: 4, paddingHorizontal: 4 }}>
               {chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : null}
-              {overall.turns > 0 ? <T size={11} tone="muted" accessibilityLabel={`Consumo total del agente: ${consumption}`}>{`Consumo total del agente · ${consumption}`}</T> : null}
+              {projectSpent && projectSpent.turns > 0 ? <T size={11} tone="muted" accessibilityLabel={`Consumo total de este proyecto: ${projectConsumption}`}>{`Consumo total del proyecto · ${projectConsumption}`}</T> : null}
             </View>
           }
         />
@@ -802,7 +801,9 @@ export default function WorkshopChat() {
           <>
             <T size={12} weight="semibold">Esta conversación</T>
             <T size={11} tone="muted">{chatConsumption}</T>
-            <T size={12} weight="semibold" style={{ marginTop: 4 }}>Total acumulado</T>
+            <T size={12} weight="semibold" style={{ marginTop: 4 }}>Este proyecto, desde que se usa</T>
+            <T size={11} tone="muted">{projectConsumption}</T>
+            <T size={12} weight="semibold" style={{ marginTop: 4 }}>Todos los proyectos</T>
             <T size={11} tone="muted">{consumption}</T>
             <T size={11} tone="muted" numberOfLines={1}>{path}</T>
           </>

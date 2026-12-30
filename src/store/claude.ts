@@ -1,7 +1,7 @@
 /** Uso del Taller: límites del plan, gasto por proyecto, actividad por día y los modelos de la cuenta. Se conserva al cerrar. */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { addLifetimeSpent, addResult, current, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, totalSpent, type ClaudeModelInfo, type LifetimeSpent, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
+import { addLifetimeSpent, addProjectSpent, addResult, current, mergeLimits, modelsFrom, noSpent, quotaStop, rejectedBy, totalSpent, type ClaudeModelInfo, type LifetimeSpent, type Limits, type QuotaStop, type Spent } from '@/lib/claude-usage';
 import { DEFAULT_PLAN } from '@/lib/api-cost';
 import { dayKey } from '@/lib/calendar';
 import { persistStorage } from './storage';
@@ -18,6 +18,8 @@ interface State {
   spent: Record<string, Spent>;
   /** Acumulado histórico; no se elimina al borrar una conversación. */
   lifetime?: LifetimeSpent;
+  /** Acumulado de cada proyecto (por su ruta) desde que se usa; tampoco se borra con la conversación. */
+  projectLifetime?: Record<string, LifetimeSpent>;
   /** Por día: respuestas y dólares. Se guardan las últimas semanas. */
   days: Record<string, { turns: number; cost: number }>;
   /** Proyectos detenidos porque se agotó el cupo; `authorized`: sigue solo cuando vuelva. */
@@ -38,6 +40,7 @@ export const useClaude = create<State>()(
       models: [],
       spent: {},
       lifetime: undefined,
+      projectLifetime: {},
       days: {},
       paused: {},
       plan: DEFAULT_PLAN,
@@ -88,7 +91,8 @@ export const useClaude = create<State>()(
             const key = dayKey(new Date());
             const day = s.days[key] ?? { turns: 0, cost: 0 };
             const days = { ...s.days, [key]: { turns: day.turns + 1, cost: day.cost + after.cost - before.cost } };
-            return { spent: { ...s.spent, [path]: after }, lifetime, days: Object.fromEntries(Object.entries(days).sort().slice(-60)) };
+            const projectLifetime = addProjectSpent(s.projectLifetime ?? {}, path, before, after);
+            return { spent: { ...s.spent, [path]: after }, lifetime, projectLifetime, days: Object.fromEntries(Object.entries(days).sort().slice(-60)) };
           });
         }
       },

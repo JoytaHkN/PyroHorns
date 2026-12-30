@@ -63,6 +63,19 @@ export function addLifetimeSpent(total: LifetimeSpent, before: Spent, after: Spe
   };
 }
 
+/**
+ * Consumo por proyecto desde que se usa en el Taller (pedido del 2026-12-30): no baja al empezar una conversación nueva ni al
+ * borrarla. La primera vez se parte de lo que ya tenía la conversación abierta de ese proyecto (lo anterior no se guardaba).
+ */
+export function addProjectSpent(byProject: Record<string, LifetimeSpent>, path: string, before: Spent, after: Spent): Record<string, LifetimeSpent> {
+  const seed: LifetimeSpent = byProject[path] ?? { read: before.read, written: before.written, cost: before.cost, turns: before.turns };
+  return { ...byProject, [path]: addLifetimeSpent(seed, before, after) };
+}
+
+/** «12 k leídos · 3 k escritos · US$0,42». */
+export const spentText = (s: LifetimeSpent | undefined): string =>
+  s && s.turns > 0 ? `${thousands(s.read)} leídos · ${thousands(s.written)} escritos · US$${s.cost.toFixed(2).replace('.', ',')}` : 'Aún sin respuestas';
+
 interface Raw {
   utilization?: number;
   resetsAt?: number;

@@ -1,4 +1,4 @@
-import { addLifetimeSpent, addResult, current, mergeLimits, modelsFrom, noSpent, resetText, thousands, totalSpent } from '@/lib/claude-usage';
+import { addLifetimeSpent, addProjectSpent, addResult, spentText, current, mergeLimits, modelsFrom, noSpent, resetText, thousands, totalSpent } from '@/lib/claude-usage';
 import { agentScript, applyLine, emptyAgent } from '@/lib/agent-chat';
 import { scriptsOf } from '@/lib/project-actions';
 import { check, done } from './helpers';
@@ -28,4 +28,19 @@ state = applyLine(state, JSON.stringify({ type: 'assistant', parent_tool_use_id:
 const card = state.items[0] as { steps?: string[] };
 check(state.items.length === 1 && card.steps?.join() === 'Read · /a', 'lo del subagente queda en su tarjeta');
 check(scriptsOf('{"scripts":{"dev":"vite","mal;o":"x","n":3}}').map((s) => s.name).join() === 'dev' && scriptsOf('no').length === 0, 'órdenes del proyecto');
+// Pedido del 2026-12-30: cada proyecto lleva su propio total, que no baja con una conversación nueva.
+{
+  const z = { ...noSpent };
+  const uno = { ...noSpent, read: 100, written: 10, cost: 0.5, turns: 1 };
+  let p = addProjectSpent({}, '/workspace/a', z, uno);
+  p = addProjectSpent(p, '/workspace/b', z, { ...noSpent, read: 7, written: 1, cost: 0.1, turns: 1 });
+  // Conversación nueva en «a»: su `spent` vuelve a cero, pero el total del proyecto sigue sumando.
+  p = addProjectSpent(p, '/workspace/a', z, { ...noSpent, read: 50, written: 5, cost: 0.25, turns: 1 });
+  check(p['/workspace/a']!.read === 150 && p['/workspace/a']!.turns === 2 && Math.abs(p['/workspace/a']!.cost - 0.75) < 1e-9, 'el total del proyecto no baja con una conversación nueva');
+  check(p['/workspace/b']!.read === 7 && p['/workspace/b']!.cost === 0.1, 'cada proyecto suma solo lo suyo');
+  // Primera vez: parte de lo que ya tenía la conversación abierta.
+  const q = addProjectSpent({}, '/workspace/c', uno, { ...uno, read: 130, turns: 2 });
+  check(q['/workspace/c']!.read === 130 && q['/workspace/c']!.turns === 2, 'la primera vez cuenta lo de la conversación abierta');
+  check(spentText(undefined) === 'Aún sin respuestas' && spentText(p['/workspace/b']).endsWith('US$0,10'), 'texto del consumo');
+}
 done();
