@@ -78,3 +78,62 @@ jobs:
           name: pyrohorns-appimage-${{ github.sha }}
           path: desktop/dist/*.AppImage
           if-no-files-found: error
+
+  # Windows 10/11 (x64): instalador .exe (NSIS) con el motor llama.cpp para Vulkan dentro.
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Interfaz para escritorio
+        run: npx expo export --platform web --output-dir desktop/web
+      - name: Motor llama.cpp para Windows (versión y huella fijadas, S12-C)
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\llama.zip"
+          Invoke-WebRequest -Uri https://github.com/ggml-org/llama.cpp/releases/download/b13132/llama-b13132-bin-win-vulkan-x64.zip -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '19059082b3e4d7bc300a0283c15238fb0e3050d366195a4d1248df429b3c33fa') { throw "Huella distinta: $hash" }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\llama"
+          $server = Get-ChildItem "$env:RUNNER_TEMP\llama" -Recurse -Filter llama-server.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force desktop\llama | Out-Null
+          # Solo el servidor y sus bibliotecas (las DLL que trae el paquete).
+          Copy-Item $server.FullName desktop\llama\
+          Get-ChildItem $server.DirectoryName -Filter *.dll | Copy-Item -Destination desktop\llama\
+          # El tiempo de ejecución de Visual C++ junto al motor (Microsoft permite llevarlo con la app): así arranca aunque el PC no lo tenga.
+          foreach ($d in 'vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','vcomp140.dll') {
+            if (-not (Test-Path "desktop\llama\$d") -and (Test-Path "$env:WINDIR\System32\$d")) { Copy-Item "$env:WINDIR\System32\$d" desktop\llama\ }
+          }
+          desktop\llama\llama-server.exe --version
+      - name: Instalador .exe
+        working-directory: desktop
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npm version "0.1.$(git rev-list --count HEAD)" --no-git-tag-version
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Comprobar que se instala y arranca
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem desktop\dist -Filter *-instalador.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $found = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter PyroHorns.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $found) { throw 'No quedó instalada' }
+          $app = $found.FullName
+          Write-Host "Instalada en $($found.DirectoryName)"
+          if (-not (Test-Path "$($found.DirectoryName)\resources\llama\llama-server.exe")) { throw 'Falta el motor' }
+          $p = Start-Process $app -PassThru
+          Start-Sleep 40
+          if ($p.HasExited) { throw "Se cerró con código $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pyrohorns-windows-${{ github.sha }}
+          path: desktop/dist/*-instalador.exe
+          if-no-files-found: error

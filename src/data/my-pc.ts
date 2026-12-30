@@ -25,8 +25,8 @@ export type PcNetwork = 'tailscale' | 'lan';
  * instala con su gestor de paquetes; la app va en .deb para la familia apt y en AppImage para las demás (`kubuntu/instalar-app.sh`
  * detecta cuál y elige solo).
  */
-export type PcDistro = 'cachyos' | 'arch' | 'ubuntu' | 'debian' | 'fedora' | 'opensuse';
-export type PcFamily = 'pacman' | 'apt' | 'dnf' | 'zypper';
+export type PcDistro = 'cachyos' | 'arch' | 'ubuntu' | 'debian' | 'fedora' | 'opensuse' | 'windows';
+export type PcFamily = 'pacman' | 'apt' | 'dnf' | 'zypper' | 'windows';
 
 export interface PcDistroInfo {
   id: PcDistro;
@@ -42,6 +42,7 @@ export const PC_DISTROS: readonly PcDistroInfo[] = [
   { id: 'debian', label: 'Debian', hint: 'apt · paquete .deb', family: 'apt' },
   { id: 'fedora', label: 'Fedora', hint: 'dnf · la app en AppImage', family: 'dnf' },
   { id: 'opensuse', label: 'openSUSE', hint: 'Tumbleweed · zypper · la app en AppImage', family: 'zypper' },
+  { id: 'windows', label: 'Windows 10 / 11', hint: 'PowerShell · instalador .exe', family: 'windows' },
 ];
 
 export const DEFAULT_PC_DISTRO: PcDistro = 'cachyos';
@@ -53,19 +54,24 @@ const INSTALL: Record<PcFamily, string> = {
   apt: 'sudo apt-get install -y',
   dnf: 'sudo dnf install -y',
   zypper: 'sudo zypper --non-interactive install',
+  windows: 'winget install -e --accept-source-agreements --accept-package-agreements --id',
 };
 /** El servicio de SSH se llama «ssh» en Debian y Ubuntu y «sshd» en las demás. */
-const SSH_SERVICE: Record<PcFamily, string> = { pacman: 'sshd', apt: 'ssh', dnf: 'sshd', zypper: 'sshd' };
-const SSH_PACKAGE: Record<PcFamily, string> = { pacman: 'openssh', apt: 'openssh-server', dnf: 'openssh-server', zypper: 'openssh' };
+const SSH_SERVICE: Record<PcFamily, string> = { pacman: 'sshd', apt: 'ssh', dnf: 'sshd', zypper: 'sshd', windows: 'sshd' };
+const SSH_PACKAGE: Record<PcFamily, string> = { pacman: 'openssh', apt: 'openssh-server', dnf: 'openssh-server', zypper: 'openssh', windows: 'OpenSSH.Server' };
 
 /** El instalador de la app (el mismo en todas: detecta la distribución). */
 export const PC_APP_INSTALL = 'curl -fsSL https://raw.githubusercontent.com/JoytaHkN/PyroHorns/main/kubuntu/instalar-app.sh | sh';
+/** En Windows, desde PowerShell (sin ser administrador): baja el instalador .exe y lo ejecuta. */
+export const PC_APP_INSTALL_WINDOWS = 'irm https://raw.githubusercontent.com/JoytaHkN/PyroHorns/main/windows/instalar-app.ps1 | iex';
+/** La red de Tailscale (100.64.0.0/10): en Windows, el cortafuegos deja entrar a SSH solo desde ahí. */
+const TAILSCALE_RANGE = '100.64.0.0/10';
 
 export interface PcCommands {
   gh: string;
   app: string;
-  /** «.deb» (se instala con sudo) o «AppImage» (en tu carpeta, sin sudo). */
-  appKind: 'deb' | 'AppImage';
+  /** «.deb» (se instala con sudo), «AppImage» (en tu carpeta, sin sudo) o «exe» (instalador de Windows). */
+  appKind: 'deb' | 'AppImage' | 'exe';
   openssh: string;
   tailscale: string;
   /** Ver la IP del PC en el wifi de casa. */
@@ -78,6 +84,17 @@ export function pcCommands(distro: PcDistro = DEFAULT_PC_DISTRO): PcCommands {
   const f = distroInfo(distro).family;
   const install = INSTALL[f];
   const svc = SSH_SERVICE[f];
+  if (f === 'windows')
+    return {
+      gh: `${install} GitHub.cli; $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User'); gh auth login`,
+      app: PC_APP_INSTALL_WINDOWS,
+      appKind: 'exe',
+      // PowerShell como administrador: el servidor SSH es una función opcional de Windows.
+      openssh: "Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0; Set-Service -Name sshd -StartupType Automatic; Start-Service sshd; (Get-Service sshd).Status",
+      tailscale: `${install} Tailscale.Tailscale; & "$env:ProgramFiles\\Tailscale\\tailscale.exe" up`,
+      lanIp: 'ipconfig',
+      waydroid: '',
+    };
   return {
     gh: `${install} ${f === 'pacman' ? 'github-cli' : 'gh'} && gh auth login`,
     app: PC_APP_INSTALL,
@@ -138,6 +155,7 @@ export interface PcStep {
 /** Lo que se hace en el PC (Kubuntu/Debian) para dejar el acceso por SSH bien cerrado. `user` es el usuario del PC. */
 export function pcSteps(publicKey: string, user = 'USUARIO', network: PcNetwork = 'lan', distro: PcDistro = 'ubuntu'): PcStep[] {
   const f = distroInfo(distro).family;
+  if (f === 'windows') return windowsSteps(publicKey, user, network);
   const install = INSTALL[f];
   const svc = SSH_SERVICE[f];
   // Debian, Ubuntu y Arch (CachyOS la trae) usan ufw; Fedora y openSUSE traen firewalld.
@@ -190,6 +208,47 @@ export function pcSteps(publicKey: string, user = 'USUARIO', network: PcNetwork 
       title: '6 · Verificar la huella del PC la primera vez',
       note: 'Cuando el teléfono pregunte «Are you sure you want to continue connecting», compara esta huella con la que muestra la terminal antes de decir yes.',
       command: 'ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub',
+    },
+  ];
+}
+
+/**
+ * Lo mismo en Windows, en PowerShell **como administrador**. Las cuentas administradoras (las de casi todos los PC de casa) leen
+ * las llaves de C:\ProgramData\ssh\administrators_authorized_keys; las líneas de cierre van al principio de sshd_config porque el
+ * de Windows termina con un bloque «Match» y lo que se añade al final solo valdría dentro de él. No hay fail2ban.
+ */
+function windowsSteps(publicKey: string, user: string, network: PcNetwork): PcStep[] {
+  const keys = '$env:ProgramData\\ssh\\administrators_authorized_keys';
+  const config = '$env:ProgramData\\ssh\\sshd_config';
+  const range = network === 'tailscale' ? TAILSCALE_RANGE : '192.168.1.0/24';
+  return [
+    {
+      title: '1 · Instalar la llave del teléfono (solo sirve para el túnel)',
+      note: 'En PowerShell como administrador (clic derecho en el menú Inicio → «Terminal (administrador)»). Si tu cuenta de Windows no es administradora, cambia la ruta por $HOME\\.ssh\\authorized_keys y quita la línea de icacls.',
+      command: `Add-Content -Path "${keys}" -Value '${authorizedLine(publicKey)}'; icacls "${keys}" /inheritance:r /grant "*S-1-5-32-544:F" /grant "SYSTEM:F"`,
+    },
+    {
+      title: '2 · Comprobar que entra con la llave',
+      note: 'Vuelve a la app, toca «Conectar»: ya no debe pedir contraseña. Si la pide, no sigas con el paso 3.',
+      command: `Get-Content "${keys}" -Tail 2`,
+    },
+    {
+      title: '3 · Cerrar el servidor SSH del PC (solo después del paso 2)',
+      note: `Quita las contraseñas y deja entrar solo a «${user}», con pocos intentos. Prueba la sintaxis antes de reiniciar el servicio; debe terminar diciendo «Aplicado».`,
+      command: `$c = Get-Content "${config}"; Set-Content "${config}" (@('PasswordAuthentication no', 'KbdInteractiveAuthentication no', 'PubkeyAuthentication yes', 'AllowUsers ${user}', 'MaxAuthTries 3', 'LoginGraceTime 20') + $c); & "$env:WINDIR\\System32\\OpenSSH\\sshd.exe" -t; if ($?) { Restart-Service sshd; 'Aplicado' }`,
+    },
+    {
+      title: network === 'tailscale' ? '4 · Cortafuegos: solo tu red privada Tailscale entra por SSH' : '4 · Cortafuegos: solo tu red local entra por SSH',
+      note:
+        network === 'tailscale'
+          ? 'La regla de SSH que creó Windows queda limitada a las direcciones de Tailscale (100.64.0.0/10).'
+          : 'Cambia 192.168.1.0/24 por la red de tu casa (mira «ipconfig»). Así nadie fuera de tu wifi puede ni intentarlo.',
+      command: `Set-NetFirewallRule -Name OpenSSH-Server-In-TCP -RemoteAddress ${range}`,
+    },
+    {
+      title: '5 · Verificar la huella del PC la primera vez',
+      note: 'Cuando el teléfono pregunte «Are you sure you want to continue connecting», compara esta huella con la que muestra la terminal antes de decir yes. (En Windows no hay fail2ban; con las contraseñas apagadas no hace falta.)',
+      command: 'ssh-keygen -lf "$env:ProgramData\\ssh\\ssh_host_ed25519_key.pub"',
     },
   ];
 }

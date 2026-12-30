@@ -1,6 +1,7 @@
 # PyroHorns en Kubuntu (y otros Linux)
 
-Los comandos de cada distribución (CachyOS, Arch, Kubuntu/Ubuntu, Debian, Fedora, openSUSE) están en la app: Continuidad → Mi PC → «Tu Linux».
+Los comandos de cada sistema (CachyOS, Arch, Kubuntu/Ubuntu, Debian, Fedora, openSUSE y Windows 10/11) están en la app: Continuidad → Mi PC → «Tu computador».
+En Windows, desde PowerShell: `irm https://raw.githubusercontent.com/JoytaHkN/PyroHorns/main/windows/instalar-app.ps1 | iex` (instalador `.exe` de la última compilación «Escritorio»).
 
 | Quiero | Orden (desde la carpeta del repositorio) |
 |---|---|

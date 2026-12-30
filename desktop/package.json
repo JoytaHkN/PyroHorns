@@ -16,20 +16,53 @@
   "build": {
     "appId": "io.github.joytahkn.pyrohorns",
     "productName": "PyroHorns",
-    "files": ["main.js", "preload.js", "icon.png"],
+    "files": [
+      "main.js",
+      "preload.js",
+      "icon.png"
+    ],
     "extraResources": [
-      { "from": "web", "to": "web" },
-      { "from": "llama", "to": "llama" }
+      {
+        "from": "web",
+        "to": "web"
+      },
+      {
+        "from": "llama",
+        "to": "llama"
+      }
     ],
     "linux": {
-      "target": ["deb", "AppImage"],
+      "target": [
+        "deb",
+        "AppImage"
+      ],
       "category": "Utility",
       "icon": "icon.png",
       "synopsis": "Asistente de IA local",
       "artifactName": "pyrohorns_${version}_${arch}.${ext}"
     },
     "deb": {
-      "recommends": ["libvulkan1", "mesa-vulkan-drivers", "libgomp1"]
+      "recommends": [
+        "libvulkan1",
+        "mesa-vulkan-drivers",
+        "libgomp1"
+      ]
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "icon": "icon.png",
+      "artifactName": "pyrohorns_${version}_${arch}-instalador.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "PyroHorns",
+      "language": "3082"
     }
   }
 }

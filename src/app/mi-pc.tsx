@@ -68,6 +68,7 @@ function MiPc() {
   const distro = (useSettings((s) => s.myPcDistro) ?? DEFAULT_PC_DISTRO) as PcDistro;
   const info = distroInfo(distro);
   const cmd = pcCommands(distro);
+  const win = info.family === 'windows';
   const [pub, setPub] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -120,10 +121,10 @@ function MiPc() {
           </View>
         </Glass>
 
-        <SectionLabel>Tu Linux · elige el de tu computador</SectionLabel>
+        <SectionLabel>Tu computador · elige su sistema</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 8 }}>
           <ModelWheelPicker
-            title="Distribución"
+            title="Sistema"
             searchable={false}
             visibleItems={3}
             options={DISTRO_OPTIONS}
@@ -136,12 +137,15 @@ function MiPc() {
         <SectionLabel>{`Paso 1 · Instalar la app en ${info.label} (una sola vez)`}</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
           <T size={13}>
-            Abre una terminal en tu computador: búscala en el menú de aplicaciones como «Konsole» o «Terminal» (en muchos escritorios también abre con Ctrl+Alt+T).
+            {win
+              ? 'Abre PowerShell en tu computador: menú Inicio → escribe «PowerShell» y ábrelo (no hace falta como administrador para el paso 1).'
+              : 'Abre una terminal en tu computador: búscala en el menú de aplicaciones como «Konsole» o «Terminal» (en muchos escritorios también abre con Ctrl+Alt+T).'}
           </T>
           <T size={13} weight="semibold">1-A · Instalar GitHub CLI e iniciar sesión</T>
           <T size={12} tone="muted">
-            Pega esta línea y presiona Enter. Va a pedir la contraseña de tu computador (no se ve mientras escribes, es normal).
-            Después va a abrir el navegador para que entres con tu cuenta de GitHub; solo tienes que confirmar el código que saldrá en pantalla.
+            {win
+              ? 'Pega esta línea y presiona Enter. Instala GitHub CLI con winget (puede pedir permiso a Windows) y después abre el navegador para que entres con tu cuenta de GitHub; solo tienes que confirmar el código que saldrá en pantalla.'
+              : 'Pega esta línea y presiona Enter. Va a pedir la contraseña de tu computador (no se ve mientras escribes, es normal). Después va a abrir el navegador para que entres con tu cuenta de GitHub; solo tienes que confirmar el código que saldrá en pantalla.'}
           </T>
           <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.gh}</T>
           <View style={{ flexDirection: 'row' }}>
@@ -149,7 +153,9 @@ function MiPc() {
           </View>
           <T size={13} weight="semibold">1-B · Descargar e instalar PyroHorns</T>
           <T size={12} tone="muted">
-            {cmd.appKind === 'deb'
+            {cmd.appKind === 'exe'
+              ? 'Cuando el paso anterior termine, pega esta línea en la misma ventana de PowerShell. Descarga el instalador de PyroHorns y lo ejecuta: queda en el menú Inicio y con un acceso directo en el escritorio, sin pedir permisos de administrador. Si ya la tenías, este mismo comando la actualiza.'
+              : cmd.appKind === 'deb'
               ? 'Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. Va a descargar el paquete .deb y va a pedir otra vez la contraseña del computador para instalarlo. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.'
               : `Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. En ${info.label} la app va en AppImage: queda en tu carpeta personal (~/.local/share/pyrohorns), con su acceso en el menú, sin pedir contraseña. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.`}
           </T>
@@ -171,7 +177,7 @@ function MiPc() {
             Si tienes tarjeta gráfica NVIDIA, puedes bajar modelos de 7 GB o más.
           </T>
           <T size={13}>Cuando el modelo esté descargado, tócalo en la lista para que el motor arranque. El indicador debe pasar a 🟢 Motor listo.</T>
-          <T size={11} tone="muted">Si la app no aparece en el menú, escribe en la Terminal: <T size={11} style={{ fontFamily: fonts.mono }}>pyrohorns</T></T>
+          {win ? null : <T size={11} tone="muted">Si la app no aparece en el menú, escribe en la Terminal: <T size={11} style={{ fontFamily: fonts.mono }}>pyrohorns</T></T>}
         </Glass>
 
         <SectionLabel>Paso 3 · Conectar el teléfono con el computador</SectionLabel>
@@ -186,7 +192,11 @@ function MiPc() {
                 Usa tu PC y el GGUF que tengas cargado desde <T size={13} weight="semibold">cualquier red</T> (datos móviles 4G/5G, otro wifi o fuera de casa), sin abrir puertos en el router.
               </T>
               <T size={13} weight="semibold">3-A · Activar OpenSSH en el PC</T>
-              <T size={12} tone="muted">Debe terminar mostrando «active». No uses «tailscale up --ssh» para mantener compatible la llave restringida del paso 4.</T>
+              <T size={12} tone="muted">
+                {win
+                  ? 'En PowerShell como administrador (clic derecho en el menú Inicio → «Terminal (administrador)»). Debe terminar mostrando «Running».'
+                  : 'Debe terminar mostrando «active». No uses «tailscale up --ssh» para mantener compatible la llave restringida del paso 4.'}
+              </T>
               <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.openssh}</T>
               <View style={{ flexDirection: 'row' }}>
                 <Chip label="Copiar 3-A" soft onPress={() => copy(cmd.openssh)} />
@@ -217,7 +227,7 @@ function MiPc() {
           ) : (
             <View style={{ gap: 8 }}>
               <T size={13}>
-                El teléfono y el computador deben estar en el mismo wifi de casa. Asegúrate de tener OpenSSH activo en el PC:
+                El teléfono y el computador deben estar en el mismo wifi de casa. Asegúrate de tener OpenSSH activo en el PC{win ? " (en PowerShell como administrador)" : ""}:
               </T>
               <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.openssh}</T>
               <View style={{ flexDirection: 'row' }}>
@@ -277,7 +287,8 @@ function MiPc() {
           ) : null}
         </Glass>
 
-        <SectionLabel>Waydroid · Probar el APK de PyroHorns en el computador</SectionLabel>
+        {win ? null : <SectionLabel>Waydroid · Probar el APK de PyroHorns en el computador</SectionLabel>}
+        {win ? null : (
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
           <T size={13}>
             Waydroid corre Android directamente dentro de Linux, sin emular nada: el APK se instala y abre igual que en un teléfono real. Es la forma más fiel de probarlo en el computador. Necesita una sesión Wayland (KDE Plasma o GNOME la usan por defecto).
@@ -297,6 +308,7 @@ function MiPc() {
               : 'Si Waydroid no arranca, asegúrate de tener el módulo «binder» del kernel: los kernels recientes ya lo traen; en versiones antiguas puede necesitar «sudo modprobe binder_linux».'}
           </T>
         </Glass>
+        )}
 
         <Collapsible title="Avanzado (solo si sabes de computadores)" detail="Cable, depuración inalámbrica y arrancarlo sin la app" open={advanced} onToggle={() => setAdvanced((v) => !v)}>
           <Group>

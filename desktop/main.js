@@ -25,7 +25,7 @@ const writeJson = (file, data) => {
   fs.renameSync(`${file}.tmp`, file);
 };
 
-// ---- Datos: las conversaciones y finanzas se guardan cifradas con la clave del llavero del sistema (KWallet).
+// ---- Datos: las conversaciones y finanzas se guardan cifradas con la clave del llavero del sistema (KWallet o GNOME en Linux, DPAPI en Windows).
 const storeFile = () => path.join(app.getPath('userData'), 'datos.json');
 let store = null;
 const encrypted = () => safeStorage.isEncryptionAvailable();
@@ -93,8 +93,11 @@ function startEngine(file) {
   engineLog = '';
   const mmproj = findMmproj(modelsDir(), path.basename(file));
   const args = ['-m', model, ...(mmproj ? ['--mmproj', path.join(modelsDir(), mmproj)] : []), '--host', '127.0.0.1', '--port', String(PORT), '-c', '16384', '-ngl', '99', '--jinja'];
-  const child = spawn(path.join(dir, 'llama-server'), args, {
-    env: { ...process.env, LD_LIBRARY_PATH: dir },
+  // En Windows el motor es llama-server.exe y sus DLL van a su lado (se buscan por PATH); en Linux, por LD_LIBRARY_PATH.
+  const windows = process.platform === 'win32';
+  const child = spawn(path.join(dir, windows ? 'llama-server.exe' : 'llama-server'), args, {
+    env: windows ? { ...process.env, PATH: `${dir}${path.delimiter}${process.env.PATH ?? ''}` } : { ...process.env, LD_LIBRARY_PATH: dir },
+    windowsHide: true,
   });
   const keep = (data) => (engineLog = (engineLog + data).slice(-2000));
   child.stdout.on('data', keep);
