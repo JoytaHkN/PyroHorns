@@ -2,6 +2,8 @@
  * P85 — «Dibuja…», «genera una imagen de…», «@imagen …»: la imagen la hace el teléfono con DreamShaper 8 LCM a
  * 512 px (el usuario quitó Stable Diffusion 1.5 el 2026-12-07). Puro: detectar la petición y armar las opciones; el motor hace el resto.
  */
+import { areaPorId, mejorDisponible } from '@/lib/mejores-modelos';
+
 const VERB = String.raw`(?:genera|generar|gen[eé]rame|crea|crear|cr[eé]ame|haz|hazme|hacer|dibuja|dibujar|dib[uú]jame|pinta|pintar|p[ií]ntame)`;
 const THING = String.raw`(?:una?\s+)?(?:imagen|foto|fotograf[ií]a|dibujo|ilustraci[oó]n|retrato|paisaje|logo|ícono|icono)`;
 
@@ -133,9 +135,13 @@ export const stepsFor = (p: ImageProfile, fast: boolean) => (fast ? Math.min(p.s
 export const availableProfiles = (installed: (modelId: string) => boolean) =>
   IMAGE_PROFILES.filter((p) => installed(p.modelId));
 
-/** El perfil elegido si se puede usar; si no (o en «Automático»), el mejor de lo instalado. */
-export const chosenProfile = (available: ImageProfile[], preferredId: string | null | undefined): ImageProfile | undefined =>
-  available.find((p) => p.id === preferredId) ?? available[0];
+/** El perfil elegido si se puede usar; si no (o en «Automático»), el mejor de lo instalado que cabe en el equipo (P036). */
+export const chosenProfile = (available: ImageProfile[], preferredId: string | null | undefined): ImageProfile | undefined => {
+  const fixed = available.find((p) => p.id === preferredId);
+  if (fixed) return fixed;
+  const best = mejorDisponible(areaPorId('dibujar'), undefined, available.map((p) => p.modelId));
+  return available.find((p) => p.modelId === best) ?? available[0];
+};
 
 const SEXUAL = /(?<![\p{L}])(?:desnud\p{L}*|sex\p{L}*|er[oó]tic\p{L}*|porn\p{L}*|nsfw|hentai|lencer[ií]a|tetas|pechos|nude|naked|nudity|erotic|lingerie|topless|breasts?)(?![\p{L}])/iu;
 const YOUNG = /(?<![\p{L}])(?:ni[nñ][oa]s?|menor(?:es)?|beb[eé]s?|infantil|colegial\p{L}*|escolar|adolescentes?|lolis?|lolita|shotas?|child(?:ren)?|kids?|teen\p{L}*|schoolgirl|schoolboy|little (?:girl|boy)|young (?:girl|boy)|underage)(?![\p{L}])/iu;

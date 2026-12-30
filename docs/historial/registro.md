@@ -224,3 +224,4 @@
 - 2026-12-30 · (este commit) · Escritorio: el flujo publica también el AppImage (para CachyOS, Arch, Fedora y openSUSE) y comprueba que se desempaqueta; subido tras dar a gh el permiso `workflow`.
 - 2026-12-30 · (este commit) · Windows: instalador .exe (NSIS) en el flujo «Escritorio», probado al instalarse y abrirse en el CI; `windows/instalar-app.ps1`; Mi PC con «Windows 10 / 11» y sus pasos en PowerShell; prueba en `my-pc`; sin probar en un PC.
 - 2026-12-30 · (este commit) · Tailscale en la instalación de todos los sistemas: los instaladores lo instalan y encienden; Mi PC paso 1-C; prueba en `my-pc`; sin probar en un PC.
+- 2026-12-30 · (este commit) · Modelos GGUF por pestañas y tarjetas (estilo OpenRouter) y, por defecto, el mejor de cada área según la RAM del equipo (P036); prueba `mejores-modelos`; sin probar en el móvil.

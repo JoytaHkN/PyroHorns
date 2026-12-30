@@ -2,6 +2,7 @@ import { allowedRequests } from './automations';
 import { chatRoute } from './notice-route';
 import { MY_PC } from '@/data/my-pc';
 import { LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
+import { areaPorId, ordenarPorEquipo } from '@/lib/mejores-modelos';
 import { matchChoice } from './assistant/contacts';
 import { diag, diagText } from './diag-log';
 import { parseRoute, rewriteCommand } from './assistant/intents';
@@ -823,7 +824,7 @@ export async function sendImage(
   if (cloud) return sendImageToCloud(cid, agent, [imagePath, ...more], imageQuestion(typed, ocr), readImage);
 
   // El modelo de imágenes va aparte (2026-12-03): el chat sigue con el suyo y la foto la mira Qwen3-VL u otro de imágenes.
-  const chosen = pickImageModel(agent.modelId, useSettings.getState().visionModelId, LOCAL_MODELS, (mid) => locate(mid) !== null);
+  const chosen = pickImageModel(agent.modelId, useSettings.getState().visionModelId, ordenarPorEquipo(areaPorId('ver'), LOCAL_MODELS), (mid) => locate(mid) !== null);
   if (!chosen) return answerNow(cid, agent.modelId, needsVisionModel(modelById(agent.modelId).name));
   const model = modelById(chosen);
   const mmproj = locate(model.id)!;

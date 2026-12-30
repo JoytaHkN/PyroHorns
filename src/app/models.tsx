@@ -3,6 +3,8 @@ import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
+import { AREAS, areaDe, areaPorId, holgura, ordenarPorEquipo, recomendado, type AreaId } from '@/lib/mejores-modelos';
+import { usePalette } from '@/theme/use-palette';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MODES } from '@/data/agents';
@@ -24,10 +26,10 @@ import { Alert } from '@/components/dialog';
 import { Spinner } from '@/components/spinner';
 
 const GIB = 1024 * 1024;
-const SECTION_EMOJI: Record<string, string> = { 'Chat (texto)': '💬', Imágenes: '👁️', 'Generar imágenes': '🎨', 'Complementos (no se usan solos)': '🧩' };
 
 export default function Models() {
   const settings = useSettings();
+  const pal = usePalette();
   const active = activeModelId(settings);
   const [version, setVersion] = useState(0);
   const [filter, setFilter] = useState('');
@@ -254,52 +256,34 @@ export default function Models() {
   const drawers = availableProfiles((id) => available(LOCAL_MODELS.find((m) => m.id === id)!.file));
   const drawer = chosenProfile(drawers, settings.imageProfileId);
   const taesd = LOCAL_MODELS.find((m) => m.id === TAESD_ID)!;
-  const SECTIONS: { title: string; note?: string; models: LocalModel[]; extra?: ReactNode; has: (m: LocalModel) => boolean }[] = [
-    { title: 'Chat (texto)', models: listed.filter((m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m)), has: (m) => (m.kind ?? 'chat') === 'chat' && !isImageModel(m) },
-    {
-      title: 'Imágenes',
-      note: 'Miran las fotos que adjuntas; el chat sigue con su modelo. Cada uno necesita su complemento de visión (mmproj).',
-      models: imageModels,
-      has: (m) => isImageModel(m) && m.kind !== 'aux',
-      extra: (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Pill small label="Automático" primary={settings.visionModelId === null} onPress={() => settings.setVisionModelId(null)} />
-          {seers.map((m) => (
-            <Pill key={m.id} small icon="image" label={m.name} primary={settings.visionModelId === m.id} onPress={() => settings.setVisionModelId(m.id)} />
-          ))}
-        </View>
-      ),
-    },
-    {
-      title: 'Generar imágenes',
-      note: 'Crean una imagen a partir de una descripción («@dibuja…»). Tardan minutos y calientan el teléfono.',
-      models: listed.filter((m) => m.kind === 'imagegen'),
-      has: (m) => m.kind === 'imagegen',
-      extra: drawers.length ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {drawers.map((p) => (
-            <Pill key={p.id} small icon="image" label={p.label} primary={drawer?.id === p.id} onPress={() => settings.setImageProfileId(p.id)} />
-          ))}
-          <Pill small icon="sliders" label={settings.imageFast ? 'Rápido: 4 pasos (activado)' : 'Rápido: 4 pasos'} primary={settings.imageFast} onPress={() => settings.setImageFast(!settings.imageFast)} />
-          {drawers.some((p) => p.fastDecode) && !available(taesd.file) ? (
-            <Pill
-              small
-              icon="down"
-              label={downloads.active[TAESD_ID] ? 'Descargando el final rápido…' : `Descargar «final rápido» (${sizeText(taesd)})`}
-              primary={false}
-              onPress={() => void downloadModel(TAESD_ID).then(refresh)}
-            />
-          ) : null}
-        </View>
-      ) : undefined,
-    },
-    {
-      title: 'Complementos (no se usan solos)',
-      note: 'Ayudantes de otros modelos; no conversan ni generan imágenes.',
-      models: listed.filter((m) => m.kind === 'aux'),
-      has: (m) => m.kind === 'aux',
-    },
-  ];
+  /** Lo que va sobre la rejilla de cada área: el modelo para mirar fotos y el perfil para dibujar. */
+  const EXTRA: Partial<Record<AreaId, ReactNode>> = {
+    ver: (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        <Pill small label="Automático" primary={settings.visionModelId === null} onPress={() => settings.setVisionModelId(null)} />
+        {seers.map((m) => (
+          <Pill key={m.id} small icon="image" label={m.name} primary={settings.visionModelId === m.id} onPress={() => settings.setVisionModelId(m.id)} />
+        ))}
+      </View>
+    ),
+    dibujar: drawers.length ? (
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {drawers.map((p) => (
+          <Pill key={p.id} small icon="image" label={p.label} primary={drawer?.id === p.id} onPress={() => settings.setImageProfileId(p.id)} />
+        ))}
+        <Pill small icon="sliders" label={settings.imageFast ? 'Rápido: 4 pasos (activado)' : 'Rápido: 4 pasos'} primary={settings.imageFast} onPress={() => settings.setImageFast(!settings.imageFast)} />
+        {drawers.some((p) => p.fastDecode) && !available(taesd.file) ? (
+          <Pill
+            small
+            icon="down"
+            label={downloads.active[TAESD_ID] ? 'Descargando el final rápido…' : `Descargar «final rápido» (${sizeText(taesd)})`}
+            primary={false}
+            onPress={() => void downloadModel(TAESD_ID).then(refresh)}
+          />
+        ) : null}
+      </View>
+    ) : undefined,
+  };
 
   const row = (m: LocalModel, i: number, mine = false) => {
     const modes = modesOf(m.id);
@@ -356,20 +340,70 @@ export default function Models() {
   };
 
   const installed = LOCAL_MODELS.filter((m) => available(m.file));
-  const missing = listed.filter((m) => !available(m.file) && DOWNLOADS[m.id] && m.kind !== 'aux' && !m.optional);
-  const [catalogOpen, setCatalogOpen] = useState(false);
   const totalGB = installed.reduce((n, m) => n + sizeGB(m), 0);
   const q = filter.trim().toLowerCase();
-  const matchesFilter = (m: LocalModel) => !q || m.name.toLowerCase().includes(q) || m.quant.toLowerCase().includes(q);
+  const matchesFilter = (m: LocalModel) => !q || m.name.toLowerCase().includes(q) || m.quant.toLowerCase().includes(q) || m.file.toLowerCase().includes(q);
+  /** Está en el teléfono él o su versión sin restricciones. */
+  const isHere = (m: LocalModel) => available(m.file) || installed.some((x) => x.id === `${m.id}-libre`);
+  // Catálogo estilo OpenRouter (P036): los GGUF por área, con los descargados y los que la app sabe bajar.
+  const pool = LOCAL_MODELS.filter((m) => !m.cloud && !m.localAgent && !m.id.endsWith('-libre')).filter((m) => isHere(m) || (DOWNLOADS[m.id] && !m.optional));
+  const byArea = new Map<AreaId, LocalModel[]>(AREAS.map((a) => [a.id, []]));
+  for (const m of pool) {
+    const a = areaDe(m, isImageModel);
+    if (a) byArea.get(a)!.push(m);
+  }
+  const [tab, setTab] = useState<AreaId>('conversar');
+  const [openCard, setOpenCard] = useState<string | null>(null);
+  const area = areaPorId(tab);
+  const best = area.candidatos.length ? recomendado(area, deviceRamGiB) : undefined;
+  const bestModel = best ? LOCAL_MODELS.find((m) => m.id === best) : undefined;
+  const cards = ordenarPorEquipo(area, byArea.get(tab) ?? [], deviceRamGiB)
+    .sort((a, b) => Number(b.id === best) - Number(a.id === best))
+    .filter(matchesFilter);
+  const columns = settings.uiFontScale > 1.15 ? 1 : 2;
+  const rows: LocalModel[][] = [];
+  for (let i = 0; i < cards.length; i += columns) rows.push(cards.slice(i, i + columns));
+  const opened = cards.find((m) => m.id === openCard);
+  const light = settings.scheme === 'light';
+  const FIT_COLOR = { comodo: light ? '#1A7F37' : '#3FB950', justo: light ? '#9A6700' : '#D29922', no: pal.error, desconocido: pal.muted };
+
+  const card = (m: LocalModel) => {
+    const fit = holgura(m, area, deviceRamGiB);
+    const here = isHere(m);
+    const inUse = m.id === active || settings.visionModelId === m.id || drawer?.modelId === m.id;
+    const on = openCard === m.id;
+    return (
+      <Pressable
+        key={m.id}
+        onPress={() => setOpenCard(on ? null : m.id)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: on }}
+        accessibilityLabel={`${m.name}, ${sizeText(m)}, ${fit.label}${m.id === best ? ', el mejor para tu teléfono' : ''}${here ? ', en el teléfono' : ''}`}
+        style={{ flex: 1, minWidth: 0, borderRadius: 18, borderWidth: on ? 1.5 : 1, borderColor: on ? pal.ink : pal.line, backgroundColor: pal.surface, padding: 12, gap: 6 }}
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
+          <ModelTile id={`${m.id} ${m.name} ${m.file}`} size={34} on={inUse} />
+          <View style={{ alignItems: 'flex-end', gap: 2, flexShrink: 1 }}>
+            {m.id === best ? <T size={11} weight="semibold" style={{ color: pal.ink }}>⭐ Mejor para ti</T> : null}
+            {inUse ? <T size={11} weight="semibold">● En uso</T> : here ? <T size={11} tone="muted">✓ Descargado</T> : null}
+          </View>
+        </View>
+        <T weight="semibold" size={15} numberOfLines={1}>{m.name}</T>
+        <T size={12} tone="muted" numberOfLines={1}>{m.file.replace(/\.gguf$/i, '')}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 8 }}>
+          <T size={18} weight="bold">{sizeText(m)}</T>
+          <T size={12} weight="semibold" style={{ color: FIT_COLOR[fit.level] }}>{fit.label}</T>
+        </View>
+      </Pressable>
+    );
+  };
 
   return (
     <Screen tabs>
       <BackHeader title="Modelos" subtitle={installed.length ? `${installed.length} en tu teléfono · ${totalGB.toFixed(1)} GB` : undefined} />
-      {installed.length > 0 ? (
-        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <SearchBar value={filter} onChangeText={setFilter} placeholder="Buscar en mis modelos" />
-        </View>
-      ) : null}
+      <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+        <SearchBar value={filter} onChangeText={setFilter} placeholder="Buscar modelos" />
+      </View>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }}>
         {downloads.error ? (
           <T size={13} tone="muted">
@@ -393,40 +427,47 @@ export default function Models() {
           <EmptyState
             icon="chip"
             title="Sin modelos instalados"
-            text="Descarga uno de la sección de abajo o en «Explorar Hugging Face»."
+            text="Descarga uno de las pestañas de abajo (el marcado con ⭐ es el mejor para tu teléfono) o de Hugging Face."
           />
         ) : null}
-        {SECTIONS.map((section) => {
-          const mine = installed.filter(section.has).filter(matchesFilter);
-          return mine.length ? (
-            <View key={`mine-${section.title}`} style={{ gap: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 6 }}>
-                <T size={16}>{SECTION_EMOJI[section.title] ?? '📦'}</T>
-                <T weight="semibold" size={14} style={{ flex: 1 }}>{section.title}</T>
-                <T size={12} tone="muted">{`${mine.length} ${mine.length === 1 ? 'modelo' : 'modelos'}`}</T>
-              </View>
-              {section.note ? <T size={12} tone="muted">{section.note}</T> : null}
-              {section.extra}
-              <Group>{mine.map((m, i) => row(m, i, true))}</Group>
-            </View>
-          ) : null;
-        })}
-
-        {missing.length ? (
-          <View style={{ gap: 8 }}>
-            <Pressable onPress={() => setCatalogOpen((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: catalogOpen }} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14, marginLeft: 6 }}>
-              <T size={16}>📚</T>
-              <T weight="semibold" size={14} style={{ flex: 1 }}>Catálogo de referencia (no descargados)</T>
-              <T size={12} tone="muted">{`${missing.length} ${catalogOpen ? '▾' : '▸'}`}</T>
-            </Pressable>
-            {catalogOpen ? (
-              <>
-                <T size={12} tone="muted">Modelos que la app sabe bajar y comprobar. No aparecen en el selector del chat hasta que los descargues.</T>
-                <Group>{missing.map((m, i) => row(m, i, false))}</Group>
-              </>
-            ) : null}
-          </View>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }} contentContainerStyle={{ gap: 4, borderBottomWidth: 1, borderBottomColor: pal.line }}>
+          {AREAS.map((a) => {
+            const on = a.id === tab;
+            const n = (byArea.get(a.id) ?? []).length;
+            return (
+              <Pressable
+                key={a.id}
+                onPress={() => { setTab(a.id); setOpenCard(null); }}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                style={{ paddingHorizontal: 10, paddingVertical: 10, borderBottomWidth: 3, borderBottomColor: on ? pal.ink : 'transparent' }}
+              >
+                <T size={14} weight={on ? 'semibold' : 'regular'} style={{ color: on ? pal.ink : pal.muted }}>
+                  {`${a.emoji} ${a.etiqueta}  ${n}`}
+                </T>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+        {area.nota ? <T size={12} tone="muted">{area.nota}</T> : null}
+        {bestModel ? (
+          <T size={12}>
+            {`⭐ Lo mejor para tu ${deviceRamGiB ? `teléfono (${deviceRamGiB.toFixed(1).replace('.', ',')} GB de RAM)` : 'equipo'}: ${bestModel.name}${isHere(bestModel) ? '. Ya está descargado y se usa por defecto.' : '. Aún no está descargado: tócalo para bajarlo; mientras, se usa el mejor de los que tienes.'}`}
+          </T>
         ) : null}
+        {EXTRA[tab]}
+        {cards.length === 0 ? (
+          <T size={13} tone="muted">{q ? 'Ningún modelo de esta área coincide con la búsqueda.' : 'No hay modelos de esta área todavía.'}</T>
+        ) : null}
+        <View style={{ gap: 10 }}>
+          {rows.map((r) => (
+            <View key={r.map((m) => m.id).join()} style={{ flexDirection: 'row', gap: 10 }}>
+              {r.map(card)}
+              {r.length < columns ? <View style={{ flex: 1 }} /> : null}
+            </View>
+          ))}
+        </View>
+        {opened ? <Group>{row(opened, 0, !DOWNLOADS[opened.id])}</Group> : null}
 
         <SectionLabel>{`Hugging Face${deviceRamGiB ? ` · para tu teléfono (${deviceRamGiB.toFixed(1)} GB RAM)` : ''}`}</SectionLabel>
         {hfBusy && !hfModels ? <Spinner style={{ marginVertical: 12 }} /> : null}

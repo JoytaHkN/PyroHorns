@@ -5,6 +5,7 @@ import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { LOCAL_MODELS, contextTokens, modelById } from '@/data/models';
+import { areaPorId, ordenarPorEquipo } from '@/lib/mejores-modelos';
 import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -45,7 +46,7 @@ export default function Modelo3D() {
   const describeImage = async (path: string): Promise<string | null> => {
     try {
       const settings = useSettings.getState();
-      const chosen = pickImageModel(activeModelId(settings), settings.visionModelId, LOCAL_MODELS, (id) => {
+      const chosen = pickImageModel(activeModelId(settings), settings.visionModelId, ordenarPorEquipo(areaPorId('ver'), LOCAL_MODELS), (id) => {
         const m = LOCAL_MODELS.find((x) => x.id === id);
         return locateMmproj(m!) !== null;
       });

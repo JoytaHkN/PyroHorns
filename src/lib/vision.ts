@@ -24,6 +24,8 @@ export const isVisionModel = (m: LocalModel): boolean => !!m.mmproj;
 export function isImageModel(m: Pick<LocalModel, 'id' | 'name' | 'file' | 'kind' | 'cloud'>): boolean {
   if (m.cloud) return false;
   if (m.kind === 'vision') return true;
+  // Los que crean imágenes no las miran, aunque se llamen «Realistic Vision».
+  if (m.kind === 'imagegen') return false;
   return /(^|[^a-z])(vl|vlm)([^a-z]|$)|vision|minicpm-v|llava|moondream|smolvlm/i.test(`${m.id} ${m.name} ${m.file}`);
 }
 

@@ -7,7 +7,10 @@ import { Platform } from 'react-native';
 import { LOCAL_MODELS, type LocalModel } from '@/data/models';
 import { diag } from '@/lib/diag-log';
 import { PREFIX, readGgufInfo, userModel, type GgufInfo } from '@/lib/gguf';
-import { searchFolders } from '@/lib/native';
+import { locateModel, searchFolders } from '@/lib/native';
+import { fijarEquipo } from '@/lib/mejores-modelos';
+import { parseMemoryInfo } from '@/lib/bench';
+import { readMemoryInfo } from '@pyrohorns/llama';
 
 const catalog = new Set(LOCAL_MODELS.map((m) => m.file.toLowerCase()));
 /** Cabeceras ya leídas (por ruta y tamaño): releerlas en cada pantalla no aporta. */
@@ -58,5 +61,19 @@ export function scanUserModels(): number {
   for (let i = LOCAL_MODELS.length - 1; i >= 0; i--) if (LOCAL_MODELS[i]!.id.startsWith(PREFIX)) LOCAL_MODELS.splice(i, 1);
   LOCAL_MODELS.push(...found.values());
   if (found.size) diag('modelo', 'carpeta', { propios: found.size });
+  medirEquipo();
   return found.size;
+}
+
+/** RAM del teléfono y modelos descargados, para elegir el mejor de cada área (P036). Se repite en cada revisión de carpetas. */
+function medirEquipo(): void {
+  let ramGiB: number | null = null;
+  try {
+    const kb = parseMemoryInfo(readMemoryInfo())?.totalKb ?? -1;
+    ramGiB = kb > 0 ? kb / (1024 * 1024) : null;
+  } catch {
+    ramGiB = null;
+  }
+  const bajados = new Set(LOCAL_MODELS.filter((m) => !m.cloud && !m.localAgent && locateModel(m.file) !== null).map((m) => m.id));
+  fijarEquipo({ ramGiB, instalado: (id) => bajados.has(id) });
 }
