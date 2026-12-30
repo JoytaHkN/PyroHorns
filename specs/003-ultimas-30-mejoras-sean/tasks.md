@@ -6,13 +6,13 @@
 > aspecto se corrigen directo; lo que cambie lo que el usuario ve o decide se propone y espera su visto bueno (R8).
 
 ## Preparación
-- [ ] T001 Crear la bitácora con los 30 commits (de `6d6baa5` a `90e76eb`): área, tipo (app o documentación), mensaje y estado
+- [x] T001 Crear la bitácora con los 30 commits (de `6d6baa5` a `90e76eb`): área, tipo (app o documentación), mensaje y estado
   «pendiente» (`specs/003-ultimas-30-mejoras-sean/revision.md`)
-- [ ] T002 Comprobar el punto de partida: `git status` limpio, `sh scripts/sync-build.sh` en verde y los últimos runs de CI, Android y
+- [x] T002 Comprobar el punto de partida: `git status` limpio, `sh scripts/sync-build.sh` en verde y los últimos runs de CI, Android y
   Escritorio en verde; anotarlo (`specs/003-ultimas-30-mejoras-sean/revision.md`)
 
 ## Núcleo
-- [ ] T003 Área A, hilos nativos y Linux: revisar `973d229`, `cccf616`, `bac5a5c`, `b49238d` y la parte nativa de `38ca6f1` (colas,
+- [x] T003 Área A, hilos nativos y Linux: revisar `973d229`, `cccf616`, `bac5a5c`, `b49238d` y la parte nativa de `38ca6f1` (colas,
   orden, órdenes en paralelo, Kotlin que compile) (`modules/pyrohorns-llama/android/src/main/java/expo/modules/pyrohornsllama/*.kt`,
   `src/lib/incoming*.ts`)
 - [ ] T004 Área A: reparar lo encontrado, anotar el resultado de cada commit y subir el lote; esperar el run de Android en verde

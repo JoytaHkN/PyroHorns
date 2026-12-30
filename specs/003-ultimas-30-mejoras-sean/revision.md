@@ -1,0 +1,60 @@
+# Bitácora de la revisión · Spec 003
+
+> Las 30 mejoras de `6d6baa5` a `90e76eb` (del más nuevo al más antiguo). Áreas del plan: A hilos nativos y Linux · B agentes, relevo
+> y consumo · C dos cuentas · D Finanzas · E favoritos · F documentación y registro.
+> Estados: `pendiente` → `sin fallos` | `fallo reparado (<commit>)` | `pendiente de decisión`.
+
+## Commits
+| # | Commit | Fecha | Área | Tipo | Mensaje | Estado |
+|---|---|---|---|---|---|---|
+| A | `973d229` (ya pasaba con torrents, calendario, audio y banco) | Lo recibido espera a que termine la intro, pero si la app arranca en otra pantalla (enlace `pyrohorns://chat?…` con la app cerrada) la intro nunca sale y la puerta no se abre | Todo lo que se comparte en esa sesión (enlaces, notas, avisos del banco) no abre nada | `tests/compartir-sin-espera.test.ts` §4 (falla sin el arreglo) | `introPassed` en `incoming-parse.ts`; `_layout.tsx` abre la puerta (y lo anotado) al arrancar fuera de la intro |
+| 1 | `90e76eb` | 29/12 | F | documentación | Documentación: la revisión de los 30 cambios compila en Android | pendiente |
+| 2 | `33a9188` | 29/12 | C | app | Revisión de los últimos 30 cambios (2): cuentas dobles sin trabajo repetido | pendiente |
+| 3 | `38ca6f1` | 29/12 | A, D | app | Revisión de los últimos 30 cambios: menos trabajo de más y sin esperas entre órdenes de Linux | A: sin fallos; D: en revisión |
+| 4 | `9e64573` | 29/12 | F | documentación | Documentación: spec 002 con el run de Android en verde | pendiente |
+| 5 | `b49238d` | 29/12 | A | app | Spec 002: el APK no compilaba por un @Synchronized sobre una propiedad en OpenCode | sin fallos |
+| 6 | `427a1f2` | 29/12 | C | app | Spec 002: pruebas de la cuenta elegida y cierre (T009-T010) | pendiente |
+| 7 | `7d64251` | 29/12 | C | app | Spec 002: cada agente trabaja con la cuenta elegida, con el avance y los saltos de agente (T007) | pendiente |
+| 8 | `5283677` | 29/12 | C | app | Spec 002: elegir la cuenta del agente en el Taller y el chat general (T006) | pendiente |
+| 9 | `0080aba` | 29/12 | C | app | Spec 002: OpenRouter en Cuentas de programación, las dos cuentas por separado y llave de pago de OpenCode por cuenta (T003-T005) | pendiente |
+| 10 | `bea2820` | 29/12 | C | app | Spec 002: dudas resueltas (T001) y dos cuentas por agente, app y terminal, independientes (T002) | pendiente |
+| 11 | `e263ded` | 29/12 | F | documentación | Documentación: P118 (descargar videos) decidido y para después de P109 | pendiente |
+| 12 | `548d1b3` | 29/12 | F | documentación | Documentación: APK fa83dfd descargado y comprobado | pendiente |
+| 13 | `fa83dfd` | 29/12 | B | app | Botón de salto de agente, rueda de modelos, OpenRouter y ventanas de preguntas (R1-R11) | pendiente |
+| 14 | `bac5a5c` | 28/12 | A | app | Corrige la asignación de hilos: el runOnQueue va en una línea aparte del val | sin fallos |
+| 15 | `cccf616` | 28/12 | A | app | Hilo propio para todas las funciones nativas asíncronas, sin perder el orden de las unidas | sin fallos |
+| 16 | `973d229` | 28/12 | A | app | Compartir con PyroHorns sin espera: hilo propio para Linux y nada perdido tras la intro | fallo reparado (ver tabla) |
+| 17 | `c12f6c8` | 28/12 | F | documentación | Documentación: APK 1be6cd4 descargado (un solo inicio de Codex y su círculo de uso) | pendiente |
+| 18 | `1be6cd4` | 28/12 | B | app | Codex: un solo inicio (terminal, Perfil y Taller) y círculo de uso en el Taller (P117) | pendiente |
+| 19 | `8c74b7d` | 28/12 | F | documentación | Documentación: historial reescrito por segunda vez y propuestas de Codex aprobadas | pendiente |
+| 20 | `85e6f1f` | 28/12 | F | documentación | Documentación: APK 0ea5f21 descargado, regla de datos reales para todos los agentes y decisiones pendientes | pendiente |
+| 21 | `4b47776` | 28/12 | F | documentación | Pruebas y ESTADO con datos inventados: quita una compra real y el nombre real de la tarjeta | pendiente |
+| 22 | `d7f758b` | 28/12 | D | app | Corrige la reasignación de compras de crédito repetidas | pendiente |
+| 23 | `89d1f78` | 28/12 | F | documentación | Completa el registro del cupo de tarjetas | pendiente |
+| 24 | `ab22239` | 28/12 | D | app | Corrige el cupo de compras con tarjeta | pendiente |
+| 25 | `decda91` | 28/12 | F | documentación | Completa el registro del consumo histórico | pendiente |
+| 26 | `f1cfb67` | 28/12 | B | app | Conserva el consumo histórico del agente | pendiente |
+| 27 | `591e130` | 28/12 | F | documentación | Completa el registro del relevo de Claude | pendiente |
+| 28 | `390a78c` | 28/12 | B | app | Corrige el aviso de cupo diario de Claude | pendiente |
+| 29 | `ef1342b` | 28/12 | F | documentación | Completa el registro del ajuste de favoritos | pendiente |
+| 30 | `6d6baa5` | 28/12 | E | app | Junta más los recuadros de favoritos | pendiente |
+
+## Punto de partida
+2026-12-30, en `86880c5`: árbol limpio (solo `.claude/settings.json`, que no se sube); `sh scripts/sync-build.sh` con 0 errores de tipos
+y 227 archivos de pruebas OK; CI verde en `86880c5`; Android y Escritorio verdes en `33a9188` (último commit con código; los posteriores
+son solo documentación y no recompilan).
+
+## Fallos encontrados
+| Área | Commit que lo trajo | Causa | Cómo se nota | Prueba | Arreglo |
+|---|---|---|---|---|---|
+
+## Notas de la revisión
+- **A · colas nativas:** 96 funciones asíncronas, todas con cola. Las de un hilo (voz, modelo, calendario, contactos, archivos, OCR,
+  audio, SMS, alarma, entrada) conservan el orden de antes. Las 26 del pool `work` que tardan (Chromecast, escáner, imágenes, descargas,
+  correo, diagnóstico) son corrutinas que ya saltaban a `Dispatchers.IO`, o sea que ya corrían en paralelo antes de `cccf616`; las tres
+  que no lo son (`isAvailable`, `coarsePlace`, `nearestPlaces`) no comparten estado. `linuxRun` en paralelo: `run` no guarda estado
+  propio y los enlaces de proot y las DNS van de a una (`38ca6f1`). Kotlin compiló en verde desde `b49238d`.
+
+## Resumen
+
+## Qué probar en el móvil

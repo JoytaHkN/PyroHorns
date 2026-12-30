@@ -13,6 +13,13 @@ export interface IncomingScreen {
 }
 
 /**
+ * ¿Ya no hay intro que pueda tapar lo recibido? Sí cuando terminó, y también cuando la app arrancó en otra pantalla (un enlace
+ * `pyrohorns://chat?…` con la app cerrada abre el chat directamente y la intro nunca sale): sin esto, todo lo compartido después en
+ * esa sesión se quedaba anotado esperando una intro que no iba a terminar.
+ */
+export const introPassed = (introDone: boolean, pathname: string): boolean => introDone || pathname !== '/';
+
+/**
  * La pantalla que abre lo recibido: el torrent, el audio o video (para transcribirlo), la orden de calendario, el aviso de un banco
  * conocido (`bankMail`: va a Finanzas, donde se revisa antes de guardarlo) o el texto, que abre una nota nueva sin guardar (S11).
  * null si no abre ninguna: la imagen va al chat y el .ics pregunta antes de importar.

@@ -24,6 +24,8 @@ import { openNoticeRoute } from '@/lib/open-notice';
 import { watchResumes } from '@/lib/quota-resume';
 import { setupDesktop } from '@/lib/desktop-setup';
 import { checkIncoming } from '@/lib/incoming';
+import { introPassed } from '@/lib/incoming-parse';
+import { useIncoming } from '@/store/incoming';
 import { setOwnAgendaOpener } from '@/lib/events';
 import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -153,6 +155,13 @@ export default function RootLayout() {
       diag('pantalla', 'fluidez', { pantalla: prev.path, s: (Date.now() - prev.at) / 1000, imagenes: x.frames, lentas: x.slow, p90: x.p90, peor: x.worst });
     }
     shown.current = { path: pathname, at: Date.now() };
+  }, [pathname]);
+  // Si la app arrancó en otra pantalla (un enlace pyrohorns://), no hay intro: lo compartido después se abre en el momento.
+  useEffect(() => {
+    const { introDone, landing } = useIncoming.getState();
+    if (introDone || !introPassed(false, pathname)) return;
+    useIncoming.setState({ introDone: true, landing: null });
+    if (landing) router.push(landing);
   }, [pathname]);
 
   const ready = fontsLoaded && boot !== 'loading';

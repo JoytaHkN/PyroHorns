@@ -2,7 +2,7 @@
 // cerrada no se pierde detrás de la intro.
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { incomingScreen, parseIncoming } from '@/lib/incoming-parse';
+import { incomingScreen, introPassed, parseIncoming } from '@/lib/incoming-parse';
 import { check, done } from './helpers';
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
@@ -52,5 +52,10 @@ check(
 check((intake.match(/router\.push\(/g) ?? []).length === 2 && intake.includes("router.push('/events')"), 'ninguna otra pantalla se abre sin esperar (la agenda, solo tras confirmar)');
 const hero = read('src/app/index.tsx');
 check(/router\.replace\('\/chat'\);[\s\S]{0,200}if \(landing\) router\.push\(landing\);/.test(hero), 'al terminar la intro, lo anotado se abre encima del chat');
+
+// 4. Si la app arrancó en otra pantalla (enlace pyrohorns:// con la app cerrada) no hay intro que esperar.
+check(introPassed(false, '/chat') && introPassed(true, '/') && !introPassed(false, '/'), 'sin intro en pantalla, lo recibido no espera');
+const layout = read('src/app/_layout.tsx');
+check(/if \(introDone \|\| !introPassed\(false, pathname\)\) return;\s*useIncoming\.setState\(\{ introDone: true, landing: null \}\);\s*if \(landing\) router\.push\(landing\);/.test(layout), 'al arrancar fuera de la intro se abre la puerta (y lo anotado, si había)');
 
 done();
