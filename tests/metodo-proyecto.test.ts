@@ -70,7 +70,10 @@ check(esDeApp('/understand') && esDeApp('Relevo: Claude Code llegó…') && esDe
 
 // Cuándo empieza, según «Cuándo se usa».
 check(debeEmpezar('al-crear', 'Crea una app de notas') && !debeEmpezar('al-crear', 'Mejora el diseño de la pantalla de inicio para que se vea moderna'), 'al pedir crear: solo lo que pide crear');
-check(debeEmpezar('siempre', 'Mejora el diseño de la pantalla de inicio para que se vea moderna') && !debeEmpezar('siempre', '¿qué hace esto?'), 'siempre: todo menos lo pequeño');
+check(!debeEmpezar('siempre', 'Mejora el diseño de la pantalla de inicio para que se vea moderna') && !debeEmpezar('siempre', '¿qué hace esto?'), 'siempre: un cambio mediano va directo (P038 6a)');
+check(debeEmpezar('siempre', 'Agrega una pantalla de registro con correo y contraseña') && debeEmpezar('siempre', 'Implementa un módulo de pagos con tarjeta'), 'siempre: una función nueva empieza el método');
+check(!debeEmpezar('siempre', 'Agrega el botón de compartir al menú de la nota'), 'siempre: agregar algo a lo que existe va directo');
+check(!debeEmpezar('donde-active', 'Cambia los colores del menú lateral a tonos oscuros'), 'solo donde lo active: igual que siempre, los cambios van directo');
 check(debeEmpezar('siempre', 'corrige el login y crea una pantalla nueva de registro'), 'siempre: si además pide crear, empieza');
 check(!debeEmpezar('apagado', 'Crea una app de notas'), 'apagado: nunca');
 check(!debeEmpezar('siempre', '/understand') && !debeEmpezar('al-crear', `${AUTO} Aprobado. Sigue con la fase Plan.`), 'lo de la app nunca empieza un método');
@@ -144,7 +147,7 @@ check(e('idea').fase === 'aclarar' && e('idea').enviar === null, 'esperar: tras 
 check(e('aclarar').fase === 'aclarar' && e('aclarar').enviar === null, 'esperar: parada tras Aclarar');
 check(e('plan').fase === 'plan' && e('plan').enviar === null, 'esperar: parada tras Plan');
 const conTareas = { avance: { hechas: 0, total: 4, siguiente: 'T001' } };
-check(e('tareas', conTareas).fase === 'hacer' && e('tareas', conTareas).enviar === mensajeAuto.sigue('hacer'), 'esperar: Tareas pasa sola a Hacer');
+check(e('tareas', conTareas).fase === 'tareas' && e('tareas', conTareas).enviar === null && e('tareas', conTareas).aviso === null, 'esperar: parada tras Tareas, antes de Hacer (P038 6b)');
 check(e('tareas').fase === 'tareas' && e('tareas').enviar === null && e('tareas').aviso === null, 'sin tasks.md no pasa a Hacer');
 check(s('idea').enviar === mensajeAuto.sigue('aclarar') && s('aclarar').fase === 'plan' && s('plan').fase === 'tareas' && s('tareas', conTareas).fase === 'hacer', 'seguido: todas las fases sin parar');
 check(s('tareas').aviso === 'detenido', 'seguido: avisa si se detiene');

@@ -30,7 +30,7 @@ export const esFase = (x: unknown): x is Fase => typeof x === 'string' && (x ===
 
 /** «Cuándo se usa». */
 export type Cuando = 'al-crear' | 'siempre' | 'donde-active' | 'apagado';
-/** «Paradas»: esperar la aprobación tras Aclarar y tras Plan, o correr seguido y avisar al terminar. */
+/** «Paradas»: esperar la aprobación tras Aclarar, tras el Plan y tras Tareas, o correr seguido y avisar al terminar. */
 export type Paradas = 'esperar' | 'seguido';
 
 export interface MetodoConfig {
@@ -41,12 +41,12 @@ export const METODO_PREDETERMINADO: MetodoConfig = { cuando: 'al-crear', paradas
 
 export const CUANDO_OPCIONES: { id: Cuando; label: string; hint: string }[] = [
   { id: 'al-crear', label: 'Al pedir crear algo nuevo', hint: 'Empieza cuando pides crear algo (una app, una pantalla, un juego…). Con «Saltar al código» vas directo.' },
-  { id: 'siempre', label: 'Siempre', hint: 'Empieza con cada pedido nuevo; lo pequeño (preguntas, revisar, arreglos cortos) va directo.' },
+  { id: 'siempre', label: 'Siempre', hint: 'Empieza al pedir algo nuevo: un proyecto o una función (una pantalla, un módulo, una opción…). Mejoras, cambios, preguntas y arreglos van directo.' },
   { id: 'donde-active', label: 'Solo donde lo active', hint: 'Como «Siempre», pero solo en los proyectos donde enciendas el interruptor.' },
   { id: 'apagado', label: 'Apagado', hint: 'Nunca. Los archivos que ya escribió el agente se quedan en el proyecto.' },
 ];
 export const PARADAS_OPCIONES: { id: Paradas; label: string; hint: string }[] = [
-  { id: 'esperar', label: 'Esperar mi aprobación', hint: 'Se detiene tras Aclarar (para que contestes sus preguntas) y tras el Plan; lo demás sigue solo.' },
+  { id: 'esperar', label: 'Esperar mi aprobación', hint: 'Se detiene tras Aclarar (para que contestes sus preguntas), tras el Plan y tras Tareas (para ver la lista antes del código); Hacer sigue solo.' },
   { id: 'seguido', label: 'Seguido y avisar', hint: 'Corre todas las fases sin preguntar (las dudas las resuelve el agente y las anota) y avisa al terminar.' },
 ];
 
@@ -105,11 +105,24 @@ export const esDeApp = (texto: string): boolean => {
   return t.startsWith('/') || t.startsWith('Relevo:') || t.startsWith(AUTO);
 };
 
-/** Con el método activo en el proyecto y ninguno en curso: ¿este mensaje del usuario empieza uno? */
+const VERBO_FUNCION = /\b(?:agrega|agregale|anade|anadele|incorpora|integra|implementa|desarrolla|construye|programa|incluye)\s+(?:(?:le|al|a la)\s+\S+\s+)?(?:un|una|unos|unas|otro|otra|nuev[oa]s?)\b/;
+const FUNCION = /\b(?:funcion|funciones|funcionalidad|funcionalidades|pantalla|pantallas|modulo|modulos|seccion|apartado|opcion|integracion|herramienta|modo|caracteristica|sistema|panel|menu|pagina|vista)\b/;
+
+/** «Agrega una pantalla de registro», «implementa un módulo de pagos»; no «agrega el botón al menú» (eso cambia lo que hay). */
+export function pideFuncionNueva(texto: string): boolean {
+  const t = plano(texto);
+  const verbo = VERBO_FUNCION.exec(t);
+  return !!verbo && FUNCION.test(t.slice(verbo.index));
+}
+
+/**
+ * Con el método activo en el proyecto y ninguno en curso: ¿este mensaje del usuario empieza uno? Con «Siempre» (decidido el
+ * 2026-12-30, P038 6a) solo lo nuevo: un proyecto o una función; las mejoras y cambios de lo que ya existe van directo.
+ */
 export function debeEmpezar(cuando: Cuando, texto: string): boolean {
   if (cuando === 'apagado' || esDeApp(texto)) return false;
   if (pideCrear(texto)) return true;
-  return cuando !== 'al-crear' && !esPequeno(texto);
+  return cuando !== 'al-crear' && !esPequeno(texto) && pideFuncionNueva(texto);
 }
 
 /* ---------- Carpetas y archivos ---------- */
@@ -320,7 +333,8 @@ export interface FinDeTurno extends Paso {
 
 /**
  * Terminó bien un turno del método en `fase`: qué fase queda y si la app manda sola el siguiente turno. Con «Esperar mi
- * aprobación» se detiene tras Aclarar y tras el Plan; Tareas pasa sola a Hacer y Hacer sigue mientras avance.
+ * aprobación» se detiene tras Aclarar, tras el Plan y tras Tareas (P038 6b: ver la lista antes del código); Hacer sigue
+ * mientras avance.
  */
 export function trasTurno(o: { fase: Fase; paradas: Paradas; avance: Avance | null; hechasAntes: number; seguidos: number; archivo?: boolean }): FinDeTurno {
   const seguido = o.paradas === 'seguido';
@@ -337,7 +351,8 @@ export function trasTurno(o: { fase: Fase; paradas: Paradas; avance: Avance | nu
     case 'plan':
       return seguido ? pasa('tareas') : quieto('plan');
     case 'tareas':
-      return o.avance && o.avance.total > 0 ? pasa('hacer') : quieto('tareas', true);
+      if (!o.avance || o.avance.total === 0) return quieto('tareas', true);
+      return seguido ? pasa('hacer') : quieto('tareas');
     case 'hacer': {
       const a = o.avance;
       if (a && a.total > 0 && a.hechas >= a.total) return { fase: 'hecho', enviar: null, seguidos: 0, aviso: seguido ? 'hecho' : null };
@@ -362,7 +377,11 @@ export function pista(fase: Fase, paradas: Paradas, avance: Avance | null, specE
     case 'plan':
       return paradas === 'esperar' ? 'Revisa el plan (plan.md) y su vista previa: pide cambios en el chat o apruébalo. Si no aparece plan.md, pídele que lo escriba.' : 'El agente escribe el plan (plan.md).';
     case 'tareas':
-      return avance?.total ? 'Tareas listas: «Aprobar y seguir» empieza a hacerlas.' : 'El agente divide el plan en tareas (tasks.md).';
+      return avance?.total
+        ? paradas === 'esperar'
+          ? `Revisa las ${avance.total} tareas (tasks.md): pide cambios en el chat o pulsa «Aprobar y seguir» para empezar a hacerlas.`
+          : 'Tareas listas: empieza a hacerlas.'
+        : 'El agente divide el plan en tareas (tasks.md).';
     case 'hacer':
       return avance?.total ? `Haciendo las tareas · ${textoAvance(avance)}${avance.siguiente ? ` · ahora: ${avance.siguiente}` : ''}` : 'Haciendo el trabajo.';
     case 'hecho':
