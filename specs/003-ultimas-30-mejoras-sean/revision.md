@@ -76,5 +76,25 @@ son solo documentación y no recompilan).
   dos montos redondos (múltiplos de mil) de commits anteriores a estos 30.
 
 ## Resumen
+- **Revisados:** los 30 (18 de la app y 12 de documentación o registro).
+- **Fallos encontrados y reparados:** 6. Cuatro de comportamiento, cada uno con una prueba que falla sin el arreglo: lo compartido sin
+  abrir tras arrancar por un enlace (A), el salto del chat a un OpenCode local que se iba a otro modelo de la nube (B), OpenCode con 404
+  al cambiar de cuenta en un proyecto (C) y la compra de otra tarjeta que bajaba el cupo de la registrada (D). Dos de texto o de
+  documentación: el aviso de Codex sin cuenta (B, con prueba) y los datos contradictorios de `ESTADO.md` (F).
+- **Pendientes de decisión:** ninguno.
+- **Observación fuera del alcance** (anterior a estos 30): el sondeo del relevo de Antigravity mira que esté instalado, no que tenga
+  sesión.
+- **Comprobaciones:** tipos y 228 archivos de pruebas OK, paquete de Android exportado; CI, Android y Escritorio en verde en los cuatro lotes con código (`79926dc`, `71d5f34`, `9bf626c`, `ab0bcbe`).
+- **APK:** `APK IA/apk/PyroHorns-ab0bcbe.apk`, 140 700 639 bytes, SHA-256 `bfc8b97a6762b84e…5de88f095de2ee22`, comprobado con
+  `check-apk.py --sha` (59 bibliotecas, 7 variantes de CPU, clases JNI y permisos presentes).
 
 ## Qué probar en el móvil
+1. Con la app cerrada, abrir un enlace `pyrohorns://chat?texto=hola`; después compartir un enlace de Instagram: debe abrir la nota al
+   momento.
+2. Chat general: elegir un modelo, pedir algo, tocar «Salto de agente» hasta llegar a un modelo local de OpenCode: debe contestar ese
+   modelo, no uno de la nube.
+3. Taller con OpenCode: conversar en un proyecto, cambiar la cuenta de OpenCode (app ↔ terminal) y escribir otra vez: debe seguir en
+   una conversación nueva, sin «OpenCode respondió 404».
+4. Finanzas: con una tarjeta de crédito registrada con sus 4 dígitos, un aviso de compra con «tarjeta de crédito» y otros 4 dígitos no
+   debe bajar su cupo.
+5. Taller con Codex y la cuenta de la terminal elegida sin sesión: el aviso debe decir que falta «la cuenta de la terminal».
