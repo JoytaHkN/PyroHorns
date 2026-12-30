@@ -25,10 +25,10 @@
   elegida llegue al Taller, al chat, al relevo y a los sondeos; que la terminal use la suya; que cerrar una no toque la otra)
   (`src/lib/cuentas-dobles.ts`, `src/app/inicio-sesion.tsx`, `src/lib/cloud.ts`, `src/lib/agy-local.ts`, `src/lib/opencode-local.ts`,
   `PyroHornsOpenCode.kt`)
-- [ ] T008 Área C: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
-- [ ] T009 [P] Área D, Finanzas: revisar `ab22239`, `d7f758b` y el candado de `38ca6f1` (crédito sin dígitos, repetidas, cupo,
+- [x] T008 Área C: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
+- [x] T009 [P] Área D, Finanzas: revisar `ab22239`, `d7f758b` y el candado de `38ca6f1` (crédito sin dígitos, repetidas, cupo,
   búsqueda manual y automática) (`src/lib/cuentas.ts`, `src/lib/finanzas*.ts`, `src/lib/bank-sync.ts`, `src/components/finanzas/mas.tsx`)
-- [ ] T010 [P] Área E, favoritos: revisar `6d6baa5` con letra normal, grande y enorme (`src/components/favoritos.tsx`,
+- [x] T010 [P] Área E, favoritos: revisar `6d6baa5` con letra normal, grande y enorme (`src/components/favoritos.tsx`,
   `src/lib/favoritos.ts`)
 - [ ] T011 Áreas D y E: reparar lo encontrado, anotar y subir el lote (`revision.md`, archivos afectados)
 - [ ] T012 [P] Área F, documentación: comprobar frente a git y el código lo que afirman `90e76eb`, `9e64573`, `e263ded`, `548d1b3`,

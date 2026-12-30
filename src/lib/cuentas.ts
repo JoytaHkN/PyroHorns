@@ -193,9 +193,11 @@ export function accountForNotice(records: MoneyRecord[], bank: string, cards: re
   const byCard = accountForCard(records, cards);
   if (byCard) return byCard;
   if (creditCard) {
+    // Si el aviso trae 4 dígitos que no son de ninguna tarjeta registrada, es otra tarjeta: no vale una que ya tenga los suyos anotados.
+    const fits = (a: Account) => a.kind === 'credito' && !(cards.length && a.cards?.length);
     const named = accountFor(records, bank);
-    if (named?.kind === 'credito') return named;
-    const creditCards = accounts(records).filter((a) => a.kind === 'credito');
+    if (named && fits(named)) return named;
+    const creditCards = accounts(records).filter(fits);
     // Sin dígitos solo es seguro elegir cuando hay una única tarjeta de crédito registrada.
     return creditCards.length === 1 ? creditCards[0] : undefined;
   }

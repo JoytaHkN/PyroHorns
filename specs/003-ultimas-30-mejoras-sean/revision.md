@@ -10,7 +10,7 @@
 | A | `973d229` (ya pasaba con torrents, calendario, audio y banco) | Lo recibido espera a que termine la intro, pero si la app arranca en otra pantalla (enlace `pyrohorns://chat?…` con la app cerrada) la intro nunca sale y la puerta no se abre | Todo lo que se comparte en esa sesión (enlaces, notas, avisos del banco) no abre nada | `tests/compartir-sin-espera.test.ts` §4 (falla sin el arreglo) | `introPassed` en `incoming-parse.ts`; `_layout.tsx` abre la puerta (y lo anotado) al arrancar fuera de la intro |
 | 1 | `90e76eb` | 29/12 | F | documentación | Documentación: la revisión de los 30 cambios compila en Android | pendiente |
 | 2 | `33a9188` | 29/12 | C | app | Revisión de los últimos 30 cambios (2): cuentas dobles sin trabajo repetido | sin fallos |
-| 3 | `38ca6f1` | 29/12 | A, D | app | Revisión de los últimos 30 cambios: menos trabajo de más y sin esperas entre órdenes de Linux | A: sin fallos; D: en revisión |
+| 3 | `38ca6f1` | 29/12 | A, D | app | Revisión de los últimos 30 cambios: menos trabajo de más y sin esperas entre órdenes de Linux | sin fallos (A y D) |
 | 4 | `9e64573` | 29/12 | F | documentación | Documentación: spec 002 con el run de Android en verde | pendiente |
 | 5 | `b49238d` | 29/12 | A | app | Spec 002: el APK no compilaba por un @Synchronized sobre una propiedad en OpenCode | sin fallos |
 | 6 | `427a1f2` | 29/12 | C | app | Spec 002: pruebas de la cuenta elegida y cierre (T009-T010) | sin fallos |
@@ -29,15 +29,15 @@
 | 19 | `8c74b7d` | 28/12 | F | documentación | Documentación: historial reescrito por segunda vez y propuestas de Codex aprobadas | pendiente |
 | 20 | `85e6f1f` | 28/12 | F | documentación | Documentación: APK 0ea5f21 descargado, regla de datos reales para todos los agentes y decisiones pendientes | pendiente |
 | 21 | `4b47776` | 28/12 | F | documentación | Pruebas y ESTADO con datos inventados: quita una compra real y el nombre real de la tarjeta | pendiente |
-| 22 | `d7f758b` | 28/12 | D | app | Corrige la reasignación de compras de crédito repetidas | pendiente |
+| 22 | `d7f758b` | 28/12 | D | app | Corrige la reasignación de compras de crédito repetidas | sin fallos |
 | 23 | `89d1f78` | 28/12 | F | documentación | Completa el registro del cupo de tarjetas | pendiente |
-| 24 | `ab22239` | 28/12 | D | app | Corrige el cupo de compras con tarjeta | pendiente |
+| 24 | `ab22239` | 28/12 | D | app | Corrige el cupo de compras con tarjeta | fallo reparado (ver tabla) |
 | 25 | `decda91` | 28/12 | F | documentación | Completa el registro del consumo histórico | pendiente |
 | 26 | `f1cfb67` | 28/12 | B | app | Conserva el consumo histórico del agente | sin fallos |
 | 27 | `591e130` | 28/12 | F | documentación | Completa el registro del relevo de Claude | pendiente |
 | 28 | `390a78c` | 28/12 | B | app | Corrige el aviso de cupo diario de Claude | sin fallos |
 | 29 | `ef1342b` | 28/12 | F | documentación | Completa el registro del ajuste de favoritos | pendiente |
-| 30 | `6d6baa5` | 28/12 | E | app | Junta más los recuadros de favoritos | pendiente |
+| 30 | `6d6baa5` | 28/12 | E | app | Junta más los recuadros de favoritos | sin fallos |
 
 ## Punto de partida
 2026-12-30, en `86880c5`: árbol limpio (solo `.claude/settings.json`, que no se sube); `sh scripts/sync-build.sh` con 0 errores de tipos
@@ -50,6 +50,7 @@ son solo documentación y no recompilan).
 | B | `fa83dfd` | El salto del chat general decidía «nube» por el nombre del proveedor; los modelos locales de OpenCode llevan «opencode», que también es una empresa de nube | Al saltar a un OpenCode local, el pedido se enviaba a otro modelo de la nube elegido solo | `tests/boton-salto-integracion.test.ts` (falla sin el arreglo) | `jumpIsCloud` en `chat-relief.ts`: nube solo si el modelo elegido es de la nube |
 | B | `1be6cd4` + spec 002 | El aviso de Codex sin cuenta decía que la terminal y el Taller comparten cuenta (ya no) y no decía cuál faltaba | Texto equivocado en el Taller y en la terminal | `tests/codex-unificado.test.ts` | `CODEX_SIN_CUENTA` sin esa frase; `codexSinCuenta(slot)` en el Taller |
 | C | `7d64251` (spec 002; la recuperación ya era incompleta) | La sesión de OpenCode guardada para un proyecto puede no existir en la cuenta elegida (cada cuenta guarda las suyas); poner el modelo respondía 404 antes de llegar a la recuperación | Al cambiar la cuenta de OpenCode, el siguiente mensaje del proyecto fallaba con «OpenCode respondió 404» | `tests/opencode-sesion-perdida.test.ts` (servidor falso; falla sin el arreglo) | `opencode-local.ts`: la recuperación (sesión nueva y seguir) cubre también agente y modelo |
+| D | `ab22239` | Con «tarjeta de crédito» y 4 dígitos que no son de ninguna tarjeta registrada, la compra se asignaba igual a la única tarjeta de crédito (o a la que se llama como el banco) | La compra de otra tarjeta bajaba el cupo de la registrada | `tests/pago-tarjeta.test.ts` (falla sin el arreglo) | `accountForNotice`: con dígitos desconocidos solo vale una tarjeta de crédito sin dígitos anotados |
 
 ## Notas de la revisión
 - **A · colas nativas:** 96 funciones asíncronas, todas con cola. Las de un hilo (voz, modelo, calendario, contactos, archivos, OCR,
@@ -63,6 +64,9 @@ son solo documentación y no recompilan).
 - **C · dos cuentas:** el servidor nativo de OpenCode se reutiliza si ya corre con la misma cuenta y se reabre si cambia; Claude, Codex
   y Antigravity arrancan con la cuenta elegida; los sondeos del relevo de Codex y de la nube miran la cuenta elegida. Observación,
   anterior a estos 30 cambios: el sondeo de Antigravity mira que esté instalado, no que tenga sesión (con o sin spec 002).
+- **D · Finanzas:** la reasignación de compras repetidas (`d7f758b`) solo actúa sin dígitos; el candado entre el botón y la
+  actualización automática (`38ca6f1`) devuelve el turno en `finally`. Todo con datos inventados.
+- **E · favoritos:** el recuadro de 60 dp nunca supera la celda (`anchoDeAtajo` tiene un mínimo de 60) con ninguna escala de letra.
 
 ## Resumen
 

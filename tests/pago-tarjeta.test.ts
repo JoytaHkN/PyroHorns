@@ -60,6 +60,11 @@ check(balance('tarjeta', after) === 1025000 && balance('corriente', after) === 4
 check(accountForNotice([corriente, tarjeta], 'Banco de Chile', [], true)?.id === 'tarjeta', 'asigna a la única tarjeta de crédito una compra sin 4 dígitos');
 const otraTarjeta = acc('otra-tarjeta', { name: 'Otra tarjeta', kind: 'credito', start: 500000, cards: ['9999'], limit: 500000 });
 check(accountForNotice([corriente, tarjeta, otraTarjeta], 'Banco de Chile', [], true) === undefined, 'no adivina la tarjeta si hay más de una y faltan los dígitos');
+// Trae dígitos, pero no son de ninguna tarjeta registrada: es otra tarjeta y no se descuenta del cupo de la que ya tiene los suyos.
+check(accountForNotice([corriente, tarjeta], 'Banco de Chile', ['5555'], true) === undefined, 'con 4 dígitos desconocidos no se adivina la tarjeta');
+check(accountForNotice([corriente, tarjeta], 'Tarjeta de ejemplo', ['5555'], true) === undefined, 'ni aunque el banco se llame como la tarjeta');
+const sinDigitos = acc('sin-digitos', { name: 'Tarjeta sin dígitos', kind: 'credito', start: 300000, limit: 300000 });
+check(accountForNotice([corriente, sinDigitos], 'Banco de Chile', ['5555'], true)?.id === 'sin-digitos', 'sí vale la única tarjeta de crédito que aún no tiene dígitos anotados');
 check(netWorth(after).iOwe === 475000 && netWorth(records).iOwe === 500000, 'lo que debes en la tarjeta baja');
 check(spendingIn(after, new Date(2026, 11, 1).getTime(), new Date(2026, 11, 31).getTime()).spent === 0, 'pagar la tarjeta no es un gasto');
 
