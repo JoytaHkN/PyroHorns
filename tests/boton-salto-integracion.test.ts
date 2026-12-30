@@ -12,6 +12,7 @@ import {
   type ChatReliefCandidate,
 } from '../src/lib/chat-relief';
 import { MAX_RELIEF_HOPS } from '../src/lib/smo/agent-relief';
+import { wheelIndexAt, wheelItemHeight, wheelStep } from '../src/lib/model-wheel';
 
 const read = (p: string) => readFileSync(p, 'utf8');
 
@@ -69,16 +70,21 @@ test('R10: las aprobaciones del agente se presentan en ventana con opciones, no 
 
 test('R6, R7 y R11: el selector muestra una rueda con flechas arriba/abajo y una ventana para configurarlo', () => {
   const picker = read('src/components/agent-picker.tsx');
-  assert.ok(picker.includes('<ModelWheel'));
-  assert.ok(picker.includes('moveWheel(-1)'));
-  assert.ok(picker.includes('moveWheel(1)'));
+  assert.ok(picker.includes('<ModelWheelPicker'));
   assert.ok(picker.includes('sortModelsByCapability('));
   assert.ok(picker.includes('<AutoSelectorConfigModal'));
   assert.ok(picker.includes('s.setAutoSelector({ mode, providers })'));
 
   const wheel = read('src/components/model-wheel.tsx');
-  assert.ok(wheel.includes('snapToInterval={ITEM_HEIGHT}'));
+  assert.ok(wheel.includes('snapToInterval={item}'));
   assert.ok(wheel.includes('scrollTo({ y:'));
+  // Como las fechas: girar con el dedo elige la del centro; las flechas pasan a la anterior o la siguiente.
+  assert.ok(wheel.includes('onMomentumScrollEnd={settle}') && wheel.includes('onScrollBeginDrag'));
+  assert.ok(wheel.includes("accessibilityLabel=\"Modelo anterior\"") && wheel.includes("accessibilityLabel=\"Modelo siguiente\""));
+  // También en el Taller (la lista larga de la captura del 2026-12-28), no solo en el chat general.
+  const opts = read('src/components/agent-options.tsx');
+  assert.ok(opts.includes('<ModelWheelPicker title="" options={models}'));
+  assert.ok(!opts.includes('<Rows values={models}'));
   const settings = read('src/store/settings.ts');
   assert.ok(settings.includes('autoSelector: { mode: \'auto\''));
 });
@@ -128,4 +134,23 @@ test('el salto del chat va por la nube solo si el modelo elegido es de la nube (
   const chat = read('src/app/chat.tsx');
   assert.ok(chat.includes('cloud: jumpIsCloud(chosen.id, CLOUD_MODELS)'));
   assert.ok(!chat.includes('cloud: CLOUD_COMPANIES.some((c) => c.id === chosen.provider)'));
+});
+
+test('R7: la rueda elige la fila del centro y las flechas no se salen de la lista', () => {
+  const opts = [{ id: 'a', label: 'A' }, { id: 'b', label: 'B' }, { id: 'c', label: 'C' }];
+  assert.equal(wheelIndexAt(0, 46, 3), 0);
+  assert.equal(wheelIndexAt(46 * 1.4, 46, 3), 1);
+  assert.equal(wheelIndexAt(9999, 46, 3), 2);
+  assert.equal(wheelIndexAt(-30, 46, 3), 0);
+  assert.equal(wheelIndexAt(0, 46, 0), -1);
+  assert.equal(wheelStep(opts, 'b', 1)?.id, 'c');
+  assert.equal(wheelStep(opts, 'c', 1)?.id, 'c');
+  assert.equal(wheelStep(opts, 'a', -1)?.id, 'a');
+  assert.equal(wheelStep(opts, null, 1)?.id, 'a');
+  assert.equal(wheelStep(opts, null, -1)?.id, 'c');
+  assert.equal(wheelStep([], 'a', 1), undefined);
+  // Con letra grande la fila crece y el nombre y su pista no se cortan.
+  assert.equal(wheelItemHeight(1, 1), 46);
+  assert.ok(wheelItemHeight(1.3, 1.2) > 70);
+  assert.equal(wheelItemHeight(0.8, 1), 44);
 });

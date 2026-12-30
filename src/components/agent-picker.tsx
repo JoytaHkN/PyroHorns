@@ -21,7 +21,7 @@ import { ModeSkills } from './mode-skills';
 import { ModelTile } from './model-tile';
 import { Chip } from './premium';
 import { Collapsible, SectionLabel } from './list';
-import { ModelWheel, type WheelOption } from './model-wheel';
+import { ModelWheelPicker, type WheelOption } from './model-wheel';
 import { AutoSelectorConfigModal } from './question-modal';
 import { T } from './text';
 import { Alert } from '@/components/dialog';
@@ -347,13 +347,6 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     const ordered = s.autoSelector.mode === 'manual' ? kept : sortModelsByCapability(kept);
     return ordered.map((c) => ({ id: c.id, label: c.label, hint: allModels.find((m) => m.id === c.id)?.hint }));
   }, [phone, cloudAll, openCode, agy, allModels, s.autoSelector, s.modelOverride]);
-  const wheelAt = wheelOptions.findIndex((o) => o.id === s.modelOverride);
-  const moveWheel = (delta: number) => {
-    const at = wheelAt < 0 ? (delta > 0 ? 0 : wheelOptions.length - 1) : wheelAt + delta;
-    const next = wheelOptions[Math.max(0, Math.min(wheelOptions.length - 1, at))];
-    if (next) pick(next.id);
-  };
-
   const modelRow = (m: { id: string; name: string; hint?: string; thinking?: boolean }) => (
     <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} hint={`${m.hint ?? ''}${m.thinking ? ' · 🧠 razona' : ''}`.trim()} on={s.modelOverride === m.id} onPress={() => pick(m.id)} favorite={favoriteOf(m.id)} />
   );
@@ -408,17 +401,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
             style={{ borderRadius: 14, borderWidth: 1, borderColor: pal.line, color: pal.text, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}
           />
           {!q && wheelOptions.length ? (
-            <View style={{ gap: 4, marginTop: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <T size={12} weight="semibold" tone="muted" style={{ flex: 1 }}>Modelos · rueda</T>
-                <Pressable onPress={() => moveWheel(-1)} accessibilityRole="button" accessibilityLabel="Modelo anterior" hitSlop={8} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
-                  <T size={14}>▲</T>
-                </Pressable>
-                <Pressable onPress={() => moveWheel(1)} accessibilityRole="button" accessibilityLabel="Modelo siguiente" hitSlop={8} style={{ paddingHorizontal: 8, paddingVertical: 4 }}>
-                  <T size={14}>▼</T>
-                </Pressable>
-              </View>
-              <ModelWheel options={wheelOptions} value={s.modelOverride} onChange={pick} visibleItems={3} />
+            <View style={{ marginTop: 8 }}>
+              <ModelWheelPicker title="Modelos · rueda" options={wheelOptions} value={s.modelOverride} onChange={pick} visibleItems={3} searchable={false} />
             </View>
           ) : null}
           <ScrollView

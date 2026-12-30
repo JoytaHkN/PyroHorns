@@ -30,6 +30,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Chips } from './chips';
 import { CuentaSelector } from './cuenta-selector';
 import { dualOfAgent } from '@/lib/cuentas-dobles';
+import { ModelWheelPicker } from './model-wheel';
 import { Chip } from './premium';
 import { useWorkshopRelief } from './relief-button';
 import { T } from './text';
@@ -330,7 +331,8 @@ export function AgentOptions({ change, path }: { change: (patch: Partial<Worksho
           <Chip label="Ir a Modelos" soft onPress={() => router.push('/models')} />
         </>
       ) : (
-        <Rows values={models} value={options.model ?? ''} onPick={(m) => change({ model: m || undefined })} />
+        // R6 y R7: los modelos del agente, en rueda (no alarga la hoja), como en el chat general.
+        <ModelWheelPicker title="" options={models} value={options.model ?? ''} onChange={(m) => change({ model: m || undefined })} />
       )}
       {agent === 'codex' && !models.length ? <T size={11} tone="muted">Codex aún no dio sus modelos (necesita estar instalado y con sesión): se usará el suyo por defecto.</T> : null}
       {agent === 'agy' && !models.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Perfil → Inicio de sesión.</T> : null}
