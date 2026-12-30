@@ -1077,7 +1077,7 @@ class PyroHornsLlamaModule : Module() {
       val shortcut = ShortcutInfo.Builder(context, "hablar")
         .setShortLabel("Hablar")
         .setLongLabel("Hablar con PyroHorns")
-        .setIcon(Icon.createWithResource(context, R.drawable.pyrohorns_orb))
+        .setIcon(Icon.createWithResource(context, R.drawable.pyrohorns_icono))
         .setIntent(PyroHornsAssistActivity.intent(context).setAction(Intent.ACTION_VIEW))
         .build()
       context.getSystemService(ShortcutManager::class.java)?.dynamicShortcuts = listOf(shortcut)

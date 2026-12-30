@@ -74,7 +74,7 @@ object PyroHornsNotices {
     val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
     manager.notify(
       "notice:$id".hashCode(),
-      builder.setSmallIcon(context.applicationInfo.icon)
+      builder.setSmallIcon(R.drawable.pyrohorns_icono)
         .setContentTitle(data.getString("title"))
         .setContentText(data.getString("text"))
         .setContentIntent(PendingIntent.getActivity(context, "notice:$id".hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -96,7 +96,7 @@ object PyroHornsNotices {
     val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, DONE_CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
     manager.notify(
       key,
-      builder.setSmallIcon(context.applicationInfo.icon)
+      builder.setSmallIcon(R.drawable.pyrohorns_icono)
         .setContentTitle(title)
         .setContentText(text)
         .setStyle(android.app.Notification.BigTextStyle().bigText(text))

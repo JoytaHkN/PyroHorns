@@ -82,7 +82,7 @@ object PyroHornsAutomations {
     val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
     manager.notify(
       id.hashCode(),
-      builder.setSmallIcon(context.applicationInfo.icon)
+      builder.setSmallIcon(R.drawable.pyrohorns_icono)
         .setContentTitle(data.getString("title"))
         .setContentText("Toca para ejecutar la tarea")
         .setContentIntent(PendingIntent.getActivity(context, id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
@@ -149,7 +149,7 @@ object PyroHornsResume {
     val builder = if (Build.VERSION.SDK_INT >= 26) android.app.Notification.Builder(context, CHANNEL) else @Suppress("DEPRECATION") android.app.Notification.Builder(context)
     manager.notify(
       "resume:$path".hashCode(),
-      builder.setSmallIcon(context.applicationInfo.icon)
+      builder.setSmallIcon(R.drawable.pyrohorns_icono)
         .setContentTitle("Volvió tu cupo de Claude")
         .setContentText("Toca para que siga donde quedó")
         .setContentIntent(PendingIntent.getActivity(context, "resume:$path".hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))

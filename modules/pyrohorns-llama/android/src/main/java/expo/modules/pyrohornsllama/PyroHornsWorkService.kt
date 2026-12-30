@@ -220,7 +220,7 @@ class PyroHornsWorkService : Service() {
     // Android 12 retrasa hasta 10 s el aviso de un servicio si no se pide al momento.
     if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
     return builder
-      .setSmallIcon(android.R.drawable.stat_notify_sync)
+      .setSmallIcon(R.drawable.pyrohorns_icono)
       .setContentTitle("PyroHorns")
       .setContentText(label)
       .setOngoing(true)

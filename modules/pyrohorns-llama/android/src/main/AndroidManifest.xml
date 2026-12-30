@@ -133,7 +133,7 @@
     <service
       android:name="expo.modules.pyrohornsllama.PyroHornsTileService"
       android:exported="true"
-      android:icon="@drawable/pyrohorns_orb"
+      android:icon="@drawable/pyrohorns_icono"
       android:label="PyroHorns"
       android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
       <intent-filter>
