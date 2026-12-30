@@ -44,6 +44,8 @@ const script = readFileSync('kubuntu/instalar-app.sh', 'utf8');
 execFileSync('sh', ['-n', 'kubuntu/instalar-app.sh']);
 check(script.includes("--pattern 'pyrohorns-deb-*'") && script.includes("--pattern 'pyrohorns-appimage-*'") && script.includes('--appimage-extract'), 'instalador: .deb o AppImage desempaquetado');
 check(script.includes('arch|cachyos|manjaro|endeavouros) echo pacman'), 'instalador: CachyOS es de la familia pacman');
+const ci = readFileSync('.github/workflows/desktop.yml', 'utf8');
+check(ci.includes('--linux deb AppImage') && ci.includes('pyrohorns-appimage-') && ci.includes('--appimage-extract'), 'el CI publica también el AppImage y comprueba que se desempaqueta');
 const pantalla = readFileSync('src/app/mi-pc.tsx', 'utf8');
 check(pantalla.includes('<ModelWheelPicker') && pantalla.includes('options={DISTRO_OPTIONS}') && pantalla.includes('setMyPcDistro'), 'Mi PC: rueda para elegir la distribución, como en el Taller');
 check(!pantalla.includes('sudo apt'), 'Mi PC: sin comandos de apt fijos');

@@ -1,4 +1,4 @@
-# El paquete de Kubuntu (.deb): la misma app compilada para escritorio, con el motor llama.cpp dentro.
+# El paquete de escritorio: .deb (Debian, Ubuntu, Kubuntu) y AppImage (CachyOS, Arch, Fedora, openSUSE…), con el motor llama.cpp dentro.
 name: Escritorio
 
 on:
@@ -33,12 +33,12 @@ jobs:
           # Solo el servidor y sus bibliotecas.
           find desktop/llama -mindepth 1 -maxdepth 1 -name 'llama*' ! -name 'llama-server' -delete
           LD_LIBRARY_PATH=desktop/llama desktop/llama/llama-server --version
-      - name: Paquete .deb
+      - name: Paquete .deb y AppImage
         working-directory: desktop
         run: |
           npm install --no-audit --no-fund
           npm version "0.1.$(git rev-list --count HEAD)" --no-git-tag-version
-          npx electron-builder --linux deb --publish never
+          npx electron-builder --linux deb AppImage --publish never
       - name: Comprobar que se instala y arranca (con captura de la ventana)
         run: |
           sudo apt-get update -qq
@@ -54,6 +54,15 @@ jobs:
           kill -0 $app  # seguía abierta: no se cayó
           kill $app
           ! grep -E "Uncaught|TypeError|ReferenceError" /tmp/app.log
+      - name: Comprobar el AppImage (se desempaqueta sin FUSE, como lo hace el instalador)
+        run: |
+          cd /tmp
+          chmod +x "$GITHUB_WORKSPACE"/desktop/dist/*.AppImage
+          "$GITHUB_WORKSPACE"/desktop/dist/*.AppImage --appimage-extract >/dev/null
+          test -x squashfs-root/AppRun
+          test -x squashfs-root/pyrohorns
+          test -x squashfs-root/resources/llama/llama-server
+          sh -n "$GITHUB_WORKSPACE"/kubuntu/instalar-app.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -63,4 +72,9 @@ jobs:
         with:
           name: pyrohorns-deb-${{ github.sha }}
           path: desktop/dist/*.deb
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pyrohorns-appimage-${{ github.sha }}
+          path: desktop/dist/*.AppImage
           if-no-files-found: error
