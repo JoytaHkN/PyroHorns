@@ -231,3 +231,4 @@
 - 2026-12-30 · (este commit) · Modelo por especialidad: cada modo del chat con su modelo elegido o automático (P036 C, aprobado en P038); prueba en `mejores-modelos`; sin probar en el móvil.
 - 2026-12-30 · (este commit) · APK `PyroHorns-1fddb9c.apk` descargado y comprobado (P040).
 - 2026-12-30 · (este commit) · Dos cuentas A, B y D (P026): «Cuenta 1/2» al escoger el agente, cuenta de la terminal a elección, Claude Code con la suscripción en el chat general y relevo entre las dos cuentas; 238 pruebas OK; sin probar en el móvil.
+- 2026-12-30 · (este commit) · Descargar videos con yt-dlp, etapa 1 (P118) e icono «Dos cuernos y llama» en el mosaico, el atajo y las notificaciones (P039); 240 pruebas OK y bundle de Android; sin probar en el móvil.
