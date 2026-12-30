@@ -6,7 +6,7 @@
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { File } from 'expo-file-system';
 import { useLocalSearchParams } from 'expo-router';
-import { createElement, useEffect, useState, type ComponentType } from 'react';
+import { createElement, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { BackHeader, Screen } from '@/components/screen';
@@ -23,6 +23,7 @@ export default function VistaPrevia() {
   const rel = rutaVistaPrevia(file, path);
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const lastOpen = useRef(0);
   useEffect(() => {
     if (!rel || !path) return setError('La ruta de la vista previa no es un archivo .html del proyecto.');
     const f = new File(`file://${hostPath(path, linuxState('debian').workspace)}/${rel}`);
@@ -49,7 +50,17 @@ export default function VistaPrevia() {
               setSupportMultipleWindows={false}
               allowFileAccess={false}
               style={{ flex: 1 }}
-              onShouldStartLoadWithRequest={(r: { url: string }) => (/^https?:/.test(r.url) && !r.url.startsWith(BASE) ? (void Linking.openURL(r.url), false) : true)}
+              onShouldStartLoadWithRequest={(r: { url: string }) => {
+                // La maqueta la escribe el agente: dentro solo se carga ella misma; un enlace web se abre fuera, como mucho uno
+                // cada 3 s (una página que redirige sola no abre el navegador en bucle), y otros esquemas (intent:, content:…) no.
+                if (r.url.startsWith(BASE) || r.url === 'about:blank') return true;
+                const now = Date.now();
+                if (/^https?:/.test(r.url) && now - lastOpen.current > 3000) {
+                  lastOpen.current = now;
+                  void Linking.openURL(r.url);
+                }
+                return false;
+              }}
             />
           )}
         </View>

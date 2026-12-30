@@ -48,7 +48,8 @@ export const Alert = {
   },
   alert(title: string, message?: string, buttons?: DialogButton[], options?: { cancelable?: boolean; onDismiss?: () => void }) {
     // Confirmar algo hecho no necesita que se toque «Aceptar».
-    if (!buttons?.length && QUICK_NOTICE.has(title)) return Alert.notice(title, message);
+    // Solo confirmaciones cortas: las que traen instrucciones o advertencias (o esperan al cerrarse) siguen en ventana.
+    if (!buttons?.length && !options?.onDismiss && QUICK_NOTICE.has(title) && (!message || message.length <= 80)) return Alert.notice(title, message);
     const dialog = { id: ++next, title, message, buttons: buttons?.length ? buttons : [{ text: 'Aceptar' }], onDismiss: options?.onDismiss };
     useDialogs.setState((s) => ({ queue: [...s.queue, dialog] }));
   },

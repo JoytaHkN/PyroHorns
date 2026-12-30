@@ -9,6 +9,7 @@
  */
 import type { AgentItem } from './agent-chat';
 import type { AgyLine, OpenCodeTool } from './local-agents';
+import { toolDetail } from './agent-chat';
 
 /** Un mensaje del protocolo de Codex: respuesta, aviso (sin id) o petición del servidor (con id y método). */
 export interface CodexEnvelope {
@@ -153,6 +154,7 @@ export function agyWorkshopEvents(line: AgyLine): WorkshopEvent[] {
 
 /** Lo que produce una herramienta de OpenCode. */
 export function openCodeToolEvent(tool: OpenCodeTool): WorkshopEvent {
-  const detail = tool.input === undefined ? '' : typeof tool.input === 'string' ? tool.input : JSON.stringify(tool.input).slice(0, 600);
-  return { kind: 'tool', id: tool.id, name: tool.name ?? 'herramienta', detail, status: tool.status === 'error' ? 'error' : tool.status, ...(tool.output ? { output: tool.output } : {}) };
+  // OpenCode manda el nombre solo en el primer aviso; los siguientes van sin él y no deben pisarlo (salía «herramienta · Hecho»).
+  const detail = tool.input === undefined ? '' : typeof tool.input === 'string' ? tool.input : toolDetail(tool.input);
+  return { kind: 'tool', id: tool.id, name: tool.name ?? '', detail, status: tool.status === 'error' ? 'error' : tool.status, ...(tool.output ? { output: tool.output } : {}) };
 }

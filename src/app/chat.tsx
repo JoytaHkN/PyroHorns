@@ -151,14 +151,17 @@ export default function ChatScreen() {
   const armed = useRef(false);
   const queueKey = conv?.id ?? 'nuevo';
   const queued = useQueue((q) => (q.items[queueKey] ?? []).length);
+  // Si la última respuesta terminó con preguntas, la lista de espera aguarda tus respuestas (pedido del 2026-12-28).
+  const lastMsg = messages[messages.length - 1];
+  const asking = !!lastMsg && lastMsg.role === 'assistant' && lastMsg.status === 'done' && /```(?:preguntas|opciones|options)[ \t]*\n/i.test(lastMsg.content);
   useEffect(() => {
-    if (!conv) return;
+    if (!conv || (asking && !busy)) return;
     const next = dueNext(conv.id, busy, armed);
     if (next) void send(next.text, conv.id, { web: !!next.web, cloud: !!next.cloud });
     // Si el envío no llega a poner el chat a trabajar, la lista no se queda trabada.
     const t = armed.current ? setTimeout(() => (armed.current = false), 4000) : undefined;
     return () => t && clearTimeout(t);
-  }, [busy, queued, conv?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [busy, queued, conv?.id, asking]); // eslint-disable-line react-hooks/exhaustive-deps
   // Archivado automático (Perfil → Archivo de chats): una sola vez al abrir el chat, nunca con la app cerrada.
   useEffect(() => {
     sweepAutoArchive();

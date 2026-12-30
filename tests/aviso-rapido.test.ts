@@ -18,7 +18,8 @@ test('dura lo justo para leerlo, entre 1,8 y 5 segundos', () => {
 
 test('el aviso no tiene botón ni tapa la pantalla, y solo se usa sin botones', () => {
   const dialog = readFileSync('src/components/dialog.tsx', 'utf8');
-  assert.ok(dialog.includes('if (!buttons?.length && QUICK_NOTICE.has(title)) return Alert.notice(title, message);'));
+  assert.ok(dialog.includes('QUICK_NOTICE.has(title) && (!message || message.length <= 80)) return Alert.notice(title, message);'));
+  assert.ok(dialog.includes('!options?.onDismiss && QUICK_NOTICE.has(title)'));
   const host = dialog.slice(dialog.indexOf('function NoticeHost('), dialog.indexOf('export function DialogHost('));
   assert.ok(host.includes('pointerEvents="box-none"') && host.includes('setTimeout('));
   assert.ok(!host.includes('<Modal') && !host.includes('Aceptar'));

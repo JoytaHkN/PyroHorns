@@ -50,7 +50,9 @@ const v = leerVistaPrevia('Mira la maqueta:\n```vista-previa\nspecs/004-notas/vi
 check(v.archivo === 'specs/004-notas/vista-previa.html' && v.resto === 'Mira la maqueta:', 'lee la ruta de la maqueta');
 check(rutaVistaPrevia('/workspace/notas/.pyrohorns/vista-previa/inicio.html', '/workspace/notas') === '.pyrohorns/vista-previa/inicio.html', 'ruta absoluta dentro del proyecto');
 check(rutaVistaPrevia('../otro/x.html', '/workspace/notas') === null && rutaVistaPrevia('/etc/x.html', '/workspace/notas') === null && rutaVistaPrevia('/workspace/notas2/x.html', '/workspace/notas') === null, 'nada fuera del proyecto');
-check(rutaVistaPrevia('a/b.js', '/p') === null && rutaVistaPrevia('a/./b.html', '/p') === null && rutaVistaPrevia('a b.html', '/p') === null, 'solo .html con nombre limpio');
+check(rutaVistaPrevia('a/b.js', '/p') === null && rutaVistaPrevia('a/./b.html', '/p') === null && rutaVistaPrevia('a\\b.html', '/p') === null, 'solo .html con nombre limpio');
+check(rutaVistaPrevia('maqueta de diseño.html', '/p') === 'maqueta de diseño.html', 'nombres con tilde y espacios valen');
+check(rutaVistaPrevia('/workspace/repos/notas/specs/vista-previa.html', '/storage/emulated/0/IA/notas') === 'specs/vista-previa.html', 'la ruta de Debian del mismo proyecto vale');
 
 // A quién se le pide: el Método (Idea, Aclarar, Plan), el chat general en la nube y los agentes del Taller.
 const idea = instruccionFase({ fase: 'idea', carpeta: 'specs/004-notas', paradas: 'esperar', compacto: false });
@@ -67,12 +69,26 @@ check(systemPrompt(nube).includes('```preguntas```'), 'el chat general en la nub
 
 // Las tarjetas se dibujan en el Taller y en el chat general, y el envío no empieza un método.
 const taller = readFileSync('src/app/taller-chat.tsx', 'utf8');
-check(taller.includes('<PreguntasCard preguntas={q.preguntas} onEnviar={onAnswer} />') && taller.includes('<VistaPreviaCard proyecto={path} archivo={v.archivo} />'), 'tarjetas en el Taller');
-check(taller.includes("send(key, message, share, 'seguir')") && taller.includes('index > lastUser && !chat?.busy ? answerQuestions : undefined'), 'solo la última respuesta se contesta, sin empezar un método');
+check(taller.includes('<PreguntasCard preguntas={q.preguntas} onEnviar={onAnswer} enEspera={waiting} />') && taller.includes('<VistaPreviaCard proyecto={path} archivo={v.archivo} />'), 'tarjetas en el Taller');
+check(taller.includes("send(key, message, share, 'seguir', true)") && taller.includes('index > lastUser && !chat?.busy ? answerQuestions : undefined'), 'solo la última respuesta se contesta, sin empezar un método');
 const msg = readFileSync('src/components/message.tsx', 'utf8');
 check(msg.includes('<PreguntasCard preguntas={questions.preguntas}') && msg.includes("isLast && m.status === 'done'"), 'tarjeta en el chat general');
 const franja = readFileSync('src/components/metodo-proyecto.tsx', 'utf8');
 check(franja.includes('👁 Vista previa') && franja.includes("pathname: '/vista-previa'"), 'la franja del Método abre la maqueta');
 const pantalla = readFileSync('src/app/vista-previa.tsx', 'utf8');
 check(pantalla.includes('rutaVistaPrevia(file, path)') && pantalla.includes('allowFileAccess={false}'), 'la pantalla solo abre .html del proyecto, sin acceso a archivos');
+// Revisión del 2026-12-30: opciones numeradas, explicación entre pregunta y opciones, y «Otra…» en las de una respuesta.
+const numeradas = leerPreguntas(['```preguntas', '¿Qué base de datos usamos?', 'Lo pregunto porque cambia la copia.', '1. SQLite (recomendada)', '2. Postgres', '¿Tema oscuro?', '- Sí', '- No', '```'].join('\n'));
+check(numeradas?.preguntas.length === 2, 'opciones numeradas debajo de una pregunta cuentan como opciones');
+check(numeradas?.preguntas[0]?.texto.startsWith('¿Qué base de datos usamos?') === true && numeradas?.preguntas[0]?.texto.includes('cambia la copia') === true, 'la explicación se suma a la pregunta y el «¿» se conserva');
+check(numeradas?.preguntas[0]?.recomendada === 0 && numeradas?.preguntas[0]?.opciones[1] === 'Postgres', 'la recomendada numerada se marca');
+const una = numeradas!.preguntas;
+check(textoRespuestas(una, [[0], [1]], ['MongoDB', ''])?.includes('→ MongoDB\n') === true, 'en una de una sola respuesta, «Otra…» reemplaza a la marcada');
+check(!textoRespuestas(una, [[0], [1]], ['MongoDB', ''])?.includes('SQLite'), 'y no se envían las dos');
+
+// La lista de espera no sale mientras haya preguntas sin contestar (Taller y chat general).
+check(taller.includes('if (asking && !busy)') || taller.includes('asking && !busy'), 'el Taller espera las respuestas antes de la cola');
+const chatGeneral = readFileSync('src/app/chat.tsx', 'utf8');
+check(chatGeneral.includes('asking && !busy'), 'el chat general también');
+
 done();

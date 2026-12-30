@@ -26,6 +26,10 @@ necesario está en este repo**, no en la memoria de ningún agente.
   correos reales para mostrar el fallo: ni dígitos, cupos, saldos ni montos de sus tarjetas o cuentas, ni el nombre del producto de su
   tarjeta, ni comercios, ciudades, fechas u horas de sus compras, ni su nombre. Antes de cada commit de Finanzas, `git grep` de lo que se
   vio en sus capturas. Pasó dos veces (2026-12-27 y 2026-12-28); reescribir el historial público solo lo decide el usuario.
+- **Registro de peticiones (decidido el 2026-12-30).** Cada pedido del usuario (mejora, cambio, fallo o decisión) se anota en
+  `APK IA/peticiones/` (fuera del repo) **antes de trabajar**: `pedidos/PNNN.md` con su texto exacto, sin resumir, y sus capturas
+  copiadas de `.pyrohorns/adjuntos/` a `capturas/`; al terminar, lo que se hizo (commits) y la revisión contra el texto original
+  (cumple, parcial, no). Las correcciones se hacen leyendo ese texto, no lo que se recuerde. Índice: `registro.md`; cómo: `LEEME.md`.
 - **Seguridad: solo lo elegido.** Aplica únicamente las medidas S1–S19 de `PLAN.md` §4. No añadas
   restricciones ni avisos por tu cuenta; si crees que hace falta uno nuevo, preséntalo como opciones
   (de la más libre a la más protegida) y que decida.

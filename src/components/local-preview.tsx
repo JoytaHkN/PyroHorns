@@ -3,6 +3,7 @@
  * (IOPaint, Image Extender, el proyecto del Taller, una simulación…) y la abre encima de la pantalla actual.
  */
 import { useCallback, useEffect, useRef, useState, type ComponentType, type ReactNode, type Ref } from 'react';
+import { useFocusEffect } from 'expo-router';
 import { Directory, File, Paths } from 'expo-file-system';
 import { ActivityIndicator, Modal, Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -65,7 +66,8 @@ export function LocalServerPills() {
  */
 export function ChatDock({ children }: { children?: ReactNode }) {
   const servers = useLocalServers((s) => s.servers.length > 0 && !s.shown);
-  useEffect(() => useLocalServers.getState().dock(), []);
+  // Solo mientras la pantalla está a la vista: el chat sigue montado debajo de otras pantallas y no debe esconder sus «Ver …».
+  useFocusEffect(useCallback(() => useLocalServers.getState().dock(), []));
   const own = Array.isArray(children) ? children.some(Boolean) : !!children;
   if (!own && !servers) return null;
   return (

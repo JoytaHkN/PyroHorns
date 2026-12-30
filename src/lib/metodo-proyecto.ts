@@ -350,11 +350,13 @@ export function trasTurno(o: { fase: Fase; paradas: Paradas; avance: Avance | nu
 }
 
 /** Qué hacer ahora, en palabras, para la franja. */
-export function pista(fase: Fase, paradas: Paradas, avance: Avance | null): string {
+export function pista(fase: Fase, paradas: Paradas, avance: Avance | null, specEscrita: boolean | null = null): string {
   switch (fase) {
     case 'idea':
-      // Quieto en Idea: el agente terminó su turno y no apareció spec.md.
-      return 'No encontré spec.md: pídele al agente que lo escriba, o pulsa «Aprobar y seguir» si ya está.';
+      // Quieto en Idea: si spec.md ya está (volvió desde Aclarar), se aprueba; si no, falta que el agente lo escriba.
+      return specEscrita
+        ? 'La especificación (spec.md) está escrita: pide cambios en el chat o pulsa «Aprobar y seguir».'
+        : 'No encontré spec.md: pídele al agente que lo escriba, o pulsa «Aprobar y seguir» si ya está.';
     case 'aclarar':
       return paradas === 'esperar' ? 'Contesta sus preguntas en el chat y, cuando esté claro, pulsa «Aprobar y seguir».' : 'El agente resuelve las dudas solo.';
     case 'plan':

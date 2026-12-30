@@ -35,7 +35,7 @@ function Marca({ on, varias }: { on: boolean; varias: boolean }) {
 }
 
 /** Las preguntas del agente para contestar tocando. `onEnviar` manda el mensaje con las respuestas. */
-export function PreguntasCard({ preguntas, onEnviar }: { preguntas: Pregunta[]; onEnviar: (texto: string) => void }) {
+export function PreguntasCard({ preguntas, onEnviar, enEspera = 0 }: { preguntas: Pregunta[]; onEnviar: (texto: string) => void; enEspera?: number }) {
   const pal = usePalette();
   const [eleccion, setEleccion] = useState<number[][]>(() => eleccionInicial(preguntas));
   const [otras, setOtras] = useState<string[]>(() => preguntas.map(() => ''));
@@ -102,6 +102,7 @@ export function PreguntasCard({ preguntas, onEnviar }: { preguntas: Pregunta[]; 
         />
       )}
       {!enviado && !texto ? <T size={11} tone="muted">Falta elegir en alguna pregunta.</T> : null}
+      {!enviado && enEspera > 0 ? <T size={11} tone="muted">{`${enEspera === 1 ? 'Tu mensaje en espera sale' : `Tus ${enEspera} mensajes en espera salen`} después de estas respuestas.`}</T> : null}
     </Glass>
   );
 }

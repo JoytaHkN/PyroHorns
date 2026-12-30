@@ -47,7 +47,7 @@ export const permissionLine = (requestId: string, allow: boolean, input: unknown
 /** Una línea legible de lo que pide una herramienta. */
 export function toolDetail(input: unknown): string {
   const i = (input ?? {}) as Record<string, unknown>;
-  const first = ['command', 'file_path', 'pattern', 'url', 'query', 'plan', 'description', 'prompt'].map((k) => i[k]).find((v) => typeof v === 'string') as string | undefined;
+  const first = ['command', 'cmd', 'file_path', 'filePath', 'path', 'pattern', 'url', 'query', 'plan', 'description', 'prompt'].map((k) => i[k]).find((v) => typeof v === 'string') as string | undefined;
   const text = first ?? JSON.stringify(i);
   return text.length > 600 ? `${text.slice(0, 600)}…` : text;
 }

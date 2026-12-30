@@ -22,7 +22,8 @@ export interface Pregunta {
 const BLOQUE_PREGUNTAS = /```preguntas[ \t]*\n([\s\S]*?)(?:```|$)/i;
 const BLOQUE_VISTA = /```(?:vista-previa|vistaprevia|preview)[ \t]*\n([\s\S]*?)(?:```|$)/i;
 
-const PREGUNTA = /^\s*(?:\d{1,2}[.)]|#{1,4}|[¿?])\s*/;
+const PREGUNTA = /^\s*(?:\d{1,2}[.)]|#{1,4})\s*/;
+const NUMERADA = /^\s*\d{1,2}[.)]\s+/;
 const OPCION = /^\s*(?:[-*•+]|[a-h][.)]|\[[ xX]?\]|\(\s?\))\s+/i;
 const RECOMENDADA = /\s*[([]\s*(?:recomendad[ao]s?|sugerid[ao]|recomiendo)\s*[)\]]\s*|\s*[⭐★]\s*/gi;
 const VARIAS = /\s*[([]\s*(?:varias|puedes elegir varias|elige varias|una o m[aá]s|m[uú]ltiple)\s*[)\]]\s*/gi;
@@ -37,7 +38,7 @@ export function leerPreguntas(contenido: string): { preguntas: Pregunta[]; resto
   const m = BLOQUE_PREGUNTAS.exec(contenido);
   if (!m) return null;
   const preguntas: Pregunta[] = [];
-  let actual: Pregunta | null = null;
+  let actual: (Pregunta & { numeradas?: boolean }) | null = null;
   for (const linea of m[1]!.split('\n')) {
     if (!linea.trim()) continue;
     if (OPCION.test(linea) && actual) {
@@ -52,6 +53,29 @@ export function leerPreguntas(contenido: string): { preguntas: Pregunta[]; resto
       actual.opciones.push(texto);
       continue;
     }
+    const esPregunta = linea.includes('?') || /^\s*#{1,4}\s/.test(linea);
+    if (actual && !esPregunta) {
+      // Opciones numeradas («1. SQLite (recomendada)») debajo de una pregunta: también son opciones.
+      if (NUMERADA.test(linea) && (actual.opciones.length === 0 || actual.numeradas)) {
+        actual.numeradas = true;
+        const crudo = linea.replace(NUMERADA, '');
+        const marcada = new RegExp(RECOMENDADA.source, 'i').test(crudo);
+        const texto = limpio(crudo.replace(RECOMENDADA, ' '));
+        if (!texto || actual.opciones.length >= MAX_OPCIONES) continue;
+        if (marcada) {
+          if (actual.recomendada < 0) actual.recomendada = actual.opciones.length;
+          actual.recomendadas.push(actual.opciones.length);
+        }
+        actual.opciones.push(texto);
+        continue;
+      }
+      // Una explicación entre la pregunta y sus opciones se suma a la pregunta, no la reemplaza.
+      if (actual.opciones.length === 0) {
+        const extra = limpio(linea);
+        if (extra) actual.texto = `${actual.texto} ${extra}`;
+        continue;
+      }
+    }
     // Cualquier otra línea con texto empieza una pregunta (numerada o no).
     const crudo = linea.replace(OPCION, '').replace(PREGUNTA, '');
     const varias = new RegExp(VARIAS.source, 'i').test(crudo);
@@ -60,7 +84,10 @@ export function leerPreguntas(contenido: string): { preguntas: Pregunta[]; resto
     actual = { texto, opciones: [], recomendada: -1, varias, recomendadas: [] };
     preguntas.push(actual);
   }
-  const validas = preguntas.filter((p) => p.opciones.length >= 2).slice(0, MAX_PREGUNTAS);
+  const validas = preguntas
+    .filter((p) => p.opciones.length >= 2)
+    .slice(0, MAX_PREGUNTAS)
+    .map(({ texto, opciones, recomendada, varias, recomendadas }) => ({ texto, opciones, recomendada, varias, recomendadas }));
   if (!validas.length) return null;
   return { preguntas: validas, resto: contenido.replace(m[0], '').replace(/\n{3,}/g, '\n\n').trim() };
 }
@@ -86,7 +113,9 @@ export function textoRespuestas(preguntas: readonly Pregunta[], eleccion: readon
     const p = preguntas[i]!;
     const elegidas = (eleccion[i] ?? []).map((k) => p.opciones[k]).filter((x): x is string => !!x);
     const otra = (otras[i] ?? '').trim();
-    if (otra) elegidas.push(otra);
+    // En las de una sola respuesta, lo escrito en «Otra…» reemplaza a la marcada (no se envían las dos).
+    if (otra && !p.varias) elegidas.splice(0, elegidas.length, otra);
+    else if (otra) elegidas.push(otra);
     if (!elegidas.length) return null;
     lineas.push(`${i + 1}. ${p.texto} → ${elegidas.join(', ')}`);
   }
@@ -120,11 +149,19 @@ export function rutaVistaPrevia(ruta: string, raiz: string): string | null {
   let r = ruta.trim();
   const base = raiz.replace(/\/+$/, '');
   if (r.startsWith('/')) {
-    if (!base || !r.startsWith(`${base}/`)) return null;
-    r = r.slice(base.length + 1);
+    if (base && r.startsWith(`${base}/`)) r = r.slice(base.length + 1);
+    else {
+      // El agente ve el proyecto en Debian (`/workspace/…/<proyecto>/…`) y la app en la ruta del teléfono: vale si está bajo
+      // una carpeta con el mismo nombre que el proyecto.
+      const nombre = base.split('/').pop();
+      const k = nombre ? r.lastIndexOf(`/${nombre}/`) : -1;
+      if (k < 0) return null;
+      r = r.slice(k + nombre!.length + 2);
+    }
   }
   r = r.replace(/^\.\//, '');
-  if (!/^[\w.@+-]+(?:\/[\w.@+-]+)*\.html?$/i.test(r)) return null;
+  // Letras con tilde y espacios valen (el agente elige el nombre); nada de «..» ni barras invertidas.
+  if (!/^[\p{L}\p{N}_.@+ -]+(?:\/[\p{L}\p{N}_.@+ -]+)*\.html?$/iu.test(r)) return null;
   if (r.split('/').some((p) => p === '..' || p === '.')) return null;
   return r;
 }
@@ -147,4 +184,9 @@ export const GUIA_VISTA_PREVIA =
   '`.pyrohorns/vista-previa/<nombre>.html`, y añade un bloque ```vista-previa``` con esa ruta. La app la abre con un toque.';
 
 /** Lo que se suma a la instrucción de los agentes del Taller. */
-export const GUIA_TALLER = `${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA}`;
+/** Que todos cuenten lo que hacen, como Claude Code (pedido del 2026-12-28 que se había perdido). */
+export const GUIA_TRAYECTO =
+  'Mientras trabajas, antes de cada paso o grupo de pasos escribe en el chat una frase corta en español con lo que vas a hacer y por qué ' +
+  '(por ejemplo: «Reviso cómo se guarda el consumo para ver por qué es igual en todos los proyectos»), y al terminar, qué cambiaste.';
+
+export const GUIA_TALLER = `${GUIA_TRAYECTO} ${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA}`;

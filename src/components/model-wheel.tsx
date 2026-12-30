@@ -30,20 +30,30 @@ export function ModelWheel({
   const scroll = useRef<ScrollViewInstance>(null);
   const dragging = useRef(false);
   const first = useRef(true);
-  // Al cambiar el valor desde fuera (flechas, buscador o un toque), la rueda lleva esa opción a la franja del centro.
+  const lastY = useRef(0);
+  const fallback = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const selected = options.findIndex((o) => o.id === value);
+  // Al cambiar el valor desde fuera (flechas, buscador o un toque), la rueda lleva esa opción a la franja del centro. Depende
+  // del índice, no de la lista (que es nueva en cada redibujo mientras el agente escribe), y no se mueve mientras el dedo gira.
   useEffect(() => {
-    const index = options.findIndex((o) => o.id === value);
-    if (index >= 0) scroll.current?.scrollTo({ y: index * item, animated: !first.current });
+    if (dragging.current) return;
+    if (selected >= 0) scroll.current?.scrollTo({ y: selected * item, animated: !first.current });
     first.current = false;
-  }, [options, value, item]);
+  }, [selected, item]);
+  useEffect(() => () => {
+    if (fallback.current) clearTimeout(fallback.current);
+  }, []);
 
   // Solo lo que mueve el dedo elige: el desplazamiento que hace la propia rueda no cambia el modelo.
-  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const pick = (y: number) => {
+    if (fallback.current) clearTimeout(fallback.current);
+    fallback.current = null;
     if (!dragging.current) return;
     dragging.current = false;
-    const picked = options[wheelIndexAt(e.nativeEvent.contentOffset.y, item, options.length)];
+    const picked = options[wheelIndexAt(y, item, options.length)];
     if (picked && picked.id !== value) onChange(picked.id);
   };
+  const settle = (e: NativeSyntheticEvent<NativeScrollEvent>) => pick(e.nativeEvent.contentOffset.y);
 
   return (
     <View
@@ -70,11 +80,21 @@ export function ModelWheel({
         // Al abrir ya está en su sitio (antes de medirse, `scrollTo` puede no llegar).
         contentOffset={{ x: 0, y: Math.max(0, options.findIndex((o) => o.id === value)) * item }}
         onScrollBeginDrag={() => (dragging.current = true)}
+        onScroll={(e) => (lastY.current = e.nativeEvent.contentOffset.y)}
+        scrollEventThrottle={64}
+        onMomentumScrollBegin={() => {
+          // Con impulso, elige «momentum end»; el plan B de abajo no hace falta.
+          if (fallback.current) clearTimeout(fallback.current);
+          fallback.current = null;
+        }}
         onMomentumScrollEnd={settle}
         onScrollEndDrag={(e) => {
-          // Sin impulso no llega «momentum end»: se elige al soltar, cuando ya está en su sitio.
+          // Sin impulso no llega «momentum end»: se elige al soltar, cuando ya está en su sitio; si no, al quedarse quieta.
           const y = e.nativeEvent.contentOffset.y;
-          if (Math.abs(y - Math.round(y / item) * item) < 1) settle(e);
+          lastY.current = y;
+          if (Math.abs(y - Math.round(y / item) * item) < 1) return settle(e);
+          if (fallback.current) clearTimeout(fallback.current);
+          fallback.current = setTimeout(() => pick(lastY.current), 700);
         }}
       >
         {options.map((opt) => {

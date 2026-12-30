@@ -94,7 +94,7 @@ export function MetodoFranja({ path, busy, onSend, onOpen }: { path: string; bus
             </View>
           ))}
         </View>
-        <T size={11} tone="muted">{busy ? 'El agente está trabajando en esta fase…' : pista(fase, paradas, avance)}</T>
+        <T size={11} tone="muted">{busy ? 'El agente está trabajando en esta fase…' : pista(fase, paradas, avance, fase === 'idea' ? existeEnProyecto(path, rutas(metodo.carpeta).spec) : null)}</T>
         {busy ? null : (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {fase === 'hecho' ? (

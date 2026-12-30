@@ -81,7 +81,7 @@ import { accesoEfectivo } from '@/lib/permisos-agente';
 import { usePermisosAgente } from './permisos-agente';
 import { pendingRejection, useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
-import { instructionKey, withInstruction, tallerInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
+import { instructionKey, withInstruction, tallerInstruction, workshopInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 import { cuentaDe, slotPrefix, type DualService, type Slot } from '@/lib/cuentas-dobles';
@@ -96,7 +96,8 @@ interface Store {
    * Manda un mensaje al agente del proyecto. `via` (P109): «usuario» puede empezar el Método de proyecto; «seguir» lleva la fase
    * si hay método pero no empieza uno (botones del método, vuelta del cupo); «app» va tal cual (órdenes como «/understand»).
    */
-  send: (path: string, text: string, share: boolean, via?: MetodoVia) => void;
+  /** `deUsuario`: lo escribió o tocó el usuario aunque siga la fase (respuestas de una tarjeta): reinicia los saltos manuales. */
+  send: (path: string, text: string, share: boolean, via?: MetodoVia, deUsuario?: boolean) => void;
   /** Salto manual pedido con el botón flotante (R1–R5). Devuelve si pudo generarse o por qué no. */
   manualRelief: (path: string) => ManualReliefAvailability;
   answer: (path: string, toolId: string, allow: boolean) => void;
@@ -254,6 +255,23 @@ const codexInstr = new Map<string, string>();
 /** «Prompt del sistema» elegido en las opciones del Taller ('' si ninguno). */
 const currentInstruction = (): string => tallerInstruction(useSettings.getState().workshop);
 
+/**
+ * La guía va delante del mensaje solo en el primer turno de cada sesión (o si cambió): queda en el historial del agente y
+ * repetirla en cada turno gastaba ≈ 1 100 caracteres por mensaje y adelantaba la compactación. Se repite al empezar una sesión
+ * nueva o al reabrir la app.
+ */
+const instrSent = new Map<string, { key: string; session: string | undefined }>();
+function instructionFor(runtime: string, conversation: string, wire: string): string {
+  const instr = currentInstruction();
+  const key = instructionKey(instr);
+  const session = sessionOf(runtime, conversation);
+  const k = `${runtime}:${conversation}`;
+  const prev = instrSent.get(k);
+  instrSent.set(k, { key, session });
+  const same = !!prev && prev.key === key && !!session && (prev.session === session || prev.session === undefined);
+  return same ? wire : withInstruction(wire, instr);
+}
+
 /** Ids con los que cada CLI retoma el hilo del proyecto (para guardarlos junto a la conversación). */
 const sessionIdsOf = (path: string): SessionIds => {
   const ids: SessionIds = {};
@@ -363,7 +381,7 @@ export const useAgent = create<Store>()((set, get) => {
   const applyTool = (path: string, ev: { kind: 'tool'; id: string; name: string; detail: string; status: 'running' | 'done' | 'error' | 'ask' | 'denied'; output?: string; requestId?: string }) => {
     update(path, (s) => {
       if (!s.items.some((x) => x.id === ev.id)) {
-        return { ...s, items: [...s.items, { kind: 'tool', id: ev.id, name: ev.name, detail: ev.detail, status: ev.status, ...(ev.output ? { output: ev.output } : {}), ...(ev.requestId ? { requestId: ev.requestId } : {}) }] };
+        return { ...s, items: [...s.items, { kind: 'tool', id: ev.id, name: ev.name || 'herramienta', detail: ev.detail, status: ev.status, ...(ev.output ? { output: ev.output } : {}), ...(ev.requestId ? { requestId: ev.requestId } : {}) }] };
       }
       return {
         ...s,
@@ -457,7 +475,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Perfil → Inicio de sesión.');
         // Antigravity corre dentro de Debian: su carpeta es la de Debian (`/workspace/…`), no la que ve el teléfono.
         agyPrepare(path);
-        await agentStart(id, slotPrefix('antigravity', slotOf('antigravity')) + agyTurnScript({ prompt: withInstruction(wire, currentInstruction()), ...(model ? { model } : {}), conversationId: sessionOf('agy', agyKey(path)), access, cwd: path }), share);
+        await agentStart(id, slotPrefix('antigravity', slotOf('antigravity')) + agyTurnScript({ prompt: instructionFor('agy', agyKey(path), wire), ...(model ? { model } : {}), conversationId: sessionOf('agy', agyKey(path)), access, cwd: path }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         agyReleases.get(id)?.();
@@ -525,7 +543,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Explorar → Instalar todo.');
         const route = await dshRouteFor(o.model, localServerInfos());
         const sessionId = sessionOf('dsh', `taller:${path}`);
-        await agentStart(id, dshTurnScript({ prompt: withInstruction(wire, currentInstruction()), route, access, cwd: path, ...(sessionId ? { sessionId } : {}) }), share);
+        await agentStart(id, dshTurnScript({ prompt: instructionFor('dsh', `taller:${path}`, wire), route, access, cwd: path, ...(sessionId ? { sessionId } : {}) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         dshCount.delete(id);
@@ -573,7 +591,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!chosen) throw new Error('No hay modelos de OpenCode: actualízalos en el selector de agente.');
         await runOpenCodeTurn({
           ref: chosen,
-          prompt: withInstruction(wire, currentInstruction()),
+          prompt: instructionFor('opencode', `taller:${path}`, wire),
           sessionKey: `taller:${path}`,
           // OpenCode corre dentro de Debian: su carpeta es la de Debian (con la del teléfono trabajaba en una carpeta vacía).
           directory: path,
@@ -935,7 +953,8 @@ export const useAgent = create<Store>()((set, get) => {
           access,
           directory: path,
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
-          instruction: currentInstruction(),
+          // El modelo del teléfono tiene poco contexto: solo el prompt elegido, sin la guía de tarjetas.
+          instruction: workshopInstruction(useSettings.getState().workshop),
           messages,
           generate: phoneGenerate(model),
           shell: debianShell(share),
@@ -1291,10 +1310,10 @@ export const useAgent = create<Store>()((set, get) => {
 
   return {
     chats: {},
-    send: (path, text, share, via = 'usuario') => {
+    send: (path, text, share, via = 'usuario', deUsuario = via === 'usuario') => {
       listen();
       endWait(path);
-      if (via === 'usuario') manualHops.delete(path);
+      if (deUsuario) manualHops.delete(path);
       shares.set(path, share);
       const agent = agentOf();
       // Sin cupo (o pasado del umbral): directo al relevo, que lleva la fase del Método igual que un envío normal.

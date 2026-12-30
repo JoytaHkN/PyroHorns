@@ -115,7 +115,7 @@ function ThinkingBlock({ text }: { text: string }) {
  * (pedido del 2026-12-30): las preguntas se contestan tocando solo en la última respuesta (`onAnswer`); en las anteriores quedan
  * como lista.
  */
-function Answer({ text, at, path, onAnswer }: { text: string; at?: number | undefined; path: string; onAnswer?: ((text: string) => void) | undefined }) {
+function Answer({ text, at, path, onAnswer, waiting = 0 }: { text: string; at?: number | undefined; path: string; onAnswer?: ((text: string) => void) | undefined; waiting?: number }) {
   const blocks = useMemo(() => {
     const q = leerPreguntas(text);
     const afterQ = q ? q.resto : text;
@@ -128,13 +128,13 @@ function Answer({ text, at, path, onAnswer }: { text: string; at?: number | unde
     <View style={{ gap: 6 }}>
       {(q && !onAnswer ? plain : body) ? <Markdown text={q && !onAnswer ? plain : body} selectable /> : null}
       {v ? <VistaPreviaCard proyecto={path} archivo={v.archivo} /> : null}
-      {q && onAnswer ? <PreguntasCard preguntas={q.preguntas} onEnviar={onAnswer} /> : null}
+      {q && onAnswer ? <PreguntasCard preguntas={q.preguntas} onEnviar={onAnswer} enEspera={waiting} /> : null}
       <ReplyActions text={plain} at={at} />
     </View>
   );
 }
 
-function Row({ item, path, onEdit, onAnswer }: { item: AgentItem; path: string; onEdit: (text: string) => void; onAnswer?: ((text: string) => void) | undefined }) {
+function Row({ item, path, onEdit, onAnswer, waiting }: { item: AgentItem; path: string; onEdit: (text: string) => void; onAnswer?: ((text: string) => void) | undefined; waiting?: number }) {
   const pal = usePalette();
   const copy = useCopy();
   const [all, setAll] = useState(false);
@@ -163,7 +163,7 @@ function Row({ item, path, onEdit, onAnswer }: { item: AgentItem; path: string; 
         </View>
       </View>
     );
-  if (item.kind === 'text') return <Answer text={item.text} at={item.at} path={path} onAnswer={onAnswer} />;
+  if (item.kind === 'text') return <Answer text={item.text} at={item.at} path={path} onAnswer={onAnswer} waiting={waiting} />;
   if (item.kind === 'thinking') return <ThinkingBlock text={item.text} />;
   if (item.kind === 'note') return <T size={13} tone="muted" selectable>{item.text}</T>;
   return (
@@ -500,12 +500,16 @@ export default function WorkshopChat() {
     }));
   };
 
+  // Si el agente terminó con preguntas, la lista de espera aguarda tus respuestas (pedido del 2026-12-28: que la pregunta no
+  // se cruce con lo que ya tenías escrito en espera).
+  const asking = useMemo(() => items.slice(lastUser + 1).some((x) => x.kind === 'text' && !!leerPreguntas(x.text)), [items, lastUser]);
   useEffect(() => {
+    if (asking && !busy) return;
     const next = dueNext(queueKey, busy, armed);
     if (next) send(key, next.text, share);
     const t = armed.current ? setTimeout(() => (armed.current = false), 4000) : undefined;
     return () => t && clearTimeout(t);
-  }, [busy, queued]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [busy, queued, asking]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const queue_resume = () => useQueue.getState().pause(queueKey, false);
   /** Para las ideas de la pantalla de bienvenida: un chat vacío nunca está ocupado ni tiene adjuntos pendientes. */
@@ -514,7 +518,7 @@ export default function WorkshopChat() {
     follow.resume();
     tapFeedback();
     queue_resume();
-    send(key, message, share, 'seguir');
+    send(key, message, share, 'seguir', true);
   };
   const quickSend = (message: string) => {
     follow.resume();
@@ -693,10 +697,10 @@ export default function WorkshopChat() {
           renderItem={({ item, index }) =>
             matches.includes(index) ? (
               <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? ring : `${ring}59`, padding: 2 }}>
-                <Row item={item} path={key} onEdit={setText} onAnswer={index > lastUser && !chat?.busy ? answerQuestions : undefined} />
+                <Row item={item} path={key} onEdit={setText} onAnswer={index > lastUser && !chat?.busy ? answerQuestions : undefined} waiting={queued} />
               </View>
             ) : (
-              <Row item={item} path={key} onEdit={setText} onAnswer={index > lastUser && !chat?.busy ? answerQuestions : undefined} />
+              <Row item={item} path={key} onEdit={setText} onAnswer={index > lastUser && !chat?.busy ? answerQuestions : undefined} waiting={queued} />
             )
           }
           onScrollToIndexFailed={(info) => {

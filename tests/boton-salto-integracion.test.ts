@@ -67,7 +67,7 @@ test('los botones sobre el cuadro de escribir van en una fila y no se tapan (cap
   }
   const host = read('src/components/local-preview.tsx');
   assert.ok(host.includes('!current && !docked &&'), 'los «Ver …» no flotan donde hay fila');
-  assert.ok(host.includes('useEffect(() => useLocalServers.getState().dock(), [])'), 'la fila se anuncia mientras está abierta');
+  assert.ok(host.includes('useFocusEffect(useCallback(() => useLocalServers.getState().dock(), []))'), 'la fila se anuncia solo mientras está a la vista');
   const btn = read('src/components/relief-button.tsx');
   assert.ok(btn.includes("inline ? { alignItems: 'flex-end', gap: 6 } : { position: 'absolute'"), 'en la fila, el salto no flota');
 });
