@@ -7,7 +7,7 @@ import { parseBlocks, parseInline, type Block } from '@/components/markdown-pars
 import { leerComparar, leerDetalles, leerLista, leerTarjetas } from './bloques-ricos';
 import { geometriaDiagrama, geometriaGrafico, leerDiagrama, leerGrafico, leerLineaTiempo } from './bloques-visuales';
 
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const COLORES = ['#E8590C', '#3B82F6', '#22A06B', '#B45CD6'];
 
@@ -106,6 +106,19 @@ function rico(lang: string, texto: string): string | null {
   return null;
 }
 
+const NOTAS: readonly [RegExp, string][] = [
+  [/^(💡|📌|idea clave\b)/iu, 'idea'],
+  [/^(⚠️|⚠|ojo\b|cuidado\b)/iu, 'ojo'],
+  [/^(✅|👉|qu[eé] hacer\b)/iu, 'accion'],
+  [/^(❓|repaso\b)/iu, 'repaso'],
+];
+
+/** La clase del recuadro según cómo empieza la cita (sin negritas delante); null si es una cita normal. */
+export function claseDeNota(texto: string): string | null {
+  const t = texto.replace(/^[\s*_]+/, '');
+  return NOTAS.find(([re]) => re.test(t))?.[1] ?? null;
+}
+
 function bloque(b: Block): string {
   switch (b.kind) {
     case 'heading':
@@ -118,8 +131,12 @@ function bloque(b: Block): string {
     }
     case 'table':
       return `<table>${b.rows.map((r, i) => `<tr>${r.map((c) => (i === 0 ? `<th>${enLinea(c)}</th>` : `<td>${enLinea(c)}</td>`)).join('')}</tr>`).join('')}</table>`;
-    case 'quote':
-      return `<blockquote>${b.blocks.map(bloque).join('')}</blockquote>`;
+    case 'quote': {
+      // P041: una cita que empieza con 💡, ⚠️, ✅ o ❓ es un recuadro didáctico (idea clave, ojo, qué hacer, repaso).
+      const primero = b.blocks[0];
+      const clase = primero?.kind === 'para' ? claseDeNota(primero.text) : null;
+      return `<blockquote${clase ? ` class="nota nota-${clase}"` : ''}>${b.blocks.map(bloque).join('')}</blockquote>`;
+    }
     case 'code':
       return rico(b.lang, b.text) ?? `<pre><code>${esc(b.text)}</code></pre>`;
     case 'rule':
@@ -129,9 +146,8 @@ function bloque(b: Block): string {
 
 export const cuerpoHtml = (markdown: string): string => parseBlocks(markdown).map(bloque).join('\n');
 
-/** La página completa, lista para `expo-print`. */
-export function respuestaHtml(markdown: string, titulo: string, fecha: string): string {
-  return `<!doctype html><html><head><meta charset="utf-8"><style>
+/** Estilos de una respuesta en PDF (también los usa el PDF de varios chats, `apunte-pdf.ts`). */
+export const CSS_RESPUESTA = `
     @page { size: A4; margin: 22mm 18mm; }
     body { font-family: 'Helvetica Neue', Arial, sans-serif; font-size: 12.5px; line-height: 1.55; color: #1d1c1a; }
     h1 { font-size: 20px; margin: 0 0 4px; } .fecha { color: #888; font-size: 11px; margin-bottom: 18px; }
@@ -144,7 +160,14 @@ export function respuestaHtml(markdown: string, titulo: string, fecha: string): 
     .sub { color: #777; } .casillas { list-style: none; padding-left: 4px; } .bloque { margin: 10px 0; page-break-inside: avoid; }
     .leyenda span { margin-right: 12px; font-size: 11px; } .leyenda i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; }
     .tiempo li { margin: 4px 0; } .pie { margin-top: 24px; color: #aaa; font-size: 10px; }
-  </style></head><body>
+    .nota { border-left: 4px solid #999; border-radius: 6px; padding: 6px 12px; margin: 10px 0; color: #1d1c1a; page-break-inside: avoid; }
+    .nota p { margin: 4px 0; } .nota-idea { background: #fff6e0; border-color: #E8A10C; } .nota-ojo { background: #fdecea; border-color: #D64545; }
+    .nota-accion { background: #e8f6ee; border-color: #22A06B; } .nota-repaso { background: #eef2fd; border-color: #3B82F6; }
+`;
+
+/** La página completa, lista para `expo-print`. */
+export function respuestaHtml(markdown: string, titulo: string, fecha: string): string {
+  return `<!doctype html><html><head><meta charset="utf-8"><style>${CSS_RESPUESTA}</style></head><body>
     <h1>${esc(titulo)}</h1><div class="fecha">${esc(fecha)}</div>
     ${cuerpoHtml(markdown)}
     <div class="pie">PyroHorns</div>

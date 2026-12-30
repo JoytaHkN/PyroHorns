@@ -187,7 +187,7 @@ export function leerDetalles(texto: string): { titulo: string; cuerpo: string } 
 
 /* ---------- Lo que se les pide a los modelos ---------- */
 
-const FORMATOS =
+export const FORMATOS_RICOS =
   ' Formatos que la app dibuja (úsalos solo cuando aporten): ' +
   '```tarjetas``` para lugares, productos u opciones con datos (cada una con «## Nombre» y debajo «estado: …», «dirección: …», «teléfono: …», «web: …» u otros «clave: valor»; nunca inventes datos); ' +
   '```comparar``` para comparar alternativas (una tabla Markdown con una columna por alternativa y, debajo, «recomendada: …» y «conclusión: …»); ' +
@@ -199,11 +199,11 @@ const GUIA: Record<Presentacion, string> = {
   adaptativo:
     ' Elige el formato por su utilidad: un dato puntual, en una o dos líneas; pasos, en lista numerada; alternativas, en tabla o ```comparar```; ' +
     'lugares u opciones con datos, en ```tarjetas```; relaciones o procesos, en un esquema corto. No repitas lo mismo en dos formatos y en el móvil usa tablas de pocas columnas.' +
-    FORMATOS,
+    FORMATOS_RICOS,
   sencillo: ' Responde con texto, listas y tablas simples; no uses tarjetas ni otros bloques especiales.',
   visual:
     ' Prefiere lo visual cuando ayude a entender: ```tarjetas``` para opciones con datos, ```comparar``` para alternativas, ```lista``` para pasos, ```grafico``` para cifras, ```diagrama``` para procesos, ```linea-tiempo``` para fechas y ```detalles``` para lo largo; un párrafo corto de contexto antes de cada bloque, sin saturar.' +
-    FORMATOS,
+    FORMATOS_RICOS,
 };
 
 /** La guía de presentación según «Estilo de respuesta» (Mi perfil → Preferencias). Solo para modelos de la nube y del Taller. */

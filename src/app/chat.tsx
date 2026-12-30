@@ -18,6 +18,7 @@ import { BarButton } from '@/components/bottom-bar';
 import { ChatSearchBar } from '@/components/chat-search';
 import { Tile3D } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
+import { PdfChats } from '@/components/pdf-chats';
 import { MessageBubble } from '@/components/message';
 import { Orb } from '@/components/orb';
 import { VoiceMode } from '@/components/voice-mode';
@@ -78,6 +79,8 @@ export default function ChatScreen() {
   const model = modelById(activeModelId(settings));
   const [picker, setPicker] = useState(false);
   const [panel, setPanel] = useState(false);
+  // P041: esta conversación (o algunos de sus mensajes) en PDF, como apunte didáctico o tal cual.
+  const [pdf, setPdf] = useState(false);
   const closePanel = useCallback(() => setPanel(false), []);
   const listRef = useRef<FlatList>(null);
   // La lupa: busca en los mensajes de esta conversación y salta entre las coincidencias.
@@ -525,6 +528,7 @@ export default function ChatScreen() {
             />
             <PanelRow emoji="📌" title="Botón flotante de salto" subtitle={`${settings.jumpFloating ? 'Encendido' : 'Apagado'} · toca para cambiar`} onPress={() => useSettings.getState().setJumpFloating(!settings.jumpFloating)} />
             <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={closing(() => setSearching(true))} />
+            <PanelRow emoji="📘" title="Guardar en PDF" subtitle="Apunte didáctico o tal cual; puedes elegir mensajes" onPress={closing(() => setPdf(true))} />
             <PanelRow emoji="📤" title="Compartir o exportar" onPress={closing(() => shareConversation(conv.id))} />
             <PanelRow emoji="🌿" title="Bifurcar" subtitle="Una copia para seguir por otro camino" onPress={closing(() => { const fork = forkConversation(conv.id); if (fork) visit(fork); })} />
             <PanelRow emoji="🗂️" title={archived ? 'Sacar del archivo' : 'Archivar'} onPress={closing(() => { useSettings.getState().toggleArchived(conv.id); if (!archived) visit(null); })} />
@@ -535,6 +539,7 @@ export default function ChatScreen() {
       </SidePanel>
 
       <AgentPicker open={picker} onOpenChange={setPicker} />
+      {conv ? <PdfChats ids={[conv.id]} open={pdf} onClose={() => setPdf(false)} /> : null}
       {voiceMode ? <VoiceMode web={voiceMode.web} onClose={() => setVoiceMode(null)} /> : null}
 
     </Screen>

@@ -11,7 +11,9 @@ import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { useGlass } from './glass';
 import { Icon } from './icons';
+import { PdfChats } from './pdf-chats';
 import { PlasmaGradient } from './plasma';
+import { Pill } from './premium';
 import { Sheet } from './sheet';
 import { T } from './text';
 import { Alert } from '@/components/dialog';
@@ -62,6 +64,21 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
   );
   const hiddenCount = conversations.filter((c) => archived.includes(c.id)).length;
 
+  // P041: pulsación larga → «Seleccionar» con casillas, para llevar varias conversaciones a un PDF.
+  const [sel, setSel] = useState<Set<string> | null>(null);
+  const [pdf, setPdf] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!open) setSel(null);
+  }, [open]);
+  const toggle = (id: string) =>
+    setSel((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  const allOn = !!sel && recent.length > 0 && recent.every((c) => sel.has(c.id));
+
   const openChat = (id: string) => {
     visit(id);
     onClose();
@@ -107,6 +124,32 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 8, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
         />
       </View>
+      {sel ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingTop: 10 }}>
+          <Pressable onPress={() => setSel(null)} accessibilityRole="button" accessibilityLabel="Cancelar la selección" hitSlop={8} style={{ padding: 4 }}>
+            <Icon name="close" size={18} color={pal.muted} />
+          </Pressable>
+          <T size={14} weight="semibold" style={{ flex: 1 }} numberOfLines={1}>{`${sel.size} ${sel.size === 1 ? 'seleccionada' : 'seleccionadas'}`}</T>
+          <Pressable onPress={() => setSel(allOn ? new Set() : new Set(recent.map((c) => c.id)))} accessibilityRole="button" hitSlop={8} style={{ padding: 4 }}>
+            <T size={13} weight="semibold" style={{ color: pal.ink }}>{allOn ? 'Ninguna' : 'Todas'}</T>
+          </Pressable>
+          {sel.size === 1 ? (
+            <Pressable
+              onPress={() => {
+                const c = conversations.find((x) => sel.has(x.id));
+                if (c) actions(c.id, c.title);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Más acciones: archivar, bifurcar, compartir o borrar"
+              hitSlop={8}
+              style={{ padding: 4 }}
+            >
+              <T size={16} weight="bold">⋯</T>
+            </Pressable>
+          ) : null}
+          <Pill small primary icon="down" label="PDF" disabled={sel.size === 0} onPress={() => setPdf([...sel])} />
+        </View>
+      ) : null}
       <ScrollView style={{ flex: 1, minHeight: 120 }} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingVertical: 8, gap: 2 }}>
         {recent.length === 0 ? (
           <T size={13} tone="muted" style={{ paddingHorizontal: 12 }}>
@@ -116,13 +159,14 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           recent.map((c) => (
             <Pressable
               key={c.id}
-              onPress={() => openChat(c.id)}
-              onLongPress={() => actions(c.id, c.title)}
-              accessibilityRole="button"
+              onPress={() => (sel ? toggle(c.id) : openChat(c.id))}
+              onLongPress={() => (sel ? toggle(c.id) : setSel(new Set([c.id])))}
+              accessibilityRole={sel ? 'checkbox' : 'button'}
+              {...(sel ? { accessibilityState: { checked: sel.has(c.id) } } : {})}
               accessibilityLabel={c.title}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 12, borderRadius: 14, backgroundColor: c.id === activeId || pressed ? pal.surface2 : 'transparent' })}
             >
-              <Icon name="chat" size={18} color={pal.muted} />
+              {sel ? <T size={17} style={{ width: 18, textAlign: 'center' }}>{sel.has(c.id) ? '☑' : '☐'}</T> : <Icon name="chat" size={18} color={pal.muted} />}
               <T numberOfLines={1} weight={c.id === activeId ? 'semibold' : 'regular'} style={{ flex: 1 }}>
                 {c.title}
               </T>
@@ -137,10 +181,11 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
         ) : null}
         {recent.length > 0 && (
           <T size={11} tone="muted" style={{ paddingHorizontal: 12, marginTop: 4 }}>
-            Mantén pulsada una para archivar, bifurcar o borrar
+            {sel ? 'Toca para marcar; «⋯» con una sola marcada para archivar, bifurcar o borrar' : 'Mantén pulsada una para seleccionar (PDF de varias), archivar, bifurcar o borrar'}
           </T>
         )}
       </ScrollView>
+      <PdfChats ids={pdf ?? []} open={!!pdf} onClose={() => setPdf(null)} onDone={() => setSel(null)} />
     </>
   );
 }
