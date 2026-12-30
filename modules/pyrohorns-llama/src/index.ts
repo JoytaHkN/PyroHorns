@@ -740,6 +740,15 @@ export function saveImageToGallery(path: string): Promise<string> {
   return Native.saveImageToGallery(path);
 }
 export const shareFile = (path: string, mime: string): Promise<void> => Native.shareFile(path, mime);
+/** P118: copia un video (Películas/PyroHorns) o un audio (Música/PyroHorns) a la galería y devuelve su content://. */
+export const saveMediaToGallery = (path: string, mime: string): Promise<string> => Native.saveMediaToGallery(path, mime);
+/** Abre un archivo de la galería con la app que el usuario elija. */
+export const openMedia = (uri: string, mime: string): void => Native.openMedia(uri, mime);
+export const shareMedia = (uri: string, mime: string): void => Native.shareMedia(uri, mime);
+/** P118 (B1): las cookies del navegador de la app para esa dirección (`nombre=valor; …`, también las HttpOnly). */
+export const webCookies = (url: string): string => Native.webCookies(url);
+/** Borra del navegador de la app las cookies de esa dirección; devuelve cuántas había. */
+export const forgetWebCookies = (url: string): number => Native.forgetWebCookies(url);
 export function shareImage(uri: string): void {
   Native.shareImage(uri);
 }

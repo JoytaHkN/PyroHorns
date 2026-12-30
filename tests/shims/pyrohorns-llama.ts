@@ -127,6 +127,11 @@ export function setLightBars() { return null as any; }
 export function setNotesWidget() { return null as any; }
 export function setOrbColors() { return null as any; }
 export function shareFile() { return null as any; }
+export function saveMediaToGallery() { return null as any; }
+export function openMedia() { return null as any; }
+export function shareMedia() { return null as any; }
+export function webCookies() { return null as any; }
+export function forgetWebCookies() { return null as any; }
 export function shareImage() { return null as any; }
 export function showDone() { return null as any; }
 export function startWork() { return null as any; }

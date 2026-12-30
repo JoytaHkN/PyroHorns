@@ -127,6 +127,37 @@ class PyroHornsLlamaModule : Module() {
     return target.toString()
   }
 
+  /**
+   * P118: copia un video o un audio descargado a la galería (Películas o Música → PyroHorns) y devuelve su content://. Siempre
+   * crea uno nuevo: si ya había uno con ese nombre (otra calidad del mismo video), Android le pone «(1)» al nuevo.
+   */
+  private fun saveMediaToGallery(context: Context, source: File, mime: String): String {
+    require(source.isFile) { "El archivo descargado ya no está en el teléfono" }
+    val audio = mime.startsWith("audio/")
+    val collection = if (audio) MediaStore.Audio.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+    val resolver = context.contentResolver
+    val values = ContentValues().apply {
+      put(MediaStore.MediaColumns.DISPLAY_NAME, source.name)
+      put(MediaStore.MediaColumns.MIME_TYPE, mime)
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        put(MediaStore.MediaColumns.RELATIVE_PATH, "${if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES}/PyroHorns")
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
+      }
+    }
+    val target = resolver.insert(collection, values) ?: error("Android no dejó crear el archivo en la galería")
+    try {
+      val out = resolver.openOutputStream(target) ?: error("No se pudo escribir en la galería")
+      out.use { sink -> source.inputStream().use { it.copyTo(sink, 1 shl 16) } }
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        resolver.update(target, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+      }
+    } catch (e: Exception) {
+      resolver.delete(target, null, null)
+      throw e
+    }
+    return target.toString()
+  }
+
   // --- Fluidez (P42): cuánto tarda cada fotograma que dibuja la app, en tramos de 1 ms hasta 100. ---
   // P48: desde el último cambio de pantalla; `screenFrames` lo lee y lo vacía.
   private val screenBuckets = IntArray(101)
@@ -1595,6 +1626,47 @@ class PyroHornsLlamaModule : Module() {
       appCtx().startActivity(
         Intent.createChooser(send, "Compartir imagen").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
       )
+    }
+
+    // P118: videos y audios descargados (yt-dlp en Debian) a la galería, y abrirlos o compartirlos desde allí.
+    val saveMediaToGalleryFn = AsyncFunction("saveMediaToGallery") Coroutine { path: String, mime: String ->
+      withContext(Dispatchers.IO) { saveMediaToGallery(appCtx(), File(path), mime) }
+    }
+    saveMediaToGalleryFn.runOnQueue(PyroHornsThreads.files)
+    Function("openMedia") { uri: String, mime: String ->
+      val view = Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(uri), mime)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+      try {
+        appCtx().startActivity(view)
+      } catch (_: ActivityNotFoundException) {
+        throw IllegalStateException("No hay ninguna app para abrir este archivo.")
+      }
+    }
+    Function("shareMedia") { uri: String, mime: String ->
+      val media = Uri.parse(uri)
+      val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, media)
+        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      send.clipData = ClipData.newRawUri("archivo", media)
+      appCtx().startActivity(
+        Intent.createChooser(send, "Compartir").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+      )
+    }
+    // P118 (B1): las cookies que el navegador de la app tiene para una dirección (también las HttpOnly, que la página no ve),
+    // para guardar la sesión cifrada y pasársela a yt-dlp. Y olvidarlas al cerrar la sesión.
+    Function("webCookies") { url: String -> android.webkit.CookieManager.getInstance().getCookie(url) ?: "" }
+    Function("forgetWebCookies") { url: String ->
+      val manager = android.webkit.CookieManager.getInstance()
+      val host = Uri.parse(url).host ?: ""
+      val names = (manager.getCookie(url) ?: "").split(";").map { it.substringBefore('=').trim() }.filter { it.isNotEmpty() }
+      // El dominio exacto y cada dominio padre («.www.ejemplo.com», «.ejemplo.com»): la cookie pudo guardarse en cualquiera.
+      val labels = host.split('.').filter { it.isNotEmpty() }
+      val domains = (0 until maxOf(labels.size - 1, 0)).map { "." + labels.drop(it).joinToString(".") }
+      for (name in names) {
+        manager.setCookie(url, "$name=; Max-Age=0; Path=/")
+        for (domain in domains) manager.setCookie(url, "$name=; Max-Age=0; Path=/; Domain=$domain")
+      }
+      manager.flush()
+      names.size
     }
 
     // P94: VPN propia (WireGuard). El túnel lo lleva PyroHornsVpnController en el proceso «:vpn».
