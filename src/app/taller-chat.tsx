@@ -71,6 +71,7 @@ import { ChatDock } from '@/components/local-preview';
 import { PreguntasCard, VistaPreviaCard } from '@/components/bloques-chat';
 import { leerPreguntas, leerVistaPrevia, preguntasComoTexto } from '@/lib/bloques-chat';
 import { useTheme } from '@/theme/use-palette';
+import { revisarConsumoPasado } from '@/lib/consumo-pasado-run';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
 
@@ -371,6 +372,8 @@ export default function WorkshopChat() {
   const overall = useMemo(() => lifetime ?? totalSpent(spentMap), [lifetime, spentMap]);
   // Consumo de ESTE proyecto desde que se usa (pedido del 2026-12-30): el total general era el mismo en todos los proyectos.
   const projectSpent = useClaude((s) => s.projectLifetime?.[key]) ?? spent;
+  // Lo de antes del 30/12 (cuando no se guardaba por proyecto) sale de los registros de Claude Code (P038, punto 3).
+  useEffect(() => void revisarConsumoPasado(), []);
   const theme = useTheme();
   const five = current(limits?.fiveHour, Date.now());
   // Círculo de Codex (aprobado el 2026-12-28): su ventana principal; al tocarlo, las dos y si consta sin cupo.

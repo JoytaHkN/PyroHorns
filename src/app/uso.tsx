@@ -15,6 +15,7 @@ import { current, thousands, totalSpent } from '@/lib/claude-usage';
 import { useChat } from '@/store/chat';
 import { useClaude } from '@/store/claude';
 import { usePalette, useTheme } from '@/theme/use-palette';
+import { revisarConsumoPasado } from '@/lib/consumo-pasado-run';
 
 const WEEK = 7 * 86_400_000;
 const LETTERS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -27,6 +28,8 @@ export default function Uso() {
   const { limits, days, spent, lifetime, projectLifetime, plan, setPlan } = useClaude();
   const [detail, setDetail] = useState(false);
   const [now, setNow] = useState(Date.now());
+  // Lo anterior a que la app guardara el total por proyecto: de los registros de Claude Code (P038, punto 3).
+  useEffect(() => void revisarConsumoPasado(), []);
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 60_000);
     return () => clearInterval(timer);
@@ -73,7 +76,7 @@ export default function Uso() {
               </View>
             ))}
           </View>
-          <T size={12} tone="muted">{`${week.reduce((n, d) => n + d.turns, 0)} respuestas · US$${weekCost.toFixed(2).replace('.', ',')} en la semana · ${thousands(total.read + total.written)} tokens acumulados · US$${total.cost.toFixed(2).replace('.', ',')} desde el inicio del registro`}</T>
+          <T size={12} tone="muted">{`${week.reduce((n, d) => n + d.turns, 0)} respuestas · US$${weekCost.toFixed(2).replace('.', ',')} en la semana · ${thousands(total.read + total.written)} tokens acumulados · US$${total.cost.toFixed(2).replace('.', ',')} desde el inicio (también lo usado desde la terminal)`}</T>
         </Glass>
         <SectionLabel>Lo que costaría por API</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 14, gap: 8 }}>

@@ -226,3 +226,4 @@
 - 2026-12-30 · (este commit) · Tailscale en la instalación de todos los sistemas: los instaladores lo instalan y encienden; Mi PC paso 1-C; prueba en `my-pc`; sin probar en un PC.
 - 2026-12-30 · (este commit) · Modelos GGUF por pestañas y tarjetas (estilo OpenRouter) y, por defecto, el mejor de cada área según la RAM del equipo (P036); prueba `mejores-modelos`; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Método de proyecto: «Siempre» solo con proyectos o funciones nuevas y parada tras Tareas (P038 6a y 6b); prueba `metodo-proyecto`.
+- 2026-12-30 · (este commit) · Consumo de Claude Code desde el inicio de cada proyecto, recuperado de sus registros en Debian (P038 punto 3, P003/P025); prueba `consumo-pasado`; sin probar en el móvil.

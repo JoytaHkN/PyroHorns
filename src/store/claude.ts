@@ -6,6 +6,7 @@ import { DEFAULT_PLAN } from '@/lib/api-cost';
 import { dayKey } from '@/lib/calendar';
 import { persistStorage } from './storage';
 import { quotaManager } from '@/lib/smo/quota';
+import { mezclarConsumo } from '@/lib/consumo-pasado';
 
 /** Lo anunciado como rechazado, hasta que la respuesta cierre. */
 const rejected = new Map<string, QuotaStop>();
@@ -31,6 +32,10 @@ interface State {
   unpause: (path: string) => void;
   take: (path: string, line: Record<string, unknown>) => void;
   forget: (path: string) => void;
+  /** Última vez que se leyeron los registros de Claude Code para recuperar el consumo anterior (P038, punto 3). */
+  pasadoRevisado?: number;
+  /** Mezcla lo recuperado de los registros (por proyecto y en total) con lo que ya se llevaba: el mayor de cada campo. */
+  fijarConsumoPasado: (porProyecto: Record<string, LifetimeSpent>, total: LifetimeSpent) => void;
 }
 
 export const useClaude = create<State>()(
@@ -96,6 +101,15 @@ export const useClaude = create<State>()(
           });
         }
       },
+      fijarConsumoPasado: (porProyecto, total) =>
+        set((s) => {
+          const antes = s.lifetime ?? totalSpent(s.spent);
+          return {
+            projectLifetime: mezclarConsumo(s.projectLifetime ?? {}, porProyecto),
+            lifetime: mezclarConsumo({ t: antes }, { t: total }).t!,
+            pasadoRevisado: Date.now(),
+          };
+        }),
       forget: (path) =>
         set((s) => {
           const spent = { ...s.spent };
