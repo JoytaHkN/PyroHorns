@@ -104,6 +104,15 @@ function leerTareas(path: string, carpeta: string): Avance | null {
   }
 }
 
+/** ¿Existe este archivo del proyecto? (null si no se pudo mirar: entonces no se frena el método). */
+export function existeEnProyecto(path: string, rel: string): boolean | null {
+  try {
+    return new File(`${raiz(path)}/${rel}`).exists;
+  } catch {
+    return null;
+  }
+}
+
 export const useMetodo = create<State>()(
   persist(
     (set, get) => {
@@ -203,7 +212,10 @@ export function metodoTrasTurno(clave: string, fallo: boolean): string | null {
   const m = metodoActivo(st, clave);
   const avance = m ? st.leerAvance(clave) : null;
   if (!pend || !m || m.fase !== pend.fase || fallo) return null;
-  const r = trasTurno({ fase: m.fase, paradas: st.config.paradas, avance, hechasAntes: pend.hechasAntes, seguidos: m.seguidos });
+  // Idea y Plan solo avanzan si el agente dejó su archivo (spec.md o plan.md).
+  const propio = m.fase === 'idea' ? rutas(m.carpeta).spec : m.fase === 'plan' ? rutas(m.carpeta).plan : null;
+  const archivo = propio ? existeEnProyecto(clave, propio) : null;
+  const r = trasTurno({ fase: m.fase, paradas: st.config.paradas, avance, hechasAntes: pend.hechasAntes, seguidos: m.seguidos, ...(archivo === null ? {} : { archivo }) });
   useMetodo.setState((s) => {
     const p = s.proyectos[clave];
     return p?.metodo ? { proyectos: { ...s.proyectos, [clave]: { ...p, metodo: { ...p.metodo, fase: r.fase, seguidos: r.seguidos } } } } : s;

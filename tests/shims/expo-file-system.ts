@@ -2,10 +2,12 @@
 export class File {
   uri: string;
   name: string;
-  exists = false;
+  exists: boolean;
   constructor(...parts: unknown[]) {
     this.uri = typeof parts[0] === 'string' ? parts[0] : 'file:///shim';
     this.name = this.uri.split('/').pop() ?? '';
+    // Una prueba puede decir qué archivos existen (`globalThis.__fsExists`).
+    this.exists = !!(globalThis as { __fsExists?: Set<string> }).__fsExists?.has(this.uri);
   }
   text(): string { return ''; }
   write(_data: string) {}

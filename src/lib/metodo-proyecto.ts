@@ -15,6 +15,8 @@
  * reutilizan estas funciones: nada de esto depende del Taller.
  */
 
+import { vistaPreviaDe } from './bloques-chat';
+
 /* ---------- Fases ---------- */
 
 export type Fase = 'idea' | 'aclarar' | 'plan' | 'tareas' | 'hacer' | 'hecho';
@@ -198,17 +200,18 @@ function faseCompleta(o: Envolver): string {
         `Fase Idea: convierte el pedido en ${r.spec} con estas secciones: Resumen; Para quién; Historias de usuario («como…, quiero…, para…»); Requisitos numerados (R1, R2…) que se puedan comprobar; Criterios de aceptación; Fuera del alcance; Dudas abiertas.`,
         'Describe qué se quiere y por qué, no cómo: no elijas tecnología ni escribas código todavía.',
         o.paradas === 'esperar'
-          ? 'Al final, haz en el chat hasta 5 preguntas concretas sobre lo que no esté claro, numeradas y cada una con la opción que sugieres. Después espera mis respuestas.'
+          ? 'Al final, haz hasta 5 preguntas concretas sobre lo que no esté claro, en un bloque ```preguntas``` (cada una «1. ¿…?», con «(varias)» si admite más de una, sus opciones debajo «- …» y la que recomiendas marcada «(recomendada)»): la app las muestra para contestar tocando. Después espera mis respuestas.'
           : 'No me preguntes: donde haya dudas, elige lo más razonable y anótalo en una sección «Suposiciones».',
       ].join('\n');
     case 'aclarar':
       return o.paradas === 'esperar'
-        ? `Fase Aclarar: incorpora mis respuestas a ${r.spec} (sección «Aclaraciones») y quita de «Dudas abiertas» lo resuelto. Si aún falta algo importante, haz como mucho 3 preguntas más; si no, dime en una línea que la especificación está lista para el Plan. No escribas código.`
+        ? `Fase Aclarar: incorpora mis respuestas a ${r.spec} (sección «Aclaraciones») y quita de «Dudas abiertas» lo resuelto. Si aún falta algo importante, haz como mucho 3 preguntas más, en un bloque \`\`\`preguntas\`\`\` con la opción recomendada marcada; si no, dime en una línea que la especificación está lista para el Plan. No escribas código.`
         : `Fase Aclarar: relee ${r.spec}, resuelve tú las dudas abiertas con la opción más razonable y anótalas en «Aclaraciones» como suposiciones. No preguntes ni escribas código.`;
     case 'plan':
       return [
         `Fase Plan: escribe ${r.plan} a partir de ${r.spec}: enfoque técnico y por qué; tecnologías (las que ya usa el proyecto, salvo una razón fuerte); archivos que se crean o cambian; datos y estados; cómo se va a probar; riesgos.`,
-        'Cumple la constitución y, si algo la contradice, dilo. No escribas código todavía. Termina con un resumen del plan de 3 a 5 líneas en el chat.',
+        `Además crea ${vistaPreviaDe(o.carpeta)}: una maqueta de cómo se verá el resultado final (las pantallas con datos de ejemplo; si el cambio no se ve, un «antes y después» corto), en una sola página HTML con su CSS dentro y sin recursos de internet.`,
+        'Cumple la constitución y, si algo la contradice, dilo. No escribas código todavía. Termina con un resumen del plan de 3 a 5 líneas en el chat y un bloque ```vista-previa``` con la ruta de la maqueta.',
       ].join('\n');
     case 'tareas':
       return [
@@ -231,13 +234,13 @@ function faseCompacta(o: Envolver): string {
   const r = rutas(o.carpeta);
   switch (o.fase) {
     case 'idea':
-      return `Escribe ${r.spec}: resumen, requisitos R1…, criterios de aceptación, fuera del alcance, dudas. Qué y por qué, sin código. ${o.paradas === 'esperar' ? 'Al final haz hasta 3 preguntas y espera.' : 'No preguntes: anota tus suposiciones.'}`;
+      return `Escribe ${r.spec}: resumen, requisitos R1…, criterios de aceptación, fuera del alcance, dudas. Qué y por qué, sin código. ${o.paradas === 'esperar' ? 'Al final haz hasta 3 preguntas en un bloque ```preguntas``` («1. ¿…?», opciones «- …», una «(recomendada)») y espera.' : 'No preguntes: anota tus suposiciones.'}`;
     case 'aclarar':
       return o.paradas === 'esperar'
         ? `Añade mis respuestas a ${r.spec} («Aclaraciones»). Si falta algo, como mucho 2 preguntas; si no, di que está listo. Sin código.`
         : `Resuelve tú las dudas de ${r.spec} y anótalas en «Aclaraciones». Sin preguntas ni código.`;
     case 'plan':
-      return `Escribe ${r.plan}: enfoque, tecnologías del proyecto, archivos, pruebas, riesgos. Sin código. Resume en 3 líneas.`;
+      return `Escribe ${r.plan}: enfoque, tecnologías del proyecto, archivos, pruebas, riesgos. Sin código. Resume en 3 líneas. Crea ${vistaPreviaDe(o.carpeta)}: maqueta HTML simple del resultado, y pon su ruta en un bloque \`\`\`vista-previa.`;
     case 'tareas':
       return `Escribe ${r.tareas}: tareas pequeñas en orden, una por línea: «- [ ] T001 Qué hacer (archivo)». Sin código.`;
     case 'hacer':
@@ -319,10 +322,12 @@ export interface FinDeTurno extends Paso {
  * Terminó bien un turno del método en `fase`: qué fase queda y si la app manda sola el siguiente turno. Con «Esperar mi
  * aprobación» se detiene tras Aclarar y tras el Plan; Tareas pasa sola a Hacer y Hacer sigue mientras avance.
  */
-export function trasTurno(o: { fase: Fase; paradas: Paradas; avance: Avance | null; hechasAntes: number; seguidos: number }): FinDeTurno {
+export function trasTurno(o: { fase: Fase; paradas: Paradas; avance: Avance | null; hechasAntes: number; seguidos: number; archivo?: boolean }): FinDeTurno {
   const seguido = o.paradas === 'seguido';
   const quieto = (fase: Fase, detenido = false): FinDeTurno => ({ fase, enviar: null, seguidos: o.seguidos, aviso: detenido && seguido ? 'detenido' : null });
   const pasa = (fase: Fase): FinDeTurno => ({ fase, enviar: mensajeAuto.sigue(fase), seguidos: 0, aviso: null });
+  // Si el agente no escribió el archivo de la fase (spec.md en Idea, plan.md en Plan), no se avanza en falso: se queda y avisa.
+  if (o.archivo === false && (o.fase === 'idea' || o.fase === 'plan')) return quieto(o.fase, true);
   switch (o.fase) {
     case 'idea':
       // Las preguntas ya están en el chat: con «Esperar» se pasa a Aclarar y se esperan las respuestas.
@@ -348,11 +353,12 @@ export function trasTurno(o: { fase: Fase; paradas: Paradas; avance: Avance | nu
 export function pista(fase: Fase, paradas: Paradas, avance: Avance | null): string {
   switch (fase) {
     case 'idea':
-      return 'El agente escribe la especificación (spec.md).';
+      // Quieto en Idea: el agente terminó su turno y no apareció spec.md.
+      return 'No encontré spec.md: pídele al agente que lo escriba, o pulsa «Aprobar y seguir» si ya está.';
     case 'aclarar':
       return paradas === 'esperar' ? 'Contesta sus preguntas en el chat y, cuando esté claro, pulsa «Aprobar y seguir».' : 'El agente resuelve las dudas solo.';
     case 'plan':
-      return paradas === 'esperar' ? 'Revisa el plan (plan.md): pide cambios en el chat o apruébalo.' : 'El agente escribe el plan (plan.md).';
+      return paradas === 'esperar' ? 'Revisa el plan (plan.md) y su vista previa: pide cambios en el chat o apruébalo. Si no aparece plan.md, pídele que lo escriba.' : 'El agente escribe el plan (plan.md).';
     case 'tareas':
       return avance?.total ? 'Tareas listas: «Aprobar y seguir» empieza a hacerlas.' : 'El agente divide el plan en tareas (tasks.md).';
     case 'hacer':

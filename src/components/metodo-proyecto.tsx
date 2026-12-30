@@ -29,7 +29,8 @@ import {
   type Cuando,
   type Paradas,
 } from '@/lib/metodo-proyecto';
-import { metodoAccion, metodoActivo, useMetodo } from '@/store/metodo-proyecto';
+import { vistaPreviaDe } from '@/lib/bloques-chat';
+import { existeEnProyecto, metodoAccion, metodoActivo, useMetodo } from '@/store/metodo-proyecto';
 import { usePalette } from '@/theme/use-palette';
 
 /** Ajustes globales: valen para todos los proyectos. */
@@ -64,6 +65,8 @@ export function MetodoFranja({ path, busy, onSend, onOpen }: { path: string; bus
   }, [busy, path, metodo?.fase, metodo?.carpeta]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!metodo) return null;
   const fase = metodo.fase;
+  // La maqueta del Plan (vista-previa.html, junto a spec y plan): se puede ver desde el Plan en adelante.
+  const maqueta = fase !== 'idea' && fase !== 'aclarar' && !busy && existeEnProyecto(path, vistaPreviaDe(metodo.carpeta)) ? vistaPreviaDe(metodo.carpeta) : null;
   const run = (accion: 'aprobar' | 'volver' | 'saltar') => {
     const text = metodoAccion(path, accion);
     if (text) onSend(text);
@@ -101,6 +104,7 @@ export function MetodoFranja({ path, busy, onSend, onOpen }: { path: string; bus
                 <Chip label={fase === 'hacer' ? 'Seguir con las tareas' : 'Aprobar y seguir'} onPress={() => run('aprobar')} />
                 {volver(fase) ? <Chip label="Volver" soft onPress={() => run('volver')} /> : null}
                 {fase !== 'hacer' && fase !== 'tareas' ? <Chip label="Saltar al código" soft onPress={() => run('saltar')} /> : null}
+                {maqueta ? <Chip label="👁 Vista previa" soft onPress={() => router.push({ pathname: '/vista-previa', params: { path, file: maqueta } })} /> : null}
               </>
             )}
           </View>

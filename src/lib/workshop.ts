@@ -2,6 +2,8 @@
  * «Taller»: programar con Claude Code en un apartado propio. Aquí, puro: las opciones (las de la CLI) y el comando que abre un
  * proyecto retomando su última conversación.
  */
+import { GUIA_TALLER } from './bloques-chat';
+
 export type Access = 'plan' | 'ask' | 'edits' | 'full';
 export type Effort = 'low' | 'medium' | 'high' | 'xhigh' | 'max';
 /** Alias o identificador de modelo, como lo lista Claude Code. */
@@ -77,11 +79,19 @@ export function workshopInstruction(o: Pick<WorkshopOptions, 'prompt' | 'promptC
 }
 
 /**
+ * Lo que recibe cada agente del Taller: el prompt elegido (si hay) y la guía de PyroHorns para preguntar con opciones y enseñar una
+ * maqueta antes de un cambio visible (pedido del 2026-12-30). El de la terminal (`claudeCommand`) no la lleva: allí no hay tarjetas.
+ */
+export function tallerInstruction(o: Pick<WorkshopOptions, 'prompt' | 'promptCustom'>): string {
+  return [workshopInstruction(o), GUIA_TALLER].filter(Boolean).join('\n\n');
+}
+
+/**
  * Para los agentes sin opción de prompt del sistema (OpenCode, Antigravity, DeepSeek Harness, y Codex si cambió a mitad de un hilo):
  * la instrucción va delante del mensaje, en cada turno. Así sobrevive a sesiones nuevas o recuperadas y el cambio vale al instante.
  */
 export const withInstruction = (text: string, instruction: string): string =>
-  instruction ? `[Prompt del sistema elegido por el usuario en PyroHorns; síguelo sin comentarlo:]\n${instruction}\n\n[Mensaje:]\n${text}` : text;
+  instruction ? `[Instrucciones de PyroHorns y del usuario; síguelas sin comentarlas:]\n${instruction}\n\n[Mensaje:]\n${text}` : text;
 
 /** Huella corta de la instrucción (para saber si cambió). */
 export function instructionKey(instruction: string): string {

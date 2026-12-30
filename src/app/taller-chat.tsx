@@ -67,6 +67,8 @@ import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
 import { AgentQuestionModal } from '@/components/question-modal';
 import { WorkshopReliefButton } from '@/components/relief-button';
+import { PreguntasCard, VistaPreviaCard } from '@/components/bloques-chat';
+import { leerPreguntas, leerVistaPrevia, preguntasComoTexto } from '@/lib/bloques-chat';
 import { useTheme } from '@/theme/use-palette';
 
 const STATUS = { running: 'En curso…', ask: 'Espera tu permiso', done: 'Hecho', error: 'Falló', denied: 'No permitido' };
@@ -107,17 +109,31 @@ function ThinkingBlock({ text }: { text: string }) {
   );
 }
 
-/** Una respuesta del agente, con los mismos iconos que el chat. */
-function Answer({ text, at }: { text: string; at?: number | undefined }) {
+/**
+ * Una respuesta del agente, con los mismos iconos que el chat. Los bloques ```preguntas y ```vista-previa salen como tarjetas
+ * (pedido del 2026-12-30): las preguntas se contestan tocando solo en la última respuesta (`onAnswer`); en las anteriores quedan
+ * como lista.
+ */
+function Answer({ text, at, path, onAnswer }: { text: string; at?: number | undefined; path: string; onAnswer?: ((text: string) => void) | undefined }) {
+  const blocks = useMemo(() => {
+    const q = leerPreguntas(text);
+    const afterQ = q ? q.resto : text;
+    const v = leerVistaPrevia(afterQ, path);
+    const body = v ? v.resto : afterQ;
+    return { q, v, body, plain: q ? [body, preguntasComoTexto(q.preguntas)].filter(Boolean).join('\n\n') : body };
+  }, [text, path]);
+  const { q, v, body, plain } = blocks;
   return (
-    <View style={{ gap: 2 }}>
-      <Markdown text={text} selectable />
-      <ReplyActions text={text} at={at} />
+    <View style={{ gap: 6 }}>
+      {(q && !onAnswer ? plain : body) ? <Markdown text={q && !onAnswer ? plain : body} selectable /> : null}
+      {v ? <VistaPreviaCard proyecto={path} archivo={v.archivo} /> : null}
+      {q && onAnswer ? <PreguntasCard preguntas={q.preguntas} onEnviar={onAnswer} /> : null}
+      <ReplyActions text={plain} at={at} />
     </View>
   );
 }
 
-function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (text: string) => void }) {
+function Row({ item, path, onEdit, onAnswer }: { item: AgentItem; path: string; onEdit: (text: string) => void; onAnswer?: ((text: string) => void) | undefined }) {
   const pal = usePalette();
   const copy = useCopy();
   const [all, setAll] = useState(false);
@@ -146,7 +162,7 @@ function Row({ item, path, onEdit }: { item: AgentItem; path: string; onEdit: (t
         </View>
       </View>
     );
-  if (item.kind === 'text') return <Answer text={item.text} at={item.at} />;
+  if (item.kind === 'text') return <Answer text={item.text} at={item.at} path={path} onAnswer={onAnswer} />;
   if (item.kind === 'thinking') return <ThinkingBlock text={item.text} />;
   if (item.kind === 'note') return <T size={13} tone="muted" selectable>{item.text}</T>;
   return (
@@ -380,6 +396,11 @@ export default function WorkshopChat() {
   const list = useRef<FlatList>(null);
   const follow = useFollow();
   const items = chat?.items ?? [];
+  // Solo se contesta tocando lo que el agente dijo después del último mensaje del usuario.
+  const lastUser = useMemo(() => {
+    for (let i = items.length - 1; i >= 0; i--) if (items[i]!.kind === 'user') return i;
+    return -1;
+  }, [items]);
   const itemText = (x: AgentItem) => (x.kind === 'tool' ? `${x.name} ${x.detail} ${x.output ?? ''}` : x.text);
   const matches = useMemo(() => (finding ? findMatches(items.map(itemText), query) : []), [finding, items, query]);
   const goTo = (n: number) => {
@@ -487,6 +508,13 @@ export default function WorkshopChat() {
 
   const queue_resume = () => useQueue.getState().pause(queueKey, false);
   /** Para las ideas de la pantalla de bienvenida: un chat vacío nunca está ocupado ni tiene adjuntos pendientes. */
+  // Las respuestas de una tarjeta de preguntas siguen la conversación (con la fase del Método, si hay) y no empiezan un método.
+  const answerQuestions = (message: string) => {
+    follow.resume();
+    tapFeedback();
+    queue_resume();
+    send(key, message, share, 'seguir');
+  };
   const quickSend = (message: string) => {
     follow.resume();
     tapFeedback();
@@ -664,10 +692,10 @@ export default function WorkshopChat() {
           renderItem={({ item, index }) =>
             matches.includes(index) ? (
               <View style={{ borderRadius: 18, borderWidth: 2, borderColor: matches[at] === index ? ring : `${ring}59`, padding: 2 }}>
-                <Row item={item} path={key} onEdit={setText} />
+                <Row item={item} path={key} onEdit={setText} onAnswer={index > lastUser && !chat?.busy ? answerQuestions : undefined} />
               </View>
             ) : (
-              <Row item={item} path={key} onEdit={setText} />
+              <Row item={item} path={key} onEdit={setText} onAnswer={index > lastUser && !chat?.busy ? answerQuestions : undefined} />
             )
           }
           onScrollToIndexFailed={(info) => {

@@ -173,6 +173,11 @@ check(st().proyectos[P]?.metodo?.fase === 'idea' && st().proyectos[P]?.metodo?.c
 check(w1.includes('fase 1 de 5: Idea') && w1.endsWith('Crea una app de notas'), 'el agente recibe la fase y el mensaje');
 check(metodoEnvio(P, '/understand', 'claude', 'app') === '/understand', 'las órdenes de la app van tal cual');
 // El turno de Idea terminó bien: con «Esperar», queda en Aclarar sin mandar nada.
+// Sin spec.md el método no avanza en falso: se queda en Idea (y la franja lo dice).
+metodoEnvio(P, 'Crea una app de notas', 'claude');
+check(metodoTrasTurno(P, false) === null && st().proyectos[P]?.metodo?.fase === 'idea', 'sin spec.md, Idea no avanza');
+check(pista('idea', 'esperar', null).includes('spec.md'), 'la franja dice que falta spec.md');
+(globalThis as { __fsExists?: Set<string> }).__fsExists = new Set(['file:///tmp/no-existe-p109/notas/specs/001-app-notas/spec.md']);
 metodoEnvio(P, 'Crea una app de notas', 'claude');
 check(metodoTrasTurno(P, false) === null && st().proyectos[P]?.metodo?.fase === 'aclarar', 'tras Idea, Aclarar espera tus respuestas');
 check(metodoEnvio(P, 'sí, con etiquetas', 'local').includes('Aclarar') && metodoEnvio(P, 'sí, con etiquetas', 'local').length < COMPACTO_MAX + 40, 'tus respuestas van con Aclarar (compacto para el local)');

@@ -216,3 +216,4 @@
 - 2026-12-30 · (este commit) · Rueda de modelos: elige al girarla (franja del centro, como las fechas), ▲/▼ y buscador; aplicada también en el Taller, donde seguía la lista larga; cuentas en `lib/model-wheel.ts` con prueba; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Avisos rápidos: las confirmaciones («Copiado», «Guardado», «Listo»…) salen en una franja que se va sola, sin «Aceptar»; prueba `aviso-rapido`; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Consumo por proyecto en el Taller (`projectLifetime`, `addProjectSpent`): leídos, escritos y US$ de cada proyecto desde que se usa; prueba en `claude-usage`; sin probar en el móvil.
+- 2026-12-30 · (este commit) · P109: preguntas para tocar (bloque ```preguntas```), maqueta de vista previa (Plan y propuestas del Taller, pantalla `vista-previa`) e Idea/Plan sin avanzar si falta su archivo; prueba `bloques-chat`; sin probar en el móvil.

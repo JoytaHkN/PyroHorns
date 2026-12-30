@@ -7,7 +7,9 @@ import { DETAIL_TEXT, type ReplyDetail } from './profile-prefs';
  */
 const OPTIONS =
   ' Solo cuando necesites que el usuario decida algo, haz la pregunta y pon al final las respuestas posibles así:\n' +
-  '```opciones\nPrimera respuesta\nSegunda respuesta\n```';
+  '```opciones\nPrimera respuesta\nSegunda respuesta\n```\n' +
+  'Si son varias preguntas, usa en su lugar un bloque ```preguntas```: cada pregunta en su línea («1. ¿…?», con «(varias)» si admite más de una), ' +
+  'sus opciones debajo («- …») y la que recomiendas marcada «(recomendada)».';
 
 /** Para que el modelo no diga que no tiene acceso al teléfono (P37-2). Sin ejemplos: un modelo pequeño los copia. */
 const ABILITIES = ' La app puede llamar a contactos, agendar, abrir y leer el calendario, poner alarmas, abrir el Reloj y anotar cuando se pide como una orden; no digas que no tiene acceso. Tú no las haces al responder: si la app no muestra su confirmación, no digas que ya está hecho.';

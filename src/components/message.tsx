@@ -1,3 +1,5 @@
+import { PreguntasCard } from './bloques-chat';
+import { leerPreguntas, preguntasComoTexto } from '@/lib/bloques-chat';
 import { router } from 'expo-router';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { chatImageUri } from '@/lib/chat-images';
@@ -383,7 +385,11 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
   const showBody = m.status !== 'thinking' || !!m.content;
   // Los bloques de acción del asistente no se muestran como código: salen como tarjetas.
   const parsedActions = extractActions(m.content);
-  const visible = parsedActions.text.replace(/```(?:herramienta|tool)[\s\S]*?(?:```|$)/gi, '').trim();
+  const withQuestions = parsedActions.text.replace(/```(?:herramienta|tool)[\s\S]*?(?:```|$)/gi, '').trim();
+  // Varias preguntas (```preguntas): tarjeta para contestar tocando en la última respuesta; en las anteriores, como lista.
+  const questions = live ? null : leerPreguntas(withQuestions);
+  const askable = !!questions && isLast && m.status === 'done';
+  const visible = questions ? (askable ? questions.resto : [questions.resto, preguntasComoTexto(questions.preguntas)].filter(Boolean).join('\n\n')) : withQuestions;
   const { text, options, rest } = extractOptions(visible);
   // Solo la última respuesta se contesta tocando; en las anteriores las opciones quedan como lista.
   const tappable = isLast && m.status === 'done' && options.length > 0;
@@ -419,6 +425,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
       {m.status === 'interrupted' && isLast ? <Interrupted m={m} convId={convId} /> : null}
       <AssistantActions m={m} convId={convId} />
       {tappable ? <Choices options={options} convId={convId} /> : null}
+      {askable && questions ? <PreguntasCard preguntas={questions.preguntas} onEnviar={(t) => void send(t, convId)} /> : null}
       {live ? null : m.content ? (
         <Actions m={m} convId={convId} isLast={isLast} footer={footer.join(' · ')} />
       ) : footer.length > 0 ? (

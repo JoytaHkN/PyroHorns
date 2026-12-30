@@ -81,7 +81,7 @@ import { accesoEfectivo } from '@/lib/permisos-agente';
 import { usePermisosAgente } from './permisos-agente';
 import { pendingRejection, useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
-import { instructionKey, withInstruction, workshopInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
+import { instructionKey, withInstruction, tallerInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 import { cuentaDe, slotPrefix, type DualService, type Slot } from '@/lib/cuentas-dobles';
@@ -252,7 +252,7 @@ const codexResume = new Map<string, string>();
 /** Prompt del sistema con que se abrió cada hilo de Codex (hilo → huella): si cambia, va delante del mensaje. */
 const codexInstr = new Map<string, string>();
 /** «Prompt del sistema» elegido en las opciones del Taller ('' si ninguno). */
-const currentInstruction = (): string => workshopInstruction(useSettings.getState().workshop);
+const currentInstruction = (): string => tallerInstruction(useSettings.getState().workshop);
 
 /** Ids con los que cada CLI retoma el hilo del proyecto (para guardarlos junto a la conversación). */
 const sessionIdsOf = (path: string): SessionIds => {
