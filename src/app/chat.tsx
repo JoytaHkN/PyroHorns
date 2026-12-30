@@ -492,12 +492,14 @@ export default function ChatScreen() {
           useQueue.getState().pause(conv.id, true);
           stop(conv.id);
         }} onOpenAgent={() => setPicker(true)} />
-        <ReliefButton
-          available={relief.available}
-          reason={relief.reason}
-          hops={tried.length}
-          onPress={() => void jump()}
-        />
+        {settings.jumpFloating ? (
+          <ReliefButton
+            available={relief.available}
+            reason={relief.reason}
+            hops={tried.length}
+            onPress={() => void jump()}
+          />
+        ) : null}
       </KeyboardAvoidingView>
       <SidePanel open={panel} onClose={closePanel} title="Esta conversación">
         <Glass raised style={{ marginHorizontal: 12, marginVertical: 6, borderRadius: 18, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -514,6 +516,17 @@ export default function ChatScreen() {
         )}
         {conv && messages.length ? (
           <>
+            {/* Salto de agente aquí, sin botón fijo sobre el chat (pedido del 2026-12-30). */}
+            <PanelRow
+              emoji="🔀"
+              title={tried.length ? `Salto de agente · ${tried.length}/3` : 'Salto de agente'}
+              subtitle={relief.available ? 'Sigue el siguiente agente listo, con el pedido y lo hecho' : relief.reason ?? 'Aún no disponible'}
+              onPress={closing(() => {
+                if (relief.available) void jump();
+                else toast.show({ label: 'Salto de agente', description: relief.reason ?? 'Aún no disponible.' });
+              })}
+            />
+            <PanelRow emoji="📌" title="Botón flotante de salto" subtitle={`${settings.jumpFloating ? 'Encendido' : 'Apagado'} · toca para cambiar`} onPress={() => useSettings.getState().setJumpFloating(!settings.jumpFloating)} />
             <PanelRow emoji="🔍" title="Buscar en la conversación" onPress={closing(() => setSearching(true))} />
             <PanelRow emoji="📤" title="Compartir o exportar" onPress={closing(() => shareConversation(conv.id))} />
             <PanelRow emoji="🌿" title="Bifurcar" subtitle="Una copia para seguir por otro camino" onPress={closing(() => { const fork = forkConversation(conv.id); if (fork) visit(fork); })} />

@@ -45,6 +45,9 @@ interface SettingsState {
   modelOverride: string | null;
   /** R11: cómo selecciona el selector automático y qué proveedores integra, elegidos en ventana con opciones. */
   autoSelector: { mode: 'auto' | 'manual' | 'hybrid'; providers: string[] };
+  /** Botón flotante «Salto de agente» sobre el chat (Taller y chat general). Apagado: el salto está en las opciones del agente y en el panel. */
+  jumpFloating: boolean;
+  setJumpFloating: (v: boolean) => void;
   setAutoSelector: (v: { mode: 'auto' | 'manual' | 'hybrid'; providers: string[] }) => void;
   /** Spec 002: qué cuenta usa cada agente en el Taller y el chat general (si falta, la de la app). */
   cuentaAgente: Partial<Record<DualService, Slot>>;
@@ -329,6 +332,9 @@ export const useSettings = create<SettingsState>()(
       deep: false,
       modelOverride: null,
       autoSelector: { mode: 'auto', providers: ['openrouter', 'opencode', 'ollama', 'nvidia', 'google'] },
+      // Pedido del usuario (2026-12-30): el botón fijo molestaba sobre el chat; por defecto no flota.
+      jumpFloating: false,
+      setJumpFloating: (jumpFloating) => set({ jumpFloating }),
       setAutoSelector: (autoSelector) => set({ autoSelector }),
       cuentaAgente: {},
       setCuentaAgente: (service, slot) => set((st) => ({ cuentaAgente: { ...st.cuentaAgente, [service]: slot } })),

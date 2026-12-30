@@ -31,6 +31,7 @@ import { Chips } from './chips';
 import { CuentaSelector } from './cuenta-selector';
 import { dualOfAgent } from '@/lib/cuentas-dobles';
 import { Chip } from './premium';
+import { useWorkshopRelief } from './relief-button';
 import { T } from './text';
 
 interface Choice {
@@ -120,7 +121,36 @@ const PROMPT_HOW: Record<NonNullable<WorkshopOptions['agent']>, string> = {
  * Se toca un agente para sumarlo al final de la lista o quitarlo; el número es su turno. Con los que publican su uso (Claude Code y
  * Codex), el cambio puede ser antes de agotarse; Antigravity no lo publica: con él solo se cambia al recibir su aviso.
  */
-function ReliefOptions({ agent }: { agent: NonNullable<WorkshopOptions['agent']> }) {
+/**
+ * Salto de agente a mano (pedido del 2026-12-30): aquí, junto al relevo, en vez de un botón fijo sobre el chat. Pasa el pedido y lo
+ * hecho al siguiente agente listo (máximo 3 por pedido); el botón flotante se puede volver a encender.
+ */
+function JumpNow({ path }: { path: string }) {
+  const relief = useWorkshopRelief(path);
+  const floating = useSettings((s) => s.jumpFloating);
+  const [said, setSaid] = useState<string | null>(null);
+  return (
+    <>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <Chip
+          label={relief.hops > 0 ? `⇄ Saltar de agente ahora · ${relief.hops}/3` : '⇄ Saltar de agente ahora'}
+          soft={!relief.available}
+          onPress={() => {
+            const res = relief.jump();
+            setSaid(res.available ? 'Saltando: el siguiente agente listo sigue con el pedido y lo hecho.' : (res.reason ?? 'El salto aún no está disponible.'));
+          }}
+        />
+      </View>
+      <T size={11} tone="muted">{said ?? (relief.available ? 'Pasa el pedido y lo hecho al siguiente agente listo de la lista, sin esperar a que este llegue a su límite.' : relief.reason ?? '')}</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <T style={{ flex: 1 }}>Botón flotante en el chat</T>
+        <Switch isSelected={floating} onSelectedChange={(v: boolean) => useSettings.getState().setJumpFloating(v)} />
+      </View>
+    </>
+  );
+}
+
+function ReliefOptions({ agent, path }: { agent: NonNullable<WorkshopOptions['agent']>; path?: string | undefined }) {
   const relief = useSmoConfig((s) => s.agentRelief);
   const set = useSmoConfig((s) => s.updateAgentRelief);
   const cupo = useAgentCupo((s) => s.until);
@@ -133,6 +163,7 @@ function ReliefOptions({ agent }: { agent: NonNullable<WorkshopOptions['agent']>
     set({ order: relief.order.includes(a) ? relief.order.filter((x) => x !== a) : [...relief.order, a] });
   return (
     <>
+      {path ? <JumpNow path={path} /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <T weight="semibold" style={{ flex: 1 }}>{`Si ${name} llega a su límite, seguir con otro agente`}</T>
         <Switch isSelected={relief.enabled} onSelectedChange={(enabled: boolean) => set({ enabled })} />
@@ -216,7 +247,8 @@ function SystemPrompt({ options, change }: { options: WorkshopOptions; change: (
   );
 }
 
-export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptions>) => void }) {
+/** `path`: el proyecto abierto (en el chat del Taller), para ofrecer el salto de agente a mano. */
+export function AgentOptions({ change, path }: { change: (patch: Partial<WorkshopOptions>) => void; path?: string | undefined }) {
   const options = useSettings((s) => s.workshop);
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const agent = options.agent ?? 'claude';
@@ -309,7 +341,7 @@ export function AgentOptions({ change }: { change: (patch: Partial<WorkshopOptio
         </>
       ) : null}
       {/* El Agente local es para tareas cortas: ni dispara ni recibe relevos. */}
-      {agent !== 'local' ? <ReliefOptions agent={agent} /> : null}
+      {agent !== 'local' ? <ReliefOptions agent={agent} path={path} /> : null}
       <SystemPrompt options={options} change={change} />
     </View>
   );

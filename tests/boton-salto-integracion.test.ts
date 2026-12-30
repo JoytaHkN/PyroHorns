@@ -30,15 +30,31 @@ test('el botón flotante existe en el Taller y en el chat general y solo se acti
   assert.ok(btn.includes('jump: () => useAgent.getState().manualRelief(path)'));
 
   const taller = read('src/app/taller-chat.tsx');
-  assert.ok(taller.includes('<WorkshopReliefButton path={key} />'));
+  // Pedido del 2026-12-30: el botón ya no queda fijo; solo flota si se enciende en las opciones.
+  assert.ok(taller.includes('{jumpFloating ? <WorkshopReliefButton path={key} /> : null}'));
+  assert.ok(taller.includes('<AgentOptions change={change} path={key} />'));
   // El reloj del botón no puede vivir en la pantalla del chat: la volvería a dibujar entera cada segundo.
   assert.ok(!taller.includes('useWorkshopRelief('));
   assert.ok(btn.includes('relief.jump()') && btn.includes('if (!busy) return;'));
 
   const chat = read('src/app/chat.tsx');
-  assert.ok(chat.includes('<ReliefButton'));
+  assert.ok(/\{settings\.jumpFloating \? \(\s*<ReliefButton/.test(chat));
   assert.ok(chat.includes('canTriggerChatRelief('));
   assert.ok(chat.includes('pickNextChatAgent('));
+});
+
+test('el salto se activa desde las opciones del agente y el panel del chat, y el botón flotante viene apagado', () => {
+  const settings = read('src/store/settings.ts');
+  assert.ok(settings.includes('jumpFloating: false,'));
+  const opts = read('src/components/agent-options.tsx');
+  assert.ok(opts.includes('function JumpNow({ path }: { path: string })'));
+  assert.ok(opts.includes('useWorkshopRelief(path)') && opts.includes('relief.jump()'));
+  assert.ok(opts.includes('{path ? <JumpNow path={path} /> : null}'));
+  assert.ok(opts.includes('<ReliefOptions agent={agent} path={path} />'));
+  assert.ok(opts.includes('setJumpFloating('));
+  const chat = read('src/app/chat.tsx');
+  assert.ok(chat.includes('emoji="🔀"') && chat.includes('if (relief.available) void jump();'));
+  assert.ok(chat.includes('setJumpFloating(!settings.jumpFloating)'));
 });
 
 test('R10: las aprobaciones del agente se presentan en ventana con opciones, no como botones en el chat', () => {

@@ -309,6 +309,7 @@ export default function WorkshopChat() {
   const { send, stop, reset, refresh } = useAgent.getState();
   const setOptions = useSettings((s) => s.setWorkshop);
   const options = useSettings((s) => s.workshop);
+  const jumpFloating = useSettings((s) => s.jumpFloating);
   const agent = options.agent ?? 'claude';
   const claudeResume = useSettings((s) => !!s.agentSessions[key]);
   const resumes = agent === 'claude' ? claudeResume : agent === 'agy' ? !!sessionOf('agy', `taller:${key}`) : agent === 'opencode' ? !!sessionOf('opencode', `taller:${key}`) : agent === 'dsh' ? !!sessionOf('dsh', `taller:${key}`) : false;
@@ -790,7 +791,7 @@ export default function WorkshopChat() {
             ]}
           />
         </View>
-        <WorkshopReliefButton path={key} />
+        {jumpFloating ? <WorkshopReliefButton path={key} /> : null}
       </KeyboardAvoidingView>
       {preview ? <Preview initial={preview} path={path} share={share} onClose={closePreview} /> : null}
       <SidePanel
@@ -838,7 +839,7 @@ export default function WorkshopChat() {
       </Sheet>
       <Sheet open={settingsOpen} onClose={closeSettings}>
         <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ gap: 10, paddingBottom: 8 }} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator>
-          <AgentOptions change={change} />
+          <AgentOptions change={change} path={key} />
           <T size={12} tone="muted">El cambio vale desde el siguiente mensaje y la conversación sigue donde estaba.</T>
         </ScrollView>
       </Sheet>
