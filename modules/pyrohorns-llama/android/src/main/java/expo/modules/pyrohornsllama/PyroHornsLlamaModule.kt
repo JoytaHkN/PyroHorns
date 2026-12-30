@@ -131,7 +131,8 @@ class PyroHornsLlamaModule : Module() {
    * P118: copia un video o un audio descargado a la galería (Películas o Música → PyroHorns) y devuelve su content://. Siempre
    * crea uno nuevo: si ya había uno con ese nombre (otra calidad del mismo video), Android le pone «(1)» al nuevo.
    */
-  private fun saveMediaToGallery(context: Context, source: File, mime: String): String {
+  // P044: `folder` es la carpeta dentro de PyroHorns (vacía = PyroHorns). Se limpia de nuevo aquí: nada de «..» ni barras.
+  private fun saveMediaToGallery(context: Context, source: File, mime: String, folder: String = ""): String {
     require(source.isFile) { "El archivo descargado ya no está en el teléfono" }
     val audio = mime.startsWith("audio/")
     val collection = if (audio) MediaStore.Audio.Media.EXTERNAL_CONTENT_URI else MediaStore.Video.Media.EXTERNAL_CONTENT_URI
@@ -140,7 +141,9 @@ class PyroHornsLlamaModule : Module() {
       put(MediaStore.MediaColumns.DISPLAY_NAME, source.name)
       put(MediaStore.MediaColumns.MIME_TYPE, mime)
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        put(MediaStore.MediaColumns.RELATIVE_PATH, "${if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES}/PyroHorns")
+        val sub = folder.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]+"), " ").trim().trim('.').trim()
+        val path = if (sub.isEmpty() || sub == "PyroHorns") "PyroHorns" else "PyroHorns/$sub"
+        put(MediaStore.MediaColumns.RELATIVE_PATH, "${if (audio) Environment.DIRECTORY_MUSIC else Environment.DIRECTORY_MOVIES}/$path")
         put(MediaStore.MediaColumns.IS_PENDING, 1)
       }
     }
@@ -1629,8 +1632,8 @@ class PyroHornsLlamaModule : Module() {
     }
 
     // P118: videos y audios descargados (yt-dlp en Debian) a la galería, y abrirlos o compartirlos desde allí.
-    val saveMediaToGalleryFn = AsyncFunction("saveMediaToGallery") Coroutine { path: String, mime: String ->
-      withContext(Dispatchers.IO) { saveMediaToGallery(appCtx(), File(path), mime) }
+    val saveMediaToGalleryFn = AsyncFunction("saveMediaToGallery") Coroutine { path: String, mime: String, folder: String? ->
+      withContext(Dispatchers.IO) { saveMediaToGallery(appCtx(), File(path), mime, folder ?: "") }
     }
     saveMediaToGalleryFn.runOnQueue(PyroHornsThreads.files)
     Function("openMedia") { uri: String, mime: String ->

@@ -89,14 +89,113 @@ export const CALIDADES: { id: Calidad; label: string }[] = [
   { id: 'audio', label: 'Solo audio (MP3)' },
 ];
 
+/** P044: cómo se baja, además de la calidad. «mp4» = el que abre cualquier galería; «original» = el formato del sitio, sin convertir. */
+export type Contenedor = 'mp4' | 'original';
+export type FormatoAudio = 'mp3' | 'm4a' | 'opus';
+
+export interface Formato {
+  calidad: Calidad;
+  contenedor: Contenedor;
+  audio: FormatoAudio;
+  /** Subtítulos en español o inglés, dentro del video (si el sitio los tiene). */
+  subtitulos: boolean;
+}
+
+export const FORMATO_INICIAL: Formato = { calidad: 'mejor', contenedor: 'mp4', audio: 'mp3', subtitulos: false };
+
+export const CONTENEDORES: { id: Contenedor; label: string; hint: string }[] = [
+  { id: 'mp4', label: 'MP4 (compatible)', hint: 'Lo abre cualquier galería o reproductor.' },
+  { id: 'original', label: 'Original del sitio', hint: 'Sin convertir (WebM o MKV); a veces más calidad.' },
+];
+export const FORMATOS_AUDIO: { id: FormatoAudio; label: string }[] = [
+  { id: 'mp3', label: 'MP3' },
+  { id: 'm4a', label: 'M4A (AAC)' },
+  { id: 'opus', label: 'Opus' },
+];
+
+/** Lo guardado (la última elección) a la forma de hoy: lo que falte o no se entienda, como al principio. */
+export function formatoDe(raw: unknown): Formato {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Partial<Record<keyof Formato, unknown>>;
+  return {
+    calidad: CALIDADES.some((c) => c.id === r.calidad) ? (r.calidad as Calidad) : FORMATO_INICIAL.calidad,
+    contenedor: r.contenedor === 'original' ? 'original' : 'mp4',
+    audio: r.audio === 'm4a' || r.audio === 'opus' ? r.audio : 'mp3',
+    subtitulos: r.subtitulos === true,
+  };
+}
+
+/** Resumen corto («720p · MP4 · subtítulos»), para el historial y «como la última vez». */
+export function formatoTexto(f: Formato): string {
+  if (f.calidad === 'audio') return `Solo audio · ${FORMATOS_AUDIO.find((a) => a.id === f.audio)?.label ?? 'MP3'}`;
+  return [CALIDADES.find((c) => c.id === f.calidad)?.label ?? f.calidad, f.contenedor === 'mp4' ? 'MP4' : 'original', f.subtitulos ? 'subtítulos' : null].filter(Boolean).join(' · ');
+}
+
 /**
- * Formato pedido → argumentos de yt-dlp. Video: la mayor resolución (o la mayor que no pase de la elegida) y, a igual resolución,
- * H.264 y AAC (los que abre cualquier galería), unidos en MP4. Audio: MP3 con la portada y los datos dentro.
+ * Formato pedido → argumentos de yt-dlp. Video: la mayor resolución (o la mayor que no pase de la elegida) y, en MP4, a igual
+ * resolución H.264 y AAC (los que abre cualquier galería), unidos en MP4; en «original», lo que dé el sitio. Audio: MP3, M4A u
+ * Opus con la portada y los datos dentro.
  */
-export function formatArgs(q: Calidad): string[] {
-  if (q === 'audio') return ['-f', 'ba/b', '-x', '--audio-format', 'mp3', '--audio-quality', '0', '--embed-thumbnail', '--convert-thumbnails', 'jpg', '--embed-metadata'];
+export function formatArgs(q: Calidad, o: Partial<Omit<Formato, 'calidad'>> = {}): string[] {
+  if (q === 'audio') {
+    const fmt = o.audio ?? 'mp3';
+    // Opus en un .opus no admite portada con ffmpeg de forma fiable: se deja sin ella.
+    const portada = fmt === 'opus' ? [] : ['--embed-thumbnail', '--convert-thumbnails', 'jpg'];
+    return ['-f', 'ba/b', '-x', '--audio-format', fmt, '--audio-quality', '0', ...portada, '--embed-metadata'];
+  }
   const res = q === 'mejor' ? 'res' : `res:${q}`;
-  return ['-f', 'bv*+ba/b', '-S', `${res},fps,vcodec:h264,acodec:aac`, '--merge-output-format', 'mp4', '--embed-metadata'];
+  const subs = o.subtitulos ? ['--write-subs', '--sub-langs', 'es.*,en.*', '--embed-subs'] : [];
+  if (o.contenedor === 'original') return ['-f', 'bv*+ba/b', '-S', `${res},fps`, ...subs, '--embed-metadata'];
+  return ['-f', 'bv*+ba/b', '-S', `${res},fps,vcodec:h264,acodec:aac`, '--merge-output-format', 'mp4', ...subs, '--embed-metadata'];
+}
+
+// --- Dónde se guarda (P044) ---
+
+/** Una ruta de descarga: una carpeta de la galería (dentro de Películas o Música) o una carpeta del teléfono elegida a mano. */
+export type Destino =
+  | { id: string; nombre: string; tipo: 'galeria'; carpeta: string }
+  | { id: string; nombre: string; tipo: 'carpeta'; uri: string };
+
+export const DESTINO_GALERIA: Destino = { id: 'galeria', nombre: 'Galería', tipo: 'galeria', carpeta: 'PyroHorns' };
+
+/** Nombre de carpeta para la galería: sin barras ni caracteres que Android no admite; vacío = «PyroHorns». */
+export function carpetaSegura(nombre: string): string {
+  const limpio = nombre.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '').slice(0, 60);
+  return limpio || 'PyroHorns';
+}
+
+/** Dónde queda, en palabras: «Películas/PyroHorns/Cursos (o Música/… si es audio)» o el nombre de la carpeta elegida. */
+export function destinoTexto(d: Destino, audio?: boolean): string {
+  if (d.tipo === 'carpeta') return `Carpeta «${d.nombre}»`;
+  const sub = d.carpeta === 'PyroHorns' ? 'PyroHorns' : `PyroHorns/${d.carpeta}`;
+  if (audio === true) return `Música/${sub}`;
+  if (audio === false) return `Películas/${sub}`;
+  return `Películas/${sub} (los audios, en Música)`;
+}
+
+/** El nombre visible de una carpeta elegida con el selector de Android, a partir de su content:// (lo último tras «:» o «/»). */
+export function nombreDeCarpeta(uri: string): string {
+  let s = uri;
+  try {
+    s = decodeURIComponent(uri);
+  } catch {
+    /* se usa tal cual */
+  }
+  const ult = s.split('/tree/').pop() ?? s;
+  const tramo = ult.split('/document/')[0] ?? ult;
+  const nombre = tramo.split(/[:/]/).filter(Boolean).pop();
+  return nombre || 'Carpeta';
+}
+
+/** Las rutas guardadas, a la forma de hoy: la galería siempre primero y sin repetidas. */
+export function destinosDe(raw: unknown): Destino[] {
+  const out: Destino[] = [DESTINO_GALERIA];
+  if (!Array.isArray(raw)) return out;
+  for (const d of raw as Record<string, unknown>[]) {
+    if (!d || typeof d.id !== 'string' || typeof d.nombre !== 'string' || d.id === DESTINO_GALERIA.id || out.some((x) => x.id === d.id)) continue;
+    if (d.tipo === 'galeria' && typeof d.carpeta === 'string') out.push({ id: d.id, nombre: d.nombre, tipo: 'galeria', carpeta: carpetaSegura(d.carpeta) });
+    else if (d.tipo === 'carpeta' && typeof d.uri === 'string' && d.uri.startsWith('content://')) out.push({ id: d.id, nombre: d.nombre, tipo: 'carpeta', uri: d.uri });
+  }
+  return out;
 }
 
 /** Lista o carrusel: todo, o solo el primero (o solo el video del enlace si también trae una lista). */
@@ -109,6 +208,8 @@ export const PROGRESS_TEMPLATE =
 export interface DownloadPlan {
   url: string;
   quality: Calidad;
+  /** Lo demás del formato (P044); sin él, MP4 compatible y MP3. */
+  formato?: Partial<Omit<Formato, 'calidad'>>;
   scope: Alcance;
   /** Carpeta propia de esta descarga, dentro de Debian. */
   dir: string;
@@ -125,7 +226,7 @@ export function downloadScript(p: DownloadPlan): string {
     '--progress-template',
     PROGRESS_TEMPLATE,
     ...(p.scope === 'primero' ? ['--no-playlist', '--playlist-items', '1'] : ['--yes-playlist']),
-    ...formatArgs(p.quality),
+    ...formatArgs(p.quality, p.formato),
     '-o',
     '%(title).80B [%(id)s].%(ext)s',
     ...(p.cookies ? ['--cookies', p.cookies] : []),
@@ -375,7 +476,7 @@ export const cookieCount = (file: string): number => file.split('\n').filter((l)
 
 export interface SavedFile {
   name: string;
-  /** content:// de la galería. */
+  /** content:// de la galería o de la carpeta elegida. */
   uri: string;
   mime: string;
 }
@@ -391,6 +492,9 @@ export interface Descarga {
   thumbnail: string | null;
   duration: number | null;
   quality: Calidad;
+  /** P044: el formato completo y dónde se guardó (las descargas anteriores no lo tienen). */
+  formato?: Formato;
+  destino?: string;
   scope: Alcance;
   status: DescargaEstado;
   percent: number | null;

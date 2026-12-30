@@ -741,7 +741,7 @@ export function saveImageToGallery(path: string): Promise<string> {
 }
 export const shareFile = (path: string, mime: string): Promise<void> => Native.shareFile(path, mime);
 /** P118: copia un video (Películas/PyroHorns) o un audio (Música/PyroHorns) a la galería y devuelve su content://. */
-export const saveMediaToGallery = (path: string, mime: string): Promise<string> => Native.saveMediaToGallery(path, mime);
+export const saveMediaToGallery = (path: string, mime: string, folder?: string): Promise<string> => Native.saveMediaToGallery(path, mime, folder ?? null);
 /** Abre un archivo de la galería con la app que el usuario elija. */
 export const openMedia = (uri: string, mime: string): void => Native.openMedia(uri, mime);
 export const shareMedia = (uri: string, mime: string): void => Native.shareMedia(uri, mime);

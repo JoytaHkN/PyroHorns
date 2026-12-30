@@ -2,9 +2,12 @@
  * P118, etapa 1: «Descargar videos». Pegar (o recibir de lo compartido) un enlace, ver miniatura, título, autor y duración, elegir
  * Mejor · 1080p · 720p · 480p · Solo audio, y bajarlo en segundo plano a la galería con yt-dlp (Debian de la app). Historial con
  * Abrir, Compartir y Transcribir. Si el sitio pide sesión, se entra una vez en el navegador de la app y se guarda cifrada (B1).
+ * P044: en cada descarga se elige el formato (calidad, MP4 u original, subtítulos, formato del audio) y dónde guardarla (una carpeta
+ * de la galería o una del teléfono); queda marcado lo de la última vez y las rutas se guardan para la próxima.
  */
 import { openMedia, shareMedia } from '@pyrohorns/llama';
 import { router, useLocalSearchParams } from 'expo-router';
+import { Directory } from 'expo-file-system';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
@@ -16,7 +19,13 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { errorSummary } from '@/lib/log';
 import {
+  CONTENEDORES,
+  FORMATOS_AUDIO,
+  carpetaSegura,
+  destinoTexto,
   firstUrl,
+  formatoTexto,
+  nombreDeCarpeta,
   formatDuration,
   isActive,
   loginUrl,
@@ -24,13 +33,15 @@ import {
   qualityLabel,
   siteOf,
   type Alcance,
-  type Calidad,
   type Descarga,
+  type Destino,
+  type Formato,
   type SavedFile,
   type VideoInfo,
 } from '@/lib/videos-descarga';
 import { forgetSession, hasSession, readInfo, saveSession, startDownload, stopDownload } from '@/lib/videos-motor';
 import { useVideos } from '@/store/videos';
+import { useVideosPrefs } from '@/store/videos-prefs';
 import { usePalette } from '@/theme/use-palette';
 
 const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown>>;
@@ -74,7 +85,12 @@ export default function DescargarVideos() {
   const [input, setInput] = useState(params.url ?? '');
   const [busy, setBusy] = useState<string | null>(null);
   const [info, setInfo] = useState<VideoInfo | null>(null);
-  const [quality, setQuality] = useState<Calidad>('mejor');
+  const prefs = useVideosPrefs();
+  const [formato, setFormato] = useState<Formato>(prefs.ultimo);
+  const [destinoId, setDestinoId] = useState(prefs.ultimoDestino);
+  const [nuevaCarpeta, setNuevaCarpeta] = useState<string | null>(null);
+  const cambiar = (c: Partial<Formato>) => setFormato((f) => ({ ...f, ...c }));
+  const destino: Destino = prefs.destinos.find((d) => d.id === destinoId) ?? prefs.destinos[0]!;
   const [scope, setScope] = useState<Alcance | null>(null);
   const [problem, setProblem] = useState<{ error: string; login: boolean; site: string | null } | null>(null);
   const [browser, setBrowser] = useState<string | null>(null);
@@ -105,12 +121,18 @@ export default function DescargarVideos() {
     setInfo(null);
     setProblem(null);
     setScope(null);
-    setQuality('mejor');
+    // Se parte de lo de la última vez (P044); si este video no llega a esa calidad, se elige «Mejor» al verlo.
+    setFormato(useVideosPrefs.getState().ultimo);
+    setDestinoId(useVideosPrefs.getState().ultimoDestino);
     setBusy('Preparando…');
     const r = await readInfo(url, (s) => mine === reading.current && setBusy(s));
     if (mine !== reading.current) return;
     setBusy(null);
-    if (r.ok) setInfo(r.info);
+    if (r.ok) {
+      setInfo(r.info);
+      const caben = qualitiesFor(r.info);
+      setFormato((f) => (caben.includes(f.calidad) ? f : { ...f, calidad: 'mejor' }));
+    }
     else setProblem({ error: r.error, login: r.login, site: r.site });
   };
 
@@ -125,10 +147,34 @@ export default function DescargarVideos() {
   const download = () => {
     if (!info) return;
     if (info.kind === 'playlist' && info.count > 1 && !scope) return Alert.alert('Es una lista', `Trae ${info.count} elementos: elige «Todo» o «Solo el primero».`);
-    startDownload(info, quality, info.kind === 'playlist' ? (scope ?? 'primero') : 'primero');
+    startDownload(info, formato, info.kind === 'playlist' ? (scope ?? 'primero') : 'primero', destino);
+    prefs.recordar(formato, destino.id);
     setInfo(null);
     setScope(null);
     Alert.notice('Bajando en segundo plano', 'Puedes salir de aquí: el avance sigue abajo y en Transferencias.');
+  };
+
+  const elegirCarpeta = async () => {
+    try {
+      const dir = await Directory.pickDirectoryAsync();
+      const d: Destino = { id: `c:${dir.uri}`, nombre: nombreDeCarpeta(dir.uri), tipo: 'carpeta', uri: dir.uri };
+      prefs.agregarDestino(d);
+      setDestinoId(d.id);
+      Alert.notice('Ruta guardada', `«${d.nombre}» queda en tus rutas de descarga.`);
+    } catch (e) {
+      if (!/cancel/i.test(errorSummary(e))) Alert.alert('No se pudo elegir la carpeta', errorSummary(e));
+    }
+  };
+
+  const crearCarpetaGaleria = () => {
+    const nombre = carpetaSegura(nuevaCarpeta ?? '');
+    const d: Destino = { id: `g:${nombre.toLowerCase()}`, nombre, tipo: 'galeria', carpeta: nombre };
+    if (nombre === 'PyroHorns') setDestinoId('galeria');
+    else {
+      prefs.agregarDestino(d);
+      setDestinoId(d.id);
+    }
+    setNuevaCarpeta(null);
   };
 
   const saveLogin = async (s: string) => {
@@ -177,7 +223,7 @@ export default function DescargarVideos() {
 
   return (
     <Screen keyboard>
-      <BackHeader title="Descargar videos" subtitle="De casi cualquier sitio, a tu galería" />
+      <BackHeader title="Descargar videos" subtitle="De casi cualquier sitio, a la galería o a la carpeta que elijas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
         <GlassInput
           value={input}
@@ -234,11 +280,52 @@ export default function DescargarVideos() {
                 </View>
               </View>
             ) : null}
+            <T size={12} tone="muted">{`Marcado como la última vez: ${formatoTexto(prefs.ultimo)} → ${destinoTexto(prefs.destinos.find((d) => d.id === prefs.ultimoDestino) ?? prefs.destinos[0]!, prefs.ultimo.calidad === 'audio')}`}</T>
+            <T size={13} weight="semibold">Calidad</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {options.map((q) => (
-                <Chip key={q} label={`${quality === q ? '✓ ' : ''}${qualityLabel(q, info)}`} soft={quality !== q} onPress={() => setQuality(q)} />
+                <Chip key={q} label={`${formato.calidad === q ? '✓ ' : ''}${qualityLabel(q, info)}`} soft={formato.calidad !== q} onPress={() => cambiar({ calidad: q })} />
               ))}
             </View>
+            {formato.calidad === 'audio' ? (
+              <>
+                <T size={13} weight="semibold">Formato del audio</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {FORMATOS_AUDIO.map((a) => (
+                    <Chip key={a.id} label={`${formato.audio === a.id ? '✓ ' : ''}${a.label}`} soft={formato.audio !== a.id} onPress={() => cambiar({ audio: a.id })} />
+                  ))}
+                </View>
+              </>
+            ) : (
+              <>
+                <T size={13} weight="semibold">Formato del video</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {CONTENEDORES.map((c) => (
+                    <Chip key={c.id} label={`${formato.contenedor === c.id ? '✓ ' : ''}${c.label}`} soft={formato.contenedor !== c.id} onPress={() => cambiar({ contenedor: c.id })} />
+                  ))}
+                  <Chip label={`${formato.subtitulos ? '✓ ' : ''}Subtítulos (es/en)`} soft={!formato.subtitulos} onPress={() => cambiar({ subtitulos: !formato.subtitulos })} />
+                </View>
+                <T size={11} tone="muted">{CONTENEDORES.find((c) => c.id === formato.contenedor)?.hint}</T>
+              </>
+            )}
+            <T size={13} weight="semibold">Guardar en</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {prefs.destinos.map((d) => (
+                <Chip key={d.id} label={`${destino.id === d.id ? '✓ ' : ''}${d.tipo === 'galeria' ? `🖼 ${d.nombre}` : `📁 ${d.nombre}`}`} soft={destino.id !== d.id} onPress={() => setDestinoId(d.id)} />
+              ))}
+              <Chip label="＋ Carpeta en la galería" soft onPress={() => setNuevaCarpeta('')} />
+              <Chip label="＋ Carpeta del teléfono" soft onPress={() => void elegirCarpeta()} />
+            </View>
+            {nuevaCarpeta !== null ? (
+              <View style={{ gap: 6 }}>
+                <GlassInput value={nuevaCarpeta} onChangeText={setNuevaCarpeta} placeholder="Nombre (p. ej., Cursos)" accessibilityLabel="Nombre de la carpeta en la galería" onSubmitEditing={crearCarpetaGaleria} />
+                <View style={{ flexDirection: 'row', gap: 8 }}>
+                  <Pill small primary label="Crear y usar" icon="check" onPress={crearCarpetaGaleria} />
+                  <Pill small label="Cancelar" onPress={() => setNuevaCarpeta(null)} />
+                </View>
+              </View>
+            ) : null}
+            <T size={11} tone="muted">{`Quedará en ${destinoTexto(destino, formato.calidad === 'audio')}.`}</T>
             <Pill primary label="Descargar" icon="down" onPress={download} />
           </Glass>
         ) : null}
@@ -250,7 +337,7 @@ export default function DescargarVideos() {
               {d.thumbnail ? <Image source={{ uri: d.thumbnail }} style={{ width: 64, height: 36, borderRadius: 6, backgroundColor: pal.surface }} /> : null}
               <View style={{ flex: 1 }}>
                 <T size={14} weight="semibold" numberOfLines={2}>{d.title}</T>
-                <T size={12} tone="muted">{`${STATUS[d.status]} · ${qualityLabel(d.quality)}`}</T>
+                <T size={12} tone="muted">{`${STATUS[d.status]} · ${d.formato ? formatoTexto(d.formato) : qualityLabel(d.quality)}`}</T>
               </View>
             </View>
             {d.percent !== null ? <ProgressBar value={d.percent / 100} /> : null}
@@ -260,7 +347,7 @@ export default function DescargarVideos() {
         ))}
 
         <SectionRow title="Historial" />
-        {!done.length ? <T size={12} tone="muted">Aquí quedan tus descargas (en este teléfono). Los videos van a Películas/PyroHorns y los audios a Música/PyroHorns.</T> : null}
+        {!done.length ? <T size={12} tone="muted">Aquí quedan tus descargas (en este teléfono), con dónde se guardó cada una.</T> : null}
         {done.map((d) => (
           <Glass key={d.id} style={{ borderRadius: 18, padding: 12, gap: 6 }}>
             <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
@@ -268,8 +355,9 @@ export default function DescargarVideos() {
               <View style={{ flex: 1 }}>
                 <T size={14} weight="semibold" numberOfLines={2}>{d.title}</T>
                 <T size={12} tone={d.status === 'error' ? 'error' : 'muted'}>
-                  {[STATUS[d.status], qualityLabel(d.quality), new Date(d.at).toLocaleDateString()].join(' · ')}
+                  {[d.status === 'listo' && d.destino ? 'Guardado' : STATUS[d.status], d.formato ? formatoTexto(d.formato) : qualityLabel(d.quality), new Date(d.at).toLocaleDateString()].join(' · ')}
                 </T>
+                {d.destino ? <T size={11} tone="muted">{d.destino}</T> : null}
               </View>
             </View>
             {d.error ? <T size={12} tone="muted">{d.error}</T> : null}
@@ -304,6 +392,21 @@ export default function DescargarVideos() {
             </View>
           </Glass>
         ))}
+
+        <SectionRow title="Rutas de descarga" />
+        <T size={12} tone="muted">Las que creas al descargar quedan aquí para la próxima. La galería siempre está.</T>
+        {prefs.destinos.map((d) => (
+          <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <T size={13} weight="semibold">{`${d.tipo === 'galeria' ? '🖼' : '📁'} ${d.nombre}${d.id === prefs.ultimoDestino ? ' · la última usada' : ''}`}</T>
+              <T size={11} tone="muted">{destinoTexto(d)}</T>
+            </View>
+            {d.id !== 'galeria' ? <Chip label="Quitar" icon="trash" soft onPress={() => prefs.quitarDestino(d.id)} /> : null}
+          </View>
+        ))}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Chip label="＋ Carpeta del teléfono" soft onPress={() => void elegirCarpeta()} />
+        </View>
 
         <T size={11} tone="muted">
           Usa yt-dlp (se instala solo la primera vez en el Linux de la app). No salta DRM ni protecciones. Respeta los derechos de autor de lo que bajes.

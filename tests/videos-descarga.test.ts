@@ -174,7 +174,7 @@ const motor = read('src/lib/videos-motor.ts');
 check(motor.includes('runJob(') && motor.includes("route: VIDEOS_ROUTE") && motor.includes('saveMediaToGallery('), 'baja como trabajo en segundo plano y guarda en la galería');
 check(motor.includes('SecureStore.setItemAsync(cookieKey(site)') && /removePath\(cookies\.host\)/.test(motor), 'la sesión, cifrada; el archivo para yt-dlp se borra');
 const kt = read('modules/pyrohorns-llama/android/src/main/java/expo/modules/pyrohornsllama/PyroHornsLlamaModule.kt');
-check(kt.includes('Environment.DIRECTORY_MOVIES}/PyroHorns') && kt.includes('Environment.DIRECTORY_MUSIC') && kt.includes('saveMediaToGalleryFn.runOnQueue(PyroHornsThreads.files)'), 'Kotlin: Películas/PyroHorns y Música/PyroHorns, en la cola de archivos');
+check(kt.includes('Environment.DIRECTORY_MOVIES}/$path') && kt.includes('"PyroHorns/$sub"') && kt.includes('Environment.DIRECTORY_MUSIC') && kt.includes('saveMediaToGalleryFn.runOnQueue(PyroHornsThreads.files)'), 'Kotlin: Películas/PyroHorns y Música/PyroHorns, en la cola de archivos');
 check(kt.includes('Function("webCookies")') && kt.includes('Function("openMedia")') && kt.includes('Function("shareMedia")'), 'Kotlin: abrir, compartir y leer la sesión del navegador');
 
 done();

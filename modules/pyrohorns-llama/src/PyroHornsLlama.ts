@@ -154,7 +154,7 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   saveImageToGallery(path: string): Promise<string>;
   shareImage(uri: string): void;
   shareFile(path: string, mime: string): Promise<void>;
-  saveMediaToGallery(path: string, mime: string): Promise<string>;
+  saveMediaToGallery(path: string, mime: string, folder: string | null): Promise<string>;
   openMedia(uri: string, mime: string): void;
   shareMedia(uri: string, mime: string): void;
   webCookies(url: string): string;

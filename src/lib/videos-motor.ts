@@ -33,8 +33,10 @@ import {
   progressText,
   readyCheckScript,
   siteOf,
+  destinoTexto,
   type Alcance,
-  type Calidad,
+  type Destino,
+  type Formato,
   type SavedFile,
   type VideoInfo,
 } from './videos-descarga';
@@ -163,7 +165,7 @@ export function stopDownload(id: string): void {
 }
 
 /** Empieza a bajar en segundo plano y devuelve el id de la descarga (su avance va en `useVideos`). */
-export function startDownload(info: VideoInfo, quality: Calidad, scope: Alcance): string {
+export function startDownload(info: VideoInfo, formato: Formato, scope: Alcance, destino: Destino): string {
   const id = `v${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   useVideos.getState().upsert({
     id,
@@ -173,7 +175,9 @@ export function startDownload(info: VideoInfo, quality: Calidad, scope: Alcance)
     uploader: info.uploader,
     thumbnail: info.thumbnail,
     duration: info.duration,
-    quality,
+    quality: formato.calidad,
+    formato,
+    destino: destinoTexto(destino, formato.calidad === 'audio'),
     scope,
     status: 'preparando',
     percent: null,
@@ -181,11 +185,26 @@ export function startDownload(info: VideoInfo, quality: Calidad, scope: Alcance)
     files: [],
     at: Date.now(),
   });
-  void run(id, info.url, info.title, quality, scope);
+  void run(id, info.url, info.title, formato, scope, destino);
   return id;
 }
 
-async function run(id: string, url: string, title: string, quality: Calidad, scope: Alcance): Promise<void> {
+/** Guarda un archivo terminado donde se eligió: una carpeta de la galería o una carpeta del teléfono (P044). */
+async function guardar(local: string, name: string, mime: string, destino: Destino): Promise<string> {
+  if (destino.tipo === 'galeria') return saveMediaToGallery(local, mime, destino.carpeta);
+  let carpeta: Directory;
+  try {
+    carpeta = new Directory(destino.uri);
+  } catch (e) {
+    throw new Error(`la carpeta «${destino.nombre}» ya no está disponible (${errorSummary(e)}); elígela de nuevo`);
+  }
+  const target = carpeta.createFile(name, mime);
+  await new File(uri(local)).copy(target, { overwrite: true });
+  return target.uri;
+}
+
+async function run(id: string, url: string, title: string, formato: Formato, scope: Alcance, destino: Destino): Promise<void> {
+  const quality = formato.calidad;
   const patch = (change: Parameters<ReturnType<typeof useVideos.getState>['patch']>[1]) => useVideos.getState().patch(id, change);
   let cookies: { debian: string; host: string } | null = null;
   let work = '';
@@ -207,7 +226,7 @@ async function run(id: string, url: string, title: string, quality: Calidad, sco
     };
     let last = 0;
     const r = await runJob(
-      downloadScript({ url, quality, scope, dir: `${WORK_DIR}/${id}`, cookies: cookies?.debian ?? null }),
+      downloadScript({ url, quality, formato, scope, dir: `${WORK_DIR}/${id}`, cookies: cookies?.debian ?? null }),
       false,
       `Bajando «${title.slice(0, 40)}»…`,
       (raw) => {
@@ -228,7 +247,7 @@ async function run(id: string, url: string, title: string, quality: Calidad, sco
       { route: VIDEOS_ROUTE, describe },
     );
     const stopped = r.code === 130 || stopRequested.has(id);
-    patch({ status: 'guardando', detail: 'Guardando en la galería…' });
+    patch({ status: 'guardando', detail: `Guardando en ${destinoTexto(destino, quality === 'audio')}…` });
     let names: string[] = [];
     try {
       const d = new Directory(uri(work));
@@ -241,9 +260,9 @@ async function run(id: string, url: string, title: string, quality: Calidad, sco
     for (const name of finishedFiles(names)) {
       const mime = mimeOf(name) ?? 'video/mp4';
       try {
-        saved.push({ name, mime, uri: await saveMediaToGallery(`${work}/${name}`, mime) });
+        saved.push({ name, mime, uri: await guardar(`${work}/${name}`, name, mime, destino) });
       } catch (e) {
-        saveError = `no se pudo guardar en la galería: ${errorSummary(e)}`;
+        saveError = `no se pudo guardar en ${destinoTexto(destino, quality === 'audio')}: ${errorSummary(e)}`;
       }
     }
     const code = stopped ? 130 : (exitCode(r.output) ?? r.code);
