@@ -233,3 +233,4 @@
 - 2026-12-30 · (este commit) · Dos cuentas A, B y D (P026): «Cuenta 1/2» al escoger el agente, cuenta de la terminal a elección, Claude Code con la suscripción en el chat general y relevo entre las dos cuentas; 238 pruebas OK; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Descargar videos con yt-dlp, etapa 1 (P118) e icono «Dos cuernos y llama» en el mosaico, el atajo y las notificaciones (P039); 240 pruebas OK y bundle de Android; sin probar en el móvil.
 - 2026-12-30 · (este commit) · Selector automático que manda en el orquestador y niveles 1–5 (P014, P036 B) y PDF de varios chats con «Apunte didáctico» o «Tal cual» (P041); 242 pruebas OK; sin probar en el móvil.
+- 2026-12-30 · (este commit) · Descargar videos: formato y carpeta en cada descarga, la última elección marcada y rutas guardadas (P044); 243 pruebas OK y bundle de Android; sin probar en el móvil.
