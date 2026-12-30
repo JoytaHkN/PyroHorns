@@ -2,6 +2,7 @@
 # Uso (en PowerShell, sin ser administrador):
 #   irm https://raw.githubusercontent.com/JoytaHkN/PyroHorns/main/windows/instalar-app.ps1 | iex
 # Necesita GitHub CLI con la sesión iniciada (gh auth login); si falta gh, lo instala con winget.
+# Al final instala y enciende Tailscale si falta (para usar el PC desde el teléfono en cualquier red).
 & {
   $ErrorActionPreference = 'Stop'
   $Repo = 'JoytaHkN/PyroHorns'
@@ -46,6 +47,24 @@
     Write-Host ''
     Write-Host '✓ PyroHorns instalada o actualizada correctamente.'
     Write-Host '  Ábrela desde el menú Inicio o el acceso directo del escritorio.'
+
+    # Tailscale: la red privada para usar el PC desde el teléfono en cualquier red. Se instala si falta y se enciende.
+    Write-Host ''
+    $ts = "$env:ProgramFiles\Tailscale\tailscale.exe"
+    if (-not (Test-Path $ts)) {
+      Write-Host 'Instalando Tailscale…'
+      winget install -e --accept-source-agreements --accept-package-agreements --id Tailscale.Tailscale
+    }
+    if (Test-Path $ts) {
+      & $ts status *> $null
+      if ($LASTEXITCODE -eq 0) { Write-Host '✓ Tailscale ya está encendido.' }
+      else {
+        Write-Host 'Encendiendo Tailscale: abre el enlace que aparece para entrar con tu cuenta (la misma del celular).'
+        & $ts up
+      }
+    } else {
+      Write-Host '  No se pudo instalar Tailscale: hazlo con el paso 1-C de Mi PC.'
+    }
   } finally {
     Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
   }

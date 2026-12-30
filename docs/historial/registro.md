@@ -223,3 +223,4 @@
 - 2026-12-30 · (este commit) · Mi PC: rueda «Tu Linux» con CachyOS primero (Arch, Kubuntu/Ubuntu, Debian, Fedora, openSUSE) y comandos por distribución; instalador que detecta la distribución (el AppImage en el flujo «Escritorio» queda sin subir: falta el permiso `workflow` de gh); prueba en `my-pc`; sin probar en el móvil ni en un PC.
 - 2026-12-30 · (este commit) · Escritorio: el flujo publica también el AppImage (para CachyOS, Arch, Fedora y openSUSE) y comprueba que se desempaqueta; subido tras dar a gh el permiso `workflow`.
 - 2026-12-30 · (este commit) · Windows: instalador .exe (NSIS) en el flujo «Escritorio», probado al instalarse y abrirse en el CI; `windows/instalar-app.ps1`; Mi PC con «Windows 10 / 11» y sus pasos en PowerShell; prueba en `my-pc`; sin probar en un PC.
+- 2026-12-30 · (este commit) · Tailscale en la instalación de todos los sistemas: los instaladores lo instalan y encienden; Mi PC paso 1-C; prueba en `my-pc`; sin probar en un PC.

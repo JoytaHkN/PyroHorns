@@ -73,7 +73,10 @@ export interface PcCommands {
   /** «.deb» (se instala con sudo), «AppImage» (en tu carpeta, sin sudo) o «exe» (instalador de Windows). */
   appKind: 'deb' | 'AppImage' | 'exe';
   openssh: string;
+  /** Instalar Tailscale y encenderlo (lo hace también el instalador de la app si falta). */
   tailscale: string;
+  /** Solo encenderlo / iniciar sesión, si ya está instalado. */
+  tailscaleUp: string;
   /** Ver la IP del PC en el wifi de casa. */
   lanIp: string;
   waydroid: string;
@@ -92,6 +95,7 @@ export function pcCommands(distro: PcDistro = DEFAULT_PC_DISTRO): PcCommands {
       // PowerShell como administrador: el servidor SSH es una función opcional de Windows.
       openssh: "Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0; Set-Service -Name sshd -StartupType Automatic; Start-Service sshd; (Get-Service sshd).Status",
       tailscale: `${install} Tailscale.Tailscale; & "$env:ProgramFiles\\Tailscale\\tailscale.exe" up`,
+      tailscaleUp: '& "$env:ProgramFiles\\Tailscale\\tailscale.exe" up',
       lanIp: 'ipconfig',
       waydroid: '',
     };
@@ -103,7 +107,8 @@ export function pcCommands(distro: PcDistro = DEFAULT_PC_DISTRO): PcCommands {
     tailscale:
       f === 'pacman'
         ? `${install} tailscale && sudo systemctl enable --now tailscaled && sudo tailscale up`
-        : 'curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up',
+        : 'curl -fsSL https://tailscale.com/install.sh | sh && sudo systemctl enable --now tailscaled && sudo tailscale up',
+    tailscaleUp: 'sudo tailscale up',
     lanIp: 'ip -br -4 address',
     waydroid:
       f === 'apt'

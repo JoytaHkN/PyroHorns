@@ -163,6 +163,24 @@ function MiPc() {
           <View style={{ flexDirection: 'row' }}>
             <Chip label="Copiar paso 1-B" soft onPress={() => copy(cmd.app)} />
           </View>
+          <T size={13} weight="semibold">1-C · Tailscale en el PC y en el celular</T>
+          <T size={12} tone="muted">
+            Tailscale es la red privada que deja usar el PC desde el teléfono en cualquier red (datos móviles, otro wifi, fuera de casa),
+            sin abrir puertos. El paso 1-B ya lo instala y lo enciende: abre el enlace que muestra y entra con tu cuenta. Si lo saltaste o
+            falló, pega esta línea:
+          </T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.tailscale}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label="Copiar paso 1-C" soft onPress={() => copy(cmd.tailscale)} />
+            <Chip label="Solo encenderlo" soft onPress={() => copy(cmd.tailscaleUp)} />
+          </View>
+          <T size={12} tone="muted">
+            En el celular instala la app oficial de Tailscale, entra con la <T size={12} weight="semibold">misma cuenta</T> y enciéndela.
+            Android solo deja una VPN activa a la vez: si usas la VPN WireGuard de PyroHorns, se pausará mientras Tailscale esté encendido.
+          </T>
+          <View style={{ flexDirection: 'row' }}>
+            <Chip label="Descargar Tailscale para Android" soft onPress={() => void Linking.openURL(TAILSCALE_ANDROID_URL)} />
+          </View>
           <T size={11} tone="muted">
             Si en cualquier momento la Terminal dice «Error: not logged in», repite el paso 1-A. Si dice «ya está instalada»
             y quieres la última versión de todas formas, vuelve a pegar 1-B.
@@ -201,21 +219,8 @@ function MiPc() {
               <View style={{ flexDirection: 'row' }}>
                 <Chip label="Copiar 3-A" soft onPress={() => copy(cmd.openssh)} />
               </View>
-              <T size={13} weight="semibold">3-B · Instalar Tailscale en el PC (una sola vez)</T>
-              <T size={12} tone="muted">Pega esta línea y abre el enlace que muestra para iniciar sesión en tu cuenta de Tailscale:</T>
-              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.tailscale}</T>
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label="Copiar 3-B" soft onPress={() => copy(cmd.tailscale)} />
-              </View>
-              <T size={13} weight="semibold">3-C · Instalar Tailscale en el celular</T>
-              <T size={12} tone="muted">
-                Instala la app oficial de Tailscale, entra con la <T size={12} weight="semibold">misma cuenta</T> y enciéndela.
-                Android solo deja una VPN activa a la vez: si usas la VPN WireGuard de PyroHorns, se pausará mientras Tailscale esté encendido.
-              </T>
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label="Descargar Tailscale para Android" soft onPress={() => void Linking.openURL(TAILSCALE_ANDROID_URL)} />
-              </View>
-              <T size={13} weight="semibold">3-D · Escribe tu usuario y la IP de Tailscale del PC</T>
+              <T size={12} tone="muted">Tailscale ya quedó instalado y encendido en el PC y el celular en el paso 1-C (con la misma cuenta en los dos).</T>
+              <T size={13} weight="semibold">3-B · Escribe tu usuario y la IP de Tailscale del PC</T>
               <T size={12} tone="muted">
                 En la Terminal del PC ejecuta <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para el usuario y{' '}
                 <T size={11} style={{ fontFamily: fonts.mono }}>{TAILSCALE_PC_IP}</T> para ver la IP privada (empieza por 100…). También sirve el nombre de MagicDNS (<T size={11} style={{ fontFamily: fonts.mono }}>equipo.tail….ts.net</T>).

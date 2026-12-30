@@ -66,4 +66,10 @@ const main = readFileSync('desktop/main.js', 'utf8');
 check(main.includes("windows ? 'llama-server.exe' : 'llama-server'") && main.includes('windowsHide: true'), 'el escritorio arranca el motor también en Windows');
 check(ci.includes('runs-on: windows-latest') && ci.includes('19059082b3e4d7bc300a0283c15238fb0e3050d366195a4d1248df429b3c33fa') && ci.includes("-ArgumentList '/S'") && ci.includes('pyrohorns-windows-'), 'CI: instalador de Windows con el motor de huella fijada, probado al instalarse y abrirse');
 check(!pantalla.includes('Tu Linux') && pantalla.includes("win ? null : <SectionLabel>Waydroid"), 'Mi PC: «Tu computador» y sin Waydroid en Windows');
+// Tailscale en la instalación de todos los sistemas (pedido del 2026-12-30).
+check(PC_DISTROS.every((d) => pcCommands(d.id).tailscale.includes('tailscale') && pcCommands(d.id).tailscaleUp.includes('tailscale') && pcCommands(d.id).tailscaleUp.endsWith('up')), 'cada sistema sabe instalar y encender Tailscale');
+check(PC_DISTROS.filter((d) => d.family !== 'windows').every((d) => pcCommands(d.id).tailscale.includes('enable --now tailscaled')), 'Linux: el servicio de Tailscale queda encendido al reiniciar');
+check(script.includes('tailscale_listo() {') && (script.match(/^\s*tailscale_listo$/gm) ?? []).length === 2 && script.includes('sudo tailscale up'), 'el instalador de Linux instala y enciende Tailscale (.deb y AppImage)');
+check(ps.includes('--id Tailscale.Tailscale') && ps.includes('& $ts up'), 'el instalador de Windows también');
+check(pantalla.includes('1-C · Tailscale en el PC y en el celular') && !pantalla.includes('3-B · Instalar Tailscale en el PC'), 'Mi PC: Tailscale en el paso 1 para todos, no solo al elegir «Cualquier red»');
 done();

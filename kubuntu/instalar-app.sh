@@ -2,6 +2,7 @@
 # Instala o actualiza PyroHorns en el PC con la última compilación correcta del escritorio:
 # - Debian, Ubuntu, Kubuntu, Mint, Pop!_OS (apt): el paquete .deb.
 # - CachyOS, Arch, Manjaro, EndeavourOS, Fedora, openSUSE y demás: el AppImage, en ~/.local/share/pyrohorns (sin sudo).
+# Al final instala y enciende Tailscale si falta (para usar el PC desde el teléfono en cualquier red).
 # Necesita la sesión de GitHub CLI iniciada (gh auth login). Uso: sh kubuntu/instalar-app.sh
 set -e
 REPO=JoytaHkN/PyroHorns
@@ -54,6 +55,26 @@ if [ -z "$run" ]; then
   exit 1
 fi
 
+# Tailscale: la red privada para usar el PC desde el teléfono en cualquier red (sin abrir puertos). Se instala si falta y,
+# si aún no tiene sesión, se enciende: muestra un enlace para entrar con tu cuenta. Si algo falla, la app ya quedó instalada.
+tailscale_listo() {
+  echo ""
+  if ! command -v tailscale >/dev/null 2>&1; then
+    echo "Instalando Tailscale…"
+    case "$FAM" in
+      pacman) sudo pacman -S --needed --noconfirm tailscale ;;
+      *) curl -fsSL https://tailscale.com/install.sh | sh ;;
+    esac || { echo "  No se pudo instalar Tailscale: hazlo con el paso 1-C de Mi PC."; return 0; }
+  fi
+  sudo systemctl enable --now tailscaled >/dev/null 2>&1 || true
+  if tailscale status >/dev/null 2>&1; then
+    echo "✓ Tailscale ya está encendido ($(tailscale ip -4 2>/dev/null | head -1))."
+  else
+    echo "Encendiendo Tailscale: abre el enlace que aparece para entrar con tu cuenta (la misma del celular)."
+    sudo tailscale up || echo "  Tailscale quedó instalado; enciéndelo después con: sudo tailscale up"
+  fi
+}
+
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 chmod 755 "$TMP"
@@ -73,6 +94,7 @@ if [ "$FAM" = apt ]; then
   echo ""
   echo "✓ PyroHorns instalada o actualizada correctamente."
   echo "  Ábrela desde el menú de aplicaciones o escribe: pyrohorns"
+  tailscale_listo
   exit 0
 fi
 
@@ -132,3 +154,4 @@ case "$FAM" in
   dnf) echo "  Para la tarjeta gráfica: sudo dnf install -y vulkan-loader libgomp" ;;
   zypper) echo "  Para la tarjeta gráfica: sudo zypper install libvulkan1 libgomp1" ;;
 esac
+tailscale_listo
