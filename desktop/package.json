@@ -22,11 +22,11 @@
       { "from": "llama", "to": "llama" }
     ],
     "linux": {
-      "target": ["deb"],
+      "target": ["deb", "AppImage"],
       "category": "Utility",
       "icon": "icon.png",
       "synopsis": "Asistente de IA local",
-      "artifactName": "pyrohorns_${version}_${arch}.deb"
+      "artifactName": "pyrohorns_${version}_${arch}.${ext}"
     },
     "deb": {
       "recommends": ["libvulkan1", "mesa-vulkan-drivers", "libgomp1"]

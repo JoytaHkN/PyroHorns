@@ -1,5 +1,7 @@
 import { modelById } from '@/data/models';
-import { MY_PC_MODEL_ID, authorizedLine, pcSteps, publicKeyFrom, sshCommand, sshTarget } from '@/data/my-pc';
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { DEFAULT_PC_DISTRO, MY_PC_MODEL_ID, PC_DISTROS, authorizedLine, pcCommands, pcSteps, publicKeyFrom, sshCommand, sshTarget } from '@/data/my-pc';
 import { check, done } from './helpers';
 
 check(modelById(MY_PC_MODEL_ID).cloud?.provider === 'mipc', 'el modelo de Mi PC existe');
@@ -16,4 +18,33 @@ check(steps[3]!.command.includes('192.168.1.0/24'), 'cortafuegos LAN por defecto
 const tsSteps = pcSteps(pub, 'ana', 'tailscale');
 check(tsSteps.length === 6 && tsSteps[3]!.command.includes('in on tailscale0') && !tsSteps[3]!.command.includes('192.168.1.0/24'), 'cortafuegos Tailscale permite solo la interfaz privada');
 check(steps.findIndex((s) => s.title.startsWith('2')) < steps.findIndex((s) => s.title.startsWith('3')), 'comprobar la llave antes de cerrar las contraseñas');
+// Menú de distribuciones (pedido del 2026-12-30): CachyOS primero y por defecto; cada una con su gestor de paquetes.
+check(PC_DISTROS[0]!.id === 'cachyos' && DEFAULT_PC_DISTRO === 'cachyos', 'CachyOS primero y elegida al empezar');
+check(new Set(PC_DISTROS.map((d) => d.id)).size === PC_DISTROS.length && PC_DISTROS.length >= 5, 'sin repetidas');
+const cachy = pcCommands('cachyos');
+check(cachy.gh.startsWith('sudo pacman -S --needed --noconfirm github-cli') && cachy.appKind === 'AppImage', 'CachyOS: gh con pacman y la app en AppImage');
+check(cachy.openssh.includes('openssh') && cachy.openssh.includes('enable --now sshd') && !cachy.openssh.includes('apt'), 'CachyOS: servicio sshd');
+check(cachy.tailscale.includes('pacman -S --needed --noconfirm tailscale') && cachy.tailscale.includes('enable --now tailscaled'), 'CachyOS: Tailscale de sus repositorios');
+check(cachy.waydroid.includes('pacman') && cachy.waydroid.includes('waydroid-container'), 'CachyOS: Waydroid');
+const ubu = pcCommands('ubuntu');
+check(ubu.gh === 'sudo apt-get install -y gh && gh auth login' && ubu.appKind === 'deb' && ubu.openssh.includes('enable --now ssh '), 'Kubuntu como antes');
+check(ubu.waydroid.includes('repo.waydro.id'), 'Ubuntu: repositorio oficial de Waydroid');
+check(pcCommands('fedora').gh.startsWith('sudo dnf install -y gh') && pcCommands('opensuse').gh.startsWith('sudo zypper --non-interactive install gh'), 'Fedora y openSUSE con su gestor');
+check(PC_DISTROS.every((d) => pcCommands(d.id).app === pcCommands('ubuntu').app), 'un solo instalador de la app: detecta la distribución');
+const arch = pcSteps(pub, 'ana', 'tailscale', 'cachyos');
+check(arch[2]!.command.includes('systemctl reload sshd') && arch[2]!.command.includes('echo Aplicado'), 'CachyOS: recarga sshd y confirma que se aplicó');
+check(arch[3]!.command.includes('pacman') && arch[3]!.command.includes('ufw enable && sudo systemctl enable --now ufw'), 'CachyOS: ufw y que siga tras reiniciar');
+check(arch[4]!.command.includes('backend = systemd'), 'CachyOS: fail2ban vigilando SSH');
+const fed = pcSteps(pub, 'ana', 'lan', 'fedora');
+check(fed[3]!.command.includes('firewall-cmd') && fed[3]!.command.includes('192.168.1.0/24') && !fed[3]!.command.includes('ufw'), 'Fedora: firewalld');
+check(pcSteps(pub, 'ana')[2]!.command.includes('systemctl reload ssh ') || pcSteps(pub, 'ana')[2]!.command.includes('systemctl reload ssh &&'), 'Ubuntu sigue con el servicio ssh');
+
+// El instalador detecta la familia por /etc/os-release y baja .deb o AppImage.
+const script = readFileSync('kubuntu/instalar-app.sh', 'utf8');
+execFileSync('sh', ['-n', 'kubuntu/instalar-app.sh']);
+check(script.includes("--pattern 'pyrohorns-deb-*'") && script.includes("--pattern 'pyrohorns-appimage-*'") && script.includes('--appimage-extract'), 'instalador: .deb o AppImage desempaquetado');
+check(script.includes('arch|cachyos|manjaro|endeavouros) echo pacman'), 'instalador: CachyOS es de la familia pacman');
+const pantalla = readFileSync('src/app/mi-pc.tsx', 'utf8');
+check(pantalla.includes('<ModelWheelPicker') && pantalla.includes('options={DISTRO_OPTIONS}') && pantalla.includes('setMyPcDistro'), 'Mi PC: rueda para elegir la distribución, como en el Taller');
+check(!pantalla.includes('sudo apt'), 'Mi PC: sin comandos de apt fijos');
 done();

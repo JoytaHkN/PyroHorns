@@ -20,6 +20,81 @@ export const MY_PC_MODEL_ID = 'mipc:local';
 
 export type PcNetwork = 'tailscale' | 'lan';
 
+/**
+ * Las distribuciones de Linux del PC (pedido del 2026-12-30: un menú como los del Taller, con CachyOS primero). Cada familia
+ * instala con su gestor de paquetes; la app va en .deb para la familia apt y en AppImage para las demás (`kubuntu/instalar-app.sh`
+ * detecta cuál y elige solo).
+ */
+export type PcDistro = 'cachyos' | 'arch' | 'ubuntu' | 'debian' | 'fedora' | 'opensuse';
+export type PcFamily = 'pacman' | 'apt' | 'dnf' | 'zypper';
+
+export interface PcDistroInfo {
+  id: PcDistro;
+  label: string;
+  hint: string;
+  family: PcFamily;
+}
+
+export const PC_DISTROS: readonly PcDistroInfo[] = [
+  { id: 'cachyos', label: 'CachyOS', hint: 'pacman · la app en AppImage', family: 'pacman' },
+  { id: 'arch', label: 'Arch Linux', hint: 'También Manjaro y EndeavourOS · pacman', family: 'pacman' },
+  { id: 'ubuntu', label: 'Kubuntu / Ubuntu', hint: 'También Linux Mint y Pop!_OS · apt · paquete .deb', family: 'apt' },
+  { id: 'debian', label: 'Debian', hint: 'apt · paquete .deb', family: 'apt' },
+  { id: 'fedora', label: 'Fedora', hint: 'dnf · la app en AppImage', family: 'dnf' },
+  { id: 'opensuse', label: 'openSUSE', hint: 'Tumbleweed · zypper · la app en AppImage', family: 'zypper' },
+];
+
+export const DEFAULT_PC_DISTRO: PcDistro = 'cachyos';
+
+export const distroInfo = (id: PcDistro | undefined): PcDistroInfo => PC_DISTROS.find((d) => d.id === id) ?? PC_DISTROS[0]!;
+
+const INSTALL: Record<PcFamily, string> = {
+  pacman: 'sudo pacman -S --needed --noconfirm',
+  apt: 'sudo apt-get install -y',
+  dnf: 'sudo dnf install -y',
+  zypper: 'sudo zypper --non-interactive install',
+};
+/** El servicio de SSH se llama «ssh» en Debian y Ubuntu y «sshd» en las demás. */
+const SSH_SERVICE: Record<PcFamily, string> = { pacman: 'sshd', apt: 'ssh', dnf: 'sshd', zypper: 'sshd' };
+const SSH_PACKAGE: Record<PcFamily, string> = { pacman: 'openssh', apt: 'openssh-server', dnf: 'openssh-server', zypper: 'openssh' };
+
+/** El instalador de la app (el mismo en todas: detecta la distribución). */
+export const PC_APP_INSTALL = 'curl -fsSL https://raw.githubusercontent.com/JoytaHkN/PyroHorns/main/kubuntu/instalar-app.sh | sh';
+
+export interface PcCommands {
+  gh: string;
+  app: string;
+  /** «.deb» (se instala con sudo) o «AppImage» (en tu carpeta, sin sudo). */
+  appKind: 'deb' | 'AppImage';
+  openssh: string;
+  tailscale: string;
+  /** Ver la IP del PC en el wifi de casa. */
+  lanIp: string;
+  waydroid: string;
+}
+
+/** Los comandos de «Mi PC» para la distribución elegida. */
+export function pcCommands(distro: PcDistro = DEFAULT_PC_DISTRO): PcCommands {
+  const f = distroInfo(distro).family;
+  const install = INSTALL[f];
+  const svc = SSH_SERVICE[f];
+  return {
+    gh: `${install} ${f === 'pacman' ? 'github-cli' : 'gh'} && gh auth login`,
+    app: PC_APP_INSTALL,
+    appKind: f === 'apt' ? 'deb' : 'AppImage',
+    openssh: `${install} ${SSH_PACKAGE[f]} && sudo systemctl enable --now ${svc} && systemctl is-active ${svc}`,
+    tailscale:
+      f === 'pacman'
+        ? `${install} tailscale && sudo systemctl enable --now tailscaled && sudo tailscale up`
+        : 'curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up',
+    lanIp: 'ip -br -4 address',
+    waydroid:
+      f === 'apt'
+        ? 'curl -fsSL https://repo.waydro.id | sudo bash && sudo apt-get install -y waydroid && sudo waydroid init'
+        : `${install} waydroid && sudo waydroid init && sudo systemctl enable --now waydroid-container`,
+  };
+}
+
 /** Comandos de preparación en el PC (Ubuntu/Kubuntu/Debian): OpenSSH y Tailscale (sin abrir puertos en el router). */
 export const OPENSSH_PC_INSTALL = 'sudo apt-get install -y openssh-server && sudo systemctl enable --now ssh && systemctl is-active ssh';
 export const TAILSCALE_PC_INSTALL = 'curl -fsSL https://tailscale.com/install.sh | sh && sudo tailscale up';
@@ -61,19 +136,33 @@ export interface PcStep {
 }
 
 /** Lo que se hace en el PC (Kubuntu/Debian) para dejar el acceso por SSH bien cerrado. `user` es el usuario del PC. */
-export function pcSteps(publicKey: string, user = 'USUARIO', network: PcNetwork = 'lan'): PcStep[] {
+export function pcSteps(publicKey: string, user = 'USUARIO', network: PcNetwork = 'lan', distro: PcDistro = 'ubuntu'): PcStep[] {
+  const f = distroInfo(distro).family;
+  const install = INSTALL[f];
+  const svc = SSH_SERVICE[f];
+  // Debian, Ubuntu y Arch (CachyOS la trae) usan ufw; Fedora y openSUSE traen firewalld.
+  const ufw = f === 'apt' || f === 'pacman';
+  const ufwOn = f === 'pacman' ? ' && sudo systemctl enable --now ufw' : '';
   const firewall: PcStep =
     network === 'tailscale'
       ? {
           title: '4 · Cortafuegos: solo tu red privada Tailscale entra por SSH',
-          note: 'Permite SSH únicamente dentro de tu red cifrada de Tailscale (sin abrir puertos en el router). Si también quieres entrar por el wifi de casa, añade: sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp',
-          command: 'sudo apt-get install -y ufw && sudo ufw default deny incoming && sudo ufw allow in on tailscale0 to any port 22 proto tcp && sudo ufw enable',
+          note: ufw
+            ? 'Permite SSH únicamente dentro de tu red cifrada de Tailscale (sin abrir puertos en el router). Si también quieres entrar por el wifi de casa, añade: sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp'
+            : 'Permite SSH únicamente dentro de tu red cifrada de Tailscale (sin abrir puertos en el router): la interfaz de Tailscale queda en la zona de confianza y SSH sale de la zona normal.',
+          command: ufw
+            ? `${install} ufw && sudo ufw default deny incoming && sudo ufw allow in on tailscale0 to any port 22 proto tcp && sudo ufw enable${ufwOn}`
+            : 'sudo firewall-cmd --permanent --zone=trusted --add-interface=tailscale0 && sudo firewall-cmd --permanent --remove-service=ssh && sudo firewall-cmd --reload',
         }
       : {
           title: '4 · Cortafuegos: solo tu red local entra por SSH',
           note: 'Cambia 192.168.1.0/24 por la red de tu casa (ip -br a). Así nadie fuera de tu wifi puede ni intentarlo.',
-          command: 'sudo apt-get install -y ufw && sudo ufw default deny incoming && sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp && sudo ufw enable',
+          command: ufw
+            ? `${install} ufw && sudo ufw default deny incoming && sudo ufw allow from 192.168.1.0/24 to any port 22 proto tcp && sudo ufw enable${ufwOn}`
+            : `sudo firewall-cmd --permanent --remove-service=ssh && sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" service name="ssh" accept' && sudo firewall-cmd --reload`,
         };
+  // En Debian y Ubuntu fail2ban ya vigila SSH; en las demás hay que encenderlo y leer el registro del sistema (journald).
+  const jail = f === 'apt' ? '' : ` && printf '%s\\n' '[sshd]' 'enabled = true' 'backend = systemd' | sudo tee /etc/fail2ban/jail.d/pyrohorns.local >/dev/null && sudo systemctl restart fail2ban`;
   return [
     {
       title: '1 · Instalar la llave del teléfono (solo sirve para el túnel)',
@@ -87,15 +176,15 @@ export function pcSteps(publicKey: string, user = 'USUARIO', network: PcNetwork 
     },
     {
       title: '3 · Cerrar el servidor SSH del PC (solo después del paso 2)',
-      note: `Quita las contraseñas, el acceso de root y deja entrar solo a «${user}», con pocos intentos. Antes de aplicarlo, prueba la sintaxis.`,
+      note: `Quita las contraseñas, el acceso de root y deja entrar solo a «${user}», con pocos intentos. Antes de aplicarlo, prueba la sintaxis. Debe terminar diciendo «Aplicado»; si no, tu configuración de SSH no lee la carpeta sshd_config.d.`,
       command:
-        `printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 'PermitRootLogin no' 'PubkeyAuthentication yes' 'AllowUsers ${user}' 'MaxAuthTries 3' 'LoginGraceTime 20' 'X11Forwarding no' | sudo tee /etc/ssh/sshd_config.d/pyrohorns.conf >/dev/null && sudo sshd -t && sudo systemctl reload ssh`,
+        `printf '%s\n' 'PasswordAuthentication no' 'KbdInteractiveAuthentication no' 'PermitRootLogin no' 'PubkeyAuthentication yes' 'AllowUsers ${user}' 'MaxAuthTries 3' 'LoginGraceTime 20' 'X11Forwarding no' | sudo tee /etc/ssh/sshd_config.d/pyrohorns.conf >/dev/null && sudo sshd -t && sudo systemctl reload ${svc} && sudo sshd -T | grep -qi '^passwordauthentication no' && echo Aplicado`,
     },
     firewall,
     {
       title: '5 · Bloquear a quien insista (opcional)',
       note: 'Fail2ban bloquea unos minutos a quien falle varias veces.',
-      command: 'sudo apt-get install -y fail2ban && sudo systemctl enable --now fail2ban',
+      command: `${install} fail2ban && sudo systemctl enable --now fail2ban${jail}`,
     },
     {
       title: '6 · Verificar la huella del PC la primera vez',

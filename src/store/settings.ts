@@ -13,7 +13,7 @@ import { AUTO_CLOSE_DEFAULT, type AutoCloseMinutes } from '@/lib/inactividad';
 import type { SearchEngine } from '@/lib/search/engines';
 import { DEFAULT_PREFS, type ProfilePrefs } from '@/lib/profile-prefs';
 import type { ProfileScope } from '@/data/profile';
-import type { PcNetwork } from '@/data/my-pc';
+import type { PcDistro, PcNetwork } from '@/data/my-pc';
 import { persistStorage } from './storage';
 
 export type SchemePref = 'dark' | 'light';
@@ -227,6 +227,9 @@ interface SettingsState {
   myPcTargets: Record<PcNetwork, string>;
   setMyPcNetwork: (network: PcNetwork) => void;
   setMyPcTarget: (network: PcNetwork, target: string) => void;
+  /** «Mi PC»: la distribución Linux del computador (CachyOS por defecto); cambia los comandos de instalación. */
+  myPcDistro: PcDistro;
+  setMyPcDistro: (distro: PcDistro) => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -390,6 +393,8 @@ export const useSettings = create<SettingsState>()(
       myPcTargets: { tailscale: '', lan: '' },
       setMyPcNetwork: (myPcNetwork) => set({ myPcNetwork }),
       setMyPcTarget: (network, target) => set((s) => ({ myPcTargets: { ...(s.myPcTargets ?? { tailscale: '', lan: '' }), [network]: target } })),
+      myPcDistro: 'cachyos',
+      setMyPcDistro: (myPcDistro) => set({ myPcDistro }),
       setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),

@@ -10,18 +10,22 @@ import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { ModelWheelPicker } from '@/components/model-wheel';
 import {
+  DEFAULT_PC_DISTRO,
   MY_PC_MODEL_ID,
   MY_PC_PORT,
-  OPENSSH_PC_INSTALL,
+  PC_DISTROS,
   TAILSCALE_ANDROID_URL,
-  TAILSCALE_PC_INSTALL,
   TAILSCALE_PC_IP,
+  distroInfo,
+  pcCommands,
   pcSteps,
   publicKeyFrom,
   publicKeyScript,
   sshCommand,
   sshTarget,
+  type PcDistro,
   type PcNetwork,
 } from '@/data/my-pc';
 import { runJob } from '@/lib/linux-job';
@@ -51,10 +55,8 @@ export default function MiPcScreen() {
   return desktop ? <DesktopEngine /> : <MiPc />;
 }
 
-/** Paso 1-A: instalar gh y autenticarse. Solo necesita hacerse una vez. */
-const INSTALL_GH = 'sudo apt-get install -y gh && gh auth login';
-/** Paso 1-B: descargar e instalar (o actualizar) PyroHorns. Funciona aunque ya esté instalada. */
-const INSTALL_APP = "curl -fsSL https://raw.githubusercontent.com/JoytaHkN/PyroHorns/main/kubuntu/instalar-app.sh | sh";
+/** Las distribuciones para la rueda, en el orden pedido (CachyOS primero). */
+const DISTRO_OPTIONS = PC_DISTROS.map((d) => ({ id: d.id, label: d.label, hint: d.hint }));
 
 function MiPc() {
   const pal = usePalette();
@@ -63,6 +65,9 @@ function MiPc() {
   const target = useSettings((s) => s.myPcTargets?.[network] ?? '');
   const setNetwork = (next: PcNetwork) => useSettings.getState().setMyPcNetwork(next);
   const setTarget = (text: string) => useSettings.getState().setMyPcTarget(network, text);
+  const distro = (useSettings((s) => s.myPcDistro) ?? DEFAULT_PC_DISTRO) as PcDistro;
+  const info = distroInfo(distro);
+  const cmd = pcCommands(distro);
   const [pub, setPub] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -115,28 +120,42 @@ function MiPc() {
           </View>
         </Glass>
 
-        <SectionLabel>Paso 1 · Instalar la app en tu computador (una sola vez)</SectionLabel>
+        <SectionLabel>Tu Linux · elige el de tu computador</SectionLabel>
+        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 8 }}>
+          <ModelWheelPicker
+            title="Distribución"
+            searchable={false}
+            visibleItems={3}
+            options={DISTRO_OPTIONS}
+            value={distro}
+            onChange={(id) => useSettings.getState().setMyPcDistro(id as PcDistro)}
+          />
+          <T size={11} tone="muted">Todos los comandos de abajo cambian según lo que elijas aquí.</T>
+        </Glass>
+
+        <SectionLabel>{`Paso 1 · Instalar la app en ${info.label} (una sola vez)`}</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
           <T size={13}>
-            Abre una «Terminal» en tu computador (en Ubuntu o Kubuntu: búscala en el menú de aplicaciones o pulsa Ctrl+Alt+T).
+            Abre una terminal en tu computador: búscala en el menú de aplicaciones como «Konsole» o «Terminal» (en muchos escritorios también abre con Ctrl+Alt+T).
           </T>
           <T size={13} weight="semibold">1-A · Instalar GitHub CLI e iniciar sesión</T>
           <T size={12} tone="muted">
             Pega esta línea y presiona Enter. Va a pedir la contraseña de tu computador (no se ve mientras escribes, es normal).
             Después va a abrir el navegador para que entres con tu cuenta de GitHub; solo tienes que confirmar el código que saldrá en pantalla.
           </T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{INSTALL_GH}</T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.gh}</T>
           <View style={{ flexDirection: 'row' }}>
-            <Chip label="Copiar paso 1-A" soft onPress={() => copy(INSTALL_GH)} />
+            <Chip label="Copiar paso 1-A" soft onPress={() => copy(cmd.gh)} />
           </View>
           <T size={13} weight="semibold">1-B · Descargar e instalar PyroHorns</T>
           <T size={12} tone="muted">
-            Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. Va a descargar el instalador y va a pedir
-            otra vez la contraseña del computador para instalar el paquete. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.
+            {cmd.appKind === 'deb'
+              ? 'Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. Va a descargar el paquete .deb y va a pedir otra vez la contraseña del computador para instalarlo. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.'
+              : `Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. En ${info.label} la app va en AppImage: queda en tu carpeta personal (~/.local/share/pyrohorns), con su acceso en el menú, sin pedir contraseña. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.`}
           </T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{INSTALL_APP}</T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.app}</T>
           <View style={{ flexDirection: 'row' }}>
-            <Chip label="Copiar paso 1-B" soft onPress={() => copy(INSTALL_APP)} />
+            <Chip label="Copiar paso 1-B" soft onPress={() => copy(cmd.app)} />
           </View>
           <T size={11} tone="muted">
             Si en cualquier momento la Terminal dice «Error: not logged in», repite el paso 1-A. Si dice «ya está instalada»
@@ -168,15 +187,15 @@ function MiPc() {
               </T>
               <T size={13} weight="semibold">3-A · Activar OpenSSH en el PC</T>
               <T size={12} tone="muted">Debe terminar mostrando «active». No uses «tailscale up --ssh» para mantener compatible la llave restringida del paso 4.</T>
-              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{OPENSSH_PC_INSTALL}</T>
+              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.openssh}</T>
               <View style={{ flexDirection: 'row' }}>
-                <Chip label="Copiar 3-A" soft onPress={() => copy(OPENSSH_PC_INSTALL)} />
+                <Chip label="Copiar 3-A" soft onPress={() => copy(cmd.openssh)} />
               </View>
               <T size={13} weight="semibold">3-B · Instalar Tailscale en el PC (una sola vez)</T>
               <T size={12} tone="muted">Pega esta línea y abre el enlace que muestra para iniciar sesión en tu cuenta de Tailscale:</T>
-              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{TAILSCALE_PC_INSTALL}</T>
+              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.tailscale}</T>
               <View style={{ flexDirection: 'row' }}>
-                <Chip label="Copiar 3-B" soft onPress={() => copy(TAILSCALE_PC_INSTALL)} />
+                <Chip label="Copiar 3-B" soft onPress={() => copy(cmd.tailscale)} />
               </View>
               <T size={13} weight="semibold">3-C · Instalar Tailscale en el celular</T>
               <T size={12} tone="muted">
@@ -200,13 +219,13 @@ function MiPc() {
               <T size={13}>
                 El teléfono y el computador deben estar en el mismo wifi de casa. Asegúrate de tener OpenSSH activo en el PC:
               </T>
-              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{OPENSSH_PC_INSTALL}</T>
+              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.openssh}</T>
               <View style={{ flexDirection: 'row' }}>
-                <Chip label="Copiar OpenSSH" soft onPress={() => copy(OPENSSH_PC_INSTALL)} />
+                <Chip label="Copiar OpenSSH" soft onPress={() => copy(cmd.openssh)} />
               </View>
               <T size={11} tone="muted">
                 ¿No sabes tu usuario o IP? En la Terminal del computador escribe <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para ver el usuario
-                y <T size={11} style={{ fontFamily: fonts.mono }}>hostname -I</T> para ver la dirección IP (el número que empieza por 192.168…).
+                y <T size={11} style={{ fontFamily: fonts.mono }}>{cmd.lanIp}</T> para ver la dirección IP (el número que empieza por 192.168…, sin el «/24» del final).
               </T>
             </View>
           )}
@@ -243,7 +262,7 @@ function MiPc() {
           </View>
           {pub ? (
             <View style={{ gap: 12 }}>
-              {pcSteps(pub, user, network).map((step) => (
+              {pcSteps(pub, user, network, distro).map((step) => (
                 <View key={step.title} style={{ gap: 4 }}>
                   <T size={13} weight="semibold">{step.title}</T>
                   <T size={12} tone="muted">{step.note}</T>
@@ -261,18 +280,22 @@ function MiPc() {
         <SectionLabel>Waydroid · Probar el APK de PyroHorns en el computador</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
           <T size={13}>
-            Waydroid corre Android directamente dentro de Kubuntu, sin emular nada: el APK se instala y abre igual que en un teléfono real. Es la forma más fiel de probarlo en el computador.
+            Waydroid corre Android directamente dentro de Linux, sin emular nada: el APK se instala y abre igual que en un teléfono real. Es la forma más fiel de probarlo en el computador. Necesita una sesión Wayland (KDE Plasma o GNOME la usan por defecto).
           </T>
-          <T size={13} weight="semibold">1 · Instalar Waydroid (una sola vez)</T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'sudo apt install waydroid\nsudo waydroid init'}</T>
-          <Chip label="Copiar" soft onPress={() => copy('sudo apt install waydroid\nsudo waydroid init')} />
+          <T size={13} weight="semibold">{`1 · Instalar Waydroid en ${info.label} (una sola vez)`}</T>
+          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.waydroid}</T>
+          <Chip label="Copiar" soft onPress={() => copy(cmd.waydroid)} />
           <T size={13} weight="semibold">2 · Arrancar Android</T>
           <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid session start\nwaydroid show-full-ui'}</T>
           <Chip label="Copiar" soft onPress={() => copy('waydroid session start\nwaydroid show-full-ui')} />
           <T size={13} weight="semibold">3 · Instalar el APK</T>
           <T size={12} tone="muted">Descarga el APK desde GitHub Actions y pega esta línea con la ruta donde lo guardaste:</T>
           <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid app install /ruta/al/PyroHorns.apk'}</T>
-          <T size={11} tone="muted">Si Waydroid no arranca, asegúrate de tener el módulo del kernel: en Kubuntu 24.04 ya viene; en versiones anteriores puede necesitar «sudo modprobe binder_linux».</T>
+          <T size={11} tone="muted">
+            {info.family === 'pacman'
+              ? 'Si Waydroid no arranca, falta el módulo «binder» del kernel: el kernel de CachyOS y linux-zen ya lo traen; con otro kernel, instala linux-zen o mira «Waydroid» en la wiki de Arch.'
+              : 'Si Waydroid no arranca, asegúrate de tener el módulo «binder» del kernel: los kernels recientes ya lo traen; en versiones antiguas puede necesitar «sudo modprobe binder_linux».'}
+          </T>
         </Glass>
 
         <Collapsible title="Avanzado (solo si sabes de computadores)" detail="Cable, depuración inalámbrica y arrancarlo sin la app" open={advanced} onToggle={() => setAdvanced((v) => !v)}>
