@@ -21,3 +21,11 @@
 ## Cierre
 
 - [x] T010 Actualizar docs/ESTADO.md y docs/historial/registro.md, revisar `git diff --check`, commit y push si aplica (docs/)
+## Correcciones A, B y D (P026, aprobadas el 2026-12-30; C, cuenta por proyecto, no se hace)
+
+- [x] T011 (A) «Cuenta 1» (id interno `app`) y «Cuenta 2» (id interno `terminal`) en toda la interfaz; carpetas y valores guardados sin cambios (src/lib/cuentas-dobles.ts)
+- [x] T012 (A) La cuenta se escoge con el agente: debajo de los agentes del Taller (y en su nombre, «Claude Code · Cuenta 2») y en cada agente del chat general (Claude Code, OpenCode, Antigravity, OpenRouter), con su estado; la Cuenta 2 sin sesión se ofrece como «＋ Cuenta 2» (src/components/cuenta-selector.tsx, src/store/cuentas-estado.ts)
+- [x] T013 (A) La terminal usa la cuenta elegida por servicio en Inicio de sesión (por defecto la 2); al cambiarla se rehacen las funciones de bash y los botones «Claude» y «Codex» las vuelven a cargar. OpenRouter en la terminal siempre usa la 2 (la llave de la 1 está cifrada en la app) (src/app/inicio-sesion.tsx, src/app/terminal/[kind].tsx)
+- [x] T014 (B) Claude Code con la suscripción del usuario en el chat general: `claude -p` sin herramientas en Debian, con la cuenta elegida, respuesta a pedazos y aviso claro sin sesión (src/lib/claude-local.ts, src/lib/claude-local-chat.ts, src/components/agent-picker.tsx)
+- [x] T015 (D) Relevo entre las dos cuentas del mismo agente (Claude Code, Codex, Antigravity) antes de pasar al siguiente agente; cupo agotado por cuenta; opción para apagarlo (src/store/agent.ts, src/lib/agent-relief-probe.ts, src/lib/smo/agent-relief.ts)
+- [x] T016 Pruebas: tests/cuentas-dobles.test.ts, tests/claude-chat-local.test.ts, tests/relevo-cuentas.test.ts

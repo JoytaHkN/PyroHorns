@@ -1,11 +1,11 @@
 import { CLOUD_COMPANIES } from './cloud-catalog';
 import { MY_PC } from './my-pc';
-/** De dónde sale un modelo de agente local (OpenCode o Antigravity). */
+/** De dónde sale un modelo de agente local (OpenCode, Antigravity o Claude Code con la suscripción del usuario). */
 export interface LocalAgentRef {
-  runtime: 'opencode' | 'agy';
+  runtime: 'opencode' | 'agy' | 'claude';
   /** OpenCode: empresa del modelo. */
   provider?: string;
-  /** Id que acepta la CLI (`provider/modelo` en OpenCode; el slug en Antigravity). */
+  /** Id que acepta la CLI (`provider/modelo` en OpenCode; el slug en Antigravity; el alias en Claude Code, '' = el de su plan). */
   model: string;
 }
 
@@ -469,6 +469,34 @@ export const FALLBACK_MODEL_ID = 'lfm3-1.7b';
  * cambian con la cuenta y con el servidor. Se registran aquí para que el resto de la app los trate como un modelo más.
  */
 export const AGENT_MODELS: LocalModel[] = [];
+
+/** Prefijo de los modelos de Claude Code en el chat general (spec 002, corrección B). */
+export const CLAUDE_CODE_PREFIX = 'claude-code:';
+
+/**
+ * Claude Code con la suscripción del usuario (Cuenta 1 o 2, la elegida al escogerlo) en el chat general: corre `claude -p` dentro del
+ * Debian de la app, sin herramientas (solo responde). Los alias son los que acepta la CLI; «el de tu plan» no pasa `--model`.
+ */
+export const CLAUDE_CODE_MODELS: LocalModel[] = [
+  { alias: '', name: 'Claude Code · el de tu plan' },
+  { alias: 'sonnet', name: 'Claude Code · Sonnet' },
+  { alias: 'opus', name: 'Claude Code · Opus' },
+  { alias: 'haiku', name: 'Claude Code · Haiku' },
+].map(({ alias, name }) => ({
+  id: `${CLAUDE_CODE_PREFIX}${alias || 'plan'}`,
+  name,
+  file: '',
+  quant: '',
+  bytes: 0,
+  role: 'Claude Code · tu suscripción',
+  thinking: true,
+  tools: false,
+  defaultCtx: 200_000,
+  deepCtx: 200_000,
+  kvKBPerToken: 0,
+  localAgent: { runtime: 'claude', model: alias },
+}));
+AGENT_MODELS.push(...CLAUDE_CODE_MODELS);
 
 /** Suma o actualiza modelos de agentes; nunca quita los viejos, para que una conversación guardada con uno siga abriéndose. */
 export function registerAgentModels(models: LocalModel[]): void {

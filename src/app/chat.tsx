@@ -59,6 +59,7 @@ import { visit, visitBack } from '@/store/visits';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
 import { useTheme } from '@/theme/use-palette';
 import { useUi } from '@/store/ui';
+import { cuentaDe, SLOT_LABEL } from '@/lib/cuentas-dobles';
 
 const SUGGESTIONS = [
   '¿Qué ecuaciones describen un sistema de tres cuerpos?',
@@ -441,7 +442,7 @@ export default function ChatScreen() {
                   {searching
                     ? 'Buscando en internet…'
                     : model.localAgent
-                      ? `${model.name}${busy ? ' trabajando…' : ''} · ${model.localAgent.runtime === 'opencode' ? 'OpenCode' : 'Antigravity'} en tu teléfono`
+                      ? `${model.name}${busy ? ' trabajando…' : ''} · ${model.localAgent.runtime === 'opencode' ? 'OpenCode' : model.localAgent.runtime === 'claude' ? `Claude Code (${SLOT_LABEL[cuentaDe(settings.cuentaAgente, 'claude')]})` : 'Antigravity'} en tu teléfono`
                       : model.cloud?.provider === 'mipc'
                       ? `${model.name}${busy ? ' generando…' : ''} · todo queda en tus equipos`
                       : model.cloud

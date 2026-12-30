@@ -90,7 +90,8 @@ function cloudToCatalog(cm: (typeof CLOUD_MODELS)[number]): CatalogModel {
 }
 
 function allModels(): CatalogModel[] {
-  const local = [...LOCAL_MODELS, ...AGENT_MODELS].map(localToCatalog);
+  // Claude Code del chat general va con la suscripción del usuario: solo si él lo elige, nunca como reserva automática del SMO.
+  const local = [...LOCAL_MODELS, ...AGENT_MODELS.filter((m) => m.localAgent?.runtime !== 'claude')].map(localToCatalog);
   const cloud = CLOUD_MODELS.map(cloudToCatalog);
   return [...local, ...cloud];
 }

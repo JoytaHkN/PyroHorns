@@ -7,7 +7,8 @@ import { agyHasToken, cliInstalled, openCodeStatus } from '@pyrohorns/llama/src/
 import { MY_PC } from '@/data/my-pc';
 import { MODES, modeById } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
-import { CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
+import { CLAUDE_CODE_MODELS, CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
+import { cuentaDe, SLOT_LABEL } from '@/lib/cuentas-dobles';
 import { refreshAgyModels } from '@/lib/agy-local';
 import { formatTokens } from '@/lib/context';
 import { completeProviderOAuth, connectProviderKey, listIntegrations, refreshOpenCodeModels, startProviderOAuth, type Integration, type ProviderOAuth } from '@/lib/opencode-local';
@@ -35,12 +36,13 @@ export const MODE_EMOJI: Record<string, string> = {
   general: '💬', plan: '🗂️', build: '🧱', code: '💻', debug: '🔍', research: '📚', fun: '🎲', automation: '⚙️', red: '🛡️', blue: '🔐',
 };
 
-type Runtime = 'auto' | 'phone' | 'cloud' | 'opencode' | 'agy';
+type Runtime = 'auto' | 'phone' | 'cloud' | 'claude' | 'opencode' | 'agy';
 
 const RUNTIMES: { id: Runtime; label: string; hint: string; emoji: string }[] = [
   { id: 'auto', label: 'Automático', hint: 'Todo lo que tengas', emoji: '🧭' },
   { id: 'phone', label: 'Este teléfono', hint: 'Modelos GGUF y modos', emoji: '📱' },
   { id: 'cloud', label: 'Nube', hint: 'Con tu clave', emoji: '☁️' },
+  { id: 'claude', label: 'Claude Code · Local', hint: 'Con tu suscripción (Cuenta 1 o 2)', emoji: '✳️' },
   { id: 'opencode', label: 'OpenCode · Local', hint: 'Sus modelos gratis, sin clave', emoji: '⬡' },
   { id: 'agy', label: 'Antigravity · Local', hint: 'Con tu cuenta de Google', emoji: '✦' },
 ];
@@ -287,6 +289,9 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   const vision = LOCAL_MODELS.find((m) => m.id === s.visionModelId);
+  // Spec 002 (B): Claude Code con tu suscripción, si está instalado en Debian; la cuenta (1 o 2) se escoge con él.
+  const claudeReady = cliInstalled('claude') === true;
+  const claudeSlot = cuentaDe(s.cuentaAgente, 'claude');
   const { height } = useWindowDimensions();
   const show = (r: Runtime) => runtime === 'auto' || runtime === r;
   const q = query.trim().toLowerCase();
@@ -325,6 +330,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     () => [
       ...phone.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: m.thinking })),
       ...cloudAll.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: m.thinking })),
+      ...CLAUDE_CODE_MODELS.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: true })),
       ...openCode.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: `OpenCode · ${m.technical}`, thinking: true })),
       ...agy.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: `Antigravity · ${m.technical}`, thinking: true })),
     ],
@@ -340,13 +346,14 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     const candidates: AutoModelCandidate[] = [
       ...phone.map((m) => ({ id: m.id, label: m.name, provider: 'phone', available: true, scores: chatCapabilityScores(m) })),
       ...cloudAll.map((m) => ({ id: m.id, label: m.name, provider: m.cloud?.provider ?? 'cloud', available: true, scores: chatCapabilityScores(m) })),
+      ...(claudeReady ? CLAUDE_CODE_MODELS.map((m) => ({ id: m.id, label: m.name, provider: 'claude-code', available: true, scores: chatCapabilityScores(m) })) : []),
       ...openCode.map((m) => ({ id: m.id, label: m.name, provider: m.providerId ?? 'opencode', available: true, scores: chatCapabilityScores(m) })),
       ...agy.map((m) => ({ id: m.id, label: m.name, provider: 'agy', available: true, scores: chatCapabilityScores(m) })),
     ];
     const kept = candidates.filter((c) => c.id === s.modelOverride || !off.has(c.provider));
     const ordered = s.autoSelector.mode === 'manual' ? kept : sortModelsByCapability(kept);
     return ordered.map((c) => ({ id: c.id, label: c.label, hint: allModels.find((m) => m.id === c.id)?.hint }));
-  }, [phone, cloudAll, openCode, agy, allModels, s.autoSelector, s.modelOverride]);
+  }, [phone, cloudAll, openCode, agy, allModels, s.autoSelector, s.modelOverride, claudeReady]);
   const modelRow = (m: { id: string; name: string; hint?: string; thinking?: boolean }) => (
     <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} hint={`${m.hint ?? ''}${m.thinking ? ' · 🧠 razona' : ''}`.trim()} on={s.modelOverride === m.id} onPress={() => pick(m.id)} favorite={favoriteOf(m.id)} />
   );
@@ -501,13 +508,33 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                           {section.groups.map((g) => (
                             <View key={g.c.id} style={{ gap: 6 }}>
                               <CloudGroup name={g.c.name} note={g.c.free} models={g.models} active={s.modelOverride} onPick={(id) => (id ? pick(id) : s.setModelOverride(null))} open={expanded.includes(g.c.id)} onToggle={() => toggle(g.c.id)} favoriteOf={favoriteOf} />
-                              {g.c.id === 'openrouter' && expanded.includes(g.c.id) ? <View style={{ paddingHorizontal: 6 }}><CuentaSelector service="openrouter" /></View> : null}
+                              {g.c.id === 'openrouter' && expanded.includes(g.c.id) ? <View style={{ paddingHorizontal: 6 }}><CuentaSelector service="openrouter" onLeave={() => onOpenChange(false)} /></View> : null}
                             </View>
                           ))}
                         </Collapsible>
                       );
                     })}
                   </>
+                ) : null}
+
+                {show('claude') ? (
+                  <Collapsible
+                    tile={<Tile3D emoji="✳️" size={40} />}
+                    title="Claude Code · Local"
+                    detail={claudeReady ? `Con tu suscripción · ${SLOT_LABEL[claudeSlot]}` : 'Falta instalarlo (Perfil → Inicio de sesión)'}
+                    open={openMain.includes('claude')}
+                    onToggle={() => flip('claude')}
+                  >
+                    <T size={11} tone="muted" style={{ paddingHorizontal: 6 }}>
+                      {claudeReady
+                        ? 'Claude Code dentro de tu teléfono, con tu cuenta de Claude (no con una clave de API). En el chat solo responde: sin herramientas, no lee ni cambia archivos.'
+                        : 'Falta Claude Code: se instala al iniciar sesión en Perfil → Inicio de sesión.'}
+                    </T>
+                    <View style={{ paddingHorizontal: 6 }}>
+                      <CuentaSelector service="claude" onLeave={() => onOpenChange(false)} />
+                    </View>
+                    {claudeReady ? CLAUDE_CODE_MODELS.map((m) => modelRow({ id: m.id, name: m.name, hint: m.role, thinking: true })) : null}
+                  </Collapsible>
                 ) : null}
 
                 {show('opencode') ? (
@@ -532,7 +559,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                       </Collapsible>
                     ))}
                     <View style={{ paddingHorizontal: 6 }}>
-                      <CuentaSelector service="opencode" />
+                      <CuentaSelector service="opencode" onLeave={() => onOpenChange(false)} />
                     </View>
                     <Collapsible title="Conectar un proveedor" detail="Cuentas y claves dentro de OpenCode" open={openMain.includes('oc-connect')} onToggle={() => flip('oc-connect')}>
                       <ProviderConnect />
@@ -563,7 +590,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                       )}
                     </View>
                     <View style={{ paddingHorizontal: 6 }}>
-                      <CuentaSelector service="antigravity" />
+                      <CuentaSelector service="antigravity" onLeave={() => onOpenChange(false)} />
                     </View>
                     {agy.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
                   </Collapsible>
