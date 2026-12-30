@@ -2,8 +2,11 @@
  * Avisos con el estilo de la app (pedido del 2026-12-10): reemplazan a los cuadros blancos de Android y siguen el tema, el color
  * y el día o la noche. Se usa igual que el `Alert` de React Native, y no tiene el tope de tres botones de Android.
  */
+import { useEffect } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
+import { noticeMs, QUICK_NOTICE } from '@/lib/aviso-rapido';
 import { useScheme } from '@/theme/use-palette';
 import { Sheen, useGlass } from './glass';
 import { Pill } from './premium';
@@ -27,15 +30,68 @@ let next = 0;
 const useDialogs = create<{ queue: Dialog[] }>(() => ({ queue: [] }));
 const close = (id: number) => useDialogs.setState((s) => ({ queue: s.queue.filter((d) => d.id !== id) }));
 
+/**
+ * Aviso rápido (pedido del 2026-12-30): una franja que se va sola, sin «Aceptar» ni oscurecer la pantalla. Para confirmar lo hecho
+ * («Copiado», «Guardado», «Listo»…); los errores y las preguntas siguen en ventana.
+ */
+interface Notice {
+  id: number;
+  title: string;
+  message?: string | undefined;
+}
+const useNotice = create<{ notice: Notice | null }>(() => ({ notice: null }));
+
 export const Alert = {
+  /** Aviso que se va solo. */
+  notice(title: string, message?: string) {
+    useNotice.setState({ notice: { id: ++next, title, message } });
+  },
   alert(title: string, message?: string, buttons?: DialogButton[], options?: { cancelable?: boolean; onDismiss?: () => void }) {
+    // Confirmar algo hecho no necesita que se toque «Aceptar».
+    if (!buttons?.length && QUICK_NOTICE.has(title)) return Alert.notice(title, message);
     const dialog = { id: ++next, title, message, buttons: buttons?.length ? buttons : [{ text: 'Aceptar' }], onDismiss: options?.onDismiss };
     useDialogs.setState((s) => ({ queue: [...s.queue, dialog] }));
   },
 };
 
-/** Se pone una vez en la raíz: muestra los avisos de uno en uno. */
+function NoticeHost() {
+  const notice = useNotice((s) => s.notice);
+  const insets = useSafeAreaInsets();
+  const look = useGlass();
+  const dark = useScheme() === 'dark';
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => useNotice.setState((s) => (s.notice?.id === notice.id ? { notice: null } : s)), noticeMs(notice.title, notice.message));
+    return () => clearTimeout(id);
+  }, [notice]);
+  if (!notice) return null;
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 96, alignItems: 'center', zIndex: 200 }}>
+      <Pressable
+        onPress={() => useNotice.setState({ notice: null })}
+        accessibilityRole="alert"
+        accessibilityLiveRegion="polite"
+        accessibilityLabel={notice.message ? `${notice.title}. ${notice.message}` : notice.title}
+        style={{ maxWidth: 420, borderRadius: 18, borderWidth: 1, borderColor: look.border, backgroundColor: dark ? '#1B1B22F2' : '#FBF8FAF2', paddingHorizontal: 16, paddingVertical: 10, gap: 2 }}
+      >
+        <T weight="semibold" size={14}>{`✓ ${notice.title}`}</T>
+        {notice.message ? <T size={12} tone="muted" numberOfLines={3}>{notice.message}</T> : null}
+      </Pressable>
+    </View>
+  );
+}
+
+/** Se pone una vez en la raíz: muestra los avisos de uno en uno, y los rápidos en su franja. */
 export function DialogHost() {
+  return (
+    <>
+      <NoticeHost />
+      <DialogWindow />
+    </>
+  );
+}
+
+function DialogWindow() {
   const dialog = useDialogs((s) => s.queue[0]);
   const look = useGlass();
   const dark = useScheme() === 'dark';

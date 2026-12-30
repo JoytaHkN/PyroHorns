@@ -100,7 +100,7 @@ function MiPc() {
     }
   };
   const user = sshTarget(target)?.split('@')[0] ?? 'USUARIO';
-  const copy = (text: string) => void Clipboard.setStringAsync(text).then(() => Alert.alert('Copiado', 'Pégalo en una terminal del PC.'));
+  const copy = (text: string) => void Clipboard.setStringAsync(text).then(() => Alert.notice('Copiado', 'Pégalo en una terminal del PC.'));
 
   return (
     <Screen keyboard>
