@@ -14,6 +14,7 @@ import { T } from '@/components/text';
 import { backlinks, linksOf } from '@/lib/note-links';
 import { BOARD, boardTag, moveToColumn, newSubpageTitle, parentTitle, subpages } from '@/lib/note-tools';
 import { noteTitle } from '@/lib/notes';
+import { firstUrl } from '@/lib/videos-descarga';
 import { uid, useChat } from '@/store/chat';
 import { useIncoming } from '@/store/incoming';
 import { checklistText, labelCounts, quickReminders, record, redo, shareText, startHistory, toChecklist, undo, withKeep } from '@/lib/keep';
@@ -35,6 +36,8 @@ function NoteScreenInner() {
   // Texto que llegó de otra app: se muestra para que lo revises y lo guardes tú (S11); no se guarda solo.
   const shared = useRef(incoming ? useIncoming.getState().take() : null);
   const fromOutside = !!incoming;
+  /** P118: el enlace web que trae lo compartido, para ofrecer «Descargar video». */
+  const sharedUrl = firstUrl(shared.current);
   const [title, setTitle] = useState(existing?.title ?? '');
   const [body, setBody] = useState(existing?.text ?? shared.current ?? '');
   const [preview, setPreview] = useState(false);
@@ -242,6 +245,15 @@ function NoteScreenInner() {
                 commit();
                 router.back();
               }}
+            />
+          ) : null}
+          {fromOutside && !existing && sharedUrl ? (
+            <Pill
+              small
+              label="Descargar video"
+              icon="down"
+              // P118: la nota sigue abierta detrás (sin guardar hasta que toques «Guardar nota»).
+              onPress={() => router.push({ pathname: '/descargar-videos', params: { url: sharedUrl, t: String(Date.now()) } })}
             />
           ) : null}
         </View>

@@ -105,6 +105,13 @@ respaldo. Decisión del titular del proyecto (2026-12-04). Los modelos sin logo 
 La pantalla inicial del chat lee el RSS público de Xataka (`www.xataka.com/feedburner.xml`) una vez al día o al
 tocar «Actualizar ideas». Solo se descargan titulares y enlaces (los titulares son de Xataka/Webedia; se muestran con su enlace); no se envía nada del usuario.
 
+## Descargar videos (P118)
+
+| Componente | Licencia | Uso |
+|---|---|---|
+| yt-dlp 2026.12.12 (`yt-dlp/yt-dlp`), binario oficial `yt-dlp_linux_aarch64` | Unlicense (dominio público); el binario empaqueta Python y bibliotecas con sus licencias (lista en su publicación) | Lo descarga el teléfono al Linux de la app la primera vez que se baja un video, verificado por SHA-256 fijado (S12-C). No se distribuye con la app |
+| ffmpeg de Debian (`apt`) | LGPL-2.1+/GPL-2.0+ | Unir video y audio y sacar el MP3. Lo instala apt en el Linux de la app; no se distribuye con la app |
+
 ## VPN (P94)
 
 | Componente | Licencia | Uso |
