@@ -82,8 +82,9 @@ son solo documentación y no recompilan).
   al cambiar de cuenta en un proyecto (C) y la compra de otra tarjeta que bajaba el cupo de la registrada (D). Dos de texto o de
   documentación: el aviso de Codex sin cuenta (B, con prueba) y los datos contradictorios de `ESTADO.md` (F).
 - **Pendientes de decisión:** ninguno.
-- **Observación fuera del alcance** (anterior a estos 30): el sondeo del relevo de Antigravity mira que esté instalado, no que tenga
-  sesión.
+- **Observación fuera del alcance** (anterior a estos 30): el sondeo del relevo de Antigravity miraba que estuviera instalado, no que
+  tuviera sesión. **Arreglado después, a pedido del usuario (2026-12-30):** ahora mira la sesión de la cuenta elegida (app o terminal);
+  prueba `tests/relevo-agy-sesion.test.ts`, que falla sin el arreglo.
 - **Comprobaciones:** tipos y 228 archivos de pruebas OK, paquete de Android exportado; CI, Android y Escritorio en verde en los cuatro lotes con código (`79926dc`, `71d5f34`, `9bf626c`, `ab0bcbe`).
 - **APK:** `APK IA/apk/PyroHorns-ab0bcbe.apk`, 140 700 639 bytes, SHA-256 `bfc8b97a6762b84e…5de88f095de2ee22`, comprobado con
   `check-apk.py --sha` (59 bibliotecas, 7 variantes de CPU, clases JNI y permisos presentes).

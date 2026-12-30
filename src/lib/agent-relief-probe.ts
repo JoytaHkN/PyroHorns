@@ -3,10 +3,10 @@
  * que la app ya sabe (instalado, sesión, modelos, clave, cupo) y, para Codex, pregunta su sesión a la CLI. La decisión está en
  * `smo/agent-relief`.
  */
-import { cliInstalled, linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
+import { agyHasToken, cliInstalled, linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { agentCloudKey } from './cloud';
-import { cuentaDe, withSlot } from './cuentas-dobles';
+import { agyTerminalTokenScript, cuentaDe, withSlot } from './cuentas-dobles';
 import { codexConCuenta } from './inicio-sesion';
 import { refreshOpenCodeModels } from './opencode-local';
 import { nearLimit, type ReliefProbe } from './smo/agent-relief';
@@ -76,8 +76,12 @@ async function cloud(): Promise<ReliefProbe> {
   };
 }
 
-async function agy(): Promise<ReliefProbe> {
+async function agy(share: boolean): Promise<ReliefProbe> {
   if (!cliInstalled('agy')) return notReady('agy', 'no está instalado');
+  // Con sesión en la cuenta elegida (spec 002): sin esto, el relevo le pasaba el pedido a un Antigravity sin sesión y fallaba al empezar.
+  const slot = cuentaDe(useSettings.getState().cuentaAgente, 'antigravity');
+  const session = slot === 'app' ? !!agyHasToken() : outputOf(String(await linuxRun(agyTerminalTokenScript(), share, 10).catch(() => ''))).includes('SI');
+  if (!session) return notReady('agy', slot === 'app' ? 'sin sesión de Google (Perfil → Inicio de sesión)' : 'la cuenta de la terminal no tiene sesión (Perfil → Inicio de sesión)');
   const first = useLocalAgents.getState().agy[0];
   if (!first) return notReady('agy', 'sin modelos (actualízalos en Perfil → Inicio de sesión)');
   return { agent: 'agy', ready: true, cost: 'subscription', quotaOk: quotaOk(AGENT_QUOTA_PROVIDER.agy), model: first.id, modelLabel: first.name };
@@ -102,7 +106,7 @@ export function probeRelief(agent: WorkshopAgent, share: boolean): Promise<Relie
     case 'cloud':
       return cloud();
     case 'agy':
-      return agy();
+      return agy(share);
     case 'dsh':
       return dsh(share);
     default:

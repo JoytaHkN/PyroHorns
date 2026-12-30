@@ -1,6 +1,6 @@
 // Shim completo del módulo nativo para pruebas en node.
 /** Una prueba que simula Debian pone sus funciones en `globalThis.__agentShim`; sin eso, todo devuelve null como siempre. */
-type AgentShim = { listen?: (l: unknown) => any; running?: (id?: string) => any; start?: (id?: string, script?: string) => any; stop?: (id?: string) => any; linux?: () => any; installed?: (name?: string) => any; run?: (script?: string) => any; send?: (id?: string, line?: string) => any; ocStatus?: () => any; ocStart?: () => any };
+type AgentShim = { listen?: (l: unknown) => any; running?: (id?: string) => any; start?: (id?: string, script?: string) => any; stop?: (id?: string) => any; linux?: () => any; installed?: (name?: string) => any; run?: (script?: string) => any; send?: (id?: string, line?: string) => any; ocStatus?: () => any; ocStart?: () => any; agyToken?: () => any };
 const shim = (): AgentShim | undefined => (globalThis as { __agentShim?: AgentShim }).__agentShim;
 export const LocalSendEvent = null;
 export const TerminalView = null;
@@ -16,7 +16,7 @@ export function agentSend(id?: string, line?: string) { return shim()?.send ? sh
 export function agentSendRaw() { return null as any; }
 export function agentStart(id?: string, script?: string) { return shim()?.start ? shim()!.start!(id, script) : (null as any); }
 export function agentStop(id?: string) { return shim()?.stop ? shim()!.stop!(id) : (null as any); }
-export function agyHasToken() { return null as any; }
+export function agyHasToken() { return shim()?.agyToken ? shim()!.agyToken!() : (null as any); }
 export function agyLogout() { return null as any; }
 export function agyPrepare() { return null as any; }
 export function apkAudit() { return null as any; }
