@@ -127,6 +127,8 @@ export function probeRelief(agent: WorkshopAgent, share: boolean): Promise<Relie
     case 'codex':
       return codex(share);
     case 'opencode':
+      // Apagado en el selector automático (OpenCode Zen): no releva.
+      if (useSmoConfig.getState().disabledProviders.includes('opencode')) return Promise.resolve(notReady('opencode', 'OpenCode Zen apagado en el selector'));
       return openCode();
     case 'cloud':
       return cloud();

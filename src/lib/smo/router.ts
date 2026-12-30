@@ -6,6 +6,7 @@ import { capabilityResolver, type TaskCategory, type TaskRequirements } from './
 import { useSmoConfig, type SelectionStrategy } from '../../store/smo-config';
 import { classifyClaudeTask } from '../claude-router';
 import type { WorkshopAgent } from '../../store/agent';
+import { NIVELES, nivelDe } from './niveles';
 
 export interface RouteRequest {
   text: string;
@@ -61,58 +62,26 @@ async function routeLocalFirst(req: RouteRequest): Promise<RouteDecision | null>
 
   const allModels = modelCatalog.all().filter((m) => !disabled.has(m.provider));
 
-  // 1. Modelos locales disponibles
-  const localModels = capabilityResolver.resolve(
-    { ...requirements, costPreference: 'free_only' },
-    allModels.filter((m) => m.local),
-  );
-  if (localModels.length > 0) {
-    const top = localModels[0]!;
-    return {
-      model: top.model,
-      reason: `Modelo local: ${top.reasons.join(', ')}`,
-      paid: false,
-      manual: false,
-      requiresConfirmation: false,
-      fallback: localModels[1]?.model ?? null,
-    };
+  // Niveles 1–4 (P036 B): propios, OpenRouter gratis, OpenCode Zen gratis y otros gratis con límite. Se sube de nivel solo si
+  // en el de abajo no hay un modelo que sirva para el pedido.
+  const gratis = allModels.filter((m) => !isPaidOrUnknown(m.cost.tier));
+  for (const nivel of [1, 2, 3, 4] as const) {
+    const enNivel = capabilityResolver.resolve({ ...requirements, costPreference: 'free_only' }, gratis.filter((m) => nivelDe(m) === nivel));
+    if (enNivel.length > 0) {
+      const top = enNivel[0]!;
+      const titulo = NIVELES.find((n) => n.nivel === nivel)!.titulo;
+      return {
+        model: top.model,
+        reason: `Nivel ${nivel} · ${titulo}: ${top.reasons.join(', ')}`,
+        paid: false,
+        manual: false,
+        requiresConfirmation: false,
+        fallback: enNivel[1]?.model ?? null,
+      };
+    }
   }
 
-  // 2. Proveedores gratuitos confirmados
-  const freeConfirmed = capabilityResolver.resolve(
-    { ...requirements, costPreference: 'free_only' },
-    allModels.filter((m) => m.cost.tier === 'free_confirmed'),
-  );
-  if (freeConfirmed.length > 0) {
-    const top = freeConfirmed[0]!;
-    return {
-      model: top.model,
-      reason: `Gratuito confirmado: ${top.reasons.join(', ')}`,
-      paid: false,
-      manual: false,
-      requiresConfirmation: false,
-      fallback: freeConfirmed[1]?.model ?? null,
-    };
-  }
-
-  // 3. Proveedores gratuitos condicionados
-  const freeLimited = capabilityResolver.resolve(
-    { ...requirements, costPreference: 'free_only' },
-    allModels.filter((m) => m.cost.tier === 'free_limited'),
-  );
-  if (freeLimited.length > 0) {
-    const top = freeLimited[0]!;
-    return {
-      model: top.model,
-      reason: `Gratuito condicionado: ${top.reasons.join(', ')}`,
-      paid: false,
-      manual: false,
-      requiresConfirmation: false,
-      fallback: freeLimited[1]?.model ?? null,
-    };
-  }
-
-  // 4. Proveedores pagados/desconocidos — requiere confirmación (CostGuard en SMO-3)
+  // Nivel 5: proveedores pagados/desconocidos — requiere confirmación (CostGuard en SMO-3)
   const paidOrUnknown = capabilityResolver.resolve(
     { ...requirements, costPreference: 'balanced' },
     allModels.filter((m) => isPaidOrUnknown(m.cost.tier)),
@@ -237,12 +206,13 @@ export const smartRouter = {
       const resolved = capabilityResolver.resolve({ ...requirements, costPreference: 'balanced' }, allModels);
       candidates = resolved.map((r) => r.model);
     } else {
-      // local_first: solo gratuitos (confirmados o condicionados) y locales
-      const free = capabilityResolver.resolve(
-        { ...requirements, costPreference: 'free_only' },
-        allModels.filter((m) => m.local || m.cost.tier === 'free_confirmed' || m.cost.tier === 'free_limited'),
-      );
-      candidates = free.map((r) => r.model);
+      // local_first: solo gratuitos y locales, por niveles (el primero que tenga uno que sirva), como route().
+      const free = allModels.filter((m) => m.local || m.cost.tier === 'free_confirmed' || m.cost.tier === 'free_limited');
+      candidates = [];
+      for (const nivel of [1, 2, 3, 4] as const) {
+        candidates = capabilityResolver.resolve({ ...requirements, costPreference: 'free_only' }, free.filter((m) => nivelDe(m) === nivel)).map((r) => r.model);
+        if (candidates.length > 0) break;
+      }
     }
 
     if (candidates.length === 0) return null;

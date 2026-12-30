@@ -13,6 +13,13 @@ import {
 } from '@/lib/auto-model-selector';
 import { usePalette } from '@/theme/use-palette';
 import { T } from './text';
+import { NIVELES } from '@/lib/smo/niveles';
+
+const NOTA_NIVELES: Record<SelectionMode, string> = {
+  auto: 'Empieza por el nivel 1 y sube solo si el de abajo no sirve para el pedido.',
+  hybrid: 'Propone el más capaz de cualquier nivel; el 5 siempre pide tu permiso.',
+  manual: 'No se usan: va solo el modelo que elijas.',
+};
 
 export interface QuestionOption {
   id: string;
@@ -134,6 +141,23 @@ export function AutoSelectorConfigModal({
                     <T size={13} weight={on ? 'semibold' : 'medium'}>{opt.label}</T>
                     <T size={11} tone="muted">{opt.hint}</T>
                   </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={{ gap: 4, padding: 10, borderRadius: 12, borderWidth: 1, borderColor: pal.line, backgroundColor: pal.surface }}>
+              <T size={12} weight="semibold" tone="muted">Niveles del orquestador</T>
+              <T size={11} tone="muted">{NOTA_NIVELES[mode]}</T>
+              {NIVELES.map((n) => {
+                const apagado = mode === 'manual' || (n.proveedor != null && !providers.includes(n.proveedor));
+                return (
+                  <View key={n.nivel} style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start', opacity: apagado ? 0.45 : 1 }}>
+                    <T size={13}>{n.icono}</T>
+                    <View style={{ flex: 1 }}>
+                      <T size={12} weight="semibold">{`${n.nivel} · ${n.titulo}${apagado && mode !== 'manual' ? ' (apagado)' : ''}`}</T>
+                      <T size={11} tone="muted">{n.detalle}</T>
+                    </View>
+                  </View>
                 );
               })}
             </View>

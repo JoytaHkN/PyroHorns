@@ -7,6 +7,7 @@ import type { CatalogModel, ModelCapabilities, ModelCostInfo, CostTier } from '.
 import type { LocalModel } from '../../data/models';
 import { providerRegistry } from './registry';
 import { credentialVault } from './credentials';
+import { modeloGratis } from './niveles';
 
 function localCapabilities(m: LocalModel): ModelCapabilities {
   return {
@@ -36,8 +37,9 @@ const VERIFIED_COST: Record<string, { tier: CostTier; source: string }> = {
   mipc: { tier: 'free_confirmed', source: 'Hardware propio del usuario (Mi PC). Sin servicio externo ni cobro.' },
 };
 
-function cloudCost(providerId: string, freeText: string): ModelCostInfo {
-  const verified = VERIFIED_COST[providerId];
+function cloudCost(providerId: string, freeText: string, apiModel: string): ModelCostInfo {
+  // Los «:free» de OpenRouter y los «-free» de OpenCode Zen no cobran (con límite de uso diario): niveles 2 y 3 del orquestador.
+  const verified = VERIFIED_COST[providerId] ?? (modeloGratis(providerId, apiModel) ? { tier: 'free_limited' as const, source: 'Modelo marcado como gratis por el proveedor (con límite de uso).' } : undefined);
   return {
     tier: verified?.tier ?? 'unknown',
     perMillionTokens: null,
@@ -85,7 +87,7 @@ function cloudToCatalog(cm: (typeof CLOUD_MODELS)[number]): CatalogModel {
       // Pollinations sin clave (Classic API) admite 16 000 caracteres (~4 000 tokens).
       maxContext: providerId === 'pollinations' ? 4000 : null,
     },
-    cost: cloudCost(providerId, freeText),
+    cost: cloudCost(providerId, freeText, cm.cloud?.apiModel ?? cm.id),
   };
 }
 

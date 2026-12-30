@@ -15,6 +15,24 @@ import { DEFAULT_PREFS, type ProfilePrefs } from '@/lib/profile-prefs';
 import type { ProfileScope } from '@/data/profile';
 import type { PcDistro, PcNetwork } from '@/data/my-pc';
 import { persistStorage } from './storage';
+import { useSmoConfig } from './smo-config';
+import { smoDesdeSelector, type SelectionMode } from '@/lib/auto-model-selector';
+
+function aplicarSelector(sel: { mode: SelectionMode; providers: string[] }): void {
+  const aplicar = () => {
+    const smo = useSmoConfig.getState();
+    smo.update(smoDesdeSelector(sel, smo.disabledProviders));
+  };
+  // Si el orquestador aún no cargó lo suyo, al cargar lo pisaría: se espera a que termine.
+  const p = useSmoConfig.persist;
+  if (!p || p.hasHydrated()) aplicar();
+  else {
+    const fin = p.onFinishHydration(() => {
+      fin();
+      aplicar();
+    });
+  }
+}
 
 export type SchemePref = 'dark' | 'light';
 
@@ -345,7 +363,10 @@ export const useSettings = create<SettingsState>()(
       // Pedido del usuario (2026-12-30): el botón fijo molestaba sobre el chat; por defecto no flota.
       jumpFloating: false,
       setJumpFloating: (jumpFloating) => set({ jumpFloating }),
-      setAutoSelector: (autoSelector) => set({ autoSelector }),
+      setAutoSelector: (autoSelector) => {
+        set({ autoSelector });
+        aplicarSelector(autoSelector);
+      },
       cuentaAgente: {},
       setCuentaAgente: (service, slot) => set((st) => ({ cuentaAgente: { ...st.cuentaAgente, [service]: slot } })),
       cuentaTerminal: {},
@@ -422,7 +443,15 @@ export const useSettings = create<SettingsState>()(
         }),
       setModelAccess: (modelAccess) => set({ modelAccess }),
     }),
-    { name: 'pyrohorns-settings', storage: persistStorage, version: 1 },
+    {
+      name: 'pyrohorns-settings',
+      storage: persistStorage,
+      version: 1,
+      // El selector manda en el orquestador (P014): lo guardado antes de este cambio también.
+      onRehydrateStorage: () => (s) => {
+        if (s) aplicarSelector(s.autoSelector);
+      },
+    },
   ),
 );
 
