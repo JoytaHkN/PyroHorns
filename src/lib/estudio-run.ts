@@ -14,7 +14,7 @@ import { apuntarCatastro, modeloDeFuncion } from './reparto-run';
 import type { Funcion } from './smo/reparto';
 
 /** P071 (parte 2): a qué función de la modalidad corresponde una tarea de la cadena de «Estudia con…» (para el reparto y el catastro). */
-const funcionDeEstudio = (nombre: string): Funcion => (nombre === 'ubicar-foto' ? 'ubicar-foto' : nombre === 'describir-foto' ? 'describir-foto' : 'estudio');
+const funcionDeEstudio = (nombre: string): Funcion => (nombre === 'ubicar-foto' ? 'ubicar-foto' : nombre === 'describir-foto' ? 'describir-foto' : nombre === 'explicar-diagnostico' ? 'explicar-diagnostico' : 'estudio');
 import type { WheelOption } from './model-wheel';
 
 const instalado = (cli: 'opencode' | 'claude'): boolean => {

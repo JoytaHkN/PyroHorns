@@ -1,8 +1,9 @@
 import * as Clipboard from 'expo-clipboard';
 import { Switch, useToast } from 'heroui-native';
 import { useCallback, useEffect, useState } from 'react';
-import { ScrollView, Share } from 'react-native';
+import { ScrollView, Share, View } from 'react-native';
 import { Alert } from '@/components/dialog';
+import { ExplicarInformeSheet } from '@/components/explicar-informe-sheet';
 import { Glass } from '@/components/glass';
 import { Card, Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
@@ -23,7 +24,19 @@ const PREVIEW = 4000;
 /** Intervalos de consumo que se ven aquí (el informe lleva los 60). */
 const CPU_SHOWN = 15;
 
-function Button({ label, onPress }: { label: string; onPress: () => void }) {
+function Button({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+  if (disabled) {
+    // Deshabilitado: se ve, pero no responde (p. ej. «Explicar el informe» antes de generar el informe).
+    return (
+      <View accessibilityRole="button" accessibilityState={{ disabled: true }} style={{ opacity: 0.45 }}>
+        <Glass raised style={{ justifyContent: 'center', padding: 16, borderRadius: 24 }}>
+          <T weight="semibold" tone="ink" style={{ textAlign: 'center' }}>
+            {label}
+          </T>
+        </Glass>
+      </View>
+    );
+  }
   return (
     <Card center onPress={onPress}>
       <T weight="semibold" tone="ink">
@@ -39,6 +52,8 @@ export default function Diagnostico() {
   const [diag, setDiag] = useState<Diagnostics | null>(() => parseDiagnostics(readDiagnostics()));
   const reload = useCallback(() => setDiag(parseDiagnostics(readDiagnostics())), []);
   const [full, setFull] = useState<string | null>(null);
+  /** P071: abre la hoja que explica el informe con un agente. */
+  const [explicar, setExplicar] = useState(false);
   const [busy, setBusy] = useState(false);
   const [cpu, setCpu] = useState(cpuEntries);
   const [measuring, setMeasuring] = useState(false);
@@ -120,6 +135,9 @@ export default function Diagnostico() {
             <Button label={measuring ? 'Midiendo…' : 'Medir hasta ahora'} onPress={() => !measuring && void measure()} />
             <SectionLabel>Informe completo</SectionLabel>
             <Button label={busy ? 'Reuniendo…' : full ? 'Volver a generar' : 'Generar informe completo'} onPress={() => !busy && void build()} />
+            {/* P071: solo activo cuando ya hay informe (decisión del usuario del 2026-12-31). */}
+            <Button label="✨ Explicar el informe" disabled={!full} onPress={() => setExplicar(true)} />
+            {!full ? <T size={11} tone="muted">«Explicar el informe» se activa cuando ya hay un informe generado.</T> : null}
             {full ? (
               <>
                 <Button label="Guardar en APK IA/diagnosticos" onPress={() => void save(full)} />
@@ -159,6 +177,7 @@ export default function Diagnostico() {
           </>
         )}
       </ScrollView>
+      <ExplicarInformeSheet informe={explicar && full ? full : null} onClose={() => setExplicar(false)} />
     </Screen>
   );
 }
