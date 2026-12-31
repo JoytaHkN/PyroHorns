@@ -168,6 +168,12 @@ export async function longAnswer(
   try {
     for await (const ev of engineFor(model.id).stream([...(options.history ?? []), { role: 'user', content: prompt }], { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: cut.signal })) {
       if (ev.type === 'error') throw new Error(ev.message);
+      // Claude Code manda al final el texto bueno (los pedazos pueden partir una letra acentuada).
+      if (ev.type === 'text_replace') {
+        out = ev.text;
+        options.onText?.(out);
+        continue;
+      }
       if (ev.type !== 'token') continue;
       out += ev.text;
       options.onText?.(out);
@@ -549,13 +555,25 @@ export async function send(
  * informa de los pasos; `cancel` corta.
  */
 export interface Painter {
-  run(prompt: string, progress: (done: number, total: number) => void): Promise<{ uri: string; label: string; inGallery?: boolean } | { error: string }>;
+  /** `o.out`: dónde guardar el PNG (ruta normal); `o.gallery: false` no la copia a la galería (P061: ilustraciones del cuaderno). */
+  run(prompt: string, progress: (done: number, total: number) => void, o?: { out?: string; gallery?: boolean }): Promise<{ uri: string; label: string; inGallery?: boolean } | { error: string }>;
   cancel(): void;
 }
 let painter: Painter | null = null;
 export const setPainter = (p: Painter | null) => {
   painter = p;
 };
+
+/** P061 (C): dibuja con el modelo de imágenes del teléfono una descripción ya en inglés, sin pasar por el chat. */
+export async function dibujar(englishPrompt: string, progress: (done: number, total: number) => void, o: { out: string; gallery?: boolean }): Promise<string> {
+  if (!painter) throw new Error('Dibujar imágenes solo funciona en la app de Android.');
+  const res = await painter.run(englishPrompt, progress, o);
+  if ('error' in res) throw new Error(`No se pudo dibujar: ${res.error}`);
+  return res.uri;
+}
+
+/** Corta el dibujo en curso. */
+export const dejarDeDibujar = (): void => painter?.cancel();
 const painting = new Set<string>();
 
 async function paint(convId: string, modelId: string, spanish: string, voice?: boolean): Promise<string> {

@@ -75,6 +75,8 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   embedTexts(model: string, texts: string[], threads: number): Promise<number[][]>;
   embedFree(): Promise<void>;
   pdfPageTexts(uri: string): Promise<string[]>;
+  pdfRenderPage(uri: string, index: number, out: string, maxSide: number): Promise<string>;
+  voiceToFile(dir: string, data: string, text: string, sid: number, speed: number, out: string): Promise<number>;
   ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<string>;
   ocrClose(): Promise<void>;
   appsAudit(): Promise<string>;

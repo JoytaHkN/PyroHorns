@@ -11,6 +11,10 @@ export interface Msg {
   /** Los fragmentos que se le dieron al modelo: [1], [2]… de la respuesta apuntan a ellos. */
   passages?: Passage[];
   at: number;
+  /** P061: nada de las fuentes se parecía; guarda la pregunta para ofrecer responderla con conocimiento general. */
+  sinFuentes?: string;
+  /** P061: qué modelo respondió (OpenCode, Claude Code, el del teléfono…). */
+  modelo?: string;
 }
 
 /** Algo que creó el Estudio y se queda guardado (como la lista de resultados de NotebookLM y better-vault). */
@@ -25,6 +29,12 @@ export interface StudioItem {
   at: number;
   /** Lo creó solo la app al llegar material nuevo desde Drive (no lo pediste tú). */
   auto?: boolean;
+  /** P061: qué modelo lo escribió. */
+  modelo?: string;
+  /** P061 (B y C): el podcast y el video guardados (su content:// en la galería) y la ilustración de un diagrama (file://). */
+  audio?: string;
+  video?: string;
+  imagen?: string;
 }
 
 /** Lo que una transformación sacó de una fuente (una «idea» en open-notebook). */

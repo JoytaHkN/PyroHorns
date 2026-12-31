@@ -35,6 +35,8 @@ export interface Recognized {
   unreadable: number;
   /** Se dejó de reconocer porque ya hay texto de sobra para el tope del documento. */
   truncated: boolean;
+  /** El texto de cada página, en orden (P061: la cita dice la página). */
+  pageTexts: string[];
 }
 
 /**
@@ -50,7 +52,7 @@ export async function recognizePdf(
     const pages = await pdfPageTexts(uri);
     const blank = blankPages(pages);
     const out = [...pages];
-    const result: Recognized = { text: '', pages: pages.length, recognized: 0, unreadable: 0, truncated: false };
+    const result: Recognized = { text: '', pages: pages.length, recognized: 0, unreadable: 0, truncated: false, pageTexts: [] };
     let length = pages.reduce((n, t) => n + t.length, 0);
     for (const [k, page] of blank.entries()) {
       if (stopped()) return null;
@@ -67,6 +69,7 @@ export async function recognizePdf(
       } else result.unreadable++;
     }
     result.text = out.join('\n\n');
+    result.pageTexts = out;
     return result;
   } finally {
     void ocrClose().catch(() => {});

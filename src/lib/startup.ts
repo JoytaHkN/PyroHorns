@@ -195,7 +195,7 @@ export function registerPhone(): void {
   setLocator(whereAmI);
   // P85: generar imágenes en el teléfono. Antes se libera el modelo del chat (los dos juntos no caben); 3 núcleos si hay calor.
   setPainter({
-    async run(prompt, progress) {
+    async run(prompt, progress, o) {
       if (!imageGenAvailable()) return { error: 'este teléfono no puede (la CPU no tiene dotprod/fp16).' };
       const fileOf = (id: string) => locateModel(modelById(id).file);
       const ready = availableProfiles((id) => !!fileOf(id));
@@ -220,7 +220,7 @@ export function registerPhone(): void {
         progress(p.done, p.total);
       }, 1000);
       try {
-        const out = `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
+        const out = o?.out ?? `${plainPath(new Directory(Paths.document, 'imagenes').uri)}/imagen-${Date.now()}.png`;
         const hot = (parseDeviceStatus(readDeviceStatus())?.thermal ?? -1) >= HOT_FOR_THREADS;
         const error = await imageGenerate({
           model, prompt, negative: NEGATIVE, width: IMAGE_DEFAULTS.width, height: IMAGE_DEFAULTS.height,
@@ -230,7 +230,7 @@ export function registerPhone(): void {
         if (error) return { error };
         const s = (ms: number) => Math.round(ms / 1000);
         if (first && last) diag('imagen', 'tiempos', { hastaPaso1: s(first - started), pasos: s(last - first), final: s(Date.now() - last), hilos: imageThreads(hot) });
-        const inGallery = await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
+        const inGallery = o?.gallery === false ? false : await saveImageToGallery(out).then(() => true, (e: unknown) => (diag('imagen', 'galeria_fallo', { error: errorSummary(e) }), false));
         return { uri: `file://${out}`, label: taesd ? `${profile.label} · final rápido` : profile.label, inGallery };
       } catch (e) {
         return { error: errorSummary(e) };

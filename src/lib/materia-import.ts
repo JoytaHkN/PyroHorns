@@ -50,7 +50,19 @@ export async function addMaterial(
   const visit = async (file: Picked, depth: number) => {
     const kind = materialKind(file.name);
     if (kind === 'otro' || (kind === 'zip' && depth > 1)) return void report.unreadable.push({ name: file.name, why: whyUnreadable(file.name) });
-    if (kind === 'documento') return void ready.push(file);
+    if (kind === 'documento') {
+      // P061: el PDF se guarda junto a la materia para abrir la página de una cita (la ruta del selector puede desaparecer).
+      if (/\.pdf$/i.test(file.name)) {
+        try {
+          const copy = new File(folder, file.name.replace(/[\\/:*?"<>|]+/g, ' '));
+          if (copy.uri !== file.uri) await new File(file.uri).copy(copy, { overwrite: true });
+          return void ready.push({ ...file, uri: copy.uri });
+        } catch {
+          // Sin copia se lee del original: la cita dirá la página, pero no se podrá abrir.
+        }
+      }
+      return void ready.push(file);
+    }
     // Lo ya pasado a texto no se vuelve a procesar.
     if (useChat.getState().docs.some((d) => d.library === library && d.scope === 'notebook' && d.source === `materia:${file.name}` && d.stamp === file.stamp)) return void report.same++;
     if (kind === 'zip') {

@@ -101,6 +101,30 @@ object PyroHornsOcr {
     }
   }
 
+  /** P061: dibuja la página `index` (desde 0) en el PNG `out`, con su lado mayor en `maxSide` píxeles, para verla en la app. */
+  @Synchronized
+  fun renderPage(context: Context, uri: String, index: Int, out: String, maxSide: Int): String {
+    val pdf = open(context, uri)
+    val pdfRenderer = renderer ?: PdfRenderer(ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY).also { descriptor = it }).also { renderer = it }
+    require(index in 0 until pdfRenderer.pageCount) { "La página no existe." }
+    val side = maxSide.coerceIn(400, MAX_SIDE)
+    val bitmap = pdfRenderer.openPage(index).use { page ->
+      val scale = side.toFloat() / maxOf(1, maxOf(page.width, page.height))
+      val bmp = Bitmap.createBitmap(maxOf(1, (page.width * scale).toInt()), maxOf(1, (page.height * scale).toInt()), Bitmap.Config.ARGB_8888)
+      bmp.eraseColor(Color.WHITE)
+      page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+      bmp
+    }
+    try {
+      val target = File(out)
+      target.parentFile?.mkdirs()
+      target.outputStream().use { stream -> check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) { "No se pudo guardar la página." } }
+      return target.absolutePath
+    } finally {
+      bitmap.recycle()
+    }
+  }
+
   /** El texto de una foto (apuntes, capturas, diapositivas). */
   @Synchronized
   fun recognizeImage(context: Context, uri: String, dataDir: String, language: String): String {

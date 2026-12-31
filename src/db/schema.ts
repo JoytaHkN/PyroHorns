@@ -165,6 +165,10 @@ const MIGRATIONS: string[] = [
   `
   ALTER TABLE messages ADD COLUMN steps TEXT;
   `,
+  // v21: página de cada fragmento de un PDF (P061): la cita del cuaderno dice y abre la página
+  `
+  ALTER TABLE doc_chunks ADD COLUMN page INTEGER;
+  `,
 ];
 
 /** Búsqueda de texto completo. Se crea aparte para poder seguir sin ella si el motor no trae FTS5. */

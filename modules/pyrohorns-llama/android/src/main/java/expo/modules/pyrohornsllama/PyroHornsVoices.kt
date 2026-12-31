@@ -17,6 +17,8 @@ import org.json.JSONObject
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.FileInputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.Callable
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
@@ -111,6 +113,29 @@ object PyroHornsVoices {
           .toString()
       },
     ).get()
+
+  /** P061 (B): genera la frase y la guarda como WAV (PCM 16 bits, mono) en `out`, sin sonar. Devuelve los segundos de audio. */
+  fun toFile(dir: File, data: File, text: String, sid: Int, speed: Float, out: File): Double =
+    generator.submit(
+      Callable {
+        val audio = synthesize(dir, data, text, sid, speed)
+        writeWav(audio, out)
+        audio.samples.size.toDouble() / audio.rate
+      },
+    ).get()
+
+  private fun writeWav(audio: Audio, out: File) {
+    out.parentFile?.mkdirs()
+    val bytes = audio.samples.size * 2
+    val buffer = ByteBuffer.allocate(44 + bytes).order(ByteOrder.LITTLE_ENDIAN)
+    buffer.put("RIFF".toByteArray(Charsets.US_ASCII)).putInt(36 + bytes).put("WAVE".toByteArray(Charsets.US_ASCII))
+    buffer.put("fmt ".toByteArray(Charsets.US_ASCII)).putInt(16).putShort(1).putShort(1).putInt(audio.rate).putInt(audio.rate * 2).putShort(2).putShort(16)
+    buffer.put("data".toByteArray(Charsets.US_ASCII)).putInt(bytes)
+    for (sample in audio.samples) buffer.putShort((sample.coerceIn(-1f, 1f) * 32767).toInt().toShort())
+    val tmp = File(out.path + ".part")
+    tmp.writeBytes(buffer.array())
+    check(tmp.renameTo(out)) { "No se pudo guardar el audio." }
+  }
 
   private fun play(audio: Audio, pitch: Float, mine: Int) {
     if (mine != epoch.get()) return

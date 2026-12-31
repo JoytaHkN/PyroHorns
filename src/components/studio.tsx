@@ -1,7 +1,6 @@
 import { useSeconds } from '@/lib/use-seconds';
-import { Directory } from 'expo-file-system';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Pressable, View } from 'react-native';
+import { Image, Pressable, View } from 'react-native';
 import { DeckReview } from '@/components/deck-review';
 import { Alert } from '@/components/dialog';
 import { TextField } from '@/components/finanzas/ui';
@@ -20,14 +19,18 @@ import { QuizPlay } from '@/components/cuaderno/quiz';
 import { Presenter } from '@/components/cuaderno/slides';
 import { customPrompt, DUO_LENGTHS, duoPrompt, HOSTS, parseDuo, parseQuiz, parseSlides, parseTable, tableCsv, type DuoLength } from '@/lib/cuaderno';
 import { longAnswer } from '@/lib/engine';
+import { CONTEXTO_TELEFONO } from '@/lib/estudio-modelo';
+import { conEstudio, opcionesTurno } from '@/lib/estudio-run';
 import { ARTIFACTS, artifactPrompt, cleanArtifact, parseCards, pickContext, type ArtifactKind } from '@/lib/estudio';
 import { errorSummary } from '@/lib/log';
 import { parseOutline } from '@/lib/mindmap';
 import { writeInFolder } from '@/lib/respaldo-auto';
 import { captureAsDataUri, editorialHtml, exportArtifactPdf, flashcardsHtml, visualHtml } from '@/lib/cuaderno-pdf';
 import { chapterScriptPrompt, parseChapters } from '@/lib/cuaderno-audio';
-import { exportAudioWithChapters } from '@/lib/cuaderno-audio-export';
-import { exportPresentationVideo } from '@/lib/cuaderno-video-export';
+import { exportarPodcast, exportarVideoNarrado, ilustrar, MIN_POR_IMAGEN, type Avance } from '@/lib/podcast-export';
+import { openMedia, saveMediaToGallery, shareMedia } from '@pyrohorns/llama';
+import { Directory, Paths } from 'expo-file-system';
+import { plainPath } from '@/lib/model-files';
 import { speakDuo, stopDuo } from '@/lib/voice/duo';
 import { speakText } from '@/lib/voice/speak';
 import { chunksOfDoc, uid, useChat } from '@/store/chat';
@@ -78,8 +81,9 @@ export function Studio({ library }: { library: string }) {
   const [presenting, setPresenting] = useState(false);
   const [network, setNetwork] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
-  const [exportingChapters, setExportingChapters] = useState(false);
-  const [exportingVideo, setExportingVideo] = useState(false);
+  /** P061 (B y C): el podcast, el video o la ilustración en curso, con su avance; se puede detener. */
+  const [trabajo, setTrabajo] = useState<(Avance & { id: string; que: string }) | null>(null);
+  const corte = useRef<AbortController | null>(null);
   const visualRef = useRef<ComponentRef<typeof View>>(null);
   // «Audio con presentadores» y «Pídele lo que quieras» piden datos antes de crear.
   const [panel, setPanel] = useState<'duo' | 'libre' | null>(null);
@@ -89,6 +93,8 @@ export function Studio({ library }: { library: string }) {
   const [focus, setFocus] = useState('');
   const [request, setRequest] = useState('');
   const [playing, setPlaying] = useState<number | null>(null);
+  /** P061: con qué modelo se está escribiendo. */
+  const [quien, setQuien] = useState('');
   const stop = useRef<AbortController | null>(null);
   const name = library || 'Sueltos';
   const deckId = `estudio:${library}`;
@@ -121,24 +127,33 @@ export function Studio({ library }: { library: string }) {
         used.push(d.name);
       }
       if (!texts.length) throw new Error('Este cuaderno no tiene documentos encendidos.');
-      const context = pickContext(texts);
-      const ask = kind.id === 'duo' ? duoPrompt(context, name, duoLength, focus, hosts, profiles) : kind.id === 'libre' ? customPrompt(context, name, request) : artifactPrompt(kind, context, name);
-      const raw = await longAnswer(ask, { maxChars: kind.maxTokens * 5, signal: control.signal, onText: (t) => setLive(cleanArtifact(t)) });
-      if (raw === null) throw new Error('Esto necesita un modelo local: elige uno en el selector del chat.');
+      // P061 (D): el modelo elegido para este cuaderno (en «Automático», OpenCode → Claude Code → el del chat); un agente lee mucho más.
+      const { valor: raw, turno } = await conEstudio(
+        library,
+        (t) => {
+          setLive('');
+          const context = pickContext(texts, t.contexto);
+          const ask = kind.id === 'duo' ? duoPrompt(context, name, duoLength, focus, hosts, profiles) : kind.id === 'libre' ? customPrompt(context, name, request) : artifactPrompt(kind, context, name);
+          const grande = t.contexto > CONTEXTO_TELEFONO;
+          return longAnswer(ask, { maxChars: kind.maxTokens * (grande ? 15 : 5), signal: control.signal, onText: (x) => setLive(cleanArtifact(x)), ...opcionesTurno(t) });
+        },
+        { signal: control.signal, onTurno: (t) => setQuien(t.etiqueta) },
+      );
       const text = cleanArtifact(raw);
       if (!text) {
         if (!control.signal.aborted) throw new Error('El modelo no devolvió nada. Prueba otra vez.');
         return;
       }
-      const made: StudioItem = { id: uid(), kind: kind.id, title: kind.id === 'libre' ? request.trim().slice(0, 60) : kind.label, text, sources: used, at: Date.now() };
+      const made: StudioItem = { id: uid(), kind: kind.id, title: kind.id === 'libre' ? request.trim().slice(0, 60) : kind.label, text, sources: used, at: Date.now(), modelo: turno.etiqueta };
       useCuadernos.getState().patch(library, (b) => ({ studio: [made, ...b.studio].slice(0, 40) }));
       setOpenId(made.id);
       if (kind.id === 'audio' && !control.signal.aborted) speakText(text);
       if (kind.id === 'duo' && !control.signal.aborted) play(text);
     } catch (e) {
-      Alert.alert('No se pudo crear', e instanceof Error ? e.message : errorSummary(e));
+      if (!control.signal.aborted) Alert.alert('No se pudo crear', e instanceof Error ? e.message : errorSummary(e));
     } finally {
       setBusy(null);
+      setQuien('');
     }
   };
 
@@ -192,39 +207,71 @@ export function Studio({ library }: { library: string }) {
     }
   };
 
-  /** Reconstruye el contexto de las fuentes del cuaderno (igual que make()) para pedir un guión con capítulos. */
-  const exportChapters = async (it: StudioItem) => {
-    if (exportingChapters) return;
-    setExportingChapters(true);
+  /** Lanza un trabajo largo (podcast, video, ilustración) con su avance; al terminar guarda lo hecho en el material. */
+  const correr = async (it: StudioItem, que: string, fn: (avance: (a: Avance) => void, signal: AbortSignal) => Promise<Partial<StudioItem> & { aviso: string }>) => {
+    if (trabajo) return;
+    const control = new AbortController();
+    corte.current = control;
+    setTrabajo({ id: it.id, que, texto: 'Preparando…', parte: 0 });
     try {
+      const { aviso, ...cambio } = await fn((a) => setTrabajo({ id: it.id, que, ...a }), control.signal);
+      useCuadernos.getState().patch(library, (b) => ({ studio: b.studio.map((x) => (x.id === it.id ? { ...x, ...cambio } : x)) }));
+      Alert.notice(aviso);
+    } catch (e) {
+      if (!control.signal.aborted) Alert.alert(`No se pudo: ${que}`, e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setTrabajo(null);
+    }
+  };
+  const aGaleria = async (ruta: string, mime: string) => saveMediaToGallery(ruta, mime, 'Cuadernos').catch(() => `file://${ruta}`);
+
+  /** B: el diálogo, con las voces propias del teléfono, como .m4a con capítulos (y en Música → PyroHorns → Cuadernos). */
+  const guardarPodcast = (it: StudioItem) =>
+    void correr(it, 'Guardar el podcast', async (avance, signal) => {
+      const ruta = await exportarPodcast({ turnos: parseDuo(it.text, hosts), hosts, nombre: `${name} - ${it.title}`, avance, signal });
+      return { audio: await aGaleria(ruta, 'audio/mp4'), aviso: 'Podcast guardado en Música → PyroHorns → Cuadernos' };
+    });
+
+  /** El audio de un narrador, por capítulos (los escribe el modelo de estudio), con la voz propia del teléfono. */
+  const guardarCapitulos = (it: StudioItem) =>
+    void correr(it, 'Audio con capítulos', async (avance, signal) => {
       const texts: string[] = [];
       for (const d of docs.filter((x) => (x.library ?? '') === library && x.scope === 'notebook' && x.active)) texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
       if (!texts.length) throw new Error('Este cuaderno no tiene documentos encendidos.');
-      const raw = await longAnswer(chapterScriptPrompt(pickContext(texts), name, 5), { maxChars: 3000 });
-      if (raw === null) throw new Error('Esto necesita un modelo local: elige uno en el selector del chat.');
+      avance({ texto: 'Escribiendo los capítulos…', parte: 0.02 });
+      const { valor: raw } = await conEstudio(library, (t) => longAnswer(chapterScriptPrompt(pickContext(texts, t.contexto), name, 5), { maxChars: t.contexto > CONTEXTO_TELEFONO ? 9000 : 3000, signal, ...opcionesTurno(t) }), { signal });
       const chapters = parseChapters(cleanArtifact(raw));
       if (chapters.length < 2) throw new Error('El modelo no devolvió capítulos claros. Prueba otra vez.');
-      const file = await exportAudioWithChapters(chapters, `${name} - ${it.title}`);
-      Alert.alert('Audio exportado', `Guardado en Documentos/PyroHorns/Cuadernos con ${chapters.length} capítulos.\n${file}`);
-    } catch (e) {
-      Alert.alert('No se pudo exportar el audio', e instanceof Error ? e.message : errorSummary(e));
-    } finally {
-      setExportingChapters(false);
-    }
-  };
+      const ruta = await exportarPodcast({ turnos: chapters.map((c) => ({ host: 0, text: c.body })), hosts: ['Luis'], titulos: chapters.map((c) => c.title), nombre: `${name} - ${it.title}`, avance, signal });
+      return { audio: await aGaleria(ruta, 'audio/mp4'), aviso: `Audio con ${chapters.length} capítulos en Música → PyroHorns → Cuadernos` };
+    });
 
-  const exportVideo = async (it: StudioItem, slides: ReturnType<typeof parseSlides>) => {
-    if (exportingVideo) return;
-    setExportingVideo(true);
-    try {
-      const file = await exportPresentationVideo(slides, null, `${name} - ${it.title}`, [...theme.orb]);
-      Alert.alert('Video exportado', `Guardado en Documentos/PyroHorns/Cuadernos.\n${file}`);
-    } catch (e) {
-      Alert.alert('No se pudo exportar el video', e instanceof Error ? e.message : errorSummary(e));
-    } finally {
-      setExportingVideo(false);
-    }
-  };
+  /** C: el video de la presentación con una ilustración por diapositiva (todas) y su narración. */
+  const videoConImagenes = (it: StudioItem, slides: ReturnType<typeof parseSlides>) =>
+    Alert.alert(
+      '🎬 Video con imágenes y voz',
+      `Dibuja ${slides.length} ilustraciones en el teléfono (≈ ${slides.length * MIN_POR_IMAGEN} min en total) y lee cada diapositiva con la voz. Sigue aunque salgas de la app.`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Solo voz (rápido)', onPress: () => void hacerVideo(it, slides, false) },
+        { text: 'Con imágenes', onPress: () => void hacerVideo(it, slides, true) },
+      ],
+    );
+  const hacerVideo = (it: StudioItem, slides: ReturnType<typeof parseSlides>, conImagenes: boolean) =>
+    void correr(it, 'Video de la presentación', async (avance, signal) => {
+      const { ruta, imagenes } = await exportarVideoNarrado({ slides, nombre: `${name} - ${it.title}`, cuaderno: library, colores: theme.orb.map((c) => String(c).replace(/^#/, '')), conImagenes, avance, signal });
+      return { video: await aGaleria(ruta, 'video/mp4'), aviso: `Video guardado en Películas → PyroHorns → Cuadernos${conImagenes ? ` (${imagenes} de ${slides.length} con imagen)` : ''}` };
+    });
+
+  /** C: una ilustración para el diagrama, encima de él. */
+  const ilustrarDiagrama = (it: StudioItem) =>
+    void correr(it, 'Ilustrar', async (avance, signal) => {
+      const dir = new Directory(Paths.document, 'imagenes', 'cuadernos');
+      dir.create({ idempotent: true, intermediates: true });
+      const destino = `${plainPath(dir.uri)}/${it.id}.png`;
+      const uri = await ilustrar({ tema: it.title, texto: it.text, cuaderno: library, destino, avance, signal });
+      return { imagen: uri, aviso: 'Ilustración lista' };
+    });
 
   const show = (it: StudioItem) => {
     const cards = ['preguntas', 'tarjetas'].includes(it.kind) ? parseCards(it.text) : [];
@@ -242,7 +289,8 @@ export function Studio({ library }: { library: string }) {
         ) : cards.length ? (
           <Quiz key={it.id} cards={cards} />
         ) : it.kind === 'diagrama' ? (
-          <View ref={visualRef} collapsable={false}>
+          <View ref={visualRef} collapsable={false} style={{ gap: 8 }}>
+            {it.imagen ? <Image source={{ uri: it.imagen }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} resizeMode="cover" accessibilityLabel={`Ilustración de ${it.title}`} /> : null}
             <Diagram text={it.text} subject={name} />
           </View>
         ) : it.kind === 'tiempo' ? (
@@ -278,7 +326,7 @@ export function Studio({ library }: { library: string }) {
         ) : (
           <Markdown text={it.text} />
         )}
-        {it.sources.length ? <T size={11} tone="muted">{`Fuentes: ${it.sources.join(', ')}`}</T> : null}
+        {it.sources.length ? <T size={11} tone="muted">{`Fuentes: ${it.sources.join(', ')}${it.modelo ? ` · Lo escribió ${it.modelo}` : ''}`}</T> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {slides.length >= 2 ? <Chip label="▶ Presentar" onPress={() => setPresenting(true)} /> : null}
           <Chip label="Guardar como nota" onPress={() => saveNote(it)} />
@@ -290,11 +338,30 @@ export function Studio({ library }: { library: string }) {
           {it.kind !== 'duo' && it.kind !== 'audio' ? (
             <Chip label={exportingPdf ? 'Exportando PDF…' : '📄 Exportar PDF'} soft onPress={() => void exportPdf(it, cards.length ? cards : quiz.length ? quiz.map((q) => ({ q: q.q, a: q.options[q.answer] ?? '' })) : [], visual)} />
           ) : null}
-          {it.kind === 'audio' ? <Chip label={exportingChapters ? 'Generando audio…' : '🎧 Audio con capítulos'} soft onPress={() => void exportChapters(it)} /> : null}
-          {slides.length >= 2 ? <Chip label={exportingVideo ? 'Generando video…' : '🎬 Exportar video'} soft onPress={() => void exportVideo(it, slides)} /> : null}
+          {it.kind === 'audio' ? <Chip label="🎧 Audio con capítulos (voz natural)" soft onPress={() => guardarCapitulos(it)} /> : null}
+          {it.kind === 'duo' ? <Chip label="💾 Guardar podcast (.m4a)" soft onPress={() => guardarPodcast(it)} /> : null}
+          {slides.length >= 2 ? <Chip label="🎬 Video con imágenes y voz" soft onPress={() => videoConImagenes(it, slides)} /> : null}
+          {it.kind === 'diagrama' ? <Chip label={it.imagen ? '🖼 Otra ilustración' : '🖼 Ilustrar'} soft onPress={() => ilustrarDiagrama(it)} /> : null}
+          {it.audio ? <Chip label="▶ Abrir el audio" onPress={() => openMedia(it.audio!, 'audio/mp4')} /> : null}
+          {it.audio ? <Chip label="Compartir audio" soft onPress={() => shareMedia(it.audio!, 'audio/mp4')} /> : null}
+          {it.video ? <Chip label="▶ Abrir el video" onPress={() => openMedia(it.video!, 'video/mp4')} /> : null}
+          {it.video ? <Chip label="Compartir video" soft onPress={() => shareMedia(it.video!, 'video/mp4')} /> : null}
           <Chip label="Borrar" soft onPress={() => remove(it)} />
           <Chip label="‹ Volver" soft onPress={() => (stopDuo(), setPlaying(null), setOpenId(null))} />
         </View>
+        {trabajo?.id === it.id ? (
+          <Glass style={{ borderRadius: 14, padding: 10, gap: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Spinner />
+              <T size={12} weight="semibold" style={{ flex: 1 }}>{trabajo.que}</T>
+              <Pill small label="Detener" onPress={() => corte.current?.abort()} />
+            </View>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: 'rgba(127,127,127,0.25)', overflow: 'hidden' }}>
+              <View style={{ width: `${Math.round(Math.min(1, Math.max(0.02, trabajo.parte)) * 100)}%`, height: 6, backgroundColor: theme.ember }} />
+            </View>
+            <T size={11} tone="muted">{trabajo.texto}</T>
+          </Glass>
+        ) : null}
         {presenting && slides.length >= 2 ? <Presenter slides={slides} title={it.title} onClose={() => setPresenting(false)} /> : null}
       </Glass>
     );
@@ -306,10 +373,10 @@ export function Studio({ library }: { library: string }) {
         <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Spinner />
-            <T size={13} style={{ flex: 1 }}>{`${live ? 'Escribiendo' : 'Leyendo tu material'} «${busy.label}» · ${seconds} s`}</T>
+            <T size={13} style={{ flex: 1 }}>{`${live ? 'Escribiendo' : 'Leyendo tu material'} «${busy.label}»${quien ? ` con ${quien}` : ''} · ${seconds} s`}</T>
             <Pill small label="Detener" onPress={() => stop.current?.abort()} />
           </View>
-          {live ? busy.id === 'esquema' ? <MindMap text={live} subject={name} /> : <Markdown text={live} /> : <T size={12} tone="muted">Antes de escribir, el modelo lee unas 4.500 letras del cuaderno. En el teléfono suele tardar medio minuto o más.</T>}
+          {live ? busy.id === 'esquema' ? <MindMap text={live} subject={name} /> : <Markdown text={live} /> : <T size={12} tone="muted">Antes de escribir, el modelo lee tu material (hasta 60 000 letras con OpenCode o Claude Code; 4 500 con el del teléfono, que suele tardar medio minuto o más).</T>}
         </Glass>
       ) : item ? (
         show(item)
@@ -320,7 +387,7 @@ export function Studio({ library }: { library: string }) {
           {panel === 'duo' ? (
             <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
               <T weight="semibold">🎙️ Audio con presentadores</T>
-              <T size={12} tone="muted">Un podcast sobre tus fuentes, escrito por el modelo del teléfono y leído con las voces del teléfono. Elige cuántas voces y cómo es cada una.</T>
+              <T size={12} tone="muted">Un podcast sobre tus fuentes, escrito por el modelo elegido para el cuaderno. Se escucha al momento y, con «💾 Guardar podcast», queda como archivo con las voces naturales del teléfono. Elige cuántas voces y cómo es cada una.</T>
               <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
                 {[1, 2, 3, 4].map((n) => (
                   <Chip key={n} label={`${n} ${n === 1 ? 'voz' : 'voces'}`} soft={hostCount !== n} onPress={() => setHostCount(n)} />
@@ -349,7 +416,7 @@ export function Studio({ library }: { library: string }) {
               </View>
             </Glass>
           ) : null}
-          <T size={11} tone="muted">Tarda entre 1 y 2 minutos y lo escribe el modelo del teléfono: puede equivocarse, compruébalo con tu material.</T>
+          <T size={11} tone="muted">Lo escribe el modelo elegido para este cuaderno (arriba): puede equivocarse, compruébalo con tu material.</T>
           {saved.length ? (
             <>
               <SectionLabel>Creado en este cuaderno</SectionLabel>

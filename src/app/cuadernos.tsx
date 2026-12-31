@@ -20,6 +20,7 @@ import { NotebookNotes, notesOf } from '@/components/cuaderno/notas';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { Studio } from '@/components/studio';
+import { ModeloEstudio } from '@/components/estudio/modelo-estudio';
 import { T } from '@/components/text';
 import { embedModelPath, searchLibrary, type Found } from '@/lib/doc-index';
 import { LOOSE, type Doc } from '@/lib/documents';
@@ -265,6 +266,9 @@ function Notebook({ library }: { library: string }) {
           <Chip key={t} label={`${t === tab ? '● ' : ''}${t}${t === 'Notas' && notes ? ` (${notes})` : ''}`} soft={t !== tab} onPress={() => setTab(t)} />
         ))}
         <Chip label="⬆ Exportar" soft onPress={() => void exportAll()} />
+      </View>
+      <View style={{ paddingHorizontal: 12, paddingTop: 6 }}>
+        <ModeloEstudio nombre={library} />
       </View>
       {tab === 'Chat' ? (
         <NotebookChat library={library} name={name} extra={searchBlock} />

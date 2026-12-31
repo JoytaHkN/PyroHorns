@@ -30,6 +30,8 @@ export interface DocChunk {
   text: string;
   /** Vector comprimido (un byte por dimensión) en base64. */
   vec: string;
+  /** Página del PDF donde está (desde 1); sin valor en otros documentos o en los indexados antes de P061. */
+  page?: number;
 }
 
 /** Marca del mensaje que lleva los fragmentos al modelo. */
@@ -84,6 +86,35 @@ export function chunkText(text: string, size = 700, overlap = 100): string[] {
     if (end >= text.length) break;
     start = Math.max(start + 1, end - overlap);
   }
+  return out;
+}
+
+/** Un fragmento y, si viene de un PDF, su página (desde 1). */
+export interface Piece {
+  text: string;
+  page?: number;
+}
+
+/**
+ * P061: los fragmentos de un PDF página a página, cada uno con su página. Las páginas cortas se juntan con la siguiente (el
+ * fragmento lleva la página donde empieza) para no llenar la búsqueda de trozos de una línea.
+ */
+export function chunkPages(pages: readonly string[], size = 700, overlap = 100): Piece[] {
+  const out: Piece[] = [];
+  let buffer = '';
+  let from = 0;
+  const flush = () => {
+    if (buffer.trim()) for (const text of chunkText(buffer.trim(), size, overlap)) out.push({ text, page: from });
+    buffer = '';
+  };
+  pages.forEach((raw, i) => {
+    const text = raw.trim();
+    if (!text) return;
+    if (!buffer) from = i + 1;
+    buffer = buffer ? `${buffer}\n${text}` : text;
+    if (buffer.length >= size / 2) flush();
+  });
+  flush();
   return out;
 }
 

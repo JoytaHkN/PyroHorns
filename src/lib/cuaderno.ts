@@ -23,7 +23,26 @@ export interface Passage {
   /** Nombre de la fuente. */
   doc: string;
   text: string;
+  /** P061: el documento y la página (de un PDF) para abrirla desde la cita. */
+  docId?: string;
+  page?: number;
 }
+
+/**
+ * P061 (A): parecido mínimo para que un fragmento entre en la respuesta del cuaderno. Antes se mandaban siempre los 5 más parecidos,
+ * aunque no tuvieran que ver, y el modelo inventaba con ellos. Un poco más bajo que el de las bibliotecas (0,54): aquí la pregunta
+ * suele ser corta y la materia es la del propio usuario.
+ */
+export const MIN_CUADERNO = 0.5;
+/** Fragmentos que se buscan: un agente o una nube leen hasta 12; el teléfono, 5. */
+export const TOP_CUADERNO = 12;
+export const TOP_TELEFONO = 5;
+
+/** Lo que responde el cuaderno cuando nada de las fuentes se parece a la pregunta (sin llamar al modelo). */
+export const NO_EN_FUENTES = 'No encontré eso en las fuentes de este cuaderno.';
+
+/** El nombre de la fuente con su página, si se sabe. */
+export const fuenteConPagina = (p: Passage): string => (p.page ? `${p.doc}, pág. ${p.page}` : p.doc);
 
 /** Cuánto de cada fragmento se le da al modelo: el contexto del teléfono es corto. */
 export const PASSAGE_CHARS = 700;
@@ -32,12 +51,22 @@ const clip = (text: string, n = PASSAGE_CHARS) => (text.length > n ? `${text.sli
 
 /** La orden de una pregunta al cuaderno: fragmentos numerados, cita obligatoria y «no lo encuentro» si no está. */
 export function chatPrompt(question: string, passages: Passage[], style: Style, length: Length): string {
-  const body = passages.map((p, i) => `[${i + 1}] (${p.doc}) ${clip(p.text).replace(/\s+/g, ' ')}`).join('\n\n');
+  const body = passages.map((p, i) => `[${i + 1}] (${fuenteConPagina(p)}) ${clip(p.text).replace(/\s+/g, ' ')}`).join('\n\n');
   return (
     `Fragmentos de las fuentes del cuaderno:\n${body}\n\n` +
     `Pregunta: ${question}\n\n` +
     'Responde en español usando SOLO los fragmentos de arriba. Después de cada dato pon el número del fragmento entre corchetes, por ejemplo [1] o [2]. ' +
     'Si los fragmentos no contienen la respuesta, di exactamente «No encuentro eso en tus fuentes.» y nada más. ' +
+    `${STYLES.find((s) => s.id === style)!.ask} ${LENGTHS.find((l) => l.id === length)!.ask}`
+  );
+}
+
+/** P061: si el usuario lo pide tras «no está en tus fuentes», una respuesta con conocimiento general, avisando de que no sale de ellas. */
+export function generalPrompt(question: string, style: Style, length: Length): string {
+  return (
+    `Pregunta: ${question}\n\n` +
+    'Las fuentes del cuaderno no hablan de esto. Responde en español con conocimiento general, sin citas ni números entre corchetes, ' +
+    'y empieza con «Esto no sale de tus fuentes:». Si no lo sabes con seguridad, dilo. ' +
     `${STYLES.find((s) => s.id === style)!.ask} ${LENGTHS.find((l) => l.id === length)!.ask}`
   );
 }

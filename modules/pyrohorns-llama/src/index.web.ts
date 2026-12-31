@@ -439,6 +439,13 @@ export async function embedFree(): Promise<void> {}
 export async function pdfPageTexts(_uri: string): Promise<string[]> {
   throw new Error('Solo en Android');
 }
+
+export async function voiceToFile(_dir: string, _data: string, _text: string, _sid: number, _speed: number, _out: string): Promise<number> {
+  throw new Error('Guardar el podcast solo funciona en la app de Android.');
+}
+export async function pdfRenderPage(_uri: string, _index: number, _out: string, _maxSide = 1600): Promise<string> {
+  throw new Error('Ver la página de un PDF solo funciona en la app de Android.');
+}
 export async function ocrPage(_uri: string, _index: number, _dataDir: string, _language: string): Promise<{ text: string; confidence: number }> {
   throw new Error('Solo en Android');
 }

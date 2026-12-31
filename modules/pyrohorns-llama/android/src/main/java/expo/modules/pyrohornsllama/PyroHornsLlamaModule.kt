@@ -1409,6 +1409,11 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { PyroHornsVoices.measure(File(dir), File(data), text, sid) }
     }
     voiceMeasureFn.runOnQueue(PyroHornsThreads.voice)
+    // P061 (B): el podcast del cuaderno con las voces propias, frase a frase a WAV.
+    val voiceToFileFn = AsyncFunction("voiceToFile") Coroutine { dir: String, data: String, text: String, sid: Int, speed: Double, out: String ->
+      withContext(Dispatchers.IO) { PyroHornsVoices.toFile(File(dir), File(data), text, sid, speed.toFloat(), File(out)) }
+    }
+    voiceToFileFn.runOnQueue(PyroHornsThreads.voice)
     Function("voiceDelete") { path: String ->
       PyroHornsVoices.release()
       PyroHornsAsr.release()
@@ -1550,6 +1555,11 @@ class PyroHornsLlamaModule : Module() {
       withContext(Dispatchers.IO) { PyroHornsOcr.recognize(appCtx(), uri, index, dataDir, language) }
     }
     ocrPageFn.runOnQueue(PyroHornsThreads.ocr)
+    // P061: la página de una cita del cuaderno, como imagen.
+    val pdfRenderPageFn = AsyncFunction("pdfRenderPage") Coroutine { uri: String, index: Int, out: String, maxSide: Int ->
+      withContext(Dispatchers.IO) { PyroHornsOcr.renderPage(appCtx(), uri, index, out, maxSide) }
+    }
+    pdfRenderPageFn.runOnQueue(PyroHornsThreads.ocr)
     val ocrCloseFn = AsyncFunction("ocrClose") Coroutine { -> withContext(Dispatchers.IO) { PyroHornsOcr.close() } }
     ocrCloseFn.runOnQueue(PyroHornsThreads.ocr)
     val embedTextsFn = AsyncFunction("embedTexts") Coroutine { model: String, texts: List<String>, threads: Int ->

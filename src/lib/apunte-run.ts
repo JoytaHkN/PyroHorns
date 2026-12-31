@@ -10,12 +10,16 @@ import { cliInstalled, openCodeStatus } from '@pyrohorns/llama/src/terminal';
 import { chunksOfDoc, useChat } from '@/store/chat';
 import { useApuntes } from '@/store/apuntes';
 import { useLocalAgents } from '@/store/local-agents';
-import { CLOUD_LIMITS, classLabel, cleanWeb, masterFile, mergePrompt, parseMerge, splitMaterial, webPrompt, webTopics, withVersion, type Limits, type MasterState } from './apunte-maestro';
+import { CLOUD_LIMITS, PHONE_LIMITS, classLabel, cleanWeb, masterFile, mergePrompt, parseMerge, splitMaterial, webPrompt, webTopics, withVersion, type Limits, type MasterState } from './apunte-maestro';
 import { diag } from './diag-log';
 import { longAnswer } from './engine';
 import { errorSummary } from './log';
 import { folderName } from './materia';
 import { ensureOpenCodeServer, refreshOpenCodeModels } from './opencode-local';
+import { CONTEXTO_TELEFONO, ESTUDIO_AUTO, esAgente } from './estudio-modelo';
+import { turnosDe } from './estudio-run';
+import { modeloDe } from '@/store/estudio-modelo';
+import { activeModelId, useSettings } from '@/store/settings';
 import { searchDuckDuckGo } from './web-search';
 
 export const MASTER_SOURCE = 'apunte-maestro';
@@ -39,9 +43,18 @@ async function reaches(url: string, ms = 5000): Promise<boolean> {
 /** ¿Hay internet (datos o wifi)? */
 export const online = (): Promise<boolean> => reaches('https://www.gstatic.com/generate_204');
 
-/** El modelo de la nube sin clave que responda; si no hay, uno gratis del servidor de OpenCode si ya está encendido; si no, pide encenderlo. */
-export async function pickMasterModel(): Promise<ModelPick> {
+/**
+ * El modelo del apunte. P061 (D): primero el elegido para la asignatura (en «Automático», OpenCode con la suscripción y luego Claude
+ * Code); si no hay ninguno, como antes: la nube sin clave que responda, o uno gratis de OpenCode si ya está encendido, o pide encenderlo.
+ */
+export async function pickMasterModel(subject = ''): Promise<ModelPick> {
   if (!(await online())) return { ok: false, need: 'network', why: 'Sin internet: el apunte maestro se arma cuando haya datos o wifi.' };
+  const auto = modeloDe(subject) === ESTUDIO_AUTO;
+  const turno = turnosDe(subject).find((t) => (auto ? t.modelId && esAgente(t.modelId) : true));
+  if (turno) {
+    const grande = turno.contexto > CONTEXTO_TELEFONO;
+    return { ok: true, id: turno.modelId ?? activeModelId(useSettings.getState()), label: turno.etiqueta, limits: grande ? CLOUD_LIMITS : PHONE_LIMITS, spaceMs: 0 };
+  }
   for (const company of CLOUD_COMPANIES.filter((c) => c.keyless)) {
     const model = CLOUD_MODELS.find((m) => m.cloud?.provider === company.id);
     if (!model) continue;

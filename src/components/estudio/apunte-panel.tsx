@@ -13,17 +13,18 @@ import { errorSummary } from '@/lib/log';
 import { useApuntes } from '@/store/apuntes';
 import { useChat } from '@/store/chat';
 import { Spinner } from '@/components/spinner';
+import { ModeloEstudio } from '@/components/estudio/modelo-estudio';
 
 const ask = (title: string, message: string, yes: string): Promise<boolean> =>
   new Promise((resolve) => Alert.alert(title, message, [{ text: 'Ahora no', style: 'cancel', onPress: () => resolve(false) }, { text: yes, onPress: () => resolve(true) }], { onDismiss: () => resolve(false) }));
 
 /** Un modelo de la nube sin clave; si no hay, ofrece encender el servidor de OpenCode. */
-async function choose(): Promise<Extract<ModelPick, { ok: true }> | null> {
-  let pick = await pickMasterModel();
+async function choose(subject: string): Promise<Extract<ModelPick, { ok: true }> | null> {
+  let pick = await pickMasterModel(subject);
   if (!pick.ok && pick.need === 'opencode') {
     if (!(await ask('Activar OpenCode', `${pick.why}\n\n¿Lo enciendo ahora? (puede tardar medio minuto)`, 'Activar'))) return null;
     await activateOpenCode();
-    pick = await pickMasterModel();
+    pick = await pickMasterModel(subject);
   }
   if (!pick.ok) {
     Alert.alert('Apunte maestro', pick.why);
@@ -44,10 +45,10 @@ export function useApunte(subject: Subject) {
   const arm = useCallback(
     async (web: boolean, auto = false) => {
       if (busy) return;
-      setBusy('Buscando un modelo en la nube…');
+      setBusy('Eligiendo el modelo para estudiar…');
       stop.current = new AbortController();
       try {
-        const pick = await choose();
+        const pick = await choose(subject.name);
         if (!pick) return;
         const lines: string[] = [];
         const fresh = await newMaterialText(subject.name);
@@ -63,7 +64,7 @@ export function useApunte(subject: Subject) {
     },
     [busy, chosen, subject],
   );
-  return { state, busy, clase: chosen, setClase, pendingDocs, arm, stop: () => stop.current?.abort() };
+  return { state, busy, clase: chosen, setClase, pendingDocs, arm, stop: () => stop.current?.abort(), nombre: subject.name };
 }
 
 export function ApuntePanel({ api }: { api: ReturnType<typeof useApunte> }) {
@@ -76,6 +77,7 @@ export function ApuntePanel({ api }: { api: ReturnType<typeof useApunte> }) {
   return (
     <Glass style={{ borderRadius: 16, padding: 10, gap: 8 }}>
       <T weight="semibold" size={14}>{`🧩 Apunte maestro${last ? ` · v${last.v} · ${last.clase}` : ''}`}</T>
+      <ModeloEstudio nombre={api.nombre} />
       <T size={12} tone="muted">
         {last
           ? 'Une todas tus clases en un solo apunte. Si una clase nueva corrige a una anterior, queda lo más reciente y te lo aviso aquí.'

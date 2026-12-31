@@ -10,7 +10,11 @@ import { T } from '@/components/text';
 import { ComposerShell, SendButton, useComposerInput } from '@/components/composer-parts';
 import { Action, ReplyActions, TimeStamp, useCopy } from '@/components/message-actions';
 import { usePalette } from '@/theme/use-palette';
-import { chatPrompt, followUpPrompt, LENGTHS, overviewPrompt, parseOverview, parseQuestions, pieces, STYLES, answered, webPassages, type Length, type Passage, type Style } from '@/lib/cuaderno';
+import { chatPrompt, followUpPrompt, fuenteConPagina, generalPrompt, LENGTHS, MIN_CUADERNO, NO_EN_FUENTES, overviewPrompt, parseOverview, parseQuestions, pieces, STYLES, TOP_CUADERNO, TOP_TELEFONO, answered, webPassages, type Length, type Passage, type Style } from '@/lib/cuaderno';
+import { archivoDeFuente, imagenDePagina } from '@/lib/cita-pagina';
+import { CONTEXTO_TELEFONO } from '@/lib/estudio-modelo';
+import { conEstudio, opcionesTurno } from '@/lib/estudio-run';
+import { ImageViewer } from '@/components/image-viewer';
 import { searchDuckDuckGo } from '@/lib/web-search';
 import { embedModelPath, searchLibrary } from '@/lib/doc-index';
 import { longAnswer } from '@/lib/engine';
@@ -41,6 +45,9 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
   const [live, setLive] = useState('');
   const [open, setOpen] = useState<{ id: string; n: number } | null>(null);
   const [ideas, setIdeas] = useState<{ id: string; list: string[] } | null>(null);
+  /** P061: con qué modelo se está respondiendo (para verlo mientras escribe). */
+  const [quien, setQuien] = useState('');
+  const [pagina, setPagina] = useState<{ url: string; alt: string } | null>(null);
   const stop = useRef<AbortController | null>(null);
   useEffect(() => () => (stop.current?.abort(), stopSpeaking()), []);
 
@@ -66,36 +73,86 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
     try {
       // Las fuentes en «solo la guía» no se buscan: entran con su resumen y las ideas que se les sacó.
       const guided = active.filter((d) => book.levels[d.id] === 'guia');
-      const found = await searchLibrary(library, q, 5, true, new Set(guided.map((d) => d.id)), 'notebook');
-      const passages: Passage[] = found.map((f) => ({ doc: f.doc, text: f.text }));
+      // P061 (A): solo los fragmentos que de verdad se parecen a la pregunta (antes, los 5 más parecidos aunque no tuvieran que ver).
+      const found = await searchLibrary(library, q, TOP_CUADERNO, true, new Set(guided.map((d) => d.id)), 'notebook', MIN_CUADERNO);
+      const base: Passage[] = found.map((f) => ({ doc: f.doc, text: f.text, ...(f.docId ? { docId: f.docId } : {}), ...(f.page ? { page: f.page } : {}) }));
+      const otras: Passage[] = [];
       for (const d of guided) {
         const g = book.guides[d.id];
         const ideas = (book.insights[d.id] ?? []).map((i) => i.text).join(' ');
-        if (g || ideas) passages.push({ doc: `${d.name} (guía)`, text: [g?.summary, g?.topics.length ? `Temas: ${g.topics.join(', ')}.` : '', ideas].filter(Boolean).join(' ') });
+        if (g || ideas) otras.push({ doc: `${d.name} (guía)`, text: [g?.summary, g?.topics.length ? `Temas: ${g.topics.join(', ')}.` : '', ideas].filter(Boolean).join(' ') });
       }
       // Modo Web: también se busca en internet y se cita la página.
       if (book.web) {
         try {
-          passages.push(...webPassages(await searchDuckDuckGo(q, control.signal)).slice(0, 3));
+          otras.push(...webPassages(await searchDuckDuckGo(q, control.signal)).slice(0, 3));
         } catch (e) {
           Alert.alert('Sin internet', `${e instanceof Error ? e.message : 'No se pudo buscar en la web'} Respondo solo con tus fuentes.`);
         }
       }
-      if (!passages.length) {
-        put({ id: uid(), role: 'assistant', text: 'Las fuentes encendidas no tienen texto para buscar.', at: Date.now() });
+      if (!base.length && !otras.length) {
+        put({ id: uid(), role: 'assistant', text: NO_EN_FUENTES, sinFuentes: q, at: Date.now() });
         return;
       }
       const length = LENGTHS.find((l) => l.id === book.length)!;
-      const raw = await longAnswer(chatPrompt(q, passages, book.style, book.length), { maxChars: length.chars, signal: control.signal, history, onText: (t) => setLive(cleanArtifact(t)) });
-      if (raw === null) throw new Error('El cuaderno responde con un modelo local: elige uno en el selector del chat.');
-      const answer = cleanArtifact(raw);
-      if (answer) put({ id: uid(), role: 'assistant', text: answer, passages, at: Date.now() });
-      else if (!control.signal.aborted) throw new Error('El modelo no devolvió nada. Prueba otra vez.');
+      // P061 (D): el modelo elegido para este cuaderno; en «Automático», OpenCode → Claude Code → el del chat.
+      const { valor, turno } = await conEstudio(
+        library,
+        async (t) => {
+          setLive('');
+          const passages = [...base.slice(0, t.contexto > CONTEXTO_TELEFONO ? TOP_CUADERNO : TOP_TELEFONO), ...otras];
+          const raw = await longAnswer(chatPrompt(q, passages, book.style, book.length), { maxChars: length.chars, signal: control.signal, history, onText: (x) => setLive(cleanArtifact(x)), ...opcionesTurno(t) });
+          if (raw === null) return null;
+          const answer = cleanArtifact(raw);
+          if (!answer && !control.signal.aborted) throw new Error('El modelo no devolvió nada.');
+          return { answer, passages };
+        },
+        { signal: control.signal, onTurno: (t) => setQuien(t.etiqueta) },
+      );
+      if (valor.answer) put({ id: uid(), role: 'assistant', text: valor.answer, passages: valor.passages, modelo: turno.etiqueta, at: Date.now() });
     } catch (e) {
-      Alert.alert('No se pudo responder', e instanceof Error ? e.message : errorSummary(e));
+      if (!control.signal.aborted) Alert.alert('No se pudo responder', e instanceof Error ? e.message : errorSummary(e));
     } finally {
       setBusy(null);
       setLive('');
+      setQuien('');
+    }
+  };
+
+  /** P061 (A): tras «no está en tus fuentes», responder con conocimiento general si el usuario lo pide (avisando que no sale de ellas). */
+  const askGeneral = async (q: string) => {
+    if (busy) return;
+    setBusy('chat');
+    setLive('');
+    const control = new AbortController();
+    stop.current = control;
+    try {
+      const length = LENGTHS.find((l) => l.id === book.length)!;
+      const { valor, turno } = await conEstudio(
+        library,
+        async (t) => {
+          setLive('');
+          const raw = await longAnswer(generalPrompt(q, book.style, book.length), { maxChars: length.chars, signal: control.signal, onText: (x) => setLive(cleanArtifact(x)), ...opcionesTurno(t) });
+          return raw === null ? null : cleanArtifact(raw);
+        },
+        { signal: control.signal, onTurno: (t) => setQuien(t.etiqueta) },
+      );
+      if (valor) put({ id: uid(), role: 'assistant', text: valor, modelo: turno.etiqueta, at: Date.now() });
+    } catch (e) {
+      if (!control.signal.aborted) Alert.alert('No se pudo responder', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setBusy(null);
+      setLive('');
+      setQuien('');
+    }
+  };
+
+  const verPagina = async (p: Passage) => {
+    if (!p.page) return;
+    try {
+      setPagina({ url: await imagenDePagina(library, p.doc, p.page), alt: `${p.doc}, página ${p.page}` });
+    } catch (e) {
+      Alert.alert('No se pudo abrir la página', e instanceof Error ? e.message : errorSummary(e));
     }
   };
 
@@ -107,8 +164,11 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
     try {
       const texts: string[] = [];
       for (const d of active) texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
-      const raw = await longAnswer(overviewPrompt(pickContext(texts), name), { maxChars: 1800, signal: control.signal, onText: (t) => setLive(cleanArtifact(t)) });
-      if (raw === null) throw new Error('El resumen lo escribe un modelo local: elige uno en el selector del chat.');
+      const { valor: raw } = await conEstudio(
+        library,
+        (t) => longAnswer(overviewPrompt(pickContext(texts, t.contexto), name), { maxChars: 1800, signal: control.signal, onText: (x) => setLive(cleanArtifact(x)), ...opcionesTurno(t) }),
+        { signal: control.signal, onTurno: (t) => setQuien(t.etiqueta) },
+      );
       const overview = parseOverview(cleanArtifact(raw));
       if (!overview.summary && !overview.topics.length) throw new Error('El modelo no devolvió nada. Prueba otra vez.');
       useCuadernos.getState().patch(library, () => ({ overview: { ...overview, at: Date.now(), key } }));
@@ -117,6 +177,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
     } finally {
       setBusy(null);
       setLive('');
+      setQuien('');
     }
   };
 
@@ -125,8 +186,8 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
     setBusy('followup');
     try {
       const asked = book.chat[index - 1]?.text ?? '';
-      const raw = await longAnswer(followUpPrompt(asked, m.text), { maxChars: 500 });
-      setIdeas({ id: m.id, list: parseQuestions(cleanArtifact(raw ?? ''), 3) });
+      const { valor: raw } = await conEstudio(library, (t) => longAnswer(followUpPrompt(asked, m.text), { maxChars: 500, ...opcionesTurno(t) }));
+      setIdeas({ id: m.id, list: parseQuestions(cleanArtifact(raw), 3) });
     } catch (e) {
       Alert.alert('No se pudo', e instanceof Error ? e.message : errorSummary(e));
     } finally {
@@ -152,7 +213,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
         {busy === 'overview' ? (
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Spinner />
-            <T size={13} style={{ flex: 1 }}>{live ? 'Escribiendo…' : 'Leyendo tus fuentes…'}</T>
+            <T size={13} style={{ flex: 1 }}>{`${live ? 'Escribiendo' : 'Leyendo tus fuentes'}${quien ? ` con ${quien}` : ''}…`}</T>
           </View>
         ) : overview ? (
           <>
@@ -220,11 +281,22 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
                 )}
               </T>
               {open?.id === m.id && m.passages?.[open.n - 1] ? (
-                <Glass style={{ borderRadius: 14, padding: 10, gap: 4 }}>
-                  <T size={11} tone="muted" weight="semibold">{`[${open.n}] ${m.passages[open.n - 1]!.doc}`}</T>
+                <Glass style={{ borderRadius: 14, padding: 10, gap: 6, borderLeftWidth: 3, borderLeftColor: pal.ink }}>
+                  <T size={11} tone="muted" weight="semibold">{`[${open.n}] ${fuenteConPagina(m.passages[open.n - 1]!)}`}</T>
                   <T size={12} selectable>{m.passages[open.n - 1]!.text}</T>
+                  {m.passages[open.n - 1]!.page && archivoDeFuente(library, m.passages[open.n - 1]!.doc) ? (
+                    <View style={{ flexDirection: 'row' }}>
+                      <Chip label={`📄 Ver la página ${m.passages[open.n - 1]!.page}`} soft onPress={() => void verPagina(m.passages![open.n - 1]!)} />
+                    </View>
+                  ) : null}
                 </Glass>
               ) : null}
+              {m.sinFuentes ? (
+                <View style={{ flexDirection: 'row' }}>
+                  <Chip label="Responder con conocimiento general" soft onPress={() => void askGeneral(m.sinFuentes!)} />
+                </View>
+              ) : null}
+              {m.modelo ? <T size={10} tone="muted">{`Respondió ${m.modelo}`}</T> : null}
               <ReplyActions text={m.text} at={m.at}>
                 <Action icon="note" label="Guardar en notas" onPress={() => saveNote(m, i)} />
                 {answered(m.text) ? <Action icon="spark" label="Preguntas siguientes" onPress={() => void followUps(m, i)} /> : null}
@@ -238,12 +310,13 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
         <Glass raised style={{ borderRadius: 18, padding: 12, gap: 8 }}>
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <Spinner />
-            <T size={13} style={{ flex: 1 }}>{live ? 'Escribiendo…' : 'Buscando en tus fuentes…'}</T>
+            <T size={13} style={{ flex: 1 }}>{`${live ? 'Escribiendo' : 'Buscando en tus fuentes'}${quien ? ` con ${quien}` : ''}…`}</T>
           </View>
           {live ? <T size={14}>{live}</T> : null}
         </Glass>
       ) : null}
       {extra}
+      {pagina ? <ImageViewer url={pagina.url} alt={pagina.alt} onClose={() => setPagina(null)} /> : null}
     </ScrollView>
     <View style={{ paddingBottom: insets.bottom }}>
       <ComposerShell>

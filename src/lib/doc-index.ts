@@ -1,7 +1,7 @@
 /** Añadir documentos: leerlos, partirlos y calcular el vector de cada fragmento (en el teléfono). */
 import { Platform } from 'react-native';
 import { Directory, File } from 'expo-file-system';
-import { embedFree, embedTexts, readDocument } from '@pyrohorns/llama';
+import { embedFree, embedTexts, pdfPageTexts, readDocument } from '@pyrohorns/llama';
 import { modelById } from '@/data/models';
 import { chunksOfDoc, useChat, uid } from '@/store/chat';
 import { keepWorking } from './background';
@@ -9,6 +9,7 @@ import {
   EMBED_MODEL_ID,
   MAX_CHUNKS,
   bestChunks,
+  chunkPages,
   chunkText,
   cleanText,
   exportLibrary,
@@ -20,6 +21,7 @@ import {
   type Candidate,
   type Doc,
   type DocChunk,
+  type Piece,
 } from './documents';
 import { locateModel } from './native';
 import { pickDocuments } from './pick';
@@ -86,16 +88,17 @@ interface NewDoc {
 }
 
 /** Parte y calcula un texto y lo guarda. `progress` va de 0 a 1. */
-async function indexText(meta: NewDoc, text: string, progress: (done: number) => void, stopped: () => boolean): Promise<boolean> {
-  const pieces = chunkText(text).slice(0, MAX_CHUNKS);
+async function indexText(meta: NewDoc, text: string, progress: (done: number) => void, stopped: () => boolean, pages?: readonly string[]): Promise<boolean> {
+  // P061: de un PDF, página a página, para que la cita diga y abra la página.
+  const pieces: Piece[] = (pages?.length ? chunkPages(pages) : chunkText(text).map((t) => ({ text: t }))).slice(0, MAX_CHUNKS);
   if (!pieces.length) throw new Error('sin texto (¿es una foto escaneada?)');
   const { id = uid(), ...rest } = meta;
   const chunks: DocChunk[] = [];
   for (let i = 0; i < pieces.length; i += 4) {
     if (stopped()) return false;
     const batch = pieces.slice(i, i + 4);
-    const vectors = await embed(batch);
-    batch.forEach((piece, j) => chunks.push({ docId: id, pos: i + j, text: piece, vec: packVector(vectors[j]!) }));
+    const vectors = await embed(batch.map((p) => p.text));
+    batch.forEach((piece, j) => chunks.push({ docId: id, pos: i + j, text: piece.text, vec: packVector(vectors[j]!), ...(piece.page ? { page: piece.page } : {}) }));
     progress(Math.min(1, (i + 4) / pieces.length));
   }
   save({ ...rest, id }, chunks);
@@ -117,12 +120,24 @@ async function readPdf(
   progress: (part: number, label: string) => void,
   stopped: () => boolean,
   report: Report,
-): Promise<{ text: string; ocr: boolean } | null> {
+): Promise<{ text: string; ocr: boolean; pages?: string[] } | null> {
+  // P061: primero página a página (así cada fragmento sabe su página); si falla, el texto entero como antes.
   let quick = '';
+  let paged = false;
   try {
-    quick = cleanText('pdf', await readDocument(file.uri, 'pdf'));
-  } catch (e) {
-    if (!(e instanceof Error && /demasiado grande/i.test(e.message))) throw e;
+    const pages = (await pdfPageTexts(file.uri)).map((p) => cleanText('pdf', p));
+    quick = pages.filter(Boolean).join('\n\n');
+    paged = true;
+    if (quick.length >= 200) return { text: quick, ocr: false, pages };
+  } catch {
+    // sigue por el camino de siempre
+  }
+  if (!paged) {
+    try {
+      quick = cleanText('pdf', await readDocument(file.uri, 'pdf'));
+    } catch (e) {
+      if (!(e instanceof Error && /demasiado grande/i.test(e.message))) throw e;
+    }
   }
   if (quick.length >= 200) return { text: quick, ocr: false };
   if (!ocrInstalled()) throw new Error(NEEDS_OCR);
@@ -132,7 +147,9 @@ async function readPdf(
   if (result.unreadable) report.notes.push(`${file.name}: ${result.unreadable} páginas salieron ilegibles y se omitieron.`);
   if (result.truncated) report.notes.push(`${file.name}: solo se leyó el principio (límite de ${MAX_CHUNKS} fragmentos).`);
   if (!result.recognized && !quick) throw new Error('no se pudo reconocer ninguna página (¿muy borrosas o torcidas?).');
-  return { text: [quick, result.text].filter(Boolean).join('\n\n'), ocr: true };
+  // Las páginas reconocidas ya incluyen las que traían texto: así no se repite ese texto y cada fragmento sabe su página.
+  const pages = result.pageTexts.map((p) => cleanText('pdf', p));
+  return { text: pages.filter(Boolean).join('\n\n'), ocr: true, pages };
 }
 
 export interface Report {
@@ -166,7 +183,7 @@ export async function addFiles(files: Picked[], library: string, progress: Progr
         const meta = { name: file.name, source: file.source, stamp: file.stamp, scope, ...(library ? { library } : {}), ...(id ? { id } : {}) };
         // Un PDF escaneado gasta la primera mitad de la barra en reconocer y la segunda en indexar.
         const indexed = (part: number) => progress(i + (read.ocr ? 0.5 + part / 2 : part), plan.read.length, file.name);
-        if (await indexText(meta, read.text, indexed, stopped)) report.added++;
+        if (await indexText(meta, read.text, indexed, stopped, 'pages' in read ? read.pages : undefined)) report.added++;
       } catch (e) {
         report.failed.push(`${file.name}: ${e instanceof Error ? e.message : 'no se pudo leer'}`);
       }
@@ -236,6 +253,9 @@ export interface Found {
   doc: string;
   text: string;
   score: number;
+  /** P061: para abrir el documento en su página desde la cita. */
+  docId?: string;
+  page?: number;
 }
 
 /** Para cada tema, los fragmentos del Cuaderno de la asignatura que lo tratan (solo si de verdad se parecen). */
@@ -256,14 +276,14 @@ export async function matchTopics(library: string, topics: string[], top = 2): P
  * Prueba de una biblioteca o de un Cuaderno: los fragmentos que mejor responden a la pregunta, con su parecido (aunque no
  * lleguen al mínimo). `scope` evita que una biblioteca y un Cuaderno con el mismo nombre mezclen sus fragmentos.
  */
-export async function searchLibrary(library: string, question: string, top = 3, onlyActive = false, skip: ReadonlySet<string> = new Set(), scope: 'library' | 'notebook' = 'library'): Promise<Found[]> {
+export async function searchLibrary(library: string, question: string, top = 3, onlyActive = false, skip: ReadonlySet<string> = new Set(), scope: 'library' | 'notebook' = 'library', min = -1): Promise<Found[]> {
   const docs = useChat.getState().docs.filter((d) => (d.library ?? '') === library && (d.scope ?? 'library') === scope && (!onlyActive || d.active) && !skip.has(d.id));
   const chunks: DocChunk[] = [];
   for (const d of docs) chunks.push(...(await chunksOfDoc(d.id)));
   if (!chunks.length) return [];
   try {
     const [vector] = await embed([question]);
-    return bestChunks(vector!, chunks, top, -1).map((c) => ({ doc: docs.find((d) => d.id === c.docId)?.name ?? 'documento', text: c.text, score: c.score }));
+    return bestChunks(vector!, chunks, top, min).map((c) => ({ doc: docs.find((d) => d.id === c.docId)?.name ?? 'documento', text: c.text, score: c.score, docId: c.docId, ...(c.page ? { page: c.page } : {}) }));
   } finally {
     void embedFree().catch(() => {});
   }

@@ -768,6 +768,16 @@ export function embedTexts(model: string, texts: string[], threads: number): Pro
 export function pdfPageTexts(uri: string): Promise<string[]> {
   return Native.pdfPageTexts(uri);
 }
+
+/** P061 (B): genera `text` con una voz propia y lo guarda como WAV en `out` (ruta normal). Devuelve los segundos de audio. */
+export function voiceToFile(dir: string, data: string, text: string, sid: number, speed: number, out: string): Promise<number> {
+  return Native.voiceToFile(dir, data, text, sid, speed, out);
+}
+
+/** P061: dibuja la página `index` (desde 0) de un PDF en el PNG `out` (ruta normal, sin file://) y devuelve su ruta. */
+export function pdfRenderPage(uri: string, index: number, out: string, maxSide = 1600): Promise<string> {
+  return Native.pdfRenderPage(uri, index, out, maxSide);
+}
 /** Reconoce la foto de una página (desde 0). */
 export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
   return JSON.parse(await Native.ocrPage(uri, index, dataDir, language)) as { text: string; confidence: number };

@@ -282,13 +282,13 @@ export class SqlChatRepo implements ChatRepo {
       );
       if (!chunks) return;
       await this.db.run('DELETE FROM doc_chunks WHERE doc_id = ?', [d.id]);
-      for (const c of chunks) await this.db.run('INSERT INTO doc_chunks (doc_id, pos, text, vec) VALUES (?, ?, ?, ?)', [c.docId, c.pos, c.text, c.vec]);
+      for (const c of chunks) await this.db.run('INSERT INTO doc_chunks (doc_id, pos, text, vec, page) VALUES (?, ?, ?, ?, ?)', [c.docId, c.pos, c.text, c.vec, c.page ?? null]);
     });
   }
 
   async chunksOf(docId: string): Promise<DocChunk[]> {
-    const rows = await this.db.all<{ pos: number; text: string; vec: string }>('SELECT pos, text, vec FROM doc_chunks WHERE doc_id = ? ORDER BY pos', [docId]);
-    return rows.map((r) => ({ docId, pos: r.pos, text: r.text, vec: r.vec }));
+    const rows = await this.db.all<{ pos: number; text: string; vec: string; page: number | null }>('SELECT pos, text, vec, page FROM doc_chunks WHERE doc_id = ? ORDER BY pos', [docId]);
+    return rows.map((r) => ({ docId, pos: r.pos, text: r.text, vec: r.vec, ...(r.page ? { page: r.page } : {}) }));
   }
 
   async deleteDoc(id: string): Promise<void> {
@@ -297,10 +297,10 @@ export class SqlChatRepo implements ChatRepo {
   }
 
   async activeChunks(): Promise<DocChunk[]> {
-    const rows = await this.db.all<{ doc_id: string; pos: number; text: string; vec: string }>(
+    const rows = await this.db.all<{ doc_id: string; pos: number; text: string; vec: string; page: number | null }>(
       'SELECT c.* FROM doc_chunks c JOIN docs d ON d.id = c.doc_id WHERE d.active = 1',
     );
-    return rows.map((r) => ({ docId: r.doc_id, pos: r.pos, text: r.text, vec: r.vec }));
+    return rows.map((r) => ({ docId: r.doc_id, pos: r.pos, text: r.text, vec: r.vec, ...(r.page ? { page: r.page } : {}) }));
   }
 
   async saveMoney(r: MoneyRecord): Promise<void> {

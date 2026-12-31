@@ -12,6 +12,7 @@ import { searchDuckDuckGo, type SearchResult } from '@/lib/web-search';
 import { embedModelPath } from '@/lib/doc-index';
 import type { Doc } from '@/lib/documents';
 import { longAnswer } from '@/lib/engine';
+import { conEstudio, opcionesTurno } from '@/lib/estudio-run';
 import { cleanArtifact, pickContext } from '@/lib/estudio';
 import { errorSummary } from '@/lib/log';
 import { addMaterial } from '@/lib/materia-import';
@@ -156,8 +157,8 @@ export function useGuide(library: string) {
     try {
       const texts = (await chunksOfDoc(doc.id)).map((c) => c.text);
       if (!texts.length) throw new Error('Esa fuente no tiene texto.');
-      const raw = await longAnswer(guidePrompt(doc.name, pickContext(texts, 3500)), { maxChars: 1200 });
-      if (raw === null) throw new Error('La guía la escribe un modelo local: elige uno en el selector del chat.');
+      // P061 (D): con el modelo elegido para el cuaderno; un agente lee más de la fuente.
+      const { valor: raw } = await conEstudio(library, (t) => longAnswer(guidePrompt(doc.name, pickContext(texts, Math.min(t.contexto, 20_000))), { maxChars: 1200, ...opcionesTurno(t) }));
       const guide = parseOverview(cleanArtifact(raw));
       if (!guide.summary && !guide.topics.length) throw new Error('El modelo no devolvió nada. Prueba otra vez.');
       useCuadernos.getState().patch(library, (b) => ({ guides: { ...b.guides, [doc.id]: { ...guide, at: Date.now() } } }));
@@ -176,8 +177,7 @@ export function useGuide(library: string) {
     try {
       const texts = (await chunksOfDoc(doc.id)).map((c) => c.text);
       if (!texts.length) throw new Error('Esa fuente no tiene texto.');
-      const raw = await longAnswer(transformPrompt(doc.name, pickContext(texts, 3500), t.ask), { maxChars: 1200 });
-      if (raw === null) throw new Error('Esto lo escribe un modelo local: elige uno en el selector del chat.');
+      const { valor: raw } = await conEstudio(library, (m) => longAnswer(transformPrompt(doc.name, pickContext(texts, Math.min(m.contexto, 20_000)), t.ask), { maxChars: 1200, ...opcionesTurno(m) }));
       const text = cleanArtifact(raw);
       if (!text) throw new Error('El modelo no devolvió nada. Prueba otra vez.');
       useCuadernos.getState().patch(library, (b) => ({ insights: { ...b.insights, [doc.id]: [{ id: `${id}-${Date.now()}`, label: t.label, text, at: Date.now() }, ...(b.insights[doc.id] ?? [])].slice(0, 12) } }));

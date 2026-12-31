@@ -253,3 +253,4 @@
 - 2026-12-31 · (este commit) · Inicio de sesión: la tarjeta de OpenCode explica que la clave se crea con el correo en opencode.ai, con botón para abrirla, y la nota de la terminal nombra solo el botón de cada agente (P059); 251 pruebas OK; sin probar en el móvil.
 - 2026-12-31 · (este commit) · CI en verde otra vez: la prueba del inicio de sesión de Claude ya no escribe en /root (el CI no corre como root); solo prueba.
 - 2026-12-31 · (este commit) · APK `60c6dc7` descargado y comprobado (con todo hasta P059); CI arreglado (prueba sin /root).
+- 2026-12-31 · (este commit) · Estudio mejorado (P061): modelo para estudiar con OpenCode → Claude Code → chat, chat del cuaderno con mínimo de parecido y citas con página, podcast guardado con voces propias y video con ilustraciones; Kotlin nuevo voiceToFile y pdfRenderPage; 252 pruebas OK; sin probar en el móvil.
