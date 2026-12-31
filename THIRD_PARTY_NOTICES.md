@@ -192,7 +192,8 @@ Decisión expresa del titular (2026-12-21): integradas sin comprobar la licencia
 | Ollama v0.40.25 (`ollama-linux-arm64.tar.zst`, SHA-256 `cdc2e8b7…`) | MIT | «Servidores de modelos»: opcional, instalación de ≈ 1,8 GB. |
 | Syncthing 2.2.0 | MPL-2.0 | Se descarga al instalar el lote Completo (con su huella). |
 | copyparty 1.20.29 | MIT | Se descarga con pipx al instalar el lote Completo. |
-| geo-sleuth (`Oldcircle`, commit `4f62919`) | MIT | Habilidad de agente; se clona al instalar el lote Intermedio. |
+| geo-sleuth (`Oldcircle/geo-sleuth`, commit `4f62919e0df45241148ccdd681bf51521a644534`) | MIT | Habilidad de agente; se clona al instalar el lote Intermedio o bajo demanda desde «Ubicar foto → Deducir ubicación con IA» (P070). Corre en Debian como proceso aparte, invocado por OpenCode o Claude Code; no se copia código suyo al APK. |
+| uv (`astral-sh/uv` 0.14.0, binarios `uv-aarch64-unknown-linux-gnu.tar.gz` y `uv-x86_64-unknown-linux-gnu.tar.gz` con SHA-256 fijado) | MIT / Apache-2.0 | Gestor de paquetes Python que usa `uv run` de geo-sleuth; se descarga a `~/.local/bin` en Debian solo si falta y tras comprobar su huella. |
 | gallery-dl 1.32.22 (`mikf`) | GPL-2.0 | Programa externo: se instala con pipx (lote Intermedio) y se ejecuta aparte para «Descargar imágenes → Sitios de galerías»; no se copia ni se enlaza en la app. |
 | GHunt 2.3.4 (`mxrch`) | AGPL-3.0 | Programa externo: se descarga con pipx al instalar el lote Completo; no se copia ni se enlaza en la app. Para revisar tu propia cuenta. |
 | Frigate 0.18.x (imagen `ghcr.io/blakeblackshear/frigate`) | MIT | Solo PC: se prepara un `compose.yml`; la imagen la baja Podman/Docker al encenderlo. |

@@ -52,32 +52,52 @@ function extractDate(exif: Record<string, unknown>): string | null {
   return raw.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3');
 }
 
-export async function pickPhotoLocations(): Promise<PhotoLocationResult[]> {
+/** Una foto elegida en «Ubicar foto», con GPS o sin él (P070: las que no traen GPS ya no se descartan en silencio). */
+export interface PhotoPickItem {
+  uri: string;
+  gps: PhotoGps | null;
+  near: NearPlace[];
+  date: string | null;
+  noGps: boolean;
+}
+
+/** Convierte los metadatos (pueden faltar o no traer GPS) en un elemento para la pantalla. Separado para poder probarlo. */
+export async function itemDesdeExif(uri: string, exif: Record<string, unknown> | null | undefined): Promise<PhotoPickItem> {
+  const gps = exif ? extractGps(exif) : null;
+  let near: NearPlace[] = [];
+  if (gps) {
+    try {
+      const parsed: unknown = JSON.parse(await nearestPlaces(gps.lat, gps.lon, 3));
+      near = Array.isArray(parsed) ? (parsed as NearPlace[]) : [];
+    } catch {
+      // Sin localidades cargadas: se muestran solo las coordenadas.
+    }
+  }
+  return { uri, gps, near, date: exif ? extractDate(exif) : null, noGps: !gps };
+}
+
+/**
+ * Elige una o varias fotos y devuelve TODAS las elegidas: las que tienen GPS y las que no (`noGps: true`),
+ * para que la tarjeta «Esta foto no trae ubicación» ofrezca deducirla con geo-sleuth.
+ */
+export async function pickAllPhotoLocations(): Promise<{ items: PhotoPickItem[]; canceled: boolean }> {
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     exif: true,
     quality: 0.1,
     allowsMultipleSelection: true,
   });
-  if (result.canceled || !result.assets.length) return [];
-
-  const results: PhotoLocationResult[] = [];
+  if (result.canceled || !result.assets.length) return { items: [], canceled: !!result.canceled };
+  const items: PhotoPickItem[] = [];
   for (const asset of result.assets) {
-    if (!asset.exif) continue;
-    const gps = extractGps(asset.exif);
-    if (!gps) continue;
-
-    let near: NearPlace[] = [];
-    try {
-      near = JSON.parse(await nearestPlaces(gps.lat, gps.lon, 3)) as NearPlace[];
-    } catch {
-      // Sin localidades cargadas: devuelve solo las coordenadas.
-    }
-
-    results.push({ gps, near, date: extractDate(asset.exif), uri: asset.uri });
+    items.push(await itemDesdeExif(asset.uri, asset.exif));
   }
+  return { items, canceled: false };
+}
 
-  return results;
+export async function pickPhotoLocations(): Promise<PhotoLocationResult[]> {
+  const { items } = await pickAllPhotoLocations();
+  return items.filter((it): it is PhotoPickItem & { gps: PhotoGps } => it.gps != null).map((it) => ({ gps: it.gps, near: it.near, date: it.date, uri: it.uri }));
 }
 
 // Mantener compatibilidad con la función original (una sola foto).
