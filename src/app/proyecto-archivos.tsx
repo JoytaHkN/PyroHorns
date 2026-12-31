@@ -13,6 +13,7 @@ import { T } from '@/components/text';
 import { hostPath } from '@/lib/attachments';
 import { errorSummary } from '@/lib/log';
 import { mediaType } from '@/lib/media-type';
+import { fileUri } from '@/lib/model-files';
 
 interface Entry {
   name: string;
@@ -38,7 +39,7 @@ export default function ProyectoArchivos() {
 
   const load = useCallback(() => {
     try {
-      const list = new Directory(`file://${here}`)
+      const list = new Directory(fileUri(here))
         .list()
         .filter((x) => !HIDDEN.has(x.name))
         .map((x) => ({ name: x.name, folder: x instanceof Directory, size: x instanceof File ? (x.size ?? 0) : 0 }))
@@ -51,7 +52,7 @@ export default function ProyectoArchivos() {
   }, [here]);
   useEffect(load, [load]);
 
-  const file = (n: string) => new File(`file://${here}/${n}`);
+  const file = (n: string) => new File(fileUri(`${here}/${n}`));
   const see = (e: Entry) => {
     if (e.size > TEXT_LIMIT) return Alert.alert(e.name, 'Es muy grande para verlo aquí: compártelo o guárdalo en el teléfono.');
     file(e.name).text().then((text) => (text.includes('\u0000') ? Alert.alert(e.name, 'No es un archivo de texto: compártelo para abrirlo con otra app.') : setOpen({ name: e.name, text })), fail);
@@ -78,7 +79,7 @@ export default function ProyectoArchivos() {
         style: 'destructive',
         onPress: () => {
           try {
-            if (e.folder) new Directory(`file://${here}/${e.name}`).delete();
+            if (e.folder) new Directory(fileUri(`${here}/${e.name}`)).delete();
             else file(e.name).delete();
             load();
           } catch (err) {

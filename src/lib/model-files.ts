@@ -18,6 +18,16 @@ export function plainPath(uriOrPath: string): string {
 }
 
 /**
+ * P063: la dirección `file://` de una ruta para `File` y `Directory`. expo-file-system pasa la dirección por el analizador de URL
+ * (codifica espacios, pero deja `[ ] ^ | \` y un `%` suelto, y toma `#` y `?` como fragmento y consulta) y Android la abre con
+ * `URI.create`, que rechaza esos caracteres: un video «Título [id].mp4» de yt-dlp fallaba con «Illegal character in path». Recibe
+ * una ruta normal (sin codificar) y codifica esos caracteres antes.
+ */
+export function fileUri(path: string): string {
+  return `file://${path.replace(/[%[\]^|\\{}`"<>#?]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`)}`;
+}
+
+/**
  * Carpetas donde buscar un modelo, por orden: la que elegiste, la del proyecto (y su subcarpeta GGUF) y la de la app, que
  * siempre cuenta (ahí caen las importaciones).
  */

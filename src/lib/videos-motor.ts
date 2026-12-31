@@ -10,6 +10,7 @@ import { Directory, File } from 'expo-file-system';
 import * as SecureStore from 'expo-secure-store';
 import { runJob } from './linux-job';
 import { errorSummary } from './log';
+import { fileUri } from './model-files';
 import {
   READY_MARK,
   WORK_DIR,
@@ -51,7 +52,8 @@ function hostDir(): string {
   return `${debian.workspace}/${WORK_SUBDIR}`;
 }
 
-const uri = (path: string) => `file://${path}`;
+// P063: con los caracteres que Android no acepta en una dirección ya codificados (los nombres de yt-dlp llevan «[id]»).
+const uri = (path: string) => fileUri(path);
 
 function removePath(path: string): void {
   try {

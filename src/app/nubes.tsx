@@ -22,6 +22,7 @@ import {
 import { useLibrary } from '@/store/library';
 import { Alert } from '@/components/dialog';
 import { Spinner } from '@/components/spinner';
+import { fileUri } from '@/lib/model-files';
 
 /** Todo lo descargado dentro de una carpeta (sin las ocultas), listo para leerlo en una biblioteca. */
 function localFiles(root: Directory): Picked[] {
@@ -118,7 +119,7 @@ export default function Nubes() {
   const browse = async (cloud: CloudId, path: string) => {
     try {
       if ((await job('Leyendo la carpeta…', listScript(cloud, path))) === null) return;
-      const entries = parseList(await new File(`file://${state.workspace}/${LIST_FILE}`).text());
+      const entries = parseList(await new File(fileUri(`${state.workspace}/${LIST_FILE}`)).text());
       setOpen({ cloud, path, entries });
     } catch (e) {
       fail(e);
@@ -136,7 +137,7 @@ export default function Nubes() {
     try {
       if ((await job('Trayendo desde la nube…', copyScript(cloud, path, dir))) === null) return;
       const name = path.split('/').pop() || CLOUDS.find((c) => c.id === cloud)!.label;
-      const folder = new Directory(`file://${state.workspace}/${downloadDir(cloud, dir ? path : parentPath(path))}`);
+      const folder = new Directory(fileUri(`${state.workspace}/${downloadDir(cloud, dir ? path : parentPath(path))}`));
       const files = localFiles(folder).filter((f) => dir || f.name === name);
       const library = dir ? name : name.replace(/\.[^.]+$/, '');
       const report = await useLibrary.getState().run((progress, stopped) => addFiles(files, library, progress, stopped));
