@@ -1,9 +1,9 @@
 # Estado de PyroHorns
 > Documento vivo para retomar el trabajo. **Máximo 120 líneas** (P31, M9): aquí solo lo vigente.
 > Historia: `docs/historial/` · Medidas: `docs/mediciones.md`.
-**Última actualización:** 2026-12-31 (OpenCode explica cómo sacar la clave en opencode.ai — P059; Arsenal OSINT, tableros con línea de tiempo y publicar en la web — P058; eliminar proyectos con papelera y GitHub protegido — P057; descargar videos con formato y carpeta a elegir, recordar la última elección y rutas guardadas — P044; PDF de varios chats y selector automático por niveles; dos cuentas «Cuenta 1/2»; instalador para Windows; estilos de presentación; todo lo del 27 al 30/12; 251 archivos de pruebas OK; sin probar en el móvil) · Último APK descargado: `APK IA/apk/PyroHorns-db4edfc.apk` (140 979 167 bytes, SHA-256 `e5244cb8…d1db0`, comprobado con `check-apk.py --sha db4edfc…`), con todo lo del 27 al 30/12 hasta P044; CI, Android y Escritorio en verde; sin probar en el móvil.
+**Última actualización:** 2026-12-31 (OpenCode explica cómo sacar la clave en opencode.ai — P059; Arsenal OSINT, tableros con línea de tiempo y publicar en la web — P058; eliminar proyectos con papelera y GitHub protegido — P057; descargar videos con formato y carpeta a elegir, recordar la última elección y rutas guardadas — P044; PDF de varios chats y selector automático por niveles; dos cuentas «Cuenta 1/2»; instalador para Windows; estilos de presentación; todo lo del 27 al 30/12; 251 archivos de pruebas OK; sin probar en el móvil) · Último APK descargado: `APK IA/apk/PyroHorns-60c6dc7.apk` (141 097 951 bytes, SHA-256 `4f4754f1…e3d62fb`, comprobado con `check-apk.py --sha 60c6dc7…`), con todo hasta P059; CI, Android y Escritorio en verde; sin probar en el móvil.
 
-- **APK:** el último descargado es `PyroHorns-db4edfc.apk` (ver arriba). Los anteriores (`1fddb9c`, `937f071`, `ab0bcbe`, `p396`, `0ea5f21`, `1be6cd4`, `973d229`, `fa83dfd`) quedan en `APK IA/apk/` solo como historial.
+- **APK:** el último descargado es `PyroHorns-60c6dc7.apk` (ver arriba). Los anteriores (`db4edfc`, `1fddb9c`, `937f071`, `ab0bcbe`, `p396`, `0ea5f21`, `1be6cd4`, `973d229`, `fa83dfd`) quedan en `APK IA/apk/` solo como historial.
 
 ## Dónde estamos
 - **2026-12-24, reorganización y SMO** (detalle en `docs/historial/bitacora-2026-12-24.md`): 4 pestañas, SMO completo, Metodología F0–F5.
