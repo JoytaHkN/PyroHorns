@@ -11,8 +11,8 @@ import { check, done } from './helpers';
 const read = (file: string) => readFileSync(file, 'utf8');
 const strips = (src: string) => src.split('\n').filter((l) => l.includes('<ScrollView') && l.includes('horizontal'));
 
-// Franjas de botones que quedan sobre una lista: no se encogen.
-for (const file of ['src/app/taller.tsx', 'src/app/agenda.tsx', 'src/app/escaner.tsx', 'src/app/note.tsx', 'src/components/finanzas/ui.tsx']) {
+// Franjas de botones que quedan sobre una lista: no se encogen. (La de la nota pasó a filas que se acomodan: P062, `nota-botones.test.ts`.)
+for (const file of ['src/app/taller.tsx', 'src/app/agenda.tsx', 'src/app/escaner.tsx', 'src/components/finanzas/ui.tsx']) {
   const found = strips(read(file));
   const loose = found.filter((l) => !l.includes('flexShrink: 0'));
   check(found.length > 0 && loose.length === 0, `${file}: las franjas horizontales de botones no se encogen`);

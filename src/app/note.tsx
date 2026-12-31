@@ -176,7 +176,8 @@ function NoteScreenInner() {
           </View>
         ) : (
           <View style={{ gap: 8 }}>
-            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+            {/* P062: en filas que se acomodan al ancho (antes una franja que se deslizaba y los botones se perdían por la derecha). */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               <Chip label={keep.pinned ? '📌 Fijada' : '📌 Fijar'} soft={!keep.pinned} onPress={() => patchKeep({ pinned: !keep.pinned })} />
               <Chip label="🎨 Color" soft={panel !== 'color'} onPress={() => setPanel(panel === 'color' ? null : 'color')} />
               <Chip label={keep.list ? '☑ Lista' : '☑ Hacer lista'} soft={!keep.list} onPress={toList} />
@@ -188,7 +189,7 @@ function NoteScreenInner() {
               <Chip label="↗ Compartir" soft onPress={() => void Share.share({ message: shareText(draftNote()) })} />
               {existing || !empty ? <Chip label={keep.archived ? '📤 Desarchivar' : '📦 Archivar'} soft onPress={() => leave({ archived: !keep.archived })} /> : null}
               {existing ? <Chip label="🗑 Papelera" soft onPress={() => leave({ trashed: Date.now(), pinned: false })} /> : null}
-            </ScrollView>
+            </View>
             {panel === 'color' ? <ColorPicker value={keep.color} onChange={(c) => patchKeep({ color: c ?? '' })} /> : null}
             {panel === 'etiquetas' ? (
               <View style={{ gap: 8 }}>

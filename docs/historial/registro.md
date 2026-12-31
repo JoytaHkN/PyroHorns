@@ -254,3 +254,4 @@
 - 2026-12-31 · (este commit) · CI en verde otra vez: la prueba del inicio de sesión de Claude ya no escribe en /root (el CI no corre como root); solo prueba.
 - 2026-12-31 · (este commit) · APK `60c6dc7` descargado y comprobado (con todo hasta P059); CI arreglado (prueba sin /root).
 - 2026-12-31 · (este commit) · Estudio mejorado (P061): modelo para estudiar con OpenCode → Claude Code → chat, chat del cuaderno con mínimo de parecido y citas con página, podcast guardado con voces propias y video con ilustraciones; Kotlin nuevo voiceToFile y pdfRenderPage; 252 pruebas OK; sin probar en el móvil.
+- 2026-12-31 · (este commit) · Nota: los botones de arriba (Fijar, Color, Hacer lista, Etiquetas…) van en filas que se acomodan en vez de una franja que se cortaba a la derecha (P062); 253 pruebas OK; sin probar en el móvil.
