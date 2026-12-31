@@ -1,6 +1,6 @@
 import { check, done } from './helpers';
 import type { PhotoLocationResult } from '@/lib/photo-location';
-import { formatLocation, mapsUrl } from '@/lib/photo-location';
+import { formatLocation, gpsDesdeJson, mapsUrl } from '@/lib/photo-location';
 
 const r1: PhotoLocationResult = {
   gps: { lat: 19.4326, lon: -99.1332 },
@@ -42,5 +42,16 @@ const url = mapsUrl({ lat: 19.4326, lon: -99.1332 });
 check(url.startsWith('geo:'), 'mapsUrl genera URI geo:');
 check(url.includes('19.4326'), 'mapsUrl incluye latitud');
 check(url.includes('-99.1332'), 'mapsUrl incluye longitud');
+
+// P073: el GPS leído del archivo original (JSON del módulo nativo).
+const g1 = gpsDesdeJson('{"lat":-33.45,"lon":-70.66,"date":"2026:12:31 12:44:00"}');
+check(g1?.gps.lat === -33.45 && g1?.gps.lon === -70.66, 'lee lat/lon del JSON nativo');
+check(g1?.date === '2026-12-31 12:44:00', 'reformatea la fecha del EXIF (YYYY:MM:DD → YYYY-MM-DD)');
+const g2 = gpsDesdeJson('{"lat":40.4,"lon":-3.7}');
+check(g2?.date === null, 'sin fecha devuelve null');
+check(gpsDesdeJson('') === null, 'cadena vacía (sin GPS) → null');
+check(gpsDesdeJson('{"lat":0,"lon":0}') === null, '0,0 no se toma por ubicación');
+check(gpsDesdeJson('no es json') === null, 'texto inválido → null');
+check(gpsDesdeJson('{"lon":-70}') === null, 'falta la latitud → null');
 
 done();

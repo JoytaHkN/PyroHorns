@@ -374,6 +374,16 @@ export async function nearestPlaces(lat: number, lon: number, count: number): Pr
   return Native.nearestPlaces(lat, lon, count);
 }
 
+/** P73: permiso de ubicación de medios, para leer el GPS del archivo original de una foto. */
+export async function requestMediaLocationPermission(): Promise<boolean> {
+  return (await Native.requestMediaLocationPermission()).granted;
+}
+
+/** P73: el GPS del archivo original de una foto (el selector borra la ubicación de la copia). JSON {lat, lon, date} o ''. */
+export async function photoGps(fileName: string, uri: string): Promise<string> {
+  return Native.photoGps(fileName, uri);
+}
+
 export async function contactIndex(): Promise<string> {
   return Native.contactIndex();
 }

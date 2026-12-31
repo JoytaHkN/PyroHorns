@@ -3,7 +3,7 @@
  * más cercana en la base de GeoNames del teléfono (sin internet).
  */
 import * as ImagePicker from 'expo-image-picker';
-import { nearestPlaces } from '@pyrohorns/llama';
+import { nearestPlaces, photoGps, requestMediaLocationPermission } from '@pyrohorns/llama';
 import type { NearPlace } from './place-text';
 
 export interface PhotoGps {
@@ -61,19 +61,54 @@ export interface PhotoPickItem {
   noGps: boolean;
 }
 
+/** Las localidades más cercanas a un punto (vacío si no hay base cargada). */
+async function nearDe(gps: PhotoGps): Promise<NearPlace[]> {
+  try {
+    const parsed: unknown = JSON.parse(await nearestPlaces(gps.lat, gps.lon, 3));
+    return Array.isArray(parsed) ? (parsed as NearPlace[]) : [];
+  } catch {
+    // Sin localidades cargadas: se muestran solo las coordenadas.
+    return [];
+  }
+}
+
+/**
+ * P073: el Selector de fotos de Android borra la ubicación de la copia que recibe la app. Este JSON ({lat, lon, date}) viene de leer
+ * el archivo ORIGINAL en el módulo nativo; se convierte en coordenadas y fecha, o null. Separado para poder probarlo.
+ */
+export function gpsDesdeJson(json: string): { gps: PhotoGps; date: string | null } | null {
+  if (!json) return null;
+  try {
+    const o = JSON.parse(json) as { lat?: unknown; lon?: unknown; date?: unknown };
+    if (typeof o.lat !== 'number' || typeof o.lon !== 'number') return null;
+    if (o.lat === 0 && o.lon === 0) return null;
+    const raw = typeof o.date === 'string' ? o.date : null;
+    const date = raw ? raw.replace(/^(\d{4}):(\d{2}):(\d{2})/, '$1-$2-$3') : null;
+    return { gps: { lat: o.lat, lon: o.lon }, date };
+  } catch {
+    return null;
+  }
+}
+
 /** Convierte los metadatos (pueden faltar o no traer GPS) en un elemento para la pantalla. Separado para poder probarlo. */
 export async function itemDesdeExif(uri: string, exif: Record<string, unknown> | null | undefined): Promise<PhotoPickItem> {
   const gps = exif ? extractGps(exif) : null;
-  let near: NearPlace[] = [];
-  if (gps) {
-    try {
-      const parsed: unknown = JSON.parse(await nearestPlaces(gps.lat, gps.lon, 3));
-      near = Array.isArray(parsed) ? (parsed as NearPlace[]) : [];
-    } catch {
-      // Sin localidades cargadas: se muestran solo las coordenadas.
-    }
-  }
+  const near = gps ? await nearDe(gps) : [];
   return { uri, gps, near, date: exif ? extractDate(exif) : null, noGps: !gps };
+}
+
+/**
+ * P073: para una foto que llegó sin GPS (el selector lo quitó), intenta leerlo del archivo original por su nombre. Devuelve el
+ * elemento ya con ubicación, o null si el archivo tampoco lo trae (foto descargada, re-sincronizada o captura).
+ */
+export async function recuperarGps(uri: string, fileName: string | null | undefined): Promise<PhotoPickItem | null> {
+  try {
+    const parsed = gpsDesdeJson(await photoGps(fileName ?? '', uri));
+    if (!parsed) return null;
+    return { uri, gps: parsed.gps, near: await nearDe(parsed.gps), date: parsed.date, noGps: false };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -88,9 +123,12 @@ export async function pickAllPhotoLocations(): Promise<{ items: PhotoPickItem[];
     allowsMultipleSelection: true,
   });
   if (result.canceled || !result.assets.length) return { items: [], canceled: !!result.canceled };
+  // P073: el selector borra la ubicación de la copia; con este permiso se puede leer el GPS del archivo original.
+  await requestMediaLocationPermission().catch(() => false);
   const items: PhotoPickItem[] = [];
   for (const asset of result.assets) {
-    items.push(await itemDesdeExif(asset.uri, asset.exif));
+    const item = await itemDesdeExif(asset.uri, asset.exif);
+    items.push(item.noGps ? ((await recuperarGps(asset.uri, asset.fileName)) ?? item) : item);
   }
   return { items, canceled: false };
 }

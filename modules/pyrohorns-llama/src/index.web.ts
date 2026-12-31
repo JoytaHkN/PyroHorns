@@ -367,6 +367,14 @@ export async function nearestPlaces(_lat: number, _lon: number, _count: number):
   return '[]';
 }
 
+export async function requestMediaLocationPermission(): Promise<boolean> {
+  return false;
+}
+
+export async function photoGps(_fileName: string, _uri: string): Promise<string> {
+  return '';
+}
+
 /** P94: VPN propia (WireGuard). */
 export type VpnScope = 'app' | 'all' | 'except';
 export interface VpnStatus {

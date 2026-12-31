@@ -76,7 +76,8 @@
       "versionCode": 1,
       "allowBackup": true,
       "permissions": [
-        "android.permission.MANAGE_EXTERNAL_STORAGE"
+        "android.permission.MANAGE_EXTERNAL_STORAGE",
+        "android.permission.ACCESS_MEDIA_LOCATION"
       ]
     },
     "web": {

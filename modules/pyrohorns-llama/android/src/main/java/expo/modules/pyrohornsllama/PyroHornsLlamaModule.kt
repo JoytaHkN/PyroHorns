@@ -429,6 +429,61 @@ class PyroHornsLlamaModule : Module() {
     return out.toString()
   }
 
+  // P073: el GPS del EXIF (lat, lon y fecha) o null. El Selector de fotos de Android borra la ubicación de la copia que recibe la
+  // app; por eso aquí se lee el ARCHIVO ORIGINAL (con acceso total, la lectura directa no se redacta; si no, `setRequireOriginal`).
+  @Suppress("DEPRECATION")
+  private fun exifGpsJson(exif: android.media.ExifInterface): String? {
+    val out = FloatArray(2)
+    if (!exif.getLatLong(out)) return null
+    val lat = out[0].toDouble()
+    val lon = out[1].toDouble()
+    if (lat == 0.0 && lon == 0.0) return null
+    val json = JSONObject().put("lat", lat).put("lon", lon)
+    val date = exif.getAttribute(android.media.ExifInterface.TAG_DATETIME_ORIGINAL)
+      ?: exif.getAttribute(android.media.ExifInterface.TAG_DATETIME)
+    if (date != null) json.put("date", date)
+    return json.toString()
+  }
+
+  // Busca la foto original por su nombre en MediaStore y devuelve su GPS (JSON {lat, lon, date}) o "". `srcUri` es el que dio el
+  // selector (copia sin ubicación); solo se usa como último intento si fuese un archivo real legible.
+  private fun photoGps(fileName: String, srcUri: String): String {
+    try {
+      val resolver = appCtx().contentResolver
+      if (fileName.isNotBlank()) {
+        val proj = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATA)
+        val sel = "${MediaStore.Images.Media.DISPLAY_NAME} = ?"
+        val order = "${MediaStore.Images.Media.DATE_ADDED} DESC"
+        resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, proj, sel, arrayOf(fileName), order)?.use { c ->
+          while (c.moveToNext()) {
+            val id = c.getLong(0)
+            val data = if (!c.isNull(1)) c.getString(1) else null
+            // a) Lectura directa del archivo: con acceso total no se redacta el GPS.
+            if (data != null) {
+              val f = java.io.File(data)
+              if (f.canRead()) exifGpsJson(android.media.ExifInterface(data))?.let { return it }
+            }
+            // b) Respaldo: pedir el original a MediaStore (necesita ACCESS_MEDIA_LOCATION).
+            if (Build.VERSION.SDK_INT >= 29) {
+              try {
+                val base = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+                val orig = MediaStore.setRequireOriginal(base)
+                resolver.openInputStream(orig)?.use { ins -> exifGpsJson(android.media.ExifInterface(ins))?.let { return it } }
+              } catch (_: Throwable) {}
+            }
+          }
+        }
+      }
+      // Último intento: si el uri del selector fuese un archivo real legible.
+      val path = Uri.parse(srcUri).path
+      if (path != null) {
+        val f = java.io.File(path)
+        if (f.canRead()) exifGpsJson(android.media.ExifInterface(path))?.let { return it }
+      }
+    } catch (_: Throwable) {}
+    return ""
+  }
+
   private fun coarsePlace(context: Context): String {
     check(context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
       "Sin permiso de ubicación."
@@ -1878,6 +1933,24 @@ class PyroHornsLlamaModule : Module() {
       nearestPlaces(lat, lon, count)
     }
     nearestPlacesFn.runOnQueue(PyroHornsThreads.work)
+
+    // P073: permiso de ubicación de medios, para leer el GPS del archivo original de una foto.
+    val requestMediaLocationPermissionFn = AsyncFunction("requestMediaLocationPermission") { promise: Promise ->
+      val context = appCtx()
+      val wanted = arrayOf(Manifest.permission.ACCESS_MEDIA_LOCATION)
+      if (context.checkSelfPermission(wanted[0]) == PackageManager.PERMISSION_GRANTED) {
+        promise.resolve(mapOf("granted" to true))
+      } else {
+        Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)
+      }
+    }
+    requestMediaLocationPermissionFn.runOnQueue(Queues.MAIN)
+
+    // P073: el GPS del archivo original de una foto (el selector borra la ubicación de la copia). JSON {lat, lon, date} o "".
+    val photoGpsFn = AsyncFunction("photoGps") { fileName: String, uri: String ->
+      photoGps(fileName, uri)
+    }
+    photoGpsFn.runOnQueue(PyroHornsThreads.work)
 
     val requestContactsPermissionFn = AsyncFunction("requestContactsPermission") { promise: Promise ->
       val context = appCtx()

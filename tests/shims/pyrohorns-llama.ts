@@ -85,6 +85,8 @@ export function localSendSend() { return null as any; }
 export function localSendStart() { return null as any; }
 export function localSendStop() { return null as any; }
 export function nearestPlaces() { return null as any; }
+export function photoGps() { return null as any; }
+export function requestMediaLocationPermission() { return null as any; }
 export function notesRoleState() { return null as any; }
 export function ocrClose() { return null as any; }
 export function ocrImage() { return null as any; }

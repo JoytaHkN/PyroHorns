@@ -192,6 +192,8 @@ declare class PyroHornsLlamaModule extends NativeModule<{
   requestLocationPermission(): Promise<{ granted: boolean }>;
   coarsePlace(): Promise<string>;
   nearestPlaces(lat: number, lon: number, count: number): Promise<string>;
+  requestMediaLocationPermission(): Promise<{ granted: boolean }>;
+  photoGps(fileName: string, uri: string): Promise<string>;
   contactIndex(): Promise<string>;
   contactDetails(ids: string[]): Promise<string>;
   contactNames(limit: number): Promise<string[]>;
