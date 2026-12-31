@@ -90,7 +90,9 @@ import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings } from './settings';
 import { cuentaDe, cupoKey, dualOfAgent, otraCuenta, slotPrefix, SLOT_LABEL, type DualService, type Slot } from '@/lib/cuentas-dobles';
 import { cambiarCuentaAgente } from './cuentas-estado';
-import { metodoEnvio, metodoTrasTurno, type MetodoVia } from './metodo-proyecto';
+import { metodoEnvio, metodoTrasTurno, useMetodo, type MetodoVia } from './metodo-proyecto';
+import { refParaFase, sinSaldoOpenCode } from '@/lib/reparto-run';
+import type { LocalAgentRef } from '@/data/models';
 import { useQueue } from './queue';
 
 export type WorkshopAgent = 'claude' | 'codex' | 'opencode' | 'agy' | 'dsh' | 'cloud' | 'local';
@@ -593,43 +595,58 @@ export const useAgent = create<Store>()((set, get) => {
     const o = useSettings.getState().workshop;
     const ref = o.model ? modelById(o.model).localAgent : undefined;
     const first = useLocalAgents.getState().openCode[0];
-    const chosen = ref && ref.runtime === 'opencode' ? ref : first?.providerId && first.modelId ? { runtime: 'opencode' as const, provider: first.providerId, model: first.modelId } : undefined;
+    // P071: sin un modelo fijado a mano y con el reparto activo (no «manual»), el Taller elige según la fase del Método.
+    const fase = useMetodo.getState().proyectos[path]?.metodo?.fase;
+    const porReparto = !o.model && useSettings.getState().repartoCriterio !== 'manual';
+    const porFase = porReparto ? refParaFase(fase) : null;
+    const chosen = ref && ref.runtime === 'opencode' ? ref : porFase ?? (first?.providerId && first.modelId ? { runtime: 'opencode' as const, provider: first.providerId, model: first.modelId } : undefined);
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('OpenCode trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const access = grant(path, o.access);
     const ctrl = new AbortController();
     running.set(path, { agent: 'opencode', abort: ctrl });
+    const turnoCon = (r: LocalAgentRef) =>
+      runOpenCodeTurn({
+        ref: r,
+        prompt: instructionFor('opencode', `taller:${path}`, wire),
+        sessionKey: `taller:${path}`,
+        // OpenCode corre dentro de Debian: su carpeta es la de Debian (con la del teléfono trabajaba en una carpeta vacía).
+        directory: path,
+        ...(access === 'plan' ? { agent: 'plan' } : {}),
+        signal: ctrl.signal,
+        sink: {
+          text: (chunk, key) => applyText(path, { kind: 'text', text: chunk, id: key }),
+          textDone: (full, key) => applyText(path, { kind: 'text', text: full, id: key, replace: true }),
+          reasoning: (chunk, key) => applyThinking(path, chunk, key),
+          tool: (tool) => applyWorkshop(path, [openCodeToolEvent(tool)]),
+          permission: (permissionId, sessionId) =>
+            new Promise<'always' | 'reject'>((resolve) => {
+              const id = `oc-${permissionId}`;
+              openCodeAsks.set(id, { sessionId, permissionId, resolve });
+              applyTool(path, { kind: 'tool', id, name: 'permiso', detail: 'OpenCode pide permiso para continuar', status: 'ask' });
+              // Si se detiene el turno con el permiso en pantalla, la espera termina (se rechaza).
+              ctrl.signal.addEventListener('abort', () => {
+                openCodeAsks.delete(id);
+                resolve('reject');
+              }, { once: true });
+            }),
+          form: () => addNote(path, 'OpenCode hizo una pregunta que este chat no muestra; sigue sin respuesta.'),
+        },
+      });
     void (async () => {
       try {
         if (!chosen) throw new Error('No hay modelos de OpenCode: actualízalos en el selector de agente.');
-        await runOpenCodeTurn({
-          ref: chosen,
-          prompt: instructionFor('opencode', `taller:${path}`, wire),
-          sessionKey: `taller:${path}`,
-          // OpenCode corre dentro de Debian: su carpeta es la de Debian (con la del teléfono trabajaba en una carpeta vacía).
-          directory: path,
-          ...(access === 'plan' ? { agent: 'plan' } : {}),
-          signal: ctrl.signal,
-          sink: {
-            text: (chunk, key) => applyText(path, { kind: 'text', text: chunk, id: key }),
-            textDone: (full, key) => applyText(path, { kind: 'text', text: full, id: key, replace: true }),
-            reasoning: (chunk, key) => applyThinking(path, chunk, key),
-            tool: (tool) => applyWorkshop(path, [openCodeToolEvent(tool)]),
-            permission: (permissionId, sessionId) =>
-              new Promise<'always' | 'reject'>((resolve) => {
-                const id = `oc-${permissionId}`;
-                openCodeAsks.set(id, { sessionId, permissionId, resolve });
-                applyTool(path, { kind: 'tool', id, name: 'permiso', detail: 'OpenCode pide permiso para continuar', status: 'ask' });
-                // Si se detiene el turno con el permiso en pantalla, la espera termina (se rechaza).
-                ctrl.signal.addEventListener('abort', () => {
-                  openCodeAsks.delete(id);
-                  resolve('reject');
-                }, { once: true });
-              }),
-            form: () => addNote(path, 'OpenCode hizo una pregunta que este chat no muestra; sigue sin respuesta.'),
-          },
-        });
+        try {
+          await turnoCon(chosen);
+        } catch (e) {
+          // P071 (decisión 3): si el modelo de pago del reparto se queda sin saldo, baja al gratis equivalente sin preguntar.
+          const gratis = porReparto && !ctrl.signal.aborted && sinSaldoOpenCode(e) ? refParaFase(fase, true) : null;
+          if (gratis && !(chosen.provider === gratis.provider && chosen.model === gratis.model)) {
+            addNote(path, `Sin saldo del plan de pago: sigo con el modelo gratis (${gratis.model}).`);
+            await turnoCon(gratis);
+          } else throw e;
+        }
         idle(path);
       } catch (e) {
         if (ctrl.signal.aborted) idle(path);

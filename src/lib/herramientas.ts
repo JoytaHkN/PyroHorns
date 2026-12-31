@@ -253,4 +253,5 @@ export const PANTALLAS_EXCLUIDAS: Record<string, string> = {
   'perfil-preferencias': 'Sub-pantalla de mi-perfil',
   'perfil-privacidad': 'Sub-pantalla de mi-perfil',
   'inicio-sesion': 'Pantalla de login',
+  'reparto-modelos': 'Se abre desde el selector de agente (reparto de modelos de OpenCode por actividad)',
 };

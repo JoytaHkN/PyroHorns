@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { DualService, Slot } from '@/lib/cuentas-dobles';
 import { modelForMode, type ModeId } from '@/data/agents';
+import type { CriterioReparto } from '@/lib/smo/reparto';
 import type { ToolPermission } from '@/lib/tools';
 import type { WorkshopOptions } from '@/lib/workshop';
 import type { Skill } from '@/lib/skills';
@@ -64,6 +65,11 @@ interface SettingsState {
   /** Modelo elegido para cada modo o especialidad (P036 C, aprobado en P038). Sin elegir: el mejor del área para el equipo. */
   modeloPorModo: Partial<Record<ModeId, string>>;
   setModeloPorModo: (mode: ModeId, id: string | null) => void;
+  /** P071: cómo se reparten los modelos de OpenCode por actividad, y lo que el usuario fijó a mano por actividad (criterio «manual»). */
+  repartoCriterio: CriterioReparto;
+  repartoManual: Partial<Record<string, string>>;
+  setRepartoCriterio: (c: CriterioReparto) => void;
+  setRepartoManual: (actividad: string, id: string | null) => void;
   /** R11: cómo selecciona el selector automático y qué proveedores integra, elegidos en ventana con opciones. */
   autoSelector: { mode: 'auto' | 'manual' | 'hybrid'; providers: string[] };
   /** Botón flotante «Salto de agente» sobre el chat (Taller y chat general). Apagado: el salto está en las opciones del agente y en el panel. */
@@ -362,6 +368,8 @@ export const useSettings = create<SettingsState>()(
       deep: false,
       modelOverride: null,
       modeloPorModo: {},
+      repartoCriterio: 'equilibrado',
+      repartoManual: {},
       autoSelector: { mode: 'auto', providers: ['openrouter', 'opencode', 'ollama', 'nvidia', 'google'] },
       // Pedido del usuario (2026-12-30): el botón fijo molestaba sobre el chat; por defecto no flota.
       jumpFloating: false,
@@ -445,6 +453,14 @@ export const useSettings = create<SettingsState>()(
           if (id) modeloPorModo[mode] = id;
           else delete modeloPorModo[mode];
           return { modeloPorModo };
+        }),
+      setRepartoCriterio: (repartoCriterio) => set({ repartoCriterio }),
+      setRepartoManual: (actividad, id) =>
+        set((s) => {
+          const repartoManual = { ...s.repartoManual };
+          if (id) repartoManual[actividad] = id;
+          else delete repartoManual[actividad];
+          return { repartoManual };
         }),
       setModelAccess: (modelAccess) => set({ modelAccess }),
     }),

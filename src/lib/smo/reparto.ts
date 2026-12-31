@@ -1,0 +1,170 @@
+/**
+ * P071: reparte los modelos de OpenCode (tu plan de pago «OpenCode Go» y los gratis) según la actividad del momento (Taller, chat,
+ * ver fotos, documentos largos, tareas rápidas…). Puro: lo usan la pantalla «Reparto de modelos», el Taller (por fase del Método) y el
+ * chat. «Automático» = equilibrado (capaz pero cuidando el costo); también «el más capaz», «el más barato» o «manual».
+ * Decidido el 2026-12-31 (P071): pantalla editable; equilibrado por defecto; al faltar saldo o elegir «barato», baja al gratis equivalente.
+ */
+import type { AgentModelEntry } from '../local-agents';
+
+export type CriterioReparto = 'equilibrado' | 'capaz' | 'barato' | 'manual';
+
+export interface Actividad {
+  id: string;
+  label: string;
+  emoji: string;
+  /** Qué pide la tarea: pesa en la elección. */
+  necesita: { razona?: boolean; vision?: boolean; barato?: boolean; contexto?: boolean };
+  /** Una frase de para qué sirve. */
+  para: string;
+}
+
+/** Las actividades de la app que eligen modelo solas. Las fases del Taller usan `FASE_A_ACTIVIDAD`. */
+export const ACTIVIDADES: Actividad[] = [
+  { id: 'arquitectura', label: 'Arquitectura / Plan', emoji: '🗂', necesita: { razona: true, contexto: true }, para: 'Dividir un objetivo en pasos y decidir el diseño.' },
+  { id: 'desarrollo', label: 'Desarrollo general', emoji: '🧱', necesita: { razona: true }, para: 'Escribir y armar código.' },
+  { id: 'refactor', label: 'Refactorización', emoji: '🔄', necesita: { razona: true, contexto: true }, para: 'Reordenar o cambiar código ya hecho.' },
+  { id: 'depuracion', label: 'Depuración compleja', emoji: '🔍', necesita: { razona: true }, para: 'Encontrar errores difíciles.' },
+  { id: 'investigacion', label: 'Investigar / explorar', emoji: '📚', necesita: { razona: true, barato: true }, para: 'Leer el proyecto o fuentes y resumir.' },
+  { id: 'vision', label: 'Ver fotos y capturas', emoji: '🖼', necesita: { vision: true, barato: true }, para: 'Entender imágenes que adjuntas.' },
+  { id: 'contexto', label: 'Documentos enormes', emoji: '📄', necesita: { contexto: true, barato: true }, para: 'Cuando cabe un libro entero en el mensaje.' },
+  { id: 'rapido', label: 'Tareas simples y rápidas', emoji: '⚡', necesita: { barato: true }, para: 'Resúmenes, títulos, limpiar texto.' },
+];
+
+export const ACTIVIDAD_POR_ID = (id: string): Actividad | undefined => ACTIVIDADES.find((a) => a.id === id);
+
+/** Las fases del Método del Taller (P109) y a qué actividad corresponde cada una (decisión 4 de P071). */
+export const FASE_A_ACTIVIDAD: Record<string, string> = {
+  idea: 'arquitectura',
+  aclarar: 'arquitectura',
+  plan: 'arquitectura',
+  tareas: 'desarrollo',
+  hacer: 'desarrollo',
+};
+
+/** Los modos del chat general y su actividad equivalente (sin entrada, usa «desarrollo» o «investigacion»). */
+export const MODO_A_ACTIVIDAD: Record<string, string> = {
+  plan: 'arquitectura',
+  build: 'desarrollo',
+  code: 'desarrollo',
+  debug: 'depuracion',
+  research: 'investigacion',
+  general: 'investigacion',
+};
+
+const PROVEEDOR_PAGO = 'opencode-go';
+
+/**
+ * El reparto «equilibrado» aprobado por el usuario (P071): para cada actividad, los modelos de pago preferidos en orden (capaces pero
+ * cuidando el costo) y los gratis preferidos. Se usa el primero que esté en la cuenta; si ninguno está, se calcula con `puntuar`.
+ */
+const CURADO: Record<string, { pago: string[]; gratis: string[] }> = {
+  arquitectura: { pago: ['deepseek-v4-pro', 'glm-5.4', 'minimax-m4'], gratis: ['nemotron-3.5-super-vl-free', 'crux-alpha-free'] },
+  desarrollo: { pago: ['glm-5.4', 'mimo-v2.6-pro', 'minimax-m4'], gratis: ['big-pickle', 'crux-alpha-free'] },
+  refactor: { pago: ['minimax-m4', 'mimo-v2.6-pro', 'glm-5.4'], gratis: ['nemotron-3.5-super-vl-free', 'big-pickle'] },
+  depuracion: { pago: ['kimi-k3.1-pro', 'deepseek-v4-pro', 'glm-5.4'], gratis: ['nemotron-3.5-super-vl-free', 'big-pickle'] },
+  investigacion: { pago: ['deepseek-v4.1-flash', 'mimo-v2.6-flash', 'glm-5.3-flash'], gratis: ['crux-alpha-free', 'deepseek-v4.1-flash-free'] },
+  vision: { pago: ['gpt-6-luna', 'claude-haiku-5-5', 'glm-5.3-flash'], gratis: ['crux-alpha-free', 'mimo-v2.6-flash-free'] },
+  contexto: { pago: ['subq-savant-1.5', 'subq-savant-1.4'], gratis: ['crux-alpha-free', 'muse-ember-1.1-free'] },
+  rapido: { pago: ['hy4-flash', 'muse-ember-1.1', 'mimo-v2.6-flash'], gratis: ['big-pickle', 'crux-alpha-free'] },
+};
+
+const primeroDisponible = (ids: string[], models: readonly AgentModelEntry[]): AgentModelEntry | null => {
+  for (const id of ids) {
+    const m = models.find((x) => x.modelId === id);
+    if (m) return m;
+  }
+  return null;
+};
+
+/** ¿Es un modelo de pago del plan Go? (los de «opencode» son gratis aunque algunos no lleven «-free».) */
+export const esPago = (m: AgentModelEntry): boolean => m.providerId === PROVEEDOR_PAGO && (m.costIn ?? 0) + (m.costOut ?? 0) > 0;
+export const esGratis = (m: AgentModelEntry): boolean => (m.costIn ?? 0) + (m.costOut ?? 0) === 0;
+
+/** Costo mezclado (más peso a la salida, que es la cara) por millón de tokens. */
+const precio = (m: AgentModelEntry): number => (m.costIn ?? 0) + (m.costOut ?? 0) * 3;
+
+/**
+ * Puntúa un modelo para una actividad. Suma por lo que la tarea pide (razonar, ver imágenes, contexto) y, según el criterio,
+ * premia ser capaz (contexto grande, más caro = más potente) o ser barato. Un modelo que no cumple un requisito duro (ver
+ * imágenes cuando hace falta) queda descartado (−∞).
+ */
+export function puntuar(m: AgentModelEntry, act: Actividad, criterio: Exclude<CriterioReparto, 'manual'>): number {
+  const n = act.necesita;
+  if (n.vision && !m.vision) return -Infinity;
+  const ctxM = (m.context ?? 0) / 1_000_000;
+  let p = 0;
+  if (n.razona) p += m.thinking ? 6 : -3;
+  if (n.vision && m.vision) p += 4;
+  if (n.contexto) p += Math.min(ctxM, 4) * 2; // hasta 4 M suma
+  // Potencia aproximada por el precio (los más caros suelen ser los más capaces), con tope.
+  const potencia = Math.min(precio(m) / 4, 4);
+  const baratez = 8 / (1 + precio(m)); // más alto cuanto más barato
+  if (criterio === 'capaz') p += potencia * 3 + ctxM;
+  else if (criterio === 'barato') p += baratez * 3;
+  else {
+    // Equilibrado: premia lo capaz pero descuenta el costo; las tareas «baratas» pesan más hacia el precio.
+    p += potencia * 1.5 + baratez * (n.barato ? 2.5 : 1.2);
+  }
+  return p;
+}
+
+/** El mejor modelo (de un conjunto) para una actividad; null si ninguno sirve. */
+export function mejorPara(models: readonly AgentModelEntry[], act: Actividad, criterio: Exclude<CriterioReparto, 'manual'>): AgentModelEntry | null {
+  let best: AgentModelEntry | null = null;
+  let bestScore = -Infinity;
+  for (const m of models) {
+    const s = puntuar(m, act, criterio);
+    if (s > bestScore || (s === bestScore && best && precio(m) < precio(best))) {
+      best = m;
+      bestScore = s;
+    }
+  }
+  return bestScore === -Infinity ? null : best;
+}
+
+export interface Asignacion {
+  actividad: Actividad;
+  /** El de pago (plan Go) recomendado, o null si no hay plan o ninguno sirve. */
+  pago: AgentModelEntry | null;
+  /** El gratis equivalente (respaldo cuando falta saldo o se elige «barato»). */
+  gratis: AgentModelEntry | null;
+}
+
+/**
+ * El reparto completo: para cada actividad, el mejor de pago y el mejor gratis, según el criterio. En «barato» el «elegido» es el
+ * gratis; en los demás, el de pago (y el gratis queda de respaldo). `manual` se resuelve con lo que el usuario guardó, fuera de aquí.
+ */
+export function repartir(models: readonly AgentModelEntry[], criterio: Exclude<CriterioReparto, 'manual'>): Asignacion[] {
+  const pago = models.filter(esPago);
+  const gratis = models.filter(esGratis);
+  return ACTIVIDADES.map((actividad) => {
+    // «Equilibrado»: la tabla curada aprobada; si ninguno de sus modelos está en la cuenta, el cálculo. «Capaz»/«barato»: cálculo.
+    const curado = criterio === 'equilibrado' ? CURADO[actividad.id] : undefined;
+    return {
+      actividad,
+      pago: (curado && primeroDisponible(curado.pago, pago)) || mejorPara(pago, actividad, criterio),
+      gratis: (curado && primeroDisponible(curado.gratis, gratis)) || mejorPara(gratis, actividad, criterio),
+    };
+  });
+}
+
+/**
+ * El modelo que corresponde a una actividad: lo que el usuario fijó a mano (`manual`), o el calculado. Con `preferirGratis` (criterio
+ * «barato» o sin saldo de pago) devuelve el gratis; si no, el de pago y, si no hay, el gratis. Devuelve el id del catálogo o null.
+ */
+export function modeloDeActividad(
+  models: readonly AgentModelEntry[],
+  actividadId: string,
+  criterio: CriterioReparto,
+  manual: Partial<Record<string, string>>,
+  preferirGratis: boolean,
+): string | null {
+  if (criterio === 'manual') {
+    const id = manual[actividadId];
+    return id && models.some((m) => m.id === id) ? id : null;
+  }
+  const a = repartir(models, criterio).find((x) => x.actividad.id === actividadId);
+  if (!a) return null;
+  const quiereGratis = preferirGratis || criterio === 'barato';
+  return (quiereGratis ? a.gratis?.id ?? a.pago?.id : a.pago?.id ?? a.gratis?.id) ?? null;
+}

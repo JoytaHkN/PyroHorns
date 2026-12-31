@@ -26,6 +26,12 @@ export interface AgentModelEntry {
   technical: string;
   /** Razonamiento (se marca con un icono en el selector). */
   thinking?: boolean;
+  /** P071: lo que el servidor cuenta de cada modelo, para repartirlos por actividad. */
+  context?: number;
+  vision?: boolean;
+  /** Costo por millón de tokens (0 = gratis). */
+  costIn?: number;
+  costOut?: number;
 }
 
 /* ---------- Antigravity: modelos ---------- */
@@ -192,6 +198,10 @@ interface RawModel {
   name?: string;
   providerID?: string;
   enabled?: boolean;
+  limit?: { context?: number };
+  capabilities?: { input?: string[]; tools?: boolean };
+  compatibility?: { reasoningField?: string };
+  cost?: { input?: number; output?: number }[];
 }
 
 /**
@@ -210,6 +220,7 @@ export function openCodeCatalog(providersBody: unknown, modelsBody: unknown): Ag
     if (!providerId || !modelId || m.enabled === false) continue;
     const id = openCodeModelId(providerId, modelId);
     if (out.has(id)) continue;
+    const cost = m.cost?.[0];
     out.set(id, {
       id,
       name: m.name || modelId,
@@ -217,7 +228,11 @@ export function openCodeCatalog(providersBody: unknown, modelsBody: unknown): Ag
       providerName: nameOf.get(providerId) ?? providerId,
       modelId,
       technical: `${providerId}/${modelId}`,
-      thinking: true,
+      thinking: !!m.compatibility?.reasoningField,
+      ...(m.limit?.context ? { context: m.limit.context } : {}),
+      vision: !!m.capabilities?.input?.includes('image'),
+      costIn: cost?.input ?? 0,
+      costOut: cost?.output ?? 0,
     });
   }
   return [...out.values()].sort((a, b) => (a.providerName ?? '').localeCompare(b.providerName ?? '', 'es') || a.name.localeCompare(b.name, 'es'));

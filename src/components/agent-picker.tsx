@@ -411,6 +411,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
           {/* P069: las dos acciones como fichas (en el pie no cabían y se partían: «Sel ector», «Conec tar un»). */}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
             <Chip label="⚙️ Selector automático" soft onPress={() => setConfigOpen(true)} />
+            <Chip label="⚖️ Reparto de modelos" soft onPress={() => { onOpenChange(false); router.push('/reparto-modelos'); }} />
             <Chip label="＋ Conectar proveedor" soft onPress={() => { onOpenChange(false); router.push('/cloud'); }} />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10, borderRadius: 14, backgroundColor: pal.surface2 }}>

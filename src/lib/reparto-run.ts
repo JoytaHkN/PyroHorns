@@ -1,0 +1,45 @@
+/**
+ * P071: resuelve «actividad → modelo de OpenCode» en caliente, leyendo los modelos vivos de la cuenta (`useLocalAgents`) y el criterio
+ * guardado (`settings`). Lo usan el Taller (por fase del Método) y el chat. La parte pura (qué modelo para qué actividad) está en
+ * `smo/reparto.ts`; aquí solo se junta con el estado.
+ */
+import { useLocalAgents } from '@/store/local-agents';
+import { useSettings } from '@/store/settings';
+import { FASE_A_ACTIVIDAD, MODO_A_ACTIVIDAD, modeloDeActividad } from './smo/reparto';
+import type { AgentModelEntry } from './local-agents';
+
+/** Una referencia de OpenCode lista para `runOpenCodeTurn`. */
+export interface RefOpenCode {
+  runtime: 'opencode';
+  provider: string;
+  model: string;
+}
+
+const refDe = (m: AgentModelEntry | undefined): RefOpenCode | null =>
+  m?.providerId && m.modelId ? { runtime: 'opencode', provider: m.providerId, model: m.modelId } : null;
+
+/**
+ * El modelo de OpenCode para una actividad, según el criterio guardado. `preferirGratis` (p. ej. tras quedarse sin saldo del plan Go)
+ * fuerza el gratis. Devuelve null si no hay modelos de OpenCode o el criterio es «manual» sin elección para esa actividad.
+ */
+export function refParaActividad(actividadId: string, preferirGratis = false): RefOpenCode | null {
+  const models = useLocalAgents.getState().openCode;
+  if (!models.length) return null;
+  const s = useSettings.getState();
+  const id = modeloDeActividad(models, actividadId, s.repartoCriterio, s.repartoManual, preferirGratis);
+  return refDe(models.find((m) => m.id === id));
+}
+
+/** El modelo del Taller según la fase del Método (decisión 4 de P071). Sin fase (chat normal), usa «desarrollo». */
+export const refParaFase = (fase: string | undefined, preferirGratis = false): RefOpenCode | null =>
+  refParaActividad(FASE_A_ACTIVIDAD[fase ?? ''] ?? 'desarrollo', preferirGratis);
+
+/** El modelo del chat general según su modo. */
+export const refParaModo = (modo: string, preferirGratis = false): RefOpenCode | null =>
+  refParaActividad(MODO_A_ACTIVIDAD[modo] ?? 'investigacion', preferirGratis);
+
+/** ¿El error de OpenCode es por falta de saldo/crédito del plan de pago? (para bajar al gratis sin preguntar, P071 decisión 3). */
+export function sinSaldoOpenCode(e: unknown): boolean {
+  const t = (e instanceof Error ? e.message : String(e ?? '')).toLowerCase();
+  return /insufficient|balance|out of credit|no credit|credits?\b|payment required|quota|402|billing|saldo|cr[eé]dito/.test(t);
+}
