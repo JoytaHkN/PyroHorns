@@ -99,7 +99,7 @@ export function loginScript(service: Service, slot: Slot = 'app', terminalChoice
     case 'github':
       return `${head} && { command -v gh >/dev/null || { apt-get update && apt-get install -y git gh ca-certificates; }; } && gh auth login --hostname github.com --git-protocol https --web && gh auth setup-git`;
     case 'claude':
-      return `${head} && ${CLAUDE_CODE_COMMAND.replace(/ && claude$/, '')} && ${claudeRoutingScript} && ${terminal}${withSlot('claude', slot, 'claude auth login --claudeai')}`;
+      return `${head} && ${CLAUDE_CODE_COMMAND.replace(/ && claude$/, '')} && {\n${claudeRoutingScript}\n} && ${terminal}${withSlot('claude', slot, 'claude auth login --claudeai')}`;
     case 'codex':
       // La misma preparación que el botón de la terminal: si ya se instaló allí, no se repite nada y solo se asocia la cuenta.
       return `${head} && ${codexPreparar()} && ${terminal}${withSlot('codex', slot, 'codex login --device-auth')}`;
