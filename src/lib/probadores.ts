@@ -33,6 +33,8 @@ export interface Persona {
   emoji: string;
   nombre: string;
   detalle: string;
+  /** «general» = las de la plantilla (cada una mira la app a su manera); «zona» = especialistas de una parte de PyroHorns. */
+  grupo?: 'general' | 'zona';
 }
 
 export const PERSONAS: readonly Persona[] = [
@@ -46,9 +48,121 @@ export const PERSONAS: readonly Persona[] = [
   { id: 'felipe', emoji: '🎨', nombre: 'Felipe', detalle: 'Daltónico, teléfono barato' },
   { id: 'layla', emoji: '↔️', nombre: 'Layla', detalle: 'Árabe, de derecha a izquierda' },
 ];
+
+// ---------------------------------------------------------------------------
+// Especialistas por zona de la app (P080). Cada uno tiene su `goal` detallado en inglés (lo lee el agente) y se suma a
+// `personas.json` del repositorio de probadores. Todos los datos que escriben son inventados.
+// ---------------------------------------------------------------------------
+
+interface Especialista extends Persona {
+  profile: string;
+  goal: string;
+  locale: string;
+  geo: [number, number];
+  device: { name: string; profile: string; android_api: number; font_scale: number; theme: 'light' | 'dark'; increase_contrast?: boolean; color_filter?: string; network?: string };
+}
+
+const ZONA = (e: Omit<Especialista, 'grupo'>): Especialista => ({ ...e, grupo: 'zona' });
+
+export const ESPECIALISTAS: readonly Especialista[] = [
+  ZONA({
+    id: 'ph-sofia', emoji: '💬', nombre: 'Sofía', detalle: 'Chat: mensajes, historial, búsqueda y menús',
+    profile: 'Lawyer, 36, lives in the Chat tab, writes long messages and expects nothing to be lost.',
+    goal: 'Stay in the Chat tab. Write one short and one very long message (paste 3,000 characters), long-press a message and try every action in its menu, open the history, search it, rename and delete a conversation (confirm the dialog, then cancel one), open the model chooser, the mode chooser and the attach (+) menu, try the microphone button and decline its permission. Check: text cut at the edges, the send button state with an empty box, the keyboard covering the box, and what the app says when no model is loaded.',
+    locale: 'es-CO', geo: [4.711, -74.0721],
+    device: { name: 'Pixel 7, Android 14', profile: 'pixel_7', android_api: 34, font_scale: 1.15, theme: 'light' },
+  }),
+  ZONA({
+    id: 'ph-diego', emoji: '🛠️', nombre: 'Diego', detalle: 'Taller: proyectos, menú ⋮ y chat del agente',
+    profile: 'Self-taught developer, 28, wants to organise projects from the phone.',
+    goal: 'Go to Proyectos (Taller). Create a project named "Prueba" and open it. In the project chat read the welcome screen, tap each of the five starter ideas (the last one opens Probadores con IA: go back). Open the project menu (the ⋮) and open every entry once: files, conversations, board, publish, delete (stop at the final confirmation, never confirm). Create two cards in the board with start and end dates and open the timeline view. Check: the strips of buttons at the top (cut or hidden), the sheets with the keyboard open, and the "Ir al final" button against the input box.',
+    locale: 'es-MX', geo: [19.4326, -99.1332],
+    device: { name: 'Pixel 8, Android 15', profile: 'pixel_8', android_api: 35, font_scale: 1.0, theme: 'dark' },
+  }),
+  ZONA({
+    id: 'ph-camila', emoji: '💳', nombre: 'Camila', detalle: 'Finanzas: tarjetas, gastos, resumen',
+    profile: 'Accountant, 33, tracks every expense and distrusts apps that round numbers.',
+    goal: 'Open Explorar → Finanzas. Register a credit card named "Tarjeta de ejemplo" ending 4321 with a limit of 1,000,000, a bank account "Cuenta de ejemplo", and add three expenses by hand (one with decimals, one with a very large amount, one with an empty name: it must not crash). Open the summary by day, week and month, the monthly payments and the budgets. Check: the available balance of the card goes down after an expense, amounts are not cut or wrapped badly at 130% font, negative numbers, and the empty states. Use only invented data.',
+    locale: 'es-AR', geo: [-34.6037, -58.3816],
+    device: { name: 'Pixel 6, Android 13', profile: 'pixel_6', android_api: 33, font_scale: 1.3, theme: 'light' },
+  }),
+  ZONA({
+    id: 'ph-tomas', emoji: '🗓️', nombre: 'Tomás', detalle: 'Notas, agenda, calendario, tareas y rutinas',
+    profile: 'Freelance designer, 31, runs his whole day from notes and reminders.',
+    goal: 'Open Explorar → Productividad. In Notas create three notes (one with a very long title, one empty, one with emojis), edit, pin, search and delete one. In Agenda and Calendario create an event for tomorrow with a reminder (accept or decline the notification permission, both ways if you can). In Tareas create and tick tasks. Open Rutinas and Conversor. Check: dates and hours in the Spanish locale, the date wheels, the empty states, the back button on every screen, and that nothing you typed is lost after leaving the app and returning.',
+    locale: 'es-CL', geo: [-33.4489, -70.6693],
+    device: { name: 'Pixel 5, Android 12', profile: 'pixel_5', android_api: 31, font_scale: 1.0, theme: 'light' },
+  }),
+  ZONA({
+    id: 'ph-valentina', emoji: '🎓', nombre: 'Valentina', detalle: 'Aprender: lecciones, diagramas, simuladores',
+    profile: 'University student, 20, learning computing from zero.',
+    goal: 'Open Explorar → Aprendizaje. In Aprender informática open three lessons (one about hardware, one about networks, one of your choice). Tap the elements of each diagram, use the simulators, read the web pages inside the lesson, go back and forth. Open Supervivencia and read two chapters. Open Bandit and look at its levels (do not connect). Check: diagram labels that overlap, icons cut, text that does not fit at 130% font, simulators that freeze, and a lesson that cannot be left.',
+    locale: 'es-PE', geo: [-12.0464, -77.0428],
+    device: { name: 'Pixel 4, Android 11', profile: 'pixel_4', android_api: 30, font_scale: 1.3, theme: 'dark' },
+  }),
+  ZONA({
+    id: 'ph-andres', emoji: '🎬', nombre: 'Andrés', detalle: 'Multimedia: videos, imágenes, escáner, fotos',
+    profile: 'Content creator, 25, saves videos and edits photos on the phone.',
+    goal: 'Open Explorar → Multimedia. In Descargar videos paste a made-up address (https://ejemplo.invalid/video) and read the error; open the quality, format and destination options (never download real content). Open Descargar imágenes, Transcribir, Escáner, Fotos pro and Ubicar foto: decline every camera and gallery permission once, then accept it. Check: what the app says without permission, empty states, option sheets with the keyboard open, and chips that overflow.',
+    locale: 'es-MX', geo: [20.6597, -103.3496],
+    device: { name: 'Pixel 7, Android 14', profile: 'pixel_7', android_api: 34, font_scale: 1.0, theme: 'dark' },
+  }),
+  ZONA({
+    id: 'ph-isabel', emoji: '📡', nombre: 'Isabel', detalle: 'Sensores, conversor y medición',
+    profile: 'Physics teacher, 42, measures everything around her.',
+    goal: 'Open Explorar → Medición. In Sensores open each tab (movement, sound meter, light meter, magnetometer): pause, resume, export the CSV, switch tab while it records, rotate the phone, send the app to the background and return. Decline the microphone permission once and read what the app says. In Conversor convert between all 19 quantities and the currencies, with 0, a negative number, a huge number and a decimal comma. Check: charts that do not redraw, values that do not change, and the unit names cut.',
+    locale: 'es-ES', geo: [37.3891, -5.9845],
+    device: { name: 'Pixel 5, Android 12', profile: 'pixel_5', android_api: 31, font_scale: 1.0, theme: 'light' },
+  }),
+  ZONA({
+    id: 'ph-joaquin', emoji: '🖥️', nombre: 'Joaquín', detalle: 'Mi PC, VPN, compartir y terminal',
+    profile: 'Sysadmin, 38, wants to reach his computer from the phone.',
+    goal: 'Open Explorar → Conectividad. In Mi PC go through the guide: change the computer in the wheel (every system), fold and unfold steps, mark steps as done, copy a command, read the optional RustDesk step. Open VPN, Compartir cerca and the Terminal tab without installing anything (decline any installation of Debian or Node). Check: the step counter, the wheel with the keyboard, commands in their boxes that overflow, the copy confirmation strip, and any screen that traps the user without a back button.',
+    locale: 'es-CL', geo: [-33.4372, -70.6506],
+    device: { name: 'Pixel 6, Android 13', profile: 'pixel_6', android_api: 33, font_scale: 1.15, theme: 'dark' },
+  }),
+  ZONA({
+    id: 'ph-renata', emoji: '⚙️', nombre: 'Renata', detalle: 'Perfil, privacidad, tema y letra',
+    profile: 'Cautious user, 45, reads every option before she touches it.',
+    goal: 'Open the Perfil tab and open every one of its rows once. Change the theme (light, dark, system) and the text size through all steps up to the largest, going back to Chat and Explorar after each change. Open Privacidad de mi información, Borrar datos (stop at the confirmation: cancel), the permissions page and the language page. Check: any screen where the largest text hides a button, rows that cut their label, the toggles that do not keep their state after leaving, and warnings that are confusing.',
+    locale: 'es-ES', geo: [41.3874, 2.1686],
+    device: { name: 'Pixel 7, Android 14, large font', profile: 'pixel_7', android_api: 34, font_scale: 1.5, theme: 'light' },
+  }),
+  ZONA({
+    id: 'ph-mateo', emoji: '🧠', nombre: 'Mateo', detalle: 'Modelos, uso, diagnóstico y reparto',
+    profile: 'Hobbyist, 24, compares AI models and watches the phone memory.',
+    goal: 'Open Modelos: visit every area tab (Conversar, Programación, Ciberseguridad, Ver imágenes, Crear imágenes, Complementos), read the cards (size, fits or not), open the detail of three models, never start a download. Open Uso, Diagnóstico (generate the report but do not include texts), Reparto de modelos and the automatic selector. Check: cards cut in two columns, tabs that overflow, the memory colours (green, yellow, red) for a small phone, and counters that show odd numbers like NaN or empty.',
+    locale: 'es-AR', geo: [-31.4201, -64.1888],
+    device: { name: 'Pixel 3a, Android 12', profile: 'pixel_3a', android_api: 31, font_scale: 1.0, theme: 'dark' },
+  }),
+  ZONA({
+    id: 'ph-lorena', emoji: '📚', nombre: 'Lorena', detalle: 'Cuadernos, documentos, materia y PDF',
+    profile: 'Master student, 27, studies from documents and notebooks.',
+    goal: 'Open Cuadernos and create a notebook "Prueba" with a pasted text of about 2,000 words. Open Documentos and Materia, try to add a PDF (cancel the file picker once), read the empty states. Try the study actions (summary, guide, podcast, video) and read what the app says without a model or an account, do not sign in. Open the history, select two chats with a long press and try "Guardar en PDF". Check: dead buttons, progress that never ends, text cut in sheets, and the file picker returning with nothing selected.',
+    locale: 'es-CO', geo: [6.2442, -75.5812],
+    device: { name: 'Pixel Tablet, Android 14', profile: 'pixel_tablet', android_api: 34, font_scale: 1.0, theme: 'light' },
+  }),
+  ZONA({
+    id: 'ph-hugo', emoji: '🛡️', nombre: 'Hugo', detalle: 'Ciberseguridad, Arsenal OSINT, laboratorio',
+    profile: 'Security student, 22, reads every tool list and takes notes.',
+    goal: 'Open Explorar → Seguridad. In Ciberseguridad open each subject, read the content and its study menu. Open Arsenal OSINT: wait for the list, search "dns", mark two favourites, filter by "en el teléfono", open one tool and read its install command (never run it). Open Laboratorio en casa and Auditoría. Check: long lists that stutter or cut text, the search box with the keyboard, filters that overflow, and any warning that is missing before something risky.',
+    locale: 'es-MX', geo: [25.6866, -100.3161],
+    device: { name: 'Pixel 8, Android 15', profile: 'pixel_8', android_api: 35, font_scale: 1.15, theme: 'dark' },
+  }),
+  ZONA({
+    id: 'ph-pablo', emoji: '🔁', nombre: 'Pablo', detalle: 'Estados raros: girar, segundo plano, sin red',
+    profile: 'Impatient user, 34, does things in the wrong order and interrupts everything.',
+    goal: 'Break the app by using it badly. On at least eight different screens (Chat, Taller, Explorar, Perfil and four tools): rotate the phone to landscape and back, send the app to the background and return after 20 seconds, press back many times fast, double-tap buttons, open a screen and switch to another tab before it loads, change the system language and the font size while the app is open, turn the network off and on. Check: crashes, blank screens, a screen that loses what was typed, and a state that cannot be left.',
+    locale: 'es-MX', geo: [19.0414, -98.2063],
+    device: { name: 'Pixel 4, Android 11', profile: 'pixel_4', android_api: 30, font_scale: 1.0, theme: 'light', network: 'flaky' },
+  }),
+];
+
+/** Los 12 especialistas, uno por zona de la app (P080). */
+export const ESPECIALISTAS_TODOS = ESPECIALISTAS.map((e) => e.id);
 /** Los elegidos por el usuario el 2026-12-31 (P065). */
 export const PERSONAS_POR_DEFECTO = ['grace', 'anna', 'lucia', 'malik', 'kenji', 'olga', 'mehmet'];
-export const personaDe = (id: string): Persona | undefined => PERSONAS.find((p) => p.id === id);
+export const personaDe = (id: string): Persona | undefined => PERSONAS.find((p) => p.id === id) ?? ESPECIALISTAS.find((p) => p.id === id);
 
 // ---------------------------------------------------------------------------
 // Motores: Claude (suscripción), OpenCode (clave de opencode.ai) y Codex (clave de API de OpenAI)
@@ -160,6 +274,24 @@ rm -f apk.zip
 echo "APK: artefacto $ID de $REPO"
 `;
 
+
+/** Suma (o actualiza por id) los especialistas en `personas.json` del repositorio de probadores. */
+export const PARCHE_PERSONAS = `import json
+nuevos = json.loads(r"""${JSON.stringify(ESPECIALISTAS.map((e) => ({ id: e.id, platform: 'android', profile: e.profile, goal: e.goal, locale: e.locale, geo: e.geo, device: e.device })))}""")
+ruta = "personas.json"
+datos = json.load(open(ruta, encoding="utf-8"))
+por_id = {p["id"]: i for i, p in enumerate(datos)}
+for n in nuevos:
+    if n["id"] in por_id:
+        datos[por_id[n["id"]]] = n
+    else:
+        datos.append(n)
+with open(ruta, "w", encoding="utf-8") as f:
+    json.dump(datos, f, ensure_ascii=False, indent=2)
+    f.write("\\n")
+print("Personas:", len(datos))
+`;
+
 /** Lo que necesitan saber los agentes de PyroHorns (se suma a AGENT_BRIEF.md). */
 export const BRIEF_PYROHORNS_TEXTO = `# Brief: PyroHorns (asistente de IA privado, Android, en español)
 
@@ -172,7 +304,11 @@ Read AGENT_BRIEF.md first: its tools, rules and final report all apply. Only wha
   (GitHub, Claude, Google, OpenCode, Codex), pay or subscribe, grant "all files access". Decline those prompts; a prompt that
   cannot be declined is a finding.
 - Without a model the chat cannot answer: report how clearly the app explains it, not that it does not answer.
-- Your goal, as your persona, after the intro: 1) in Chat, write one message and read what happens; 2) in Proyectos (Taller),
+- If your persona's goal names a section of the app (Chat, Taller, Finanzas, Notas, Aprender, Multimedia, Sensores, Mi PC, Perfil,
+  Modelos, Cuadernos, Seguridad, or "breaking the app"), you are a specialist of that section: follow your goal in detail, going
+  through every screen, button, option and empty state it names, and skip the general route below. Report each problem with the
+  exact screen where it happened. A specialist should find more in one area than a general tester finds in the whole app.
+- Your goal, as a general persona, after the intro: 1) in Chat, write one message and read what happens; 2) in Proyectos (Taller),
   create a project named "Prueba" and open its menu; 3) in Explorar, open at least five tools (for example Notas: create a note;
   Finanzas; Mi PC; Aprender informática; Descargar videos) and come back; 4) in Perfil, change the text size and the theme, then
   go back to Chat and look at it again.
@@ -258,7 +394,8 @@ export function prepararScript(): string {
     `cat > ${BASE}/secreto.sh <<'PH_SEC'\n${SECRETO_SH}PH_SEC`,
     `chmod 700 ${BASE}/secreto.sh`,
     `python3 - <<'PH_PY'\n${PARCHE_FLUJO}PH_PY`,
-    `git add results_public.pem pyrohorns/bajar-apk.sh ${BRIEF_PYROHORNS} .github/workflows/${FLUJO}`,
+    `python3 - <<'PH_PER'\n${PARCHE_PERSONAS}PH_PER`,
+    `git add results_public.pem pyrohorns/bajar-apk.sh ${BRIEF_PYROHORNS} personas.json .github/workflows/${FLUJO}`,
     'git diff --cached --quiet || { git -c user.name="$OWNER" -c user.email="$OWNER@users.noreply.github.com" commit -qm "PyroHorns: clave propia, bajar el APK de Actions e instrucciones" && git push -q && echo "Cambios subidos"; }',
     'SECRETS=$(gh secret list -R "$REPO" --json name -q ".[].name")',
     'grep -qx ARTIFACT_PASSPHRASE <<<"$SECRETS" || { openssl rand -hex 32 | gh secret set ARTIFACT_PASSPHRASE -R "$REPO"; echo "Secreto ARTIFACT_PASSPHRASE creado"; }',
@@ -509,4 +646,4 @@ export function mensajeParaTaller(h: Hallazgo & { persona: string }): string {
 }
 
 /** Tiempo estimado de una prueba, en minutos: bajar el APK y arrancar los emuladores, más 4–8 min por agente (todos a la vez). */
-export const minutosEstimados = (telefonos: number): [number, number] => (telefonos ? [15, telefonos > 10 ? 30 : 25] : [0, 0]);
+export const minutosEstimados = (telefonos: number): [number, number] => (telefonos ? [15, telefonos > 10 ? 35 : 25] : [0, 0]);

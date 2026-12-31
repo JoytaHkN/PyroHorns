@@ -22,7 +22,10 @@ import { fileUri } from '@/lib/model-files';
 import {
   GRAVEDAD,
   MOTORES,
+  ESPECIALISTAS,
+  ESPECIALISTAS_TODOS,
   PERSONAS,
+  PERSONAS_POR_DEFECTO,
   detectarScript,
   estadoScript,
   hallazgosOrdenados,
@@ -273,10 +276,22 @@ export default function ProbadoresScreen() {
 
         <SectionLabel>{`3 · Teléfonos (${st.personas.length})`}</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 8 }}>
+          <T size={12} weight="bold">Generales: cada uno mira toda la app a su manera</T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
             {PERSONAS.map((p) => (
               <Pill key={p.id} small primary={st.personas.includes(p.id)} label={`${p.emoji} ${p.nombre}`} onPress={() => togglePersona(p.id)} />
             ))}
+          </View>
+          <T size={12} weight="bold">Especialistas: cada uno revisa a fondo una parte de la app</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            {ESPECIALISTAS.map((p) => (
+              <Pill key={p.id} small primary={st.personas.includes(p.id)} label={`${p.emoji} ${p.nombre}`} onPress={() => togglePersona(p.id)} />
+            ))}
+          </View>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+            <Pill small label={`Los ${ESPECIALISTAS_TODOS.length} especialistas`} onPress={() => st.setPersonas([...ESPECIALISTAS_TODOS])} />
+            <Pill small label="Los 7 de siempre" onPress={() => st.setPersonas([...PERSONAS_POR_DEFECTO])} />
+            <Pill small label="Todos" onPress={() => st.setPersonas([...PERSONAS.map((x) => x.id), ...ESPECIALISTAS_TODOS])} />
           </View>
           {st.personas.map((id) => personaDe(id)).filter(Boolean).length ? (
             <T size={11} tone="muted">{st.personas.map((id) => personaDe(id)).filter(Boolean).map((p) => `${p!.nombre}: ${p!.detalle}`).join(' · ')}</T>

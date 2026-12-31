@@ -165,3 +165,25 @@ check(chat.includes('prefill?: string') && chat.includes('if (prefill) setText(p
 check(!!PANTALLAS_EXCLUIDAS.probadores && tabIdFor('/probadores') === 'projects', 'registrada y dentro de Proyectos');
 
 done();
+
+// P080: 12 especialistas por zona de la app, sumados a personas.json.
+import { ESPECIALISTAS, ESPECIALISTAS_TODOS, PARCHE_PERSONAS, personaDe } from '../src/lib/probadores';
+check(ESPECIALISTAS.length === 12 && ESPECIALISTAS_TODOS.length === 12, '12 especialistas');
+check(new Set([...PERSONAS.map((p) => p.id), ...ESPECIALISTAS_TODOS]).size === PERSONAS.length + 12, 'ningún id repetido');
+check(ESPECIALISTAS.every((e) => e.goal.length > 300 && /^[a-z-]+$/.test(e.id) && e.id.startsWith('ph-')), 'cada uno trae un objetivo detallado');
+check(ESPECIALISTAS.every((e) => ['pixel_3a', 'pixel_4', 'pixel_5', 'pixel_6', 'pixel_7', 'pixel_8', 'pixel_tablet'].includes(e.device.profile) && [30, 31, 33, 34, 35].includes(e.device.android_api)), 'solo dispositivos que el flujo ya usa');
+check(personaDe('ph-pablo')?.nombre === 'Pablo', 'personaDe encuentra a los especialistas');
+check(!ESPECIALISTAS.some((e) => /\b\d{4}\s?\d{4}\b/.test(e.goal) && !/4321/.test(e.goal)), 'solo datos inventados');
+check(prepararScript().includes("PH_PER") && prepararScript().includes('personas.json'), 'preparar sube personas.json');
+// El parche corre de verdad y es repetible.
+{
+  const d = mkdtempSync(join(tmpdir(), 'ph-per-'));
+  writeFileSync(join(d, 'personas.json'), JSON.stringify([{ id: 'anna', platform: 'android' }]));
+  const run = () => require('node:child_process').execFileSync('python3', ['-I', '-c', PARCHE_PERSONAS], { cwd: d, encoding: 'utf8' });
+  run();
+  const out = run();
+  const j = JSON.parse(readFileSync(join(d, 'personas.json'), 'utf8'));
+  check(j.length === 13 && out.includes('Personas: 13'), 'el parche añade los 12 y repetirlo no duplica');
+  check(j.find((x: { id: string }) => x.id === 'ph-camila').goal.includes('"Tarjeta de ejemplo"'), 'las comillas del objetivo llegan intactas');
+}
+check(BRIEF_PYROHORNS_TEXTO.includes('specialist'), 'las instrucciones explican a los especialistas');
