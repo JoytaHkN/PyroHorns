@@ -38,13 +38,13 @@ export const MODE_EMOJI: Record<string, string> = {
 
 type Runtime = 'auto' | 'phone' | 'cloud' | 'claude' | 'opencode' | 'agy';
 
-const RUNTIMES: { id: Runtime; label: string; hint: string; emoji: string }[] = [
-  { id: 'auto', label: 'Automático', hint: 'Todo lo que tengas', emoji: '🧭' },
-  { id: 'phone', label: 'Este teléfono', hint: 'Modelos GGUF y modos', emoji: '📱' },
-  { id: 'cloud', label: 'Nube', hint: 'Con tu clave', emoji: '☁️' },
-  { id: 'claude', label: 'Claude Code · Local', hint: 'Con tu suscripción (Cuenta 1 o 2)', emoji: '✳️' },
-  { id: 'opencode', label: 'OpenCode · Local', hint: 'Sus modelos gratis, sin clave', emoji: '⬡' },
-  { id: 'agy', label: 'Antigravity · Local', hint: 'Con tu cuenta de Google', emoji: '✦' },
+const RUNTIMES: { id: Runtime; label: string; short: string; hint: string; emoji: string }[] = [
+  { id: 'auto', label: 'Automático', short: 'Todo', hint: 'Todo lo que tengas', emoji: '🧭' },
+  { id: 'claude', label: 'Claude Code · Local', short: 'Claude Code', hint: 'Con tu suscripción (Cuenta 1 o 2)', emoji: '✳️' },
+  { id: 'opencode', label: 'OpenCode · Local', short: 'OpenCode', hint: 'Gratis y, con tu llave, tu plan OpenCode Go', emoji: '⬡' },
+  { id: 'agy', label: 'Antigravity · Local', short: 'Antigravity', hint: 'Con tu cuenta de Google', emoji: '✦' },
+  { id: 'cloud', label: 'Nube', short: 'Nube', hint: 'Con tu clave', emoji: '☁️' },
+  { id: 'phone', label: 'Este teléfono', short: 'Teléfono', hint: 'Modelos GGUF y modos', emoji: '📱' },
 ];
 
 /** Una opción dentro de un desplegable: baldosa, nombre y detalle; la elegida, con fondo de fuego suave. */
@@ -266,7 +266,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const withKey = companies.filter((g) => !g.c.keyless).sort((a, b) => byName(a.c, b.c));
   const [expanded, setExpanded] = useState<string[]>(() => {
     const g = companies.find((x) => x.models.some((m) => m.id === s.modelOverride));
-    return g ? [g.c.keyless ? 'sin-clave' : 'con-clave', g.c.id] : [];
+    // P069: el plan de pago de OpenCode (Go) empieza abierto.
+    return g ? [g.c.keyless ? 'sin-clave' : 'con-clave', g.c.id, 'oc-opencode-go'] : ['oc-opencode-go'];
   });
   // P91: Modo, Profundo, modelo e imágenes también se pliegan (para ahorrar espacio); Modo empieza abierto.
   const [openMain, setOpenMain] = useState<string[]>(['modo']);
@@ -324,8 +325,10 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
       group.models.push(m);
       map.set(key, group);
     }
-    return [...map.entries()];
+    // P069: primero tu plan de pago (OpenCode Go), luego lo demás.
+    return [...map.entries()].sort(([a], [b]) => Number(b === 'opencode-go') - Number(a === 'opencode-go'));
   }, [openCode]);
+  const openCodePago = openCode.filter((m) => m.providerId === 'opencode-go').length;
   const allModels = useMemo(
     () => [
       ...phone.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: m.thinking })),
@@ -387,8 +390,6 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
       .finally(() => setBusy(null));
   };
 
-  const runtimeLabel = RUNTIMES.find((r) => r.id === runtime)!;
-
   return (
     <>
     <Dialog isOpen={open} onOpenChange={onOpenChange}>
@@ -407,13 +408,20 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
             accessibilityLabel="Buscar modelos"
             style={{ borderRadius: 14, borderWidth: 1, borderColor: pal.line, color: pal.text, paddingHorizontal: 12, paddingVertical: 8, marginTop: 8 }}
           />
-          {!q && wheelOptions.length ? (
-            <View style={{ marginTop: 8 }}>
-              <ModelWheelPicker title="Modelos · rueda" options={wheelOptions} value={s.modelOverride} onChange={pick} visibleItems={3} searchable={false} />
+          {/* P069: las dos acciones como fichas (en el pie no cabían y se partían: «Sel ector», «Conec tar un»). */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
+            <Chip label="⚙️ Selector automático" soft onPress={() => setConfigOpen(true)} />
+            <Chip label="＋ Conectar proveedor" soft onPress={() => { onOpenChange(false); router.push('/cloud'); }} />
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10, borderRadius: 14, backgroundColor: pal.surface2 }}>
+            <ModelTile id={current.id} size={30} />
+            <View style={{ flex: 1 }}>
+              <T size={11} tone="muted">Elegido ahora</T>
+              <T size={14} weight="semibold" numberOfLines={1}>{s.modelOverride ? current.name : `Automático · ${auto.name}`}</T>
             </View>
-          ) : null}
+          </View>
           <ScrollView
-            style={{ maxHeight: Math.max(240, height * 0.5) }}
+            style={{ maxHeight: Math.max(260, height * 0.58) }}
             contentContainerStyle={{ gap: 8, paddingTop: 8, paddingBottom: 8 }}
             nestedScrollEnabled
             showsVerticalScrollIndicator
@@ -433,17 +441,12 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
               </>
             ) : (
               <>
-                <Collapsible
-                  tile={<Tile3D emoji={runtimeLabel.emoji} size={40} />}
-                  title="Entorno de ejecución"
-                  detail={`${runtimeLabel.label}${runtime === 'auto' ? '' : ` · ${runtimeLabel.hint}`}`}
-                  open={openMain.includes('entorno')}
-                  onToggle={() => flip('entorno')}
-                >
+                {/* P069: el entorno es un filtro en fichas (antes, una lista desplegable más entre las demás). */}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
                   {RUNTIMES.map((r) => (
-                    <OptionRow key={r.id} tile={<Tile3D emoji={r.emoji} size={30} />} label={r.label} hint={r.hint} on={runtime === r.id} onPress={() => setRuntime(r.id)} />
+                    <Chip key={r.id} label={`${r.emoji} ${r.short}`} soft={runtime !== r.id} onPress={() => setRuntime(r.id)} />
                   ))}
-                </Collapsible>
+                </View>
 
                 {favoriteModels.length ? (
                   <>
@@ -455,65 +458,6 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                   <>
                     <SectionLabel>Recientes</SectionLabel>
                     {recentModels.map(modelRow)}
-                  </>
-                ) : null}
-
-                {show('phone') ? (
-                  <>
-                    <Collapsible
-                      tile={<Tile3D emoji={MODE_EMOJI[s.mode] ?? '💬'} size={40} />}
-                      title="Modo"
-                      detail={`${modeById(s.mode).label} · usa ${auto.name}`}
-                      open={openMain.includes('modo')}
-                      onToggle={() => flip('modo')}
-                    >
-                      {MODES.map((m) => (
-                        <View key={m.id}>
-                          <OptionRow tile={<Tile3D emoji={MODE_EMOJI[m.id] ?? '💬'} size={30} />} label={m.label} hint={m.hint} on={s.mode === m.id && !s.modelOverride} onPress={() => pickMode(m.id)} />
-                          {s.mode === m.id ? <ModeSkills mode={m.id} /> : null}
-                        </View>
-                      ))}
-                    </Collapsible>
-
-                    <Collapsible
-                      tile={<Tile3D emoji="📱" size={40} />}
-                      title="Teléfono"
-                      detail={`${phone.length} modelos GGUF · el del modo: ${auto.name}`}
-                      open={openMain.includes('telefono')}
-                      onToggle={() => flip('telefono')}
-                    >
-                      <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint={`El del modo: ${auto.name}`} on={s.modelOverride === null} onPress={() => s.setModelOverride(null)} />
-                      {phone.map(modelRow)}
-                    </Collapsible>
-                  </>
-                ) : null}
-
-                {show('cloud') ? (
-                  <>
-                    <SectionLabel>Nube</SectionLabel>
-                    {[
-                      { key: 'sin-clave', title: 'Nube · sin clave', hint: '', groups: withoutKey },
-                      { key: 'con-clave', title: 'Nube · con clave', hint: ' · la clave se pone en Perfil → Agente en la nube', groups: withKey },
-                    ].map((section) => {
-                      const chosen = section.groups.flatMap((g) => g.models).find((m) => m.id === s.modelOverride);
-                      return (
-                        <Collapsible
-                          key={section.key}
-                          tile={<Tile3D emoji={section.key === 'sin-clave' ? '☁️' : '🔑'} size={40} />}
-                          title={section.title}
-                          detail={chosen ? `Elegido: ${chosen.name}` : `${section.groups.length} ${section.groups.length === 1 ? 'empresa' : 'empresas'}${section.hint}`}
-                          open={expanded.includes(section.key)}
-                          onToggle={() => toggle(section.key)}
-                        >
-                          {section.groups.map((g) => (
-                            <View key={g.c.id} style={{ gap: 6 }}>
-                              <CloudGroup name={g.c.name} note={g.c.free} models={g.models} active={s.modelOverride} onPick={(id) => (id ? pick(id) : s.setModelOverride(null))} open={expanded.includes(g.c.id)} onToggle={() => toggle(g.c.id)} favoriteOf={favoriteOf} />
-                              {g.c.id === 'openrouter' && expanded.includes(g.c.id) ? <View style={{ paddingHorizontal: 6 }}><CuentaSelector service="openrouter" onLeave={() => onOpenChange(false)} /></View> : null}
-                            </View>
-                          ))}
-                        </Collapsible>
-                      );
-                    })}
                   </>
                 ) : null}
 
@@ -541,7 +485,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                   <Collapsible
                     tile={<Tile3D emoji="⬡" size={40} />}
                     title="OpenCode · Local"
-                    detail={openCode.length ? `${openCode.length} modelos · gratis, sin clave` : 'Aún sin modelos: enciéndelo para verlos'}
+                    detail={openCode.length ? (openCodePago ? `${openCodePago} de tu plan OpenCode Go · ${openCode.length - openCodePago} gratis` : `${openCode.length} modelos gratis · sin tu llave de pago`) : 'Aún sin modelos: enciéndelo para verlos'}
                     open={openMain.includes('opencode')}
                     onToggle={() => flip('opencode')}
                   >
@@ -554,7 +498,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                       </Pressable>
                     </View>
                     {openCodeGroups.map(([key, group]) => (
-                      <Collapsible key={key} title={group.name} detail={`${group.models.length} modelos`} open={expanded.includes(`oc-${key}`)} onToggle={() => toggle(`oc-${key}`)}>
+                      <Collapsible key={key} title={key === 'opencode-go' ? `⭐ ${group.name} · tu plan` : group.name} detail={`${group.models.length} modelos${key === 'opencode-go' ? ' de pago' : ''}`} open={expanded.includes(`oc-${key}`)} onToggle={() => toggle(`oc-${key}`)}>
                         {group.models.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
                       </Collapsible>
                     ))}
@@ -593,6 +537,77 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                       <CuentaSelector service="antigravity" onLeave={() => onOpenChange(false)} />
                     </View>
                     {agy.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
+                  </Collapsible>
+                ) : null}
+
+                {show('cloud') ? (
+                  <>
+                    <SectionLabel>Nube</SectionLabel>
+                    {[
+                      { key: 'sin-clave', title: 'Nube · sin clave', hint: '', groups: withoutKey },
+                      { key: 'con-clave', title: 'Nube · con clave', hint: ' · la clave se pone en Perfil → Agente en la nube', groups: withKey },
+                    ].map((section) => {
+                      const chosen = section.groups.flatMap((g) => g.models).find((m) => m.id === s.modelOverride);
+                      return (
+                        <Collapsible
+                          key={section.key}
+                          tile={<Tile3D emoji={section.key === 'sin-clave' ? '☁️' : '🔑'} size={40} />}
+                          title={section.title}
+                          detail={chosen ? `Elegido: ${chosen.name}` : `${section.groups.length} ${section.groups.length === 1 ? 'empresa' : 'empresas'}${section.hint}`}
+                          open={expanded.includes(section.key)}
+                          onToggle={() => toggle(section.key)}
+                        >
+                          {section.groups.map((g) => (
+                            <View key={g.c.id} style={{ gap: 6 }}>
+                              <CloudGroup name={g.c.name} note={g.c.free} models={g.models} active={s.modelOverride} onPick={(id) => (id ? pick(id) : s.setModelOverride(null))} open={expanded.includes(g.c.id)} onToggle={() => toggle(g.c.id)} favoriteOf={favoriteOf} />
+                              {g.c.id === 'openrouter' && expanded.includes(g.c.id) ? <View style={{ paddingHorizontal: 6 }}><CuentaSelector service="openrouter" onLeave={() => onOpenChange(false)} /></View> : null}
+                            </View>
+                          ))}
+                        </Collapsible>
+                      );
+                    })}
+                  </>
+                ) : null}
+
+                {show('phone') ? (
+                  <>
+                    <Collapsible
+                      tile={<Tile3D emoji={MODE_EMOJI[s.mode] ?? '💬'} size={40} />}
+                      title="Modo"
+                      detail={`${modeById(s.mode).label} · usa ${auto.name}`}
+                      open={openMain.includes('modo')}
+                      onToggle={() => flip('modo')}
+                    >
+                      {MODES.map((m) => (
+                        <View key={m.id}>
+                          <OptionRow tile={<Tile3D emoji={MODE_EMOJI[m.id] ?? '💬'} size={30} />} label={m.label} hint={m.hint} on={s.mode === m.id && !s.modelOverride} onPress={() => pickMode(m.id)} />
+                          {s.mode === m.id ? <ModeSkills mode={m.id} /> : null}
+                        </View>
+                      ))}
+                    </Collapsible>
+
+                    <Collapsible
+                      tile={<Tile3D emoji="📱" size={40} />}
+                      title="Teléfono"
+                      detail={`${phone.length} modelos GGUF · el del modo: ${auto.name}`}
+                      open={openMain.includes('telefono')}
+                      onToggle={() => flip('telefono')}
+                    >
+                      <OptionRow tile={<Tile3D emoji="✨" size={30} />} label="Automático" hint={`El del modo: ${auto.name}`} on={s.modelOverride === null} onPress={() => s.setModelOverride(null)} />
+                      {phone.map(modelRow)}
+                    </Collapsible>
+                  </>
+                ) : null}
+
+                {wheelOptions.length ? (
+                  <Collapsible
+                    tile={<Tile3D emoji="🎡" size={40} />}
+                    title="Rueda de todos los modelos"
+                    detail={`${wheelOptions.length} modelos${s.autoSelector.mode === 'manual' ? '' : ', del más capaz al menos'}`}
+                    open={openMain.includes('rueda')}
+                    onToggle={() => flip('rueda')}
+                  >
+                    <ModelWheelPicker title="Modelos · rueda" options={wheelOptions} value={s.modelOverride} onChange={pick} visibleItems={3} searchable={false} />
                   </Collapsible>
                 ) : null}
 
@@ -651,17 +666,9 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
               </>
             )}
           </ScrollView>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <Button variant="ghost" style={{ flex: 1 }} onPress={() => setConfigOpen(true)}>
-              <Button.Label>⚙️ Selector automático</Button.Label>
-            </Button>
-            <Button variant="ghost" style={{ flex: 1 }} onPress={() => { onOpenChange(false); router.push('/cloud'); }}>
-              <Button.Label>Conectar un proveedor</Button.Label>
-            </Button>
-            <Button style={{ flex: 1 }} onPress={() => onOpenChange(false)}>
-              <Button.Label>Listo</Button.Label>
-            </Button>
-          </View>
+          <Button style={{ marginTop: 12 }} onPress={() => onOpenChange(false)}>
+            <Button.Label>Listo</Button.Label>
+          </Button>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog>

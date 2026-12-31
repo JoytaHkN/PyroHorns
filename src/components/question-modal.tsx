@@ -5,7 +5,8 @@
  */
 import { Button, Dialog } from 'heroui-native';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import { ScrollView } from 'react-native-gesture-handler';
 import {
   SELECTION_MODE_OPTIONS,
   SELECTOR_PROVIDERS,
@@ -20,6 +21,12 @@ const NOTA_NIVELES: Record<SelectionMode, string> = {
   hybrid: 'Propone el más capaz de cualquier nivel; el 5 siempre pide tu permiso.',
   manual: 'No se usan: va solo el modelo que elijas.',
 };
+
+/** Alto del medio desplazable de una ventana: lo que deja la pantalla tras el título y los botones. */
+function useAltoLista(): number {
+  const { height } = useWindowDimensions();
+  return Math.max(220, height * 0.6);
+}
 
 export interface QuestionOption {
   id: string;
@@ -43,6 +50,7 @@ export function AgentQuestionModal({
   onClose: () => void;
 }) {
   const pal = usePalette();
+  const alto = useAltoLista();
   return (
     <Dialog isOpen={open} onOpenChange={(v) => { if (!v) onClose(); }}>
       <Dialog.Portal>
@@ -50,8 +58,9 @@ export function AgentQuestionModal({
         <Dialog.Content>
           <View style={{ gap: 12 }}>
             <Dialog.Title>{title}</Dialog.Title>
+            {/* P069: con muchas opciones o un mensaje largo, el medio se desplaza y «Cerrar» sigue a la vista. */}
+            <ScrollView style={{ maxHeight: alto }} contentContainerStyle={{ gap: 8 }} nestedScrollEnabled showsVerticalScrollIndicator>
             <Dialog.Description>{message}</Dialog.Description>
-            <View style={{ gap: 8 }}>
               {options.map((opt) => (
                 <Pressable
                   key={opt.id}
@@ -70,7 +79,7 @@ export function AgentQuestionModal({
                   {opt.hint ? <T size={11} tone="muted">{opt.hint}</T> : null}
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
             <Button variant="secondary" onPress={onClose}>
               <Button.Label>Cerrar</Button.Label>
             </Button>
@@ -106,6 +115,7 @@ export function AutoSelectorConfigModal({
     }
   }, [open, initialMode, initialKey]);
 
+  const alto = useAltoLista();
   const toggleProvider = (id: string) => {
     setProviders((prev) => (prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id]));
   };
@@ -119,6 +129,8 @@ export function AutoSelectorConfigModal({
             <Dialog.Title>Selector automático de agentes</Dialog.Title>
             <Dialog.Description>Elige cómo seleccionar los modelos y qué proveedores integrar.</Dialog.Description>
 
+            {/* P069: la lista no cabía en la pantalla y no se podía desplazar (ni llegar a «Guardar»). */}
+            <ScrollView style={{ maxHeight: alto }} contentContainerStyle={{ gap: 12, paddingBottom: 4 }} nestedScrollEnabled showsVerticalScrollIndicator>
             <View style={{ gap: 6 }}>
               <T size={12} weight="semibold" tone="muted">Modo de selección</T>
               {SELECTION_MODE_OPTIONS.map((opt) => {
@@ -190,6 +202,7 @@ export function AutoSelectorConfigModal({
                 );
               })}
             </View>
+            </ScrollView>
 
             <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'flex-end' }}>
               <Button variant="secondary" onPress={onClose}>

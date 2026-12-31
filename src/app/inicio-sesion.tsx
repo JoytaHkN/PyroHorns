@@ -13,7 +13,7 @@ import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { installCli } from '@/data/agent-clis';
 import { acquireAgy, refreshAgyModels } from '@/lib/agy-local';
 import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, agyOAuthUrl, stripAnsi } from '@/lib/local-agents';
-import { refreshOpenCodeModels } from '@/lib/opencode-local';
+import { olvidarLlavePago, refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
 import { deleteCloudKey, forgetTerminalCloudKey, getCloudKey, saveCloudKey } from '@/lib/cloud';
 import { cuentaDe, cuentaTerminalDe, installTerminalShellScript, opencodeDataHome, agyTerminalPrefix, agyTerminalTokenScript, dualLine, dualCheckScript, dualLogoutScript, dualStatusScript, openrouterTerminalKeyScript, opencodeKeyScript, parseDualStatus, SLOT_LABEL, validKey, type DualService, type DualStatus, type Slot } from '@/lib/cuentas-dobles';
@@ -345,6 +345,13 @@ export default function InicioSesion() {
         const r = await runJob(script, false, 'Guardando la llave…');
         forgetTerminalCloudKey();
         if (r.code !== 0) throw new Error(plain(r.output).trim().slice(-200) || `Código ${r.code}`);
+        if (keyFor.service === 'opencode') {
+          // P069: la llave quedó conectada a OpenCode Go y Zen; el selector vuelve a pedir los modelos (con los de pago).
+          olvidarLlavePago();
+          void refreshOpenCodeModels().catch(() => {});
+          const go = /LLAVE opencode-go 204/.test(r.output);
+          Alert.notice(go ? 'Llave guardada: ya salen los modelos de tu plan OpenCode Go' : 'Llave guardada');
+        }
       }
       setKeyFor(null);
       setKeyText('');

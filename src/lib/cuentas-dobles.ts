@@ -240,8 +240,38 @@ export const validKey = (key: string): boolean => /^[A-Za-z0-9._:-]{8,300}$/.tes
  * Solo llaves válidas (`validKey`).
  */
 export function opencodeKeyScript(slot: Slot, key: string): string {
-  const dir = `${slot === 'app' ? '/root/.local/share' : `${terminalDir('opencode')}/data`}/opencode`;
-  return `exec 2>&1; mkdir -p ${dir} && umask 077 && printf '%s' '{"opencode":{"type":"api","key":"${key.trim()}"}}' > ${dir}/auth.json && chmod 600 ${dir}/auth.json`;
+  const dir = `${opencodeDataDir(slot)}/opencode`;
+  return `exec 2>&1; mkdir -p ${dir} && umask 077 && printf '%s' '{"opencode":{"type":"api","key":"${key.trim()}"}}' > ${dir}/auth.json && chmod 600 ${dir}/auth.json && { ${registrarLlaveScript(slot)}; }`;
+}
+
+/** La llave dentro de un `auth.json` de OpenCode 1 (o null). */
+export const llaveDeAuth = (texto: string): string | null => /"key"\s*:\s*"([A-Za-z0-9._:-]{8,300})"/.exec(texto)?.[1] ?? null;
+
+/** Carpeta de datos (`XDG_DATA_HOME`) de OpenCode de cada cuenta. */
+export const opencodeDataDir = (slot: Slot): string => (slot === 'app' ? '/root/.local/share' : `${terminalDir('opencode')}/data`);
+/** Donde queda la llave de pago de cada cuenta (formato de OpenCode 1; la app la sigue leyendo de ahí). */
+export const opencodeAuthFile = (slot: Slot): string => `${opencodeDataDir(slot)}/opencode/auth.json`;
+
+/**
+ * P069: OpenCode 2 ya no lee `auth.json`: la llave hay que conectarla como integración, y su `opencode auth login` solo funciona en una
+ * terminal interactiva. Se enciende un servidor aparte con la carpeta de esa cuenta, se pide su catálogo (sin eso responde «Integration
+ * not found») y se conecta la llave a «opencode-go» (la suscripción OpenCode Go, con sus modelos de pago) y a «opencode» (Zen). La llave
+ * va en un archivo temporal (no en la línea de órdenes) y se borra. Escribe «LLAVE <integración> <código HTTP>» (204 = conectada).
+ */
+export function registrarLlaveScript(slot: Slot): string {
+  const data = opencodeDataDir(slot);
+  const curl = 'curl -s -u "opencode:$PW"';
+  return [
+    `K=$(sed -n 's/.*"key":"\\([^"]*\\)".*/\\1/p' ${data}/opencode/auth.json 2>/dev/null)`,
+    'if [ -n "$K" ] && command -v opencode >/dev/null && command -v curl >/dev/null; then',
+    'P=$((41000 + RANDOM % 9000)); PW=$(head -c 12 /dev/urandom | od -An -tx1 | tr -d " \\n"); T=$(mktemp)',
+    `( cd /tmp && XDG_DATA_HOME=${data} OPENCODE_SERVER_PASSWORD=$PW exec opencode serve --hostname 127.0.0.1 --port $P >/dev/null 2>&1 ) & S=$!`,
+    `for i in $(seq 1 40); do ${curl} -f -o /dev/null http://127.0.0.1:$P/api/integration && break; sleep 1; done`,
+    `printf '{"key":"%s"}' "$K" > $T`,
+    `for I in opencode-go opencode; do for t in 1 2 3 4 5; do C=$(${curl} -o /dev/null -w '%{http_code}' -X POST -H 'Content-Type: application/json' --data @$T http://127.0.0.1:$P/api/integration/$I/connect/key); [ "$C" = 204 ] && break; sleep 2; done; echo "LLAVE $I $C"; done`,
+    'rm -f $T; kill $S 2>/dev/null; pkill -f "opencode serve --hostname 127.0.0.1 --port $P" 2>/dev/null',
+    'fi',
+  ].join('\n');
 }
 
 /** Antes de abrir Antigravity con la Cuenta 2: su HOME, con los mismos ajustes que la Cuenta 1 (carpetas de confianza; no su sesión), copiados cada vez. */

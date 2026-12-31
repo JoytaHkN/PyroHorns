@@ -6,7 +6,7 @@ import { fetch as expoFetch } from 'expo/fetch';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { getOpencodeKey } from '@/lib/metodologia-key';
 import { opencodeProxyConfig } from '@/lib/opencode-proxy';
-import { cuentaDe, opencodeDataHome } from '@/lib/cuentas-dobles';
+import { cuentaDe, llaveDeAuth, opencodeAuthFile, opencodeDataHome } from '@/lib/cuentas-dobles';
 import { cliInstalled, linuxRun, openCodeConfig, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
 import type { LocalAgentRef } from '@/data/models';
 import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/types';
@@ -82,6 +82,8 @@ async function request<T = unknown>(server: OpenCodeServer, path: string, init: 
 /** Los modelos que el servidor ofrece hoy, ya agrupados por empresa. */
 export async function fetchOpenCodeModels(): Promise<AgentModelEntry[]> {
   const server = await ensureOpenCodeServer();
+  // P069: la llave de pago guardada con la app (OpenCode 1) se conecta como integración antes de pedir los modelos.
+  await conectarLlaveGuardada(server).catch((e: unknown) => diag('opencode', 'llave_pago_fallo', { error: (e instanceof Error ? e.message : String(e)).slice(0, 200) }));
   // Recién encendido puede contestar antes de tener su catálogo: se insiste un poco antes de darlo por vacío.
   for (let attempt = 0; ; attempt++) {
     const [providers, models] = await Promise.all([request(server, 'api/provider'), request(server, 'api/model')]);
@@ -142,8 +144,47 @@ export async function listIntegrations(): Promise<Integration[]> {
 
 /** Guarda una clave de API en el servidor (se queda dentro del teléfono, en su carpeta). */
 export async function connectProviderKey(providerId: string, key: string): Promise<void> {
-  const server = await ensureOpenCodeServer();
-  await request(server, `api/integration/${enc(providerId)}/connect/key`, { method: 'POST', body: { key: key.trim() } });
+  await conectarClave(await ensureOpenCodeServer(), providerId, key);
+}
+
+/**
+ * P069: OpenCode 2 carga su catálogo de integraciones la primera vez que alguien lo pide; antes, conectar responde 404 («Integration not
+ * found»). Por eso se pide la lista primero y se reintenta un poco.
+ */
+async function conectarClave(server: OpenCodeServer, providerId: string, key: string): Promise<void> {
+  for (let intento = 0; ; intento++) {
+    try {
+      await request(server, 'api/integration');
+      await request(server, `api/integration/${enc(providerId)}/connect/key`, { method: 'POST', body: { key: key.trim() } });
+      return;
+    } catch (e) {
+      if (intento >= 4 || !/ 404/.test(e instanceof Error ? e.message : '')) throw e;
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  }
+}
+
+/** Las integraciones de la llave de opencode.ai: la suscripción OpenCode Go (sus modelos de pago) y Zen (saldo). */
+export const INTEGRACIONES_PAGO = ['opencode-go', 'opencode'] as const;
+
+/** Cuentas ya revisadas en esta sesión de la app (se mira una vez; al guardar una llave nueva se olvida). */
+const llaveRevisada = new Set<string>();
+export const olvidarLlavePago = (): void => llaveRevisada.clear();
+
+/**
+ * P069 («Falta mi opencode de pago»): la app guardaba la llave en `auth.json`, que OpenCode 2 ya no lee, así que solo salían los
+ * modelos gratis. Si la cuenta del servidor tiene llave y OpenCode Go no está conectado, se conecta (a Go y a Zen).
+ */
+async function conectarLlaveGuardada(server: OpenCodeServer): Promise<void> {
+  const slot = cuentaDe(useSettings.getState().cuentaAgente, 'opencode');
+  if (llaveRevisada.has(slot)) return;
+  llaveRevisada.add(slot);
+  const key = llaveDeAuth(String(await linuxRun(`cat ${opencodeAuthFile(slot)} 2>/dev/null`, false, 15).catch(() => '')));
+  if (!key) return;
+  const lista = (dataList(await request(server, 'api/integration')) as RawIntegration[]).find((i) => i.id === INTEGRACIONES_PAGO[0]);
+  if ((lista?.connections ?? []).length > 0) return;
+  for (const id of INTEGRACIONES_PAGO) await conectarClave(server, id, key);
+  diag('opencode', 'llave_pago', { cuenta: slot });
 }
 
 export interface ProviderOAuth {

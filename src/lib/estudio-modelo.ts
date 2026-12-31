@@ -38,7 +38,7 @@ export interface Disponibles {
 }
 
 /**
- * El modelo de OpenCode para estudiar: el último que usaste en el chat; si no, uno de pago de OpenCode Zen (la suscripción); si no,
+ * El modelo de OpenCode para estudiar: el último que usaste en el chat; si no, uno de tu plan OpenCode Go; si no, uno de pago de Zen; si no,
  * uno gratis de Zen; si no, cualquiera.
  */
 export function mejorOpenCode(models: readonly ModeloOpenCode[], recientes: readonly string[]): ModeloOpenCode | null {
@@ -48,6 +48,10 @@ export function mejorOpenCode(models: readonly ModeloOpenCode[], recientes: read
     const hit = usable.find((m) => m.id === id);
     if (hit) return hit;
   }
+  // P069: la suscripción OpenCode Go (con la llave de opencode.ai) va primero; de ella, uno de los grandes («pro» o «max») si hay.
+  const go = usable.filter((m) => m.providerId === 'opencode-go' && !FREE.test(m.modelId!));
+  const goGrande = go.find((m) => /(^|-)(pro|max)(-|$)/i.test(m.modelId!));
+  if (goGrande ?? go[0]) return (goGrande ?? go[0])!;
   const zen = usable.filter((m) => m.providerId === 'opencode');
   return zen.find((m) => !FREE.test(m.modelId!)) ?? zen[0] ?? usable[0]!;
 }
