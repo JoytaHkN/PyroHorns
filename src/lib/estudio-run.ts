@@ -10,6 +10,7 @@ import { activeModelId, useSettings } from '@/store/settings';
 import { diag } from './diag-log';
 import { errorSummary } from './log';
 import { CONTEXTO_AGENTE, CONTEXTO_TELEFONO, ESTUDIO_CHAT, cadenaEstudio, esAgente, opcionesEstudio, type Disponibles } from './estudio-modelo';
+import { apuntarCatastro, modeloDeFuncion } from './reparto-run';
 import type { WheelOption } from './model-wheel';
 
 const instalado = (cli: 'opencode' | 'claude'): boolean => {
@@ -44,7 +45,9 @@ export interface Turno {
 
 export function turnosDe(nombre: string): Turno[] {
   const chat = modeloDelChat();
-  return cadenaEstudio(modeloDe(nombre), disponibles()).map((id): Turno => {
+  // P071 (parte 2): el modelo de OpenCode que manda el Reparto para esta función (Ubicar foto usa visión; lo demás, material largo).
+  const repartoOc = modeloDeFuncion(nombre === 'ubicar-foto' ? 'ubicar-foto' : 'estudio')?.id;
+  return cadenaEstudio(modeloDe(nombre), disponibles(), repartoOc).map((id): Turno => {
     if (id === ESTUDIO_CHAT) return { contexto: chat.grande ? CONTEXTO_AGENTE : CONTEXTO_TELEFONO, etiqueta: chat.nombre };
     const m = modelById(id);
     const grande = esAgente(id) || !!m.cloud || !!m.localAgent;
@@ -67,7 +70,11 @@ export async function conEstudio<T>(nombre: string, run: (t: Turno) => Promise<T
     o.onTurno?.(t);
     try {
       const valor = await run(t);
-      if (valor !== null) return { valor, turno: t };
+      if (valor !== null) {
+        // P071 (parte 2): apunta en el catastro con qué modelo de la modalidad (OpenCode/Claude) se resolvió, y si hubo relevo.
+        if (t.modelId && esAgente(t.modelId)) apuntarCatastro(nombre === 'ubicar-foto' ? 'ubicar-foto' : 'estudio', t.modelId, { reintento: i > 0 });
+        return { valor, turno: t };
+      }
       ultimo = new Error(`${t.etiqueta} no está disponible para estudiar.`);
     } catch (e) {
       if (o.signal?.aborted) throw e;

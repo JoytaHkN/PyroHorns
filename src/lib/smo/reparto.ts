@@ -122,6 +122,31 @@ export function mejorPara(models: readonly AgentModelEntry[], act: Actividad, cr
   return bestScore === -Infinity ? null : best;
 }
 
+/**
+ * P071 (parte 2, decidido el 2026-12-31): funciones de la app que pueden usar un modelo de pago de Go «sobrante» (el de la especialidad
+ * que no está en uso en ese momento). Cada una se asocia a una actividad; el modelo es siempre de pago (Go) salvo que el usuario elija
+ * Claude a mano, para formar un «catastro» de cómo rinde la modalidad. `estudio` y `ubicar-foto` ya usan modelo; las demás son nuevas.
+ */
+export type Funcion = 'estudio' | 'ubicar-foto' | 'titulo' | 'resumen-doc' | 'describir-foto' | 'explicar-diagnostico';
+
+export const FUNCION_A_ACTIVIDAD: Record<Funcion, string> = {
+  estudio: 'arquitectura', // material largo: contexto + razonamiento
+  'ubicar-foto': 'vision',
+  titulo: 'rapido',
+  'resumen-doc': 'contexto',
+  'describir-foto': 'vision',
+  'explicar-diagnostico': 'depuracion',
+};
+
+/**
+ * El modelo de pago de Go para una función (o el gratis equivalente si no hay plan/saldo). A diferencia de `modeloDeActividad`, no sigue
+ * el criterio general (estas funciones usan Go «como de pago» por decisión del usuario): siempre el de pago primero. Id del catálogo o null.
+ */
+export function modeloGoDeFuncion(models: readonly AgentModelEntry[], funcion: Funcion): string | null {
+  const a = repartir(models, 'equilibrado').find((x) => x.actividad.id === FUNCION_A_ACTIVIDAD[funcion]);
+  return a?.pago?.id ?? a?.gratis?.id ?? null;
+}
+
 export interface Asignacion {
   actividad: Actividad;
   /** El de pago (plan Go) recomendado, o null si no hay plan o ninguno sirve. */

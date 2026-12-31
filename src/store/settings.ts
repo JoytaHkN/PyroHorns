@@ -70,6 +70,9 @@ interface SettingsState {
   repartoManual: Partial<Record<string, string>>;
   setRepartoCriterio: (c: CriterioReparto) => void;
   setRepartoManual: (actividad: string, id: string | null) => void;
+  /** P071 (parte 2): funciones donde el usuario mandó usar Claude en vez del modelo de pago de Go. */
+  funcionClaude: Partial<Record<string, boolean>>;
+  setFuncionClaude: (funcion: string, usar: boolean) => void;
   /** R11: cómo selecciona el selector automático y qué proveedores integra, elegidos en ventana con opciones. */
   autoSelector: { mode: 'auto' | 'manual' | 'hybrid'; providers: string[] };
   /** Botón flotante «Salto de agente» sobre el chat (Taller y chat general). Apagado: el salto está en las opciones del agente y en el panel. */
@@ -370,6 +373,7 @@ export const useSettings = create<SettingsState>()(
       modeloPorModo: {},
       repartoCriterio: 'equilibrado',
       repartoManual: {},
+      funcionClaude: {},
       autoSelector: { mode: 'auto', providers: ['openrouter', 'opencode', 'ollama', 'nvidia', 'google'] },
       // Pedido del usuario (2026-12-30): el botón fijo molestaba sobre el chat; por defecto no flota.
       jumpFloating: false,
@@ -461,6 +465,13 @@ export const useSettings = create<SettingsState>()(
           if (id) repartoManual[actividad] = id;
           else delete repartoManual[actividad];
           return { repartoManual };
+        }),
+      setFuncionClaude: (funcion, usar) =>
+        set((s) => {
+          const funcionClaude = { ...s.funcionClaude };
+          if (usar) funcionClaude[funcion] = true;
+          else delete funcionClaude[funcion];
+          return { funcionClaude };
         }),
       setModelAccess: (modelAccess) => set({ modelAccess }),
     }),

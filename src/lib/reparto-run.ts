@@ -5,7 +5,8 @@
  */
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
-import { FASE_A_ACTIVIDAD, MODO_A_ACTIVIDAD, modeloDeActividad } from './smo/reparto';
+import { useCatastro, type ClaseModelo } from '@/store/catastro';
+import { esPago, FASE_A_ACTIVIDAD, MODO_A_ACTIVIDAD, modeloDeActividad, modeloGoDeFuncion, type Funcion } from './smo/reparto';
 import type { AgentModelEntry } from './local-agents';
 
 /** Una referencia de OpenCode lista para `runOpenCodeTurn`. */
@@ -49,6 +50,30 @@ export function idRepartoPorModo(modo: string): string | null {
   const s = useSettings.getState();
   if (s.repartoCriterio === 'manual') return null;
   return modeloDeActividad(models, MODO_A_ACTIVIDAD[modo] ?? 'investigacion', s.repartoCriterio, s.repartoManual, false);
+}
+
+/**
+ * P071 (parte 2): el modelo de pago de Go para una función de la app (Ubicar foto, Estudio, títulos…) y su clase para el catastro.
+ * Estas funciones usan Go «como de pago» (no siguen el criterio general); si no hay plan/saldo, el gratis equivalente. Null si no hay
+ * modelos de OpenCode (quien llama usa su modelo de siempre). El uso de Claude a mano (`funcionClaude`) lo deciden las funciones nuevas.
+ */
+export function modeloDeFuncion(funcion: Funcion): { id: string; clase: ClaseModelo } | null {
+  const models = useLocalAgents.getState().openCode;
+  const id = modeloGoDeFuncion(models, funcion);
+  if (!id) return null;
+  const m = models.find((x) => x.id === id);
+  return { id, clase: m && esPago(m) ? 'go' : 'gratis' };
+}
+
+/** Apunta en el catastro un uso de una función: con qué modelo (y su clase), cuántas letras entraron/salieron, el costo y si reintentó. */
+export function apuntarCatastro(
+  funcion: Funcion,
+  modelId: string,
+  datos: { letrasIn?: number; letrasOut?: number; usd?: number; reintento?: boolean } = {},
+): void {
+  const m = useLocalAgents.getState().openCode.find((x) => x.id === modelId);
+  const clase: ClaseModelo = modelId.startsWith('claude-code:') ? 'claude' : m && esPago(m) ? 'go' : 'gratis';
+  useCatastro.getState().registrar({ funcion, clase, modelId, ...datos });
 }
 
 /** ¿El error de OpenCode es por falta de saldo/crédito del plan de pago? (para bajar al gratis sin preguntar, P071 decisión 3). */

@@ -14,6 +14,8 @@ import { chatStats } from '@/lib/chat-stats';
 import { current, thousands, totalSpent } from '@/lib/claude-usage';
 import { useChat } from '@/store/chat';
 import { useClaude } from '@/store/claude';
+import { useCatastro } from '@/store/catastro';
+import { NOMBRE_CLASE, resumenCatastro } from '@/lib/catastro-vista';
 import { usePalette, useTheme } from '@/theme/use-palette';
 import { revisarConsumoPasado } from '@/lib/consumo-pasado-run';
 
@@ -50,6 +52,9 @@ export default function Uso() {
     .slice(0, 5);
   const five = current(limits?.fiveHour, now);
   const seven = current(limits?.week, now);
+  const catastro = resumenCatastro(useCatastro((s) => s.registro));
+  const dolar = (n: number) => `US$${n.toFixed(2).replace('.', ',')}`;
+  const nombreModelo = (id: string) => modelById(id).name || id.split(/[:/]/).pop() || id;
   const bar = (key: string, percent: number, label: string) => (
     <View key={key} style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
@@ -123,6 +128,28 @@ export default function Uso() {
           <T size={13} tone="muted">{local.answers ? `${local.answers} ${local.answers === 1 ? 'respuesta' : 'respuestas'}${local.speed ? ` · ${local.speed.toFixed(1).replace('.', ',')} tok/s de media` : ''}` : 'Sin respuestas esta semana.'}</T>
           {local.byModel.slice(0, 5).map(([id, count]) => bar(id, Math.round((100 * count) / local.answers), modelById(id).name))}
         </Glass>
+        {catastro.filas.length ? (
+          <>
+            <SectionLabel>Catastro de la modalidad</SectionLabel>
+            <Glass raised style={{ borderRadius: 22, padding: 14, gap: 10 }}>
+              <T size={12} tone="muted">Cómo rinde cada función con OpenCode Go (de pago), gratis o Claude. {catastro.totalUsos} usos · {dolar(catastro.totalUsd)} cuando el motor informa el costo.</T>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {catastro.porClase.map((c) => (
+                  <Pill key={c.clase} small label={`${NOMBRE_CLASE[c.clase]}: ${c.usos}${c.usd > 0 ? ` · ${dolar(c.usd)}` : ''}`} />
+                ))}
+              </View>
+              {catastro.filas.map((f) => (
+                <View key={f.funcion} style={{ gap: 2, borderTopWidth: 1, borderTopColor: pal.line, paddingTop: 8 }}>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                    <T size={13} weight="semibold" style={{ flex: 1 }}>{f.nombre}</T>
+                    <T size={12} tone="muted">{f.usos} usos{f.usd > 0 ? ` · ${dolar(f.usd)}` : ''}</T>
+                  </View>
+                  <T size={11} tone="muted">{f.modelos.map((m) => `${nombreModelo(m.modelId)} (${NOMBRE_CLASE[m.clase]}) ×${m.usos}`).join(' · ')}</T>
+                </View>
+              ))}
+            </Glass>
+          </>
+        ) : null}
       </ScrollView>
       <UsageSheet open={detail} onClose={() => setDetail(false)} limits={limits} />
     </Screen>

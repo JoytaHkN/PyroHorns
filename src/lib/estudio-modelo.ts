@@ -57,11 +57,19 @@ export function mejorOpenCode(models: readonly ModeloOpenCode[], recientes: read
 }
 
 /** Los modelos a probar, en orden. `ESTUDIO_CHAT` significa «el del chat». Uno elegido a mano va solo (sin relevo). */
-export function cadenaEstudio(pref: string | undefined, d: Disponibles): string[] {
+/**
+ * La cadena de modelos a probar. `repartoOcId` (P071, parte 2): en «Automático», el modelo de OpenCode que manda el Reparto para esta
+ * función (de pago de Go por especialidad); si no se pasa o no está en la cuenta, el de siempre (`mejorOpenCode`). Un modelo elegido a
+ * mano (pref ≠ Automático) manda sobre todo.
+ */
+export function cadenaEstudio(pref: string | undefined, d: Disponibles, repartoOcId?: string): string[] {
   if (pref && pref !== ESTUDIO_AUTO) return [pref];
   const out: string[] = [];
-  const oc = d.openCodeInstalado ? mejorOpenCode(d.openCode, d.recientes) : null;
-  if (oc) out.push(oc.id);
+  if (d.openCodeInstalado) {
+    const delReparto = repartoOcId && d.openCode.some((m) => m.id === repartoOcId) ? repartoOcId : null;
+    const oc = delReparto ?? mejorOpenCode(d.openCode, d.recientes)?.id ?? null;
+    if (oc) out.push(oc);
+  }
   if (d.claudeInstalado) out.push(CLAUDE_PLAN);
   out.push(ESTUDIO_CHAT);
   return out;
