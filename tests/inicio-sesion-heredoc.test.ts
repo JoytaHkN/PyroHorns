@@ -12,8 +12,9 @@ const marca = join(dir, 'corrio');
 writeFileSync(join(dir, 'claude'), `#!/bin/sh\necho "$@" > "${marca}"\nexit 0\n`);
 chmodSync(join(dir, 'claude'), 0o755);
 
+// En la app Debian corre como root; en el CI no, así que las rutas fijas de /root (cuenta de la terminal) van a la carpeta de prueba.
 for (const slot of ['app', 'terminal'] as const) {
-  const r = spawnSync('bash', ['-c', loginScript('claude', slot)], { env: { ...process.env, HOME: dir, PATH: `${dir}:${process.env.PATH}` }, encoding: 'utf8' });
+  const r = spawnSync('bash', ['-c', loginScript('claude', slot).replaceAll('/root/', `${dir}/`)], { env: { ...process.env, HOME: dir, PATH: `${dir}:${process.env.PATH}` }, encoding: 'utf8' });
   const salida = `${r.stdout}${r.stderr}`;
   check(!/here-document|wanted/.test(salida), `${slot}: sin aviso de here-document`);
   check(existsSync(marca) && readFileSync(marca, 'utf8').includes('auth login --claudeai'), `${slot}: «claude auth login» se ejecuta`);
