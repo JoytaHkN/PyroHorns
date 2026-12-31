@@ -123,6 +123,55 @@ export const TAILSCALE_PC_INSTALL = 'curl -fsSL https://tailscale.com/install.sh
 export const TAILSCALE_PC_IP = 'tailscale ip -4';
 export const TAILSCALE_ANDROID_URL = 'https://tailscale.com/download/android';
 
+/**
+ * P064: ver y manejar la pantalla del PC con RustDesk (AGPL-3.0). No se empaqueta nada suyo: se instala la app oficial en el PC y en el
+ * teléfono, y PyroHorns solo la abre con `rustdesk://connection/new/<dirección>` (el enlace que entiende su app de Android). Va por la IP de
+ * Tailscale con el «acceso directo por IP» (puerto 21118), sin pasar por los servidores públicos de RustDesk.
+ */
+export const RUSTDESK_PACKAGE = 'com.carriez.flutter_hbb';
+export const RUSTDESK_FDROID_URL = `https://f-droid.org/packages/${RUSTDESK_PACKAGE}/`;
+export const RUSTDESK_PLAY_URL = `https://play.google.com/store/apps/details?id=${RUSTDESK_PACKAGE}`;
+export const RUSTDESK_PORT = 21118;
+const RUSTDESK_FLATHUB = 'com.rustdesk.RustDesk';
+
+export interface RustDeskCommands {
+  /** Instalar RustDesk en el PC (paquete oficial de Arch, Flathub o winget). */
+  install: string;
+  /** Si no conecta: dejar entrar el puerto del acceso directo, solo desde Tailscale. */
+  firewall: string;
+}
+
+export function rustdeskCommands(distro: PcDistro = DEFAULT_PC_DISTRO): RustDeskCommands {
+  const f = distroInfo(distro).family;
+  const install = INSTALL[f];
+  if (f === 'windows')
+    return {
+      install: `${install} RustDesk.RustDesk`,
+      firewall: `New-NetFirewallRule -DisplayName 'RustDesk (Tailscale)' -Direction Inbound -Protocol TCP -LocalPort ${RUSTDESK_PORT} -RemoteAddress ${TAILSCALE_RANGE} -Action Allow`,
+    };
+  const flatpak = `${install} flatpak && flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo && flatpak install --user -y flathub ${RUSTDESK_FLATHUB}`;
+  return {
+    // Arch (y CachyOS) lo trae en su repositorio oficial «extra»; en las demás, el de Flathub (sin sudo para la app).
+    install: f === 'pacman' ? `${install} rustdesk` : flatpak,
+    firewall:
+      f === 'apt' || f === 'pacman'
+        ? `sudo ufw allow in on tailscale0 to any port ${RUSTDESK_PORT} proto tcp`
+        : `sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="${TAILSCALE_RANGE}" port port="${RUSTDESK_PORT}" protocol="tcp" accept' && sudo firewall-cmd --reload`,
+  };
+}
+
+/** La dirección del PC (IP o nombre) sin usuario ni nada que rompa el enlace; null si no lo parece. */
+export function pcHost(text: string | undefined): string | null {
+  const host = (text ?? '').trim().split('@').pop() ?? '';
+  return /^[a-z0-9][a-z0-9.-]*$/i.test(host) && host.length <= 253 ? host : null;
+}
+
+/** La dirección para RustDesk: la escrita a mano o, si no hay, la del paso 3 (primero la de Tailscale). */
+export const remoteHost = (manual: string | undefined, targets: Partial<Record<PcNetwork, string>> | undefined): string | null =>
+  pcHost(manual) ?? pcHost(targets?.tailscale) ?? pcHost(targets?.lan);
+
+export const rustdeskLink = (host: string) => `rustdesk://connection/new/${host}`;
+
 /** La llave propia de este túnel, dentro del Debian de la app (nunca sale de ahí). */
 export const KEY_FILE = '~/.ssh/pyrohorns_mipc';
 

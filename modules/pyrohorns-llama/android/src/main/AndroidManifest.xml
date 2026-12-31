@@ -42,6 +42,8 @@
     <intent><action android:name="android.settings.SETTINGS" /></intent>
     <!-- Gestor de archivos +: se busca entre las apps con icono de inicio, por su nombre. -->
     <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+    <!-- P064: saber si RustDesk está instalado para «Ver la pantalla del PC» (se abre con rustdesk://connection/new/<dirección>). -->
+    <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="rustdesk" /></intent>
   </queries>
   <application>
     <!-- P94: el túnel vive en el proceso «:vpn» (sigue aunque Android cierre la app). El servicio de WireGuard va en ese mismo proceso. -->

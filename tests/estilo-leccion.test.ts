@@ -64,7 +64,7 @@ check(anchoCuaderno(100) === 240 && anchoCuaderno(330) === 330 && anchoCuaderno(
 
 // Las pantallas usan el estilo.
 const mipc = fuente('src/app/mi-pc.tsx');
-check((mipc.match(/<PasoTarjeta /g) ?? []).length === 4 && mipc.includes('<AvanceGuia '), 'Mi PC: 4 pasos en tarjetas y su avance');
+check((mipc.match(/<PasoTarjeta /g) ?? []).length === 5 && mipc.includes('<AvanceGuia '), 'Mi PC: 5 pasos en tarjetas (el 5, RustDesk, P064) y su avance');
 check(!/SectionLabel>\{?`?Paso \d/.test(mipc) && !mipc.includes('Paso 1 ·'), 'Mi PC: sin los títulos viejos «Paso N ·»');
 check(!mipc.includes("<T size={11} selectable style={{ fontFamily: fonts.mono }}>"), 'Mi PC: todos los comandos en su recuadro con «Copiar»');
 check((fuente('src/app/inicio-sesion.tsx').match(/<PasosEnCurso /g) ?? []).length === 2, 'Inicio de sesión: pasos en curso para las cuentas y Antigravity');

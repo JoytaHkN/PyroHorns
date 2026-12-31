@@ -2,7 +2,7 @@ import { terminalQueue } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, TextInput, View } from 'react-native';
+import { AppState, Linking, ScrollView, TextInput, View } from 'react-native';
 import { DesktopEngine } from '@/components/desktop-engine';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
@@ -17,19 +17,26 @@ import {
   MY_PC_MODEL_ID,
   MY_PC_PORT,
   PC_DISTROS,
+  RUSTDESK_FDROID_URL,
+  RUSTDESK_PLAY_URL,
+  RUSTDESK_PORT,
   TAILSCALE_ANDROID_URL,
   TAILSCALE_PC_IP,
   distroInfo,
   pcCommands,
+  pcHost,
   pcSteps,
   publicKeyFrom,
   publicKeyScript,
+  remoteHost,
+  rustdeskCommands,
   sshCommand,
   sshTarget,
   type PcDistro,
   type PcNetwork,
 } from '@/data/my-pc';
 import { runJob } from '@/lib/linux-job';
+import { abrirPantallaPc, rustdeskInstalado } from '@/lib/pantalla-pc';
 import { desktop } from '@/lib/desktop';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
@@ -59,9 +66,9 @@ export default function MiPcScreen() {
 /** Las distribuciones para la rueda, en el orden pedido (CachyOS primero). */
 const DISTRO_OPTIONS = PC_DISTROS.map((d) => ({ id: d.id, label: d.label, hint: d.hint }));
 
-/** P056: la guía de Mi PC con el estilo de las lecciones (avance, pasos marcables y comandos en su recuadro). El paso 4 es opcional. */
+/** P056: la guía de Mi PC con el estilo de las lecciones (avance, pasos marcables y comandos en su recuadro). Los pasos 4 y 5 son opcionales. */
 const GUIA = 'mi-pc';
-const OPCIONALES = [4];
+const OPCIONALES = [4, 5];
 const WAYDROID_ARRANCAR = 'waydroid session start\nwaydroid show-full-ui';
 const WAYDROID_APK = 'waydroid app install /ruta/al/PyroHorns.apk';
 
@@ -76,7 +83,25 @@ function MiPc() {
   const info = distroInfo(distro);
   const cmd = pcCommands(distro);
   const win = info.family === 'windows';
-  const titulos = [`Instalar la app en ${info.label}`, 'Abrir PyroHorns en el computador y poner el motor en marcha', 'Conectar el teléfono con el computador', 'Que no pida la contraseña cada vez'];
+  const titulos = [
+    `Instalar la app en ${info.label}`,
+    'Abrir PyroHorns en el computador y poner el motor en marcha',
+    'Conectar el teléfono con el computador',
+    'Que no pida la contraseña cada vez',
+    'Ver y manejar la pantalla del PC',
+  ];
+  const rd = rustdeskCommands(distro);
+  const targets = useSettings((s) => s.myPcTargets);
+  const manualHost = useSettings((s) => s.myPcRemoteHost ?? '');
+  const host = remoteHost(manualHost, targets);
+  const [rdInstalled, setRdInstalled] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    const look = () => void rustdeskInstalado().then(setRdInstalled);
+    look();
+    // Al volver de F-Droid o Play Store se mira otra vez.
+    const sub = AppState.addEventListener('change', (state) => state === 'active' && look());
+    return () => sub.remove();
+  }, []);
   const [pub, setPub] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -278,6 +303,69 @@ function MiPc() {
               <T size={11} tone="muted">Esta llave vive solo dentro de tu teléfono. Si algún día lo pierdes, borra su línea de ~/.ssh/authorized_keys en el computador (eso se puede pedir a cualquiera que entienda de computadores).</T>
             </View>
           ) : null}
+        </PasoTarjeta>
+
+        <PasoTarjeta guia={GUIA} n={5} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[4]!} detalle="Opcional · con RustDesk">
+          <T size={13}>
+            Mira y maneja el escritorio del computador desde el teléfono, en cualquier red. Usa RustDesk, gratis y de código abierto: se instala
+            su app oficial en los dos equipos y va directo por tu red privada de Tailscale, sin pasar por servidores públicos ni abrir puertos.
+          </T>
+          <SubPaso id="5-A" titulo={`Instalar RustDesk en ${info.label}`} />
+          <T size={12} tone="muted">
+            {win
+              ? 'Pega esta línea en PowerShell (instala RustDesk con winget).'
+              : info.family === 'pacman'
+              ? `Pega esta línea en la terminal: ${info.label} trae RustDesk en su repositorio oficial. Pedirá la contraseña del computador.`
+              : 'Pega esta línea en la terminal: instala RustDesk desde Flathub. Pedirá la contraseña del computador para instalar Flatpak si falta.'}
+          </T>
+          <Comando texto={rd.install} onCopiar={() => copy(rd.install)} etiqueta="Copiar 5-A" />
+          <T size={12} tone="muted">
+            Después abre RustDesk en el PC → Ajustes → Seguridad → «Desbloquear la configuración de seguridad» y activa{' '}
+            <T size={12} weight="semibold">«Habilitar acceso directo por IP»</T> (Enable direct IP access, puerto {RUSTDESK_PORT}). En la misma página pon
+            una <T size={12} weight="semibold">contraseña permanente</T>: es la que escribirás en el teléfono.
+          </T>
+          {win ? null : (
+            <T size={11} tone="muted">
+              En una sesión Wayland (KDE Plasma 6 por defecto) el PC pide permiso para compartir la pantalla: acéptalo y marca que lo recuerde. Si te
+              lo vuelve a pedir cada vez, entra al PC con la sesión «Plasma (X11)».
+            </T>
+          )}
+          <SubPaso id="5-B" titulo="Instalar RustDesk en este teléfono" />
+          <T size={12} tone="muted">
+            {rdInstalled === undefined ? 'Mirando si ya está…' : rdInstalled ? '🟢 RustDesk ya está instalado en el teléfono.' : '⚪ RustDesk aún no está en el teléfono.'}
+          </T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Chip label="Instalar desde F-Droid" soft onPress={() => void Linking.openURL(RUSTDESK_FDROID_URL)} />
+            <Chip label="Instalar desde Play Store" soft onPress={() => void Linking.openURL(RUSTDESK_PLAY_URL)} />
+          </View>
+          <SubPaso id="5-C" titulo="Conectar por Tailscale" />
+          <T size={12} tone="muted">
+            {pcHost(targets?.tailscale) && !manualHost.trim()
+              ? 'Se usa la dirección de Tailscale que escribiste en el paso 3. Si es otra, escríbela aquí:'
+              : `Escribe la dirección de Tailscale del PC (en su terminal: ${TAILSCALE_PC_IP}; empieza por 100…). También sirve el nombre de MagicDNS.`}
+          </T>
+          <TextInput
+            value={manualHost}
+            onChangeText={(text) => useSettings.getState().setMyPcRemoteHost(text)}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="url"
+            placeholder={pcHost(targets?.tailscale) ?? '100.64.0.10'}
+            accessibilityLabel="Dirección del PC para RustDesk"
+            placeholderTextColor={pal.muted}
+            style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink, fontFamily: fonts.mono }}
+          />
+          {manualHost.trim() && !pcHost(manualHost) ? <T size={11} tone="muted">Revisa la dirección: solo números, letras, puntos y guiones (sin usuario@).</T> : null}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            <Pill small primary disabled={!host} label="🖥 Abrir RustDesk con mi PC" onPress={() => void abrirPantallaPc()} />
+            {host ? <Chip label="Copiar la dirección" soft onPress={() => void Clipboard.setStringAsync(host).then(() => Alert.notice('Copiado'))} /> : null}
+          </View>
+          <T size={12} tone="muted">
+            RustDesk se abre ya conectando a {host ?? 'tu PC'}: escribe la contraseña permanente y listo. Tailscale debe estar encendido en el PC y en
+            el teléfono. También está en Explorar → Conectividad → «Ver la pantalla del PC».
+          </T>
+          <T size={11} tone="muted">Si no conecta y usas cortafuegos en el PC{win ? ' (PowerShell como administrador)' : ''}, deja entrar RustDesk solo desde Tailscale:</T>
+          <Comando texto={rd.firewall} onCopiar={() => copy(rd.firewall)} />
         </PasoTarjeta>
 
         {win ? null : <SectionLabel>Waydroid · Probar el APK de PyroHorns en el computador</SectionLabel>}

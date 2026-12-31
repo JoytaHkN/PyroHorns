@@ -7,7 +7,7 @@ import { Icon } from '@/components/icons';
 import { T } from '@/components/text';
 import { usePalette } from '@/theme/use-palette';
 import { desktop } from '@/lib/desktop';
-import { openFiles } from '@/lib/files-app';
+import { accionesHerramienta } from '@/lib/herramientas-acciones';
 import { CATEGORIAS, porCategoria, pressHerramienta, type Categoria, type Herramienta } from '@/lib/herramientas';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
@@ -105,7 +105,7 @@ export function ExplorerSidebar({ visible, onClose, activeId }: {
   }, []);
 
   const select = useCallback((h: Herramienta) => {
-    pressHerramienta(h, router, { openFiles });
+    pressHerramienta(h, router, accionesHerramienta);
     onClose();
   }, [onClose]);
 

@@ -254,6 +254,9 @@ interface SettingsState {
   /** «Mi PC»: la distribución Linux del computador (CachyOS por defecto); cambia los comandos de instalación. */
   myPcDistro: PcDistro;
   setMyPcDistro: (distro: PcDistro) => void;
+  /** «Mi PC», P064: la dirección del PC para RustDesk si no es la del paso 3 (vacío = la de Tailscale del paso 3). */
+  myPcRemoteHost: string;
+  setMyPcRemoteHost: (host: string) => void;
 }
 
 /** Solo ajustes de interfaz (nada sensible): se guardan sin cifrar, también en el visor web. */
@@ -425,6 +428,8 @@ export const useSettings = create<SettingsState>()(
       setMyPcTarget: (network, target) => set((s) => ({ myPcTargets: { ...(s.myPcTargets ?? { tailscale: '', lan: '' }), [network]: target } })),
       myPcDistro: 'cachyos',
       setMyPcDistro: (myPcDistro) => set({ myPcDistro }),
+      myPcRemoteHost: '',
+      setMyPcRemoteHost: (myPcRemoteHost) => set({ myPcRemoteHost }),
       setDiagTexts: (diagTexts) => set({ diagTexts }),
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),

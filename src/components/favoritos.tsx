@@ -8,7 +8,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Modal, Pressable, View } from 'react-native';
 import { desktop } from '@/lib/desktop';
 import { favoritasDe, gruposParaElegir, nombreCorto, rejillaDeAtajos, SALIDA_FILA, TAMANO_ROTULO } from '@/lib/favoritos';
-import { openFiles } from '@/lib/files-app';
+import { accionesHerramienta } from '@/lib/herramientas-acciones';
 import { pressHerramienta, type Herramienta } from '@/lib/herramientas';
 import { useFavoritos } from '@/store/favoritos';
 import { useSettings } from '@/store/settings';
@@ -39,7 +39,7 @@ function FavoritoChip({ h, ancho }: { h: Herramienta; ancho: number }) {
   const soloMovil = desktop && h.plataforma === 'movil';
   return (
     <Pressable
-      onPress={soloMovil ? undefined : () => pressHerramienta(h, router, { openFiles })}
+      onPress={soloMovil ? undefined : () => pressHerramienta(h, router, accionesHerramienta)}
       disabled={!!soloMovil}
       accessibilityRole="button"
       accessibilityLabel={h.titulo}

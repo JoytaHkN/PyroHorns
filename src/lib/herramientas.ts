@@ -42,8 +42,8 @@ export interface Herramienta {
   plataforma: 'todas' | 'movil' | 'escritorio';
   requiereProyecto?: boolean;
   requiereDebian?: boolean;
-  /** Si true, al presionar se usa `openFiles()` en vez de `router.push(ruta)`. */
-  accionEspecial?: 'archivos';
+  /** «archivos»: se usa `openFiles()`; «pantalla-pc» (P064): abre RustDesk con el PC (`abrirPantallaPc`). Si falta la función, `router.push(ruta)`. */
+  accionEspecial?: 'archivos' | 'pantalla-pc';
 }
 
 // ---------------------------------------------------------------------------
@@ -129,6 +129,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   // --- Conectividad ---
   { id: 'compartir-cerca', ruta: '/compartir-cerca', titulo: 'Compartir cerca', icono: '📡', categoria: 'conectividad', plataforma: 'movil' },
   { id: 'mi-pc', ruta: '/mi-pc', titulo: 'Mi PC', icono: '🖥️', categoria: 'conectividad', plataforma: 'todas' },
+  { id: 'pantalla-pc', ruta: '/mi-pc', titulo: 'Ver la pantalla del PC', corto: 'Pantalla del PC', icono: '🖱️', categoria: 'conectividad', plataforma: 'movil', accionEspecial: 'pantalla-pc' },
   { id: 'conectores', ruta: '/conectores', titulo: 'Conectores', icono: '🔌', categoria: 'conectividad', plataforma: 'todas' },
   { id: 'nubes', ruta: '/nubes', titulo: 'Nubes', icono: '☁️', categoria: 'conectividad', plataforma: 'todas' },
 
@@ -171,9 +172,10 @@ export function porCategoria(cat: Categoria): Herramienta[] {
 export function pressHerramienta(
   h: Herramienta,
   nav: { push: (ruta: string) => void },
-  extras?: { openFiles?: () => void },
+  extras?: { openFiles?: () => void; pantallaPc?: () => void },
 ): void {
   if (h.accionEspecial === 'archivos' && extras?.openFiles) extras.openFiles();
+  else if (h.accionEspecial === 'pantalla-pc' && extras?.pantallaPc) extras.pantallaPc();
   else nav.push(h.ruta);
 }
 

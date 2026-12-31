@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { LayoutAnimation, Platform, Pressable, ScrollView, TextInput, UIManager, useWindowDimensions, View } from 'react-native';
 import { desktop } from '@/lib/desktop';
-import { openFiles } from '@/lib/files-app';
+import { accionesHerramienta } from '@/lib/herramientas-acciones';
 import { CATEGORIAS, buscarHerramientas, porCategoria, pressHerramienta, type Categoria, type Herramienta } from '@/lib/herramientas';
 import { FavoritosFila } from '@/components/favoritos';
 import { BackHeader, Screen } from '@/components/screen';
@@ -59,7 +59,7 @@ function AccordionCategory({ cat, expanded, onToggle }: {
             return (
               <Pressable
                 key={h.id}
-                onPress={soloMovil ? undefined : () => pressHerramienta(h, router, { openFiles })}
+                onPress={soloMovil ? undefined : () => pressHerramienta(h, router, accionesHerramienta)}
                 accessibilityRole="button"
                 accessibilityLabel={h.titulo}
                 disabled={!!soloMovil}
@@ -91,7 +91,7 @@ function toTile(h: Herramienta): Tile {
     key: h.id,
     emoji: h.icono,
     label: h.titulo,
-    onPress: soloMovil ? () => {} : () => pressHerramienta(h, router, { openFiles }),
+    onPress: soloMovil ? () => {} : () => pressHerramienta(h, router, accionesHerramienta),
     opacity: soloMovil ? 0.4 : undefined,
     hint: soloMovil ? 'Solo en el teléfono' : undefined,
   };

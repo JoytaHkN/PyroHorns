@@ -1992,3 +1992,8 @@ y seguir utilizando mi pc con el gguf de mi preferencia» (Mi PC); «¿por qué 
 - **B (hecho):** podcast a varias voces guardado (.m4a con capítulos) con las voces propias (Kotlin `voiceToFile`) y ffmpeg en Debian.
 - **C (hecho):** video de la presentación con una ilustración por diapositiva (todas, decisión del usuario; ≈ 3 min cada una) y su narración; «Ilustrar» en los diagramas. Las ilustraciones no van a la galería; el audio y el video sí (Música/Películas → PyroHorns → Cuadernos).
 - **Fuera por ahora:** video generado por IA (no hay modelo que quepa en el teléfono) y preguntar en vivo al podcast.
+
+### P064 — Ver la pantalla del PC con RustDesk (pedido el 2026-12-31 con una captura de Instagram: «Creo que esto tiene futuro en el apartado de mi pc»; decidido A, F-Droid y Play Store, atajo en Explorar)
+- **Licencia:** `rustdesk/rustdesk` y `rustdesk/rustdesk-server` son AGPL-3.0: no se copia, enlaza ni empaqueta nada suyo. PyroHorns solo da los comandos de instalación oficiales y abre la app con su enlace `rustdesk://connection/new/<dirección>`.
+- **Hecho:** paso 5 opcional de Mi PC (5-A instalar en el PC según la rueda, acceso directo por IP en el puerto 21118 y contraseña permanente; 5-B instalar en el teléfono desde F-Droid o Play Store; 5-C dirección de Tailscale y «Abrir RustDesk con mi PC»), atajo «Ver la pantalla del PC» en Explorar → Conectividad y el esquema `rustdesk` en `<queries>`. Datos en `src/data/my-pc.ts`, apertura en `src/lib/pantalla-pc.ts`; prueba `tests/mi-pc-rustdesk.test.ts`.
+- **No entra:** servidor propio de RustDesk (B): Tailscale ya hace de red privada.
