@@ -3,6 +3,7 @@
 export interface WheelOption {
   id: string;
   label: string;
+  description?: string | undefined;
   hint?: string | undefined;
 }
 
@@ -50,7 +51,7 @@ export function defaultOpenGroup(groups: readonly ModelGroup[], value: string | 
 export function filterOptions(options: readonly GroupOption[], query: string): GroupOption[] {
   const q = query.trim().toLowerCase();
   if (!q) return [...options];
-  return options.filter((o) => `${o.label} ${o.hint ?? ''} ${o.id}`.toLowerCase().includes(q));
+  return options.filter((o) => `${o.label} ${o.description ?? ''} ${o.hint ?? ''} ${o.id}`.toLowerCase().includes(q));
 }
 
 /** Alto de cada fila: nombre (14) y pista (11) con su interlineado, más aire; crece con el tamaño de letra para no cortar. */

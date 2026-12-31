@@ -1506,11 +1506,11 @@ export const useAgent = create<Store>()((set, get) => {
       void (async () => {
         try {
           await codexEnsure(share);
-          const result = (await codexCall('model/list')) as { data?: { id?: string; displayName?: string }[] } | null;
+          const result = (await codexCall('model/list')) as { data?: { id?: string; displayName?: string; description?: string }[] } | null;
           useLocalAgents.getState().setCodex(
             (result?.data ?? [])
               .filter((m) => !!m.id)
-              .map((m) => ({ id: m.id!, name: m.displayName ?? m.id!, technical: m.id!, thinking: true })),
+              .map((m) => ({ id: m.id!, name: m.displayName ?? m.id!, technical: m.id!, ...(m.description?.trim() ? { description: m.description.trim().slice(0, 240) } : {}), thinking: true })),
           );
         } catch {
           // Sin sesión de ChatGPT o sin Codex instalado: el selector enseña lo que ya tuviera.

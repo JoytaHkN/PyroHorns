@@ -23,7 +23,8 @@ function Row({ opt, selected, onPress }: { opt: GroupOption; selected: boolean; 
     >
       <View style={{ flex: 1 }}>
         <T size={14} weight={selected ? 'semibold' : 'regular'} numberOfLines={1}>{opt.label}</T>
-        {opt.hint ? <T size={11} tone="muted" numberOfLines={1}>{opt.hint}</T> : null}
+        {opt.description ? <T size={11} tone="muted" numberOfLines={2}>{opt.description}</T> : null}
+        {opt.hint ? <T size={9} tone="muted" numberOfLines={1}>{opt.hint}</T> : null}
       </View>
       {selected ? <T size={14}>✓</T> : null}
     </Pressable>

@@ -45,6 +45,7 @@ check(filterOptions(muchos, '').length === muchos.length, 'sin texto, la lista c
 check(filterOptions(muchos, 'glm').length === 1 && filterOptions(muchos, 'glm')[0]?.id === 'oc:opencode-go/a', 'busca por nombre');
 check(filterOptions(muchos, 'opencode-go/b').length === 1, 'busca por la pista técnica');
 check(filterOptions(muchos, 'GRATIS').length === 2, 'el buscador ignora mayúsculas');
+check(filterOptions([{ id: 'x', label: 'Modelo X', description: 'Construir y planificar' }], 'planificar').length === 1, 'el buscador también encuentra la descripción');
 check(filterOptions(muchos, 'zzz').length === 0, 'sin coincidencias, lista vacía');
 
 done();

@@ -15,6 +15,7 @@ import { CLOUD_MODELS, estimateRamGiB, contextTokens } from '@/data/models';
 import { phoneAgentModels } from '@/lib/local-agent-engine';
 import { getCloudKey } from '@/lib/cloud';
 import { refreshOpenCodeModels } from '@/lib/opencode-local';
+import { describirModelo } from '@/lib/model-purpose';
 import { ACCESS, EFFORT_LABEL, EFFORTS, MODELS, PROMPT_MAX, PROMPT_PRESETS, type WorkshopOptions } from '@/lib/workshop';
 import { ACCOUNT_RELIEF_AGENTS, AGENT_RELIEF_DEFAULTS, EARLY_STEPS, RELIEF_AGENTS } from '@/lib/smo/agent-relief';
 import { AGENT_QUOTA_PROVIDER } from '@/lib/smo/transfer';
@@ -38,6 +39,7 @@ import { T } from './text';
 interface Choice {
   id: string;
   label: string;
+  description?: string;
   hint?: string;
   /** Para el desplegable por grupos (P072): proveedor del modelo (hoy, solo OpenCode). */
   group?: string;
@@ -51,7 +53,7 @@ function Rows({ values, value, onPick }: { values: Choice[]; value: string; onPi
   const pal = usePalette();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
-  const found = values.filter((v) => !q || `${v.label} ${v.hint ?? ''} ${v.id}`.toLowerCase().includes(q));
+  const found = values.filter((v) => !q || `${v.label} ${v.description ?? ''} ${v.hint ?? ''} ${v.id}`.toLowerCase().includes(q));
   const shown = found.slice(0, SHOWN);
   return (
     <View style={{ borderRadius: 16, borderWidth: 1, borderColor: pal.line, overflow: 'hidden' }}>
@@ -62,7 +64,8 @@ function Rows({ values, value, onPick }: { values: Choice[]; value: string; onPi
         <Pressable key={v.id} onPress={() => onPick(v.id)} accessibilityRole="radio" accessibilityState={{ checked: v.id === value }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: v.id === value ? pal.surface2 : 'transparent' }}>
           <View style={{ flex: 1 }}>
             <T size={14} weight={v.id === value ? 'semibold' : 'regular'}>{v.label}</T>
-            {v.hint ? <T size={11} tone="muted" numberOfLines={1}>{v.hint}</T> : null}
+            {v.description ? <T size={11} tone="muted" numberOfLines={2}>{v.description}</T> : null}
+            {v.hint ? <T size={v.description ? 9 : 11} tone="muted" numberOfLines={1}>{v.hint}</T> : null}
           </View>
           {v.id === value ? <T size={15}>✓</T> : null}
         </Pressable>
@@ -81,13 +84,32 @@ export function useModelChoices(options: WorkshopOptions): Choice[] {
   useModelServers((s) => s.running); // vuelve a pintar cuando se enciende o apaga un servidor local
   const codex = useLocalAgents((s) => s.codex);
   const agent = options.agent ?? 'claude';
-  if (agent === 'claude') return [{ id: '', label: 'El de Claude Code' }, ...(claude.length ? claude.map((m) => ({ id: m.value, label: m.name, hint: m.hint })) : MODELS.map((m) => ({ id: m, label: m })))];
-  if (agent === 'local') return options.localWhere === 'pc' ? [] : phoneAgentModels().map((m) => ({ id: m.id, label: m.name, hint: `${m.tools ? 'plantilla con herramientas · ' : ''}≈ ${estimateRamGiB(m, contextTokens(m, false, false)).toFixed(1)} GiB de RAM` }));
-  if (agent === 'agy') return agy.map((m) => ({ id: m.id, label: m.name }));
-  if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.technical, group: m.providerName ?? m.providerId ?? 'OpenCode', groupKey: m.providerId }));
-  if (agent === 'dsh') return [...localModelIds(), ...dshModelOptions()];
-  if (agent === 'cloud') return CLOUD_MODELS.filter((m) => m.cloud?.provider === options.cloudProvider).map((m) => ({ id: m.cloud!.apiModel, label: m.name }));
-  return codex.map((m) => ({ id: m.id, label: m.name }));
+  if (agent === 'claude') {
+    const models = claude.length ? claude.map((m) => ({ id: m.value, label: m.name, hint: m.hint })) : MODELS.map((m) => ({ id: m, label: m }));
+    return [
+      { id: '', label: 'El de Claude Code', description: describirModelo({ id: 'claude-code:plan', name: 'Claude Code · el de tu plan' }, 'claude-code') },
+      ...models.map((m) => ({ ...m, description: describirModelo({ id: m.id, name: m.label }, 'claude-code') })),
+    ];
+  }
+  if (agent === 'local') return options.localWhere === 'pc' ? [] : phoneAgentModels().map((m) => ({
+    id: m.id,
+    label: m.name,
+    description: describirModelo(m, 'phone'),
+    hint: `${m.tools ? 'plantilla con herramientas · ' : ''}≈ ${estimateRamGiB(m, contextTokens(m, false, false)).toFixed(1)} GiB de RAM`,
+  }));
+  if (agent === 'agy') return agy.map((m) => ({ id: m.id, label: m.name, hint: m.technical, description: describirModelo(m, 'antigravity') }));
+  if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.technical, description: describirModelo(m, 'opencode'), group: m.providerName ?? m.providerId ?? 'OpenCode', groupKey: m.providerId }));
+  if (agent === 'dsh') return [
+    ...localModelIds().map((m) => ({ ...m, description: describirModelo({ id: m.id, name: m.label, technical: m.id }, 'dsh') })),
+    ...dshModelOptions().map((m) => ({ ...m, description: describirModelo({ id: m.id, name: m.label, technical: m.id }, 'dsh') })),
+  ];
+  if (agent === 'cloud') return CLOUD_MODELS.filter((m) => m.cloud?.provider === options.cloudProvider).map((m) => ({
+    id: m.cloud!.apiModel,
+    label: m.name,
+    description: describirModelo(m, 'cloud'),
+    hint: m.cloud!.apiModel,
+  }));
+  return codex.map((m) => ({ id: m.id, label: m.name, hint: m.technical, description: describirModelo(m, 'codex') }));
 }
 
 /** Cambiar de proveedor: los que ya tienen clave (o no la piden) van primero. */

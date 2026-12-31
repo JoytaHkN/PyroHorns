@@ -7,10 +7,11 @@ import { agyHasToken, cliInstalled, openCodeStatus } from '@pyrohorns/llama/src/
 import { MY_PC } from '@/data/my-pc';
 import { MODES, modeById } from '@/data/agents';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
-import { CLAUDE_CODE_MODELS, CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById } from '@/data/models';
+import { CLAUDE_CODE_MODELS, CLOUD_MODELS, LOCAL_MODELS, canChat, contextTokens, modelById, type LocalModel } from '@/data/models';
 import { cuentaDe, SLOT_LABEL } from '@/lib/cuentas-dobles';
 import { refreshAgyModels } from '@/lib/agy-local';
 import { formatTokens } from '@/lib/context';
+import { describirModelo } from '@/lib/model-purpose';
 import { completeProviderOAuth, connectProviderKey, listIntegrations, refreshOpenCodeModels, startProviderOAuth, type Integration, type ProviderOAuth } from '@/lib/opencode-local';
 import { isImageModel } from '@/lib/vision';
 import { activeModelId, modeModelId, useSettings } from '@/store/settings';
@@ -49,7 +50,7 @@ const RUNTIMES: { id: Runtime; label: string; short: string; hint: string; emoji
 ];
 
 /** Una opción dentro de un desplegable: baldosa, nombre y detalle; la elegida, con fondo de fuego suave. */
-function OptionRow({ on, label, hint, onPress, tile, favorite }: { on: boolean; label: string; hint?: string; onPress: () => void; tile: ReactNode; favorite?: { on: boolean; toggle: () => void } }) {
+function OptionRow({ on, label, description, hint, onPress, tile, favorite }: { on: boolean; label: string; description?: string; hint?: string; onPress: () => void; tile: ReactNode; favorite?: { on: boolean; toggle: () => void } }) {
   const pal = usePalette();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 14, backgroundColor: on ? 'rgba(255,106,26,0.18)' : 'transparent' }}>
@@ -73,8 +74,9 @@ function OptionRow({ on, label, hint, onPress, tile, favorite }: { on: boolean; 
           <T size={14} weight={on ? 'semibold' : 'medium'} numberOfLines={1}>
             {label}
           </T>
+          {description ? <T size={11} tone="muted" numberOfLines={2}>{description}</T> : null}
           {hint ? (
-            <T size={11} tone="muted" numberOfLines={2}>
+            <T size={description ? 9 : 11} tone="muted" numberOfLines={1}>
               {hint}
             </T>
           ) : null}
@@ -103,7 +105,7 @@ function CloudGroup({
 }: {
   name: string;
   note: string;
-  models: { id: string; name: string }[];
+  models: LocalModel[];
   active: string | null;
   onPick: (id: string | null) => void;
   open: boolean;
@@ -122,7 +124,7 @@ function CloudGroup({
         {note}
       </T>
       {models.map((m) => (
-        <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} on={active === m.id} onPress={() => onPick(active === m.id ? null : m.id)} favorite={favoriteOf(m.id)} />
+        <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} description={describirModelo(m, 'cloud')} hint={m.cloud?.apiModel} on={active === m.id} onPress={() => onPick(active === m.id ? null : m.id)} favorite={favoriteOf(m.id)} />
       ))}
     </Collapsible>
   );
@@ -332,11 +334,11 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
   const openCodePago = openCode.filter((m) => m.providerId === 'opencode-go').length;
   const allModels = useMemo(
     () => [
-      ...phone.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: m.thinking })),
-      ...cloudAll.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: m.thinking })),
-      ...CLAUDE_CODE_MODELS.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, thinking: true })),
-      ...openCode.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: `OpenCode · ${m.technical}`, thinking: true })),
-      ...agy.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: `Antigravity · ${m.technical}`, thinking: true })),
+      ...phone.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.role, description: describirModelo(m, 'phone'), thinking: m.thinking })),
+      ...cloudAll.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.cloud?.apiModel, description: describirModelo(m, 'cloud'), thinking: false })),
+      ...CLAUDE_CODE_MODELS.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.localAgent?.model || m.id, description: describirModelo(m, 'claude-code'), thinking: true })),
+      ...openCode.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.technical, description: describirModelo(m, 'opencode'), thinking: m.thinking })),
+      ...agy.map((m) => ({ kind: 'model' as const, id: m.id, name: m.name, hint: m.technical, description: describirModelo(m, 'antigravity'), thinking: m.thinking })),
     ],
     [phone, cloudAll, openCode, agy],
   );
@@ -356,15 +358,18 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     ];
     const kept = candidates.filter((c) => c.id === s.modelOverride || !off.has(c.provider));
     const ordered = s.autoSelector.mode === 'manual' ? kept : sortModelsByCapability(kept);
-    return ordered.map((c) => ({ id: c.id, label: c.label, hint: allModels.find((m) => m.id === c.id)?.hint }));
+    return ordered.map((c) => {
+      const model = allModels.find((m) => m.id === c.id);
+      return { id: c.id, label: c.label, hint: model?.hint, description: model?.description };
+    });
   }, [phone, cloudAll, openCode, agy, allModels, s.autoSelector, s.modelOverride, claudeReady]);
-  const modelRow = (m: { id: string; name: string; hint?: string; thinking?: boolean }) => (
-    <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} hint={`${m.hint ?? ''}${m.thinking ? ' · 🧠 razona' : ''}`.trim()} on={s.modelOverride === m.id} onPress={() => pick(m.id)} favorite={favoriteOf(m.id)} />
+  const modelRow = (m: { id: string; name: string; description?: string; hint?: string; thinking?: boolean }) => (
+    <OptionRow key={m.id} tile={<ModelTile id={m.id} size={30} />} label={m.name} description={m.description} hint={`${m.hint ?? ''}${m.thinking ? ' · 🧠 razona' : ''}`.trim()} on={s.modelOverride === m.id} onPress={() => pick(m.id)} favorite={favoriteOf(m.id)} />
   );
   const results = q
     ? [
         ...MODES.filter((m) => matches(m.label, m.hint)).map((m) => ({ kind: 'mode' as const, id: m.id, name: m.label, hint: `Modo · ${m.hint}` })),
-        ...allModels.filter((m) => matches(m.name, m.hint, m.id)),
+        ...allModels.filter((m) => matches(m.name, m.description, m.hint, m.id)),
       ]
     : [];
 
@@ -479,7 +484,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                     <View style={{ paddingHorizontal: 6 }}>
                       <CuentaSelector service="claude" onLeave={() => onOpenChange(false)} />
                     </View>
-                    {claudeReady ? CLAUDE_CODE_MODELS.map((m) => modelRow({ id: m.id, name: m.name, hint: m.role, thinking: true })) : null}
+                    {claudeReady ? CLAUDE_CODE_MODELS.map((m) => modelRow({ id: m.id, name: m.name, hint: m.localAgent?.model || m.id, description: describirModelo(m, 'claude-code'), thinking: true })) : null}
                   </Collapsible>
                 ) : null}
 
@@ -501,7 +506,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                     </View>
                     {openCodeGroups.map(([key, group]) => (
                       <Collapsible key={key} title={key === 'opencode-go' ? `⭐ ${group.name} · tu plan` : group.name} detail={`${group.models.length} modelos${key === 'opencode-go' ? ' de pago' : ''}`} open={expanded.includes(`oc-${key}`)} onToggle={() => toggle(`oc-${key}`)}>
-                        {group.models.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
+                        {group.models.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, description: describirModelo(m, 'opencode'), thinking: m.thinking }))}
                       </Collapsible>
                     ))}
                     <View style={{ paddingHorizontal: 6 }}>
@@ -538,7 +543,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                     <View style={{ paddingHorizontal: 6 }}>
                       <CuentaSelector service="antigravity" onLeave={() => onOpenChange(false)} />
                     </View>
-                    {agy.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, thinking: true }))}
+                    {agy.map((m) => modelRow({ id: m.id, name: m.name, hint: m.technical, description: describirModelo(m, 'antigravity'), thinking: m.thinking }))}
                   </Collapsible>
                 ) : null}
 

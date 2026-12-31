@@ -48,9 +48,10 @@ check(parseAgyLine('no es json') === null && parseAgyLine('{}')?.kind === 'other
 /* OpenCode: el catálogo del servidor. */
 const catalog = openCodeCatalog(
   { data: [{ id: 'opencode', name: 'OpenCode' }, { id: 'other', name: 'Otra' }] },
-  { data: [{ id: 'big-pickle', name: 'Big Pickle', providerID: 'opencode' }, { id: 'raro', providerID: 'other', enabled: false }, { id: 'x', providerID: 'otro' }] },
+  { data: [{ id: 'big-pickle', name: 'Big Pickle', description: 'Perfil del proveedor', providerID: 'opencode', capabilities: { tools: true, input: ['image'] } }, { id: 'raro', providerID: 'other', enabled: false }, { id: 'x', providerID: 'otro' }] },
 );
 check(catalog.length === 2 && catalog[0]!.id === 'opencode-local:opencode/big-pickle' && catalog[0]!.providerName === 'OpenCode', 'catálogo: modelos habilitados, con su empresa');
+check(catalog[0]!.description === 'Perfil del proveedor' && catalog[0]!.tools === true && catalog[0]!.vision === true, 'catálogo: conserva descripción y capacidades declaradas');
 check(catalog[1]!.providerName === 'otro' && catalog[1]!.technical === 'otro/x', 'catálogo: empresa desconocida y el id técnico');
 check(openCodeCatalog(null, null).length === 0, 'catálogo: sin servidor, vacío');
 

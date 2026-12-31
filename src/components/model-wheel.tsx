@@ -111,9 +111,9 @@ export function ModelWheel({
                 <T size={14} weight={selected ? 'semibold' : 'medium'} numberOfLines={1}>
                   {opt.label}
                 </T>
-                {opt.hint ? (
+                {opt.description || opt.hint ? (
                   <T size={11} tone="muted" numberOfLines={1}>
-                    {opt.hint}
+                    {opt.description ?? opt.hint}
                   </T>
                 ) : null}
               </View>
@@ -147,7 +147,7 @@ export function ModelWheelPicker({
   const pal = usePalette();
   const [query, setQuery] = useState('');
   const q = query.trim().toLowerCase();
-  const shown = q ? options.filter((o) => `${o.label} ${o.hint ?? ''} ${o.id}`.toLowerCase().includes(q)) : options;
+  const shown = q ? options.filter((o) => `${o.label} ${o.description ?? ''} ${o.hint ?? ''} ${o.id}`.toLowerCase().includes(q)) : options;
   const step = (delta: number) => {
     const next = wheelStep(shown, value, delta);
     if (next) onChange(next.id);

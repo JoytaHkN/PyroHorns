@@ -12,6 +12,7 @@ import { ModelWheelPicker } from '@/components/model-wheel';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { ACTIVIDADES, esPago, repartir, type CriterioReparto } from '@/lib/smo/reparto';
+import { describirModelo } from '@/lib/model-purpose';
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
@@ -36,7 +37,7 @@ export default function RepartoModelos() {
   const [editando, setEditando] = useState<string | null>(null);
 
   const opcionesRueda = useMemo(
-    () => models.map((m) => ({ id: m.id, label: m.name, hint: `${m.technical}${esPago(m) ? ` · ${precio(m)}` : ' · gratis'}` })),
+    () => models.map((m) => ({ id: m.id, label: m.name, description: describirModelo(m, 'opencode'), hint: `${m.technical}${esPago(m) ? ` · ${precio(m)}` : ' · gratis'}` })),
     [models],
   );
 
@@ -69,6 +70,7 @@ export default function RepartoModelos() {
                   <Pressable onPress={() => setEditando(editando === a.id ? null : a.id)} accessibilityRole="button">
                     <T weight="semibold">{`${a.emoji} ${a.label}`}</T>
                     <T size={12} tone="muted">{m ? `${m.name} · ${precio(m)}` : 'Sin elegir (se usa el equilibrado)'}</T>
+                    {m ? <T size={11} tone="muted">{describirModelo(m, 'opencode')}</T> : null}
                   </Pressable>
                   {editando === a.id ? (
                     <View style={{ gap: 6 }}>
@@ -94,7 +96,13 @@ export default function RepartoModelos() {
                     {principal ? <T size={11} tone="muted">{esPago(principal) ? `Go · ${precio(principal)}` : 'gratis'}</T> : null}
                   </View>
                   <T size={11} tone="muted">{actividad.para}</T>
-                  {respaldo && respaldo.id !== principal?.id ? <T size={11} tone="muted">{`Respaldo gratis: ${respaldo.name}`}</T> : null}
+                  {principal ? <T size={11} tone="muted">{describirModelo(principal, 'opencode')}</T> : null}
+                  {respaldo && respaldo.id !== principal?.id ? (
+                    <>
+                      <T size={11} tone="muted">{`Respaldo gratis: ${respaldo.name}`}</T>
+                      <T size={11} tone="muted">{describirModelo(respaldo, 'opencode')}</T>
+                    </>
+                  ) : null}
                 </View>
               );
             })}

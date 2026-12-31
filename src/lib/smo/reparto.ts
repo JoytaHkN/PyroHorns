@@ -68,6 +68,29 @@ const CURADO: Record<string, { pago: string[]; gratis: string[] }> = {
   rapido: { pago: ['hy4-flash', 'muse-ember-1.1', 'mimo-v2.6-flash'], gratis: ['big-pickle', 'crux-alpha-free'] },
 };
 
+const DESCRIPCION_ACTIVIDAD: Record<string, string> = {
+  arquitectura: 'Planificar',
+  desarrollo: 'Construir y programar',
+  refactor: 'Refactorizar',
+  depuracion: 'Depurar',
+  investigacion: 'Investigar',
+  vision: 'Analizar imágenes',
+  contexto: 'Leer documentos largos',
+  rapido: 'Tareas rápidas',
+};
+
+/** Actividades para las que P071 recomienda un modelo por la tabla curada. */
+export function usosCuradosDelModelo(modelId: string): string[] {
+  const key = modelId.trim().toLowerCase().replace(/^.*\//, '').replace(/:free$/, '');
+  if (!key) return [];
+  return ACTIVIDADES
+    .filter((a) => {
+      const lista = CURADO[a.id];
+      return !!lista && (lista.pago.includes(key) || lista.gratis.includes(key));
+    })
+    .map((a) => DESCRIPCION_ACTIVIDAD[a.id] ?? a.label);
+}
+
 const primeroDisponible = (ids: string[], models: readonly AgentModelEntry[]): AgentModelEntry | null => {
   for (const id of ids) {
     const m = models.find((x) => x.modelId === id);

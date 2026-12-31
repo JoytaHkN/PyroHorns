@@ -18,6 +18,8 @@ export interface AgentModelEntry {
   /** Id en el catálogo de la app (`opencode-local:…` o `agy-local:…`). */
   id: string;
   name: string;
+  /** Descripción del proveedor, si el servidor la ofrece. */
+  description?: string;
   /** OpenCode: empresa del modelo y su id dentro de ella. */
   providerId?: string;
   providerName?: string;
@@ -26,6 +28,8 @@ export interface AgentModelEntry {
   technical: string;
   /** Razonamiento (se marca con un icono en el selector). */
   thinking?: boolean;
+  /** El servidor declara compatibilidad con herramientas. */
+  tools?: boolean;
   /** P071: lo que el servidor cuenta de cada modelo, para repartirlos por actividad. */
   context?: number;
   vision?: boolean;
@@ -196,6 +200,7 @@ interface RawProvider {
 interface RawModel {
   id?: string;
   name?: string;
+  description?: string;
   providerID?: string;
   enabled?: boolean;
   limit?: { context?: number };
@@ -224,11 +229,13 @@ export function openCodeCatalog(providersBody: unknown, modelsBody: unknown): Ag
     out.set(id, {
       id,
       name: m.name || modelId,
+      ...(typeof m.description === 'string' && m.description.trim() ? { description: m.description.trim().slice(0, 240) } : {}),
       providerId,
       providerName: nameOf.get(providerId) ?? providerId,
       modelId,
       technical: `${providerId}/${modelId}`,
       thinking: !!m.compatibility?.reasoningField,
+      tools: !!m.capabilities?.tools,
       ...(m.limit?.context ? { context: m.limit.context } : {}),
       vision: !!m.capabilities?.input?.includes('image'),
       costIn: cost?.input ?? 0,
