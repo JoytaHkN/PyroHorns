@@ -184,6 +184,7 @@ export default function Ciberseguridad() {
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Pill small icon="cloud" label="Materia desde Drive" onPress={() => router.push('/materia-drive')} />
             <Pill small label="🛰️ Arsenal OSINT" onPress={() => router.push('/arsenal-osint')} />
+            <Pill small label="🧪 Laboratorio en casa" onPress={() => router.push('/laboratorio-casa')} />
           </View>
           <T size={11} tone="muted">
             Los temas son una guía general hecha por nosotros a partir del nombre de cada asignatura: sigue el programa y el material oficial de tu universidad.
@@ -217,6 +218,7 @@ export default function Ciberseguridad() {
           <Item first icon="spark" title="Aprender informática" subtitle="Criptografía, sistemas operativos, redes, IA y diseño de sistemas, con diagramas animados y simuladores" onPress={() => router.push('/aprender')} />
           <Item icon="term" title="Bandit: hackear jugando" subtitle={`Juego gratis de OverTheWire: ${LEVEL_COUNT} niveles para aprender la terminal de Linux, con tu progreso y tus claves anotadas`} onPress={() => router.push('/bandit')} />
           <Item icon="spark" title="Auditoría de proyectos" subtitle="TruffleHog, Trivy y Floorplan para practicar sobre tu propio código" onPress={() => router.push('/auditoria')} />
+          <Item icon="term" title="Laboratorio en casa" subtitle="Proxmox aislado, Kali, Wazuh, panel para tus máquinas y 3 ejercicios como defensor" onPress={() => router.push('/laboratorio-casa')} />
         </Group>
       </ScrollView>
     </Screen>

@@ -122,6 +122,7 @@ export const HERRAMIENTAS: Herramienta[] = [
 
   // --- Seguridad ---
   { id: 'arsenal-osint', ruta: '/arsenal-osint', titulo: 'Arsenal OSINT', corto: 'OSINT', icono: '🛰️', categoria: 'seguridad', plataforma: 'todas' },
+  { id: 'laboratorio-casa', ruta: '/laboratorio-casa', titulo: 'Laboratorio en casa', corto: 'Lab. casa', icono: '🧪', categoria: 'seguridad', plataforma: 'todas' },
   { id: 'auditoria', ruta: '/auditoria', titulo: 'Auditoría de proyectos', icono: '🔍', categoria: 'seguridad', plataforma: 'movil', requiereDebian: true },
   { id: 'privacidad', ruta: '/privacidad', titulo: 'Privacidad de apps', icono: '🔒', categoria: 'seguridad', plataforma: 'movil' },
   { id: 'vpn', ruta: '/vpn', titulo: 'VPN propia', icono: '🛡️', categoria: 'seguridad', plataforma: 'movil' },
