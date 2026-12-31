@@ -83,3 +83,7 @@ archivos con `appops set … MANAGE_EXTERNAL_STORAGE allow`), quita el límite d
 3. ¿Quieres que el script **quite el límite siempre** al preparar, o que pregunte antes? (Es un cambio de ajustes de desarrollador de la tablet.)
 4. ¿Empiezo por **F0 + F1 + §2** (conectar, instalar y quitar el límite, con su prueba) y dejamos los escenarios para después?
 5. Para el móvil Huawei: ¿lo haremos con el mismo script cuando lo conectes por USB al computador?
+
+## 8. Descartado por el usuario (2026-12-31)
+Poner el script dentro de la app, con botones «Ejecutar en Debian» o «Que lo haga Claude» (opciones A, B y C de la propuesta), **se descartó**: ninguna opción
+le sirvió. No se programa nada en la app. La verificación sigue solo desde el computador con `scripts/verificar-adb.sh`. No volver a proponerlo sin que lo pida.
