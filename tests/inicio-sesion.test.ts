@@ -18,6 +18,9 @@ check(p2.code === '1SNZ-8SP1F' && p2.url === 'https://auth.openai.com/codex/devi
 const claude = 'Opening browser to sign in…\nIf the browser didn\'t open, visit:\nhttps://claude.ai/oauth/authorize?z-rZu5BVf3-23v2bAnReCZimy8NeBLhkIKYZISlWbrVrM\nPaste code here if prompted > ';
 const p3 = pending(claude);
 check(p3.url?.startsWith('https://claude.ai/oauth/authorize?') === true && p3.needsCode && !p3.code, 'Claude: página y espera de código');
+const soloDireccion = pending('Opening browser to sign in…\nIf the browser didn\'t open, visit:\nhttps://claude.ai/oauth/authorize?z-rZu5BVf3-23v2bAnReCZimy8NeBLhkIKYZISlWbrVrM\n');
+check(soloDireccion.needsCode === true, 'Claude: la casilla del código sale con solo la dirección (el aviso final no llega: no acaba en salto de línea)');
+check(!pending('Open https://github.com/login/device\nCode: 8CA2-4EF6\n').needsCode, 'otros servicios: sin casilla de código');
 check(plain('\u001b[94mhola\u001b[0m') === 'hola', 'quita colores');
 
 check(safeUrl('https://github.com/login/device') !== null && safeUrl('https://evil.com/login') === null && safeUrl('http://github.com/x') === null && safeUrl('https://github.com.evil.com/x') === null && safeUrl('javascript:alert(1)') === null, 'solo se abren páginas conocidas');

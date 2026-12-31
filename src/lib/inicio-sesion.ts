@@ -128,7 +128,7 @@ export interface Pending {
   url?: string;
   /** El código de un solo uso que se escribe en la página (GitHub y ChatGPT). */
   code?: string;
-  /** Claude muestra un código en la página y lo pide de vuelta. */
+  /** Claude muestra un código en la página y lo pide de vuelta. Su aviso «Paste code here» no acaba en salto de línea y la app lee por líneas: no llega nunca, así que basta con su dirección. */
   needsCode: boolean;
 }
 
@@ -140,5 +140,5 @@ export function pending(output: string): Pending {
   // Preferimos el último que mostró (el de Claude cambia en cada intento).
   const link = found[found.length - 1];
   const code = /(?:one-time code[^A-Z0-9\n]*|código[^A-Z0-9\n]*)\n?\s*([A-Z0-9]{4,5}-[A-Z0-9]{4,5})/i.exec(text)?.[1] ?? /\b([A-Z0-9]{4}-[A-Z0-9]{4,5})\b/.exec(text.split(/one-time code/i)[1] ?? '')?.[1];
-  return { ...(link ? { url: link } : {}), ...(code ? { code } : {}), needsCode: /paste code here/i.test(text) };
+  return { ...(link ? { url: link } : {}), ...(code ? { code } : {}), needsCode: /paste code here/i.test(text) || /^https:\/\/claude\.ai\/oauth\/authorize/.test(link ?? '') };
 }
