@@ -488,7 +488,10 @@ export default function InicioSesion() {
             )}
             {oc?.running ? <Chip label="Ver modelos en el chat" soft onPress={() => router.navigate('/chat')} /> : null}
           </View>
-          <T size={12} tone="muted">Los modelos gratis siguen sin clave. Para los de pago, cada cuenta lleva su propia llave:</T>
+          <T size={12} tone="muted">Los modelos gratis siguen sin clave. Para los de pago no se entra con el correo aquí: entra con tu correo en opencode.ai, crea una clave API y pégala aquí. Cada cuenta lleva su propia llave:</T>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Chip label="Abrir opencode.ai para crear la clave" soft onPress={() => void Linking.openURL(OPENCODE_KEY_PAGE)} />
+          </View>
           {slotRow('opencode', 'app', 'OpenCode', oc?.installed ? () => askKey('opencode', 'app') : null, dual?.opencode.app === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
           {slotRow('opencode', 'terminal', 'OpenCode', oc?.installed ? () => askKey('opencode', 'terminal') : null, dual?.opencode.terminal === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
           <TerminalCuenta service="opencode" />
@@ -578,6 +581,15 @@ export default function InicioSesion() {
   );
 }
 
+/** La página donde se crea la clave API de OpenCode (la misma del catálogo de nubes). */
+const OPENCODE_KEY_PAGE = CLOUD_COMPANIES.find((c) => c.id === 'opencode')?.keyPage ?? 'https://opencode.ai/auth';
+
+/** La nota bajo «En la terminal usa»: solo nombra el botón de la terminal que tiene ese agente. */
+function notaTerminal(service: Exclude<DualService, 'openrouter'>): string {
+  const boton = service === 'claude' ? '«Claude»' : service === 'codex' ? '«Codex»' : null;
+  return boton ? `Vale para las terminales que abras desde ahora y para el botón ${boton} de la terminal.` : 'Vale para las terminales que abras desde ahora.';
+}
+
 /**
  * Spec 002 (corrección A): qué cuenta usa la terminal para este agente. Por defecto la Cuenta 2 (lo de siempre); con la Cuenta 1, el
  * programa se llama tal cual. Al cambiarla se rehacen las funciones de la terminal.
@@ -596,7 +608,7 @@ function TerminalCuenta({ service }: { service: Exclude<DualService, 'openrouter
     <View style={{ gap: 6, borderTopWidth: 1, borderColor: 'transparent', paddingTop: 4 }}>
       <T size={12} weight="semibold">{busy ? 'En la terminal: guardando…' : 'En la terminal usa'}</T>
       <Chips values={(['app', 'terminal'] as Slot[]).map((id) => ({ id, label: SLOT_LABEL[id] }))} value={elegida} onPick={pick} />
-      <T size={11} tone="muted">Vale para las terminales que abras desde ahora y para los botones «Claude» y «Codex» de la terminal.</T>
+      <T size={11} tone="muted">{notaTerminal(service)}</T>
     </View>
   );
 }

@@ -250,3 +250,4 @@
 - 2026-12-31 · (este commit) · Estilo de la lección en los diagramas del chat y de los cuadernos y en las guías de pasos (Mi PC, Inicio de sesión) (P056); 248 pruebas OK; sin probar en el móvil.
 - 2026-12-31 · (este commit) · Eliminar un proyecto del Taller: papelera de 7 días y borrado en GitHub con copia .zip, nombre exacto, huella o PIN y 10 s (P057); 249 pruebas OK; sin probar en el móvil.
 - 2026-12-31 · (este commit) · Integraciones de P058: Arsenal OSINT con lista MIT de huella fijada y «A la terminal», tableros por proyecto con línea de tiempo y publicar en la web con GitHub Pages; 250 pruebas OK; sin probar en el móvil.
+- 2026-12-31 · (este commit) · Inicio de sesión: la tarjeta de OpenCode explica que la clave se crea con el correo en opencode.ai, con botón para abrirla, y la nota de la terminal nombra solo el botón de cada agente (P059); 251 pruebas OK; sin probar en el móvil.
