@@ -186,8 +186,20 @@ export const KEY_FILE = '~/.ssh/pyrohorns_mipc';
 export const sshCommand = (target: string) =>
   `command -v ssh >/dev/null || apt-get install -y openssh-client; mkdir -p ~/.ssh && chmod 700 ~/.ssh; ` +
   `[ -f ${KEY_FILE} ] || ssh-keygen -q -t ed25519 -N '' -C pyrohorns-mipc -f ${KEY_FILE}; ` +
+  `echo '[PyroHorns] Conectando con el PC. Si te pide contrasena, es que al PC aun le falta la llave de este telefono: no la escribas, autorizala primero (Mi PC, paso 1 del PC: Instalar la llave del telefono).'; ` +
   `ssh -N -T -i ${KEY_FILE} -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 ` +
-  `-o StrictHostKeyChecking=ask -o ForwardAgent=no -o ForwardX11=no -L 127.0.0.1:${MY_PC_PORT}:127.0.0.1:${MY_PC_PORT} ${target}`;
+  `-o StrictHostKeyChecking=ask -o ForwardAgent=no -o ForwardX11=no -o NumberOfPasswordPrompts=1 -L 127.0.0.1:${MY_PC_PORT}:127.0.0.1:${MY_PC_PORT} ${target}; ` +
+  SSH_DIAGNOSTICO;
+
+/**
+ * Lo que se escribe en la terminal cuando el túnel se corta con error (código 255 de ssh): cada mensaje de ssh tiene una causa distinta
+ * y la app no la ve (la conexión corre en la terminal), así que se explican las dos juntas para que se reconozca la suya.
+ */
+export const SSH_DIAGNOSTICO =
+  `rc=$?; [ $rc -eq 0 ] || echo "[PyroHorns] El tunel termino (codigo $rc). Mira la ultima linea de arriba: ` +
+  `Connection timed out = el PC esta apagado, suspendido o sin Tailscale; ` +
+  `Permission denied = al PC le falta la llave de este telefono (Mi PC, paso 1 del PC) o el usuario no es el del PC (en el PC: whoami); ` +
+  `Host key verification failed = la huella del PC cambio, no sigas hasta confirmarla."`;
 
 /** Crea la llave si falta y escribe la parte pública (la que se instala en el PC). */
 export const publicKeyScript = () =>
