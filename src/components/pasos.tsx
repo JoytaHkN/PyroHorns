@@ -19,7 +19,7 @@ function useHechos(guia: string): number[] {
 }
 
 /** El número del paso en su círculo: ✓ si está hecho; anillo y halo si es el que toca. */
-function Numero({ n, estado, tam = 30 }: { n: number | string; estado: 'hecho' | 'actual' | 'pendiente'; tam?: number }) {
+export function Numero({ n, estado, tam = 30 }: { n: number | string; estado: 'hecho' | 'actual' | 'pendiente'; tam?: number }) {
   const pal = usePalette();
   const hecho = estado === 'hecho';
   const actual = estado === 'actual';

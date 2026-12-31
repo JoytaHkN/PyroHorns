@@ -2,7 +2,7 @@ import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
-import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Icon } from '@/components/icons';
 import { Chip, GlassInput, Pill } from '@/components/premium';
@@ -39,6 +39,9 @@ import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { ACCESS } from '@/lib/workshop';
 import { CUANDO_OPCIONES, PARADAS_OPCIONES } from '@/lib/metodo-proyecto';
 import { useMetodo } from '@/store/metodo-proyecto';
+import { borrarScript, diasRestantes, eliminable, vencidos } from '@/lib/papelera-taller';
+import { usePapeleraTaller } from '@/store/papelera-taller';
+import { useConvs } from '@/store/taller-conversaciones';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
@@ -73,7 +76,10 @@ export default function Taller() {
     const i = recent.indexOf(path);
     return i < 0 ? recent.length : i;
   };
-  const all = [...chosen, ...found].sort((a, b) => rank(a.path) - rank(b.path));
+  // P057: lo que está en la papelera no se muestra (ni sus conversaciones, que solo se ven desde el proyecto).
+  const papelera = usePapeleraTaller((s) => s.lista);
+  const [verPapelera, setVerPapelera] = useState(false);
+  const all = [...chosen, ...found].filter((p) => !papelera.some((e) => e.path === p.path)).sort((a, b) => rank(a.path) - rank(b.path));
   const projects = all.filter((p) => p.name.toLowerCase().includes(filter.trim().toLowerCase()));
 
   const warn = (text: string) => {
@@ -146,9 +152,36 @@ export default function Taller() {
     const path = await pick();
     if (path) useSettings.getState().setWorkshopFolder(path, true);
   };
+  /** P057: borra de verdad (tras los 7 días o con «Borrar ahora») y se lleva sus conversaciones; el consumo se conserva. */
+  const borrarDefinitivo = useCallback(
+    async (path: string, silencioso: boolean) => {
+      const { code, output } = await runJob(borrarScript(path), share, 'Vaciando la papelera del Taller…').catch(() => ({ code: 1, output: '' }));
+      if (code !== 0) {
+        if (!silencioso) Alert.alert('No se pudo borrar', output.split('\n').slice(-3).join('\n'));
+        return;
+      }
+      const convs = useConvs.getState();
+      for (const c of convs.list.filter((x) => x.path === path)) convs.remove(c.id);
+      usePapeleraTaller.getState().olvidar(path);
+      setFound(find());
+    },
+    [share, find],
+  );
+  // Al abrir el Taller, lo que cumplió 7 días en la papelera se borra (sin preguntar: ya se decidió al eliminarlo).
+  useEffect(() => {
+    if (!state.installed) return;
+    for (const e of vencidos(usePapeleraTaller.getState().lista, Date.now())) void borrarDefinitivo(e.path, true);
+  }, [state.installed, borrarDefinitivo]);
+  const eliminar = (p: Project, modo: 'telefono' | 'github') => router.push({ pathname: '/taller-eliminar', params: { path: p.path, name: p.name, modo } });
   const menu = (p: Project) =>
     Alert.alert(p.name, 'Subir guarda todos los cambios y los envía a GitHub; si el proyecto no está allí, crea un repositorio privado.', [
       ...(folders.includes(p.path) ? [{ text: 'Quitar de la lista', onPress: () => useSettings.getState().setWorkshopFolder(p.path, false) }] : []),
+      ...(eliminable(p.path)
+        ? [
+            { text: '🗑 Eliminar del teléfono…', style: 'destructive' as const, onPress: () => eliminar(p, 'telefono') },
+            { text: '⚠ Eliminar también en GitHub…', style: 'destructive' as const, onPress: () => eliminar(p, 'github') },
+          ]
+        : []),
       { text: 'Cancelar', style: 'cancel' as const },
       { text: 'Subir a GitHub', onPress: () => void job(`Subiendo ${p.name}…`, publishScript(p.path, p.name), `Subido: ${p.name}`) },
       ...GH_ACTIONS.map((a) => ({
@@ -304,6 +337,32 @@ export default function Taller() {
             <Item first icon="folder" title="Sin proyectos" subtitle={state.installed ? 'Toca «Añadir proyecto»' : 'Primero instala Debian (Terminal Debian)'} />
           )}
         </Group>
+        {papelera.length ? (
+          <Collapsible title={`🗑 Papelera (${papelera.length})`} detail="Se recuperan con sus conversaciones; a los 7 días se borran solos" open={verPapelera} onToggle={() => setVerPapelera((v) => !v)}>
+            <Group>
+              {papelera.map((e, i) => {
+                const dias = diasRestantes(e, Date.now());
+                return (
+                  <Item key={e.path} first={i === 0} icon="trash" title={e.name} subtitle={dias ? `Se borra en ${dias} ${dias === 1 ? 'día' : 'días'} · ${e.path}` : `Se borra al abrir el Taller · ${e.path}`}>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap', paddingTop: 6 }}>
+                      <Chip label="Recuperar" onPress={() => { usePapeleraTaller.getState().recuperar(e.path); setFound(find()); }} />
+                      <Chip
+                        label="Borrar ahora"
+                        soft
+                        onPress={() =>
+                          Alert.alert(`¿Borrar «${e.name}» para siempre?`, 'Se borran la carpeta y sus conversaciones del Taller. No se puede deshacer. GitHub no se toca.', [
+                            { text: 'Cancelar', style: 'cancel' },
+                            { text: 'Borrar para siempre', style: 'destructive', onPress: () => void borrarDefinitivo(e.path, false) },
+                          ])
+                        }
+                      />
+                    </View>
+                  </Item>
+                );
+              })}
+            </Group>
+          </Collapsible>
+        ) : null}
       </ScrollView>
       {state.installed ? (
         <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 6 }}>
