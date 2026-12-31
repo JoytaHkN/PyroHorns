@@ -46,7 +46,7 @@ check(!Object.keys(pkg.dependencies ?? {}).some((n) => /rustdesk/i.test(n)), 'si
 
 // --- Paso 5 en Mi PC ---
 const mipc = leer('src/app/mi-pc.tsx');
-check(mipc.includes('const OPCIONALES = [4, 5];') && mipc.includes("'Ver y manejar la pantalla del PC'"), 'Mi PC tiene el paso 5, opcional');
+check(mipc.includes('const OPCIONALES = [5];') && mipc.includes("'Ver y manejar la pantalla del PC'"), 'Mi PC tiene el paso 5, opcional');
 check(['5-A', '5-B', '5-C'].every((id) => mipc.includes(`<SubPaso id="${id}"`)), 'con sus tres sub-pasos');
 check(mipc.includes('RUSTDESK_FDROID_URL') && mipc.includes('RUSTDESK_PLAY_URL'), 'los dos botones de instalar en el teléfono');
 check(mipc.includes('abrirPantallaPc()') && mipc.includes('Habilitar acceso directo por IP') && mipc.includes('contraseña permanente'), 'abre RustDesk y explica el acceso directo por IP');

@@ -68,7 +68,7 @@ const DISTRO_OPTIONS = PC_DISTROS.map((d) => ({ id: d.id, label: d.label, hint: 
 
 /** P056: la guía de Mi PC con el estilo de las lecciones (avance, pasos marcables y comandos en su recuadro). Los pasos 4 y 5 son opcionales. */
 const GUIA = 'mi-pc';
-const OPCIONALES = [4, 5];
+const OPCIONALES = [5];
 const WAYDROID_ARRANCAR = 'waydroid session start\nwaydroid show-full-ui';
 const WAYDROID_APK = 'waydroid app install /ruta/al/PyroHorns.apk';
 
@@ -87,7 +87,7 @@ function MiPc() {
     `Instalar la app en ${info.label}`,
     'Abrir PyroHorns en el computador y poner el motor en marcha',
     'Conectar el teléfono con el computador',
-    'Que no pida la contraseña cada vez',
+    'Autorizar la llave del teléfono en el PC',
     'Ver y manejar la pantalla del PC',
   ];
   const rd = rustdeskCommands(distro);
@@ -275,19 +275,20 @@ function MiPc() {
             <Pill small label="Conectar" onPress={tunnel} />
           </View>
           <T size={12} tone="muted" weight="semibold">
-            Importante: al tocar «Conectar» se va a abrir una pantalla de terminal. Escribe ahí la contraseña del computador
-            (no se ve mientras la escribes) y pulsa Enter. No cierres esa pantalla: mientras esté abierta, el teléfono y el
-            computador están enlazados. Si la cierras, la conexión se corta y hay que volver a tocar «Conectar».
+            Importante: el túnel entra solo con la llave del teléfono (no usa contraseña), así que antes haz el paso 4 una vez.
+            Al tocar «Conectar» se abre una pantalla de terminal: si es la primera vez, compara la huella del PC y escribe yes.
+            No cierres esa pantalla: mientras esté abierta, el teléfono y el computador están enlazados. Si la cierras, la
+            conexión se corta y hay que volver a tocar «Conectar».
           </T>
           <T size={11} tone="muted">
-            Si al escribir la contraseña sale «Permission denied», revisa que el usuario y la dirección estén bien escritos.
+            Si sale «Permission denied», al PC le falta la llave de este teléfono (paso 4) o el usuario no es el del PC (en el PC: whoami).
             Si dice «Connection refused», asegúrate de que el motor esté en marcha en el computador (paso 2).
             Si usas Tailscale y no conecta, comprueba que esté encendido en el PC y en el celular con la misma cuenta.
           </T>
         </PasoTarjeta>
 
-        <PasoTarjeta guia={GUIA} n={4} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[3]!} detalle="Opcional">
-          <T size={13}>Si te da lata escribir la contraseña cada vez que conectas, puedes dejar una «llave» guardada para que entre solo.</T>
+        <PasoTarjeta guia={GUIA} n={4} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[3]!} detalle="Necesario">
+          <T size={13}>El túnel entra solo con una «llave» de este teléfono: se crea aquí y se instala una vez en el PC con los pasos de abajo. Sin ella no conecta.</T>
           <View style={{ flexDirection: 'row' }}>
             <Pill small primary label={making ? 'Preparando…' : pub ? 'Mostrar de nuevo' : 'Crear la llave y ver los pasos'} onPress={() => void makeKey()} />
           </View>

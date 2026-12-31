@@ -177,7 +177,7 @@ export const KEY_FILE = '~/.ssh/pyrohorns_mipc';
 
 /**
  * El túnel hacia el motor del PC, con lo que protege la conexión:
- * - llave propia (solo se ofrece esa) y, mientras no la hayas instalado en el PC, la contraseña de siempre;
+ * - solo llave propia (decidido el 2026-12-31, P076): nunca pregunta contraseña; si el PC no tiene la llave, no conecta y lo explica;
  * - el puerto del teléfono solo en 127.0.0.1 y, si no se puede abrir, corta (no queda a medias);
  * - un latido cada 30 s: si el PC cae, el túnel termina en lugar de quedar colgado;
  * - sin terminal ni órdenes en el PC (-N -T);
@@ -186,9 +186,10 @@ export const KEY_FILE = '~/.ssh/pyrohorns_mipc';
 export const sshCommand = (target: string) =>
   `command -v ssh >/dev/null || apt-get install -y openssh-client; mkdir -p ~/.ssh && chmod 700 ~/.ssh; ` +
   `[ -f ${KEY_FILE} ] || ssh-keygen -q -t ed25519 -N '' -C pyrohorns-mipc -f ${KEY_FILE}; ` +
-  `echo '[PyroHorns] Conectando con el PC. Si te pide contrasena, es que al PC aun le falta la llave de este telefono: no la escribas, autorizala primero (Mi PC, paso 1 del PC: Instalar la llave del telefono).'; ` +
-  `ssh -N -T -i ${KEY_FILE} -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 ` +
-  `-o StrictHostKeyChecking=ask -o ForwardAgent=no -o ForwardX11=no -o NumberOfPasswordPrompts=1 -L 127.0.0.1:${MY_PC_PORT}:127.0.0.1:${MY_PC_PORT} ${target}; ` +
+  `echo '[PyroHorns] Conectando con el PC solo con la llave de este telefono (no se usa contrasena). Si dice Permission denied, autoriza la llave en el PC: Mi PC, paso 1 del PC (Instalar la llave del telefono).'; ` +
+  `ssh -N -T -i ${KEY_FILE} -o IdentitiesOnly=yes -o PreferredAuthentications=publickey -o PasswordAuthentication=no -o KbdInteractiveAuthentication=no ` +
+  `-o ExitOnForwardFailure=yes -o ConnectTimeout=15 -o ServerAliveInterval=30 -o ServerAliveCountMax=3 ` +
+  `-o StrictHostKeyChecking=ask -o ForwardAgent=no -o ForwardX11=no -L 127.0.0.1:${MY_PC_PORT}:127.0.0.1:${MY_PC_PORT} ${target}; ` +
   SSH_DIAGNOSTICO;
 
 /**

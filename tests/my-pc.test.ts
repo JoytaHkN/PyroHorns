@@ -9,7 +9,7 @@ check(sshTarget(' ana@192.168.1.5 ') === 'ana@192.168.1.5' && sshTarget('ana@100
 const cmd = sshCommand('a@b');
 check(cmd.includes('-L 127.0.0.1:8808:127.0.0.1:8808 a@b') && cmd.includes('-o ExitOnForwardFailure=yes') && cmd.includes('-o ConnectTimeout=15') && cmd.includes('-o ServerAliveInterval=30') && cmd.includes('-o IdentitiesOnly=yes') && cmd.includes('-N -T') && cmd.includes('StrictHostKeyChecking=ask') && cmd.includes('ForwardAgent=no') && cmd.includes('ssh-keygen -q -t ed25519'), 'túnel con llave propia, solo en 127.0.0.1, con latido y sin terminal');
 check(!cmd.includes('StrictHostKeyChecking=no') && !cmd.includes('accept-new') && !cmd.includes('UserKnownHostsFile=/dev/null'), 'la huella del PC nunca se acepta sola');
-check(cmd.includes('Si te pide contrasena') && cmd.includes('paso 1 del PC') && cmd.includes('NumberOfPasswordPrompts=1') && cmd.includes('Permission denied = al PC le falta la llave') && cmd.includes('Connection timed out = el PC esta apagado'), 'avisos: antes de conectar y el diagnóstico si el túnel falla (P076)');
+check(cmd.includes('solo con la llave') && cmd.includes('paso 1 del PC') && cmd.includes('PasswordAuthentication=no') && cmd.includes('KbdInteractiveAuthentication=no') && cmd.includes('PreferredAuthentications=publickey') && !cmd.includes('BatchMode') && cmd.includes('Permission denied = al PC le falta la llave') && cmd.includes('Connection timed out = el PC esta apagado'), 'túnel solo con llave (sin contraseña) y avisos antes y después (P076)');
 execFileSync('bash', ['-n', '-c', cmd]);
 check(!cmd.includes("'''") && (cmd.match(/'/g)?.length ?? 0) % 2 === 0, 'las comillas del comando cuadran');
 const pub = 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIabc pyrohorns-mipc';
