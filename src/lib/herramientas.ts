@@ -20,7 +20,8 @@ export type Categoria =
   | 'conectividad'
   | 'desarrollo'
   | 'sistema'
-  | 'aprendizaje';
+  | 'aprendizaje'
+  | 'medicion';
 
 export interface CategoriaInfo {
   id: Categoria;
@@ -60,6 +61,7 @@ export const CATEGORIAS: CategoriaInfo[] = [
   { id: 'conectividad', nombre: 'Conectividad', orden: 6 },
   { id: 'archivos', nombre: 'Archivos', orden: 7 },
   { id: 'sistema', nombre: 'Sistema', orden: 8 },
+  { id: 'medicion', nombre: 'Medición', orden: 9 },
 ];
 
 // ---------------------------------------------------------------------------
@@ -138,6 +140,9 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'archivos', ruta: '/files', titulo: 'Archivos', icono: '📁', categoria: 'archivos', plataforma: 'todas', accionEspecial: 'archivos' },
   { id: 'documentos', ruta: '/documentos', titulo: 'Documentos', icono: '📄', categoria: 'archivos', plataforma: 'todas' },
   { id: 'instalar', ruta: '/instalar', titulo: 'Instalar todo', icono: '📦', categoria: 'archivos', plataforma: 'movil', requiereDebian: true },
+
+  // --- Medición (P075) ---
+  { id: 'conversor', ruta: '/conversor', titulo: 'Conversor', icono: '🔄', categoria: 'medicion', plataforma: 'todas' },
 
   // --- Sistema ---
   { id: 'actividad', ruta: '/actividad', titulo: 'Centro de actividad', icono: '📋', categoria: 'sistema', plataforma: 'todas' },

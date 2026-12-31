@@ -20,7 +20,7 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
 
 const CAT_ICON: Record<Categoria, string> = {
   ia: '🤖', desarrollo: '🛠️', aprendizaje: '📚', productividad: '✅',
-  multimedia: '🎬', seguridad: '🔒', conectividad: '🔗', archivos: '📁', sistema: '⚙️',
+  multimedia: '🎬', seguridad: '🔒', conectividad: '🔗', archivos: '📁', sistema: '⚙️', medicion: '📏',
 };
 
 function AccordionCategory({ cat, expanded, onToggle }: {

@@ -24,6 +24,7 @@ const CAT_ICON: Record<Categoria, string> = {
   conectividad: '🔗',
   archivos: '📁',
   sistema: '⚙️',
+  medicion: '📏',
 };
 
 function SidebarCategory({ cat, expanded, onToggle, onSelect, activeId }: {
