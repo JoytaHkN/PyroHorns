@@ -91,7 +91,7 @@ import { useSettings } from './settings';
 import { cuentaDe, cupoKey, dualOfAgent, otraCuenta, slotPrefix, SLOT_LABEL, type DualService, type Slot } from '@/lib/cuentas-dobles';
 import { cambiarCuentaAgente } from './cuentas-estado';
 import { metodoEnvio, metodoTrasTurno, useMetodo, type MetodoVia } from './metodo-proyecto';
-import { refParaFase, sinSaldoOpenCode } from '@/lib/reparto-run';
+import { refGoTrasLimiteGratis, refParaFase, sinSaldoOpenCode } from '@/lib/reparto-run';
 import type { LocalAgentRef } from '@/data/models';
 import { useQueue } from './queue';
 
@@ -606,8 +606,10 @@ export const useAgent = create<Store>()((set, get) => {
     const access = grant(path, o.access);
     const ctrl = new AbortController();
     running.set(path, { agent: 'opencode', abort: ctrl });
-    const turnoCon = (r: LocalAgentRef) =>
-      runOpenCodeTurn({
+    let huboActividad = false;
+    const turnoCon = (r: LocalAgentRef) => {
+      huboActividad = false;
+      return runOpenCodeTurn({
         ref: r,
         prompt: instructionFor('opencode', `taller:${path}`, wire),
         sessionKey: `taller:${path}`,
@@ -616,12 +618,25 @@ export const useAgent = create<Store>()((set, get) => {
         ...(access === 'plan' ? { agent: 'plan' } : {}),
         signal: ctrl.signal,
         sink: {
-          text: (chunk, key) => applyText(path, { kind: 'text', text: chunk, id: key }),
-          textDone: (full, key) => applyText(path, { kind: 'text', text: full, id: key, replace: true }),
-          reasoning: (chunk, key) => applyThinking(path, chunk, key),
-          tool: (tool) => applyWorkshop(path, [openCodeToolEvent(tool)]),
-          permission: (permissionId, sessionId) =>
-            new Promise<'always' | 'reject'>((resolve) => {
+          text: (chunk, key) => {
+            if (chunk) huboActividad = true;
+            applyText(path, { kind: 'text', text: chunk, id: key });
+          },
+          textDone: (full, key) => {
+            if (full) huboActividad = true;
+            applyText(path, { kind: 'text', text: full, id: key, replace: true });
+          },
+          reasoning: (chunk, key) => {
+            if (chunk) huboActividad = true;
+            applyThinking(path, chunk, key);
+          },
+          tool: (tool) => {
+            huboActividad = true;
+            applyWorkshop(path, [openCodeToolEvent(tool)]);
+          },
+          permission: (permissionId, sessionId) => {
+            huboActividad = true;
+            return new Promise<'always' | 'reject'>((resolve) => {
               const id = `oc-${permissionId}`;
               openCodeAsks.set(id, { sessionId, permissionId, resolve });
               applyTool(path, { kind: 'tool', id, name: 'permiso', detail: 'OpenCode pide permiso para continuar', status: 'ask' });
@@ -630,22 +645,37 @@ export const useAgent = create<Store>()((set, get) => {
                 openCodeAsks.delete(id);
                 resolve('reject');
               }, { once: true });
-            }),
-          form: () => addNote(path, 'OpenCode hizo una pregunta que este chat no muestra; sigue sin respuesta.'),
+            });
+          },
+          form: () => {
+            huboActividad = true;
+            addNote(path, 'OpenCode hizo una pregunta que este chat no muestra; sigue sin respuesta.');
+          },
         },
       });
+    };
     void (async () => {
       try {
         if (!chosen) throw new Error('No hay modelos de OpenCode: actualízalos en el selector de agente.');
         try {
           await turnoCon(chosen);
         } catch (e) {
-          // P071 (decisión 3): si el modelo de pago del reparto se queda sin saldo, baja al gratis equivalente sin preguntar.
-          const gratis = porReparto && !ctrl.signal.aborted && sinSaldoOpenCode(e) ? refParaFase(fase, true) : null;
-          if (gratis && !(chosen.provider === gratis.provider && chosen.model === gratis.model)) {
-            addNote(path, `Sin saldo del plan de pago: sigo con el modelo gratis (${gratis.model}).`);
-            await turnoCon(gratis);
-          } else throw e;
+          // P077: el límite del catálogo gratis promueve al mejor Go de la fase, incluso si se había fijado un modelo gratis a mano.
+          const go = !ctrl.signal.aborted && !huboActividad ? refGoTrasLimiteGratis(e, fase) : null;
+          if (go && (chosen.provider !== go.ref.provider || chosen.model !== go.ref.model)) {
+            addNote(path, `El modelo gratis llegó a su límite. Cambio a OpenCode Go para esta fase: ${go.name}.`);
+            await turnoCon(go.ref);
+            // Si el usuario había fijado un modelo manual, deja el Go que funcionó seleccionado para que «Continua» no vuelva al gratis agotado.
+            const actual = useSettings.getState().workshop;
+            if (o.model && actual.agent === 'opencode' && actual.model === o.model) useSettings.getState().setWorkshop({ model: go.id });
+          } else {
+            // P071 (decisión 3): si el modelo de pago del reparto se queda sin saldo, baja al gratis equivalente sin preguntar.
+            const gratis = porReparto && !ctrl.signal.aborted && sinSaldoOpenCode(e) ? refParaFase(fase, true) : null;
+            if (gratis && !(chosen.provider === gratis.provider && chosen.model === gratis.model)) {
+              addNote(path, `Sin saldo del plan de pago: sigo con el modelo gratis (${gratis.model}).`);
+              await turnoCon(gratis);
+            } else throw e;
+          }
         }
         idle(path);
       } catch (e) {

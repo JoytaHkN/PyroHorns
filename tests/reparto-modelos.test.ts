@@ -1,4 +1,5 @@
 // P071: reparto de los modelos de OpenCode (plan de pago «Go» y los gratis) por actividad; manual; bajada al gratis sin saldo.
+import { readFileSync } from 'node:fs';
 import type { AgentModelEntry } from '@/lib/local-agents';
 import {
   ACTIVIDADES,
@@ -7,9 +8,11 @@ import {
   FASE_A_ACTIVIDAD,
   MODO_A_ACTIVIDAD,
   modeloDeActividad,
+  modeloPagoDeActividad,
   repartir,
 } from '@/lib/smo/reparto';
-import { sinSaldoOpenCode } from '@/lib/reparto-run';
+import { limiteUsoGratisOpenCode, refGoTrasLimiteGratis, refPagoGoParaFase, sinSaldoOpenCode } from '@/lib/reparto-run';
+import { useLocalAgents } from '@/store/local-agents';
 import { check, done } from './helpers';
 
 // Catálogo de ejemplo con modelos de pago (plan Go) y gratis, con los ids que usa la tabla curada aprobada.
@@ -61,6 +64,10 @@ check(porId('vision').pago?.modelId === 'gpt-6-luna', 'ver fotos → GPT-6 Luna'
 check(porId('contexto').pago?.modelId === 'subq-savant-1.5', 'documentos enormes → SubQ Savant 1.5');
 check(porId('rapido').pago?.modelId === 'hy4-flash', 'tareas rápidas → Hy4 Flash');
 check(eq.every((a) => a.gratis && esGratis(a.gratis)), 'cada actividad tiene un respaldo gratis');
+check(modeloPagoDeActividad(models, 'desarrollo')?.modelId === 'glm-5.4', 'el fallback de pago de desarrollo usa el Go equilibrado de la actividad');
+check(modeloPagoDeActividad(models.filter(esGratis), 'desarrollo') === null, 'sin modelos Go pagados no hay fallback Go');
+useLocalAgents.getState().setOpenCode(models);
+check(refPagoGoParaFase('hacer')?.ref.model === 'glm-5.4', 'el Taller resuelve el Go pagado por su fase');
 
 // Cada actividad resuelve a un id del catálogo (de pago) en equilibrado.
 check(
@@ -104,5 +111,17 @@ check(modeloDeActividad([], 'desarrollo', 'equilibrado', {}, false) === null, 's
 check(sinSaldoOpenCode(new Error('402 Payment Required: insufficient balance')), 'detecta falta de saldo (402/insufficient)');
 check(sinSaldoOpenCode('You are out of credits for this model'), 'detecta falta de créditos');
 check(!sinSaldoOpenCode(new Error('connection reset')), 'un error de red no se toma por falta de saldo');
+const limiteGratis = new Error('Free usage limit reached. This workspace has OpenCode Go: switch to an OpenCode Go model to keep going.');
+check(limiteUsoGratisOpenCode(limiteGratis), 'reconoce el límite gratuito de OpenCode que ofrece cambiar a Go');
+check(!sinSaldoOpenCode(limiteGratis), 'no confunde el límite gratis con falta de saldo del plan Go');
+check(!limiteUsoGratisOpenCode(new Error('402 Payment Required: insufficient balance')), 'el saldo agotado de Go no es el límite del catálogo gratis');
+check(refGoTrasLimiteGratis(limiteGratis, 'hacer')?.ref.model === 'glm-5.4', 'ese límite cambia al mejor Go de desarrollo');
+check(refGoTrasLimiteGratis(new Error('402 Payment Required: insufficient balance'), 'hacer') === null, 'el error de saldo conserva su ruta de fallback pagado → gratis');
+useLocalAgents.getState().setOpenCode(models.filter(esGratis));
+check(refGoTrasLimiteGratis(limiteGratis, 'hacer') === null, 'si no hay catálogo Go, no inventa un modelo de pago');
+
+const agentStore = readFileSync('src/store/agent.ts', 'utf8');
+check(/!huboActividad \? refGoTrasLimiteGratis\(e, fase\)/.test(agentStore), 'el Taller reintenta Go solo si el modelo gratis falló antes de producir contenido');
+check(/o\.model && actual\.agent === 'opencode' && actual\.model === o\.model\) useSettings\.getState\(\)\.setWorkshop\(\{ model: go\.id \}\)/.test(agentStore), 'si el usuario tenía un gratis fijo, el Go exitoso queda seleccionado para «Continua»');
 
 done();

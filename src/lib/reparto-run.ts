@@ -6,7 +6,7 @@
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { useCatastro, type ClaseModelo } from '@/store/catastro';
-import { esPago, FASE_A_ACTIVIDAD, MODO_A_ACTIVIDAD, modeloDeActividad, modeloGoDeFuncion, type Funcion } from './smo/reparto';
+import { esPago, FASE_A_ACTIVIDAD, MODO_A_ACTIVIDAD, modeloDeActividad, modeloGoDeFuncion, modeloPagoDeActividad, type Funcion } from './smo/reparto';
 import type { AgentModelEntry } from './local-agents';
 
 /** Una referencia de OpenCode lista para `runOpenCodeTurn`. */
@@ -34,6 +34,18 @@ export function refParaActividad(actividadId: string, preferirGratis = false): R
 /** El modelo del Taller según la fase del Método (decisión 4 de P071). Sin fase (chat normal), usa «desarrollo». */
 export const refParaFase = (fase: string | undefined, preferirGratis = false): RefOpenCode | null =>
   refParaActividad(FASE_A_ACTIVIDAD[fase ?? ''] ?? 'desarrollo', preferirGratis);
+
+/** P077: el mejor modelo Go de pago para la fase actual, ignorando si el modelo manual/gratis llegó al límite gratuito. */
+export function refPagoGoParaFase(fase: string | undefined): { id: string; name: string; ref: RefOpenCode } | null {
+  const actividad = FASE_A_ACTIVIDAD[fase ?? ''] ?? 'desarrollo';
+  const model = modeloPagoDeActividad(useLocalAgents.getState().openCode, actividad);
+  const ref = refDe(model ?? undefined);
+  return model && ref && esPago(model) ? { id: model.id, name: model.name, ref } : null;
+}
+
+/** Alternativa Go únicamente para el error explícito de cuota gratis; no transforma errores de saldo/red. */
+export const refGoTrasLimiteGratis = (e: unknown, fase: string | undefined) =>
+  (limiteUsoGratisOpenCode(e) ? refPagoGoParaFase(fase) : null);
 
 /** El modelo del chat general según su modo. */
 export const refParaModo = (modo: string, preferirGratis = false): RefOpenCode | null =>
@@ -80,4 +92,10 @@ export function apuntarCatastro(
 export function sinSaldoOpenCode(e: unknown): boolean {
   const t = (e instanceof Error ? e.message : String(e ?? '')).toLowerCase();
   return /insufficient|balance|out of credit|no credit|credits?\b|payment required|quota|402|billing|saldo|cr[eé]dito/.test(t);
+}
+
+/** Un modelo gratis quedó sin cuota, pero el workspace anuncia que tiene OpenCode Go. */
+export function limiteUsoGratisOpenCode(e: unknown): boolean {
+  const t = (e instanceof Error ? e.message : String(e ?? '')).toLowerCase();
+  return /\bfree\s+usage\s+limit\b|\bfree\s+tier\b.{0,40}\b(?:limit|quota)\b/.test(t);
 }

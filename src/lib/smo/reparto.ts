@@ -173,6 +173,11 @@ export function repartir(models: readonly AgentModelEntry[], criterio: Exclude<C
   });
 }
 
+/** El modelo de pago Go recomendado para una actividad, aunque el criterio general sea «manual» o «barato». */
+export function modeloPagoDeActividad(models: readonly AgentModelEntry[], actividadId: string): AgentModelEntry | null {
+  return repartir(models, 'equilibrado').find((a) => a.actividad.id === actividadId)?.pago ?? null;
+}
+
 /**
  * El modelo que corresponde a una actividad: lo que el usuario fijó a mano (`manual`), o el calculado. Con `preferirGratis` (criterio
  * «barato» o sin saldo de pago) devuelve el gratis; si no, el de pago y, si no hay, el gratis. Devuelve el id del catálogo o null.
