@@ -13,7 +13,8 @@ import { emptyVisionAnswer, imageMessage, imageQuestion, needsVisionModel, pickI
 import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
-import { idRepartoPorModo } from '@/lib/reparto-run';
+import { apuntarCatastro, idRepartoPorModo, modeloDeFuncion } from '@/lib/reparto-run';
+import { limpiarTitulo, promptTitulo } from '@/lib/titulo-ia';
 import { uid, useChat, activeDocChunks, type AgentSnapshot, type Message } from '@/store/chat';
 import type { ToolCall } from '@/types/chat';
 import { keepWorking } from './background';
@@ -202,6 +203,27 @@ function titleFrom(text: string) {
   return t.length > 42 ? `${t.slice(0, 40)}…` : t || 'Nueva conversación';
 }
 
+/**
+ * P071 (parte 2): pone un título con IA a una conversación nueva, con el modelo de la función «titulo» (de pago de Go por el reparto, o
+ * Claude si lo elegiste). Corre en segundo plano y solo renombra si el título sigue siendo el automático (no pisa tu cambio). Apunta el
+ * catastro. Si el modelo falla o no hay, se queda el título de las primeras palabras.
+ */
+async function tituloIa(convId: string, userText: string): Promise<void> {
+  const tituloId = useSettings.getState().funcionClaude?.titulo ? 'claude-code:plan' : modeloDeFuncion('titulo')?.id;
+  if (!tituloId) return;
+  try {
+    const raw = await longAnswer(promptTitulo(userText), { modelId: tituloId, allowCloud: true, maxChars: 80 });
+    const titulo = raw ? limpiarTitulo(raw) : '';
+    if (!titulo) return;
+    const conv = useChat.getState().conversations.find((c) => c.id === convId);
+    if (!conv || (conv.title !== titleFrom(userText) && conv.title !== 'Nueva conversación')) return; // renombrado a mano: no se pisa
+    useChat.getState().rename(convId, titulo);
+    apuntarCatastro('titulo', tituloId, { letrasIn: userText.length, letrasOut: titulo.length });
+  } catch {
+    // Si el modelo falla, se queda el título de las primeras palabras.
+  }
+}
+
 /** Cuánto se espera tras una respuesta antes de resumir (para no estorbar si sigues escribiendo). */
 export const SUMMARY_DELAY_MS = 8000;
 let summaryTimer: (ReturnType<typeof setTimeout> & { unref?: () => void }) | null = null;
@@ -284,7 +306,11 @@ export async function send(
     }
     const convId_ = id;
     const conv = useChat.getState().conversations.find((c) => c.id === convId_)!;
-    if (conv.messages.length === 0) chat.rename(convId_, titleFrom(text));
+    if (conv.messages.length === 0) {
+      chat.rename(convId_, titleFrom(text));
+      // P071 (parte 2): si el chat va por OpenCode, un título con IA (función «titulo») en segundo plano; no pisa un cambio tuyo.
+      if (modelById(agent.modelId).localAgent?.runtime === 'opencode') void tituloIa(convId_, text);
+    }
     chat.setAgent(convId_, agent);
 
     // «Léeme la página»: abre la fuente de la última respuesta con internet. No se busca esa frase ni hace falta volver a tocar el
