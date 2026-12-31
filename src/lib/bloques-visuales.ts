@@ -284,6 +284,46 @@ export function geometriaDiagrama(d: Diagrama, ancho: number): GeometriaDiagrama
   return { ancho: Math.max(ancho, ...cajas.map((b) => b.x + b.w)), alto, cajas, flechas };
 }
 
+/** P056: de dónde viene y adónde va un elemento del diagrama (para resaltarlo al tocarlo, como en las lecciones). */
+export function conexionesDe(d: Diagrama, id: number): { entran: string[]; salen: string[]; aristas: number[] } {
+  const texto = (n: number) => d.nodos[n]?.texto ?? '';
+  const aristas: number[] = [];
+  const entran: string[] = [];
+  const salen: string[] = [];
+  d.aristas.forEach((e, i) => {
+    if (e.a === id) {
+      aristas.push(i);
+      entran.push(texto(e.de));
+    }
+    if (e.de === id) {
+      aristas.push(i);
+      salen.push(texto(e.a));
+    }
+  });
+  return { entran, salen, aristas };
+}
+
+/**
+ * P056: dónde va la etiqueta de una flecha (caja de `ancho` × `alto`): en el punto medio; si se monta sobre una caja, un poco más
+ * arriba o más abajo en la misma línea; si no hay sitio libre, null (no se dibuja: la descripción accesible la sigue diciendo).
+ */
+export function sitioEtiqueta(
+  f: { x1: number; y1: number; x2: number; y2: number },
+  cajas: readonly { x: number; y: number; w: number; h: number }[],
+  ancho: number,
+  alto: number,
+  ocupadas: readonly { x: number; y: number; w: number; h: number }[] = [],
+): { x: number; y: number } | null {
+  for (const t of [0.5, 0.35, 0.65, 0.2, 0.8]) {
+    const cx = f.x1 + (f.x2 - f.x1) * t;
+    const cy = f.y1 + (f.y2 - f.y1) * t;
+    const r = { x: cx - ancho / 2, y: cy - alto / 2, w: ancho, h: alto };
+    const choca = (b: { x: number; y: number; w: number; h: number }) => r.x < b.x + b.w && r.x + r.w > b.x && r.y < b.y + b.h && r.y + r.h > b.y;
+    if (!cajas.some(choca) && !ocupadas.some(choca)) return { x: r.x, y: r.y };
+  }
+  return null;
+}
+
 /* ---------- Línea de tiempo ---------- */
 
 export interface Hito {

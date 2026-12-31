@@ -71,5 +71,5 @@ check(PC_DISTROS.every((d) => pcCommands(d.id).tailscale.includes('tailscale') &
 check(PC_DISTROS.filter((d) => d.family !== 'windows').every((d) => pcCommands(d.id).tailscale.includes('enable --now tailscaled')), 'Linux: el servicio de Tailscale queda encendido al reiniciar');
 check(script.includes('tailscale_listo() {') && (script.match(/^\s*tailscale_listo$/gm) ?? []).length === 2 && script.includes('sudo tailscale up'), 'el instalador de Linux instala y enciende Tailscale (.deb y AppImage)');
 check(ps.includes('--id Tailscale.Tailscale') && ps.includes('& $ts up'), 'el instalador de Windows también');
-check(pantalla.includes('1-C · Tailscale en el PC y en el celular') && !pantalla.includes('3-B · Instalar Tailscale en el PC'), 'Mi PC: Tailscale en el paso 1 para todos, no solo al elegir «Cualquier red»');
+check(pantalla.includes('<SubPaso id="1-C" titulo="Tailscale en el PC y en el celular" />') && !pantalla.includes('Instalar Tailscale en el PC'), 'Mi PC: Tailscale en el paso 1 para todos, no solo al elegir «Cualquier red»');
 done();

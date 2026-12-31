@@ -8,6 +8,7 @@ import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
+import { AvanceGuia, Comando, PasoTarjeta, SubPaso } from '@/components/pasos';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { ModelWheelPicker } from '@/components/model-wheel';
@@ -58,6 +59,12 @@ export default function MiPcScreen() {
 /** Las distribuciones para la rueda, en el orden pedido (CachyOS primero). */
 const DISTRO_OPTIONS = PC_DISTROS.map((d) => ({ id: d.id, label: d.label, hint: d.hint }));
 
+/** P056: la guía de Mi PC con el estilo de las lecciones (avance, pasos marcables y comandos en su recuadro). El paso 4 es opcional. */
+const GUIA = 'mi-pc';
+const OPCIONALES = [4];
+const WAYDROID_ARRANCAR = 'waydroid session start\nwaydroid show-full-ui';
+const WAYDROID_APK = 'waydroid app install /ruta/al/PyroHorns.apk';
+
 function MiPc() {
   const pal = usePalette();
   const [model, setModel] = useState<string | null | undefined>(undefined);
@@ -69,6 +76,7 @@ function MiPc() {
   const info = distroInfo(distro);
   const cmd = pcCommands(distro);
   const win = info.family === 'windows';
+  const titulos = [`Instalar la app en ${info.label}`, 'Abrir PyroHorns en el computador y poner el motor en marcha', 'Conectar el teléfono con el computador', 'Que no pida la contraseña cada vez'];
   const [pub, setPub] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -134,24 +142,22 @@ function MiPc() {
           <T size={11} tone="muted">Todos los comandos de abajo cambian según lo que elijas aquí.</T>
         </Glass>
 
-        <SectionLabel>{`Paso 1 · Instalar la app en ${info.label} (una sola vez)`}</SectionLabel>
-        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+        <AvanceGuia guia={GUIA} titulos={titulos} opcionales={OPCIONALES} />
+
+        <PasoTarjeta guia={GUIA} n={1} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[0]!} detalle="Una sola vez">
           <T size={13}>
             {win
               ? 'Abre PowerShell en tu computador: menú Inicio → escribe «PowerShell» y ábrelo (no hace falta como administrador para el paso 1).'
               : 'Abre una terminal en tu computador: búscala en el menú de aplicaciones como «Konsole» o «Terminal» (en muchos escritorios también abre con Ctrl+Alt+T).'}
           </T>
-          <T size={13} weight="semibold">1-A · Instalar GitHub CLI e iniciar sesión</T>
+          <SubPaso id="1-A" titulo="Instalar GitHub CLI e iniciar sesión" />
           <T size={12} tone="muted">
             {win
               ? 'Pega esta línea y presiona Enter. Instala GitHub CLI con winget (puede pedir permiso a Windows) y después abre el navegador para que entres con tu cuenta de GitHub; solo tienes que confirmar el código que saldrá en pantalla.'
               : 'Pega esta línea y presiona Enter. Va a pedir la contraseña de tu computador (no se ve mientras escribes, es normal). Después va a abrir el navegador para que entres con tu cuenta de GitHub; solo tienes que confirmar el código que saldrá en pantalla.'}
           </T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.gh}</T>
-          <View style={{ flexDirection: 'row' }}>
-            <Chip label="Copiar paso 1-A" soft onPress={() => copy(cmd.gh)} />
-          </View>
-          <T size={13} weight="semibold">1-B · Descargar e instalar PyroHorns</T>
+          <Comando texto={cmd.gh} onCopiar={() => copy(cmd.gh)} etiqueta="Copiar 1-A" />
+          <SubPaso id="1-B" titulo="Descargar e instalar PyroHorns" />
           <T size={12} tone="muted">
             {cmd.appKind === 'exe'
               ? 'Cuando el paso anterior termine, pega esta línea en la misma ventana de PowerShell. Descarga el instalador de PyroHorns y lo ejecuta: queda en el menú Inicio y con un acceso directo en el escritorio, sin pedir permisos de administrador. Si ya la tenías, este mismo comando la actualiza.'
@@ -159,20 +165,16 @@ function MiPc() {
               ? 'Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. Va a descargar el paquete .deb y va a pedir otra vez la contraseña del computador para instalarlo. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.'
               : `Cuando el paso anterior termine y veas de nuevo el símbolo «$», pega esta línea. En ${info.label} la app va en AppImage: queda en tu carpeta personal (~/.local/share/pyrohorns), con su acceso en el menú, sin pedir contraseña. Si ya tenías PyroHorns instalada, este mismo comando la actualiza.`}
           </T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.app}</T>
-          <View style={{ flexDirection: 'row' }}>
-            <Chip label="Copiar paso 1-B" soft onPress={() => copy(cmd.app)} />
-          </View>
-          <T size={13} weight="semibold">1-C · Tailscale en el PC y en el celular</T>
+          <Comando texto={cmd.app} onCopiar={() => copy(cmd.app)} etiqueta="Copiar 1-B" />
+          <SubPaso id="1-C" titulo="Tailscale en el PC y en el celular" />
           <T size={12} tone="muted">
             Tailscale es la red privada que deja usar el PC desde el teléfono en cualquier red (datos móviles, otro wifi, fuera de casa),
             sin abrir puertos. El paso 1-B ya lo instala y lo enciende: abre el enlace que muestra y entra con tu cuenta. Si lo saltaste o
             falló, pega esta línea:
           </T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.tailscale}</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            <Chip label="Copiar paso 1-C" soft onPress={() => copy(cmd.tailscale)} />
-            <Chip label="Solo encenderlo" soft onPress={() => copy(cmd.tailscaleUp)} />
+          <Comando texto={cmd.tailscale} onCopiar={() => copy(cmd.tailscale)} etiqueta="Copiar 1-C" />
+          <View style={{ flexDirection: 'row' }}>
+            <Chip label="Copiar solo «encenderlo»" soft onPress={() => copy(cmd.tailscaleUp)} />
           </View>
           <T size={12} tone="muted">
             En el celular instala la app oficial de Tailscale, entra con la <T size={12} weight="semibold">misma cuenta</T> y enciéndela.
@@ -185,10 +187,9 @@ function MiPc() {
             Si en cualquier momento la Terminal dice «Error: not logged in», repite el paso 1-A. Si dice «ya está instalada»
             y quieres la última versión de todas formas, vuelve a pegar 1-B.
           </T>
-        </Glass>
+        </PasoTarjeta>
 
-        <SectionLabel>Paso 2 · Abrir PyroHorns en el computador y poner el motor en marcha</SectionLabel>
-        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+        <PasoTarjeta guia={GUIA} n={2} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[1]!}>
           <T size={13}>Abre PyroHorns desde el menú de aplicaciones de tu computador (o escribe «pyrohorns» en la Terminal y presiona Enter).</T>
           <T size={13}>Dentro de la app, ve a <T size={13} weight="semibold">Mi PC → Descargar un modelo</T> y elige uno de la lista.
             El computador soporta modelos mucho más grandes que el teléfono; para empezar, Qwen3 1.7B va rápido en cualquier equipo.
@@ -196,10 +197,9 @@ function MiPc() {
           </T>
           <T size={13}>Cuando el modelo esté descargado, tócalo en la lista para que el motor arranque. El indicador debe pasar a 🟢 Motor listo.</T>
           {win ? null : <T size={11} tone="muted">Si la app no aparece en el menú, escribe en la Terminal: <T size={11} style={{ fontFamily: fonts.mono }}>pyrohorns</T></T>}
-        </Glass>
+        </PasoTarjeta>
 
-        <SectionLabel>Paso 3 · Conectar el teléfono con el computador</SectionLabel>
-        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+        <PasoTarjeta guia={GUIA} n={3} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[2]!}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Pill small primary={network === 'tailscale'} label="Cualquier red (Tailscale)" onPress={() => setNetwork('tailscale')} />
             <Pill small primary={network === 'lan'} label="Solo wifi de casa" onPress={() => setNetwork('lan')} />
@@ -209,35 +209,27 @@ function MiPc() {
               <T size={13}>
                 Usa tu PC y el GGUF que tengas cargado desde <T size={13} weight="semibold">cualquier red</T> (datos móviles 4G/5G, otro wifi o fuera de casa), sin abrir puertos en el router.
               </T>
-              <T size={13} weight="semibold">3-A · Activar OpenSSH en el PC</T>
+              <SubPaso id="3-A" titulo="Activar OpenSSH en el PC" />
               <T size={12} tone="muted">
                 {win
                   ? 'En PowerShell como administrador (clic derecho en el menú Inicio → «Terminal (administrador)»). Debe terminar mostrando «Running».'
                   : 'Debe terminar mostrando «active». No uses «tailscale up --ssh» para mantener compatible la llave restringida del paso 4.'}
               </T>
-              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.openssh}</T>
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label="Copiar 3-A" soft onPress={() => copy(cmd.openssh)} />
-              </View>
+              <Comando texto={cmd.openssh} onCopiar={() => copy(cmd.openssh)} etiqueta="Copiar 3-A" />
               <T size={12} tone="muted">Tailscale ya quedó instalado y encendido en el PC y el celular en el paso 1-C (con la misma cuenta en los dos).</T>
-              <T size={13} weight="semibold">3-B · Escribe tu usuario y la IP de Tailscale del PC</T>
+              <SubPaso id="3-B" titulo="Escribe tu usuario y la IP de Tailscale del PC" />
               <T size={12} tone="muted">
                 En la Terminal del PC ejecuta <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para el usuario y{' '}
                 <T size={11} style={{ fontFamily: fonts.mono }}>{TAILSCALE_PC_IP}</T> para ver la IP privada (empieza por 100…). También sirve el nombre de MagicDNS (<T size={11} style={{ fontFamily: fonts.mono }}>equipo.tail….ts.net</T>).
               </T>
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label="Copiar tailscale ip -4" soft onPress={() => copy(TAILSCALE_PC_IP)} />
-              </View>
+              <Comando texto={TAILSCALE_PC_IP} onCopiar={() => copy(TAILSCALE_PC_IP)} />
             </View>
           ) : (
             <View style={{ gap: 8 }}>
               <T size={13}>
                 El teléfono y el computador deben estar en el mismo wifi de casa. Asegúrate de tener OpenSSH activo en el PC{win ? " (en PowerShell como administrador)" : ""}:
               </T>
-              <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.openssh}</T>
-              <View style={{ flexDirection: 'row' }}>
-                <Chip label="Copiar OpenSSH" soft onPress={() => copy(cmd.openssh)} />
-              </View>
+              <Comando texto={cmd.openssh} onCopiar={() => copy(cmd.openssh)} />
               <T size={11} tone="muted">
                 ¿No sabes tu usuario o IP? En la Terminal del computador escribe <T size={11} style={{ fontFamily: fonts.mono }}>whoami</T> para ver el usuario
                 y <T size={11} style={{ fontFamily: fonts.mono }}>{cmd.lanIp}</T> para ver la dirección IP (el número que empieza por 192.168…, sin el «/24» del final).
@@ -267,30 +259,26 @@ function MiPc() {
             Si dice «Connection refused», asegúrate de que el motor esté en marcha en el computador (paso 2).
             Si usas Tailscale y no conecta, comprueba que esté encendido en el PC y en el celular con la misma cuenta.
           </T>
-        </Glass>
+        </PasoTarjeta>
 
-        <SectionLabel>Paso 4 · Opcional: que no pida la contraseña cada vez</SectionLabel>
-        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+        <PasoTarjeta guia={GUIA} n={4} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[3]!} detalle="Opcional">
           <T size={13}>Si te da lata escribir la contraseña cada vez que conectas, puedes dejar una «llave» guardada para que entre solo.</T>
           <View style={{ flexDirection: 'row' }}>
             <Pill small primary label={making ? 'Preparando…' : pub ? 'Mostrar de nuevo' : 'Crear la llave y ver los pasos'} onPress={() => void makeKey()} />
           </View>
           {pub ? (
             <View style={{ gap: 12 }}>
-              {pcSteps(pub, user, network, distro).map((step) => (
+              {pcSteps(pub, user, network, distro).map((step, i) => (
                 <View key={step.title} style={{ gap: 4 }}>
-                  <T size={13} weight="semibold">{step.title}</T>
+                  <SubPaso id={/^\d+/.exec(step.title)?.[0] ?? String(i + 1)} titulo={step.title.replace(/^\d+\s*·\s*/, '')} />
                   <T size={12} tone="muted">{step.note}</T>
-                  <T size={11} selectable style={{ fontFamily: fonts.mono }}>{step.command}</T>
-                  <View style={{ flexDirection: 'row' }}>
-                    <Chip label="Copiar" soft onPress={() => copy(step.command)} />
-                  </View>
+                  <Comando texto={step.command} onCopiar={() => copy(step.command)} />
                 </View>
               ))}
               <T size={11} tone="muted">Esta llave vive solo dentro de tu teléfono. Si algún día lo pierdes, borra su línea de ~/.ssh/authorized_keys en el computador (eso se puede pedir a cualquiera que entienda de computadores).</T>
             </View>
           ) : null}
-        </Glass>
+        </PasoTarjeta>
 
         {win ? null : <SectionLabel>Waydroid · Probar el APK de PyroHorns en el computador</SectionLabel>}
         {win ? null : (
@@ -298,15 +286,13 @@ function MiPc() {
           <T size={13}>
             Waydroid corre Android directamente dentro de Linux, sin emular nada: el APK se instala y abre igual que en un teléfono real. Es la forma más fiel de probarlo en el computador. Necesita una sesión Wayland (KDE Plasma o GNOME la usan por defecto).
           </T>
-          <T size={13} weight="semibold">{`1 · Instalar Waydroid en ${info.label} (una sola vez)`}</T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{cmd.waydroid}</T>
-          <Chip label="Copiar" soft onPress={() => copy(cmd.waydroid)} />
-          <T size={13} weight="semibold">2 · Arrancar Android</T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid session start\nwaydroid show-full-ui'}</T>
-          <Chip label="Copiar" soft onPress={() => copy('waydroid session start\nwaydroid show-full-ui')} />
-          <T size={13} weight="semibold">3 · Instalar el APK</T>
+          <SubPaso id="1" titulo={`Instalar Waydroid en ${info.label} (una sola vez)`} />
+          <Comando texto={cmd.waydroid} onCopiar={() => copy(cmd.waydroid)} />
+          <SubPaso id="2" titulo="Arrancar Android" />
+          <Comando texto={WAYDROID_ARRANCAR} onCopiar={() => copy(WAYDROID_ARRANCAR)} />
+          <SubPaso id="3" titulo="Instalar el APK" />
           <T size={12} tone="muted">Descarga el APK desde GitHub Actions y pega esta línea con la ruta donde lo guardaste:</T>
-          <T size={11} selectable style={{ fontFamily: fonts.mono }}>{'waydroid app install /ruta/al/PyroHorns.apk'}</T>
+          <Comando texto={WAYDROID_APK} onCopiar={() => copy(WAYDROID_APK)} />
           <T size={11} tone="muted">
             {info.family === 'pacman'
               ? 'Si Waydroid no arranca, falta el módulo «binder» del kernel: el kernel de CachyOS y linux-zen ya lo traen; con otro kernel, instala linux-zen o mira «Waydroid» en la wiki de Arch.'

@@ -5,11 +5,14 @@
 import { useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import { PanelCuadricula } from './panel-cuadricula';
 import {
+  conexionesDe,
   enlaceMapa,
   geometriaDiagrama,
   geometriaGrafico,
   numeroCorto,
+  sitioEtiqueta,
   teselasMapa,
   type Diagrama,
   type Grafico,
@@ -90,46 +93,105 @@ export function GraficoBloque({ grafico }: { grafico: Grafico }) {
   );
 }
 
+/**
+ * P056: con el estilo de las lecciones: panel con cuadrícula suave, cajas con anillo y halo en lo que se toca, sus flechas resaltadas
+ * (lo demás atenuado) y, debajo, de dónde viene y adónde va. Las etiquetas de las flechas buscan un sitio libre o no se dibujan.
+ */
 export function DiagramaBloque({ diagrama }: { diagrama: Diagrama }) {
   const pal = usePalette();
   const colores = useColores();
-  const [ancho, medir] = useAncho();
-  const g = ancho > 0 ? geometriaDiagrama(diagrama, ancho) : null;
+  const [elegido, setElegido] = useState<number | null>(null);
   const texto = (id: number) => diagrama.nodos[id]?.texto ?? '';
-  const descripcion = diagrama.aristas.map((e) => `${texto(e.de)} hacia ${texto(e.a)}${e.etiqueta ? ` (${e.etiqueta})` : ''}`).join('; ');
+  const con = elegido === null ? null : conexionesDe(diagrama, elegido);
+  const encendidas = new Set(con?.aristas ?? []);
+  const vecinos = new Set<number>(elegido === null ? [] : [elegido, ...con!.aristas.flatMap((i) => [diagrama.aristas[i]!.de, diagrama.aristas[i]!.a])]);
+  const apagado = (id: number) => elegido !== null && !vecinos.has(id);
+  const MARGEN = 10;
   return (
-    <View onLayout={medir} accessible accessibilityLabel={`Diagrama: ${descripcion}`} style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, padding: 10, backgroundColor: pal.surface }}>
-      {g ? (
-        <ScrollView horizontal showsHorizontalScrollIndicator={g.ancho > ancho} scrollEnabled={g.ancho > ancho}>
-          <View style={{ width: g.ancho, height: g.alto }}>
-            <Svg width={g.ancho} height={g.alto} style={{ position: 'absolute' }}>
-              {g.flechas.map((f, i) => {
-                const ang = Math.atan2(f.y2 - f.y1, f.x2 - f.x1);
-                const p = (d: number, a: number) => `${f.x2 - d * Math.cos(ang + a)},${f.y2 - d * Math.sin(ang + a)}`;
-                return (
-                  <G key={i}>
-                    <Line x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} stroke={pal.muted} strokeWidth={1.5} />
-                    <Polygon points={`${f.x2},${f.y2} ${p(8, 0.45)} ${p(8, -0.45)}`} fill={pal.muted} />
-                  </G>
-                );
-              })}
-            </Svg>
-            {g.cajas.map((b) => (
-              <View key={b.id} style={{ position: 'absolute', left: b.x, top: b.y, width: b.w, height: b.h, borderRadius: 10, borderWidth: 1.5, borderColor: colores[0], backgroundColor: pal.bg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-                <T size={11} weight="semibold" numberOfLines={2} style={{ textAlign: 'center' }}>{b.texto}</T>
+    <View style={{ gap: 6 }}>
+      <PanelCuadricula>
+        {(medido) => {
+          const interior = Math.max(0, medido - MARGEN * 2);
+          const g = interior > 0 ? geometriaDiagrama(diagrama, interior) : null;
+          if (!g) return <View style={{ height: 60 }} />;
+          const ocupadas: { x: number; y: number; w: number; h: number }[] = [];
+          const etiquetas = g.flechas.map((f) => {
+            if (!f.etiqueta) return null;
+            const w = Math.min(120, f.etiqueta.length * 6 + 14);
+            const sitio = sitioEtiqueta(f, g.cajas, w, 16, ocupadas);
+            if (sitio) ocupadas.push({ ...sitio, w, h: 16 });
+            return sitio ? { ...sitio, w, texto: f.etiqueta } : null;
+          });
+          return (
+            <ScrollView horizontal showsHorizontalScrollIndicator={g.ancho > interior} scrollEnabled={g.ancho > interior} contentContainerStyle={{ padding: MARGEN }}>
+              <View style={{ width: g.ancho, height: g.alto }}>
+                <Svg width={g.ancho} height={g.alto} style={{ position: 'absolute' }}>
+                  {g.flechas.map((f, i) => {
+                    const lit = encendidas.has(i);
+                    const color = lit ? pal.ink : pal.muted;
+                    const ang = Math.atan2(f.y2 - f.y1, f.x2 - f.x1);
+                    const p = (d: number, a: number) => `${f.x2 - d * Math.cos(ang + a)},${f.y2 - d * Math.sin(ang + a)}`;
+                    return (
+                      <G key={i} opacity={elegido !== null && !lit ? 0.3 : 1}>
+                        <Line x1={f.x1} y1={f.y1} x2={f.x2} y2={f.y2} stroke={color} strokeWidth={lit ? 2.2 : 1.5} strokeLinecap="round" />
+                        <Polygon points={`${f.x2},${f.y2} ${p(8, 0.45)} ${p(8, -0.45)}`} fill={color} />
+                      </G>
+                    );
+                  })}
+                </Svg>
+                {etiquetas.map((t, i) =>
+                  t ? (
+                    <View key={`t${i}`} pointerEvents="none" style={{ position: 'absolute', left: t.x, top: t.y, width: t.w, height: 16, alignItems: 'center', justifyContent: 'center', opacity: elegido !== null && !encendidas.has(i) ? 0.3 : 1 }}>
+                      <T size={9} tone="muted" numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ backgroundColor: pal.surface, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 6, borderRadius: 8, overflow: 'hidden' }}>{t.texto}</T>
+                    </View>
+                  ) : null,
+                )}
+                {g.cajas.map((b) => {
+                  const lit = elegido === b.id;
+                  const raiz = diagrama.nodos[b.id]?.capa === 0;
+                  const c = conexionesDe(diagrama, b.id);
+                  const detalle = [c.entran.length ? `viene de ${c.entran.join(', ')}` : '', c.salen.length ? `va a ${c.salen.join(', ')}` : ''].filter(Boolean).join('; ');
+                  return (
+                    <Pressable
+                      key={b.id}
+                      onPress={() => setElegido(lit ? null : b.id)}
+                      accessibilityRole="button"
+                      accessibilityLabel={`${b.texto}${detalle ? `: ${detalle}` : ''}`}
+                      style={{
+                        position: 'absolute',
+                        left: b.x,
+                        top: b.y,
+                        width: b.w,
+                        height: b.h,
+                        borderRadius: 12,
+                        borderWidth: lit ? 2 : raiz ? 1.5 : 1,
+                        borderColor: lit ? pal.ink : raiz ? colores[0] : pal.line,
+                        backgroundColor: lit ? pal.surface2 : pal.bg,
+                        boxShadow: lit ? `0 0 16px ${pal.glow}` : '0 2px 6px rgba(0,0,0,0.08)',
+                        opacity: apagado(b.id) ? 0.45 : 1,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        paddingHorizontal: 5,
+                      }}
+                    >
+                      <T size={11} weight="semibold" numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.1} style={{ textAlign: 'center' }}>{b.texto}</T>
+                    </Pressable>
+                  );
+                })}
               </View>
-            ))}
-            {g.flechas.map((f, i) =>
-              f.etiqueta ? (
-                <View key={`t${i}`} pointerEvents="none" style={{ position: 'absolute', left: (f.x1 + f.x2) / 2 - 60, top: (f.y1 + f.y2) / 2 - 8, width: 120, alignItems: 'center' }}>
-                  <T size={9} tone="muted" numberOfLines={1} style={{ backgroundColor: pal.surface2, paddingHorizontal: 4, borderRadius: 4 }}>{f.etiqueta}</T>
-                </View>
-              ) : null,
-            )}
-          </View>
-        </ScrollView>
+            </ScrollView>
+          );
+        }}
+      </PanelCuadricula>
+      {elegido !== null && con ? (
+        <Pressable onPress={() => setElegido(null)} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 3 }}>
+          <T size={13} weight="semibold">{texto(elegido)}</T>
+          {con.entran.length ? <T size={12} tone="muted">{`Viene de: ${con.entran.join(', ')}`}</T> : null}
+          {con.salen.length ? <T size={12} tone="muted">{`Va a: ${con.salen.join(', ')}`}</T> : null}
+          {!con.entran.length && !con.salen.length ? <T size={12} tone="muted">Sin conexiones.</T> : null}
+        </Pressable>
       ) : (
-        <View style={{ height: 60 }} />
+        <T size={11} tone="muted">Toca un elemento para ver sus conexiones.</T>
       )}
     </View>
   );

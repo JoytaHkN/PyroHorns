@@ -20,6 +20,7 @@ import { cuentaDe, cuentaTerminalDe, installTerminalShellScript, opencodeDataHom
 import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
 import { SERVICES, loginScript, logoutScript, parseStatus, pending, plain, serviceCopy, statusScript, type Service, type Status } from '@/lib/inicio-sesion';
 import { keepWorking } from '@/lib/background';
+import { pasosDeInicio } from '@/lib/guias';
 import { diag } from '@/lib/diag-log';
 import { runJob } from '@/lib/linux-job';
 import { CLOUDS, connectedClouds, statusScript as cloudStatusScript, type CloudId } from '@/lib/nubes';
@@ -29,6 +30,7 @@ import { elegirCuentaTerminal, useCuentasEstado } from '@/store/cuentas-estado';
 import { Chips } from '@/components/chips';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { PasosEnCurso } from '@/components/pasos';
 import { Spinner } from '@/components/spinner';
 
 interface Active {
@@ -409,6 +411,7 @@ export default function InicioSesion() {
               {mine ? <T size={12} weight="semibold">{`Iniciando: ${SLOT_LABEL[active!.slot].toLowerCase()}`}</T> : null}
               {mine && info ? (
                 <View style={{ gap: 8, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 10 }}>
+                  <PasosEnCurso pasos={pasosDeInicio(info)} />
                   {!info.url && !info.code ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                       <Spinner />
@@ -503,6 +506,7 @@ export default function InicioSesion() {
           <T size={12} tone="muted">Los modelos de tu cuenta de Google, en modo planificar (conversa y propone; no cambia archivos). Se descarga ≈ 101 MB la primera vez.</T>
           {agyActive ? (
             <View style={{ gap: 8, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 10 }}>
+              <PasosEnCurso pasos={pasosDeInicio({ url: agyUrl ?? undefined, needsCode: agyNeedsCode })} />
               {agyUrl ? (
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
                   <Chip label="Abrir la página" onPress={() => void Linking.openURL(agyUrl)} />

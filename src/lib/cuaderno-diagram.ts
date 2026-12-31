@@ -45,3 +45,8 @@ export function parseDiagram(text: string): DiagramData {
 
   return { kind: 'vacio' };
 }
+
+/** P056: el ancho del diagrama del cuaderno según el espacio: llena la tarjeta sin bajar de 240 ni pasar de 480 puntos. */
+export function anchoCuaderno(disponible: number): number {
+  return Math.round(Math.min(480, Math.max(240, disponible)));
+}
