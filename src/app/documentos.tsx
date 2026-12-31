@@ -1,16 +1,23 @@
 import { router } from 'expo-router';
 import { Switch, useToast } from 'heroui-native';
 import { useMemo, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { ImportBar } from '@/components/import-bar';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
+import { Markdown } from '@/components/markdown';
+import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
+import { Sheet } from '@/components/sheet';
 import { T } from '@/components/text';
+import { resumirDocumento } from '@/lib/resumir-doc-run';
+import { respuestaHtml } from '@/lib/respuesta-pdf';
+import { exportArtifactPdf } from '@/lib/cuaderno-pdf';
 import { installOcr, ocrInstalled } from '@/lib/ocr';
 import { addFiles, embedModelPath, importLibrary, pickFiles, pickFolderFiles, saveLibrary } from '@/lib/doc-index';
 import { EMBED_MODEL_ID, LOOSE, OCR_DATA, type Doc } from '@/lib/documents';
 import { errorSummary } from '@/lib/log';
-import { useChat } from '@/store/chat';
+import { uid, useChat } from '@/store/chat';
 import { downloadModel, useDownloads } from '@/store/downloads';
 import { useLibrary } from '@/store/library';
 import { useSettings } from '@/store/settings';
@@ -56,9 +63,18 @@ function Documents() {
   const [open, setOpen] = useState<string | null>(null);
   const [, setReady] = useState(0);
   const [ocrBusy, setOcrBusy] = useState(false);
+  const [resumen, setResumen] = useState<{ doc: Doc; detallado: boolean; loading: boolean; markdown: string; error: string; recortado: boolean } | null>(null);
   const model = embedModelPath();
 
   const fail = (e: unknown) => toast.show({ variant: 'danger', label: 'No se pudo', description: e instanceof Error ? e.message : errorSummary(e) });
+  // P071 (parte 2): resumir un documento con el modelo de contexto enorme del reparto; breve o detallado.
+  const cargarResumen = (doc: Doc, detallado: boolean) => {
+    setResumen({ doc, detallado, loading: true, markdown: '', error: '', recortado: false });
+    const vigente = (prev: typeof resumen) => prev && prev.doc.id === doc.id && prev.detallado === detallado;
+    resumirDocumento(doc, detallado)
+      .then((r) => setResumen((prev) => (vigente(prev) ? (r ? { ...prev!, loading: false, markdown: r.markdown, recortado: r.recortado } : { ...prev!, loading: false, error: 'No hay un modelo de OpenCode disponible, o el documento no tiene texto.' }) : prev)))
+      .catch((e) => setResumen((prev) => (vigente(prev) ? { ...prev!, loading: false, error: e instanceof Error ? e.message : errorSummary(e) } : prev)));
+  };
   const run = (work: Parameters<ReturnType<typeof useLibrary.getState>['run']>[0]) =>
     void useLibrary
       .getState()
@@ -177,6 +193,7 @@ function Documents() {
                     {d.name}
                   </T>
                   <Switch isSelected={d.active} onSelectedChange={(v) => useChat.getState().saveDoc({ ...d, active: v })} />
+                  <Action label="Resumir" onPress={() => cargarResumen(d, false)} />
                   <Action label="Quitar" onPress={() => confirmRemove(d.name, () => useChat.getState().removeDoc(d.id))} />
                 </View>
               ))}
@@ -187,6 +204,48 @@ function Documents() {
           <Item first icon="chat" title="Volver al chat" onPress={() => router.navigate('/chat')} />
         </Group>
       </ScrollView>
+      <Sheet open={!!resumen} onClose={() => setResumen(null)}>
+        {resumen ? (
+          <View style={{ gap: 10 }}>
+            <T weight="semibold" size={16}>Resumen · {resumen.doc.name}</T>
+            <View style={{ flexDirection: 'row', gap: 6 }}>
+              <Chip label="Breve" soft={resumen.detallado} onPress={() => cargarResumen(resumen.doc, false)} />
+              <Chip label="Detallado" soft={!resumen.detallado} onPress={() => cargarResumen(resumen.doc, true)} />
+            </View>
+            {resumen.loading ? (
+              <T tone="muted">Resumiendo con IA… (un documento largo tarda un poco)</T>
+            ) : resumen.error ? (
+              <T tone="muted">{resumen.error}</T>
+            ) : (
+              <>
+                <ScrollView style={{ maxHeight: 360 }}>
+                  <Markdown text={resumen.markdown} selectable />
+                </ScrollView>
+                {resumen.recortado ? <T size={11} tone="muted">El documento es muy largo: se resumió solo una parte.</T> : null}
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  <Pill label="Copiar" onPress={() => void Clipboard.setStringAsync(resumen.markdown).then(() => toast.show({ label: 'Copiado' }))} />
+                  <Pill
+                    label="Guardar en PDF"
+                    onPress={() =>
+                      void exportArtifactPdf(respuestaHtml(resumen.markdown, `Resumen · ${resumen.doc.name}`, new Date().toLocaleDateString('es-CL')), `Resumen ${resumen.doc.name}`)
+                        .then((f) => toast.show({ label: `Guardado: ${f}` }))
+                        .catch(fail)
+                    }
+                  />
+                  <Pill
+                    label="Guardar como nota"
+                    onPress={() => {
+                      useChat.getState().saveItem({ id: uid(), kind: 'note', text: resumen.markdown, title: `Resumen · ${resumen.doc.name}`, createdAt: Date.now() });
+                      toast.show({ label: 'Guardado como nota' });
+                      setResumen(null);
+                    }}
+                  />
+                </View>
+              </>
+            )}
+          </View>
+        ) : null}
+      </Sheet>
     </Screen>
   );
 }
