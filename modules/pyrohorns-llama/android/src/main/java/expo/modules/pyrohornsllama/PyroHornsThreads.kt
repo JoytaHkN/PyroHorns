@@ -61,6 +61,8 @@ object PyroHornsThreads {
   /** Estado compartido del decodificador de audio, del OCR y del motor GGUF: un hilo por familia. */
   val audio = serial("PyroHorns.audio")
   val ocr = serial("PyroHorns.ocr")
+  /** Lectura y parada ordenadas de los sensores de Medición. */
+  val sensors = serial("PyroHorns.sensors")
   val model = serial("PyroHorns.model")
   /** Cancelar una generación no puede esperar detrás de la generación que se quiere interrumpir. */
   val modelControl = serial("PyroHorns.modelControl")

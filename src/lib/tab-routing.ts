@@ -20,7 +20,7 @@ export function tabIdFor(pathname: string): TabId {
     pathname === '/servidores-modelos' || pathname === '/instalar' || pathname === '/proyectos' ||
     pathname === '/borrar-datos' || pathname === '/descargar-imagenes' || pathname === '/descargar-videos' || pathname === '/torrents' ||
     pathname === '/modelo3d' || pathname === '/artefactos' || pathname === '/habilidades' ||
-    pathname === '/mi-pc' || pathname === '/conectores' || pathname === '/nubes' || pathname === '/uso' ||
+    pathname === '/mi-pc' || pathname === '/conectores' || pathname === '/nubes' || pathname === '/uso' || pathname === '/sensores' ||
     pathname === '/actividad' || pathname === '/smo-dashboard' || pathname === '/diagnostico' || pathname === '/search' || pathname === '/documentos' ||
     pathname === '/note' || pathname === '/files' || pathname === '/ubicar-foto'
   ) return 'explorar';

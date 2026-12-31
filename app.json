@@ -77,7 +77,8 @@
       "allowBackup": true,
       "permissions": [
         "android.permission.MANAGE_EXTERNAL_STORAGE",
-        "android.permission.ACCESS_MEDIA_LOCATION"
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        "android.permission.RECORD_AUDIO"
       ]
     },
     "web": {
@@ -127,7 +128,7 @@
         "expo-image-picker",
         {
           "cameraPermission": "PyroHorns usa la cámara para adjuntar fotos al agente del Taller.",
-          "microphonePermission": "PyroHorns usa el micrófono para dictar y para el modo de voz."
+          "microphonePermission": "PyroHorns usa el micrófono para dictar, el modo de voz y medir el nivel de sonido."
         }
       ]
     ],

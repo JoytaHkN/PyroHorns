@@ -123,5 +123,10 @@ check(/@Synchronized\s+private fun prootLibs/.test(linux) && /Os\.readlink/.test
 for (const name of ['intake', 'sms', 'calendar', 'alarm', 'contacts', 'files', 'voice', 'audio', 'ocr', 'model', 'modelControl', 'work', 'linuxRun']) {
   check(new RegExp(`val ${name} = (serial|pool)\\("PyroHorns\\.${name}"`).test(helper), `PyroHornsThreads define el hilo ${name}`);
 }
+check(/val sensors = serial\("PyroHorns\.sensors"/.test(helper), 'PyroHornsThreads define la cola de sensores');
+check(
+  ['startLux', 'stopLux', 'startSound', 'stopSound'].every((name) => queue(name) === 'PyroHornsThreads.sensors'),
+  'los sensores inician y paran en su cola serial propia',
+);
 
 done();

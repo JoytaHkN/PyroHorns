@@ -143,6 +143,7 @@ export const HERRAMIENTAS: Herramienta[] = [
 
   // --- Medición (P075) ---
   { id: 'conversor', ruta: '/conversor', titulo: 'Conversor', icono: '🔄', categoria: 'medicion', plataforma: 'todas' },
+  { id: 'sensores', ruta: '/sensores', titulo: 'Sensores', icono: '📡', categoria: 'medicion', plataforma: 'movil' },
 
   // --- Sistema ---
   { id: 'actividad', ruta: '/actividad', titulo: 'Centro de actividad', icono: '📋', categoria: 'sistema', plataforma: 'todas' },
