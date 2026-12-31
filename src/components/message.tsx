@@ -24,6 +24,8 @@ import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
 import { Icon, type IconName } from './icons';
 import { Markdown, openUrl } from './markdown';
+import { ImagenesDeRespuesta } from './imagenes-respuesta';
+import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { Action, ReplyActions, TimeStamp, useCopy } from './message-actions';
 import { isOpenableUrl } from './markdown-parse';
 import { Orb } from './orb';
@@ -416,6 +418,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
           <Markdown text={shown + (live ? ' ▍' : '')} />
         </Glass>
       )}
+      {showBody && hasText && !live ? <ImagenesDeRespuesta text={shown} path={SHARED_MODELS_DIR} internet /> : null}
       {showBody && <Sources m={m} />}
       {!live && parsedActions.invalid > 0 ? (
         <T size={12} tone="muted">

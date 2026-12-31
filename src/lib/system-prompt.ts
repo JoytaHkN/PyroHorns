@@ -1,5 +1,6 @@
 import { modelById } from '@/data/models';
 import { guiaPresentacion, type Presentacion } from './bloques-ricos';
+import { GUIA_IMAGENES_CHAT } from './imagenes-respuesta';
 import { DETAIL_TEXT, type ReplyDetail } from './profile-prefs';
 
 /**
@@ -57,5 +58,5 @@ export function systemPrompt(
         ? 'Responde en el idioma del usuario. En programación y planificación sé completo y concreto; en lo demás, breve.'
         : 'Responde en su idioma, de forma breve y directa; extiéndete solo si lo pide o la tarea lo requiere.';
   const env = `${modeText ? ` ${modeText}` : ''}${environment ? ` ${environment}` : ''}`;
-  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${model.cloud ? '' : HONESTY}${ABILITIES}${METHOD}${model.cloud ? METHOD_LINKS + OPTIONS + guiaPresentacion(presentacion) : ''}${env}`;
+  return `Eres PyroHorns y usas el modelo ${model.name}. ${where}${length}${model.cloud ? '' : HONESTY}${ABILITIES}${METHOD}${model.cloud ? METHOD_LINKS + OPTIONS + guiaPresentacion(presentacion) + ' ' + GUIA_IMAGENES_CHAT : ''}${env}`;
 }

@@ -94,6 +94,27 @@ export function imagenesDeRespuesta(texto: string, raices: Raices, existe: (ruta
   return out;
 }
 
+/**
+ * P055: imágenes de internet que el modelo nombra como dirección suelta (https://…/foto.jpg). Las que ya vienen como imagen de
+ * Markdown (`![…](…)`) las dibuja el propio Markdown; estas se muestran igual, sin descargarse hasta tocarlas (S10-B).
+ */
+export function imagenesDeInternet(texto: string, max = 6): string[] {
+  const enMarkdown = new Set([...texto.matchAll(/!\[[^\]\n]*\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => m[1]!));
+  const out: string[] = [];
+  for (const m of texto.matchAll(new RegExp(`https?:\\/\\/[^\\s<>()"'\\]\\[]+\\.(?:${EXT})(?:\\?[^\\s<>()"'\\]\\[]*)?`, 'gi'))) {
+    const url = m[0].replace(/[.,;:!?]+$/, '');
+    if (enMarkdown.has(url) || out.includes(url)) continue;
+    out.push(url);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Lo que se pide a los modelos de la nube del chat general. */
+export const GUIA_IMAGENES_CHAT =
+  'Si una imagen ayuda a entender (un lugar, un objeto, un esquema que ya existe en internet), pon su dirección directa como ' +
+  '![descripción](https://…): la app la muestra en el mismo chat. Si hablas de una imagen del teléfono, escribe su ruta completa.';
+
 /** Lo que se pide a los agentes del Taller. */
 export const GUIA_IMAGENES =
   'Si creas, cambias o quieres enseñar imágenes (png, jpg, webp o gif), escribe la ruta completa de cada una entre comillas invertidas: ' +

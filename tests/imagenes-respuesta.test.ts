@@ -1,10 +1,11 @@
 // P053: las imágenes que el agente nombra salen en el chat. Rutas inventadas.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { candidatas, GUIA_IMAGENES, imagenesDeRespuesta, rutasDeImagenes } from '@/lib/imagenes-respuesta';
+import { candidatas, GUIA_IMAGENES, GUIA_IMAGENES_CHAT, imagenesDeInternet, imagenesDeRespuesta, rutasDeImagenes } from '@/lib/imagenes-respuesta';
 import { GUIA_TALLER } from '@/lib/bloques-chat';
 import { check, done } from './helpers';
 
+const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
 const texto = 'Las imágenes están en `Carpeta Ejemplo/maquetas/iconos/opciones.png` y `opciones-2.png`. También ![logo](/workspace/demo/logo.jpg) y /sdcard/Pictures/foto.webp.';
 const rutas = rutasDeImagenes(texto);
 check(rutas[0] === 'Carpeta Ejemplo/maquetas/iconos/opciones.png', 'ruta con espacios entre comillas invertidas');
@@ -29,7 +30,13 @@ check(imagenesDeRespuesta('`Demo/a b.png`', raices, (p) => p === '/sdcard/Proyec
 check(imagenesDeRespuesta('`a.png`', raices, () => { throw new Error('x'); }).length === 0, 'un error al mirar el disco no rompe el chat');
 
 check(GUIA_TALLER.includes(GUIA_IMAGENES), 'se les pide a los agentes del Taller');
-const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8');
+
+// P055: el chat general.
+const web = imagenesDeInternet('Mira https://ejemplo.org/fotos/faro.jpg, y ![plano](https://ejemplo.org/plano.png) y https://ejemplo.org/a.webp?w=600 y https://ejemplo.org/pagina.html.');
+check(web.length === 2 && web[0] === 'https://ejemplo.org/fotos/faro.jpg' && web[1] === 'https://ejemplo.org/a.webp?w=600', 'direcciones de imágenes sueltas (sin la coma final ni las que ya son imagen de Markdown ni páginas)');
+check(read('src/components/message.tsx').includes('<ImagenesDeRespuesta text={shown} path={SHARED_MODELS_DIR} internet />'), 'el chat general dibuja las imágenes de la respuesta');
+check(read('src/lib/system-prompt.ts').includes('GUIA_IMAGENES_CHAT') && GUIA_IMAGENES_CHAT.includes('!['), 'se les pide a los modelos de la nube');
+check(read('src/components/imagenes-respuesta.tsx').includes('RemoteImage key={url}'), 'las de internet no se cargan hasta tocarlas (RemoteImage)');
 check(read('src/app/taller-chat.tsx').includes('<ImagenesDeRespuesta text={body} path={path} />'), 'el chat del Taller las dibuja');
 check(read('src/components/conversation-readonly.tsx').includes('<ImagenesDeRespuesta'), 'también al leer otra conversación');
 done();
