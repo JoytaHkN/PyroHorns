@@ -153,6 +153,10 @@ export function ModelWheelPicker({
     if (next) onChange(next.id);
   };
   const at = shown.findIndex((o) => o.id === value);
+  // P028.11: si el filtro deja fuera el modelo elegido, la franja del centro enseña otro sin elegirlo. Se dice, para que no parezca
+  // un cambio de selección.
+  const elegido = options.find((o) => o.id === value);
+  const ocultoPorFiltro = !!q && !!elegido && at < 0;
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -177,6 +181,9 @@ export function ModelWheelPicker({
           accessibilityLabel="Buscar modelo"
           style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, color: pal.text, paddingHorizontal: 12, paddingVertical: 7 }}
         />
+      ) : null}
+      {ocultoPorFiltro ? (
+        <T size={11} tone="muted" accessibilityLiveRegion="polite">{`Tu modelo elegido (${elegido?.label}) no aparece con este filtro: la rueda no lo cambia. Toca uno de la lista para elegirlo.`}</T>
       ) : null}
       {shown.length ? (
         <ModelWheel options={shown} value={value} onChange={onChange} visibleItems={shown.length <= 3 ? 3 : visibleItems} />
