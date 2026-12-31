@@ -245,3 +245,4 @@
 - 2026-12-31 · Inicio de sesión de Claude: la casilla para pegar el código no salía porque el aviso «Paste code here if prompted >» no acaba en salto de línea y la app lee por líneas (comprobado con la salida real de claude 2.1.358); ahora sale en cuanto aparece la dirección claude.ai/oauth/authorize. Prueba nueva en tests/inicio-sesion.test.ts; sin probar en el móvil.
 - 2026-12-31 · APK 9c03b69 descargado a APK IA/apk/PyroHorns-9c03b69.apk (run 52877378793; zip y check-apk.py --sha OK); trae la casilla del código de Claude; sin probar en el móvil.
 - 2026-12-31 · (este commit) · Imágenes que nombra el agente, dibujadas en el chat del Taller (P053); tres entradas del 27/12 de ESTADO pasan a su bitácora; 246 pruebas OK; sin probar en el móvil.
+- 2026-12-31 · (este commit) · Lecciones de «Aprender informática»: diagrama responsivo y sin etiquetas montadas, lección compacta (P054); 247 pruebas OK; sin probar en el móvil.
