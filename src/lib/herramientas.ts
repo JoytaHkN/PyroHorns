@@ -121,6 +121,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'torrents', ruta: '/torrents', titulo: 'Torrents', icono: '🧲', categoria: 'multimedia', plataforma: 'movil', requiereDebian: true },
 
   // --- Seguridad ---
+  { id: 'arsenal-osint', ruta: '/arsenal-osint', titulo: 'Arsenal OSINT', corto: 'OSINT', icono: '🛰️', categoria: 'seguridad', plataforma: 'todas' },
   { id: 'auditoria', ruta: '/auditoria', titulo: 'Auditoría de proyectos', icono: '🔍', categoria: 'seguridad', plataforma: 'movil', requiereDebian: true },
   { id: 'privacidad', ruta: '/privacidad', titulo: 'Privacidad de apps', icono: '🔒', categoria: 'seguridad', plataforma: 'movil' },
   { id: 'vpn', ruta: '/vpn', titulo: 'VPN propia', icono: '🛡️', categoria: 'seguridad', plataforma: 'movil' },
@@ -206,6 +207,7 @@ function normalize(s: string): string {
 //   taller-conversaciones — conversaciones del taller (se abre desde taller)
 //   taller-leer    — lectura de una conversación del taller (se abre desde taller-conversaciones)
 //   taller-eliminar — eliminar un proyecto (papelera o GitHub; se abre desde el menú de un proyecto del taller)
+//   taller-publicar — publicar un proyecto en la web con GitHub Pages (se abre desde el menú de un proyecto del taller)
 //   vista-previa   — maqueta HTML de un cambio propuesto (se abre desde el chat del taller)
 //   idioma         — pantalla de un idioma individual
 //   perfil-identidad    — sub-pantalla de mi-perfil
@@ -238,6 +240,7 @@ export const PANTALLAS_EXCLUIDAS: Record<string, string> = {
   'taller-conversaciones': 'Conversaciones del taller, se abre desde taller',
   'taller-leer': 'Lectura de una conversación del taller, se abre desde taller-conversaciones',
   'taller-eliminar': 'Eliminar un proyecto (papelera o GitHub), se abre desde el menú de un proyecto del taller',
+  'taller-publicar': 'Publicar un proyecto en la web con GitHub Pages, se abre desde el menú de un proyecto del taller',
   'vista-previa': 'Maqueta HTML de un cambio propuesto, se abre desde el chat del taller',
   idioma: 'Pantalla de un idioma, se abre desde idiomas',
   'perfil-identidad': 'Sub-pantalla de mi-perfil',

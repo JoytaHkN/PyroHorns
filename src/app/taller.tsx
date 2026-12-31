@@ -41,6 +41,9 @@ import { CUANDO_OPCIONES, PARADAS_OPCIONES } from '@/lib/metodo-proyecto';
 import { useMetodo } from '@/store/metodo-proyecto';
 import { borrarScript, diasRestantes, eliminable, vencidos } from '@/lib/papelera-taller';
 import { usePapeleraTaller } from '@/store/papelera-taller';
+import { tableroDeProyecto } from '@/lib/proyectos';
+import { useProyectos } from '@/store/proyectos';
+import { uid } from '@/store/chat';
 import { useConvs } from '@/store/taller-conversaciones';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
@@ -172,6 +175,18 @@ export default function Taller() {
     if (!state.installed) return;
     for (const e of vencidos(usePapeleraTaller.getState().lista, Date.now())) void borrarDefinitivo(e.path, true);
   }, [state.installed, borrarDefinitivo]);
+  /** P058 B: el tablero de tareas, fallos e ideas del proyecto (se crea la primera vez). */
+  const tablero = (p: Project) => {
+    const st = useProyectos.getState();
+    let id = tableroDeProyecto(st.boards, p.path)?.id;
+    if (!id) {
+      id = uid();
+      st.createBoard(id, p.name, p.path);
+    }
+    router.push({ pathname: '/proyectos', params: { tablero: id } });
+  };
+  /** P058 C: publicar en la web con GitHub Pages. */
+  const publicar = (p: Project) => router.push({ pathname: '/taller-publicar', params: { path: p.path, name: p.name } });
   const eliminar = (p: Project, modo: 'telefono' | 'github') => router.push({ pathname: '/taller-eliminar', params: { path: p.path, name: p.name, modo } });
   const menu = (p: Project) =>
     Alert.alert(p.name, 'Subir guarda todos los cambios y los envía a GitHub; si el proyecto no está allí, crea un repositorio privado.', [
@@ -184,6 +199,8 @@ export default function Taller() {
         : []),
       { text: 'Cancelar', style: 'cancel' as const },
       { text: 'Subir a GitHub', onPress: () => void job(`Subiendo ${p.name}…`, publishScript(p.path, p.name), `Subido: ${p.name}`) },
+      { text: '🌐 Publicar en la web…', onPress: () => publicar(p) },
+      { text: '📋 Tablero del proyecto', onPress: () => tablero(p) },
       ...GH_ACTIONS.map((a) => ({
         text: a.label,
         onPress: () => {

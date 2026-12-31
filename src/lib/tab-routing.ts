@@ -6,11 +6,11 @@
 export type TabId = 'chat' | 'projects' | 'explorar' | 'profile';
 
 export function tabIdFor(pathname: string): TabId {
-  if (pathname === '/projects' || pathname === '/proyecto-archivos' || pathname === '/taller' || pathname === '/taller-chat' || pathname === '/taller-conversaciones' || pathname === '/taller-leer' || pathname === '/taller-eliminar' || pathname === '/vista-previa' || pathname === '/mis-repos' || pathname === '/mcp-servidores' || pathname === '/opencode-proveedores' || pathname === '/metodologia' || pathname === '/permisos-agente') return 'projects';
+  if (pathname === '/projects' || pathname === '/proyecto-archivos' || pathname === '/taller' || pathname === '/taller-chat' || pathname === '/taller-conversaciones' || pathname === '/taller-leer' || pathname === '/taller-eliminar' || pathname === '/taller-publicar' || pathname === '/vista-previa' || pathname === '/mis-repos' || pathname === '/mcp-servidores' || pathname === '/opencode-proveedores' || pathname === '/metodologia' || pathname === '/permisos-agente') return 'projects';
   if (pathname === '/mi-perfil' || pathname === '/perfil-identidad' || pathname === '/perfil-asistente' || pathname === '/perfil-preferencias' || pathname === '/perfil-privacidad' || pathname === '/aprendizaje' || pathname === '/inicio-sesion' || pathname === '/settings' || pathname === '/vpn' || pathname === '/agentes-cli' || pathname === '/cloud' || pathname === '/tareas' || pathname === '/rutinas' || pathname === '/elegir-agente' || pathname === '/defaults' || pathname === '/notas-ajustes') return 'profile';
   if (
     pathname === '/explorar' || pathname === '/models' || pathname === '/modos' || pathname === '/benchmark' || pathname === '/modelos-hf' ||
-    pathname === '/ciberseguridad' || pathname === '/auditoria' || pathname === '/privacidad' ||
+    pathname === '/ciberseguridad' || pathname === '/auditoria' || pathname === '/arsenal-osint' || pathname === '/privacidad' ||
     pathname === '/aprender' || pathname === '/aprender-curso' || pathname === '/aprender-leccion' || pathname === '/aprender-web' || pathname === '/bandit' ||
     pathname === '/cuadernos' || pathname === '/idiomas' || pathname === '/idioma' || pathname === '/supervivencia' ||
     pathname === '/materia-drive' || pathname === '/material' || pathname === '/biblioteca-nueva' ||

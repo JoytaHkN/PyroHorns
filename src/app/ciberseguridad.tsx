@@ -183,6 +183,7 @@ export default function Ciberseguridad() {
           </View>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             <Pill small icon="cloud" label="Materia desde Drive" onPress={() => router.push('/materia-drive')} />
+            <Pill small label="🛰️ Arsenal OSINT" onPress={() => router.push('/arsenal-osint')} />
           </View>
           <T size={11} tone="muted">
             Los temas son una guía general hecha por nosotros a partir del nombre de cada asignatura: sigue el programa y el material oficial de tu universidad.

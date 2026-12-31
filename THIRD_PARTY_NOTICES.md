@@ -210,3 +210,10 @@ Cuando una respuesta trae una tarjeta con «coordenadas», la app pide al moment
 (`tile.openstreetmap.org`) para dibujar el lugar. Los datos son © colaboradores de OpenStreetMap, con licencia ODbL, y las teselas
 CC BY-SA 2.0; el mapa muestra «© OpenStreetMap» como pide su política de uso (https://operations.osmfoundation.org/policies/tiles/).
 Solo se piden las teselas de las tarjetas que se ven (sin descargas masivas ni copias guardadas por la app). Revisado el 2026-12-30.
+
+## Awesome OSINT Arsenal — lista de herramientas (datos MIT; se descargan, no se empaquetan)
+«Arsenal OSINT» (Explorar → Seguridad y Ciberseguridad) usa el archivo `tools.json` de https://github.com/rawfilejson/awesome-osint-arsenal
+(licencia MIT, © sus autores). No va dentro del APK: se descarga la primera vez desde el commit `2c6475a` con su huella SHA-256 fijada
+(`8ef97220…afc98a`) y, si el usuario toca «Actualizar lista», desde la última versión del repositorio (solo se usa si tiene la forma
+esperada). Las herramientas de la lista son de terceros, cada una con su licencia; la app no instala ninguna por su cuenta: «A la terminal»
+deja escrito su comando y el usuario decide si lo ejecuta. Revisado el 2026-12-31.
