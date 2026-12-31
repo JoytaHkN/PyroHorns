@@ -9,8 +9,9 @@ import { pickAllPhotoLocations, mapsUrl, type PhotoLocationResult, type PhotoPic
 import { ETIQUETA_CONFIANZA, PASOS_GEO, formatRadio, osmUrlDeCoordenadas, type GeoDeduccion } from '@/lib/geo-sleuth';
 import { deducirUbicacionSinGps } from '@/lib/geo-sleuth-run';
 import { errorSummary } from '@/lib/log';
+import { DescribirFotoSheet } from '@/components/describir-foto-sheet';
 
-function LocationCard({ r }: { r: PhotoLocationResult }) {
+function LocationCard({ r, onDescribir }: { r: PhotoLocationResult; onDescribir: (uri: string) => void }) {
   const { text, muted, ink } = usePalette();
   const coords = `${r.gps.lat.toFixed(6)}, ${r.gps.lon.toFixed(6)}`;
 
@@ -45,6 +46,11 @@ function LocationCard({ r }: { r: PhotoLocationResult }) {
       </Pressable>
 
       {r.date && <T size={13} style={{ color: muted }}>📅 {r.date}</T>}
+      {r.uri ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <Pill small label="✨ Describir la foto" onPress={() => onDescribir(r.uri!)} />
+        </View>
+      ) : null}
     </Glass>
   );
 }
@@ -91,7 +97,7 @@ function Razones({ res }: { res: GeoDeduccion }) {
   );
 }
 
-function NoGpsCard({ uri, date }: { uri: string; date: string | null }) {
+function NoGpsCard({ uri, date, onDescribir }: { uri: string; date: string | null; onDescribir: (uri: string) => void }) {
   const pal = usePalette();
   const [res, setRes] = useState<GeoDeduccion | null>(null);
   const [busy, setBusy] = useState(false);
@@ -158,6 +164,7 @@ function NoGpsCard({ uri, date }: { uri: string; date: string | null }) {
           </T>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <Pill primary label="✨ Deducir ubicación con IA" onPress={() => void deducir()} />
+            <Pill label="✨ Describir la foto" onPress={() => onDescribir(uri)} />
           </View>
         </>
       )}
@@ -224,6 +231,7 @@ export default function UbicarFoto() {
   const [items, setItems] = useState<PhotoPickItem[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [describir, setDescribir] = useState<string | null>(null);
 
   const pick = async () => {
     setError(null);
@@ -274,9 +282,9 @@ export default function UbicarFoto() {
 
         {items.map((it, i) =>
           it.gps && !it.noGps ? (
-            <LocationCard key={`gps-${it.gps.lat}-${it.gps.lon}-${i}`} r={{ gps: it.gps, near: it.near, date: it.date, uri: it.uri }} />
+            <LocationCard key={`gps-${it.gps.lat}-${it.gps.lon}-${i}`} r={{ gps: it.gps, near: it.near, date: it.date, uri: it.uri }} onDescribir={setDescribir} />
           ) : (
-            <NoGpsCard key={`nogps-${it.uri}-${i}`} uri={it.uri} date={it.date} />
+            <NoGpsCard key={`nogps-${it.uri}-${i}`} uri={it.uri} date={it.date} onDescribir={setDescribir} />
           ),
         )}
 
@@ -286,6 +294,7 @@ export default function UbicarFoto() {
           </T>
         </Glass>
       </ScrollView>
+      <DescribirFotoSheet uri={describir} onClose={() => setDescribir(null)} />
     </Screen>
   );
 }

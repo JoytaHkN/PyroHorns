@@ -9,6 +9,7 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
+import { DescribirFotoSheet } from '@/components/describir-foto-sheet';
 import { desktop } from '@/lib/desktop';
 import { appIn, appOut, FOTO_TOOLS, iopaintName, isPhoto, MARCA_BUSCA, PHONE_IN, PHONE_OUT, photoName, PICK_TOOLS, toolOf, toolUrl, type FotoTool, type MarcaBusca } from '@/lib/fotos-pro';
 import { errorSummary } from '@/lib/log';
@@ -101,6 +102,7 @@ export default function FotosPro() {
   const [picked, setPicked] = useState<string[]>([]);
   const [saved, setSaved] = useState<string[]>([]);
   const [viewer, setViewer] = useState<string | null>(null);
+  const [describir, setDescribir] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const preparing = useRef(false);
   const shown = useLocalServers((s) => s.shown);
@@ -144,6 +146,12 @@ export default function FotosPro() {
     setOpen(key);
     const s = useFotosPro.getState();
     if (!(s.running && s.tool === key)) setFotoResult(key, lastResult(key));
+  };
+
+  // P071 (parte 2): describir una foto con el modelo de visión del reparto (independiente de las herramientas de edición).
+  const pickDescribir = async () => {
+    const r = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 1, allowsMultipleSelection: false });
+    if (!r.canceled && r.assets[0]) setDescribir(r.assets[0].uri);
   };
 
   const pickPhotos = async (key: PickTool) => {
@@ -196,6 +204,13 @@ export default function FotosPro() {
             En el teléfono corren en el Linux de la app, solo con procesador: la primera instalación baja varios GB y cada foto tarda. Con GPU NVIDIA en el PC va mucho más rápido.
             Rellenar o ampliar una foto inventa píxeles nuevos: lo que no se toca queda igual, pero lo rellenado no es «original».
           </T>
+        </Glass>
+        <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
+          <T size={13} weight="semibold">✨ Describir la foto</T>
+          <T size={12} tone="muted">Elige una foto y el modelo de visión la describe en español. La foto se lee en el teléfono, no sale a internet. Necesita Debian con OpenCode o Claude Code.</T>
+          <View style={{ flexDirection: 'row' }}>
+            <Pill label="📷 Elegir una foto" onPress={() => void pickDescribir()} />
+          </View>
         </Glass>
         {desktop ? (
           <Glass style={{ borderRadius: 18, padding: 12, gap: 6 }}>
@@ -297,6 +312,7 @@ export default function FotosPro() {
         {tool && running && toolOf(tool).serves ? <T size={10} tone="muted">{`Servidor local ${toolUrl(tool)}`}</T> : null}
       </ScrollView>
       {viewer ? <ImageViewer url={viewer} alt="Foto de Fotos pro" onClose={() => setViewer(null)} /> : null}
+      <DescribirFotoSheet uri={describir} onClose={() => setDescribir(null)} />
     </Screen>
   );
 }
