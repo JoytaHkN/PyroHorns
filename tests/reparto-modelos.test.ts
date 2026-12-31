@@ -5,6 +5,7 @@ import {
   esGratis,
   esPago,
   FASE_A_ACTIVIDAD,
+  MODO_A_ACTIVIDAD,
   modeloDeActividad,
   repartir,
 } from '@/lib/smo/reparto';
@@ -91,6 +92,10 @@ check(modeloDeActividad(models, 'refactor', 'manual', {}, false) === null, 'manu
 
 // Las fases del Método mapean a actividades (decisión 4).
 check(FASE_A_ACTIVIDAD.plan === 'arquitectura' && FASE_A_ACTIVIDAD.hacer === 'desarrollo', 'Plan → arquitectura, Hacer → desarrollo');
+
+// Los modos del chat general mapean a actividades (chat general con el mismo reparto, decidido el 2026-12-31).
+check(MODO_A_ACTIVIDAD.plan === 'arquitectura' && MODO_A_ACTIVIDAD.code === 'desarrollo' && MODO_A_ACTIVIDAD.debug === 'depuracion', 'modos plan/code/debug → su actividad');
+check((modeloDeActividad(models, MODO_A_ACTIVIDAD.debug ?? '', 'equilibrado', {}, false) ?? '').includes('kimi-k3.1-pro'), 'el modo «debug» del chat resuelve al modelo de depuración');
 
 // Sin modelos de OpenCode, no hay reparto.
 check(modeloDeActividad([], 'desarrollo', 'equilibrado', {}, false) === null, 'sin modelos no devuelve nada');

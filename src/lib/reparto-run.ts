@@ -38,6 +38,19 @@ export const refParaFase = (fase: string | undefined, preferirGratis = false): R
 export const refParaModo = (modo: string, preferirGratis = false): RefOpenCode | null =>
   refParaActividad(MODO_A_ACTIVIDAD[modo] ?? 'investigacion', preferirGratis);
 
+/**
+ * El id del catálogo (`opencode-local:…`) que el chat general debe usar en este modo según el reparto, o null si no aplica (sin
+ * modelos de OpenCode o criterio «manual», donde manda lo que el usuario eligió). Lo usa `currentAgent` cuando el chat ya va por
+ * OpenCode y no hay un modelo fijado a mano, así el chat general reparte igual que el Taller por fase (P071, decisión del 2026-12-31).
+ */
+export function idRepartoPorModo(modo: string): string | null {
+  const models = useLocalAgents.getState().openCode;
+  if (!models.length) return null;
+  const s = useSettings.getState();
+  if (s.repartoCriterio === 'manual') return null;
+  return modeloDeActividad(models, MODO_A_ACTIVIDAD[modo] ?? 'investigacion', s.repartoCriterio, s.repartoManual, false);
+}
+
 /** ¿El error de OpenCode es por falta de saldo/crédito del plan de pago? (para bajar al gratis sin preguntar, P071 decisión 3). */
 export function sinSaldoOpenCode(e: unknown): boolean {
   const t = (e instanceof Error ? e.message : String(e ?? '')).toLowerCase();

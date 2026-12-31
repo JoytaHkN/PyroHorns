@@ -13,6 +13,7 @@ import { emptyVisionAnswer, imageMessage, imageQuestion, needsVisionModel, pickI
 import type { ChatProvider, StreamOptions } from '@/providers/types';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
+import { idRepartoPorModo } from '@/lib/reparto-run';
 import { uid, useChat, activeDocChunks, type AgentSnapshot, type Message } from '@/store/chat';
 import type { ToolCall } from '@/types/chat';
 import { keepWorking } from './background';
@@ -129,7 +130,13 @@ export const isGenerating = (convId: string) => controllers.has(convId);
 
 export function currentAgent(): AgentSnapshot {
   const s = useSettings.getState();
-  return { mode: s.mode, deep: s.deep, modelId: activeModelId(s), ...(s.tools !== 'off' ? { tools: s.tools } : {}) };
+  const base = activeModelId(s);
+  // P071 (2026-12-31): si el chat ya va por OpenCode y no hay un modelo fijado a mano, el modo elige el modelo del reparto (como el
+  // Taller por fase). Un modelo elegido para el modo (modeloPorModo) o fijado en el chat (modelOverride) manda sobre esto.
+  const sinEleccion = !s.modelOverride && !s.modeloPorModo?.[s.mode];
+  const esOpenCode = modelById(base).localAgent?.runtime === 'opencode';
+  const modelId = sinEleccion && esOpenCode ? idRepartoPorModo(s.mode) ?? base : base;
+  return { mode: s.mode, deep: s.deep, modelId, ...(s.tools !== 'off' ? { tools: s.tools } : {}) };
 }
 
 /**
