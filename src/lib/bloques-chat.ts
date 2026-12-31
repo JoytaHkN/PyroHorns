@@ -7,6 +7,7 @@
  * Puro (sin React ni archivos) para probarlo en node. Lo usan el Taller y el chat general; el Método de proyecto pide estos
  * bloques en Idea, Aclarar y Plan.
  */
+import { GUIA_IMAGENES } from './imagenes-respuesta';
 
 export interface Pregunta {
   texto: string;
@@ -194,4 +195,4 @@ export const GUIA_PRESENTACION_TALLER =
   'Para comparar alternativas usa un bloque ```comparar``` (tabla Markdown y debajo «recomendada: …» y «conclusión: …») y, al terminar un trabajo, ' +
   'resume lo que cambiaste en un bloque ```lista``` con «- [x] …» por cada cambio y «- [ ] …» por lo que falte o el usuario deba probar.';
 
-export const GUIA_TALLER = `${GUIA_TRAYECTO} ${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA} ${GUIA_PRESENTACION_TALLER}`;
+export const GUIA_TALLER = `${GUIA_TRAYECTO} ${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA} ${GUIA_IMAGENES} ${GUIA_PRESENTACION_TALLER}`;

@@ -9,6 +9,7 @@ import type { AgentItem } from '@/lib/agent-chat';
 import { ImageThumb, FileChip, ThumbRow } from '@/components/attachment-thumbs';
 import { Glass } from '@/components/glass';
 import { Markdown } from '@/components/markdown';
+import { ImagenesDeRespuesta } from './imagenes-respuesta';
 import { Action, ReplyActions, TimeStamp, useCopy } from '@/components/message-actions';
 import { T } from '@/components/text';
 import { hostPath, isImageFile, splitAttachments } from '@/lib/attachments';
@@ -107,6 +108,7 @@ export function ReadOnlyItem({ item, path }: { item: AgentItem; path: string }) 
     return (
       <View style={{ gap: 2 }}>
         <Markdown text={item.text} selectable />
+        <ImagenesDeRespuesta text={item.text} path={path} />
         <ReplyActions text={item.text} at={item.at} />
       </View>
     );

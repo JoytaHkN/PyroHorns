@@ -39,6 +39,7 @@ import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
 import { Icon, Tile3D } from '@/components/icons';
 import { Markdown } from '@/components/markdown';
+import { ImagenesDeRespuesta } from '@/components/imagenes-respuesta';
 import { Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import type { AgentItem } from '@/lib/agent-chat';
@@ -129,6 +130,7 @@ function Answer({ text, at, path, onAnswer, waiting = 0 }: { text: string; at?: 
   return (
     <View style={{ gap: 6 }}>
       {(q && !onAnswer ? plain : body) ? <Markdown text={q && !onAnswer ? plain : body} selectable /> : null}
+      <ImagenesDeRespuesta text={body} path={path} />
       {v ? <VistaPreviaCard proyecto={path} archivo={v.archivo} /> : null}
       {q && onAnswer ? <PreguntasCard preguntas={q.preguntas} onEnviar={onAnswer} enEspera={waiting} /> : null}
       <ReplyActions text={plain} at={at} />

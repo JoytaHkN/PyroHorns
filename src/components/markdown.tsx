@@ -23,7 +23,7 @@ export const openUrl = (url: string) => {
 };
 
 /** Imagen remota: no se descarga hasta que la tocas (S10-B). */
-function RemoteImage({ alt, url }: { alt: string; url: string }) {
+export function RemoteImage({ alt, url }: { alt: string; url: string }) {
   const pal = usePalette();
   // Las del propio teléfono (generadas, P85) no salen a internet: se muestran ya.
   const [loaded, setLoaded] = useState(() => url.startsWith('file://'));
