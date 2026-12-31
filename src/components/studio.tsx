@@ -19,7 +19,7 @@ import { QuizPlay } from '@/components/cuaderno/quiz';
 import { Presenter } from '@/components/cuaderno/slides';
 import { customPrompt, DUO_LENGTHS, duoPrompt, HOSTS, parseDuo, parseQuiz, parseSlides, parseTable, tableCsv, type DuoLength } from '@/lib/cuaderno';
 import { longAnswer } from '@/lib/engine';
-import { CONTEXTO_TELEFONO } from '@/lib/estudio-modelo';
+import { CONTEXTO_AGENTE, CONTEXTO_TELEFONO } from '@/lib/estudio-modelo';
 import { conEstudio, opcionesTurno } from '@/lib/estudio-run';
 import { ARTIFACTS, artifactPrompt, cleanArtifact, parseCards, pickContext, type ArtifactKind } from '@/lib/estudio';
 import { errorSummary } from '@/lib/log';
@@ -27,16 +27,19 @@ import { parseOutline } from '@/lib/mindmap';
 import { writeInFolder } from '@/lib/respaldo-auto';
 import { captureAsDataUri, editorialHtml, exportArtifactPdf, flashcardsHtml, visualHtml } from '@/lib/cuaderno-pdf';
 import { chapterScriptPrompt, parseChapters } from '@/lib/cuaderno-audio';
-import { exportarPodcast, exportarVideoNarrado, ilustrar, MIN_POR_IMAGEN, type Avance } from '@/lib/podcast-export';
+import { exportarPodcast, exportarVideoNarrado, MIN_POR_IMAGEN, type Avance } from '@/lib/podcast-export';
+import { HABILIDADES_ANIMACION, seecodeDeCuaderno, type HabilidadAnimacion } from '@/lib/animacion';
+import { crearAnimacion } from '@/lib/animacion-run';
+import { parseDiagram } from '@/lib/cuaderno-diagram';
 import { openMedia, saveMediaToGallery, shareMedia } from '@pyrohorns/llama';
-import { Directory, Paths } from 'expo-file-system';
-import { plainPath } from '@/lib/model-files';
+import { Directory } from 'expo-file-system';
 import { speakDuo, stopDuo } from '@/lib/voice/duo';
 import { speakText } from '@/lib/voice/speak';
 import { chunksOfDoc, uid, useChat } from '@/store/chat';
 import { bookOf, useCuadernos, type StudioItem } from '@/store/cuadernos';
 import { useMazos } from '@/store/mazos';
 import { useTheme } from '@/theme/use-palette';
+import { DiagramaAnimado, PaginaAnimada } from './pagina-animada';
 import { Spinner } from './spinner';
 
 /** Preguntas con la respuesta tapada: primero la piensas y después la miras. */
@@ -60,7 +63,11 @@ function Quiz({ cards }: { cards: { q: string; a: string }[] }) {
   );
 }
 
-const kindOf = (id: string) => ARTIFACTS.find((a) => a.id === id);
+/** P068: la explicación animada no es un artefacto de texto (no va en `ARTIFACTS`, que también usa la sincronización con Drive). */
+const ANIMADA = { id: 'animada', label: 'Explicación animada', emoji: '🎞', what: 'Una página animada o en 3D, hecha por OpenCode o Claude Code' } as const;
+const kindOf = (id: string) => (id === ANIMADA.id ? ANIMADA : ARTIFACTS.find((a) => a.id === id));
+/** Para qué sirve cada habilidad, en el panel de la explicación animada. */
+const PARA_QUE: Record<HabilidadAnimacion, string> = { anima: 'biología', anatomy: 'cómo funciona algo', teardown: 'objeto 3D', factory: 'proceso o fábrica', seecode: 'diagrama' };
 const dayLabel = (at: number) => new Date(at).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
 
 /**
@@ -86,7 +93,11 @@ export function Studio({ library }: { library: string }) {
   const corte = useRef<AbortController | null>(null);
   const visualRef = useRef<ComponentRef<typeof View>>(null);
   // «Audio con presentadores» y «Pídele lo que quieras» piden datos antes de crear.
-  const [panel, setPanel] = useState<'duo' | 'libre' | null>(null);
+  const [panel, setPanel] = useState<'duo' | 'libre' | 'animada' | null>(null);
+  /** P068: la explicación animada en curso (con qué agente y su última línea). */
+  const [animando, setAnimando] = useState<{ quien: string; linea: string } | null>(null);
+  const [habilidad, setHabilidad] = useState<HabilidadAnimacion | null>(null);
+  const [verAnimar, setVerAnimar] = useState('');
   const [duoLength, setDuoLength] = useState<DuoLength>('normal');
   const [hostCount, setHostCount] = useState(2);
   const [profiles, setProfiles] = useState<Record<string, string>>({});
@@ -101,7 +112,7 @@ export function Studio({ library }: { library: string }) {
   const hosts = HOSTS.slice(0, hostCount);
   const item = useMemo(() => saved.find((s) => s.id === openId) ?? null, [saved, openId]);
 
-  const seconds = useSeconds(!!busy);
+  const seconds = useSeconds(!!busy || !!animando);
   // Al salir de la pantalla se deja de escribir y de hablar.
   useEffect(() => () => (stop.current?.abort(), stopDuo()), []);
 
@@ -193,6 +204,8 @@ export function Studio({ library }: { library: string }) {
       if (cards.length) {
         html = flashcardsHtml(cards, `${it.title} · ${name}`);
       } else if (visual) {
+        // P068: el diagrama animado cambia al dibujo propio al exportar; se espera a que se vea antes de capturarlo.
+        if (it.kind === 'diagrama') await new Promise((r) => setTimeout(r, 400));
         const dataUri = await captureAsDataUri(visualRef as unknown as Parameters<typeof captureAsDataUri>[0]);
         html = visualHtml(`${it.title} · ${name}`, dataUri, { color: theme.ember }, true);
       } else {
@@ -263,15 +276,36 @@ export function Studio({ library }: { library: string }) {
       return { video: await aGaleria(ruta, 'video/mp4'), aviso: `Video guardado en Películas → PyroHorns → Cuadernos${conImagenes ? ` (${imagenes} de ${slides.length} con imagen)` : ''}` };
     });
 
-  /** C: una ilustración para el diagrama, encima de él. */
-  const ilustrarDiagrama = (it: StudioItem) =>
-    void correr(it, 'Ilustrar', async (avance, signal) => {
-      const dir = new Directory(Paths.document, 'imagenes', 'cuadernos');
-      dir.create({ idempotent: true, intermediates: true });
-      const destino = `${plainPath(dir.uri)}/${it.id}.png`;
-      const uri = await ilustrar({ tema: it.title, texto: it.text, cuaderno: library, destino, avance, signal });
-      return { imagen: uri, aviso: 'Ilustración lista' };
-    });
+  /** P068: la explicación animada (decidido: el mismo «Estudia con…» del cuaderno, OpenCode y luego Claude Code). */
+  const animar = async () => {
+    if (busy || animando) return;
+    setPanel(null);
+    const control = new AbortController();
+    stop.current = control;
+    setAnimando({ quien: '', linea: 'Leyendo tu material…' });
+    try {
+      const texts: string[] = [];
+      const used: string[] = [];
+      for (const d of docs.filter((x) => (x.library ?? '') === library && x.scope === 'notebook' && x.active)) {
+        texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
+        used.push(d.name);
+      }
+      if (!texts.length) throw new Error('Este cuaderno no tiene documentos encendidos.');
+      const que = verAnimar.trim();
+      const { html, agente } = await crearAnimacion(
+        library,
+        { tema: name, pedido: que || 'lo más importante del material, paso a paso, para entenderlo de un vistazo.', fuentes: pickContext(texts, CONTEXTO_AGENTE), ...(habilidad ? { habilidad } : {}) },
+        { signal: control.signal, onTurno: (quien) => setAnimando({ quien, linea: 'Preparando…' }), onLinea: (linea) => setAnimando((a) => (a ? { ...a, linea: linea.slice(0, 120) } : a)) },
+      );
+      const made: StudioItem = { id: uid(), kind: ANIMADA.id, title: que ? que.slice(0, 60) : ANIMADA.label, text: que || 'Lo más importante del material, animado.', sources: used, at: Date.now(), modelo: agente, pagina: html };
+      useCuadernos.getState().patch(library, (b) => ({ studio: [made, ...b.studio].slice(0, 40) }));
+      setOpenId(made.id);
+    } catch (e) {
+      if (!control.signal.aborted) Alert.alert('No se pudo crear la animación', e instanceof Error ? e.message : errorSummary(e));
+    } finally {
+      setAnimando(null);
+    }
+  };
 
   const show = (it: StudioItem) => {
     const cards = ['preguntas', 'tarjetas'].includes(it.kind) ? parseCards(it.text) : [];
@@ -291,8 +325,11 @@ export function Studio({ library }: { library: string }) {
         ) : it.kind === 'diagrama' ? (
           <View ref={visualRef} collapsable={false} style={{ gap: 8 }}>
             {it.imagen ? <Image source={{ uri: it.imagen }} style={{ width: '100%', aspectRatio: 1, borderRadius: 16 }} resizeMode="cover" accessibilityLabel={`Ilustración de ${it.title}`} /> : null}
-            <Diagram text={it.text} subject={name} />
+            {/* P068: animado con seecode en lugar de la imagen fija; para el PDF se captura el dibujo propio. */}
+            {exportingPdf ? <Diagram text={it.text} subject={name} /> : <DiagramaAnimado spec={seecodeDeCuaderno(parseDiagram(it.text), it.title)} simple={<Diagram text={it.text} subject={name} />} />}
           </View>
+        ) : it.kind === ANIMADA.id && it.pagina ? (
+          <PaginaAnimada ruta={it.pagina} alto={440} />
         ) : it.kind === 'tiempo' ? (
           <View ref={visualRef} collapsable={false}>
             <Timeline text={it.text} subject={name} />
@@ -341,7 +378,6 @@ export function Studio({ library }: { library: string }) {
           {it.kind === 'audio' ? <Chip label="🎧 Audio con capítulos (voz natural)" soft onPress={() => guardarCapitulos(it)} /> : null}
           {it.kind === 'duo' ? <Chip label="💾 Guardar podcast (.m4a)" soft onPress={() => guardarPodcast(it)} /> : null}
           {slides.length >= 2 ? <Chip label="🎬 Video con imágenes y voz" soft onPress={() => videoConImagenes(it, slides)} /> : null}
-          {it.kind === 'diagrama' ? <Chip label={it.imagen ? '🖼 Otra ilustración' : '🖼 Ilustrar'} soft onPress={() => ilustrarDiagrama(it)} /> : null}
           {it.audio ? <Chip label="▶ Abrir el audio" onPress={() => openMedia(it.audio!, 'audio/mp4')} /> : null}
           {it.audio ? <Chip label="Compartir audio" soft onPress={() => shareMedia(it.audio!, 'audio/mp4')} /> : null}
           {it.video ? <Chip label="▶ Abrir el video" onPress={() => openMedia(it.video!, 'video/mp4')} /> : null}
@@ -369,7 +405,16 @@ export function Studio({ library }: { library: string }) {
 
   return (
     <View style={{ gap: 10 }}>
-      {busy ? (
+      {animando ? (
+        <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <Spinner />
+            <T size={13} style={{ flex: 1 }}>{`Haciendo la explicación animada${animando.quien ? ` con ${animando.quien}` : ''} · ${seconds} s`}</T>
+            <Pill small label="Detener" onPress={() => stop.current?.abort()} />
+          </View>
+          <T size={11} tone="muted" numberOfLines={2}>{animando.linea}</T>
+        </Glass>
+      ) : busy ? (
         <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
             <Spinner />
@@ -383,7 +428,28 @@ export function Studio({ library }: { library: string }) {
       ) : (
         <>
           <SectionLabel>¿Qué quieres crear?</SectionLabel>
-          <TileGrid items={ARTIFACTS.map((a) => ({ key: a.id, emoji: a.emoji, label: a.id === 'duo' ? 'Audio con presentadores' : a.label, hint: a.what, onPress: () => start(a) }))} />
+          <TileGrid
+            items={[
+              ...ARTIFACTS.map((a) => ({ key: a.id, emoji: a.emoji, label: a.id === 'duo' ? 'Audio con presentadores' : a.label, hint: a.what, onPress: () => start(a) })),
+              { key: ANIMADA.id, emoji: ANIMADA.emoji, label: ANIMADA.label, hint: ANIMADA.what, onPress: () => setPanel(panel === 'animada' ? null : 'animada') },
+            ]}
+          />
+          {panel === 'animada' ? (
+            <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
+              <T weight="semibold">🎞 Explicación animada</T>
+              <T size={12} tone="muted">Una página animada (o en 3D) sobre tus fuentes, hecha por el agente elegido en «Estudia con…» (OpenCode o Claude Code) con las habilidades de animación. La primera vez las instala junto con Chromium (≈ 300 MB). Tarda unos minutos y sigue aunque salgas de la app.</T>
+              <TextField value={verAnimar} onChange={setVerAnimar} multiline label="Qué quieres ver animado (opcional)" placeholder="Por ejemplo: cómo viaja un impulso por la neurona" />
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                <Chip label="Que elija el agente" soft={habilidad !== null} onPress={() => setHabilidad(null)} />
+                {HABILIDADES_ANIMACION.map((h) => (
+                  <Chip key={h} label={`${h} · ${PARA_QUE[h]}`} soft={habilidad !== h} onPress={() => setHabilidad(h)} />
+                ))}
+              </View>
+              <View style={{ flexDirection: 'row' }}>
+                <Pill small primary label="Crear la animación" onPress={() => void animar()} />
+              </View>
+            </Glass>
+          ) : null}
           {panel === 'duo' ? (
             <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
               <T weight="semibold">🎙️ Audio con presentadores</T>

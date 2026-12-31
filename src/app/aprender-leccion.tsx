@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Diagram } from '@/components/aprender/diagram';
 import { QuizBlock } from '@/components/aprender/quiz';
+import { Simulador3D } from '@/components/aprender/simulador-3d';
 import { WIDGETS } from '@/components/aprender/widgets';
 import { Glass } from '@/components/glass';
 import { SectionLabel } from '@/components/list';
@@ -121,6 +122,8 @@ function Player({ course, lesson, index }: { course: Course; lesson: VLesson; in
             </Glass>
           </>
         ) : null}
+
+        <Simulador3D clave={key} titulo={lesson.title} resumen={lesson.summary} />
 
         {lesson.quiz?.length ? (
           <>

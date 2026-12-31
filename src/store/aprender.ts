@@ -24,6 +24,9 @@ interface State {
   webs: Record<string, WebVisit>;
   /** La última lección abierta, para «Seguir». */
   last?: string;
+  /** P068: el simulador 3D de cada lección (ruta en Debian de su página), para no fabricarlo otra vez. */
+  simuladores: Record<string, string>;
+  setSimulador: (key: string, ruta: string | null) => void;
   setStep: (key: string, step: number) => void;
   finish: (key: string, quiz: number) => void;
   reset: (key: string) => void;
@@ -36,6 +39,14 @@ export const useAprender = create<State>()(
     (set) => ({
       lessons: {},
       webs: {},
+      simuladores: {},
+      setSimulador: (key, ruta) =>
+        set((s) => {
+          const simuladores = { ...s.simuladores };
+          if (ruta) simuladores[key] = ruta;
+          else delete simuladores[key];
+          return { simuladores };
+        }),
       setStep: (key, step) =>
         set((s) => {
           const prev = s.lessons[key];

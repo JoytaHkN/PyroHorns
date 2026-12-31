@@ -101,6 +101,6 @@ const leidos = leerPromptsImagenes('1. a router network diagram, flat style\n**3
 check(leidos[0] === 'a router network diagram, flat style' && leidos[1] === 'educational illustration about Costo', 'lee las descripciones y rellena las que faltan');
 check(fuente('src/lib/startup.ts').includes("o?.gallery === false ? false"), 'las ilustraciones del cuaderno no van a la galería');
 const studio = fuente('src/components/studio.tsx');
-check(studio.includes('💾 Guardar podcast (.m4a)') && studio.includes('🎬 Video con imágenes y voz') && studio.includes("'🖼 Ilustrar'"), 'el Estudio ofrece podcast, video con imágenes e ilustrar');
+check(studio.includes('💾 Guardar podcast (.m4a)') && studio.includes('🎬 Video con imágenes y voz') && studio.includes('<DiagramaAnimado'), 'el Estudio ofrece podcast, video con imágenes y (P068) el diagrama animado en lugar de «🖼 Ilustrar»');
 
 done();

@@ -142,8 +142,23 @@ export function installScript(skills: CatalogSkill[]): string {
       .join(' && ');
     return `d=$(mktemp -d) && git -C "$d" init -q && git -C "$d" -c core.createObject=rename fetch -q --depth 1 https://github.com/${repo}.git ${commit} && git -C "$d" checkout -q FETCH_HEAD && ${copies}`;
   });
-  return `( command -v git >/dev/null || { apt-get update && apt-get install -y git ca-certificates; } ) && ( mkdir -p ~/.claude/skills ~/.agents/skills && ${parts.join(' && ')} && echo "Listo: ${skills.length} habilidades en ~/.claude/skills y ~/.agents/skills" )`;
+  const extras = skills.some((k) => ANIMACION.includes(k.name)) ? ` && ${EXTRAS_ANIMACION}` : '';
+  return `( command -v git >/dev/null || { apt-get update && apt-get install -y git ca-certificates; } ) && ( mkdir -p ~/.claude/skills ~/.agents/skills && ${parts.join(' && ')}${extras} && echo "Listo: ${skills.length} habilidades en ~/.claude/skills y ~/.agents/skills" )`;
 }
+
+/** Las habilidades de «Animación, 3D y diagramas». */
+const ANIMACION = ['teardown', 'anatomy', 'factory', 'seecode', 'anima'];
+
+/**
+ * P068 (decidido «Sí, al instalar esta categoría»): Chromium (≈ 250 MB, para que el agente revise y exporte sus páginas) y ffmpeg (los
+ * videos de teardown) si faltan, y las dependencias de teardown y anima (sin bajar el navegador de Playwright: usa el Chromium de Debian).
+ * Se instalan una vez en `~/.claude/skills` y la copia de `~/.agents/skills` las enlaza. Si algo de esto falla, las habilidades igual quedan.
+ */
+export const EXTRAS_ANIMACION = [
+  '{ command -v chromium >/dev/null && command -v ffmpeg >/dev/null || { echo "Instalando Chromium y ffmpeg…"; apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq chromium ffmpeg >/dev/null; } || echo "Aviso: no se pudo instalar Chromium"; }',
+  '{ command -v npm >/dev/null || echo "Aviso: falta Node (npm)"; }',
+  '{ for dep in teardown anima/ani; do [ -f ~/.claude/skills/$dep/package.json ] && command -v npm >/dev/null && { echo "Preparando $dep…"; ( cd ~/.claude/skills/$dep && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-audit --no-fund --no-update-notifier --loglevel=error >/dev/null ) && [ -d ~/.agents/skills/$dep ] && ln -sfn ~/.claude/skills/$dep/node_modules ~/.agents/skills/$dep/node_modules || echo "Aviso: no se pudieron preparar las dependencias de $dep"; }; done; true; }',
+].join(' && ');
 
 /** Quita solo las habilidades pedidas (por nombre del catálogo) de las dos carpetas; nada más. */
 export function removeScript(skills: CatalogSkill[]): string {

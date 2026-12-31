@@ -35,6 +35,8 @@ export interface StudioItem {
   audio?: string;
   video?: string;
   imagen?: string;
+  /** P068: la «Explicación animada» (ruta en Debian de su página .html, hecha por OpenCode o Claude Code con una habilidad). */
+  pagina?: string;
 }
 
 /** Lo que una transformación sacó de una fuente (una «idea» en open-notebook). */

@@ -16,6 +16,8 @@ import { ImageViewer } from './image-viewer';
 import { parseBlocks, parseInline, tableColumnWidths, type Block, type Inline, type ListItem } from './markdown-parse';
 import { T } from './text';
 import { DiagramaBloque, GraficoBloque, LineaTiempoBloque } from './bloques-visuales';
+import { DiagramaAnimado } from './pagina-animada';
+import { seecodeDeChat } from '@/lib/animacion';
 import { leerDiagrama, leerGrafico, leerLineaTiempo } from '@/lib/bloques-visuales';
 
 export const openUrl = (url: string) => {
@@ -288,7 +290,8 @@ function BloqueRico({ lang, text, selectable, justify }: { lang: string; text: s
     if (g) return <GraficoBloque grafico={g} />;
   } else if (tipo === 'diagrama') {
     const d = leerDiagrama(text);
-    if (d) return <DiagramaBloque diagrama={d} />;
+    // P068: animado con seecode si está instalado; si no (o mientras se dibuja), el dibujo propio.
+    if (d) return <DiagramaAnimado spec={seecodeDeChat(d)} simple={<DiagramaBloque diagrama={d} />} />;
   } else {
     const h = leerLineaTiempo(text);
     if (h) return <LineaTiempoBloque hitos={h} selectable={selectable} />;
