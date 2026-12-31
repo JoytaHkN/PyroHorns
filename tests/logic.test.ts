@@ -131,6 +131,26 @@ const conv = (id: string) => useChat.getState().conversations.find((c) => c.id =
   useChat.getState().remove(nid);
   useChat.getState().select(id);
 
+  // P074: tras «Detener», los tokens que sigan llegando no se añaden ni reponen «streaming» (antes el botón parecía no reaccionar).
+  const sid = useChat.getState().newConversation(currentAgent());
+  setProvider({
+    id: 'sigue-tras-parar',
+    async *stream() {
+      yield { type: 'token' as const, text: 'hola' };
+      stop(sid);
+      yield { type: 'token' as const, text: ' y más' };
+      yield { type: 'token' as const, text: ' y más' };
+      yield { type: 'done' as const };
+    },
+  });
+  await send('cuéntame algo largo', sid);
+  setProvider(MockProvider);
+  const corte = conv(sid).messages[1]!;
+  check(corte.status === 'stopped', 'P074: tras parar, la respuesta queda detenida');
+  check(corte.content === 'hola', 'P074: no se añade el texto que llega después de parar');
+  useChat.getState().remove(sid);
+  useChat.getState().select(id);
+
   // Búsqueda (FTS5, sin mayúsculas ni tildes).
   check((await searchConversations('python')).includes(id), 'búsqueda encuentra la conversación');
   check((await searchConversations('INVIÉRTO')).includes(id), 'búsqueda sin mayúsculas ni tildes');

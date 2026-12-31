@@ -807,6 +807,7 @@ async function sendImageToCloud(cid: string, agent: AgentSnapshot, imagePaths: s
       { ...agent, deep: false, contextTokens: contextTokens(model, false, useSettings.getState().shortContext), signal: controller.signal },
     );
     for await (const ev of stream) {
+      if (controller.signal.aborted) break; // «Detener» (P074): corta en el acto, sin reponer «streaming».
       if (ev.type === 'token') {
         text += ev.text;
         useChat.getState().patchMessage(cid, aiId, { content: text, status: 'streaming' });
@@ -1324,6 +1325,9 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
     // P026: Claude Code con suscripción solo recibe sus herramientas web si el globo de internet está encendido en la pregunta.
     const webSearch = asking?.role === 'user' && !!asking.web && !asking.web.page;
     for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal, conversationId: convId_, webSearch })) {
+      // «Detener» (P074): al abortar, se corta en el acto. Sin esto el bucle seguía y el siguiente volcado volvía a poner «streaming»
+      // y a añadir texto, así que parecía que el botón no reaccionaba y la respuesta seguía creciendo.
+      if (ctrl.signal.aborted) break;
       if (ev.type !== 'error') received = true;
       switch (ev.type) {
         case 'thinking_delta':
@@ -1371,10 +1375,10 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
           break;
       }
     }
-    flush();
     // El motor del teléfono no lanza error al detenerlo: simplemente termina. Sin esto la respuesta quedaba como completa y
-    // podían ejecutarse las acciones de un texto a medias.
+    // podían ejecutarse las acciones de un texto a medias. Se comprueba antes del volcado para no reponer el estado «streaming».
     if (ctrl.signal.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+    flush();
     if (raw) {
       const clean = withoutEcho(raw, question, true);
       patch((m) => ({ content: m.web ? withoutRepeats(clean) : clean }));
