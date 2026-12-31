@@ -83,29 +83,34 @@ function Player({ course, lesson, index }: { course: Course; lesson: VLesson; in
     <Screen keyboard>
       <BackHeader title={lesson.title} subtitle={`${course.emoji} ${course.title} · lección ${index + 1} de ${course.lessons.length}`} />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
-        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 12 }}>
+        <Glass raised style={{ borderRadius: 22, padding: 10, gap: 10 }}>
           <Diagram lesson={lesson} step={step} />
-          <View style={{ flexDirection: 'row', gap: 4, justifyContent: 'center' }} accessibilityLabel={`Paso ${step + 1} de ${total}`}>
-            {lesson.steps.map((_, i) => (
-              <Pressable key={i} onPress={() => setStep(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Ir al paso ${i + 1}`}>
-                <View style={{ width: i === step ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i <= step ? pal.ink : pal.line }} />
-              </Pressable>
-            ))}
+          {/* P054: más compacto: el paso, su avance y «Preguntar» en una fila; los controles en otra. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={{ borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, backgroundColor: pal.surface2 }}>
+              <T size={11} weight="semibold" maxFontSizeMultiplier={1.2}>{`Paso ${step + 1} de ${total}`}</T>
+            </View>
+            <View style={{ flex: 1, flexDirection: 'row', gap: 4, flexWrap: 'wrap' }} accessibilityLabel={`Paso ${step + 1} de ${total}`}>
+              {lesson.steps.map((_, i) => (
+                <Pressable key={i} onPress={() => setStep(i)} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Ir al paso ${i + 1}`}>
+                  <View style={{ width: i === step ? 18 : 7, height: 7, borderRadius: 4, backgroundColor: i <= step ? pal.ink : pal.line }} />
+                </Pressable>
+              ))}
+            </View>
+            <Pressable onPress={ask} accessibilityRole="button" accessibilityLabel="Preguntar a PyroHorns sobre este paso" hitSlop={8} style={({ pressed }) => ({ borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1, borderColor: pal.line, opacity: pressed ? 0.6 : 1 })}>
+              <T size={12} weight="semibold" maxFontSizeMultiplier={1.2}>💬 Preguntar</T>
+            </Pressable>
           </View>
-          <View style={{ minHeight: 84 }} accessibilityLiveRegion="polite">
-            <T size={11} tone="muted">{`Paso ${step + 1} de ${total}`}</T>
+          <View style={{ minHeight: 72 }} accessibilityLiveRegion="polite">
             <Markdown text={current.text} />
           </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
+          <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+            <Pill small label="‹ Atrás" disabled={step === 0} onPress={() => { setAuto(false); setStep(step - 1); }} />
+            <Pill small label={auto ? '⏸ Pausa' : '▶ Solo'} onPress={() => setAuto(!auto)} disabled={step >= total - 1 && !auto} />
             <View style={{ flex: 1 }}>
-              <Pill small label="‹ Anterior" disabled={step === 0} onPress={() => { setAuto(false); setStep(step - 1); }} />
-            </View>
-            <Pill small label={auto ? '⏸' : '▶ Solo'} onPress={() => setAuto(!auto)} disabled={step >= total - 1 && !auto} />
-            <View style={{ flex: 1 }}>
-              <Pill small primary={step < total - 1} label="Siguiente ›" disabled={step >= total - 1} onPress={() => { setAuto(false); setStep(step + 1); }} />
+              <Pill small primary={step < total - 1} label={step < total - 1 ? 'Siguiente ›' : '✓ Último paso'} disabled={step >= total - 1} onPress={() => { setAuto(false); setStep(step + 1); }} />
             </View>
           </View>
-          <Pill small icon="chat" label="Preguntar a PyroHorns sobre este paso" onPress={ask} />
         </Glass>
 
         {widget ? (
