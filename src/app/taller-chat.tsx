@@ -290,8 +290,11 @@ const STARTERS = [
   { emoji: '📝', text: 'Revisa mis cambios sin confirmar' },
 ];
 
-/** Pantalla de un cuadro vacío: de qué agente es, el nombre y 4 ideas para no partir de la nada. */
-function Welcome({ agent, agentName, onPick }: { agent: WorkshopAgent; agentName: string; onPick: (text: string) => void }) {
+/** Quinta idea fija (P065): no manda un mensaje, abre «Probadores con IA» (agentes que prueban el APK en teléfonos virtuales). */
+const PROBADORES_STARTER = { emoji: '📲', text: 'Prueba mi app en teléfonos virtuales con IA' };
+
+/** Pantalla de un cuadro vacío: de qué agente es, el nombre y 5 ideas (la última abre Probadores con IA) para no partir de la nada. */
+function Welcome({ agent, agentName, onPick, onProbadores }: { agent: WorkshopAgent; agentName: string; onPick: (text: string) => void; onProbadores: () => void }) {
   return (
     <View style={{ alignItems: 'center', paddingTop: 36, paddingHorizontal: 16, gap: 14 }}>
       <Tile3D emoji={AGENT_EMOJI[agent]} size={52} />
@@ -306,6 +309,12 @@ function Welcome({ agent, agentName, onPick }: { agent: WorkshopAgent; agentName
             </Glass>
           </Pressable>
         ))}
+        <Pressable onPress={onProbadores} accessibilityRole="button" accessibilityLabel={PROBADORES_STARTER.text}>
+          <Glass style={{ flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 14 }}>
+            <T size={17}>{PROBADORES_STARTER.emoji}</T>
+            <T size={14} style={{ flex: 1 }}>{PROBADORES_STARTER.text}</T>
+          </Glass>
+        </Pressable>
       </View>
     </View>
   );
@@ -726,7 +735,7 @@ export default function WorkshopChat() {
           contentContainerStyle={{ padding: 10, gap: 8 }}
           {...follow.scrollProps}
           onContentSizeChange={() => follow.following.current && list.current?.scrollToEnd({ animated: false })}
-          ListEmptyComponent={resumes ? <T tone="muted">Se retoma la conversación anterior de este proyecto.</T> : <Welcome agent={agent} agentName={agentName} onPick={quickSend} />}
+          ListEmptyComponent={resumes ? <T tone="muted">Se retoma la conversación anterior de este proyecto.</T> : <Welcome agent={agent} agentName={agentName} onPick={quickSend} onProbadores={() => router.push({ pathname: '/probadores', params: { path, name } })} />}
           ListFooterComponent={
             <View style={{ gap: 2, paddingTop: 4, paddingHorizontal: 4 }}>
               {chat?.busy ? <T size={12} tone="muted">{agentName} está trabajando…</T> : null}
