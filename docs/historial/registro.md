@@ -246,3 +246,4 @@
 - 2026-12-31 · APK 9c03b69 descargado a APK IA/apk/PyroHorns-9c03b69.apk (run 52877378793; zip y check-apk.py --sha OK); trae la casilla del código de Claude; sin probar en el móvil.
 - 2026-12-31 · (este commit) · Imágenes que nombra el agente, dibujadas en el chat del Taller (P053); tres entradas del 27/12 de ESTADO pasan a su bitácora; 246 pruebas OK; sin probar en el móvil.
 - 2026-12-31 · (este commit) · Lecciones de «Aprender informática»: diagrama responsivo y sin etiquetas montadas, lección compacta (P054); 247 pruebas OK; sin probar en el móvil.
+- 2026-12-31 · (este commit) · Imágenes de la respuesta también en el chat general, con las de internet al tocarlas (P055); 247 pruebas OK; sin probar en el móvil.
