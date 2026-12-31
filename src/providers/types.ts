@@ -33,6 +33,8 @@ export interface StreamOptions {
   singleLine?: boolean;
   /** Conversación de la app que se está respondiendo (para retomar la sesión de un agente local). */
   conversationId?: string;
+  /** P026: globo de búsqueda en internet encendido en la pregunta (`question.web`). Claude Code en chat general solo recibe WebSearch/WebFetch si es true. */
+  webSearch?: boolean;
 }
 
 export type StreamEvent =

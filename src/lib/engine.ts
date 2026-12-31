@@ -1288,7 +1288,9 @@ async function reply(convId_: string, aiId: string, agent: AgentSnapshot, mayRun
       const t = firstThought(findMessage(convId_, aiId)?.thinking);
       if (t) logStep(convId_, aiId, 'thought', t);
     };
-    for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal, conversationId: convId_ })) {
+    // P026: Claude Code con suscripción solo recibe sus herramientas web si el globo de internet está encendido en la pregunta.
+    const webSearch = asking?.role === 'user' && !!asking.web && !asking.web.page;
+    for await (const ev of engineFor(agent.modelId).stream(history, { ...agent, contextTokens: ctx, signal: ctrl.signal, conversationId: convId_, webSearch })) {
       if (ev.type !== 'error') received = true;
       switch (ev.type) {
         case 'thinking_delta':

@@ -3,8 +3,11 @@
  * corre en Debian, cómo se lee su salida (`--output-format stream-json`, con los pedazos de `--include-partial-messages`) y cómo se
  * explica un fallo. El proceso lo lleva `claude-local.ts`.
  *
- * Solo responde: `--tools ''` deja a Claude Code sin herramientas (no lee, no escribe, no ejecuta) y `--strict-mcp-config` sin los
- * servidores MCP que tenga configurados. Corre en una carpeta propia y vacía, para no cargar el CLAUDE.md de ningún proyecto.
+ * Por defecto solo responde: `--tools ''` deja a Claude Code sin herramientas (no lee, no escribe, no ejecuta) y `--strict-mcp-config`
+ * sin los servidores MCP que tenga configurados. Excepción (P026, decidida el 2026-12-31): si en ESE mensaje el usuario encendió el
+ * globo de búsqueda web del chat general (`webSearch`), recibe únicamente `WebSearch` y `WebFetch` (preaprobadas con `--allowedTools`
+ * para que el modo `-p` no las bloquee esperando un permiso interactivo), siguiendo sin MCP y sin Bash/Read/Edit/Write.
+ * Corre en una carpeta propia y vacía, para no cargar el CLAUDE.md de ningún proyecto.
  */
 import { limitFromText } from './smo/agent-relief';
 import { SLOT_LABEL, slotPrefix, type Slot } from './cuentas-dobles';
@@ -27,15 +30,18 @@ export interface ClaudeChatTurn {
   system?: string | undefined;
   /** Interruptor Profundo: más esfuerzo de razonamiento. */
   deep?: boolean;
+  /** Globo de búsqueda web encendido en este mensaje: habilita SOLO WebSearch y WebFetch. */
+  webSearch?: boolean;
 }
 
-/** La orden de un turno: recibe el mensaje por la entrada (stream-json) y responde sin herramientas. */
+/** La orden de un turno: recibe el mensaje por la entrada (stream-json). Sin herramientas salvo WebSearch/WebFetch con el globo encendido. */
 export function claudeChatScript(t: ClaudeChatTurn): string {
   const system = (t.system ?? '').trim().slice(0, CLAUDE_SYSTEM_MAX);
   const flags = [
     '-p --input-format stream-json --output-format stream-json --verbose --include-partial-messages',
-    "--tools ''",
+    t.webSearch ? '--tools WebSearch,WebFetch' : "--tools ''",
     '--strict-mcp-config',
+    t.webSearch ? '--allowedTools WebSearch,WebFetch' : '',
     t.model ? modelFlag(t.model) : '',
     t.deep ? '--effort high' : '',
     t.sessionId && /^[\w-]+$/.test(t.sessionId) ? `--resume ${t.sessionId}` : '',

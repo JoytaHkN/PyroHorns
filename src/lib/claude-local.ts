@@ -66,7 +66,7 @@ export async function* claudeLocalStream(ref: LocalAgentRef, messages: ProviderM
     let streamed = false;
     let again = false;
     try {
-      await agentStart(id, claudeChatScript({ slot, model: ref.model, sessionId: saved, system, deep: opts.deep }), false);
+      await agentStart(id, claudeChatScript({ slot, model: ref.model, sessionId: saved, system, deep: opts.deep, webSearch: opts.webSearch }), false);
       if (!agentSend(id, claudeChatInput(prompt))) throw new Error('No se pudo enviar el mensaje a Claude Code.');
       while (!closed || queue.length) {
         if (!queue.length) await new Promise<void>((resolve) => (wake = resolve));

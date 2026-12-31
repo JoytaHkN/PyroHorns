@@ -2016,7 +2016,7 @@ y seguir utilizando mi pc con el gguf de mi preferencia» (Mi PC); «¿por qué 
 
 ### P026 · Búsqueda web de Claude Code en el chat general (decidida el 2026-12-31, punto abierto de P026/P038)
 - Cuando **Claude Code con suscripción** responde en el chat general (`claude -p`), solo lleva sus herramientas de web (`WebSearch` y `WebFetch`) **si el globo de búsqueda en internet del chat está encendido** en ese mensaje (`question.web`). Con el globo apagado sigue con `--tools ""` (sin herramientas), igual que antes; la app ya le pasa los resultados de su propia búsqueda cuando corresponde.
-- Sigue fuera del SMO y del relevo automático (no entra solo). OpenRouter en la terminal sigue usando **solo la Cuenta 2** (decisión 6 de P066). Solo queda abierta de P026 la opción C (cuenta por proyecto), sin decidir.
+- Sigue fuera del SMO y del relevo automático (no entra solo). OpenRouter en la terminal sigue usando **solo la Cuenta 2** (decisión 6 de P066). Esta parte ya está implementada en el chat general; solo queda abierta de P026 la opción C (cuenta por proyecto), sin decidir.
 
 ### P066 — Laboratorio de ciberseguridad en casa (pedido el 2026-12-31: «Esto igual debería integrarse de la mejor manera y nivel premium»)
 - **Decisiones del usuario (2026-12-31):**

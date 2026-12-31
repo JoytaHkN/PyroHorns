@@ -25,6 +25,10 @@ const second = claudeChatScript({ slot: 'terminal', model: '', sessionId: 'abc-1
 check(second.includes(`export CLAUDE_CONFIG_DIR=${terminalDir('claude')}`) && !second.includes('--model') && second.includes('--resume abc-123') && second.includes('--effort high'), 'Cuenta 2: su carpeta; retoma la conversación y Profundo pide más esfuerzo');
 check(!claudeChatScript({ slot: 'app', model: '', sessionId: 'x; rm -rf /' }).includes('rm -rf'), 'un id de sesión raro no entra en la orden');
 check(app.includes('cd /root/.pyrohorns/chat-claude'), 'corre en una carpeta propia (sin el CLAUDE.md de ningún proyecto)');
+const conWeb = claudeChatScript({ slot: 'app', model: 'sonnet', webSearch: true });
+check(conWeb.includes('--tools WebSearch,WebFetch') && conWeb.includes('--allowedTools WebSearch,WebFetch') && conWeb.includes('--strict-mcp-config') && !conWeb.includes("--tools ''"), 'con el globo encendido: solo WebSearch y WebFetch, preaprobadas y sin MCP');
+check(!/--permission-mode|bypass|dangerously|\bBash\b|\bRead\b|\bWrite\b|\bEdit\b/.test(conWeb), 'con el globo encendido sigue sin Bash/Read/Write/Edit ni permisos peligrosos');
+check(claudeChatScript({ slot: 'app', model: 'sonnet', webSearch: false }).includes("--tools ''") && !claudeChatScript({ slot: 'app', model: 'sonnet', webSearch: false }).includes('WebSearch'), 'con el globo apagado (explícito): sigue con --tools vacío');
 check(JSON.parse(claudeChatInput('hola')).message.content === 'hola', 'el mensaje va por la entrada, sin límite de largo en la orden');
 
 // === Su salida ===
@@ -72,10 +76,10 @@ let answer: (id: string) => void = () => {};
 const emit = (id: string, line?: string, exit?: number, error?: string) => {
   for (const l of [...listeners]) l({ id, ...(line !== undefined ? { line } : {}), ...(exit !== undefined ? { exit } : {}), ...(error ? { error } : {}) });
 };
-const run = async (conversationId = 'chat-1') => {
+const run = async (conversationId = 'chat-1', webSearch = false) => {
   const out: { type: string; text?: string; message?: string }[] = [];
   try {
-    for await (const ev of claudeLocalStream({ runtime: 'claude', model: 'haiku' }, [{ role: 'user', content: 'Hola' }], { modelId: 'claude-code:haiku', mode: 'general' as never, deep: false, contextTokens: 1000, conversationId })) out.push(ev as never);
+    for await (const ev of claudeLocalStream({ runtime: 'claude', model: 'haiku' }, [{ role: 'user', content: 'Hola' }], { modelId: 'claude-code:haiku', mode: 'general' as never, deep: false, contextTokens: 1000, conversationId, webSearch })) out.push(ev as never);
   } catch (e) {
     out.push({ type: 'throw', message: e instanceof Error ? e.message : String(e) });
   }
@@ -102,6 +106,17 @@ await (async () => {
   out = await run('chat-2');
   check(out.some((e) => e.type === 'throw' && /Cuenta 1 de Claude Code no tiene sesión/.test(e.message ?? '')), 'sin sesión en la cuenta elegida: lo avisa claro');
   check(!started[2]?.includes('CLAUDE_CONFIG_DIR='), 'y con la Cuenta 1 usa las carpetas de siempre');
+
+  useSettings.getState().setCuentaAgente('claude', 'app');
+  answer = (id) => emit(id, '{"type":"result","subtype":"success","is_error":false,"result":"Busqué.","session_id":"s-web"}');
+  await run('chat-web-si', true);
+  await run('chat-web-no', false);
+  check(started[3]?.includes('--tools WebSearch,WebFetch') && started[3]?.includes('--allowedTools WebSearch,WebFetch'), 'turno real con webSearch=true: la orden lanza WebSearch y WebFetch');
+  check(started[4]?.includes("--tools ''") && !started[4]?.includes('WebSearch'), 'turno real con webSearch=false: la orden sigue sin herramientas');
+
+  // El motor general (engine.ts) pasa webSearch solo cuando la pregunta trae el globo (question.web) y no es lectura de una página concreta.
+  const engineSrc = readFileSync(join(process.cwd(), 'src/lib/engine.ts'), 'utf8');
+  check(engineSrc.includes('const webSearch = asking?.role === \'user\' && !!asking.web && !asking.web.page;') && engineSrc.includes('conversationId: convId_, webSearch }'), 'engine.ts calcula webSearch desde question.web de la pregunta y lo pasa al proveedor');
 })();
 
 // === Dónde se ve ===
