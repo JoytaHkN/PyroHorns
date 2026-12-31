@@ -201,6 +201,7 @@ export default function Taller() {
       { text: 'Subir a GitHub', onPress: () => void job(`Subiendo ${p.name}…`, publishScript(p.path, p.name), `Subido: ${p.name}`) },
       { text: '🌐 Publicar en la web…', onPress: () => publicar(p) },
       { text: '📋 Tablero del proyecto', onPress: () => tablero(p) },
+      { text: '🧪 Probadores con IA', onPress: () => router.push({ pathname: '/probadores', params: { path: p.path, name: p.name } }) },
       ...GH_ACTIONS.map((a) => ({
         text: a.label,
         onPress: () => {

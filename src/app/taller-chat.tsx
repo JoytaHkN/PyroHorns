@@ -317,7 +317,8 @@ const autoTried = new Set<string>();
 
 export default function WorkshopChat() {
   const ring = useTheme().colors[1];
-  const { path = '', name = '' } = useLocalSearchParams<{ path: string; name?: string }>();
+  // P065: `prefill` deja escrito un mensaje (un hallazgo de «Probadores con IA») para revisarlo y enviarlo.
+  const { path = '', name = '', prefill } = useLocalSearchParams<{ path: string; name?: string; prefill?: string }>();
   const pal = usePalette();
   const insets = useSafeAreaInsets();
   // Una sola conversación en vivo por proyecto: su clave es la ruta. Las demás quedan guardadas en «Conversaciones».
@@ -336,6 +337,9 @@ export default function WorkshopChat() {
   const resumes = agent === 'claude' ? claudeResume : agent === 'agy' ? !!sessionOf('agy', `taller:${key}`) : agent === 'opencode' ? !!sessionOf('opencode', `taller:${key}`) : agent === 'dsh' ? !!sessionOf('dsh', `taller:${key}`) : false;
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const [text, setText] = useState('');
+  useEffect(() => {
+    if (prefill) setText(prefill);
+  }, [prefill]);
   const [attached, setAttached] = useState<{ uri: string; name: string }[]>([]);
   // Mientras la app lee el texto de las imágenes (OCR) o saca lo que hay en un video el mensaje aún no sale: aquí, qué va leyendo.
   const [reading, setReading] = useState('');

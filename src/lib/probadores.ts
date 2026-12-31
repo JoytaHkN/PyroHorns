@@ -1,0 +1,512 @@
+/**
+ * P065: «Probadores con IA». Agentes (Claude Code, OpenCode o Codex) usan el APK de un proyecto en teléfonos Android virtuales de GitHub
+ * Actions, como usuarios nuevos, y anotan lo que falla con capturas. Usa la plantilla MIT `pierridotite/mobile-agent-testers` en un
+ * repositorio aparte del usuario (`<dueño>/pyrohorns-probadores`, público: los runners son gratis). Nada suyo va dentro de PyroHorns.
+ *
+ * Los informes salen cifrados con la clave pública del repositorio; la privada vive solo en el Debian de la app
+ * (`~/.mobile-agent-testers/`, donde la busca su `collect.sh`). Se descifran en `/workspace/probadores/<run>`, que la app puede leer.
+ * El APK no se compila: `pyrohorns/bajar-apk.sh` baja el del último run correcto de Actions del repositorio de la app (sin publicarlo).
+ *
+ * Módulo puro (sin React Native): los guiones bash y la lectura de lo que devuelven.
+ */
+
+export const PLANTILLA = 'pierridotite/mobile-agent-testers';
+export const REPO_NOMBRE = 'pyrohorns-probadores';
+/** Carpeta de trabajo en el Debian de la app: el clon y el nombre del repositorio. */
+export const BASE = '/root/.pyrohorns/probadores';
+export const CLON = `${BASE}/repo`;
+/** Donde se descifran los resultados: `/workspace` siempre está montado y la app ve sus capturas. */
+export const SALIDA = '/workspace/probadores';
+export const FLUJO = 'agent-testers.yml';
+export const APK_SALIDA = 'app-descargado.apk';
+export const BRIEF_PYROHORNS = 'briefs/pyrohorns.md';
+export const BRIEF_GENERAL = 'AGENT_BRIEF.md';
+
+const q = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
+
+// ---------------------------------------------------------------------------
+// Personas (las de Android de su personas.json; sin «ravi»: Android 10 no traduce ARM y el APK es arm64-v8a)
+// ---------------------------------------------------------------------------
+
+export interface Persona {
+  id: string;
+  emoji: string;
+  nombre: string;
+  detalle: string;
+}
+
+export const PERSONAS: readonly Persona[] = [
+  { id: 'grace', emoji: '👵', nombre: 'Grace', detalle: 'Android 14, letra 200 %, alto contraste' },
+  { id: 'anna', emoji: '🧓', nombre: 'Anna', detalle: 'Teléfono pequeño, Android 11, letra grande' },
+  { id: 'lucia', emoji: '📱', nombre: 'Lucía', detalle: 'Tablet, Android 14, en español' },
+  { id: 'malik', emoji: '⚡', nombre: 'Malik', detalle: 'Pixel 7, rápido, tema oscuro' },
+  { id: 'kenji', emoji: '📶', nombre: 'Kenji', detalle: 'Red mala, una mano, Android 11' },
+  { id: 'olga', emoji: '🔤', nombre: 'Olga', detalle: 'Busca textos cortados, tema oscuro' },
+  { id: 'mehmet', emoji: '⌨️', nombre: 'Mehmet', detalle: 'Escribe datos raros, Android 15' },
+  { id: 'felipe', emoji: '🎨', nombre: 'Felipe', detalle: 'Daltónico, teléfono barato' },
+  { id: 'layla', emoji: '↔️', nombre: 'Layla', detalle: 'Árabe, de derecha a izquierda' },
+];
+/** Los elegidos por el usuario el 2026-12-31 (P065). */
+export const PERSONAS_POR_DEFECTO = ['grace', 'anna', 'lucia', 'malik', 'kenji', 'olga', 'mehmet'];
+export const personaDe = (id: string): Persona | undefined => PERSONAS.find((p) => p.id === id);
+
+// ---------------------------------------------------------------------------
+// Motores: Claude (suscripción), OpenCode (clave de opencode.ai) y Codex (clave de API de OpenAI)
+// ---------------------------------------------------------------------------
+
+export type Motor = 'claude' | 'opencode' | 'codex';
+
+export interface MotorInfo {
+  id: Motor;
+  nombre: string;
+  /** El secreto del repositorio que necesita. */
+  secreto: string;
+  /** `model` del flujo; el primero es el de por defecto. */
+  modelos: readonly { id: string; nombre: string }[];
+  nota: string;
+}
+
+export const MOTORES: readonly MotorInfo[] = [
+  {
+    id: 'claude',
+    nombre: 'Claude Code',
+    secreto: 'CLAUDE_CODE_OAUTH_TOKEN',
+    modelos: [
+      { id: 'sonnet', nombre: 'Sonnet (recomendado)' },
+      { id: 'haiku', nombre: 'Haiku (gasta menos)' },
+    ],
+    nota: 'Con tu suscripción: gasta de tu plan, no se paga aparte.',
+  },
+  {
+    id: 'opencode',
+    nombre: 'OpenCode',
+    secreto: 'LLM_API_KEY',
+    modelos: [
+      { id: 'opencode:opencode/claude-sonnet-5-5', nombre: 'Claude Sonnet 5.5 (Zen)' },
+      { id: 'opencode:opencode/gemini-3.8-flash', nombre: 'Gemini 3.8 Flash (Zen, más barato)' },
+      { id: 'opencode:opencode/gpt-5.5', nombre: 'GPT-5.5 (Zen)' },
+    ],
+    nota: 'Con tu clave de opencode.ai: gasta del saldo o la suscripción de OpenCode.',
+  },
+  {
+    id: 'codex',
+    nombre: 'Codex',
+    secreto: 'OPENAI_API_KEY',
+    modelos: [{ id: 'codex', nombre: 'El de Codex por defecto' }],
+    nota: 'En GitHub Codex solo acepta una clave de API de OpenAI (pago por uso); la sesión de ChatGPT no sirve allí.',
+  },
+];
+export const motorDe = (id: Motor): MotorInfo => MOTORES.find((m) => m.id === id) ?? MOTORES[0]!;
+
+// ---------------------------------------------------------------------------
+// Datos del proyecto
+// ---------------------------------------------------------------------------
+
+/** `dueño/repo` de un remoto de GitHub (https o ssh), o null. */
+export function repoDeRemoto(url: string): string | null {
+  const m = /github\.com[/:]([A-Za-z0-9-]+)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/.exec(url.trim());
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+export const repoValido = (r: string): boolean => /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(r) && !r.includes('..');
+export const appIdValido = (id: string): boolean => /^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$/.test(id) && id.length <= 200;
+
+/** Guion: el remoto de GitHub y el id de Android del proyecto (app.json de Expo o applicationId de Gradle). */
+export function detectarScript(path: string): string {
+  return [
+    'exec 2>&1',
+    `cd ${q(path)} 2>/dev/null || { echo "SIN_CARPETA"; exit 1; }`,
+    'echo "REMOTO:$(git remote get-url origin 2>/dev/null)"',
+    `python3 -c 'import json;print("APPID:"+((json.load(open("app.json")).get("expo") or {}).get("android") or {}).get("package",""))' 2>/dev/null || true`,
+    `grep -hoE 'applicationId *=? *"[^"]+"' android/app/build.gradle android/app/build.gradle.kts 2>/dev/null | head -1 | sed -E 's/.*"([^"]+)"/GRADLE:\\1/'`,
+  ].join('\n');
+}
+
+export function leerDeteccion(output: string): { repo: string | null; appId: string | null } {
+  const linea = (k: string) => output.split('\n').find((l) => l.startsWith(`${k}:`))?.slice(k.length + 1).trim() ?? '';
+  const remoto = linea('REMOTO');
+  const id = [linea('APPID'), linea('GRADLE')].find(appIdValido) ?? null;
+  return { repo: remoto ? repoDeRemoto(remoto) : null, appId: id };
+}
+
+/** Las instrucciones para PyroHorns solo valen para PyroHorns; los demás proyectos usan las generales. */
+export const briefDe = (repo: string): string => (/\/pyrohorns$/i.test(repo) ? BRIEF_PYROHORNS : BRIEF_GENERAL);
+
+// ---------------------------------------------------------------------------
+// Archivos que se añaden al repositorio de probadores
+// ---------------------------------------------------------------------------
+
+/** Baja el APK del último run correcto de Actions (rama main o master) del repositorio de la app. */
+export const BAJAR_APK = `#!/usr/bin/env bash
+# PyroHorns (P065): en vez de compilar, baja el APK del último run correcto de GitHub Actions del repositorio de la app.
+# Uso (entrada android_build): bash pyrohorns/bajar-apk.sh dueño/repo  ->  deja ${APK_SALIDA}
+set -euo pipefail
+REPO=\${1:?dueño/repo}
+case "$REPO" in */*) ;; *) echo "repo no válido: $REPO"; exit 1 ;; esac
+case "$REPO" in *[!A-Za-z0-9._/-]*|*..*) echo "repo no válido: $REPO"; exit 1 ;; esac
+ID=$(gh api "repos/$REPO/actions/artifacts?per_page=100" --jq '[.artifacts[] | select(.expired | not) | select(.name | test("apk"; "i")) | select(.workflow_run.head_branch == "main" or .workflow_run.head_branch == "master")] | sort_by(.created_at) | last | .id // empty')
+[ -n "$ID" ] || { echo "No hay un APK reciente en las Actions de $REPO"; exit 1; }
+gh api "repos/$REPO/actions/artifacts/$ID/zip" > apk.zip
+python3 - <<'PY'
+import shutil, zipfile
+z = zipfile.ZipFile("apk.zip")
+apks = [n for n in z.namelist() if n.endswith(".apk") and not n.startswith(("/", "..")) and "/../" not in n]
+if not apks:
+    raise SystemExit("el artefacto no trae ningún .apk")
+with z.open(apks[0]) as src, open("${APK_SALIDA}", "wb") as dst:
+    shutil.copyfileobj(src, dst)
+PY
+rm -f apk.zip
+echo "APK: artefacto $ID de $REPO"
+`;
+
+/** Lo que necesitan saber los agentes de PyroHorns (se suma a AGENT_BRIEF.md). */
+export const BRIEF_PYROHORNS_TEXTO = `# Brief: PyroHorns (asistente de IA privado, Android, en español)
+
+Read AGENT_BRIEF.md first: its tools, rules and final report all apply. Only what follows changes.
+
+- The app's interface is only in Spanish, whatever your persona's language. Do not report "not translated to my
+  language" for Spanish text; do report English text mixed into Spanish screens, and words cut or split badly.
+- Write report.md and every "title" and "screen" of findings.json in Spanish (neutral Latin American Spanish).
+- Out of scope, never do it: download AI models (gigabytes), install Debian/Linux or "Instalar todo", sign in to any account
+  (GitHub, Claude, Google, OpenCode, Codex), pay or subscribe, grant "all files access". Decline those prompts; a prompt that
+  cannot be declined is a finding.
+- Without a model the chat cannot answer: report how clearly the app explains it, not that it does not answer.
+- Your goal, as your persona, after the intro: 1) in Chat, write one message and read what happens; 2) in Proyectos (Taller),
+  create a project named "Prueba" and open its menu; 3) in Explorar, open at least five tools (for example Notas: create a note;
+  Finanzas; Mi PC; Aprender informática; Descargar videos) and come back; 4) in Perfil, change the text size and the theme, then
+  go back to Chat and look at it again.
+- Pay special attention to: text cut at the right edge, buttons hidden by the keyboard or the navigation bar, strips of chips
+  that overflow, sheets whose buttons cannot be reached, and dialogs that cannot be closed.
+`;
+
+/** Guarda la llave de un motor como secreto del repositorio, sin que quede en el disco ni en la orden (`read -s` → `gh secret set`). */
+export const SECRETO_SH = `#!/usr/bin/env bash
+# PyroHorns (P065): guarda una llave como secreto del repositorio de probadores. Uso: secreto.sh claude|opencode|codex|apk
+set -u
+REPO=$(cat ${BASE}/repo-nombre 2>/dev/null) || { echo "Primero toca «Preparar» en Probadores con IA."; exit 1; }
+case "\${1:-}" in
+  claude)
+    NAME=CLAUDE_CODE_OAUTH_TOKEN; PREFIX=sk-ant-oat
+    echo "Paso 1: inicia sesión con tu cuenta de Claude. Al final sale un token que empieza por sk-ant-oat: cópialo."
+    command -v claude >/dev/null || { echo "Claude Code no está instalado: instálalo en Perfil → Inicio de sesión."; exit 1; }
+    claude setup-token ;;
+  opencode)
+    NAME=LLM_API_KEY; PREFIX=""
+    echo "Pega tu clave de opencode.ai (opencode.ai/auth → API Keys)." ;;
+  codex)
+    NAME=OPENAI_API_KEY; PREFIX=sk-
+    echo "Codex en GitHub necesita una clave de API de OpenAI (pago por uso): créala en https://platform.openai.com/api-keys y cópiala." ;;
+  apk)
+    NAME=APK_TOKEN; PREFIX=github_pat_
+    echo "Crea una llave de GitHub de solo lectura: https://github.com/settings/personal-access-tokens/new"
+    echo "Acceso: «Public repositories (read-only)», sin permisos extra. Cópiala." ;;
+  *) echo "Uso: secreto.sh claude|opencode|codex|apk"; exit 2 ;;
+esac
+read -rsp "Pégala aquí (no se ve) y pulsa Enter: " V; echo
+V=$(printf '%s' "$V" | tr -d '[:space:]')
+[ -n "$V" ] || { echo "No pegaste nada. Vuelve a intentarlo."; exit 1; }
+case "$V" in "$PREFIX"*) ;; *) echo "Aviso: no empieza por $PREFIX como suele.";; esac
+printf '%s' "$V" | gh secret set "$NAME" -R "$REPO" && echo "✓ Guardado como secreto $NAME en $REPO. Vuelve a PyroHorns."
+unset V
+`;
+
+/** En el paso que «compila» (aquí, baja) el APK, un token para leer las Actions del repositorio de la app. */
+const PARCHE_FLUJO = `import re, sys
+p = ".github/workflows/${FLUJO}"
+s = open(p).read()
+marca = "GH_TOKEN: \${{ secrets.APK_TOKEN || github.token }}"
+if marca not in s:
+    s, n = re.subn(r"(\\n(\\s+)BUILD_COMMAND: \\$\\{\\{ inputs\\.android_build \\}\\})", lambda m: m.group(1) + "\\n" + m.group(2) + marca + "   # PyroHorns: bajar el APK de las Actions del repositorio de la app", s, count=1)
+    if n != 1:
+        sys.exit("no encontré el paso del APK en el flujo")
+    open(p, "w").write(s)
+`;
+
+// ---------------------------------------------------------------------------
+// Guiones
+// ---------------------------------------------------------------------------
+
+const ENCABEZADO = [
+  'exec 2>&1',
+  'command -v gh >/dev/null || { echo "FALTA_GH"; exit 3; }',
+  'gh auth status >/dev/null 2>&1 || { echo "FALTA_SESION_GH"; exit 4; }',
+];
+
+/**
+ * Deja el repositorio listo (se puede repetir sin romper nada): lo crea desde la plantilla si falta, clave propia (la privada solo aquí),
+ * los archivos de PyroHorns, el token del APK en el flujo, ARTIFACT_PASSPHRASE y solo el flujo de probadores encendido.
+ */
+export function prepararScript(): string {
+  return [
+    ...ENCABEZADO,
+    'set -e',
+    'for p in openssl python3 git; do command -v $p >/dev/null || { apt-get update -qq && apt-get install -y -qq openssl python3 git >/dev/null; break; }; done',
+    'OWNER=$(gh api user -q .login)',
+    `REPO="$OWNER/${REPO_NOMBRE}"`,
+    `mkdir -p ${BASE} && printf '%s' "$REPO" > ${BASE}/repo-nombre`,
+    `if ! gh repo view "$REPO" >/dev/null 2>&1; then echo "Creando $REPO desde la plantilla…"; gh repo create "$REPO" --public --template ${PLANTILLA} --description "Probadores con IA de PyroHorns (plantilla MIT ${PLANTILLA})" >/dev/null; sleep 8; fi`,
+    `[ -d ${CLON}/.git ] || gh repo clone "$REPO" ${CLON} -- -q`,
+    `cd ${CLON} && git pull -q --ff-only || true`,
+    'KEYDIR="$HOME/.mobile-agent-testers"; mkdir -p "$KEYDIR"; chmod 700 "$KEYDIR"',
+    'PRIV="$KEYDIR/${REPO//\\//_}.pem"',
+    '[ -f "$PRIV" ] || { openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out "$PRIV" 2>/dev/null; chmod 600 "$PRIV"; echo "Clave privada creada (solo en este teléfono)"; }',
+    'openssl pkey -in "$PRIV" -pubout -out results_public.pem',
+    'mkdir -p pyrohorns briefs',
+    `cat > pyrohorns/bajar-apk.sh <<'PH_APK'\n${BAJAR_APK}PH_APK`,
+    `cat > ${BRIEF_PYROHORNS} <<'PH_BRIEF'\n${BRIEF_PYROHORNS_TEXTO}PH_BRIEF`,
+    `cat > ${BASE}/secreto.sh <<'PH_SEC'\n${SECRETO_SH}PH_SEC`,
+    `chmod 700 ${BASE}/secreto.sh`,
+    `python3 - <<'PH_PY'\n${PARCHE_FLUJO}PH_PY`,
+    `git add results_public.pem pyrohorns/bajar-apk.sh ${BRIEF_PYROHORNS} .github/workflows/${FLUJO}`,
+    'git diff --cached --quiet || { git -c user.name="$OWNER" -c user.email="$OWNER@users.noreply.github.com" commit -qm "PyroHorns: clave propia, bajar el APK de Actions e instrucciones" && git push -q && echo "Cambios subidos"; }',
+    'SECRETS=$(gh secret list -R "$REPO" --json name -q ".[].name")',
+    'grep -qx ARTIFACT_PASSPHRASE <<<"$SECRETS" || { openssl rand -hex 32 | gh secret set ARTIFACT_PASSPHRASE -R "$REPO"; echo "Secreto ARTIFACT_PASSPHRASE creado"; }',
+    // Solo el flujo de probadores: los demás de la plantilla (pruebas propias, su web, sus versiones) no hacen falta aquí.
+    `for w in $(gh workflow list -R "$REPO" --all --json path,state -q '.[] | select(.state=="active" and .path!=".github/workflows/${FLUJO}") | .path'); do gh workflow disable "\${w##*/}" -R "$REPO" >/dev/null 2>&1 || true; done`,
+    'echo "LISTO:$REPO"',
+  ].join('\n');
+}
+
+/** Estado sin tocar nada: repositorio, clave y secretos. */
+export function estadoScript(): string {
+  return [
+    ...ENCABEZADO,
+    `REPO=$(cat ${BASE}/repo-nombre 2>/dev/null) || { echo "SIN_PREPARAR"; exit 0; }`,
+    'echo "REPO:$REPO"',
+    `[ -d ${CLON}/.git ] && [ -f "$HOME/.mobile-agent-testers/\${REPO//\\//_}.pem" ] && echo "CLAVE:si" || echo "CLAVE:no"`,
+    'echo "SECRETOS:$(gh secret list -R "$REPO" --json name -q ".[].name" 2>/dev/null | tr "\\n" " ")"',
+  ].join('\n');
+}
+
+export interface EstadoProbadores {
+  preparado: boolean;
+  repo: string | null;
+  clave: boolean;
+  secretos: string[];
+}
+
+export function leerEstado(output: string): EstadoProbadores {
+  const linea = (k: string) => output.split('\n').find((l) => l.startsWith(`${k}:`))?.slice(k.length + 1).trim();
+  const repo = linea('REPO') ?? null;
+  return { preparado: !!repo && linea('CLAVE') === 'si', repo, clave: linea('CLAVE') === 'si', secretos: (linea('SECRETOS') ?? '').split(/\s+/).filter(Boolean) };
+}
+
+/** OpenCode: su clave ya está en Debian (Inicio de sesión → OpenCode); pasa al secreto por una tubería, sin salir en la orden. */
+export function secretoOpencodeScript(authJson = '/root/.local/share/opencode/auth.json'): string {
+  return [
+    ...ENCABEZADO,
+    `REPO=$(cat ${BASE}/repo-nombre) || exit 1`,
+    `[ -f ${q(authJson)} ] || { echo "SIN_CLAVE"; exit 5; }`,
+    `python3 -c 'import json,sys;k=(json.load(open(sys.argv[1])).get("opencode") or {}).get("key","");sys.stdout.write(k) if k else sys.exit(5)' ${q(authJson)} | gh secret set LLM_API_KEY -R "$REPO" && echo "LISTO"`,
+  ].join('\n');
+}
+
+/** Lo que se escribe en la terminal para pegar una llave (`secreto.sh`). */
+export const ordenSecreto = (cual: Motor | 'apk'): string => `bash ${BASE}/secreto.sh ${cual}`;
+
+export interface Lanzamiento {
+  appRepo: string;
+  appId: string;
+  personas: string[];
+  modelo: string;
+}
+
+export function lanzamientoValido(l: Lanzamiento): string | null {
+  if (!repoValido(l.appRepo)) return 'El proyecto no tiene un repositorio de GitHub válido.';
+  if (!appIdValido(l.appId)) return 'Falta el id de Android de la app (por ejemplo com.ejemplo.app).';
+  if (!l.personas.length) return 'Elige al menos un teléfono.';
+  if (!l.personas.every((p) => personaDe(p))) return 'Hay un teléfono desconocido.';
+  if (!MOTORES.some((m) => m.modelos.some((x) => x.id === l.modelo))) return 'Modelo desconocido.';
+  return null;
+}
+
+/** Lanza el flujo y devuelve el número del run («RUN_ID:»). Solo con un lanzamiento válido. */
+export function lanzarScript(l: Lanzamiento): string {
+  const err = lanzamientoValido(l);
+  if (err) throw new Error(err);
+  const campos: [string, string][] = [
+    ['android_personas', l.personas.join(',')],
+    ['ios_personas', 'none'],
+    ['app_dir', '.'],
+    ['app_id', l.appId],
+    ['android_build', `bash pyrohorns/bajar-apk.sh ${l.appRepo}`],
+    ['apk_path', APK_SALIDA],
+    ['brief', briefDe(l.appRepo)],
+    ['model', l.modelo],
+  ];
+  return [
+    ...ENCABEZADO,
+    `REPO=$(cat ${BASE}/repo-nombre) || exit 1`,
+    // Un minuto de margen por si el reloj del teléfono va adelantado respecto al de GitHub.
+    "ANTES=$(date -u -d '-60 sec' +%Y-%m-%dT%H:%M:%SZ)",
+    `gh workflow run ${FLUJO} -R "$REPO" ${campos.map(([k, v]) => `-f ${k}=${q(v)}`).join(' ')} || exit 1`,
+    'for i in $(seq 1 20); do',
+    `  ID=$(gh run list -R "$REPO" -w ${FLUJO} -e workflow_dispatch -L 5 --json databaseId,createdAt -q "[.[] | select(.createdAt >= \\"$ANTES\\")] | last | .databaseId // empty")`,
+    '  [ -n "$ID" ] && { echo "RUN_ID:$ID"; exit 0; }',
+    '  sleep 3',
+    'done',
+    'echo "SIN_RUN"; exit 6',
+  ].join('\n');
+}
+
+export const leerRunId = (output: string): number | null => {
+  const m = /^RUN_ID:(\d+)$/m.exec(output);
+  return m ? Number(m[1]) : null;
+};
+
+/** El estado del run y de cada trabajo. */
+export function runScript(id: number): string {
+  return [
+    ...ENCABEZADO,
+    `REPO=$(cat ${BASE}/repo-nombre) || exit 1`,
+    `printf 'RUN_JSON:'; gh run view ${Math.trunc(id)} -R "$REPO" --json status,conclusion,url,jobs -q '{status,conclusion,url,jobs:[.jobs[]|{name,status,conclusion}]}'`,
+  ].join('\n');
+}
+
+export interface EstadoRun {
+  estado: 'en-cola' | 'en-curso' | 'terminado';
+  correcto: boolean;
+  url: string;
+  /** Solo los teléfonos (los trabajos de agentes), no el plan ni el APK. */
+  telefonos: { nombre: string; terminado: boolean; correcto: boolean }[];
+  /** Falló el paso del APK: lo más probable, que GitHub no deja bajarlo con el token propio. */
+  fallaApk: boolean;
+}
+
+export function leerRun(output: string): EstadoRun | null {
+  const linea = output.split('\n').find((l) => l.startsWith('RUN_JSON:'));
+  if (!linea) return null;
+  try {
+    const j = JSON.parse(linea.slice('RUN_JSON:'.length)) as { status: string; conclusion: string | null; url: string; jobs: { name: string; status: string; conclusion: string | null }[] };
+    const telefonos = j.jobs
+      .filter((x) => /^(android|ios|web)\b/i.test(x.name))
+      .map((x) => ({ nombre: x.name, terminado: x.status === 'completed', correcto: x.conclusion === 'success' }));
+    const apk = j.jobs.find((x) => x.name === 'build-android');
+    return {
+      estado: j.status === 'completed' ? 'terminado' : j.status === 'queued' || j.status === 'waiting' || j.status === 'pending' ? 'en-cola' : 'en-curso',
+      correcto: j.conclusion === 'success',
+      url: j.url,
+      telefonos,
+      fallaApk: apk?.status === 'completed' && apk.conclusion === 'failure',
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Baja y descifra los informes en `/workspace/probadores/<run>` (su `collect.sh`) y los resume para la app («PROBADORES_JSON:»). */
+export function recogerScript(id: number): string {
+  const run = Math.trunc(id);
+  const salida = `${SALIDA}/${run}`;
+  return [
+    ...ENCABEZADO,
+    `REPO=$(cat ${BASE}/repo-nombre) || exit 1`,
+    `cd ${CLON} && git pull -q --ff-only || true`,
+    `bash scripts/collect.sh ${run} "" ${salida} || exit 7`,
+    `python3 - ${salida} <<'PH_PY'`,
+    `import glob, json, os, sys
+out = sys.argv[1]
+FIN = {"auth": "no pudo entrar al modelo (falta la llave o caducó)", "budget": "llegó al tope de gasto", "max_turns": "llegó al tope de pasos", "timeout": "se acabó el tiempo"}
+def cargar(f):
+    try:
+        return json.load(open(f, encoding="utf-8"))
+    except Exception:
+        return None
+dirs = sorted({os.path.dirname(f) for pat in ("facts.json", "findings.json") for f in glob.glob(os.path.join(out, "**", pat), recursive=True)})
+res = []
+for d in dirs:
+    persona = os.path.basename(d)
+    facts = cargar(os.path.join(d, "facts.json")) or {}
+    agente = facts.get("agent") or {}
+    app = facts.get("app") or {}
+    j = cargar(os.path.join(d, "findings.json"))
+    hall = []
+    for i in ((j or {}).get("issues") or [])[:60]:
+        if not isinstance(i, dict):
+            continue
+        caps = []
+        for n in (i.get("screens") or [])[:6]:
+            n = "".join(c for c in str(n) if c.isalnum())[:8]
+            caps += sorted(glob.glob(os.path.join(d, n + "*.png")))[:1]
+        hall.append({"titulo": str(i.get("title", ""))[:300], "gravedad": str(i.get("severity", ""))[:20], "pantalla": str(i.get("screen", ""))[:120], "capturas": caps})
+    rep = os.path.join(d, "report.md")
+    nota = (j or {}).get("score")
+    item = {"persona": persona, "nota": nota if isinstance(nota, (int, float)) else None, "informe": rep if os.path.exists(rep) else None, "hallazgos": hall,
+            "costo": agente.get("costUsd") if isinstance(agente.get("costUsd"), (int, float)) else None,
+            "capturas": (facts.get("screens") or {}).get("taken"), "cierres": (app.get("crashes") or 0) + (app.get("notResponding") or 0)}
+    if j is None:
+        item["error"] = FIN.get(str(agente.get("status", "")), "no escribió su informe" + (" (" + str(agente.get("ended")) + ")" if agente.get("ended") else ""))
+    res.append(item)
+resumen = os.path.join(out, "SUMMARY.md")
+print("PROBADORES_JSON:" + json.dumps({"resumen": resumen if os.path.exists(resumen) else None, "personas": res}, ensure_ascii=False))
+PH_PY`,
+  ].join('\n');
+}
+
+export type Gravedad = 'blocker' | 'major' | 'minor' | 'cosmetic';
+export interface Hallazgo {
+  titulo: string;
+  gravedad: string;
+  pantalla: string;
+  /** Rutas de Debian (`/workspace/probadores/…`). */
+  capturas: string[];
+}
+export interface InformePersona {
+  persona: string;
+  nota: number | null;
+  informe: string | null;
+  hallazgos: Hallazgo[];
+  /** Lo que gastó en el modelo (US$, lo que publica el agente; con suscripción, gasto equivalente de tu plan). */
+  costo?: number | null;
+  /** Capturas tomadas y cierres o bloqueos de la app («app no responde») que vieron las herramientas. */
+  capturas?: number | null;
+  cierres?: number;
+  /** Por qué no hay informe (sin llave, tope de gasto…). */
+  error?: string;
+}
+export interface Recogida {
+  resumen: string | null;
+  personas: InformePersona[];
+}
+
+export function leerRecogida(output: string): Recogida | null {
+  const linea = output.split('\n').find((l) => l.startsWith('PROBADORES_JSON:'));
+  if (!linea) return null;
+  try {
+    const j = JSON.parse(linea.slice('PROBADORES_JSON:'.length)) as Recogida;
+    return Array.isArray(j.personas) ? j : null;
+  } catch {
+    return null;
+  }
+}
+
+const ORDEN: Record<string, number> = { blocker: 0, major: 1, minor: 2, cosmetic: 3 };
+export const GRAVEDAD: Record<string, string> = { blocker: 'bloquea', major: 'grave', minor: 'menor', cosmetic: 'estético' };
+
+/** Todos los hallazgos, del más grave al menos, con su persona. */
+export function hallazgosOrdenados(r: Recogida): (Hallazgo & { persona: string })[] {
+  return r.personas
+    .flatMap((p) => p.hallazgos.map((h) => ({ ...h, persona: p.persona })))
+    .sort((a, b) => (ORDEN[a.gravedad.toLowerCase()] ?? 4) - (ORDEN[b.gravedad.toLowerCase()] ?? 4));
+}
+
+/** Una ruta de Debian bajo `/workspace` vista desde la app (la carpeta real de `/workspace`), o null si no está ahí. */
+export function rutaEnTelefono(debian: string, workspace: string | null): string | null {
+  if (!workspace || !debian.startsWith('/workspace/') || debian.includes('/../')) return null;
+  return `${workspace.replace(/\/+$/, '')}${debian.slice('/workspace'.length)}`;
+}
+
+/** El mensaje para el agente del Taller con un hallazgo (las capturas por su ruta de Debian, que el agente puede abrir). */
+export function mensajeParaTaller(h: Hallazgo & { persona: string }): string {
+  const p = personaDe(h.persona);
+  return [
+    `Un probador con IA (${p ? `${p.nombre}: ${p.detalle}` : h.persona}) encontró este fallo en la app${h.pantalla ? `, en «${h.pantalla}»` : ''}:`,
+    `«${h.titulo}» (gravedad: ${GRAVEDAD[h.gravedad.toLowerCase()] ?? h.gravedad}).`,
+    ...(h.capturas.length ? ['Capturas (ábrelas antes de cambiar nada):', ...h.capturas.map((c) => `- ${c}`)] : []),
+    'Comprueba si es un fallo real de la app (no del emulador), busca la causa y corrígelo.',
+  ].join('\n');
+}
+
+/** Tiempo estimado de una prueba, en minutos: bajar el APK y arrancar los emuladores, más 4–8 min por agente (todos a la vez). */
+export const minutosEstimados = (telefonos: number): [number, number] => (telefonos ? [15, telefonos > 10 ? 30 : 25] : [0, 0]);
