@@ -182,7 +182,10 @@ export const GUIA_PREGUNTAS =
 export const GUIA_VISTA_PREVIA =
   'Si propones un cambio que se ve (pantallas, diseño, una página) y esperas la aprobación del usuario antes de hacerlo, crea una maqueta: ' +
   'una sola página HTML con su CSS dentro, sin recursos de internet y con datos de ejemplo, que muestre cómo se verá el resultado final, en ' +
-  '`.pyrohorns/vista-previa/<nombre>.html`, y añade un bloque ```vista-previa``` con esa ruta. La app la abre con un toque.';
+  '`.pyrohorns/vista-previa/<nombre>.html`, y añade un bloque ```vista-previa``` con esa ruta. La app la abre con un toque. ' +
+  // P068: lo que hacen las habilidades de animación (teardown, anatomy, factory, seecode, anima) también se ve en la app.
+  'Si creas una página HTML para ver (una animación, un simulador 3D, un diagrama animado o una figura interactiva), déjala dentro del proyecto ' +
+  'en un solo archivo .html que funcione sin internet y añade también un bloque ```vista-previa``` con su ruta.';
 
 /** Lo que se suma a la instrucción de los agentes del Taller. */
 /** Que todos cuenten lo que hacen, como Claude Code (pedido del 2026-12-28 que se había perdido). */

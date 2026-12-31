@@ -9,14 +9,25 @@ export const SOURCES = {
   anthropic: { repo: 'anthropics/skills', commit: 'c82f95bc9d46711013adb11f692bcd915f559ce0', license: 'Apache-2.0' },
   marketing: { repo: 'coreyhaines31/marketingskills', commit: 'e3c5fbbd53ff1d45fd9e868025a78f23064383e3', license: 'MIT' },
   wshobson: { repo: 'wshobson/agents', commit: '31c8c6b062bfdd68486c5af0792d050ea0157213', license: 'MIT' },
+  // P068 (2026-12-31): animación, 3D y diagramas; licencia MIT comprobada en cada repositorio.
+  teardown: { repo: 'elvarofficial/teardown', commit: 'a91262ac1109051e014662d42ecb0b7bc1f113b1', license: 'MIT' },
+  anatomy: { repo: 'wheresryan22/anatomy', commit: '1482e8469b0a9e0d8cc18ea2740a01423d29ae80', license: 'MIT' },
+  factory: { repo: 'AirsupHQ/factory-skill', commit: '9fde7554e6a30e77ea1008dec08f2ba8d8d37f27', license: 'MIT' },
+  seecode: { repo: 'Aryanutkarsh/SeeCode', commit: '827744bfa497f8413d6f64c237384dca67359239', license: 'MIT' },
+  anima: { repo: 'Garinmckayl/anima', commit: '513662a8e2510ff18f16b76ffde621ebe22e31a8', license: 'MIT' },
 } as const;
 
 export interface CatalogSkill {
   /** Nombre de su carpeta. */
   name: string;
   source: keyof typeof SOURCES;
+  /** Carpeta dentro del repositorio («.» si la habilidad es el repositorio entero). */
   folder: string;
   what: string;
+  /** Solo para los agentes del Taller: usa Node y crea archivos (no sirve como instrucción del chat del teléfono). */
+  taller?: true;
+  /** Un pedido de ejemplo para el Taller. */
+  ejemplo?: string;
 }
 
 export interface Category {
@@ -27,6 +38,8 @@ export interface Category {
 
 const s = (source: keyof typeof SOURCES, folder: string, what: string): CatalogSkill => ({ source, folder, what, name: folder.split('/').pop()! });
 const ws = (plugin: string, skill: string, what: string) => s('wshobson', `plugins/${plugin}/skills/${skill}`, what);
+/** Una habilidad que es el repositorio entero (o una carpeta con otro nombre), solo para el Taller, con su pedido de ejemplo. */
+const tl = (source: keyof typeof SOURCES, name: string, folder: string, what: string, ejemplo: string): CatalogSkill => ({ source, folder, what, name, taller: true, ejemplo });
 
 export const CATALOG: Category[] = [
   { label: 'Desarrollo', emoji: '🧑‍💻', skills: [
@@ -58,6 +71,13 @@ export const CATALOG: Category[] = [
     s('anthropic', 'skills/canvas-design', 'Pósteres y piezas gráficas'),
     s('anthropic', 'skills/theme-factory', 'Temas de color listos'),
     s('anthropic', 'skills/web-artifacts-builder', 'Armar artefactos web interactivos'),
+  ] },
+  { label: 'Animación, 3D y diagramas', emoji: '🎬', skills: [
+    tl('teardown', 'teardown', '.', 'Simulador 3D de una máquina que se desarma pieza a pieza', 'Usa la habilidad teardown para crear un simulador 3D de un motor de cuatro tiempos que se pueda desarmar pieza a pieza, con sus indicadores.'),
+    tl('anatomy', 'anatomy', '.', 'Plano isométrico animado que explica cómo funciona un aparato', 'Usa la habilidad anatomy para hacer una figura isométrica interactiva de cómo funciona una cerradura de pines.'),
+    tl('factory', 'factory', '.', 'Fábrica en miniatura 3D con su simulación real (y sus atascos)', 'Usa la habilidad factory: una línea que monta 2000 drones al día. Quiero ver la fábrica funcionando.'),
+    tl('seecode', 'seecode', 'skills/seecode', 'Diagramas animados y explorables de 45 tipos, exportables a video', 'Usa la habilidad seecode para hacer un diagrama animado de cómo viaja un mensaje desde mi teléfono hasta un servidor.'),
+    tl('anima', 'anima', '.', 'Biología y medicina animadas, con la fuente citada en cada dato', 'Usa la habilidad anima para mostrar qué hace la dopamina en el cerebro, con las fuentes citadas.'),
   ] },
   { label: 'Seguridad', emoji: '🛡️', skills: [
     ws('security-scanning', 'stride-analysis-patterns', 'Modelar amenazas con STRIDE'),
@@ -103,7 +123,8 @@ export const CATALOG: Category[] = [
   ] },
 ];
 
-export const skillUrl = (k: CatalogSkill) => `https://raw.githubusercontent.com/${SOURCES[k.source].repo}/${SOURCES[k.source].commit}/${k.folder}/SKILL.md`;
+export const skillUrl = (k: CatalogSkill) =>
+  `https://raw.githubusercontent.com/${SOURCES[k.source].repo}/${SOURCES[k.source].commit}/${k.folder === '.' ? '' : `${k.folder}/`}SKILL.md`;
 
 /**
  * La línea que instala habilidades para Claude Code en Debian: cada carpeta entera (con sus guiones y datos), desde el
@@ -116,7 +137,8 @@ export function installScript(skills: CatalogSkill[]): string {
     const { repo, commit } = SOURCES[id];
     // A las dos carpetas: la de Claude Code y la que leen Codex y OpenCode (bloque H, paso 5).
     const copies = list
-      .map((k) => `rm -rf ~/.claude/skills/${k.name} ~/.agents/skills/${k.name} && cp -rL "$d/${k.folder}" ~/.claude/skills/${k.name} && cp -rL "$d/${k.folder}" ~/.agents/skills/${k.name}`)
+      // Sin la carpeta .git (las que son el repositorio entero la traerían).
+      .map((k) => `rm -rf ~/.claude/skills/${k.name} ~/.agents/skills/${k.name} && cp -rL "$d/${k.folder}" ~/.claude/skills/${k.name} && cp -rL "$d/${k.folder}" ~/.agents/skills/${k.name} && rm -rf ~/.claude/skills/${k.name}/.git ~/.agents/skills/${k.name}/.git`)
       .join(' && ');
     return `d=$(mktemp -d) && git -C "$d" init -q && git -C "$d" -c core.createObject=rename fetch -q --depth 1 https://github.com/${repo}.git ${commit} && git -C "$d" checkout -q FETCH_HEAD && ${copies}`;
   });

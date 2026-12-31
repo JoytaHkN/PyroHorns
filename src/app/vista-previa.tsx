@@ -9,9 +9,10 @@ import { useLocalSearchParams } from 'expo-router';
 import { createElement, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Linking, Platform, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
+import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { fitPage } from '@/lib/artifact-fit';
+import { fitPage, paginaInteractiva, vistaEscritorio } from '@/lib/artifact-fit';
 import { hostPath } from '@/lib/attachments';
 import { rutaVistaPrevia } from '@/lib/bloques-chat';
 
@@ -24,6 +25,11 @@ export default function VistaPrevia() {
   const [html, setHtml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const lastOpen = useRef(0);
+  // P068: las páginas interactivas (3D, animaciones) se ven tal cual y, por defecto, como en un computador.
+  const interactiva = html !== null && paginaInteractiva(html);
+  const [escritorio, setEscritorio] = useState<boolean | null>(null);
+  const ancha = escritorio ?? interactiva;
+  const pagina = html === null ? '' : ancha ? vistaEscritorio(html) : interactiva ? html : fitPage(html);
   useEffect(() => {
     if (!rel || !path) return setError('La ruta de la vista previa no es un archivo .html del proyecto.');
     const f = new File(`file://${hostPath(path, linuxState('debian').workspace)}/${rel}`);
@@ -32,7 +38,11 @@ export default function VistaPrevia() {
   }, [path, rel]);
   return (
     <Screen>
-      <BackHeader title="Vista previa" subtitle={rel ?? file} />
+      <BackHeader
+        title="Vista previa"
+        subtitle={rel ?? file}
+        right={html !== null ? <Chip label={ancha ? '📱 Teléfono' : '🖥 Escritorio'} soft onPress={() => setEscritorio(!ancha)} /> : undefined}
+      />
       {error ? (
         <View style={{ padding: 16 }}>
           <T tone="muted">{error}</T>
@@ -40,10 +50,14 @@ export default function VistaPrevia() {
       ) : (
         <View style={{ flex: 1, margin: 8, borderRadius: 18, overflow: 'hidden', backgroundColor: '#fff' }}>
           {html === null ? null : Platform.OS === 'web' ? (
-            createElement('iframe', { srcDoc: fitPage(html), sandbox: 'allow-scripts', style: { flex: 1, border: 0, width: '100%', height: '100%' } })
+            createElement('iframe', { srcDoc: pagina, sandbox: 'allow-scripts', style: { flex: 1, border: 0, width: '100%', height: '100%' } })
           ) : (
             <WebView
-              source={{ html: fitPage(html), baseUrl: BASE }}
+              key={ancha ? 'escritorio' : 'telefono'}
+              source={{ html: pagina, baseUrl: BASE }}
+              scalesPageToFit
+              setBuiltInZoomControls={ancha}
+              setDisplayZoomControls={false}
               originWhitelist={['*']}
               javaScriptEnabled
               domStorageEnabled

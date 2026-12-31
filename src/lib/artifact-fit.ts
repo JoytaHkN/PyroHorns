@@ -54,3 +54,20 @@ export function fitPage(html: string): string {
   const page = at >= 0 ? `${html.slice(0, at)}${head}${html.slice(at)}` : `${head}${html}`;
   return `${page}<script>${FIT_SCRIPT}</script>`;
 }
+
+/**
+ * P068: una página interactiva (simulador 3D, figura animada, diagrama explorable de las habilidades de animación) no se «acomoda»:
+ * `fitPage` le pondría `height:auto` a su lienzo y movería sus paneles. Se reconoce por el lienzo o WebGL, o por su tamaño (las
+ * maquetas pesan pocos KB; estas páginas traen su motor dentro).
+ */
+export const paginaInteractiva = (html: string): boolean => html.length > 200_000 || /<canvas\b|webgl|WebGLRenderer|THREE\./i.test(html);
+
+/** La página como en un computador (ancho fijo), para verla entera en el teléfono y acercar con dos dedos. */
+export function vistaEscritorio(html: string, ancho = 1280): string {
+  const meta = `<meta name="viewport" content="width=${ancho}, user-scalable=yes">`;
+  const sin = html.replace(/<meta[^>]+name=["']?viewport["']?[^>]*>/gi, '');
+  const at = sin.search(/<head[^>]*>/i);
+  if (at < 0) return `${meta}${sin}`;
+  const fin = sin.indexOf('>', at) + 1;
+  return `${sin.slice(0, fin)}${meta}${sin.slice(fin)}`;
+}

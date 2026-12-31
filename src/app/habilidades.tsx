@@ -1,4 +1,5 @@
 import { linuxRun, linuxState } from '@pyrohorns/llama/src/terminal';
+import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, ScrollView, View } from 'react-native';
@@ -158,9 +159,15 @@ export default function Habilidades() {
               <Glass key={k.name} style={{ borderRadius: 16, padding: 12, gap: 6 }}>
                 <T weight="semibold" size={14}>{k.what}</T>
                 <T size={11} tone="muted">{`${k.name} · ${SOURCES[k.source].license}`}</T>
-                <T size={11} tone="muted">{`Taller: ${workshop === null ? '…' : status ? (agentsOf(status, k.name).join(' y ') || 'sin instalar') : 'No disponible'} · Chat: ${installed.some((x) => x.id === k.name) ? '✓' : 'no'}`}</T>
+                <T size={11} tone="muted">
+                  {k.taller
+                    ? `Taller: ${workshop === null ? '…' : status ? (agentsOf(status, k.name).join(' y ') || 'sin instalar') : 'No disponible'} · solo en el Taller (usa Node y crea una página que se abre en la app)`
+                    : `Taller: ${workshop === null ? '…' : status ? (agentsOf(status, k.name).join(' y ') || 'sin instalar') : 'No disponible'} · Chat: ${installed.some((x) => x.id === k.name) ? '✓' : 'no'}`}
+                </T>
+                {k.ejemplo ? <T size={12} style={{ fontStyle: 'italic' }}>{`«${k.ejemplo}»`}</T> : null}
                 <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-                  <Pill small primary={!installed.some((x) => x.id === k.name)} label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} onPress={() => void toChat(k)} />
+                  {k.taller ? null : <Pill small primary={!installed.some((x) => x.id === k.name)} label={busy === k.name ? 'Bajando…' : installed.some((x) => x.id === k.name) ? '✓ En el chat' : 'Al chat'} onPress={() => void toChat(k)} />}
+                  {k.ejemplo ? <Pill small label="Copiar el pedido" onPress={() => void Clipboard.setStringAsync(k.ejemplo!).then(() => Alert.notice('Copiado', 'Pégalo en el chat de un proyecto del Taller.'))} /> : null}
                   {Platform.OS === 'android' ? <Pill small label={status && agentsOf(status, k.name).length ? 'Reinstalar' : 'Al Taller'} onPress={() => toWorkshop([k], `«${k.name}»`)} /> : null}
                   {Platform.OS === 'android' && status && agentsOf(status, k.name).length ? <Pill small label="Quitar del Taller" onPress={() => uninstall([k], `«${k.name}»`)} /> : null}
                 </View>
