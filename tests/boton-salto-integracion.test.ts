@@ -95,10 +95,13 @@ test('R6, R7 y R11: el selector muestra una rueda con flechas arriba/abajo y una
   // Como las fechas: girar con el dedo elige la del centro; las flechas pasan a la anterior o la siguiente.
   assert.ok(wheel.includes('onMomentumScrollEnd={settle}') && wheel.includes('onScrollBeginDrag'));
   assert.ok(wheel.includes("accessibilityLabel=\"Modelo anterior\"") && wheel.includes("accessibilityLabel=\"Modelo siguiente\""));
-  // También en el Taller (la lista larga de la captura del 2026-12-28), no solo en el chat general.
+  // También en el Taller (la lista larga de la captura del 2026-12-28), no solo en el chat general. P072 (decisión B): ahora el
+  // Taller usa ModelGroupPicker, que con ≤ 8 modelos cae en esta misma rueda y con más muestra el desplegable por grupos.
   const opts = read('src/components/agent-options.tsx');
-  assert.ok(opts.includes('<ModelWheelPicker title="" options={models}'));
+  assert.ok(opts.includes('<ModelGroupPicker title="" options={models}'));
   assert.ok(!opts.includes('<Rows values={models}'));
+  const group = read('src/components/model-group-picker.tsx');
+  assert.ok(group.includes('options.length <= WHEEL_MAX') && group.includes('<ModelWheelPicker'));
   const settings = read('src/store/settings.ts');
   assert.ok(settings.includes('autoSelector: { mode: \'auto\''));
 });

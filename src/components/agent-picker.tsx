@@ -23,6 +23,7 @@ import { ModelTile } from './model-tile';
 import { Chip } from './premium';
 import { Collapsible, SectionLabel } from './list';
 import { ModelWheelPicker, type WheelOption } from './model-wheel';
+import { WHEEL_MAX } from '@/lib/model-wheel';
 import { AutoSelectorConfigModal } from './question-modal';
 import { T } from './text';
 import { Alert } from '@/components/dialog';
@@ -600,7 +601,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                   </>
                 ) : null}
 
-                {wheelOptions.length ? (
+                {/* P072 (decisión B): la rueda solo con pocos modelos; con muchos, los grupos de arriba ya los muestran. */}
+                {wheelOptions.length && wheelOptions.length <= WHEEL_MAX ? (
                   <Collapsible
                     tile={<Tile3D emoji="🎡" size={40} />}
                     title="Rueda de todos los modelos"

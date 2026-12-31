@@ -30,7 +30,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Chips } from './chips';
 import { CuentaSelector } from './cuenta-selector';
 import { cuentaDe, cupoKey, dualOfAgent, otraCuenta, SLOT_LABEL } from '@/lib/cuentas-dobles';
-import { ModelWheelPicker } from './model-wheel';
+import { ModelGroupPicker } from './model-group-picker';
 import { Chip } from './premium';
 import { useWorkshopRelief } from './relief-button';
 import { T } from './text';
@@ -39,6 +39,9 @@ interface Choice {
   id: string;
   label: string;
   hint?: string;
+  /** Para el desplegable por grupos (P072): proveedor del modelo (hoy, solo OpenCode). */
+  group?: string;
+  groupKey?: string;
 }
 
 const SHOWN = 30;
@@ -81,7 +84,7 @@ export function useModelChoices(options: WorkshopOptions): Choice[] {
   if (agent === 'claude') return [{ id: '', label: 'El de Claude Code' }, ...(claude.length ? claude.map((m) => ({ id: m.value, label: m.name, hint: m.hint })) : MODELS.map((m) => ({ id: m, label: m })))];
   if (agent === 'local') return options.localWhere === 'pc' ? [] : phoneAgentModels().map((m) => ({ id: m.id, label: m.name, hint: `${m.tools ? 'plantilla con herramientas · ' : ''}≈ ${estimateRamGiB(m, contextTokens(m, false, false)).toFixed(1)} GiB de RAM` }));
   if (agent === 'agy') return agy.map((m) => ({ id: m.id, label: m.name }));
-  if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.providerName }));
+  if (agent === 'opencode') return openCode.map((m) => ({ id: m.id, label: m.name, hint: m.technical, group: m.providerName ?? m.providerId ?? 'OpenCode', groupKey: m.providerId }));
   if (agent === 'dsh') return [...localModelIds(), ...dshModelOptions()];
   if (agent === 'cloud') return CLOUD_MODELS.filter((m) => m.cloud?.provider === options.cloudProvider).map((m) => ({ id: m.cloud!.apiModel, label: m.name }));
   return codex.map((m) => ({ id: m.id, label: m.name }));
@@ -348,8 +351,8 @@ export function AgentOptions({ change, path }: { change: (patch: Partial<Worksho
           <Chip label="Ir a Modelos" soft onPress={() => router.push('/models')} />
         </>
       ) : (
-        // R6 y R7: los modelos del agente, en rueda (no alarga la hoja), como en el chat general.
-        <ModelWheelPicker title="" options={models} value={options.model ?? ''} onChange={(m) => change({ model: m || undefined })} />
+        // P072 (decisión B): rueda con pocos modelos; con muchos (los 42 de OpenCode), desplegable por grupos como el del chat general.
+        <ModelGroupPicker title="" options={models} value={options.model ?? ''} onChange={(m) => change({ model: m || undefined })} />
       )}
       {agent === 'codex' && !models.length ? <T size={11} tone="muted">Codex aún no dio sus modelos (necesita estar instalado y con sesión): se usará el suyo por defecto.</T> : null}
       {agent === 'agy' && !models.length ? <T size={11} tone="muted">Entra en Antigravity y actualiza sus modelos en Perfil → Inicio de sesión.</T> : null}
