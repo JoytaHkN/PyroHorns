@@ -6,30 +6,27 @@
  */
 import type { VLesson } from './tipos';
 
-/** Cuántos caracteres por segundo lee la voz en español (≈ 150 palabras por minuto). */
-export const CHARS_POR_SEGUNDO = 14;
-/** Lo que dura como mínimo una escena y lo que se añade de pausa al terminar de hablar. */
-export const MIN_ESCENA = 3.5;
-export const PAUSA = 0.7;
+import { duracion, limpiar, sumar, type Diagrama, type Escena, type Guion } from '../video/guion';
+
+export { CHARS_POR_SEGUNDO, MIN_ESCENA, PAUSA, duracion, inicios, limpiar } from '../video/guion';
+export type { Escena, Guion } from '../video/guion';
+
 /** Un video de lección se mantiene corto: pasado esto, los pasos se agrupan o se recorta el cierre. */
 export const MAX_SEGUNDOS = 120;
 
-export type Escena =
-  | { kind: 'gancho'; pregunta: string; titulo: string; narracion: string; dur: number }
-  | { kind: 'paso'; n: number; de: number; titular: string; texto: string; paso: number; narracion: string; dur: number }
-  | { kind: 'resumen'; filas: { titulo: string; texto: string }[]; narracion: string; dur: number }
-  | { kind: 'pregunta'; q: string; opciones: string[]; respuesta: number; porque: string; narracion: string; dur: number }
-  | { kind: 'cierre'; texto: string; clave: string; narracion: string; dur: number };
+/** El diagrama de la lección, en la forma que dibuja la página del video. */
+export const diagramaDe = (l: VLesson): Diagrama => ({
+  nodes: l.nodes,
+  links: l.links,
+  steps: l.steps.map((s) => ({ ...(s.hide ? { hide: s.hide } : {}), ...(s.focus ? { focus: s.focus } : {}), ...(s.flow ? { flow: s.flow } : {}), ...(s.state ? { state: s.state } : {}) })),
+  ...(l.height ? { height: l.height } : {}),
+});
 
-/** Sin marcas de Markdown (lo que no se debe leer en voz alta ni poner en un subtítulo). */
-export const limpiar = (t: string): string => t.replace(/\*\*|__|`|\*/g, '').replace(/\s+/g, ' ').trim();
-
-/** El titular de un paso: lo primero que va en negrita, o sus primeras palabras. */
+/** El titular de un paso: lo primero que va en negrita, o sus primeras palabras (corto, para que quepa en pantalla). */
 export const MAX_TITULAR = 34;
 export function titular(texto: string): string {
   const negrita = /\*\*(.+?)\*\*/.exec(texto)?.[1];
   const base = negrita ? limpiar(negrita) : limpiar(texto).split(' ').slice(0, 4).join(' ');
-  // Un titular largo no cabe en pantalla: se queda con las primeras palabras.
   return base.length <= MAX_TITULAR ? base : `${base.slice(0, MAX_TITULAR).replace(/\s+\S*$/, '')}…`;
 }
 
@@ -46,13 +43,6 @@ export function primeraIdea(texto: string): string {
   return coma > 60 ? `${frase.slice(0, coma)}.` : `${frase.slice(0, MAX_CHARS_PASO).replace(/\s+\S*$/, '')}…`;
 }
 
-/** Segundos que tarda la voz en leer un texto, más una pausa. */
-export const duracion = (texto: string): number => Math.max(MIN_ESCENA, limpiar(texto).length / CHARS_POR_SEGUNDO + PAUSA);
-
-export interface Guion {
-  escenas: Escena[];
-  total: number;
-}
 
 export function guionDeVideo(lesson: VLesson, curso: string): Guion {
   const escenas: Escena[] = [];
@@ -82,16 +72,6 @@ export function guionDeVideo(lesson: VLesson, curso: string): Guion {
   const clave = lesson.widget ? 'simulador' : lesson.practice ? 'práctica' : 'repaso';
   const cierre = `Pruébalo tú en la lección: ${lesson.widget ? 'el simulador' : lesson.practice ? 'la práctica en la terminal' : 'el repaso'}.`;
   escenas.push({ kind: 'cierre', texto: `${curso} · ${lesson.title}`, clave, narracion: cierre, dur: duracion(cierre) });
-  const total = Math.round(escenas.reduce((s, e) => s + e.dur, 0) * 10) / 10;
-  return { escenas, total };
+  return { escenas, total: sumar(escenas), rotulo: curso };
 }
 
-/** Cuándo empieza cada escena, en segundos. */
-export function inicios(g: Guion): number[] {
-  let t = 0;
-  return g.escenas.map((e) => {
-    const at = t;
-    t += e.dur;
-    return at;
-  });
-}

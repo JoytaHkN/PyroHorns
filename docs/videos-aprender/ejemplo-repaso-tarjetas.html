@@ -1,0 +1,183 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Repaso de tarjetas: Conmutación</title><style>
+*{box-sizing:border-box}html,body{margin:0;background:#050506;color:#F4F4F6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{display:flex;flex-direction:column;align-items:center;min-height:100vh}
+#marco{width:720px;height:1280px;transform-origin:top center;flex:none}
+#escena{position:relative;width:720px;height:1280px;overflow:hidden;background:#0E0E10;border-radius:28px}
+.fondo{position:absolute;inset:0;background:radial-gradient(90% 55% at 15% 8%,rgba(255,99,51,.34),transparent 60%),radial-gradient(80% 50% at 95% 95%,rgba(120,70,255,.30),transparent 60%),#0E0E10}
+.cab{position:absolute;left:44px;right:44px;top:44px;display:flex;justify-content:space-between;align-items:center}
+.chip{font-size:24px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.1);color:#E6E6EA}
+.cont{font-size:46px;color:#FF8A3D;letter-spacing:1px}.cont b{font-size:74px;color:#fff}
+.titular{position:absolute;left:44px;right:44px;top:150px;font-size:72px;line-height:1.05;font-weight:800;letter-spacing:-1px;text-shadow:0 4px 24px rgba(0,0,0,.5)}.titular.m{font-size:58px}.titular.c{font-size:48px}
+.gancho{position:absolute;left:44px;right:44px;top:130px;font-size:50px;line-height:1.14;font-weight:800;letter-spacing:-.5px}.gancho.c{font-size:42px}
+.menor{position:absolute;left:44px;right:44px;top:1010px;font-size:32px;color:#B9B9C2}
+.clave{color:#FFD23F}
+.diagrama{position:absolute;left:30px;right:30px;top:420px;height:440px}.diagrama.b{top:560px;height:420px}
+.capa{position:absolute;inset:0;display:flex;align-items:center}
+.luz{position:absolute;top:-10px;bottom:-10px;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 30px 10px rgba(255,255,255,.7),0 0 90px 30px rgba(255,160,90,.5);border-radius:3px}
+.antes,.despues{position:absolute;left:0;top:-44px;font-size:26px;font-weight:800;letter-spacing:3px;color:#FF8A3D}
+.karaoke{position:absolute;left:44px;right:44px;top:890px;font-size:42px;line-height:1.24;font-weight:700;color:rgba(255,255,255,.32)}
+.karaoke .on{color:#fff}
+.hud{position:absolute;left:44px;bottom:84px;font-size:28px;color:#9A9AA4}
+.prog{position:absolute;left:44px;right:44px;bottom:44px;display:flex;gap:6px;height:8px}
+.prog i{display:block;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}.prog s{display:block;height:100%;background:linear-gradient(90deg,#FF6A33,#FFB347)}
+.filas{position:absolute;left:0;right:0;top:-40px;bottom:0;display:flex;flex-direction:column;gap:22px;justify-content:center}
+.fila{background:rgba(255,255,255,.08);border-radius:22px;padding:22px 28px;font-size:34px;line-height:1.3}.fila b{display:block;font-size:24px;color:#FF8A3D;margin-bottom:6px;letter-spacing:1px;text-transform:uppercase}
+.pregunta{font-size:40px;font-weight:700;line-height:1.2;margin-bottom:22px}
+.ops{display:flex;flex-direction:column;gap:12px}.op{border:2px solid rgba(255,255,255,.22);border-radius:18px;padding:14px 22px;font-size:30px}
+.op.si{border-color:#3DDC97;background:rgba(61,220,151,.16)}.op.no{opacity:.4}
+.porque{margin-top:18px;font-size:28px;color:#D4D4DA;line-height:1.3}
+.ctl{display:flex;gap:10px;align-items:center;padding:10px}.ctl button{font-size:22px;padding:6px 16px;border-radius:12px;border:1px solid #444;background:#1A1A20;color:#fff;cursor:pointer}
+#etq{font-size:14px;color:#9A9AA4}
+
+.grabar .ctl{display:none}.grabar #marco{margin:0 !important;transform:none !important}.grabar body,.grabar html{background:#0E0E10}
+.ilus{position:absolute;left:0;right:0;top:0;width:100%;height:400px;object-fit:cover;border-radius:28px}
+.abajo{position:absolute;left:44px;right:44px;top:870px}.pts{margin:0;padding-left:34px;font-size:38px;line-height:1.3;font-weight:650}.pts li{margin-bottom:14px}.pts li::marker{color:#FF8A3D}
+.solo{position:absolute;left:0;right:0;top:0}
+.tarjeta{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:30px;background:rgba(255,255,255,.08);border-radius:32px;padding:40px}
+.tarjeta .q{font-size:46px;font-weight:800;line-height:1.18}.tarjeta .a{font-size:40px;line-height:1.28;color:#7BE8B4;font-weight:650}.tarjeta .cuenta{font-size:96px;font-weight:800;color:#FF8A3D;text-align:center}
+</style></head><body>
+<div id="marco"><div id="escena" role="img" aria-label="Repaso de tarjetas: Conmutación"></div></div>
+<div class="ctl"><button id="ant" aria-label="Escena anterior">⏮</button><button id="jug" aria-label="Reproducir o pausar">▶</button><button id="sig" aria-label="Escena siguiente">⏭</button><span id="etq"></span></div>
+<script>
+const G = {"escenas":[{"kind":"gancho","pregunta":"¿Cuántas de estas 14 tarjetas sabes sin mirar?","titulo":"Conmutación","narracion":"Repaso de Conmutación: 14 tarjetas. Responde antes de que aparezca la respuesta.","dur":6.414285714285715},{"kind":"tarjeta","n":1,"de":14,"q":"¿Qué es una VLAN?","a":"Una red lógica de capa 2 que separa dispositivos en dominios de broadcast distintos aunque compartan el mismo switch.","revela":7.5,"narracion":"Pregunta. ¿Qué es una VLAN?","despues":{"en":7.5,"texto":"Respuesta. Una red lógica de capa 2 que separa dispositivos en dominios de broadcast distintos aunque compartan el mismo switch."},"dur":17.3},{"kind":"tarjeta","n":2,"de":14,"q":"¿Qué estándar define el etiquetado de VLAN en un enlace troncal?","a":"IEEE 802.1Q: agrega una etiqueta de 4 bytes con el identificador de VLAN (12 bits).","revela":10,"narracion":"Pregunta. ¿Qué estándar define el etiquetado de VLAN en un enlace troncal?","despues":{"en":10,"texto":"Respuesta. IEEE 802.1Q: agrega una etiqueta de 4 bytes con el identificador de VLAN (12 bits)."},"dur":17.4},{"kind":"tarjeta","n":3,"de":14,"q":"¿Cuántas VLAN usables permite el identificador de 12 bits?","a":"4094 (de la 1 a la 4094); la 0 y la 4095 están reservadas.","revela":9.6,"narracion":"Pregunta. ¿Cuántas VLAN usables permite el identificador de 12 bits?","despues":{"en":9.6,"texto":"Respuesta. 4094 (de la 1 a la 4094); la 0 y la 4095 están reservadas."},"dur":15.2},{"kind":"tarjeta","n":4,"de":14,"q":"Puerto de acceso frente a puerto troncal","a":"El de acceso pertenece a una sola VLAN y envía tramas sin etiqueta; el troncal lleva varias VLAN con etiqueta 802.1Q.","revela":8.3,"narracion":"Pregunta. Puerto de acceso frente a puerto troncal","despues":{"en":8.3,"texto":"Respuesta. El de acceso pertenece a una sola VLAN y envía tramas sin etiqueta; el troncal lleva varias VLAN con etiqueta 802.1Q."},"dur":18.1},{"kind":"tarjeta","n":5,"de":14,"q":"¿Qué es la VLAN nativa?","a":"La VLAN cuyas tramas viajan sin etiqueta por un troncal 802.1Q (por defecto la 1). Conviene cambiarla y que coincida en ambos extremos.","revela":7.5,"narracion":"Pregunta. ¿Qué es la VLAN nativa?","despues":{"en":7.5,"texto":"Respuesta. La VLAN cuyas tramas viajan sin etiqueta por un troncal 802.1Q (por defecto la 1). Conviene cambiarla y que coincida en ambos extremos."},"dur":18.6},{"kind":"tarjeta","n":6,"de":14,"q":"¿Para qué sirve STP?","a":"Evita bucles de capa 2: bloquea algunos puertos para dejar un solo camino activo entre switches (IEEE 802.1D).","revela":7.5,"narracion":"Pregunta. ¿Para qué sirve STP?","despues":{"en":7.5,"texto":"Respuesta. Evita bucles de capa 2: bloquea algunos puertos para dejar un solo camino activo entre switches (IEEE 802.1D)."},"dur":16.8},{"kind":"tarjeta","n":7,"de":14,"q":"¿Cómo se elige el puente raíz (root bridge)?","a":"Gana el switch con el menor Bridge ID: prioridad más baja y, si empatan, la menor dirección MAC.","revela":8.6,"narracion":"Pregunta. ¿Cómo se elige el puente raíz (root bridge)?","despues":{"en":8.6,"texto":"Respuesta. Gana el switch con el menor Bridge ID: prioridad más baja y, si empatan, la menor dirección MAC."},"dur":16.9},{"kind":"tarjeta","n":8,"de":14,"q":"¿Qué mejora trae RSTP (802.1w)?","a":"Converge mucho más rápido (segundos) que el STP clásico (30 a 50 segundos).","revela":7.6,"narracion":"Pregunta. ¿Qué mejora trae RSTP (802.1w)?","despues":{"en":7.6,"texto":"Respuesta. Converge mucho más rápido (segundos) que el STP clásico (30 a 50 segundos)."},"dur":14.4},{"kind":"tarjeta","n":9,"de":14,"q":"¿Qué es EtherChannel?","a":"Agrupa varios enlaces físicos en uno lógico para más ancho de banda y redundancia. Se negocia con LACP (estándar) o PAgP (Cisco).","revela":7.5,"narracion":"Pregunta. ¿Qué es EtherChannel?","despues":{"en":7.5,"texto":"Respuesta. Agrupa varios enlaces físicos en uno lógico para más ancho de banda y redundancia. Se negocia con LACP (estándar) o PAgP (Cisco)."},"dur":18.2},{"kind":"tarjeta","n":10,"de":14,"q":"¿Cómo se comunican dos VLAN distintas?","a":"Con un dispositivo de capa 3: un router con subinterfaces (router-on-a-stick) o un switch de capa 3 con interfaces SVI.","revela":8.1,"narracion":"Pregunta. ¿Cómo se comunican dos VLAN distintas?","despues":{"en":8.1,"texto":"Respuesta. Con un dispositivo de capa 3: un router con subinterfaces (router-on-a-stick) o un switch de capa 3 con interfaces SVI."},"dur":18.1},{"kind":"tarjeta","n":11,"de":14,"q":"¿Qué hace port security?","a":"Limita las direcciones MAC permitidas en un puerto. Si se viola: protect (descarta), restrict (descarta y avisa) o shutdown (apaga el puerto).","revela":7.5,"narracion":"Pregunta. ¿Qué hace port security?","despues":{"en":7.5,"texto":"Respuesta. Limita las direcciones MAC permitidas en un puerto. Si se viola: protect (descarta), restrict (descarta y avisa) o shutdown (apaga el puerto)."},"dur":19.1},{"kind":"tarjeta","n":12,"de":14,"q":"¿Qué hace DHCP snooping?","a":"Distingue puertos de confianza de los que no lo son y bloquea respuestas DHCP de servidores falsos.","revela":7.5,"narracion":"Pregunta. ¿Qué hace DHCP snooping?","despues":{"en":7.5,"texto":"Respuesta. Distingue puertos de confianza de los que no lo son y bloquea respuestas DHCP de servidores falsos."},"dur":16.1},{"kind":"tarjeta","n":13,"de":14,"q":"¿Qué hace un switch con una trama cuya MAC destino no conoce?","a":"La reenvía por todos los puertos de la VLAN menos por el que llegó (flooding), y aprende la MAC de origen en su tabla.","revela":9.8,"narracion":"Pregunta. ¿Qué hace un switch con una trama cuya MAC destino no conoce?","despues":{"en":9.8,"texto":"Respuesta. La reenvía por todos los puertos de la VLAN menos por el que llegó (flooding), y aprende la MAC de origen en su tabla."},"dur":19.7},{"kind":"tarjeta","n":14,"de":14,"q":"Dominio de colisión y dominio de broadcast en un switch","a":"Cada puerto es su propio dominio de colisión; todos los puertos de una misma VLAN comparten un dominio de broadcast.","revela":9.3,"narracion":"Pregunta. Dominio de colisión y dominio de broadcast en un switch","despues":{"en":9.3,"texto":"Respuesta. Cada puerto es su propio dominio de colisión; todos los puertos de una misma VLAN comparten un dominio de broadcast."},"dur":19.1},{"kind":"cierre","texto":"Conmutación","clave":"modo estudio","narracion":"Repítelo mañana: repasar en varios días es lo que fija la memoria. Ahora, practica en el modo estudio.","dur":7.985714285714286}],"total":259.4,"rotulo":"Conmutación"}, CURSO = "Conmutación", MODO = "vista";
+const L = null || { nodes: [], links: [], steps: [], height: 190 };
+const W = 720, H = 1280;
+let starts = [], TOTAL = 0;
+function recalcular() { starts = []; let acc = 0; for (const e of G.escenas) { starts.push(acc); acc += e.dur; } TOTAL = acc; }
+recalcular();
+window.ajustarDurs = (d) => { G.escenas.forEach((e, i) => { if (d[i] > 0) e.dur = d[i]; }); recalcular(); };
+const aviso = (m) => { try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (_) {} };
+const $ = (id) => document.getElementById(id);
+const marco = $('marco'), escena = $('escena');
+const TONO = { ok: '#3DDC97', bad: '#FF5C5C', info: '#5CA8FF', secret: '#B78CFF' };
+const CV = 320, CH = L.height || 190;
+const nodeById = Object.fromEntries(L.nodes.map((n) => [n.id, n]));
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* Lo que se ve del diagrama en un paso (mismas reglas que la lección: los textos chicos se acumulan). */
+function estado(paso) {
+  const out = {};
+  for (const n of L.nodes) if (n.sub) out[n.id] = n.sub;
+  for (let i = 0; i <= paso && i < L.steps.length; i++) Object.assign(out, L.steps[i].state || {});
+  return out;
+}
+/* paso = -1: solo el decorado, todo apagado («antes»). */
+function diagrama(paso, tiempo, opt = {}) {
+  const st = paso >= 0 ? L.steps[paso] : null;
+  const hide = new Set(st ? st.hide || [] : []);
+  const foco = new Set(st ? st.focus || [] : []);
+  const textos = paso >= 0 ? estado(paso) : {};
+  const oscuro = opt.antes;
+  let s = '<defs><marker id="p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#9A9AA4"/></marker></defs>';
+  for (const k of L.links) {
+    const a = nodeById[k.from], b = nodeById[k.to];
+    if (hide.has(a.id) || hide.has(b.id)) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, r = 21;
+    const x1 = a.x + (dx / d) * r, y1 = a.y + (dy / d) * r, x2 = b.x - (dx / d) * (r + 3), y2 = b.y - (dy / d) * (r + 3);
+    s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#5B5B66" stroke-width="1.4"' + (k.dashed ? ' stroke-dasharray="4 3"' : '') + ' marker-end="url(#p)" opacity="' + (oscuro ? 0.35 : 1) + '"/>';
+    if (k.label) s += '<text x="' + (a.x + b.x) / 2 + '" y="' + ((a.y + b.y) / 2 - 3) + '" font-size="8" fill="#9A9AA4" text-anchor="middle">' + esc(k.label) + '</text>';
+  }
+  if (st) (st.flow || []).forEach((f, i) => {
+    const a = nodeById[f.from], b = nodeById[f.to];
+    const p = (((tiempo * 0.45 + i * 0.28) % 1) + 1) % 1;
+    const x = a.x + (b.x - a.x) * p, y = a.y + (b.y - a.y) * p, c = TONO[f.tone || 'info'];
+    s += '<circle cx="' + x + '" cy="' + y + '" r="5.5" fill="' + c + '"/><circle cx="' + x + '" cy="' + y + '" r="10" fill="' + c + '" opacity=".25"/>';
+    if (f.label) s += '<text x="' + x + '" y="' + (y - 11) + '" font-size="8.5" font-weight="700" fill="' + c + '" text-anchor="middle">' + esc(f.label) + '</text>';
+  });
+  for (const n of L.nodes) {
+    if (hide.has(n.id)) continue;
+    const viva = foco.has(n.id), tenue = oscuro || (foco.size > 0 && !viva);
+    s += '<g opacity="' + (tenue ? 0.38 : 1) + '"><circle cx="' + n.x + '" cy="' + n.y + '" r="19" fill="#1A1A20" stroke="' + (viva ? '#FF8A3D' : '#3A3A44') + '" stroke-width="' + (viva ? 2.4 : 1.2) + '"/>';
+    s += '<text x="' + n.x + '" y="' + (n.y + 6) + '" font-size="17" text-anchor="middle">' + n.icon + '</text>';
+    s += '<text x="' + n.x + '" y="' + (n.y + 32) + '" font-size="9.5" font-weight="700" fill="#F4F4F6" text-anchor="middle">' + esc(n.label) + '</text>';
+    if (textos[n.id]) s += '<text x="' + n.x + '" y="' + (n.y + 43) + '" font-size="8.5" fill="#FFB27A" text-anchor="middle">' + esc(textos[n.id]) + '</text>';
+    s += '</g>';
+  }
+  return '<svg viewBox="0 0 ' + CV + ' ' + (CH + 16) + '" width="100%" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+}
+
+/* Subtítulos que se leen al ritmo de la voz: cada palabra se enciende cuando le toca. */
+function karaoke(texto, u, dur) {
+  const ps = texto.split(' '), tope = Math.max(0.5, dur - 0.7);
+  return ps.map((p, i) => '<span class="' + (u >= (i / ps.length) * tope ? 'on' : '') + '">' + esc(p) + '</span>').join(' ');
+}
+const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+
+let ultimaEscena = -1;
+function pintar(t) {
+  t = Math.min(Math.max(0, t), TOTAL - 0.01);
+  let i = starts.length - 1; while (starts[i] > t) i--;
+  const e = G.escenas[i], u = t - starts[i];
+  if (i !== ultimaEscena) { ultimaEscena = i; aviso({ tipo: 'escena', i, narracion: e.narracion, despues: e.despues || null }); }
+  let cab = '', tit = '', sub = '', cuerpo = '', hud = '';
+  const ultimo = L.steps.length - 1;
+  if (e.kind === 'gancho') {
+    tit = '<div class="gancho' + (e.pregunta.length > 90 ? ' c' : '') + '">' + esc(e.pregunta) + '</div>';
+    sub = '<div class="menor">' + esc(e.titulo) + '</div>';
+    cuerpo = L.steps.length ? '<div class="antes">ANTES</div>' + diagrama(-1, t, { antes: true }) : '';
+    hud = 'Un minuto para entenderlo';
+  } else if (e.kind === 'paso') {
+    cab = '<div class="cont"><b>' + e.n + '</b>/' + e.de + '</div>';
+    tit = '<div class="titular' + (e.titular.length > 26 ? ' c' : e.titular.length > 16 ? ' m' : '') + '">' + esc(e.titular) + '</div>';
+    sub = '<div class="karaoke">' + karaoke(e.texto, u, e.dur) + '</div>';
+    const p = suave(u / 0.6);
+    const previa = e.paso > 0 ? diagrama(e.paso - 1, t) : diagrama(-1, t, { antes: true });
+    cuerpo = '<div class="capa">' + previa + '</div><div class="capa" style="clip-path:inset(0 ' + (100 - p * 100) + '% 0 0)">' + diagrama(e.paso, t) + '</div>' + (p < 1 ? '<div class="luz" style="left:' + p * 100 + '%"></div>' : '');
+    hud = '';
+  } else if (e.kind === 'resumen') {
+    cab = '<div class="cont">📌</div>';
+    tit = '<div class="titular m">En pocas palabras</div>';
+    cuerpo = '<div class="filas">' + e.filas.map((f, k) => '<div class="fila" style="opacity:' + suave((u - k * Math.min(2.2, e.dur / 3.5)) / 0.5) + '"><b>' + esc(f.titulo) + '</b>' + esc(f.texto) + '</div>').join('') + '</div>';
+    hud = 'Lo que te llevas';
+  } else if (e.kind === 'pregunta') {
+    cab = '<div class="cont">🔮</div>';
+    tit = '<div class="titular">Ahora tú</div>';
+    const ver = u > Math.min(e.dur - 2, 3.5);
+    cuerpo = '<div class="pregunta">' + esc(e.q) + '</div><div class="ops">' + e.opciones.map((o, k) => '<div class="op ' + (ver ? (k === e.respuesta ? 'si' : 'no') : '') + '">' + esc(o) + '</div>').join('') + '</div>' + (ver ? '<div class="porque">' + esc(e.porque) + '</div>' : '');
+    hud = ver ? 'La respuesta' : 'Piénsalo un momento';
+  } else if (e.kind === 'diapositiva') {
+    cab = '<div class="cont"><b>' + e.n + '</b>/' + e.de + '</div>';
+    tit = '<div class="titular' + (e.titulo.length > 26 ? ' c' : e.titulo.length > 16 ? ' m' : '') + '">' + esc(e.titulo) + '</div>';
+    const vistos = Math.min(e.puntos.length, 1 + Math.floor((u / Math.max(1, e.dur - 0.8)) * e.puntos.length));
+    const lista = '<ul class="pts">' + e.puntos.slice(0, vistos).map((p, k) => '<li style="opacity:' + suave((u - (k * Math.max(1, e.dur - 0.8)) / e.puntos.length) / 0.4) + '">' + esc(p) + '</li>').join('') + '</ul>';
+    if (e.imagen) { cuerpo = '<img class="ilus" src="' + esc(e.imagen) + '" alt="">'; sub = '<div class="abajo">' + lista + '</div>'; }
+    else cuerpo = '<div class="solo">' + lista + '</div>';
+  } else if (e.kind === 'tarjeta') {
+    cab = '<div class="cont"><b>' + e.n + '</b>/' + e.de + '</div>';
+    const ver = u >= e.revela;
+    tit = '<div class="titular m">' + (ver ? 'Respuesta' : 'Pregunta') + '</div>';
+    const resto = Math.max(0, e.revela - u), total = Math.max(0.1, e.revela - Math.max(0, e.revela - 6));
+    cuerpo = '<div class="tarjeta"><div class="q">' + esc(e.q) + '</div>' + (ver ? '<div class="a">' + esc(e.a) + '</div>' : '<div class="cuenta">' + (resto > 0 && u > e.revela - 6 ? Math.ceil(resto) : '🤔') + '</div>') + '</div>';
+    hud = ver ? 'Compara con lo que pensaste' : 'Piénsalo antes de que aparezca';
+  } else {
+    tit = '<div class="gancho">Pruébalo tú en la <span class="clave">' + esc(e.clave) + '</span></div>';
+    sub = '<div class="menor">' + esc(e.texto) + '</div>';
+    cuerpo = L.steps.length ? '<div class="despues">DESPUÉS</div>' + diagrama(ultimo, t) : '';
+    hud = 'PyroHorns · Aprender informática';
+  }
+  escena.innerHTML =
+    '<div class="fondo"></div><div class="cab"><span class="chip">' + esc(CURSO) + '</span>' + cab + '</div>' + tit +
+    '<div class="diagrama' + (e.kind === 'gancho' ? ' b' : '') + '">' + cuerpo + '</div>' + sub +
+    '<div class="hud">' + esc(hud) + '</div><div class="prog">' + G.escenas.map((x, k) => '<i class="' + (k < i ? 'h' : k === i ? 'a' : '') + '" style="flex:' + x.dur + '"><s style="width:' + (k < i ? 100 : k === i ? (u / x.dur) * 100 : 0) + '%"></s></i>').join('') + '</div>';
+  $('etq').textContent = (i + 1) + '/' + G.escenas.length + ' · ' + t.toFixed(1) + ' s de ' + TOTAL.toFixed(0) + ' s';
+}
+
+/* Reproductor */
+let t = 0, jugando = false, ultimoT = 0;
+const congelado = /t=([\d.]+)/.exec(location.hash);
+function ajustar() { const k = Math.min(innerWidth / W, (innerHeight - (MODO === 'grabar' ? 0 : 70)) / H); marco.style.transform = 'scale(' + k + ')'; marco.style.margin = '0 ' + ((W * k - W) / 2) + 'px ' + (H * k - H) + 'px'; }
+addEventListener('resize', ajustar); ajustar();
+function tic(now) { if (jugando) { t += Math.min(0.05, (now - ultimoT) / 1000); if (t >= TOTAL) { t = TOTAL - 0.01; pintar(t); jugar(false); aviso({ tipo: 'fin' }); } else pintar(t); } ultimoT = now; requestAnimationFrame(tic); }
+const jugar = (v) => { jugando = v; if ($('jug')) $('jug').textContent = v ? '⏸' : '▶'; aviso({ tipo: 'estado', jugando: v }); };
+const ir = (x) => { t = Math.min(Math.max(0, x), TOTAL - 0.01); ultimaEscena = -1; pintar(t); };
+window.cuadro = (x) => { t = x; pintar(x); };
+window.jugar = jugar; window.ir = ir; window.total = () => TOTAL;
+if ($('jug')) {
+  $('jug').onclick = () => { if (!jugando && t >= TOTAL - 0.05) ir(0); jugar(!jugando); };
+  $('ant').onclick = () => { const k = starts.findIndex((s) => s > t - 0.5); ir(starts[Math.max(0, k - 1)] || 0); };
+  $('sig').onclick = () => { const k = starts.findIndex((s) => s > t); ir(k < 0 ? 0 : starts[k]); };
+}
+if (MODO === 'grabar') document.body.className = 'grabar';
+if (congelado) { t = parseFloat(congelado[1]); pintar(t); } else { pintar(0); if (MODO === 'app') jugar(true); }
+requestAnimationFrame(tic);
+</script></body></html>

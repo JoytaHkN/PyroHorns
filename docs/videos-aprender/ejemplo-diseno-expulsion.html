@@ -28,14 +28,25 @@ body{display:flex;flex-direction:column;align-items:center;min-height:100vh}
 .porque{margin-top:18px;font-size:28px;color:#D4D4DA;line-height:1.3}
 .ctl{display:flex;gap:10px;align-items:center;padding:10px}.ctl button{font-size:22px;padding:6px 16px;border-radius:12px;border:1px solid #444;background:#1A1A20;color:#fff;cursor:pointer}
 #etq{font-size:14px;color:#9A9AA4}
+
+.grabar .ctl{display:none}.grabar #marco{margin:0 !important;transform:none !important}.grabar body,.grabar html{background:#0E0E10}
+.ilus{position:absolute;left:0;right:0;top:0;width:100%;height:400px;object-fit:cover;border-radius:28px}
+.abajo{position:absolute;left:44px;right:44px;top:870px}.pts{margin:0;padding-left:34px;font-size:38px;line-height:1.3;font-weight:650}.pts li{margin-bottom:14px}.pts li::marker{color:#FF8A3D}
+.solo{position:absolute;left:0;right:0;top:0}
+.tarjeta{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:30px;background:rgba(255,255,255,.08);border-radius:32px;padding:40px}
+.tarjeta .q{font-size:46px;font-weight:800;line-height:1.18}.tarjeta .a{font-size:40px;line-height:1.28;color:#7BE8B4;font-weight:650}.tarjeta .cuenta{font-size:96px;font-weight:800;color:#FF8A3D;text-align:center}
 </style></head><body>
-<div id="marco"><div id="escena" role="img" aria-label="Video de la lección «Caché llena: qué se expulsa»"></div></div>
+<div id="marco"><div id="escena" role="img" aria-label="Video de la lección: Caché llena: qué se expulsa"></div></div>
 <div class="ctl"><button id="ant" aria-label="Escena anterior">⏮</button><button id="jug" aria-label="Reproducir o pausar">▶</button><button id="sig" aria-label="Escena siguiente">⏭</button><span id="etq"></span></div>
 <script>
-const G = {"escenas":[{"kind":"gancho","pregunta":"Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña?","titulo":"Caché llena: qué se expulsa","narracion":"Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña? LRU, LFU y FIFO: quién sale cuando ya no cabe nada.","dur":10.77142857142857},{"kind":"paso","n":1,"de":7,"titular":"caché","texto":"Una caché es rápida porque es pequeña.","paso":0,"narracion":"Una caché es rápida porque es pequeña.","dur":3.5},{"kind":"paso","n":2,"de":7,"titular":"fallo","texto":"Si el dato pedido no está (fallo), se va a la base de datos, se guarda en la caché y, si no cabe, se expulsa otro.","paso":1,"narracion":"Si el dato pedido no está (fallo), se va a la base de datos, se guarda en la caché y, si no cabe, se expulsa otro.","dur":8.842857142857142},{"kind":"paso","n":3,"de":7,"titular":"LRU","texto":"LRU expulsa lo menos usado recientemente.","paso":2,"narracion":"LRU expulsa lo menos usado recientemente.","dur":3.628571428571428},{"kind":"paso","n":4,"de":7,"titular":"LFU","texto":"LFU expulsa lo menos usado en total: protege a los datos populares, pero uno que fue famoso hace meses puede quedarse ocupando un hueco.","paso":3,"narracion":"LFU expulsa lo menos usado en total: protege a los datos populares, pero uno que fue famoso hace meses puede quedarse ocupando un hueco.","dur":10.414285714285713},{"kind":"paso","n":5,"de":7,"titular":"FIFO","texto":"FIFO expulsa al más antiguo sin mirar el uso, y el TTL borra por tiempo aunque la caché no esté llena.","paso":4,"narracion":"FIFO expulsa al más antiguo sin mirar el uso, y el TTL borra por tiempo aunque la caché no esté llena.","dur":7.985714285714286},{"kind":"paso","n":6,"de":7,"titular":"barrido","texto":"Trampa clásica: un barrido (recorrer una sola vez muchos datos) llena una caché LRU de cosas de un solo uso y echa a las populares.","paso":5,"narracion":"Trampa clásica: un barrido (recorrer una sola vez muchos datos) llena una caché LRU de cosas de un solo uso y echa a las populares.","dur":10.057142857142857},{"kind":"paso","n":7,"de":7,"titular":"elegir","texto":"Lo habitual es poder elegir la política (Redis, por ejemplo, ofrece varias) y medir la tasa de aciertos con tus datos reales antes de decidir.","paso":6,"narracion":"Lo habitual es poder elegir la política (Redis, por ejemplo, ofrece varias) y medir la tasa de aciertos con tus datos reales antes de decidir.","dur":10.842857142857142},{"kind":"resumen","filas":[{"titulo":"Qué es","texto":"La política de expulsión decide qué dato sale de la caché cuando no cabe uno nuevo."},{"titulo":"Por qué importa","texto":"Una buena política mantiene altos los aciertos y baja la carga (y el costo) de la base de datos."},{"titulo":"A cambio de…","texto":"Las políticas listas necesitan llevar la cuenta de cada acceso; las simples gastan menos pero aciertan menos."}],"narracion":"En pocas palabras. Qué es: La política de expulsión decide qué dato sale de la caché cuando no cabe uno nuevo. Por qué importa: Una buena política mantiene altos los aciertos y baja la carga (y el costo) de la base de datos. A cambio de…: Las políticas listas necesitan llevar la cuenta de cada acceso; las simples gastan menos pero aciertan menos.","dur":25.557142857142857},{"kind":"pregunta","q":"Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña?","opciones":["Guarda lo más útil","Se llena de datos de un solo uso y expulsa a los populares","No cambia nada","Se apaga"],"respuesta":1,"porque":"Cada dato nuevo es «el más reciente» y echa a los viejos, aunque los viejos fueran los que de verdad se repiten.","narracion":"Ahora tú. Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña? La respuesta: Se llena de datos de un solo uso y expulsa a los populares. Cada dato nuevo es «el más reciente» y echa a los viejos, aunque los viejos fueran los que de verdad se repiten.","dur":21.128571428571426},{"kind":"cierre","texto":"Diseñado para crecer · Caché llena: qué se expulsa","clave":"simulador","narracion":"Pruébalo tú en la lección: el simulador.","dur":3.557142857142857}],"total":116.3}, L = {"nodes":[{"id":"app","icon":"📱","label":"Aplicación","x":45,"y":95,"info":"Pide datos una y otra vez."},{"id":"cache","icon":"⚡","label":"Caché","x":160,"y":40,"info":"Rápida y pequeña: cabe muy poco."},{"id":"bd","icon":"🗄️","label":"Base de datos","x":275,"y":95,"info":"Lenta, pero tiene todo."},{"id":"politica","icon":"🧠","label":"Política","x":160,"y":155,"info":"La regla que decide quién sale."}],"links":[{"from":"app","to":"cache","label":"pide"},{"from":"cache","to":"bd","label":"si falla","dashed":true},{"from":"politica","to":"cache","label":"expulsa"}],"steps":[{"focus":["cache"],"state":{"cache":"3 de 3"}},{"flow":[{"from":"app","to":"cache","label":"X","tone":"info"},{"from":"cache","to":"bd","label":"no está","tone":"bad"},{"from":"bd","to":"cache","label":"X","tone":"ok"}]},{"focus":["politica"],"state":{"politica":"LRU"}},{"focus":["politica"],"state":{"politica":"LFU"}},{"focus":["politica"],"state":{"politica":"FIFO / TTL"}},{"focus":["cache"],"state":{"cache":"contaminada"}},{"focus":["politica"]}]}, CURSO = "Diseñado para crecer";
+const G = {"escenas":[{"kind":"gancho","pregunta":"Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña?","titulo":"Caché llena: qué se expulsa","narracion":"Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña? LRU, LFU y FIFO: quién sale cuando ya no cabe nada.","dur":10.77142857142857},{"kind":"paso","n":1,"de":7,"titular":"caché","texto":"Una caché es rápida porque es pequeña.","paso":0,"narracion":"Una caché es rápida porque es pequeña.","dur":3.5},{"kind":"paso","n":2,"de":7,"titular":"fallo","texto":"Si el dato pedido no está (fallo), se va a la base de datos, se guarda en la caché y, si no cabe, se expulsa otro.","paso":1,"narracion":"Si el dato pedido no está (fallo), se va a la base de datos, se guarda en la caché y, si no cabe, se expulsa otro.","dur":8.842857142857142},{"kind":"paso","n":3,"de":7,"titular":"LRU","texto":"LRU expulsa lo menos usado recientemente.","paso":2,"narracion":"LRU expulsa lo menos usado recientemente.","dur":3.628571428571428},{"kind":"paso","n":4,"de":7,"titular":"LFU","texto":"LFU expulsa lo menos usado en total: protege a los datos populares, pero uno que fue famoso hace meses puede quedarse ocupando un hueco.","paso":3,"narracion":"LFU expulsa lo menos usado en total: protege a los datos populares, pero uno que fue famoso hace meses puede quedarse ocupando un hueco.","dur":10.414285714285713},{"kind":"paso","n":5,"de":7,"titular":"FIFO","texto":"FIFO expulsa al más antiguo sin mirar el uso, y el TTL borra por tiempo aunque la caché no esté llena.","paso":4,"narracion":"FIFO expulsa al más antiguo sin mirar el uso, y el TTL borra por tiempo aunque la caché no esté llena.","dur":7.985714285714286},{"kind":"paso","n":6,"de":7,"titular":"barrido","texto":"Trampa clásica: un barrido (recorrer una sola vez muchos datos) llena una caché LRU de cosas de un solo uso y echa a las populares.","paso":5,"narracion":"Trampa clásica: un barrido (recorrer una sola vez muchos datos) llena una caché LRU de cosas de un solo uso y echa a las populares.","dur":10.057142857142857},{"kind":"paso","n":7,"de":7,"titular":"elegir","texto":"Lo habitual es poder elegir la política (Redis, por ejemplo, ofrece varias) y medir la tasa de aciertos con tus datos reales antes de decidir.","paso":6,"narracion":"Lo habitual es poder elegir la política (Redis, por ejemplo, ofrece varias) y medir la tasa de aciertos con tus datos reales antes de decidir.","dur":10.842857142857142},{"kind":"resumen","filas":[{"titulo":"Qué es","texto":"La política de expulsión decide qué dato sale de la caché cuando no cabe uno nuevo."},{"titulo":"Por qué importa","texto":"Una buena política mantiene altos los aciertos y baja la carga (y el costo) de la base de datos."},{"titulo":"A cambio de…","texto":"Las políticas listas necesitan llevar la cuenta de cada acceso; las simples gastan menos pero aciertan menos."}],"narracion":"En pocas palabras. Qué es: La política de expulsión decide qué dato sale de la caché cuando no cabe uno nuevo. Por qué importa: Una buena política mantiene altos los aciertos y baja la carga (y el costo) de la base de datos. A cambio de…: Las políticas listas necesitan llevar la cuenta de cada acceso; las simples gastan menos pero aciertan menos.","dur":25.557142857142857},{"kind":"pregunta","q":"Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña?","opciones":["Guarda lo más útil","Se llena de datos de un solo uso y expulsa a los populares","No cambia nada","Se apaga"],"respuesta":1,"porque":"Cada dato nuevo es «el más reciente» y echa a los viejos, aunque los viejos fueran los que de verdad se repiten.","narracion":"Ahora tú. Una tarea recorre una sola vez muchos datos nuevos. ¿Qué le pasa a una caché LRU pequeña? La respuesta: Se llena de datos de un solo uso y expulsa a los populares. Cada dato nuevo es «el más reciente» y echa a los viejos, aunque los viejos fueran los que de verdad se repiten.","dur":21.128571428571426},{"kind":"cierre","texto":"Diseñado para crecer · Caché llena: qué se expulsa","clave":"simulador","narracion":"Pruébalo tú en la lección: el simulador.","dur":3.557142857142857}],"total":116.3,"rotulo":"Diseñado para crecer"}, CURSO = "Diseñado para crecer", MODO = "vista";
+const L = {"nodes":[{"id":"app","icon":"📱","label":"Aplicación","x":45,"y":95,"info":"Pide datos una y otra vez."},{"id":"cache","icon":"⚡","label":"Caché","x":160,"y":40,"info":"Rápida y pequeña: cabe muy poco."},{"id":"bd","icon":"🗄️","label":"Base de datos","x":275,"y":95,"info":"Lenta, pero tiene todo."},{"id":"politica","icon":"🧠","label":"Política","x":160,"y":155,"info":"La regla que decide quién sale."}],"links":[{"from":"app","to":"cache","label":"pide"},{"from":"cache","to":"bd","label":"si falla","dashed":true},{"from":"politica","to":"cache","label":"expulsa"}],"steps":[{"focus":["cache"],"state":{"cache":"3 de 3"}},{"flow":[{"from":"app","to":"cache","label":"X","tone":"info"},{"from":"cache","to":"bd","label":"no está","tone":"bad"},{"from":"bd","to":"cache","label":"X","tone":"ok"}]},{"focus":["politica"],"state":{"politica":"LRU"}},{"focus":["politica"],"state":{"politica":"LFU"}},{"focus":["politica"],"state":{"politica":"FIFO / TTL"}},{"focus":["cache"],"state":{"cache":"contaminada"}},{"focus":["politica"]}]} || { nodes: [], links: [], steps: [], height: 190 };
 const W = 720, H = 1280;
-const starts = []; let acc = 0; for (const e of G.escenas) { starts.push(acc); acc += e.dur; }
-const TOTAL = acc;
+let starts = [], TOTAL = 0;
+function recalcular() { starts = []; let acc = 0; for (const e of G.escenas) { starts.push(acc); acc += e.dur; } TOTAL = acc; }
+recalcular();
+window.ajustarDurs = (d) => { G.escenas.forEach((e, i) => { if (d[i] > 0) e.dur = d[i]; }); recalcular(); };
+const aviso = (m) => { try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (_) {} };
 const $ = (id) => document.getElementById(id);
 const marco = $('marco'), escena = $('escena');
 const TONO = { ok: '#3DDC97', bad: '#FF5C5C', info: '#5CA8FF', secret: '#B78CFF' };
@@ -92,16 +103,18 @@ function karaoke(texto, u, dur) {
 }
 const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 
-function cuadro(t) {
+let ultimaEscena = -1;
+function pintar(t) {
   t = Math.min(Math.max(0, t), TOTAL - 0.01);
   let i = starts.length - 1; while (starts[i] > t) i--;
   const e = G.escenas[i], u = t - starts[i];
+  if (i !== ultimaEscena) { ultimaEscena = i; aviso({ tipo: 'escena', i, narracion: e.narracion, despues: e.despues || null }); }
   let cab = '', tit = '', sub = '', cuerpo = '', hud = '';
   const ultimo = L.steps.length - 1;
   if (e.kind === 'gancho') {
     tit = '<div class="gancho' + (e.pregunta.length > 90 ? ' c' : '') + '">' + esc(e.pregunta) + '</div>';
     sub = '<div class="menor">' + esc(e.titulo) + '</div>';
-    cuerpo = '<div class="antes">ANTES</div>' + diagrama(-1, t, { antes: true });
+    cuerpo = L.steps.length ? '<div class="antes">ANTES</div>' + diagrama(-1, t, { antes: true }) : '';
     hud = 'Un minuto para entenderlo';
   } else if (e.kind === 'paso') {
     cab = '<div class="cont"><b>' + e.n + '</b>/' + e.de + '</div>';
@@ -122,10 +135,24 @@ function cuadro(t) {
     const ver = u > Math.min(e.dur - 2, 3.5);
     cuerpo = '<div class="pregunta">' + esc(e.q) + '</div><div class="ops">' + e.opciones.map((o, k) => '<div class="op ' + (ver ? (k === e.respuesta ? 'si' : 'no') : '') + '">' + esc(o) + '</div>').join('') + '</div>' + (ver ? '<div class="porque">' + esc(e.porque) + '</div>' : '');
     hud = ver ? 'La respuesta' : 'Piénsalo un momento';
+  } else if (e.kind === 'diapositiva') {
+    cab = '<div class="cont"><b>' + e.n + '</b>/' + e.de + '</div>';
+    tit = '<div class="titular' + (e.titulo.length > 26 ? ' c' : e.titulo.length > 16 ? ' m' : '') + '">' + esc(e.titulo) + '</div>';
+    const vistos = Math.min(e.puntos.length, 1 + Math.floor((u / Math.max(1, e.dur - 0.8)) * e.puntos.length));
+    const lista = '<ul class="pts">' + e.puntos.slice(0, vistos).map((p, k) => '<li style="opacity:' + suave((u - (k * Math.max(1, e.dur - 0.8)) / e.puntos.length) / 0.4) + '">' + esc(p) + '</li>').join('') + '</ul>';
+    if (e.imagen) { cuerpo = '<img class="ilus" src="' + esc(e.imagen) + '" alt="">'; sub = '<div class="abajo">' + lista + '</div>'; }
+    else cuerpo = '<div class="solo">' + lista + '</div>';
+  } else if (e.kind === 'tarjeta') {
+    cab = '<div class="cont"><b>' + e.n + '</b>/' + e.de + '</div>';
+    const ver = u >= e.revela;
+    tit = '<div class="titular m">' + (ver ? 'Respuesta' : 'Pregunta') + '</div>';
+    const resto = Math.max(0, e.revela - u), total = Math.max(0.1, e.revela - Math.max(0, e.revela - 6));
+    cuerpo = '<div class="tarjeta"><div class="q">' + esc(e.q) + '</div>' + (ver ? '<div class="a">' + esc(e.a) + '</div>' : '<div class="cuenta">' + (resto > 0 && u > e.revela - 6 ? Math.ceil(resto) : '🤔') + '</div>') + '</div>';
+    hud = ver ? 'Compara con lo que pensaste' : 'Piénsalo antes de que aparezca';
   } else {
     tit = '<div class="gancho">Pruébalo tú en la <span class="clave">' + esc(e.clave) + '</span></div>';
     sub = '<div class="menor">' + esc(e.texto) + '</div>';
-    cuerpo = '<div class="despues">DESPUÉS</div>' + diagrama(ultimo, t);
+    cuerpo = L.steps.length ? '<div class="despues">DESPUÉS</div>' + diagrama(ultimo, t) : '';
     hud = 'PyroHorns · Aprender informática';
   }
   escena.innerHTML =
@@ -136,15 +163,21 @@ function cuadro(t) {
 }
 
 /* Reproductor */
-let t = 0, jugando = false, ultimo = 0;
+let t = 0, jugando = false, ultimoT = 0;
 const congelado = /t=([\d.]+)/.exec(location.hash);
-function ajustar() { const k = Math.min(innerWidth / W, (innerHeight - 70) / H); marco.style.transform = 'scale(' + k + ')'; marco.style.margin = '0 ' + ((W * k - W) / 2) + 'px ' + (H * k - H) + 'px'; }
+function ajustar() { const k = Math.min(innerWidth / W, (innerHeight - (MODO === 'grabar' ? 0 : 70)) / H); marco.style.transform = 'scale(' + k + ')'; marco.style.margin = '0 ' + ((W * k - W) / 2) + 'px ' + (H * k - H) + 'px'; }
 addEventListener('resize', ajustar); ajustar();
-function tic(now) { if (jugando) { t += Math.min(0.05, (now - ultimo) / 1000); if (t >= TOTAL) { t = 0; } cuadro(t); } ultimo = now; requestAnimationFrame(tic); }
-const jugar = (v) => { jugando = v; $('jug').textContent = v ? '⏸' : '▶'; };
-$('jug').onclick = () => jugar(!jugando);
-$('ant').onclick = () => { let k = starts.findIndex((s, j) => s > t - 0.5 && j > 0) - 1; t = starts[Math.max(0, k)] || 0; cuadro(t); };
-$('sig').onclick = () => { const k = starts.findIndex((s) => s > t); t = k < 0 ? 0 : starts[k]; cuadro(t); };
-if (congelado) { t = parseFloat(congelado[1]); cuadro(t); } else { cuadro(0); jugar(true); }
+function tic(now) { if (jugando) { t += Math.min(0.05, (now - ultimoT) / 1000); if (t >= TOTAL) { t = TOTAL - 0.01; pintar(t); jugar(false); aviso({ tipo: 'fin' }); } else pintar(t); } ultimoT = now; requestAnimationFrame(tic); }
+const jugar = (v) => { jugando = v; if ($('jug')) $('jug').textContent = v ? '⏸' : '▶'; aviso({ tipo: 'estado', jugando: v }); };
+const ir = (x) => { t = Math.min(Math.max(0, x), TOTAL - 0.01); ultimaEscena = -1; pintar(t); };
+window.cuadro = (x) => { t = x; pintar(x); };
+window.jugar = jugar; window.ir = ir; window.total = () => TOTAL;
+if ($('jug')) {
+  $('jug').onclick = () => { if (!jugando && t >= TOTAL - 0.05) ir(0); jugar(!jugando); };
+  $('ant').onclick = () => { const k = starts.findIndex((s) => s > t - 0.5); ir(starts[Math.max(0, k - 1)] || 0); };
+  $('sig').onclick = () => { const k = starts.findIndex((s) => s > t); ir(k < 0 ? 0 : starts[k]); };
+}
+if (MODO === 'grabar') document.body.className = 'grabar';
+if (congelado) { t = parseFloat(congelado[1]); pintar(t); } else { pintar(0); if (MODO === 'app') jugar(true); }
 requestAnimationFrame(tic);
 </script></body></html>
