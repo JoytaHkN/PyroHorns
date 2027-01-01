@@ -528,7 +528,8 @@ mod pruebas {
     #[test]
     fn los_argumentos_del_motor_llevan_la_voz_los_datos_y_el_texto_sin_guion() {
         let a = argumentos_tts(Path::new("/v/davefx"), Path::new("/v/espeak-ng-data"), 2, 1.25, Path::new("/t/s.wav"), "--hola mundo");
-        assert!(a.contains(&"--vits-model=/v/davefx/model.onnx".to_string()) && a.contains(&"--vits-data-dir=/v/espeak-ng-data".to_string()));
+        let modelo = format!("--vits-model={}", Path::new("/v/davefx").join("model.onnx").display());
+        assert!(a.contains(&modelo) && a.contains(&format!("--vits-data-dir={}", Path::new("/v/espeak-ng-data").display())));
         assert!(a.contains(&"--sid=2".to_string()) && a.contains(&"--speed=1.25".to_string()));
         assert_eq!(a.last().unwrap(), "hola mundo");
         assert!(argumentos_tts(Path::new("a"), Path::new("b"), 0, 0.0, Path::new("c"), "x").contains(&"--speed=1".to_string()));
