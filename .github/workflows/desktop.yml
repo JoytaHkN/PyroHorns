@@ -4,7 +4,7 @@ name: Escritorio
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'scripts/eval-*', 'scripts/fetch-apk.sh', '.github/dependabot.yml', 'LICENSE']
+    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'scripts/eval-*', 'scripts/fetch-apk.sh', '.github/dependabot.yml', 'LICENSE', 'desktop-tauri/**', '.github/workflows/desktop-tauri.yml']
   workflow_dispatch:
 
 permissions:

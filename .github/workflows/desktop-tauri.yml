@@ -1,0 +1,140 @@
+# Escritorio en Tauri (P087, fase 1): la misma interfaz con el núcleo en Rust. Corre junto al de Electron, que se sigue publicando
+# hasta que este iguale sus funciones. Fabrica .deb y AppImage (Linux) y el instalador .exe (Windows) con el motor llama.cpp dentro.
+name: Escritorio (Tauri)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**', 'fastlane/**', 'scripts/eval-*', 'scripts/fetch-apk.sh', '.github/dependabot.yml', 'LICENSE', 'desktop/**', 'android/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-tauri
+      - name: Bibliotecas de Tauri
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev libssl-dev patchelf xvfb imagemagick
+      - run: npm ci --no-audit --no-fund
+      - name: Interfaz para escritorio
+        run: npx expo export --platform web --output-dir desktop/web
+      - name: Motor llama.cpp (versión y huella fijadas, S12-C)
+        run: |
+          curl -fsSL -o /tmp/llama.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13132/llama-b13132-bin-ubuntu-vulkan-x64.tar.gz
+          echo "96e875d4870a1d0607132b4447a19ef01ea1551f51c25515e97ff4fbf6ad5b2f  /tmp/llama.tar.gz" | sha256sum -c -
+          mkdir -p desktop/llama
+          tar -xzf /tmp/llama.tar.gz -C desktop/llama --strip-components=1
+          find desktop/llama -mindepth 1 -maxdepth 1 -name 'llama*' ! -name 'llama-server' -delete
+          LD_LIBRARY_PATH=desktop/llama desktop/llama/llama-server --version
+      - name: Pruebas del núcleo Rust
+        working-directory: desktop-tauri
+        run: cargo test --locked || cargo test
+      - name: Paquete .deb y AppImage
+        working-directory: desktop-tauri
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: npx --yes @tauri-apps/cli@2 build --bundles deb,appimage
+      - name: Comprobar que se instala y arranca (con captura de la ventana)
+        run: |
+          sudo apt-get install -y -qq ./desktop-tauri/target/release/bundle/deb/*.deb >/dev/null
+          Xvfb :99 -screen 0 1200x820x24 >/dev/null 2>&1 &
+          export DISPLAY=:99
+          sleep 2
+          dpkg -L pyrohorns
+          bin=$(dpkg -L pyrohorns | grep -E '^/usr/bin/[^/]+$' | head -1)
+          "$bin" > /tmp/app.log 2>&1 &
+          app=$!
+          sleep 40
+          import -window root /tmp/pantalla.png
+          tail -30 /tmp/app.log
+          kill -0 $app
+          kill $app
+          test -x "$(dpkg -L pyrohorns | grep -E '/llama/llama-server$' | head -1)"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pyrohorns-tauri-captura-${{ github.sha }}
+          path: /tmp/pantalla.png
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pyrohorns-tauri-deb-${{ github.sha }}
+          path: desktop-tauri/target/release/bundle/deb/*.deb
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pyrohorns-tauri-appimage-${{ github.sha }}
+          path: desktop-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-tauri
+      - run: npm ci --no-audit --no-fund
+      - name: Interfaz para escritorio
+        run: npx expo export --platform web --output-dir desktop/web
+      - name: Motor llama.cpp para Windows (versión y huella fijadas, S12-C)
+        shell: pwsh
+        run: |
+          $zip = "$env:RUNNER_TEMP\llama.zip"
+          Invoke-WebRequest -Uri https://github.com/ggml-org/llama.cpp/releases/download/b13132/llama-b13132-bin-win-vulkan-x64.zip -OutFile $zip
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '19059082b3e4d7bc300a0283c15238fb0e3050d366195a4d1248df429b3c33fa') { throw "Huella distinta: $hash" }
+          Expand-Archive $zip -DestinationPath "$env:RUNNER_TEMP\llama"
+          $server = Get-ChildItem "$env:RUNNER_TEMP\llama" -Recurse -Filter llama-server.exe | Select-Object -First 1
+          New-Item -ItemType Directory -Force desktop\llama | Out-Null
+          Copy-Item $server.FullName desktop\llama\
+          Get-ChildItem $server.DirectoryName -Filter *.dll | Copy-Item -Destination desktop\llama\
+          foreach ($d in 'vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll','vcomp140.dll') {
+            if (-not (Test-Path "desktop\llama\$d") -and (Test-Path "$env:WINDIR\System32\$d")) { Copy-Item "$env:WINDIR\System32\$d" desktop\llama\ }
+          }
+          desktop\llama\llama-server.exe --version
+      - name: Pruebas del núcleo Rust
+        working-directory: desktop-tauri
+        run: cargo test
+      - name: Instalador .exe
+        working-directory: desktop-tauri
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
+      - name: Comprobar que se instala y arranca
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem desktop-tauri\target\release\bundle\nsis -Filter *.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $found = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Include pyrohorns*.exe,PyroHorns.exe -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'uninstall' } | Select-Object -First 1
+          if (-not $found) { throw 'No quedó instalada' }
+          Write-Host "Instalada en $($found.DirectoryName)"
+          if (-not (Test-Path "$($found.DirectoryName)\llama\llama-server.exe")) { throw 'Falta el motor' }
+          $p = Start-Process $found.FullName -PassThru
+          Start-Sleep 30
+          if ($p.HasExited) { throw "Se cerró con código $($p.ExitCode)" }
+          Stop-Process -Id $p.Id -Force
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pyrohorns-tauri-windows-${{ github.sha }}
+          path: desktop-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

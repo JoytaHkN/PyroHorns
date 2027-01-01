@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "La interfaz solo llama a las órdenes propias de la app (src/main.rs).",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}
