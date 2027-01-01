@@ -95,7 +95,7 @@ fn huella<D: Digest>(p: &Path) -> Result<String, String> {
         }
         h.update(&buf[..n]);
     }
-    Ok(format!("{:x}", h.finalize()))
+    Ok(h.finalize().iter().map(|b| format!("{b:02x}")).collect())
 }
 
 fn mover(desde: &Path, hasta: &Path) -> Result<(), String> {
