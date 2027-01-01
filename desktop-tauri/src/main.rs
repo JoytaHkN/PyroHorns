@@ -63,6 +63,11 @@ fn open_external(app: AppHandle, url: String) -> Result<(), String> {
 }
 
 fn main() {
+    // WebKitGTK dibuja la ventana en blanco con algunos controladores gráficos (NVIDIA, Wayland, sin aceleración); este modo es el seguro.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
     let mut builder = tauri::Builder::default();
     #[cfg(desktop)]
     {
