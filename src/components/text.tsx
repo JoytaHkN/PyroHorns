@@ -1,5 +1,5 @@
-import { useState, type NativeSyntheticEvent } from 'react';
-import { Platform, StyleSheet, Text, type TextLayoutEventData, type TextProps } from 'react-native';
+import { useState } from 'react';
+import { Platform, StyleSheet, Text, type TextLayoutEvent, type TextProps } from 'react-native';
 import { bajarTamano, cortaPalabra } from '@/lib/texto-lineas';
 import { justified } from '@/theme/justify';
 import { fonts } from '@/theme/tokens';
@@ -55,7 +55,7 @@ export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4,
   const [medida, setMedida] = useState({ clave: '', factor: 1 });
   const ajuste = medida.clave === clave ? medida.factor : 1;
   const final = Math.round(scaled * ajuste);
-  const alMedir = (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+  const alMedir = (e: TextLayoutEvent) => {
     onTextLayout?.(e);
     if (!noWordBreak || Platform.OS !== 'android' || texto === null || ajuste <= SIN_PARTIR.suelo) return;
     if (cortaPalabra(texto, e.nativeEvent.lines.map((l) => l.text))) setMedida({ clave, factor: bajarTamano(ajuste, SIN_PARTIR.paso, SIN_PARTIR.suelo) });
