@@ -28,6 +28,7 @@ import { errorSummary } from '@/lib/log';
 import { excerpt } from '@/lib/materia';
 import { addMaterial } from '@/lib/materia-import';
 import { pickDocuments } from '@/lib/pick';
+import { haceCuanto } from '@/lib/seguir';
 import { useChat } from '@/store/chat';
 import { useMazos } from '@/store/mazos';
 import { useSettings } from '@/store/settings';
@@ -60,7 +61,8 @@ function Shelf() {
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const pal = usePalette();
-  const when = (list: Doc[]) => new Date(Math.max(...list.map((d) => d.createdAt))).toLocaleDateString('es-CL', { day: 'numeric', month: 'short' });
+  const reciente = useMemo(() => [...notebooks].sort((a, b) => Math.max(...b[1].map((d) => d.createdAt)) - Math.max(...a[1].map((d) => d.createdAt)))[0] ?? null, [notebooks]);
+  const resto = notebooks.filter(([l]) => l !== reciente?.[0]);
   const open = (library: string) => router.push({ pathname: '/cuadernos', params: { c: library || LOOSE } });
   const createNotebook = () => {
     const name = newName.trim();
@@ -74,9 +76,6 @@ function Shelf() {
     <Screen keyboard>
       <BackHeader title="Cuadernos" subtitle="Pregunta a tus fuentes y estudia con ellas" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row' }}>
-          <Chip label="☁️ Materia desde Drive" soft onPress={() => router.push('/materia-drive')} />
-        </View>
         {creating ? (
           <Glass raised style={{ borderRadius: 22, padding: 14, gap: 10 }}>
             <T weight="semibold">Nombre del cuaderno</T>
@@ -96,46 +95,51 @@ function Shelf() {
             </View>
           </Glass>
         ) : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -4, rowGap: 8 }}>
-          <View style={{ width: '50%', paddingHorizontal: 4 }}>
-            <Pressable onPress={() => setCreating(true)} accessibilityRole="button" accessibilityLabel="Nuevo cuaderno" style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-              <Glass raised fire style={{ borderRadius: 22, padding: 14, minHeight: 150, justifyContent: 'center', alignItems: 'center', gap: 8 }}>
-                <T size={34}>＋</T>
-                <T weight="semibold">Nuevo cuaderno</T>
+        {/* P097: «Seguir en»: el cuaderno con fuentes más recientes; debajo, todos, y los accesos en una tira. */}
+        {reciente ? (
+          <Pressable onPress={() => open(reciente[0])} accessibilityRole="button" accessibilityLabel={`Seguir en ${reciente[0] || LOOSE}`} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+            <Glass raised style={{ borderRadius: 26, padding: 18, gap: 6 }}>
+              <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>SEGUIR EN</T>
+              <T size={20} weight="bold" numberOfLines={2} maxScale={1.3}>{`${cover(reciente[0] || LOOSE)} ${reciente[0] || LOOSE}`}</T>
+              {books[reciente[0]]?.overview?.summary ? <T size={13} tone="muted" numberOfLines={2} maxScale={1.3}>{books[reciente[0]]!.overview!.summary}</T> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                <T size={12} tone="muted" style={{ flex: 1 }}>{`${reciente[1].length} ${reciente[1].length === 1 ? 'fuente' : 'fuentes'} · ${haceCuanto(Math.max(...reciente[1].map((d) => d.createdAt)), Date.now())}`}</T>
+                <Pill small primary label="Abrir ➤" onPress={() => open(reciente[0])} />
+              </View>
+            </Glass>
+          </Pressable>
+        ) : (
+          <Glass raised style={{ borderRadius: 26, padding: 18, gap: 8 }}>
+            <T size={18} weight="bold">Tu primer cuaderno</T>
+            <T size={13} tone="muted" maxScale={1.3}>Junta apuntes, PDF, audios, páginas web o libros de un tema. Después le preguntas, y te arma resúmenes, cuestionarios, tarjetas, presentaciones y un audio con presentadores.</T>
+          </Glass>
+        )}
+        {resto.length ? <SectionLabel>Mis cuadernos</SectionLabel> : null}
+        {resto.map(([library, list]) => {
+          const cards = decks[`estudio:${library}`]?.cards.length;
+          const made = books[library]?.studio?.length;
+          return (
+            <Pressable key={library} onPress={() => open(library)} accessibilityRole="button" accessibilityLabel={`${library || LOOSE}, ${list.length} fuentes`} style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}>
+              <Glass style={{ borderRadius: 22, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Tile3D emoji={cover(library || LOOSE)} size={40} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <T weight="semibold" numberOfLines={2} maxScale={1.3}>{library || LOOSE}</T>
+                  <T size={11} tone="muted" maxScale={1.3}>{`${list.length} ${list.length === 1 ? 'fuente' : 'fuentes'} · ${haceCuanto(Math.max(...list.map((d) => d.createdAt)), Date.now())}${made ? ` · ${made} materiales` : ''}${cards ? ` · ${cards} tarjetas` : ''}`}</T>
+                </View>
+                <T size={16} tone="muted">›</T>
               </Glass>
             </Pressable>
-          </View>
-          {notebooks.map(([library, list]) => {
-            const cards = decks[`estudio:${library}`]?.cards.length;
-            const book = books[library];
-            const about = book?.overview?.summary;
-            const made = book?.studio?.length;
-            return (
-              <View key={library} style={{ width: '50%', paddingHorizontal: 4 }}>
-                <Pressable onPress={() => open(library)} accessibilityRole="button" accessibilityLabel={`${library || LOOSE}, ${list.length} fuentes`} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                  <Glass raised style={{ borderRadius: 22, padding: 14, minHeight: 150, gap: 6 }}>
-                    <Tile3D emoji={cover(library || LOOSE)} size={40} />
-                    <T weight="semibold" numberOfLines={2}>{library || LOOSE}</T>
-                    {about ? <T size={11} tone="muted" numberOfLines={3}>{about}</T> : null}
-                    <View style={{ flex: 1 }} />
-                    <T size={11} tone="muted">{`${when(list)} · ${list.length} ${list.length === 1 ? 'fuente' : 'fuentes'}${made ? ` · ${made} materiales` : ''}${cards ? ` · ${cards} tarjetas` : ''}`}</T>
-                  </Glass>
-                </Pressable>
-              </View>
-            );
-          })}
-        </View>
-        {!notebooks.length ? (
-          <Glass raised style={{ borderRadius: 22, padding: 16, gap: 8 }}>
-            <T weight="semibold">Tu primer cuaderno</T>
-            <T size={13} tone="muted">Junta apuntes, PDF, audios, páginas web o libros de un tema. Después le preguntas, y te arma resúmenes, cuestionarios, tarjetas, presentaciones y un audio con presentadores.</T>
-          </Glass>
-        ) : null}
-        <Group>
-          <Item first icon="globe" title="Material abierto" subtitle="Cursos libres listos para traer" onPress={() => router.push('/material')} />
-          <Item icon="folder" title="Documentos y copias" subtitle="Exportar, importar y buscar en ellos desde el chat" onPress={() => router.push('/documentos')} />
-        </Group>
+          );
+        })}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+          <Chip label="☁️ Materia desde Drive" soft onPress={() => router.push('/materia-drive')} />
+          <Chip label="🌐 Material abierto" soft onPress={() => router.push('/material')} />
+          <Chip label="📁 Documentos y copias" soft onPress={() => router.push('/documentos')} />
+        </ScrollView>
       </ScrollView>
+      <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>
+        <Pill primary icon="plus" label="Nuevo cuaderno" onPress={() => setCreating(true)} />
+      </View>
     </Screen>
   );
 }

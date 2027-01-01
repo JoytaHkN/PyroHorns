@@ -51,7 +51,7 @@ check(st.openrouter.app === 'ok' && parseDualStatus('').openrouter.app === 'no',
 // T003 y T004: la pantalla muestra OpenRouter y cada cuenta por separado, con acciones solo para ella.
 const screen = readFileSync(join(process.cwd(), 'src/app/inicio-sesion.tsx'), 'utf8');
 const prog = screen.slice(screen.indexOf('CUENTAS DE PROGRAMACIÓN'), screen.indexOf('AGENTES LOCALES'));
-check(prog.includes('<T weight="semibold">OpenRouter</T>') && prog.includes("slotRow('openrouter', 'app'") && prog.includes("slotRow('openrouter', 'terminal'"), 'OpenRouter es una entrada propia de «Cuentas de programación», con sus dos cuentas');
+check(prog.includes("cabecera('openrouter', '🔀', 'OpenRouter'") && prog.includes("slotRow('openrouter', 'app'") && prog.includes("slotRow('openrouter', 'terminal'"), 'OpenRouter es una entrada propia de «Cuentas de programación», con sus dos cuentas');
 check(prog.includes("slotRow(s.id, 'terminal'") && prog.includes("s.id !== 'github'"), 'Claude y Codex muestran también su cuenta de la terminal (GitHub sigue con una)');
 check(screen.includes("slotRow('antigravity', 'terminal'") && screen.includes("slotRow('opencode', 'app'") && screen.includes("slotRow('opencode', 'terminal'"), 'Antigravity y OpenCode también, por separado');
 check(screen.includes('signOutSlot(service, slot, label)') && screen.includes('dualLogoutScript(service, slot)'), '«Cerrar sesión» cierra solo esa cuenta');

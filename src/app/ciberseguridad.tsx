@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { StudySession } from '@/components/estudio/session';
-import { AreaBadge, Bar, ProgressRing, TopicRow } from '@/components/estudio/ui';
+import { AreaBadge, TopicRow } from '@/components/estudio/ui';
+import { AnilloMeta } from '@/components/meta-viva';
 import { Pill } from '@/components/premium';
 import { areaOf, overallStats, streakOf, topicStats } from '@/lib/estudio-progreso';
 import { LEVEL_COUNT } from '@/lib/bandit';
@@ -109,12 +110,12 @@ export default function Ciberseguridad() {
       <Glass key={s.id} style={{ borderRadius: 18, padding: 12, gap: 10 }}>
         <Pressable onPress={() => setOpenSubject(isOpen ? null : s.id)} accessibilityRole="button" accessibilityState={{ expanded: isOpen }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <AreaBadge area={area} />
-          <View style={{ flex: 1, gap: 5 }}>
-            <T weight="semibold" size={14}>{s.name}</T>
-            <Bar pct={st.pct} colors={area.colors} />
-            <T size={11} tone="muted">{`${area.label} · ${st.done} de ${st.total} temas${s.exam ? ' · examen supervisado' : ''}`}</T>
+          <View style={{ flex: 1, gap: 3 }}>
+            <T weight="semibold" size={14} maxScale={1.3}>{s.name}</T>
+            <T size={11} tone="muted" maxScale={1.3}>{`${area.label} · ${st.done} de ${st.total} temas${s.exam ? ' · examen supervisado' : ''}`}</T>
           </View>
-          <T size={16} tone="muted">{isOpen ? '▾' : '▸'}</T>
+          <AnilloMeta percent={st.pct} size={44} stroke={5} label={`${st.done}/${st.total}`} />
+          <T size={14} tone="muted">{isOpen ? '▾' : '▸'}</T>
         </Pressable>
         {isOpen ? (
           <View style={{ gap: 10 }}>
@@ -172,41 +173,56 @@ export default function Ciberseguridad() {
   };
 
   const now = MALLA.find((b) => b.n === current);
+  const pal = usePalette();
+  const hechos = (x: Subject) => topicStats(studied[x.id], x.topics);
+  const primera = now?.subjects.find((x) => hechos(x).pct < 100) ?? now?.subjects[0];
+  const siguiente = primera ? { s: primera, st: hechos(primera) } : null;
 
   return (
     <Screen>
       <BackHeader title="Ciberseguridad" subtitle="Ingeniería en Ciberseguridad · Iplacex" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
-        <Glass raised style={{ borderRadius: 24, padding: 16, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <ProgressRing pct={(current / 20) * 100} label={`${current}/20`} sub="bimestre" />
-            <View style={{ flex: 1, gap: 4 }}>
-              <T size={17} weight="bold">{`Vas en el bimestre ${current}`}</T>
-              <T size={12} tone="muted">{`🔥 Racha ${streak} ${streak === 1 ? 'día' : 'días'} · ⭐ ${xp} puntos`}</T>
-              <Bar pct={overall.pct} colors={['#ff8a3d', '#e8452a']} />
-              <T size={11} tone="muted">{`${overall.done} de ${overall.total} temas entendidos`}</T>
+        {/* P097: «Sigue con»: la asignatura que toca de este bimestre; racha y puntos como chips. */}
+        {siguiente ? (
+          <Glass raised style={{ borderRadius: 26, padding: 18, gap: 10 }}>
+            <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{`SIGUE CON · BIMESTRE ${current}`}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <T size={18} weight="bold" maxScale={1.3}>{siguiente.s.name}</T>
+                <T size={12} tone="muted" maxScale={1.3}>{`${siguiente.st.done === 0 ? 'Tema 1' : `${siguiente.st.done} de ${siguiente.st.total} temas`}${siguiente.s.exam ? ' · examen supervisado' : ''}`}</T>
+              </View>
+              <AnilloMeta percent={siguiente.st.pct} size={62} stroke={7} label={`${siguiente.st.done}/${siguiente.st.total}`} />
             </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <View style={{ flex: 1 }}><Pill small label="− Anterior" onPress={() => setCurrent(current - 1)} /></View>
-            <View style={{ flex: 1 }}><Pill small label="Siguiente +" onPress={() => setCurrent(current + 1)} /></View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            <Pill small icon="cloud" label="Materia desde Drive" onPress={() => router.push('/materia-drive')} />
-            <Pill small label="🛰️ Arsenal OSINT" onPress={() => router.push('/arsenal-osint')} />
-            <Pill small label="🧪 Laboratorio en casa" onPress={() => router.push('/laboratorio-casa')} />
-          </View>
-          <T size={11} tone="muted">
-            Los temas son una guía general hecha por nosotros a partir del nombre de cada asignatura: sigue el programa y el material oficial de tu universidad.
-          </T>
-        </Glass>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Chip label={`🔥 ${streak} ${streak === 1 ? 'día' : 'días'}`} onPress={() => {}} />
+              <Chip label={`⭐ ${xp}`} onPress={() => {}} />
+              <T size={11} tone="muted" style={{ flex: 1 }}>{`${overall.done}/${overall.total} temas · bimestre ${current}/20`}</T>
+              <Pill small primary label="Estudiar ➤" onPress={() => ((DECKS[siguiente.s.id]?.length ?? 0) >= 4 ? setSession(siguiente.s) : setOpenSubject(siguiente.s.id))} />
+            </View>
+          </Glass>
+        ) : null}
 
         {now ? (
           <View style={{ gap: 8 }}>
-            <SectionLabel>{`Este bimestre · ${now.subjects.length} asignaturas`}</SectionLabel>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Pressable onPress={() => setCurrent(Math.max(1, current - 1))} accessibilityRole="button" accessibilityLabel="Bimestre anterior" hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: pal.line }}>
+                <T size={18}>‹</T>
+              </Pressable>
+              <T weight="bold" size={14} maxScale={1.3} style={{ flex: 1, textAlign: 'center' }}>{`Bimestre ${current} · ${now.subjects.length} asignaturas`}</T>
+              <Pressable onPress={() => setCurrent(Math.min(20, current + 1))} accessibilityRole="button" accessibilityLabel="Bimestre siguiente" hitSlop={8} style={{ width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: pal.line }}>
+                <T size={18}>›</T>
+              </Pressable>
+            </View>
             {now.subjects.map(subjectCard)}
           </View>
         ) : null}
+
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+          <Pill small icon="cloud" label="Materia desde Drive" onPress={() => router.push('/materia-drive')} />
+          <Pill small label="🛰️ Arsenal OSINT" onPress={() => router.push('/arsenal-osint')} />
+          <Pill small label="🧪 Laboratorio en casa" onPress={() => router.push('/laboratorio-casa')} />
+        </ScrollView>
+        <T size={11} tone="muted">ℹ Los temas son una guía general hecha por nosotros a partir del nombre de cada asignatura: sigue el programa y el material oficial de tu universidad.</T>
 
         {YEARS.map((y) => (
           <View key={y.label} style={{ gap: 6 }}>

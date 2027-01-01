@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, ScrollView, TextInput, View } from 'react-native';
+import { Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { addAgentListener, agentSend, agentSendRaw, agentStart, agentStop, agyHasToken, agyLogout, agyPrepare, cliInstalled, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
 import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { Alert } from '@/components/dialog';
@@ -28,6 +28,7 @@ import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { elegirCuentaTerminal, useCuentasEstado } from '@/store/cuentas-estado';
 import { Chips } from '@/components/chips';
+import { Collapsible } from '@/components/list';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import { PasosEnCurso } from '@/components/pasos';
@@ -45,6 +46,7 @@ interface Active {
  * Lo que inicies aquí sirve en toda la app; la terminal queda solo para casos excepcionales.
  */
 export default function InicioSesion() {
+  const [abiertas, setAbiertas] = useState<Record<string, boolean>>({});
   const pal = usePalette();
   const installed = linuxState('debian').installed;
   const [status, setStatus] = useState<Record<Service, Status> | null>(null);
@@ -415,14 +417,45 @@ export default function InicioSesion() {
   };
 
   const info = active ? pending(active.output) : null;
+  /** P097: cada cuenta es una fila plegada con su estado; se abre sola mientras se inicia sesión. */
+  const abierta = (id: string, forzar = false) => forzar || !!abiertas[id];
+  const alternar = (id: string) => setAbiertas((a) => ({ ...a, [id]: !a[id] }));
+  const cabecera = (id: string, emoji: string, titulo: string, resumen: string, forzar = false) => (
+    <Pressable onPress={() => alternar(id)} accessibilityRole="button" accessibilityState={{ expanded: abierta(id, forzar) }} accessibilityLabel={`${titulo}. ${resumen}`} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48 }}>
+      <T size={24}>{emoji}</T>
+      <View style={{ flex: 1 }}>
+        <T weight="semibold" maxScale={1.3}>{titulo}</T>
+        <T size={12} tone="muted" maxScale={1.3}>{resumen}</T>
+      </View>
+      <T size={14} tone="muted">{abierta(id, forzar) ? '▾' : '▸'}</T>
+    </Pressable>
+  );
+  const chipsCuentas: { id: string; label: string; ok: boolean }[] = [
+    ...SERVICES.map((sv) => ({ id: sv.id as string, label: sv.label, ok: status?.[sv.id]?.state === 'ok' })),
+    { id: 'openrouter', label: 'OpenRouter', ok: dual?.openrouter.app === 'ok' || dual?.openrouter.terminal === 'ok' },
+    { id: 'opencode', label: 'OpenCode', ok: !!oc?.running },
+    { id: 'agy', label: 'Antigravity', ok: !!agy?.token },
+  ];
   const card = { borderRadius: 20, padding: 14, gap: 8 } as const;
 
   return (
     <Screen keyboard>
       <BackHeader title="Inicio de sesión" subtitle="Entra una vez y vale para toda la app" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <T size={12} tone="muted">Aquí están todas las cuentas. Lo que inicies aquí queda listo para el Taller, Finanzas, «Subir a GitHub», las nubes y lo demás: no hace falta repetirlo en la terminal (la terminal queda para casos excepcionales).</T>
-        <T size={12} tone="muted">Claude, Codex, OpenCode, OpenRouter y Antigravity tienen dos cuentas independientes, Cuenta 1 y Cuenta 2. Cuál usa el agente se elige al escogerlo, en el Taller o en el chat general; cuál usa la terminal, aquí, en cada uno.</T>
+        <Glass raised style={{ borderRadius: 24, padding: 16, gap: 10 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>TUS CUENTAS</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {chipsCuentas.map((c) => (
+              <Chip key={c.id} label={`${c.ok ? '●' : '○'} ${c.label}`} soft={!c.ok} onPress={() => setAbiertas((a) => ({ ...a, [c.id]: true }))} />
+            ))}
+          </View>
+          <Collapsible title="ℹ Cómo funcionan las dos cuentas" open={!!abiertas.ayuda} onToggle={() => alternar('ayuda')}>
+            <View style={{ padding: 12, gap: 8 }}>
+              <T size={12} tone="muted">Aquí están todas las cuentas. Lo que inicies aquí queda listo para el Taller, Finanzas, «Subir a GitHub», las nubes y lo demás: no hace falta repetirlo en la terminal (la terminal queda para casos excepcionales).</T>
+              <T size={12} tone="muted">Claude, Codex, OpenCode, OpenRouter y Antigravity tienen dos cuentas independientes, Cuenta 1 y Cuenta 2. Cuál usa el agente se elige al escogerlo, en el Taller o en el chat general; cuál usa la terminal, aquí, en cada uno.</T>
+            </View>
+          </Collapsible>
+        </Glass>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>CUENTAS DE PROGRAMACIÓN</T>
         {SERVICES.map((s) => {
@@ -431,13 +464,8 @@ export default function InicioSesion() {
           const copy = serviceCopy(s.id, st);
           return (
             <Glass key={s.id} raised style={card}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                <T size={24}>{s.emoji}</T>
-                <View style={{ flex: 1 }}>
-                  <T weight="semibold">{s.label}</T>
-                  <T size={12} tone="muted">{s.id === 'github' ? copy.line : `${SLOT_LABEL.app}: ${copy.line}`}</T>
-                </View>
-              </View>
+              {cabecera(s.id, s.emoji, s.label, s.id === 'github' ? copy.line : `${SLOT_LABEL.app}: ${copy.line}`, mine)}
+              {abierta(s.id, mine) ? (<>
               <T size={12} tone="muted">{s.blurb}</T>
               {mine ? <T size={12} weight="semibold">{`Iniciando: ${SLOT_LABEL[active!.slot].toLowerCase()}`}</T> : null}
               {mine && info ? (
@@ -483,33 +511,23 @@ export default function InicioSesion() {
               )}
               {s.id !== 'github' && !mine ? slotRow(s.id, 'terminal', s.label, () => void start(s.id, 'terminal')) : null}
               {s.id !== 'github' ? <TerminalCuenta service={s.id} /> : null}
+              </>) : null}
             </Glass>
           );
         })}
         <Glass raised style={card}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <T size={24}>🔀</T>
-            <View style={{ flex: 1 }}>
-              <T weight="semibold">OpenRouter</T>
-              <T size={12} tone="muted">Muchos modelos con una sola llave (de openrouter.ai/keys).</T>
-            </View>
-          </View>
+          {cabecera('openrouter', '🔀', 'OpenRouter', 'Muchos modelos con una sola llave (de openrouter.ai/keys).')}
+          {abierta('openrouter') ? (<>
           <T size={12} tone="muted">La Cuenta 1 es la de «Llaves de modelos en la nube» (cifrada en el teléfono); la Cuenta 2 se guarda en Debian. En el Taller y el chat general eliges cuál usar al escoger OpenRouter; la terminal usa la Cuenta 2 (queda en `OPENROUTER_API_KEY`), porque la llave cifrada de la 1 no sale de la app.</T>
           {slotRow('openrouter', 'app', 'OpenRouter', () => askKey('openrouter', 'app'), dual?.openrouter.app === 'ok' ? 'Cambiar la llave' : 'Poner la llave')}
           {slotRow('openrouter', 'terminal', 'OpenRouter', () => askKey('openrouter', 'terminal'), dual?.openrouter.terminal === 'ok' ? 'Cambiar la llave' : 'Poner la llave')}
+          </>) : null}
         </Glass>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>AGENTES LOCALES · SIN CLAVE</T>
         <Glass raised style={card}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <T size={24}>⬡</T>
-            <View style={{ flex: 1 }}>
-              <T weight="semibold">OpenCode</T>
-              <T size={12} tone="muted">
-                {oc === null ? 'Mirando…' : !installed ? 'Falta Debian' : !oc.installed ? 'No instalado' : oc.running ? `✓ Servidor encendido${oc.port ? ` (puerto ${oc.port})` : ''} · ${oc.count} modelos` : oc.count ? `Apagado · ${oc.count} modelos recordados` : 'Apagado'}
-              </T>
-            </View>
-          </View>
+          {cabecera('opencode', '⬡', 'OpenCode', oc === null ? 'Mirando…' : !installed ? 'Falta Debian' : !oc.installed ? 'No instalado' : oc.running ? `✓ Servidor encendido${oc.port ? ` (puerto ${oc.port})` : ''} · ${oc.count} modelos` : oc.count ? `Apagado · ${oc.count} modelos recordados` : 'Apagado')}
+          {abierta('opencode') ? (<>
           <T size={12} tone="muted">Sus modelos gratis, sin clave: corre su servidor propio dentro de tu teléfono y el chat le habla por 127.0.0.1, con una contraseña nueva en cada arranque (no se guarda en el disco).</T>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
             {!oc?.installed ? (
@@ -526,17 +544,11 @@ export default function InicioSesion() {
           {slotRow('opencode', 'app', 'OpenCode', oc?.installed ? () => askKey('opencode', 'app') : null, dual?.opencode.app === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
           {slotRow('opencode', 'terminal', 'OpenCode', oc?.installed ? () => askKey('opencode', 'terminal') : null, dual?.opencode.terminal === 'ok' ? 'Cambiar la llave de pago' : 'Poner la llave de pago')}
           <TerminalCuenta service="opencode" />
+          </>) : null}
         </Glass>
         <Glass raised style={card}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <T size={24}>✦</T>
-            <View style={{ flex: 1 }}>
-              <T weight="semibold">Antigravity</T>
-              <T size={12} tone="muted">
-                {agy === null ? 'Mirando…' : !installed ? 'Falta Debian' : !agy.installed ? 'No instalado: se instala al entrar' : agy.token ? `${SLOT_LABEL.app}: ✓ Conectada con Google${agy.count ? ` · ${agy.count} modelos` : ''}` : `${SLOT_LABEL.app}: sin iniciar sesión`}
-              </T>
-            </View>
-          </View>
+          {cabecera('agy', '✦', 'Antigravity', agy === null ? 'Mirando…' : !installed ? 'Falta Debian' : !agy.installed ? 'No instalado: se instala al entrar' : agy.token ? `${SLOT_LABEL.app}: ✓ Conectada con Google${agy.count ? ` · ${agy.count} modelos` : ''}` : `${SLOT_LABEL.app}: sin iniciar sesión`, !!agyActive)}
+          {abierta('agy', !!agyActive) ? (<>
           <T size={12} tone="muted">Los modelos de tu cuenta de Google, en modo planificar (conversa y propone; no cambia archivos). Se descarga ≈ 101 MB la primera vez.</T>
           {agyActive ? (
             <View style={{ gap: 8, borderRadius: 14, borderWidth: 1, borderColor: pal.line, padding: 10 }}>
@@ -588,6 +600,7 @@ export default function InicioSesion() {
           {agy?.installed && !agyActive ? slotRow('antigravity', 'terminal', 'Antigravity', () => startAgy('terminal'), dual?.antigravity.terminal === 'ok' ? 'Entrar con otra cuenta' : 'Iniciar sesión con Google') : null}
           {agyActive ? <T size={12} weight="semibold">{`Iniciando: ${SLOT_LABEL[agySlot].toLowerCase()}`}</T> : null}
           {agy?.installed ? <TerminalCuenta service="antigravity" /> : null}
+          </>) : null}
         </Glass>
 
         <T size={12} weight="semibold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 6 }}>NUBES DE ARCHIVOS</T>

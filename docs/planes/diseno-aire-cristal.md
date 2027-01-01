@@ -72,3 +72,9 @@ Maqueta `.pyrohorns/vista-previa/rediseno-finanzas-aprender-notas.html` aprobada
 
 ### Tanda Proyectos, Modelos, Uso y Agenda (P097, 2027-01-01)
 Maqueta `.pyrohorns/vista-previa/rediseno-proyectos-modelos-uso-agenda.html` aprobada tal cual, más un pedido: Proyectos muestra también los proyectos del Taller, separados de los del chat (`lib/proyectos-vista.ts`; abrir uno del Taller va a su chat con el agente, y sin Debian lleva al Taller). En Modelos no hay «⋯» (no había nada que guardar en él).
+
+## Tanda: Cuadernos, Ciberseguridad e Inicio de sesión (maqueta aprobada «tal cual»; sin probar en el móvil)
+- **Cuadernos:** tarjeta «Seguir en» con el cuaderno de la fuente más reciente (o «Tu primer cuaderno»), lista «Mis cuadernos» en filas, accesos en una tira y «Nuevo cuaderno» fijo abajo.
+- **Ciberseguridad:** «Sigue con · bimestre N» (asignatura que toca, anillo, racha y puntos), «‹ Bimestre N ›», anillo por asignatura en vez de barra, accesos en tira y el aviso en una línea.
+- **Inicio de sesión:** «Tus cuentas» con chips ●/○ que abren su cuenta; las dos explicaciones en un desplegable; cada cuenta plegada (se abre sola al iniciar sesión).
+- Documentos y Diagnóstico: diferidos hasta tener captura del usuario.
