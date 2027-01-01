@@ -119,12 +119,12 @@
   {
    "id": "so",
    "titulo": "El sistema operativo por dentro",
-   "lecciones": 8
+   "lecciones": 14
   },
   {
    "id": "redes",
    "titulo": "Cómo viajan los datos",
-   "lecciones": 8
+   "lecciones": 11
   },
   {
    "id": "ia",
@@ -134,7 +134,7 @@
   {
    "id": "diseno",
    "titulo": "Diseñado para crecer",
-   "lecciones": 8
+   "lecciones": 11
   },
   {
    "id": "arquitectura",

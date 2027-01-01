@@ -114,11 +114,49 @@ function Player({ course, lesson, index }: { course: Course; lesson: VLesson; in
           </View>
         </Glass>
 
+        {/* P095, el método de SimuVeda: primero predices, luego pruebas y al final te explican lo que pasó. */}
+        {widget && lesson.predice ? (
+          <>
+            <SectionLabel>🔮 Primero, predice</SectionLabel>
+            <Glass style={{ borderRadius: 18, padding: 14 }}>
+              <QuizBlock items={[lesson.predice]} onDone={() => {}} />
+            </Glass>
+          </>
+        ) : null}
+
         {widget ? (
           <>
             <SectionLabel>{`🧪 Pruébalo tú: ${widget.title}`}</SectionLabel>
-            <Glass style={{ borderRadius: 18, padding: 14 }}>
+            <Glass style={{ borderRadius: 18, padding: 14, gap: 12 }}>
               <widget.Component />
+              {lesson.prueba?.length ? (
+                <View style={{ gap: 4 }}>
+                  <T size={13} weight="semibold">🎯 Prueba esto</T>
+                  {lesson.prueba.map((p, i) => (
+                    <T key={i} size={13} tone="muted">{`• ${p}`}</T>
+                  ))}
+                </View>
+              ) : null}
+            </Glass>
+          </>
+        ) : null}
+
+        {lesson.breve ? (
+          <>
+            <SectionLabel>📌 En pocas palabras</SectionLabel>
+            <Glass style={{ borderRadius: 18, padding: 14, gap: 8 }}>
+              {(
+                [
+                  ['Qué es', lesson.breve.que],
+                  ['Por qué importa', lesson.breve.porque],
+                  ['A cambio de…', lesson.breve.compromiso],
+                ] as const
+              ).map(([titulo, texto]) => (
+                <View key={titulo} style={{ gap: 1 }}>
+                  <T size={12} weight="semibold" tone="muted">{titulo}</T>
+                  <T size={14}>{texto}</T>
+                </View>
+              ))}
             </Glass>
           </>
         ) : null}

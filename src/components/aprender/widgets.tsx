@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import type { WidgetId } from '@/lib/aprender/tipos';
 import { BinaryWidget, CaesarWidget, DhWidget, HashWidget, PasswordWidget, RsaWidget } from './widgets-cripto';
 import { SimilarityWidget, SubnetWidget, TemperatureWidget, TokensWidget } from './widgets-red-ia';
-import { PagingWidget, RaceWidget, SchedulerWidget } from './widgets-so';
+import { PagingWidget, RaceWidget, ReplacementWidget, SchedulerWidget } from './widgets-so';
 import { BucketWidget, CacheWidget, CapacityWidget, PercentilesWidget, RingWidget } from './widgets-sistemas';
 
 export const WIDGETS: Record<WidgetId, { title: string; Component: ComponentType }> = {
@@ -25,4 +25,5 @@ export const WIDGETS: Record<WidgetId, { title: string; Component: ComponentType
   bucket: { title: 'Cubeta de fichas', Component: BucketWidget },
   percentiles: { title: 'Promedio contra percentiles', Component: PercentilesWidget },
   capacity: { title: 'Cálculo a ojo', Component: CapacityWidget },
+  replacement: { title: 'Quién sale cuando no cabe todo', Component: ReplacementWidget },
 };

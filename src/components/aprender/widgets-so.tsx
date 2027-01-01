@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { Pill } from '@/components/premium';
 import { T } from '@/components/text';
-import { race, schedule, translate, type SchedAlgo } from '@/lib/aprender/simuladores';
+import { race, REPL_SEQUENCES, replacement, schedule, translate, type ReplPolicy, type SchedAlgo } from '@/lib/aprender/simuladores';
 import { textOn } from '@/theme/contrast';
 import { usePalette } from '@/theme/use-palette';
 import { Box, Choice, Out, SERIES, Small, Stepper, TONES } from './ui';
@@ -103,6 +103,53 @@ export function RaceWidget() {
         </Box>
       ) : null}
       <Small>Cada vez da distinto sin candado: depende de cuándo el planificador cambia de hilo.</Small>
+    </View>
+  );
+}
+
+const POLICIES: { key: ReplPolicy; label: string }[] = [
+  { key: 'fifo', label: 'FIFO (el más antiguo)' },
+  { key: 'lru', label: 'LRU (el menos reciente)' },
+  { key: 'lfu', label: 'LFU (el menos usado)' },
+  { key: 'opt', label: 'Óptimo (mira el futuro)' },
+];
+
+/** Páginas de memoria o entradas de una caché: quién sale cuando no cabe todo (P095). */
+export function ReplacementWidget() {
+  const pal = usePalette();
+  const [seq, setSeq] = useState<keyof typeof REPL_SEQUENCES>('belady');
+  const [policy, setPolicy] = useState<ReplPolicy>('fifo');
+  const [frames, setFrames] = useState(3);
+  const refs = [...REPL_SEQUENCES[seq]];
+  const r = replacement(refs, frames, policy);
+  const rate = Math.round((r.hits / refs.length) * 100);
+  return (
+    <View style={{ gap: 10 }}>
+      <Choice options={[{ key: 'belady' as const, label: 'Belady' }, { key: 'clasica' as const, label: 'Clásica' }, { key: 'barrido' as const, label: 'Barrido' }]} value={seq} onChange={setSeq} />
+      <Choice options={POLICIES} value={policy} onChange={setPolicy} />
+      <Stepper label="Huecos (marcos de RAM o espacios de caché)" value={frames} min={2} max={5} onChange={setFrames} />
+      <Box>
+        {r.steps.map((s, i) => (
+          <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 1 }} accessibilityLabel={`Acceso ${i + 1}: ${s.ref}, ${s.hit ? 'acierto' : 'fallo'}${s.evicted !== null ? `, sale ${s.evicted}` : ''}`}>
+            <T size={12} weight="mono" style={{ width: 22, color: pal.muted }}>{String(i + 1)}</T>
+            <T size={13} weight="bold" style={{ width: 22 }}>{String(s.ref)}</T>
+            <View style={{ flexDirection: 'row', gap: 3 }}>
+              {s.slots.map((v, j) => (
+                <View key={j} style={{ width: 24, height: 22, borderRadius: 5, borderWidth: 1, borderColor: v === s.ref ? (s.hit ? TONES.ok : TONES.bad) : pal.line, alignItems: 'center', justifyContent: 'center', backgroundColor: v === s.ref ? pal.surface2 : 'transparent' }}>
+                  <T size={11} weight="mono">{v === null ? '·' : String(v)}</T>
+                </View>
+              ))}
+            </View>
+            <T size={12} weight="bold" style={{ width: 70, color: s.hit ? TONES.ok : TONES.bad }}>{s.hit ? '✓ acierto' : '✗ fallo'}</T>
+            {s.evicted !== null ? <T size={11} tone="muted">{`sale ${s.evicted}`}</T> : null}
+          </View>
+        ))}
+      </Box>
+      <Box>
+        <Out label="Fallos" value={`${r.faults} de ${refs.length}`} tone={r.faults > refs.length / 2 ? 'bad' : 'ok'} />
+        <Out label="Aciertos" value={`${r.hits} (${rate} %)`} />
+      </Box>
+      <Small>Cada fila es un acceso: el recuadro marcado es donde quedó. Un fallo en memoria es un fallo de página; en una caché, ir a la base de datos.</Small>
     </View>
   );
 }

@@ -225,16 +225,17 @@ function ciber() {
   return station(5, out.join(""));
 }
 
-// ---------- 7 · Aprender informática: seis cursos de ocho lecciones ----------
+// ---------- 7 · Aprender informática: seis cursos (60 lecciones; cada marca del lomo es una lección) ----------
 function aprender() {
   const [cx, cy] = CELL(2, 1);
   const out = [];
   out.push(box(cx - 46, cy - 14, 92, 30, 0, 4, { tone: "mid" }, 3, 0.7));
-  out.push(box(cx - 46, cy - 14, 92, 3.5, 4, 40, { tone: "lo" }, 2, 0.4));
-  out.push(box(cx - 46, cy - 14, 4.5, 30, 4, 40, { tone: "mid" }, 2, 0.5));
-  out.push(box(cx + 41.5, cy - 14, 4.5, 30, 4, 40, { tone: "mid" }, 2, 0.5));
+  out.push(box(cx - 46, cy - 14, 92, 3.5, 4, 52, { tone: "lo" }, 2, 0.4));
+  out.push(box(cx - 46, cy - 14, 4.5, 30, 4, 52, { tone: "mid" }, 2, 0.5));
+  out.push(box(cx + 41.5, cy - 14, 4.5, 30, 4, 52, { tone: "mid" }, 2, 0.5));
   DATA.aprender.forEach((c, i) => {
-    const w = 10.4, x = cx - 39 + i * 13.2, h = [34, 31, 35, 32, 36, 33][i];
+    // Un libro más alto cuantas más lecciones tiene (cada marca del lomo es una lección).
+    const w = 10.4, x = cx - 39 + i * 13.2, h = 10 + c.lecciones * 2.6;
     const ticks = Array.from({ length: c.lecciones }, (_, j) => seg([x + 1.6, cy + 13.2, 8 + j * ((h - 10) / c.lecciones)], [x + w - 1.6, cy + 13.2, 8 + j * ((h - 10) / c.lecciones)])).join("");
     out.push(mv("curso", i, S(slab({ x, y: cy - 8, w, d: 21, r: 0.9 }, 4, h, 3, 0.4), { tone: "hi", className: "acc" }) + L(ticks, { tone: "lo", free: true })));
   });
@@ -281,7 +282,7 @@ const svg = k.figureSvg({
   width: WIDTH,
   height: HEIGHT,
   label:
-    "Una mesa de estudio con ocho estaciones, una por cada apartado de estudio de PyroHorns: una carpeta de anillas con cuatro pestañas (Cuadernos), un tablero con dieciséis tarjetas (herramientas de estudio), un fichero con cajones (Mis documentos), una repisa con cuatro libros (Material abierto), una bandeja con candado (Materia desde Drive), una malla de veinte casillas con una caja de tarjetas (Ciberseguridad), seis libros de ocho lecciones (Aprender informática) y un dial de treinta y cuatro marcas (Bandit).",
+    "Una mesa de estudio con ocho estaciones, una por cada apartado de estudio de PyroHorns: una carpeta de anillas con cuatro pestañas (Cuadernos), un tablero con dieciséis tarjetas (herramientas de estudio), un fichero con cajones (Mis documentos), una repisa con cuatro libros (Material abierto), una bandeja con candado (Materia desde Drive), una malla de veinte casillas con una caja de tarjetas (Ciberseguridad), seis libros con sesenta lecciones en total (Aprender informática) y un dial de treinta y cuatro marcas (Bandit).",
   body: [table(), ...order.map((i) => built[i])],
 });
 
@@ -401,7 +402,7 @@ const body = k.plateHtml({
     { mark: "raised", label: "Cada pieza es algo que la app tiene de verdad" },
   ],
   caption:
-    "Ocho estaciones, una por apartado de estudio: Cuadernos (4 pestañas), las 16 herramientas de Estudio, Mis documentos, Material abierto (4 fuentes), Materia desde Drive, Ciberseguridad (20 bimestres, 49 asignaturas, 28 tarjetas), Aprender informática (6 cursos de 8 lecciones) y Bandit (34 niveles). Las cifras salen del código de la app.",
+    "Ocho estaciones, una por apartado de estudio: Cuadernos (4 pestañas), las 16 herramientas de Estudio, Mis documentos, Material abierto (4 fuentes), Materia desde Drive, Ciberseguridad (20 bimestres, 49 asignaturas, 28 tarjetas), Aprender informática (6 cursos y 60 lecciones) y Bandit (34 niveles). Las cifras salen del código de la app.",
   body: `${style}<div class="iso-stage" tabindex="0" role="slider" aria-label="Mesa de estudio: flechas para pasar de una estación a otra" aria-valuemin="1" aria-valuemax="8" aria-valuenow="1">${svg}</div><div class="mat-chips" role="group" aria-label="Estaciones">${chips}</div><p class="mat-detail" data-detail aria-hidden="true">4 pestañas: Fuentes, Chat, Notas y Estudio. Pregunta a tus fuentes y estudia con ellas.</p>`,
 });
 

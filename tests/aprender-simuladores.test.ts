@@ -16,6 +16,8 @@ import {
   passwordStrength,
   percentile,
   race,
+  REPL_SEQUENCES,
+  replacement,
   ringAssign,
   rsaDecrypt,
   rsaEncrypt,
@@ -112,5 +114,18 @@ check(percentile(lat, 50) === 11 && percentile(lat, 90) === 14 && percentile(lat
 const c = capacity(1_000_000, 10, 3, 0.1, 500);
 check(Math.round(c.avgQps) === 116 && Math.round(c.peakQps) === 347 && c.bytesPerDay === 500_000_000, 'cálculo a ojo');
 check(humanBytes(500_000_000) === '500 MB' && humanBytes(1_500) === '1.5 KB', 'bytes legibles');
+
+// Reemplazo (P095): los resultados de los libros de texto (Silberschatz) y la anomalía de Belady.
+const clasica = [...REPL_SEQUENCES.clasica];
+check(replacement(clasica, 3, 'fifo').faults === 15, 'FIFO con 3 marcos en la secuencia clásica: 15 fallos');
+check(replacement(clasica, 3, 'lru').faults === 12, 'LRU con 3 marcos: 12 fallos');
+check(replacement(clasica, 3, 'opt').faults === 9, 'el óptimo con 3 marcos: 9 fallos');
+const belady = [...REPL_SEQUENCES.belady];
+check(replacement(belady, 3, 'fifo').faults === 9 && replacement(belady, 4, 'fifo').faults === 10, 'anomalía de Belady: FIFO da MÁS fallos con 4 marcos (9 → 10)');
+check(replacement(belady, 3, 'lru').faults === 10 && replacement(belady, 4, 'lru').faults === 8, 'LRU no la tiene: con más marcos, menos fallos (10 → 8)');
+check(replacement([...REPL_SEQUENCES.barrido], 5, 'lru').hits === 0 && replacement([...REPL_SEQUENCES.barrido], 5, 'fifo').hits === 0, 'un barrido más largo que la memoria no acierta nunca, ni con LRU ni con FIFO');
+const lfu = replacement([1, 1, 1, 2, 3, 2], 2, 'lfu');
+check(lfu.steps[4]?.evicted === 2 && lfu.steps[4]?.slots.includes(1), 'LFU conserva el popular y expulsa el poco usado');
+check(replacement([1, 2, 1], 2, 'lru').steps.every((st) => st.slots.length === 2) && replacement([], 3, 'lru').faults === 0, 'los huecos siempre son los pedidos y una secuencia vacía no falla');
 
 done();

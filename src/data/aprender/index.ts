@@ -1,5 +1,6 @@
 /** Los cursos de «Aprender informática» (P103). Textos, diagramas y simuladores propios; las webs originales están en `webs.ts`. */
 import type { Course, VLesson } from '@/lib/aprender/tipos';
+import { ampliar } from './ampliacion';
 import { ARQUITECTURA } from './arquitectura';
 import { CRIPTO } from './cripto';
 import { DISENO } from './diseno';
@@ -7,7 +8,7 @@ import { IA } from './ia';
 import { REDES } from './redes';
 import { SO } from './so';
 
-export const COURSES: Course[] = [CRIPTO, SO, REDES, IA, DISENO, ARQUITECTURA];
+export const COURSES: Course[] = [CRIPTO, SO, REDES, IA, DISENO, ARQUITECTURA].map(ampliar);
 
 export const courseById = (id: string): Course | undefined => COURSES.find((c) => c.id === id);
 

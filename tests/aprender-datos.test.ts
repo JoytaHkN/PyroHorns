@@ -5,7 +5,7 @@ import { MALLA } from '@/data/ciber';
 import { CANVAS_H, CANVAS_W, type WidgetId } from '@/lib/aprender/tipos';
 import { check, done } from './helpers';
 
-const WIDGETS: WidgetId[] = ['caesar', 'hash', 'dh', 'rsa', 'password', 'binary', 'scheduler', 'paging', 'race', 'subnet', 'tokens', 'temperature', 'similarity', 'cache', 'ring', 'bucket', 'percentiles', 'capacity'];
+const WIDGETS: WidgetId[] = ['caesar', 'hash', 'dh', 'rsa', 'password', 'binary', 'scheduler', 'paging', 'race', 'subnet', 'tokens', 'temperature', 'similarity', 'cache', 'ring', 'bucket', 'percentiles', 'capacity', 'replacement'];
 const subjects = new Set(MALLA.flatMap((b) => b.subjects.map((s) => s.id)));
 const problems: string[] = [];
 const used = new Set<string>();
@@ -39,11 +39,17 @@ for (const c of COURSES) {
     if (l.practice && (!l.practice.script.trim() || !l.practice.answer.trim())) problems.push(`${where}: práctica incompleta`);
     // Las prácticas son bash: una interpolación de JavaScript olvidada dejaría «undefined» o «[object Object]».
     if (l.practice && /undefined|\[object /.test(l.practice.script)) problems.push(`${where}: práctica con una interpolación rota`);
+    // P095: el método nuevo. «Predice» y «Prueba esto» solo tienen sentido con un simulador; «En pocas palabras» trae sus tres líneas.
+    if ((l.predice || l.prueba?.length) && !l.widget) problems.push(`${where}: «predice» o «prueba» sin simulador`);
+    if (l.predice && (l.predice.answer < 0 || l.predice.answer >= l.predice.options.length || !l.predice.why.trim())) problems.push(`${where}: «predice» mal armada`);
+    if (l.prueba && (l.prueba.length < 2 || l.prueba.some((t) => !t.trim()))) problems.push(`${where}: «prueba esto» con menos de 2 retos o uno vacío`);
+    if (l.breve && ![l.breve.que, l.breve.porque, l.breve.compromiso].every((t) => t.trim().length > 20)) problems.push(`${where}: «en pocas palabras» incompleto`);
   }
 }
 check(problems.length === 0, `datos de las lecciones coherentes${problems.length ? `:\n  ${problems.join('\n  ')}` : ''}`);
 check(WIDGETS.every((w) => used.has(w)), `cada simulador lo usa alguna lección (faltan: ${WIDGETS.filter((w) => !used.has(w)).join(', ') || 'ninguno'})`);
-check(COURSES.reduce((n, c) => n + c.lessons.length, 0) === 48, 'cuarenta y ocho lecciones');
+check(COURSES.reduce((n, c) => n + c.lessons.length, 0) === 60, 'sesenta lecciones (48 y doce nuevas de P095)');
+check(['so', 'redes', 'diseno'].every((id) => (courseById(id)?.lessons.length ?? 0) >= 11), 'los tres cursos ampliados tienen 11 lecciones o más');
 
 check(lessonById('cripto', 'dh')?.index === 2 && lessonById('cripto', 'nada') === null && lessonById('nada', 'dh') === null, 'buscar lecciones');
 check(courseById('redes')?.web === 'protocol' && lessonKey('so', 'hilos') === 'so/hilos', 'buscar cursos y claves');

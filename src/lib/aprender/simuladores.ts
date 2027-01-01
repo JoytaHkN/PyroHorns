@@ -578,3 +578,68 @@ export function humanBytes(n: number): string {
 }
 
 export const round = (n: number, digits = 1): string => (Math.abs(n) >= 100 ? Math.round(n).toLocaleString('es-CL') : n.toFixed(digits).replace('.', ','));
+
+/* ---------- Reemplazo: qué se expulsa cuando la RAM (o la caché) se llena ---------- */
+
+export type ReplPolicy = 'fifo' | 'lru' | 'lfu' | 'opt';
+
+export interface ReplStep {
+  ref: number;
+  hit: boolean;
+  /** El elemento que salió para hacer sitio, o null. */
+  evicted: number | null;
+  /** Los huecos después de este acceso (null = vacío), en posiciones fijas. */
+  slots: (number | null)[];
+}
+
+/**
+ * Recorre una secuencia de accesos con `capacity` huecos. FIFO expulsa al más antiguo, LRU al menos reciente, LFU al menos usado
+ * (a igual uso, al menos reciente) y OPT al que tardará más en volver a usarse (el óptimo: necesita conocer el futuro, solo sirve de vara).
+ * Sirve para las páginas de memoria de un sistema operativo y para una caché: es el mismo problema.
+ */
+export function replacement(refs: number[], capacity: number, policy: ReplPolicy): { steps: ReplStep[]; faults: number; hits: number } {
+  const slots: (number | null)[] = Array.from({ length: Math.max(1, capacity) }, () => null);
+  const loaded = new Map<number, number>();
+  const last = new Map<number, number>();
+  const uses = new Map<number, number>();
+  const steps: ReplStep[] = [];
+  let faults = 0;
+  refs.forEach((ref, i) => {
+    const at = slots.indexOf(ref);
+    const hit = at >= 0;
+    let evicted: number | null = null;
+    if (!hit) {
+      faults++;
+      let where = slots.indexOf(null);
+      if (where < 0) {
+        const resident = slots as number[];
+        const next = (page: number) => {
+          const j = refs.indexOf(page, i + 1);
+          return j < 0 ? Infinity : j;
+        };
+        const victim = resident.reduce((best, page) => {
+          const a = policy === 'fifo' ? loaded.get(page)! - loaded.get(best)! : policy === 'lru' ? last.get(page)! - last.get(best)! : policy === 'lfu' ? uses.get(page)! - uses.get(best)! || last.get(page)! - last.get(best)! : next(best) - next(page);
+          return a < 0 ? page : best;
+        });
+        where = slots.indexOf(victim);
+        evicted = victim;
+        loaded.delete(victim);
+        last.delete(victim);
+        uses.delete(victim);
+      }
+      slots[where] = ref;
+      loaded.set(ref, i);
+    }
+    last.set(ref, i);
+    uses.set(ref, (uses.get(ref) ?? 0) + 1);
+    steps.push({ ref, hit, evicted, slots: [...slots] });
+  });
+  return { steps, faults, hits: refs.length - faults };
+}
+
+/** Secuencias de ejemplo: la clásica de los libros, la de la anomalía de Belady y un barrido más largo que la memoria. */
+export const REPL_SEQUENCES = {
+  clasica: [7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1],
+  belady: [1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5],
+  barrido: [1, 2, 3, 4, 5, 6, 1, 2, 3, 4, 5, 6],
+} as const;

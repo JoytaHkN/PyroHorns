@@ -1,6 +1,6 @@
 /**
  * Lo mínimo de cada curso (nombre, emoji, web y asignaturas), sin las lecciones. Ciberseguridad lo usa para sus botones sin cargar
- * las 48 lecciones; los cursos completos (`index.ts`) parten de aquí.
+ * las lecciones; los cursos completos (`index.ts`) parten de aquí.
  */
 import type { Course } from '@/lib/aprender/tipos';
 
