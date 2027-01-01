@@ -66,7 +66,7 @@ const eraseRow = hub.split('\n').find((l) => l.includes("'/borrar-datos'")) ?? '
 check(eraseRow.includes('internet') && !/conversaciones|notas|archivos/i.test(eraseRow), 'la fila de «Borrar mis datos en internet» no promete borrar chats ni notas del teléfono');
 check(read('borrar-datos.tsx').includes('title="Borrar mis datos en internet"'), 'la pantalla de solicitudes de borrado se llama como su fila');
 const agentsRow = hub.split('\n').find((l) => l.includes("openSection('agentes')")) ?? '';
-check(agentsRow.includes('Elegir agente') && agentsRow.includes('metodología'), 'la fila «Agentes del Taller» promete lo que su página contiene');
+check(agentsRow.includes('Agentes del Taller'), 'la fila «Agentes del Taller» existe (lo que reúne su página lo vigila la prueba de abajo; desde P097 las filas llevan solo el nombre)');
 
 // «Inicio de sesión» (la cuenta) no está escondido bajo «Acerca de».
 check(!hub.includes('Acerca de') && hub.indexOf("'/inicio-sesion'") > 0 && hub.indexOf("'/inicio-sesion'") < hub.indexOf("openSection('aspecto')"), '«Inicio de sesión» va arriba, antes de la apariencia, y ya no cuelga de «Acerca de»');

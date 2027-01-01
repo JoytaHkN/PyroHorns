@@ -4,7 +4,8 @@
  * `tests/mi-perfil-navegacion.test.ts` lo vigila.
  */
 import { router } from 'expo-router';
-import { Image, ScrollView, View } from 'react-native';
+import { useEffect } from 'react';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { IconTile } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -12,14 +13,24 @@ import { PHOTO } from '@/components/profile-fields';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { APP_BUILD } from '@/lib/app-build';
+import { chipsDeCuentas, type EstadoChip } from '@/lib/perfil-cuentas';
 import { countsOf, summaryOf } from '@/lib/profile-summary';
+import { refreshCuentas, useCuentasEstado } from '@/store/cuentas-estado';
+import { COLOR_ERROR } from '@/theme/tokens';
 import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 
 /** Abre una página de configuración (`settings.tsx`) con solo su tema. */
 const openSection = (section: string) => () => router.push({ pathname: '/settings', params: { section } });
 
+const CHIP_COLOR: Record<EstadoChip, string | null> = { ok: '#22C55E', no: COLOR_ERROR, falta: null };
+const CHIP_TEXTO: Record<EstadoChip, string> = { ok: 'conectada', no: 'sin sesión', falta: 'sin instalar' };
+
 export default function MiPerfil() {
+  // Las cuentas se miran en Debian (como mucho cada 5 min); mientras no hay lectura, los chips salen como «sin instalar».
+  const cuentas = useCuentasEstado((s) => s.status);
+  useEffect(() => void refreshCuentas().catch(() => {}), []);
+  const chips = chipsDeCuentas(cuentas);
   const profile = useChat((s) => s.profile);
   const prefs = useSettings((s) => s.prefs);
   const use = useSettings((s) => s.profileUse);
@@ -38,35 +49,46 @@ export default function MiPerfil() {
             <T size={13} tone="muted">{sum.identity}</T>
           </View>
         </Glass>
+        {/* P097: el estado de tus cuentas de un vistazo; cada chip abre «Inicio de sesión». */}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 4 }}>
+          {chips.map((c) => (
+            <Pressable key={c.id} onPress={() => router.push({ pathname: '/inicio-sesion' })} accessibilityRole="button" accessibilityLabel={`${c.nombre}: ${CHIP_TEXTO[c.estado]}. Abrir inicio de sesión`} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+              <Glass style={{ borderRadius: 999, paddingVertical: 7, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: CHIP_COLOR[c.estado] ?? 'transparent', borderWidth: CHIP_COLOR[c.estado] ? 0 : 1.5, borderColor: '#8a8a94' }} />
+                <T size={12} weight="medium" maxScale={1.3}>{c.nombre}</T>
+              </Glass>
+            </Pressable>
+          ))}
+        </View>
 
         <SectionLabel>Tú</SectionLabel>
         <Group>
-          <Item first icon="spark" title="Mi identidad" subtitle="Nombre, apodo, foto y datos personales" onPress={() => router.push('/perfil-identidad')} />
-          <Item icon="chat" title="Lo que el asistente sabe de mí" subtitle="Contexto, notas y lo que ha aprendido" onPress={() => router.push('/perfil-asistente')} />
-          <Item icon="sliders" title="Preferencias" subtitle="Idioma, estilo y detalle de las respuestas, voz alta y búsqueda" onPress={() => router.push('/perfil-preferencias')} />
+          <Item first icon="spark" title="Mi identidad" onPress={() => router.push('/perfil-identidad')} />
+          <Item icon="chat" title="Lo que el asistente sabe de mí" onPress={() => router.push('/perfil-asistente')} />
+          <Item icon="sliders" title="Preferencias" onPress={() => router.push('/perfil-preferencias')} />
         </Group>
 
         <SectionLabel>Cuentas y agentes</SectionLabel>
         <Group>
-          <Item first icon="lock" title="Inicio de sesión" subtitle="GitHub, Claude, ChatGPT, nubes, correo y llaves: una sola vez para toda la app" onPress={() => router.push('/inicio-sesion')} />
-          <Item icon="cloud" title="Agente en la nube" subtitle="Claves y modelos de Gemini, NVIDIA y OpenRouter" onPress={() => router.push('/cloud')} />
-          <Item icon="tasks" title="Agentes del Taller" subtitle="Elegir agente, versiones, metodología, proveedores, MCP y repositorios" onPress={openSection('agentes')} />
+          <Item first icon="lock" title="Inicio de sesión" onPress={() => router.push('/inicio-sesion')} />
+          <Item icon="cloud" title="Agente en la nube" onPress={() => router.push('/cloud')} />
+          <Item icon="tasks" title="Agentes del Taller" onPress={openSection('agentes')} />
         </Group>
 
         <SectionLabel>La app</SectionLabel>
         <Group>
-          <Item first icon="palette" title="Tema y letra" subtitle="Tema oscuro, color, iconos y tamaño de letra" onPress={openSection('aspecto')} />
-          <Item icon="mic" title="Voz y dictado" subtitle="Dictado sin conexión, voz alta y voces" onPress={openSection('voz')} />
-          <Item icon="wave" title="Asistente y automatización" subtitle="Gesto de asistente, acciones, rutinas, tareas y alarmas" onPress={openSection('asistente')} />
-          <Item icon="chat" title="Archivo de chats" subtitle="Archivar solos los chats viejos y limitar los activos" onPress={openSection('sesiones')} />
-          <Item icon="gear" title="Segundo plano y diagnóstico" subtitle="Cierre automático, batería, diagnóstico y rendimiento" onPress={openSection('sistema')} />
+          <Item first icon="palette" title="Tema y letra" onPress={openSection('aspecto')} />
+          <Item icon="mic" title="Voz y dictado" onPress={openSection('voz')} />
+          <Item icon="wave" title="Asistente y automatización" onPress={openSection('asistente')} />
+          <Item icon="chat" title="Archivo de chats" onPress={openSection('sesiones')} />
+          <Item icon="gear" title="Segundo plano y diagnóstico" onPress={openSection('sistema')} />
         </Group>
 
         <SectionLabel>Privacidad y datos</SectionLabel>
         <Group>
-          <Item first icon="lock" title="Privacidad de mi información" subtitle="Qué usa el asistente, huella, copia de seguridad y borrar mi perfil y mis chats" onPress={() => router.push('/perfil-privacidad')} />
-          <Item icon="lock" title="VPN" subtitle="WireGuard: solo PyroHorns, todo el teléfono o por app" onPress={() => router.push('/vpn')} />
-          <Item icon="trash" title="Borrar mis datos en internet" subtitle="Redacta la solicitud a empresas y sitios; tú la envías" onPress={() => router.push('/borrar-datos')} />
+          <Item first icon="lock" title="Privacidad de mi información" onPress={() => router.push('/perfil-privacidad')} />
+          <Item icon="lock" title="VPN" onPress={() => router.push('/vpn')} />
+          <Item icon="trash" title="Borrar mis datos en internet" onPress={() => router.push('/borrar-datos')} />
         </Group>
 
         <T size={12} tone="muted" style={{ textAlign: 'center', marginTop: 12 }}>

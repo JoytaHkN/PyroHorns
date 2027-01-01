@@ -63,3 +63,6 @@ El commit `2cac153` decía «capas 1-5», pero comparando la app antes y despué
 ### Pilotos y capa 5 (P097, 2027-01-01)
 - Chat e Inicio: maqueta `.pyrohorns/vista-previa/rediseno-chat-inicio.html` aprobada tal cual; implementados en `src/app/chat.tsx` y `components/composer.tsx` (el composer conserva Profundo y Web: no estaban en la maqueta y son funciones).
 - Capa 5: `components/meta-viva.tsx` (`AnilloMeta`, `VasoMeta`, `useAlCompletar`); lógica probada en `tests/vivo.test.ts`. Aplicada en Salud (pasos y sueño con referencias habituales), Aprender (`ProgressRing`) y Descargar videos (anillo por descarga y aviso al terminar). También Finanzas (presupuestos con `AnilloMeta limite`, cupo de tarjetas con `VasoMeta`) y la mascota con `estado` (`estadoMascota`/`terminoBien` en `lib/vivo.ts`). Capa 5 completa; sin probar en el móvil.
+
+### Extensión a las pestañas (P097, 2027-01-01)
+Maqueta `.pyrohorns/vista-previa/rediseno-explorar-perfil-taller.html` aprobada tal cual. Hechos: Explorar (`CategoriaTarjeta`, 1 columna con letra grande), Perfil (chips de cuentas sobre `store/cuentas-estado`; las filas llevan solo el nombre) y Taller («Seguir en», tira «Otros proyectos», «Todos los proyectos» plegado y un solo desplegable de ajustes). Siguientes tandas decididas: Finanzas, Aprender y Notas.

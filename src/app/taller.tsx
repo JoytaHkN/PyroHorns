@@ -4,7 +4,9 @@ import { Directory, File } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icons';
+import { haceCuanto } from '@/lib/seguir';
 import { Chip, GlassInput, Pill } from '@/components/premium';
 import { AgentOptions } from '@/components/agent-options';
 import { MetodoOpciones } from '@/components/metodo-proyecto';
@@ -82,7 +84,11 @@ export default function Taller() {
   // P057: lo que está en la papelera no se muestra (ni sus conversaciones, que solo se ven desde el proyecto).
   const papelera = usePapeleraTaller((s) => s.lista);
   const [verPapelera, setVerPapelera] = useState(false);
+  const [todos, setTodos] = useState(false);
+  const convs = useConvs((c) => c.list);
   const all = [...chosen, ...found].filter((p) => !papelera.some((e) => e.path === p.path)).sort((a, b) => rank(a.path) - rank(b.path));
+  const seguir = all[0] ?? null;
+  const ultima = useMemo(() => (seguir ? convs.filter((c) => c.path === seguir.path && !c.archived).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null : null), [convs, seguir]);
   const projects = all.filter((p) => p.name.toLowerCase().includes(filter.trim().toLowerCase()));
 
   const warn = (text: string) => {
@@ -236,15 +242,6 @@ export default function Taller() {
   return (
     <Screen>
       <BackHeader title="Taller" />
-      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingHorizontal: 16, paddingBottom: 8 }} style={{ flexGrow: 0, flexShrink: 0 }}>
-        <Chip soft label={agentName} />
-        {agent === 'local' ? <Chip soft label={options.localWhere === 'pc' ? 'Mi PC' : 'Teléfono'} /> : null}
-        {agent !== 'cloud' ? (
-          <Chip soft label={ACCESS.find((a) => a.id === options.access)!.label} />
-        ) : cloudProvider ? (
-          <Chip soft label={cloudProvider.name} />
-        ) : null}
-      </ScrollView>
       {/* Fuera de la lista: se ve aunque se haya tocado un repositorio muy abajo. */}
       {busy || message ? (
         <View style={{ paddingHorizontal: 12, paddingBottom: 8 }}>
@@ -285,22 +282,32 @@ export default function Taller() {
             />
           </Group>
         ) : null}
+        {/* P097: «Seguir en»: el proyecto más reciente con su última conversación; el resto, más abajo. */}
+        {ready && seguir ? (
+          <Pressable onPress={() => open(seguir)} accessibilityRole="button" accessibilityLabel={`Seguir en ${seguir.name}`} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+            <Glass raised style={{ borderRadius: 26, padding: 18, gap: 6 }}>
+              <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>SEGUIR EN</T>
+              <T size={20} weight="bold" numberOfLines={2} maxScale={1.3}>{`📁 ${seguir.name}`}</T>
+              <T size={13} tone="muted" numberOfLines={2} maxScale={1.3}>{ultima ? `Última conversación: «${ultima.title}»` : 'Aún sin conversaciones'}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
+                <Chip soft label={`${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label}`} />
+                {ultima ? <T size={12} tone="muted">{haceCuanto(ultima.updatedAt, Date.now())}</T> : null}
+                <View style={{ flex: 1 }} />
+                <Pill small primary label="Abrir ➤" onPress={() => open(seguir)} />
+              </View>
+            </Glass>
+          </Pressable>
+        ) : null}
         <Collapsible
-          title="Agente, acceso y modelo"
-          detail={agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : 'Teléfono'} · ${ACCESS.find((a) => a.id === options.access)!.label}` : agent === 'cloud' ? `${agentName} · ${cloudProvider?.name ?? 'elige proveedor'}${options.model ? ` · ${cloudProvider?.models.find((m) => m.apiModel === options.model)?.name ?? options.model}` : ''}` : `${agentName} · ${ACCESS.find((a) => a.id === options.access)!.label}${agent === 'claude' && options.model ? ` · ${options.model}` : ''}`}
+          title="⚙ Agente, acceso y método"
+          detail={`${agentName} · ${agent === 'cloud' ? cloudProvider?.name ?? 'elige proveedor' : ACCESS.find((a) => a.id === options.access)!.label}${agent === 'local' ? ` · ${options.localWhere === 'pc' ? 'Mi PC' : 'Teléfono'}` : ''}${agent === 'claude' && options.model ? ` · ${options.model}` : ''} · Método: ${PARADAS_OPCIONES.find((p) => p.id === metodo.paradas)?.label}`}
           open={panel === 'options'}
           onToggle={() => setPanel(panel === 'options' ? null : 'options')}
         >
           <AgentOptions change={set} />
           <T size={12} tone="muted">También se cambia dentro del chat. La primera vez inicia sesión en Perfil → Inicio de sesión.</T>
-        </Collapsible>
-        <Collapsible
-          title="📐 Método de proyecto"
-          detail={`${CUANDO_OPCIONES.find((c) => c.id === metodo.cuando)?.label} · ${PARADAS_OPCIONES.find((p) => p.id === metodo.paradas)?.label}`}
-          open={panel === 'metodo'}
-          onToggle={() => setPanel(panel === 'metodo' ? null : 'metodo')}
-        >
-          <T size={12} tone="muted">Para crear algo nuevo por fases (Idea → Aclarar → Plan → Tareas → Hacer). Dentro de cada proyecto: ☰ Herramientas → Método de proyecto.</T>
+          <T weight="semibold" size={14}>📐 Método de proyecto</T>
+          <T size={12} tone="muted">{`Para crear algo nuevo por fases (Idea → Aclarar → Plan → Tareas → Hacer). Ahora: ${CUANDO_OPCIONES.find((c) => c.id === metodo.cuando)?.label}. Dentro de cada proyecto: ☰ Herramientas → Método de proyecto.`}</T>
           <MetodoOpciones />
         </Collapsible>
 
@@ -331,30 +338,43 @@ export default function Taller() {
           </>
         ) : null}
 
-        <SectionLabel>{`Proyectos (${all.length})`}</SectionLabel>
-        {all.length > 8 ? <GlassInput value={filter} onChangeText={setFilter} placeholder="Buscar proyecto" autoCapitalize="none" /> : null}
-        <Group>
-          {projects.length ? (
-            projects.map((p, i) => (
-              <Item
-                key={p.path}
-                first={i === 0}
-                icon="folder"
-                title={p.name}
-                subtitle={p.path}
-                onPress={ready ? () => open(p) : undefined}
-                onLongPress={() => menu(p)}
-                end={
-                  <Pressable onPress={() => menu(p)} accessibilityRole="button" accessibilityLabel={`Opciones de ${p.name}`} hitSlop={12}>
-                    <Icon name="more" size={20} color={pal.muted} />
-                  </Pressable>
-                }
-              />
-            ))
-          ) : (
-            <Item first icon="folder" title="Sin proyectos" subtitle={state.installed ? 'Toca «Añadir proyecto»' : 'Primero instala Debian (Terminal Debian)'} />
-          )}
-        </Group>
+        {/* P097: los demás proyectos en una tira (tocar abre, mantener pulsado da opciones) y «＋ Nuevo»; la lista completa, plegada. */}
+        {ready ? (
+          <>
+            <SectionLabel>{all.length > 1 ? 'Otros proyectos' : 'Proyectos'}</SectionLabel>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
+              {all.slice(1).map((p) => (
+                <Chip key={p.path} label={`📁 ${p.name}`} onPress={() => open(p)} onLongPress={() => menu(p)} />
+              ))}
+              <Chip label="＋ Nuevo" onPress={() => setAdding(true)} />
+            </ScrollView>
+          </>
+        ) : null}
+        <Collapsible title={`Todos los proyectos (${all.length})`} detail="Buscar, abrir y opciones de cada uno" open={todos} onToggle={() => setTodos((v) => !v)}>
+          {all.length > 8 ? <GlassInput value={filter} onChangeText={setFilter} placeholder="Buscar proyecto" autoCapitalize="none" /> : null}
+          <Group>
+            {projects.length ? (
+              projects.map((p, i) => (
+                <Item
+                  key={p.path}
+                  first={i === 0}
+                  icon="folder"
+                  title={p.name}
+                  subtitle={p.path}
+                  onPress={ready ? () => open(p) : undefined}
+                  onLongPress={() => menu(p)}
+                  end={
+                    <Pressable onPress={() => menu(p)} accessibilityRole="button" accessibilityLabel={`Opciones de ${p.name}`} hitSlop={12}>
+                      <Icon name="more" size={20} color={pal.muted} />
+                    </Pressable>
+                  }
+                />
+              ))
+            ) : (
+              <Item first icon="folder" title="Sin proyectos" subtitle={state.installed ? 'Toca «Añadir proyecto»' : 'Primero instala Debian (Terminal Debian)'} />
+            )}
+          </Group>
+        </Collapsible>
         {papelera.length ? (
           <Collapsible title={`🗑 Papelera (${papelera.length})`} detail="Se recuperan con sus conversaciones; a los 7 días se borran solos" open={verPapelera} onToggle={() => setVerPapelera((v) => !v)}>
             <Group>

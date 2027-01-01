@@ -129,11 +129,11 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
 }
 
 /** Chip de vidrio (enlaces, carpetas, rutas). */
-export function Chip({ label, icon, onPress, soft }: { label: string; icon?: IconName; onPress?: () => void; soft?: boolean }) {
+export function Chip({ label, icon, onPress, onLongPress, soft }: { label: string; icon?: IconName; onPress?: () => void; onLongPress?: () => void; soft?: boolean }) {
   const glass = useGlass();
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} disabled={!onPress} hitSlop={8} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} onLongPress={onLongPress} disabled={!onPress} hitSlop={8} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       <View
         style={{
           flexDirection: 'row',

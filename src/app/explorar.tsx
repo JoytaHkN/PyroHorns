@@ -9,7 +9,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { Icon } from '@/components/icons';
 import { T } from '@/components/text';
 import { TileGrid, type Tile } from '@/components/tiles';
-import { useGlass } from '@/components/glass';
+import { Glass, useGlass } from '@/components/glass';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { fonts } from '@/theme/tokens';
@@ -18,70 +18,50 @@ if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental
   UIManager.setLayoutAnimationEnabledExperimental(true);
 }
 
+/** Reparte en filas de `n`. */
+const filasDe = <X,>(lista: X[], n: number): X[][] => Array.from({ length: Math.ceil(lista.length / n) }, (_, i) => lista.slice(i * n, i * n + n));
+
 const CAT_ICON: Record<Categoria, string> = {
   ia: '🤖', desarrollo: '🛠️', aprendizaje: '📚', productividad: '✅',
   multimedia: '🎬', seguridad: '🔒', conectividad: '🔗', archivos: '📁', sistema: '⚙️', medicion: '📏',
 };
 
-function AccordionCategory({ cat, expanded, onToggle }: {
-  cat: { id: Categoria; nombre: string };
-  expanded: boolean;
-  onToggle: () => void;
-}) {
+/** Una categoría como tarjeta: icono, nombre y cuántas funciones trae (P097, Explorar en tarjetas). */
+function CategoriaTarjeta({ cat, cuantas, expanded, onToggle }: { cat: { id: Categoria; nombre: string }; cuantas: number; expanded: boolean; onToggle: () => void }) {
   const pal = usePalette();
-  const items = porCategoria(cat.id);
-  if (items.length === 0) return null;
-
   return (
-    <View>
-      <Pressable
-        onPress={onToggle}
-        accessibilityRole="button"
-        accessibilityState={{ expanded }}
-        style={({ pressed }) => ({
-          flexDirection: 'row',
-          alignItems: 'center',
-          paddingVertical: 12,
-          paddingHorizontal: 14,
-          borderRadius: 14,
-          backgroundColor: pressed ? pal.surface2 : expanded ? pal.surface : 'transparent',
-        })}
-      >
-        <T size={20} maxScale={1.3} style={{ minWidth: 32, marginRight: 8 }}>{CAT_ICON[cat.id]}</T>
-        <T weight="semibold" size={15} style={{ flex: 1, color: pal.text }}>{cat.nombre}</T>
-        <T size={13} style={{ color: pal.muted, transform: [{ rotate: expanded ? '90deg' : '0deg' }] }}>▸</T>
-      </Pressable>
+    <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${cat.nombre}, ${cuantas} funciones`} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}>
+      <Glass raised={expanded} style={{ borderRadius: 22, padding: 14, gap: 6, minHeight: 96 }}>
+        <T size={26} maxScale={1.3}>{CAT_ICON[cat.id]}</T>
+        <T weight="semibold" size={14} maxScale={1.3} leading={1.15} style={{ color: pal.text }}>{cat.nombre}</T>
+        <T size={11} tone="muted" maxScale={1.3}>{`${cuantas} ${cuantas === 1 ? 'función' : 'funciones'}`}</T>
+      </Glass>
+    </Pressable>
+  );
+}
 
-      {expanded && (
-        <View style={{ gap: 1, paddingBottom: 4 }}>
-          {items.map((h) => {
-            const soloMovil = desktop && h.plataforma === 'movil';
-            return (
-              <Pressable
-                key={h.id}
-                onPress={soloMovil ? undefined : () => pressHerramienta(h, router, accionesHerramienta)}
-                accessibilityRole="button"
-                accessibilityLabel={h.titulo}
-                disabled={!!soloMovil}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  paddingVertical: 10,
-                  paddingLeft: 46,
-                  paddingRight: 14,
-                  borderRadius: 12,
-                  backgroundColor: pressed ? pal.surface2 : 'transparent',
-                  opacity: soloMovil ? 0.4 : 1,
-                })}
-              >
-                <T size={17} style={{ minWidth: 28, marginRight: 8 }}>{h.icono}</T>
-                <T size={14} style={{ flex: 1, color: pal.text }}>{h.titulo}</T>
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
-    </View>
+/** Las funciones de la categoría abierta, en un panel del ancho de la pantalla bajo su fila de tarjetas. */
+function CategoriaPanel({ id }: { id: Categoria }) {
+  const pal = usePalette();
+  return (
+    <Glass style={{ borderRadius: 22, paddingVertical: 6, paddingHorizontal: 6 }}>
+      {porCategoria(id).map((h) => {
+        const soloMovil = desktop && h.plataforma === 'movil';
+        return (
+          <Pressable
+            key={h.id}
+            onPress={soloMovil ? undefined : () => pressHerramienta(h, router, accionesHerramienta)}
+            accessibilityRole="button"
+            accessibilityLabel={h.titulo}
+            disabled={!!soloMovil}
+            style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, paddingHorizontal: 12, borderRadius: 14, backgroundColor: pressed ? pal.surface2 : 'transparent', opacity: soloMovil ? 0.4 : 1 })}
+          >
+            <T size={18} style={{ minWidth: 30, marginRight: 8 }}>{h.icono}</T>
+            <T size={14} style={{ flex: 1, color: pal.text }}>{h.titulo}</T>
+          </Pressable>
+        );
+      })}
+    </Glass>
   );
 }
 
@@ -103,6 +83,8 @@ export default function Explorar() {
   const { width } = useWindowDimensions();
   const fontScale = useSettings((s) => s.uiFontScale);
   const [q, setQ] = useState('');
+  // Con letra grande, una tarjeta por fila para que los nombres no se partan.
+  const columnas = fontScale > 1.15 ? 1 : 2;
   // Ninguna categoría arranca desplegada: cada una se abre solo cuando se la toca (pedido del usuario, 2026-12-27).
   const [expanded, setExpanded] = useState<Categoria | null>(null);
 
@@ -143,7 +125,7 @@ export default function Explorar() {
           </View>
         }
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 6, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 40 }}>
         {/* Donde estaba el buscador: los favoritos y el «＋» para elegirlos entre todas las funciones. Con una búsqueda en curso se ocultan. */}
         {filtered ? null : <FavoritosFila />}
 
@@ -154,13 +136,17 @@ export default function Explorar() {
             <TileGrid items={filtered.map(toTile)} columns={3} />
           )
         ) : (
-          CATEGORIAS.map((cat) => (
-            <AccordionCategory
-              key={cat.id}
-              cat={cat}
-              expanded={expanded === cat.id}
-              onToggle={() => toggle(cat.id)}
-            />
+          filasDe(CATEGORIAS.filter((c) => porCategoria(c.id).length > 0), columnas).map((fila) => (
+            <View key={fila[0]!.id} style={{ gap: 10 }}>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                {fila.map((cat) => (
+                  <CategoriaTarjeta key={cat.id} cat={cat} cuantas={porCategoria(cat.id).length} expanded={expanded === cat.id} onToggle={() => toggle(cat.id)} />
+                ))}
+                {/* Una fila incompleta deja el hueco para que las tarjetas midan lo mismo. */}
+                {Array.from({ length: columnas - fila.length }).map((_, i) => <View key={`v${i}`} style={{ flex: 1 }} />)}
+              </View>
+              {fila.some((c) => c.id === expanded) && expanded ? <CategoriaPanel id={expanded} /> : null}
+            </View>
           ))
         )}
       </ScrollView>
