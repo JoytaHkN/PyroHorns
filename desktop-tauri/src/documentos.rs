@@ -121,10 +121,11 @@ pub fn dibujar_pagina(pdf: &Path, indice: u32, salida: &Path, lado: u32) -> Resu
     let pdfium = pdfium()?;
     let doc = pdfium.load_pdf_from_file(&pdf.to_path_buf(), None).map_err(err)?;
     let paginas = doc.pages();
-    if indice >= paginas.len() as u32 {
-        return Err(format!("El PDF tiene {} páginas.", paginas.len()));
+    let total = paginas.len() as i64;
+    if i64::from(indice) >= total {
+        return Err(format!("El PDF tiene {total} páginas."));
     }
-    let pagina = paginas.get(indice as u16).map_err(err)?;
+    let pagina = paginas.get(indice as _).map_err(err)?;
     let mayor = pagina.width().value.max(pagina.height().value).max(1.0);
     let config = PdfRenderConfig::new().scale_page_by_factor(lado as f32 / mayor);
     let imagen = pagina.render_with_config(&config).map_err(err)?.as_image().map_err(err)?;
