@@ -18,6 +18,8 @@ export interface PruebaGuardada {
   correcto?: boolean;
   /** Los informes descifrados. */
   recogida?: Recogida;
+  /** Hallazgos que el usuario descartó (del emulador, ya sabidos…): `claveHallazgo`. No se mandan al Taller en bloque. */
+  descartados?: string[];
 }
 
 interface Probadores {
@@ -30,6 +32,7 @@ interface Probadores {
   agregar: (p: PruebaGuardada) => void;
   actualizar: (id: number, cambios: Partial<PruebaGuardada>) => void;
   quitar: (id: number) => void;
+  alternarDescartado: (id: number, clave: string) => void;
   setPersonas: (ids: string[]) => void;
   setMotor: (m: Motor) => void;
   setModelo: (m: Motor, id: string) => void;
@@ -49,6 +52,14 @@ export const useProbadores = create<Probadores>()(
       agregar: (p) => set((s) => ({ pruebas: [p, ...s.pruebas.filter((x) => x.id !== p.id)].slice(0, MAX) })),
       actualizar: (id, cambios) => set((s) => ({ pruebas: s.pruebas.map((x) => (x.id === id ? { ...x, ...cambios } : x)) })),
       quitar: (id) => set((s) => ({ pruebas: s.pruebas.filter((x) => x.id !== id) })),
+      alternarDescartado: (id, clave) =>
+        set((s) => ({
+          pruebas: s.pruebas.map((x) => {
+            if (x.id !== id) return x;
+            const ya = x.descartados ?? [];
+            return { ...x, descartados: ya.includes(clave) ? ya.filter((c) => c !== clave) : [...ya, clave] };
+          }),
+        })),
       setPersonas: (personas) => set({ personas }),
       setMotor: (motor) => set({ motor }),
       setModelo: (m, id) => set((s) => ({ modelo: { ...s.modelo, [m]: id } })),

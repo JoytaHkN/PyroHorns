@@ -645,5 +645,79 @@ export function mensajeParaTaller(h: Hallazgo & { persona: string }): string {
   ].join('\n');
 }
 
+type HallazgoDe = Hallazgo & { persona: string };
+
+/** Identifica un hallazgo dentro de una prueba (para marcarlo como descartado). */
+export const claveHallazgo = (h: HallazgoDe): string => `${h.persona}|${h.titulo}`;
+
+const palabras = (t: string): Set<string> =>
+  new Set(
+    t
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .split(/[^a-z0-9]+/)
+      .filter((w) => w.length > 3),
+  );
+
+/** Dos probadores suelen decir lo mismo con otras palabras: se tratan como uno si comparten al menos 60 % de sus palabras. */
+export function parecidos(a: string, b: string): boolean {
+  const x = palabras(a);
+  const y = palabras(b);
+  if (!x.size || !y.size) return a.trim().toLowerCase() === b.trim().toLowerCase();
+  let comunes = 0;
+  for (const w of x) if (y.has(w)) comunes++;
+  return comunes / Math.min(x.size, y.size) >= 0.6;
+}
+
+export interface GrupoHallazgo {
+  /** El más grave del grupo (el primero, si la lista viene ordenada). */
+  hallazgo: HallazgoDe;
+  /** Quiénes lo vieron (sin repetir). */
+  personas: string[];
+  capturas: string[];
+}
+
+/** Junta los hallazgos que dicen lo mismo (misma pantalla y título parecido). El orden de entrada se respeta. */
+export function agruparHallazgos(lista: HallazgoDe[]): GrupoHallazgo[] {
+  const grupos: GrupoHallazgo[] = [];
+  for (const h of lista) {
+    const g = grupos.find((x) => x.hallazgo.pantalla.trim().toLowerCase() === h.pantalla.trim().toLowerCase() && parecidos(x.hallazgo.titulo, h.titulo));
+    if (!g) {
+      grupos.push({ hallazgo: h, personas: [h.persona], capturas: [...h.capturas] });
+      continue;
+    }
+    if (!g.personas.includes(h.persona)) g.personas.push(h.persona);
+    for (const c of h.capturas) if (!g.capturas.includes(c)) g.capturas.push(c);
+  }
+  return grupos;
+}
+
+/** Los hallazgos que se mandan juntos: sin los descartados (por su clave), con «solo los que bloquean» si se pide. */
+export function hallazgosParaEnviar(lista: HallazgoDe[], descartados: string[], soloBloquean: boolean): GrupoHallazgo[] {
+  return agruparHallazgos(lista.filter((h) => !descartados.includes(claveHallazgo(h)) && (!soloBloquean || h.gravedad.toLowerCase() === 'blocker')));
+}
+
+const CAPTURAS_POR_HALLAZGO = 3;
+
+/** Un solo mensaje para el agente del Taller con varios hallazgos, del más grave al menos (sin repetidos). */
+export function mensajeVariosParaTaller(grupos: GrupoHallazgo[]): string {
+  const cuerpo = grupos.map((g, i) => {
+    const h = g.hallazgo;
+    const quienes = g.personas.map((id) => personaDe(id)?.nombre ?? id).join(', ');
+    return [
+      `${i + 1}. «${h.titulo}» (gravedad: ${GRAVEDAD[h.gravedad.toLowerCase()] ?? h.gravedad}${h.pantalla ? `; pantalla: ${h.pantalla}` : ''}; lo vio ${quienes}).`,
+      ...g.capturas.slice(0, CAPTURAS_POR_HALLAZGO).map((c) => `   - ${c}`),
+    ].join('\n');
+  });
+  return [
+    `Unos probadores con IA encontraron ${grupos.length === 1 ? 'este fallo' : `estos ${grupos.length} fallos`} en la app, del más grave al menos (ya sin repetidos). Las capturas van por su ruta: ábrelas antes de cambiar nada.`,
+    '',
+    ...cuerpo,
+    '',
+    'Para cada uno, comprueba si es un fallo real de la app (no del emulador: por ejemplo, cierres con SIGILL en libndk_translation son del traductor ARM del emulador), busca la causa y corrígelo. Hazlos en orden y dime cuáles descartaste y por qué.',
+  ].join('\n');
+}
+
 /** Tiempo estimado de una prueba, en minutos: bajar el APK y arrancar los emuladores, más 4–8 min por agente (todos a la vez). */
 export const minutosEstimados = (telefonos: number): [number, number] => (telefonos ? [15, telefonos > 10 ? 35 : 25] : [0, 0]);

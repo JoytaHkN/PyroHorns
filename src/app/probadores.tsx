@@ -26,9 +26,11 @@ import {
   ESPECIALISTAS_TODOS,
   PERSONAS,
   PERSONAS_POR_DEFECTO,
+  claveHallazgo,
   detectarScript,
   estadoScript,
   hallazgosOrdenados,
+  hallazgosParaEnviar,
   lanzamientoValido,
   lanzarScript,
   leerDeteccion,
@@ -37,6 +39,7 @@ import {
   leerRun,
   leerRunId,
   mensajeParaTaller,
+  mensajeVariosParaTaller,
   minutosEstimados,
   motorDe,
   ordenSecreto,
@@ -198,6 +201,12 @@ export default function ProbadoresScreen() {
     }
   };
 
+  const variosAlTaller = (lista: (Hallazgo & { persona: string })[], descartados: string[], soloBloquean: boolean) =>
+    router.push({
+      pathname: '/taller-chat',
+      params: { path, name, prefill: mensajeVariosParaTaller(hallazgosParaEnviar(lista, descartados, soloBloquean)) },
+    });
+
   const alTaller = (h: Hallazgo & { persona: string }) =>
     router.push({ pathname: '/taller-chat', params: { path, name, prefill: mensajeParaTaller(h) } });
 
@@ -330,6 +339,9 @@ export default function ProbadoresScreen() {
           const hechos = e?.telefonos.filter((t) => t.terminado).length ?? 0;
           const total = e?.telefonos.length || p.personas.length;
           const lista = p.recogida ? hallazgosOrdenados(p.recogida) : [];
+          const descartados = p.descartados ?? [];
+          const nTodos = hallazgosParaEnviar(lista, descartados, false).length;
+          const nBloquean = hallazgosParaEnviar(lista, descartados, true).length;
           return (
             <Glass key={p.id} raised style={{ borderRadius: 22, padding: 12, gap: 8 }}>
               <T size={13} weight="semibold">
@@ -373,10 +385,22 @@ export default function ProbadoresScreen() {
                   {r.informe ? <Chip label="📄 Informe" soft onPress={() => void verInforme(r.persona, r.informe!)} /> : null}
                 </View>
               ))}
+              {lista.length ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  <Chip label={`🛠 Bloquean (${nBloquean}) al Taller`} soft={!nBloquean} onPress={nBloquean ? () => variosAlTaller(lista, descartados, true) : undefined} />
+                  <Chip label={`🛠 Todos (${nTodos}) al Taller`} soft={!nTodos} onPress={nTodos ? () => variosAlTaller(lista, descartados, false) : undefined} />
+                </View>
+              ) : null}
+              {lista.length ? (
+                <T size={11} tone="muted">
+                  Se mandan en un solo mensaje, del más grave al menos y sin repetidos. Los descartados no van.
+                </T>
+              ) : null}
               {lista.map((h, i) => {
+                const descartado = descartados.includes(claveHallazgo(h));
                 const fotos = h.capturas.map((c) => rutaEnTelefono(c, workspace)).filter((x): x is string => !!x);
                 return (
-                  <View key={`${h.persona}-${i}`} style={{ flexDirection: 'row', gap: 10, borderTopWidth: 1, borderTopColor: pal.line, paddingTop: 8 }}>
+                  <View key={`${h.persona}-${i}`} style={{ flexDirection: 'row', gap: 10, borderTopWidth: 1, borderTopColor: pal.line, paddingTop: 8, opacity: descartado ? 0.5 : 1 }}>
                     {fotos[0] ? (
                       <Pressable onPress={() => setFoto({ url: fileUri(fotos[0]!), alt: h.titulo })} accessibilityLabel={`Ver la captura de «${h.titulo}»`}>
                         <Image source={{ uri: fileUri(fotos[0]) }} style={{ width: 46, height: 82, borderRadius: 6 }} resizeMode="cover" />
@@ -397,6 +421,7 @@ export default function ProbadoresScreen() {
                           <Chip key={f} label={`Captura ${k + 2}`} soft onPress={() => setFoto({ url: fileUri(f), alt: h.titulo })} />
                         ))}
                         <Chip label="🛠 Al Taller" onPress={() => alTaller(h)} />
+                        <Chip label={descartado ? '↩ Volver a incluir' : '🚫 Descartar'} soft onPress={() => st.alternarDescartado(p.id, claveHallazgo(h))} />
                       </View>
                     </View>
                   </View>
