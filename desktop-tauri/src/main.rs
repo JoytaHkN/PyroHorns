@@ -9,6 +9,7 @@ mod embeddings;
 mod sistema;
 mod motor;
 mod dictado;
+mod opencode;
 mod voz;
 
 use almacen::Almacen;
@@ -186,6 +187,7 @@ fn main() {
             sistema::configurar(datos.clone());
             voz::configurar(datos.clone(), app.path().resource_dir()?);
             dictado::configurar(app.handle().clone());
+            opencode::configurar(datos.clone());
             app.manage(almacen);
             app.manage(Cache(cache));
             app.manage(Descargas::default());
@@ -212,6 +214,7 @@ fn main() {
                     motor.parar();
                 }
                 embeddings::parar();
+                opencode::parar();
             }
         });
 }

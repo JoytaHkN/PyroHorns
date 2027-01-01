@@ -34,6 +34,7 @@ base64 = "0.22"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
 dirs = "5"
 tar = "0.4"
+flate2 = "1"
 bzip2 = "0.6"
 cpal = "0.15"
 rodio = { version = "0.20", default-features = false, features = ["wav"] }

@@ -283,6 +283,7 @@ pub fn despachar(op: &str, a: &Value, cache: &Path) -> Result<Value, String> {
         "mem_info" | "reset_peak" | "cpu_info" | "device_status" | "device_model" | "is_charging" | "diag_append" | "diag_text_append" | "diag_read" | "diag_clear"
         | "diag_texts_clear" | "diag_full" | "work_start" | "work_stop" | "work_is" | "screen_on" => crate::sistema::despachar(op, a),
         "listen_once" | "listen_stop" | "listen_discard" | "voices_dir" | "dictation_dir" | "voice_extract" | "dictation_extract" | "voice_prune" | "voice_delete" | "voice_stop" | "voice_speak" | "voice_measure" | "voice_to_file" => crate::voz::despachar(op, a),
+        "opencode_info" | "opencode_extract" | "opencode_start" | "opencode_status" | "opencode_stop" | "opencode_config" => crate::opencode::despachar(op, a),
         "read_document" | "pdf_pages" | "pdf_render" | "ocr_image" | "ocr_page" => crate::documentos::despachar(op, a, cache),
         otro => Err(format!("Operación de archivos desconocida: {otro}")),
     }

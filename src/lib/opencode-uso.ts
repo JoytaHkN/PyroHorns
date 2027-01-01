@@ -142,10 +142,13 @@ export const modoPresupuestoAhora = (ahora = Date.now()): ModoPresupuestoGo => m
  * opencode.ai. Lanza un error con un mensaje claro si no hay llave o la página no contesta.
  */
 export async function leerUsoGo(): Promise<UsoVentana[]> {
-  const { linuxRun } = await import('@pyrohorns/llama/src/terminal');
   const { useSettings } = await import('@/store/settings');
   const slot = cuentaDe(useSettings.getState().cuentaAgente, 'opencode');
-  const key = llaveDeAuth(String(await linuxRun(`cat ${opencodeAuthFile(slot)} 2>/dev/null`, false, 15).catch(() => '')));
+  // En el PC la llave está guardada cifrada por la app; en el teléfono, en el auth.json de la cuenta dentro de Debian.
+  const { enPc, llaveOpenCodePc } = await import('@/lib/opencode-pc');
+  const key = enPc()
+    ? llaveOpenCodePc(slot)
+    : llaveDeAuth(String(await (await import('@pyrohorns/llama/src/terminal')).linuxRun(`cat ${opencodeAuthFile(slot)} 2>/dev/null`, false, 15).catch(() => '')));
   if (!key) throw new Error('Falta la llave de opencode.ai: guárdala en Inicio de sesión → OpenCode.');
   const res = await fetch('https://opencode.ai/zen/go/v1/usage', { headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' } });
   if (res.status === 401 || res.status === 403) throw new Error('opencode.ai no aceptó la llave. Revisa que sea la de tu suscripción Go.');

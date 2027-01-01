@@ -7,6 +7,8 @@ import { hasAllFilesAccess } from '@pyrohorns/llama';
 import { getOpencodeKey } from '@/lib/metodologia-key';
 import { opencodeProxyConfig } from '@/lib/opencode-proxy';
 import { cuentaDe, llaveDeAuth, opencodeAuthFile, opencodeDataHome } from '@/lib/cuentas-dobles';
+import { carpetaTrabajoOpenCode, enPc, llaveOpenCodePc } from '@/lib/opencode-pc';
+import { fsAsync } from '@/desktop/fs/puente';
 import { cliInstalled, linuxRun, openCodeConfig, openCodeStart, openCodeStatus, openCodeStop } from '@pyrohorns/llama/src/terminal';
 import type { LocalAgentRef } from '@/data/models';
 import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/types';
@@ -22,7 +24,8 @@ export interface OpenCodeServer {
   password: string;
 }
 
-const WORKSPACE = '/workspace';
+/** `/workspace` en el Debian del teléfono; en el PC, la carpeta de proyectos (P101). */
+const workspace = (): string => carpetaTrabajoOpenCode();
 
 const abortError = () => Object.assign(new Error('Aborted'), { name: 'AbortError' });
 const enc = (value: string) => encodeURIComponent(value);
@@ -179,7 +182,7 @@ async function conectarLlaveGuardada(server: OpenCodeServer): Promise<void> {
   const slot = cuentaDe(useSettings.getState().cuentaAgente, 'opencode');
   if (llaveRevisada.has(slot)) return;
   llaveRevisada.add(slot);
-  const key = llaveDeAuth(String(await linuxRun(`cat ${opencodeAuthFile(slot)} 2>/dev/null`, false, 15).catch(() => '')));
+  const key = enPc() ? llaveOpenCodePc(slot) : llaveDeAuth(String(await linuxRun(`cat ${opencodeAuthFile(slot)} 2>/dev/null`, false, 15).catch(() => '')));
   if (!key) return;
   const lista = (dataList(await request(server, 'api/integration')) as RawIntegration[]).find((i) => i.id === INTEGRACIONES_PAGO[0]);
   if ((lista?.connections ?? []).length > 0) return;
@@ -244,7 +247,8 @@ const quote = (s: string) => `'${s.replace(/'/g, `'\\''`)}'`;
 
 /** Si la carpeta del proyecto aún no existe en Debian, OpenCode responde `LocationNotFoundError` al crear la sesión ahí. */
 async function ensureDirectory(directory: string): Promise<void> {
-  if (directory === WORKSPACE) return;
+  if (directory === workspace()) return;
+  if (enPc()) return void (await fsAsync('mkdir', { path: directory, intermediates: true, idempotent: true }).catch(() => {}));
   await linuxRun(`mkdir -p ${quote(directory)}`, shareStorage(), 5).catch(() => {});
 }
 
@@ -256,10 +260,10 @@ async function ensureDirectory(directory: string): Promise<void> {
 export const packSession = (id: string, directory: string): string => `${id}@${directory}`;
 export function unpackSession(saved: string): { id: string; directory: string } {
   const at = saved.indexOf('@');
-  return at < 0 ? { id: saved, directory: WORKSPACE } : { id: saved.slice(0, at), directory: saved.slice(at + 1) };
+  return at < 0 ? { id: saved, directory: workspace() } : { id: saved.slice(0, at), directory: saved.slice(at + 1) };
 }
 
-async function createSession(server: OpenCodeServer, key?: string, directory = WORKSPACE): Promise<string> {
+async function createSession(server: OpenCodeServer, key?: string, directory = workspace()): Promise<string> {
   await ensureDirectory(directory);
   const created = await request(server, 'api/session', { method: 'POST', body: { title: 'PyroHorns', location: { directory } } });
   const id = createdId(created);
@@ -284,7 +288,7 @@ const sendPrompt = (server: OpenCodeServer, session: string, text: string) =>
 export async function runOpenCodeTurn(o: OpenCodeTurnOptions): Promise<void> {
   await unloadLlamaModel();
   const server = await ensureOpenCodeServer();
-  const directory = o.directory ?? WORKSPACE;
+  const directory = o.directory ?? workspace();
   const saved = o.sessionKey ? sessionOf('opencode', o.sessionKey) : undefined;
   const kept = saved ? unpackSession(saved) : undefined;
   let sessionId: string = (kept && kept.directory === directory ? kept.id : undefined) ?? (await createSession(server, o.sessionKey, directory));
