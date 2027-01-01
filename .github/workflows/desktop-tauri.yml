@@ -55,8 +55,10 @@ jobs:
           Xvfb :99 -screen 0 1200x820x24 >/dev/null 2>&1 &
           export DISPLAY=:99
           sleep 2
-          dpkg -L pyrohorns
-          bin=$(dpkg -L pyrohorns | grep -E '^/usr/bin/[^/]+$' | head -1)
+          pkg=$(dpkg-deb -f desktop-tauri/target/release/bundle/deb/*.deb Package)
+          echo "Paquete: $pkg"
+          dpkg -L "$pkg"
+          bin=$(dpkg -L "$pkg" | grep -E '^/usr/bin/[^/]+$' | head -1)
           "$bin" > /tmp/app.log 2>&1 &
           app=$!
           sleep 40
@@ -64,7 +66,7 @@ jobs:
           tail -30 /tmp/app.log
           kill -0 $app
           kill $app
-          test -x "$(dpkg -L pyrohorns | grep -E '/llama/llama-server$' | head -1)"
+          test -x "$(dpkg -L "$pkg" | grep -E '/llama/llama-server$' | head -1)"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
