@@ -42,3 +42,14 @@ Motor de chat con llama.cpp (proceso `llama-server` por HTTP), descarga de model
 ## Decisiones que el usuario debe tomar para la fase 1
 - Carpeta del proyecto Tauri (`desktop-tauri/`, junto a `desktop/`).
 - Si la ventana sigue cargando el export web de Expo (recomendado: así la interfaz es la misma) o se reescribe la interfaz.
+
+## Corrección de la fase 2 (2027-01-01): el trabajo real de «Archivos» es mayor que las 22 funciones
+`expo-file-system` (su `File`, `Directory` y `Paths`) **no funciona en la versión web**: `ExpoFileSystem.web.ts` solo avisa «not supported on web».
+76 archivos de la app lo usan (modelos, Mis documentos, Estudio, Notas, Escáner, descargas…), así que hoy en escritorio no leen ni guardan archivos
+aunque se implementen las 22 funciones del puente. Además, su API y `fileSize`/`hasAllFilesAccess` son **síncronas**, y las órdenes de Tauri son asíncronas.
+- **Lo que hay que hacer (A, recomendado):** un reemplazo de `expo-file-system` para escritorio (alias de Metro solo en web) con la misma API, apoyado en
+  una dirección propia de Tauri que la interfaz puede llamar de forma síncrona (XHR síncrono a un protocolo propio `pyrohorns-sync://`), más las 22
+  funciones del puente (hash, descargas con progreso, abrir/compartir, guardar en «galería» = `~/Imágenes/PyroHorns`, descomprimir).
+- B: volver asíncronas las llamadas de los 76 archivos (cambia también Android; muy invasivo).
+- C: guardar en el navegador (OPFS/IndexedDB): no necesita Rust, pero los archivos no son archivos reales (el motor llama.cpp no los ve).
+- PDF y OCR (pdfium, Tesseract) van aparte, en la fase 2b, con su licencia verificada.
