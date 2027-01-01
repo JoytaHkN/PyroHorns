@@ -27,12 +27,14 @@ const offenders = readdirSync(dir)
 check(offenders.length === 0, `ninguna otra función asíncrona espera a Linux en el hilo de todas${offenders.length ? `: ${offenders.map(([f]) => f).join(', ')}` : ''}`);
 check(/AsyncFunction\("takeIncoming"\) Coroutine \{[\s\S]{0,200}?withContext\(Dispatchers\.IO\)/.test(llama), 'recoger lo compartido lee fuera del hilo de todas');
 
-// 2. Cada cosa recibida abre su pantalla; el enlace compartido, una nota nueva (sin guardar, S11).
+// 2. Cada cosa recibida abre su pantalla; un enlace compartido va directo a descargarlo (automático) y el texto sin enlace, a una nota nueva (sin guardar, S11).
 const link = parseIncoming('{"kind":"share","text":"https://www.instagram.com/reel/ejemplo/"}');
-check(link !== null && incomingScreen(link, false, 1)?.pathname === '/note' && incomingScreen(link, false, 1)?.params.incoming === 'share', 'un enlace compartido abre una nota');
+const linkScreen = link && incomingScreen(link, false, 1);
+check(link !== null && linkScreen?.pathname === '/descargar-videos' && linkScreen?.params.url === 'https://www.instagram.com/reel/ejemplo/', 'un enlace compartido abre la descarga y pasa el enlace');
 const created = parseIncoming('{"kind":"create","text":"idea"}');
-check(created !== null && incomingScreen(created, false, 1)?.params.incoming === 'create', '«crear nota» también');
-check(link !== null && incomingScreen(link, true, 7)?.pathname === '/finanzas' && incomingScreen(link, true, 7)?.params.t === '7', 'un aviso de banco va a Finanzas');
+const createdScreen = created && incomingScreen(created, false, 1);
+check(created !== null && createdScreen?.pathname === '/note' && createdScreen?.params.incoming === 'create', 'texto sin enlace abre una nota');
+check(link !== null && incomingScreen(link, true, 7)?.pathname === '/finanzas' && incomingScreen(link, true, 7)?.params.t === '7', 'un aviso de banco va a Finanzas (antes que el enlace)');
 const torrent = parseIncoming('{"kind":"torrent","text":"magnet:?xt=urn:btih:ejemplo"}');
 check(torrent !== null && incomingScreen(torrent, false, 1)?.pathname === '/torrents', 'el torrent va a Torrents');
 const media = parseIncoming('{"kind":"media","text":"file:///cache/ejemplo.mp4"}');

@@ -64,5 +64,5 @@ check(useVideosPrefs.getState().destinos[0]?.id === 'galeria', 'la galería no s
 // La pantalla.
 const ui = readFileSync(join(process.cwd(), 'src/app/descargar-videos.tsx'), 'utf8');
 check(ui.includes('Guardar en') && ui.includes('＋ Carpeta del teléfono') && ui.includes('＋ Carpeta en la galería') && ui.includes('Rutas de descarga'), 'la pantalla deja elegir dónde y guardar rutas');
-check(ui.includes('prefs.recordar(formato, destino.id)') && ui.includes('Marcado como la última vez'), 'la pantalla recuerda la última elección');
+check(ui.includes('prefs.recordar(formato, destino.id)') && ui.includes('Listo para bajar:'), 'la pantalla recuerda la última elección y la resume');
 done();

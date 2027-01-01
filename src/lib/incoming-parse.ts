@@ -1,3 +1,5 @@
+import { firstUrl } from '@/lib/videos-descarga';
+
 /** Lo que otras apps envían a PyroHorns (P28-F5), ya leído del módulo nativo. Puro. */
 export interface Incoming {
   /** `image`: `text` es la ruta de una copia de la imagen compartida. */
@@ -34,8 +36,13 @@ export function incomingScreen(incoming: Incoming, bankMail: boolean, now: numbe
     case 'calendar':
       return { pathname: '/calendario', params: { orden: incoming.text, t } };
     case 'share':
-    case 'create':
-      return bankMail ? { pathname: '/finanzas', params: { correo: incoming.text, t } } : { pathname: '/note', params: { incoming: incoming.kind } };
+    case 'create': {
+      if (bankMail) return { pathname: '/finanzas', params: { correo: incoming.text, t } };
+      // Un enlace compartido va directo a descargarlo (la pantalla lo lee sola). El texto sin enlace sigue como nota.
+      const url = firstUrl(incoming.text);
+      if (url) return { pathname: '/descargar-videos', params: { url, t } };
+      return { pathname: '/note', params: { incoming: incoming.kind } };
+    }
     default:
       return null;
   }

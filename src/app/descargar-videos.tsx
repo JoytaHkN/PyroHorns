@@ -9,7 +9,7 @@ import { openMedia, shareMedia } from '@pyrohorns/llama';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Directory } from 'expo-file-system';
 import { useEffect, useRef, useState, type ComponentType } from 'react';
-import { Image, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { Alert } from '@/components/dialog';
 import { ActionButton, ErrorNote, IconAction, InfoNote, MediaCard, MediaThumb, MetaChip, RouteRow, StatusBadge, type Tone } from '@/components/media-card';
@@ -42,6 +42,7 @@ import {
   type VideoInfo,
 } from '@/lib/videos-descarga';
 import { forgetSession, hasSession, readInfo, saveSession, startDownload, stopDownload } from '@/lib/videos-motor';
+import { useIncoming } from '@/store/incoming';
 import { useVideos } from '@/store/videos';
 import { useVideosPrefs } from '@/store/videos-prefs';
 import { usePalette } from '@/theme/use-palette';
@@ -260,77 +261,156 @@ export default function DescargarVideos() {
           <Glass raised style={{ borderRadius: 24, padding: 14, gap: 10 }}>
             <StatusBadge tone="error" label="No se pudo leer el video" />
             <ErrorNote summary={resumenError(problem.error).resumen} {...(resumenError(problem.error).detalle ? { detail: resumenError(problem.error).detalle! } : {})} />
-            {problem.login && problem.site ? (
-              <View style={{ flexDirection: 'row' }}>
-                <ActionButton primary icon="lock" label={`Iniciar sesión en ${problem.site}`} onPress={() => setBrowser(problem.site)} />
-              </View>
-            ) : null}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {problem.login && problem.site ? <ActionButton primary icon="lock" label={`Iniciar sesión en ${problem.site}`} onPress={() => setBrowser(problem.site)} /> : null}
+              {firstUrl(input) ? <ActionButton icon="note" label="Guardar como nota" onPress={() => { useIncoming.getState().set(firstUrl(input) ?? input.trim()); router.push({ pathname: '/note', params: { incoming: 'share' } }); }} /> : null}
+            </View>
           </Glass>
         ) : null}
 
         {info ? (
-          <Glass raised style={{ borderRadius: 24, padding: 14, gap: 10 }}>
+          <Glass raised style={{ borderRadius: 24, padding: 14, gap: 12 }}>
             {info.thumbnail ? <Image source={{ uri: info.thumbnail }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: pal.surface }} resizeMode="cover" accessibilityLabel="Miniatura" /> : null}
-            <T size={16} weight="semibold">{info.title}</T>
-            <T size={12} tone="muted">
-              {[info.uploader, formatDuration(info.duration), info.extractor, info.isLive ? 'en directo' : null].filter(Boolean).join(' · ')}
-            </T>
+            <View style={{ gap: 2 }}>
+              <T size={17} weight="semibold">{info.title}</T>
+              <T size={12} tone="muted">
+                {[info.uploader, formatDuration(info.duration), info.extractor, info.isLive ? 'en directo' : null].filter(Boolean).join(' · ')}
+              </T>
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 10, borderRadius: 14, backgroundColor: pal.surface2, borderWidth: 1, borderColor: pal.line }}>
+              <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: pal.ink }} />
+              <T size={12} tone="muted" style={{ flex: 1 }}>
+                <T size={12} weight="semibold">Listo para bajar: </T>
+                {`${formatoTexto(formato)} · ${destinoTexto(destino, formato.calidad === 'audio')}`}
+              </T>
+            </View>
+
             {info.kind === 'playlist' && info.count > 1 ? (
-              <View style={{ gap: 6 }}>
-                <T size={13}>{`Es una lista o un carrusel de ${info.count}. ¿Qué bajo?`}</T>
+              <View style={{ gap: 8, padding: 12, borderRadius: 16, backgroundColor: pal.surface2, borderWidth: 1, borderColor: pal.line }}>
+                <T size={13} weight="semibold">{`Lista o carrusel de ${info.count}`}</T>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   <Chip label={`${scope === 'todo' ? '✓ ' : ''}Todo (${info.count})`} soft={scope !== 'todo'} onPress={() => setScope('todo')} />
                   <Chip label={`${scope === 'primero' ? '✓ ' : ''}Solo el primero`} soft={scope !== 'primero'} onPress={() => setScope('primero')} />
                 </View>
               </View>
             ) : null}
-            <T size={12} tone="muted">{`Marcado como la última vez: ${formatoTexto(prefs.ultimo)} → ${destinoTexto(prefs.destinos.find((d) => d.id === prefs.ultimoDestino) ?? prefs.destinos[0]!, prefs.ultimo.calidad === 'audio')}`}</T>
-            <T size={13} weight="semibold">Calidad</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {options.map((q) => (
-                <Chip key={q} label={`${formato.calidad === q ? '✓ ' : ''}${qualityLabel(q, info)}`} soft={formato.calidad !== q} onPress={() => cambiar({ calidad: q })} />
-              ))}
-            </View>
-            {formato.calidad === 'audio' ? (
-              <>
-                <T size={13} weight="semibold">Formato del audio</T>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {FORMATOS_AUDIO.map((a) => (
-                    <Chip key={a.id} label={`${formato.audio === a.id ? '✓ ' : ''}${a.label}`} soft={formato.audio !== a.id} onPress={() => cambiar({ audio: a.id })} />
-                  ))}
+
+            <View style={{ gap: 8, paddingTop: 4, borderTopWidth: 1, borderTopColor: pal.line }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: pal.surface2, alignItems: 'center', justifyContent: 'center' }}><T size={14}>✦</T></View>
+                  <View style={{ flex: 1 }}>
+                    <T size={14} weight="semibold">Calidad</T>
+                    <T size={11} tone="muted">El tamaño y la nitidez</T>
+                  </View>
                 </View>
-              </>
-            ) : (
-              <>
-                <T size={13} weight="semibold">Formato del video</T>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                  {CONTENEDORES.map((c) => (
-                    <Chip key={c.id} label={`${formato.contenedor === c.id ? '✓ ' : ''}${c.label}`} soft={formato.contenedor !== c.id} onPress={() => cambiar({ contenedor: c.id })} />
-                  ))}
-                  <Chip label={`${formato.subtitulos ? '✓ ' : ''}Subtítulos (es/en)`} soft={!formato.subtitulos} onPress={() => cambiar({ subtitulos: !formato.subtitulos })} />
-                </View>
-                <T size={11} tone="muted">{CONTENEDORES.find((c) => c.id === formato.contenedor)?.hint}</T>
-              </>
-            )}
-            <T size={13} weight="semibold">Guardar en</T>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {prefs.destinos.map((d) => (
-                <Chip key={d.id} label={`${destino.id === d.id ? '✓ ' : ''}${d.tipo === 'galeria' ? `🖼 ${d.nombre}` : `📁 ${d.nombre}`}`} soft={destino.id !== d.id} onPress={() => setDestinoId(d.id)} />
-              ))}
-              <Chip label="＋ Carpeta en la galería" soft onPress={() => setNuevaCarpeta('')} />
-              <Chip label="＋ Carpeta del teléfono" soft onPress={() => void elegirCarpeta()} />
+                <T size={12} weight="semibold" tone="ink">{formato.calidad === 'audio' ? 'Audio' : (info.heights[0] && formato.calidad === 'mejor' ? `${info.heights[0]}p` : formato.calidad === 'mejor' ? 'Mejor' : `${formato.calidad}p`)}</T>
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {options.map((q) => {
+                  const on = formato.calidad === q;
+                  const hint = q === 'audio' ? 'MP3' : q === 'mejor' ? (info.heights[0] ? `${info.heights[0]}p` : 'máx.') : q === '720' ? 'ligero' : q === '480' ? 'ahorra' : 'HD';
+                  return (
+                    <Pressable key={q} onPress={() => cambiar({ calidad: q })} accessibilityRole="button" accessibilityLabel={qualityLabel(q, info)} accessibilityState={{ selected: on }}
+                      style={{ flexGrow: 1, flexBasis: 72, minWidth: 68, paddingVertical: 10, paddingHorizontal: 8, borderRadius: 14, alignItems: 'center', gap: 2, backgroundColor: on ? pal.raise : pal.surface2, borderWidth: 1, borderColor: on ? pal.ink : pal.line }}>
+                      <T size={13} weight="semibold" tone={on ? 'ink' : 'muted'}>{q === 'audio' ? 'Audio' : q === 'mejor' ? 'Mejor' : `${q}p`}</T>
+                      <T size={10} tone="muted">{hint}</T>
+                    </Pressable>
+                  );
+                })}
+              </View>
             </View>
-            {nuevaCarpeta !== null ? (
-              <View style={{ gap: 6 }}>
-                <GlassInput value={nuevaCarpeta} onChangeText={setNuevaCarpeta} placeholder="Nombre (p. ej., Cursos)" accessibilityLabel="Nombre de la carpeta en la galería" onSubmitEditing={crearCarpetaGaleria} />
-                <View style={{ flexDirection: 'row', gap: 8 }}>
-                  <Pill small primary label="Crear y usar" icon="check" onPress={crearCarpetaGaleria} />
-                  <Pill small label="Cancelar" onPress={() => setNuevaCarpeta(null)} />
+
+            <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: pal.line }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: pal.surface2, alignItems: 'center', justifyContent: 'center' }}><T size={14}>▣</T></View>
+                <View style={{ flex: 1 }}>
+                  <T size={14} weight="semibold">{formato.calidad === 'audio' ? 'Formato del audio' : 'Formato'}</T>
+                  <T size={11} tone="muted">{formato.calidad === 'audio' ? 'Cómo se guarda el sonido' : 'Cómo se guarda el archivo'}</T>
                 </View>
               </View>
-            ) : null}
-            <T size={11} tone="muted">{`Quedará en ${destinoTexto(destino, formato.calidad === 'audio')}.`}</T>
-            <Pill primary label="Descargar" icon="down" onPress={download} />
+              {formato.calidad === 'audio' ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {FORMATOS_AUDIO.map((a) => {
+                    const on = formato.audio === a.id;
+                    return (
+                      <Pressable key={a.id} onPress={() => cambiar({ audio: a.id })} accessibilityRole="button" accessibilityLabel={a.label} accessibilityState={{ selected: on }}
+                        style={{ flexGrow: 1, flexBasis: 90, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: on ? pal.raise : pal.surface2, borderWidth: 1, borderColor: on ? pal.ink : pal.line }}>
+                        <T size={13} weight="semibold" tone={on ? 'ink' : 'muted'}>{`${on ? '✓ ' : ''}${a.label}`}</T>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ) : (
+                <>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                    {CONTENEDORES.map((c) => {
+                      const on = formato.contenedor === c.id;
+                      return (
+                        <Pressable key={c.id} onPress={() => cambiar({ contenedor: c.id })} accessibilityRole="button" accessibilityLabel={c.label} accessibilityState={{ selected: on }}
+                          style={{ flexGrow: 1, flexBasis: 140, padding: 12, borderRadius: 14, gap: 4, backgroundColor: on ? pal.raise : pal.surface2, borderWidth: 1, borderColor: on ? pal.ink : pal.line }}>
+                          <T size={13} weight="semibold" tone={on ? 'ink' : 'text'}>{`${on ? '✓ ' : ''}${c.id === 'mp4' ? 'MP4' : 'Original'}`}</T>
+                          <T size={11} tone="muted">{c.hint}</T>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                  <Pressable onPress={() => cambiar({ subtitulos: !formato.subtitulos })} accessibilityRole="button" accessibilityLabel="Subtítulos en español o inglés" accessibilityState={{ selected: formato.subtitulos }}
+                    style={{ alignSelf: 'flex-start', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 999, backgroundColor: formato.subtitulos ? pal.raise : 'transparent', borderWidth: 1, borderColor: formato.subtitulos ? pal.ink : pal.line }}>
+                    <T size={12} weight="semibold" tone={formato.subtitulos ? 'ink' : 'muted'}>{`${formato.subtitulos ? '✓ ' : ''}Subtítulos (es/en)`}</T>
+                  </Pressable>
+                </>
+              )}
+            </View>
+
+            <View style={{ gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: pal.line }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }}>
+                  <View style={{ width: 30, height: 30, borderRadius: 10, backgroundColor: pal.surface2, alignItems: 'center', justifyContent: 'center' }}><T size={14}>📁</T></View>
+                  <View style={{ flex: 1 }}>
+                    <T size={14} weight="semibold">Guardar en</T>
+                    <T size={11} tone="muted">Dónde quedará el archivo</T>
+                  </View>
+                </View>
+                <T size={12} weight="semibold" tone="ink">{destino.tipo === 'galeria' ? 'Galería' : 'Carpeta'}</T>
+              </View>
+              <View style={{ gap: 8 }}>
+                {prefs.destinos.map((d) => {
+                  const on = destino.id === d.id;
+                  return (
+                    <Pressable key={d.id} onPress={() => setDestinoId(d.id)} accessibilityRole="button" accessibilityLabel={d.nombre} accessibilityState={{ selected: on }}
+                      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 14, backgroundColor: on ? pal.raise : pal.surface2, borderWidth: 1, borderColor: on ? pal.ink : pal.line }}>
+                      <View style={{ width: 18, height: 18, borderRadius: 9, borderWidth: 1, borderColor: on ? pal.ink : pal.muted, backgroundColor: on ? pal.ink : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+                        {on ? <T size={10} style={{ color: '#fff' }}>✓</T> : null}
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <T size={13} weight="semibold" tone={on ? 'ink' : 'text'}>{d.tipo === 'galeria' ? `Películas / ${d.nombre}` : d.nombre}</T>
+                        <T size={11} tone="muted">{d.tipo === 'galeria' ? 'Galería del teléfono' : 'Carpeta del teléfono'}</T>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14, paddingHorizontal: 2 }}>
+                <Pressable onPress={() => setNuevaCarpeta('')} accessibilityRole="button" accessibilityLabel="Crear carpeta en la galería"><T size={12} tone="ink">＋ Carpeta en la galería</T></Pressable>
+                <Pressable onPress={() => void elegirCarpeta()} accessibilityRole="button" accessibilityLabel="Elegir carpeta del teléfono"><T size={12} tone="ink">＋ Carpeta del teléfono</T></Pressable>
+              </View>
+              {nuevaCarpeta !== null ? (
+                <View style={{ gap: 6 }}>
+                  <GlassInput value={nuevaCarpeta} onChangeText={setNuevaCarpeta} placeholder="Nombre (p. ej., Cursos)" accessibilityLabel="Nombre de la carpeta en la galería" onSubmitEditing={crearCarpetaGaleria} />
+                  <View style={{ flexDirection: 'row', gap: 8 }}>
+                    <Pill small primary label="Crear y usar" icon="check" onPress={crearCarpetaGaleria} />
+                    <Pill small label="Cancelar" onPress={() => setNuevaCarpeta(null)} />
+                  </View>
+                </View>
+              ) : null}
+            </View>
+
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingTop: 12, borderTopWidth: 1, borderTopColor: pal.line }}>
+              <Pill primary label="Descargar" icon="down" onPress={download} />
+              <Pill label="Guardar como nota" icon="note" onPress={() => { useIncoming.getState().set(info.url); router.push({ pathname: '/note', params: { incoming: 'share' } }); }} />
+            </View>
           </Glass>
         ) : null}
 
