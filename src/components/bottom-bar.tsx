@@ -61,36 +61,62 @@ export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
   const pathname = usePathname();
   const active = tabIdFor(pathname);
   return (
-    <View
-      accessibilityRole="tablist"
-      style={{ flexDirection: 'row', borderTopWidth: 1, borderTopColor: look.border, paddingBottom: Math.max(6, insetBottom), paddingTop: 8, backgroundColor: scheme === 'dark' ? 'rgba(16,16,20,0.92)' : 'rgba(244,240,242,0.94)' }}
-    >
-      {TAB_ITEMS.map((item) => {
-        const isActive = active === item.id;
-        return (
-          <Pressable
-            key={item.id}
-            onPress={() => router.navigate(item.route)}
-            accessibilityRole="tab"
-            accessibilityLabel={item.label}
-            accessibilityState={{ selected: isActive }}
-            hitSlop={4}
-            style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2, opacity: pressed ? 0.65 : 1 })}
-          >
-            <Icon name={item.icon} size={22} plasma={isActive} color={isActive ? undefined : pal.muted} />
-            <T size={11} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxScale={1.25}>
-              {item.label}
-            </T>
-            {isActive ? (
-              <View style={{ boxShadow: `0 0 10px ${pal.glow}` }}>
-                <PlasmaGradient style={{ width: 20, height: 3, borderRadius: 2 }} />
-              </View>
-            ) : (
-              <View style={{ width: 20, height: 3 }} />
-            )}
-          </Pressable>
-        );
-      })}
+    <View style={{ paddingHorizontal: 16, paddingBottom: Math.max(10, insetBottom), paddingTop: 8 }}>
+      <View
+        accessibilityRole="tablist"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          alignSelf: 'center',
+          width: '100%',
+          maxWidth: 420,
+          borderRadius: 999,
+          borderWidth: 1,
+          borderColor: look.border,
+          borderTopColor: look.shine,
+          backgroundColor: scheme === 'dark' ? 'rgba(28,28,34,0.88)' : 'rgba(255,255,255,0.82)',
+          paddingHorizontal: 8,
+          paddingVertical: 6,
+          gap: 4,
+          boxShadow: `0 10px 28px rgba(0,0,0,${scheme === 'dark' ? '0.28' : '0.10'})`,
+          overflow: 'hidden',
+        }}
+      >
+        {TAB_ITEMS.map((item) => {
+          const isActive = active === item.id;
+          return (
+            <Pressable
+              key={item.id}
+              onPress={() => router.navigate(item.route)}
+              accessibilityRole="tab"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: isActive }}
+              hitSlop={4}
+              style={({ pressed }) => ({
+                flex: 1,
+                alignItems: 'center',
+                gap: 2,
+                paddingVertical: 8,
+                borderRadius: 999,
+                backgroundColor: isActive ? (scheme === 'dark' ? 'rgba(255,255,255,0.10)' : 'rgba(255,255,255,0.72)') : 'transparent',
+                opacity: pressed ? 0.72 : 1,
+              })}
+            >
+              <Icon name={item.icon} size={20} plasma={isActive} color={isActive ? undefined : pal.muted} />
+              <T size={10} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxScale={1.2}>
+                {item.label}
+              </T>
+              {isActive ? (
+                <View style={{ boxShadow: `0 0 10px ${pal.glow}` }}>
+                  <PlasmaGradient style={{ width: 16, height: 3, borderRadius: 2 }} />
+                </View>
+              ) : (
+                <View style={{ width: 16, height: 3 }} />
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }

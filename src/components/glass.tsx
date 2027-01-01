@@ -15,29 +15,29 @@ import { useScheme, useTheme } from '@/theme/use-palette';
  */
 const GLASS = {
   dark: {
-    base: '#101014',
-    sheen: ['rgba(255,255,255,0.20)', 'rgba(255,255,255,0.09)', 'rgba(255,255,255,0.05)'],
-    border: 'rgba(255,255,255,0.22)',
-    shine: 'rgba(255,255,255,0.46)',
-    chip: 'rgba(255,255,255,0.12)',
-    satin: ['rgba(255,255,255,0.16)', 'rgba(255,255,255,0.03)', 'rgba(255,255,255,0)'],
-    shadow: '0 16px 40px rgba(0,0,0,0.60)',
+    base: '#0D0D11',
+    sheen: ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0.10)', 'rgba(255,255,255,0.04)'],
+    border: 'rgba(255,255,255,0.18)',
+    shine: 'rgba(255,255,255,0.52)',
+    chip: 'rgba(255,255,255,0.10)',
+    satin: ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.04)', 'rgba(255,255,255,0)'],
+    shadow: '0 18px 44px rgba(0,0,0,0.55)',
     // Brasa del tema (dinámica), violeta, ámbar y segundo acento cromático del tema.
     lights: [
-      ['#ff5a28', 0.42],
-      ['#786eff', 0.34],
-      ['#ffb428', 0.28],
-      ['#D9106A', 0.22],
+      ['#ff5a28', 0.46],
+      ['#786eff', 0.30],
+      ['#ffb428', 0.24],
+      ['#D9106A', 0.20],
     ],
   },
   light: {
-    base: '#f4f0f2',
-    sheen: ['rgba(255,255,255,0.58)', 'rgba(255,255,255,0.38)', 'rgba(255,255,255,0.24)'],
-    border: 'rgba(255,255,255,0.75)',
+    base: '#F3EFF2',
+    sheen: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.40)', 'rgba(255,255,255,0.22)'],
+    border: 'rgba(255,255,255,0.78)',
     shine: 'rgba(255,255,255,0.98)',
-    chip: 'rgba(255,255,255,0.60)',
-    satin: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0)'],
-    shadow: '0 12px 30px rgba(120,60,40,0.13)',
+    chip: 'rgba(255,255,255,0.58)',
+    satin: ['rgba(255,255,255,0.68)', 'rgba(255,255,255,0.10)', 'rgba(255,255,255,0)'],
+    shadow: '0 14px 34px rgba(120,60,40,0.12)',
     // Melocotón, lavanda, miel y cielo.
     lights: [
       ['#ffd9c7', 1],

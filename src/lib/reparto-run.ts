@@ -3,7 +3,7 @@
  * guardado (`settings`). Lo usan el Taller (por fase del Método) y el chat. La parte pura (qué modelo para qué actividad) está en
  * `smo/reparto.ts`; aquí solo se junta con el estado.
  */
-import { planAgotadoAhora } from '@/lib/opencode-uso';
+import { modoPresupuestoAhora, planAgotadoAhora } from '@/lib/opencode-uso';
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { useCatastro, type ClaseModelo } from '@/store/catastro';
@@ -28,8 +28,9 @@ export function refParaActividad(actividadId: string, preferirGratis = false): R
   const models = useLocalAgents.getState().openCode;
   if (!models.length) return null;
   const s = useSettings.getState();
-  // Si la suscripción Go ya llegó a un límite (lo último que se leyó de opencode.ai), se baja a los gratis hasta el reinicio.
-  const id = modeloDeActividad(models, actividadId, s.repartoCriterio, s.repartoManual, preferirGratis || planAgotadoAhora());
+  // Presupuesto Go por ventanas (5 h/semanal/mensual): ahorro/ahorro fuerte/solo gratis según lo último leído.
+  const modo = modoPresupuestoAhora();
+  const id = modeloDeActividad(models, actividadId, s.repartoCriterio, s.repartoManual, preferirGratis || planAgotadoAhora() || modo === 'solo-gratis', modo);
   return refDe(models.find((m) => m.id === id));
 }
 
@@ -63,7 +64,8 @@ export function idRepartoPorModo(modo: string): string | null {
   if (!models.length) return null;
   const s = useSettings.getState();
   if (s.repartoCriterio === 'manual') return null;
-  return modeloDeActividad(models, MODO_A_ACTIVIDAD[modo] ?? 'investigacion', s.repartoCriterio, s.repartoManual, false);
+  const presupuesto = modoPresupuestoAhora();
+  return modeloDeActividad(models, MODO_A_ACTIVIDAD[modo] ?? 'investigacion', s.repartoCriterio, s.repartoManual, presupuesto === 'solo-gratis', presupuesto);
 }
 
 /**
@@ -73,7 +75,8 @@ export function idRepartoPorModo(modo: string): string | null {
  */
 export function modeloDeFuncion(funcion: Funcion): { id: string; clase: ClaseModelo } | null {
   const models = useLocalAgents.getState().openCode;
-  const id = modeloGoDeFuncion(models, funcion);
+  const modo = modoPresupuestoAhora();
+  const id = modeloGoDeFuncion(models, funcion, modo);
   if (!id) return null;
   const m = models.find((x) => x.id === id);
   return { id, clase: m && esPago(m) ? 'go' : 'gratis' };

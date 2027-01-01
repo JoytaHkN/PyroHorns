@@ -67,12 +67,52 @@ export const masLlena = (ventanas: readonly UsoVentana[]): UsoVentana | null => 
 /** ¿Alguna ventana ya no deja usar el plan? Entonces el reparto baja a los modelos gratis hasta el reinicio. */
 export const planAgotado = (ventanas: readonly UsoVentana[] | null): boolean => !!ventanas?.some((v) => v.limitada);
 
+export type ModoPresupuestoGo = 'normal' | 'ahorro' | 'ahorro-fuerte' | 'solo-gratis';
+
+/** La ventana que más aprieta (mayor %). */
+export const peorVentana = (ventanas: readonly UsoVentana[] | null): UsoVentana | null => masLlena(ventanas ?? []);
+
+/**
+ * Modo de presupuesto según la ventana más apretada (decidido 2027-01-01, docs/planes/smo-presupuesto-go.md):
+ * <50 normal, 50-79 ahorro, 80-99 ahorro fuerte, 100/limitada solo gratis. Sin lectura, no adivina: normal.
+ */
+export function modoPresupuesto(ventanas: readonly UsoVentana[] | null, ahora = Date.now()): ModoPresupuestoGo {
+  const vivas = (ventanas ?? []).filter((v) => (v.reinicio ?? Infinity) > ahora);
+  if (!vivas.length) return 'normal';
+  if (vivas.some((v) => v.limitada || v.percent >= 100)) return 'solo-gratis';
+  const peor = Math.max(...vivas.map((v) => v.percent));
+  if (peor >= 80) return 'ahorro-fuerte';
+  if (peor >= 50) return 'ahorro';
+  return 'normal';
+}
+
+export const etiquetaModoPresupuesto: Record<ModoPresupuestoGo, string> = {
+  normal: 'Normal',
+  ahorro: 'Ahorro',
+  'ahorro-fuerte': 'Ahorro fuerte',
+  'solo-gratis': 'Solo gratis',
+};
+
+/** Aviso corto para mostrar en Reparto/Uso/selector. */
+export function avisoPresupuesto(ventanas: readonly UsoVentana[] | null, ahora = Date.now()): string | null {
+  const modo = modoPresupuesto(ventanas, ahora);
+  const peor = peorVentana((ventanas ?? []).filter((v) => (v.reinicio ?? Infinity) > ahora));
+  if (modo === 'normal' || !peor) return null;
+  const cuando = peor.reinicio ? ` · se reinicia en ${reinicioEn(peor.reinicio, ahora)}` : '';
+  if (modo === 'solo-gratis') return `${peor.nombre} al límite (${peor.percent} %)${cuando}. El automático usa solo modelos gratis hasta que reinicie.`;
+  if (modo === 'ahorro-fuerte') return `${peor.nombre} en ${peor.percent} %${cuando}. Ahorro fuerte: el automático usa modelos flash/gratis (un pesado solo si lo eliges a mano).`;
+  return `${peor.nombre} en ${peor.percent} %${cuando}. Ahorro: el automático evita modelos pesados y prefiere flash.`;
+}
+
 /** Lo último leído (solo en memoria): la tarjeta lo enseña al instante y el reparto de modelos lo consulta sin pedir nada. */
 let ultimo: { uso: UsoVentana[]; at: number } | null = null;
 export const usoRecordado = () => ultimo;
 
 /** ¿Ya se sabe que el plan no deja usar nada hasta un reinicio que aún no llegó? (No adivina: sin lectura, no.) */
 export const planAgotadoAhora = (ahora = Date.now()): boolean => !!ultimo?.uso.some((v) => v.limitada && (v.reinicio ?? Infinity) > ahora);
+
+/** Modo de presupuesto actual según lo último leído. */
+export const modoPresupuestoAhora = (ahora = Date.now()): ModoPresupuestoGo => modoPresupuesto(ultimo?.uso ?? null, ahora);
 
 /**
  * Lee el uso de verdad: busca la llave de opencode.ai de la cuenta elegida (la que la app guardó en el Debian) y la manda solo a

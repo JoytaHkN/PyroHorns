@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Glass } from '@/components/glass';
 import { SectionLabel } from '@/components/list';
 import { Ring } from '@/components/ring';
@@ -22,6 +23,13 @@ import { revisarConsumoPasado } from '@/lib/consumo-pasado-run';
 
 const WEEK = 7 * 86_400_000;
 const LETTERS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+
+function GrowCol({ height, color }: { height: number; color: string }) {
+  const h = useSharedValue(3);
+  useEffect(() => { h.value = withTiming(height, { duration: 700, easing: Easing.out(Easing.cubic) }); }, [height]);
+  const st = useAnimatedStyle(() => ({ height: h.value }));
+  return <Animated.View style={[{ width: 22, borderRadius: 7, backgroundColor: color }, st]} />;
+}
 
 /** Cuánto se usa el Taller (Claude Code) y los modelos del teléfono. */
 export default function Uso() {
@@ -56,17 +64,22 @@ export default function Uso() {
   const catastro = resumenCatastro(useCatastro((s) => s.registro));
   const dolar = (n: number) => `US$${n.toFixed(2).replace('.', ',')}`;
   const nombreModelo = (id: string) => modelById(id).name || id.split(/[:/]/).pop() || id;
-  const bar = (key: string, percent: number, label: string) => (
-    <View key={key} style={{ gap: 4 }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-        <T size={13} numberOfLines={1} style={{ flex: 1 }}>{label}</T>
-        <T size={13} weight="semibold">{`${percent} %`}</T>
+  const Bar = ({ percent, label }: { percent: number; label: string }) => {
+    const w = useSharedValue(0);
+    useEffect(() => { w.value = withTiming(Math.max(0, Math.min(100, percent)), { duration: 700, easing: Easing.out(Easing.cubic) }); }, [percent]);
+    const st = useAnimatedStyle(() => ({ width: `${w.value}%` }));
+    return (
+      <View style={{ gap: 4 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <T size={13} numberOfLines={1} style={{ flex: 1 }}>{label}</T>
+          <T size={13} weight="semibold">{`${percent} %`}</T>
+        </View>
+        <View style={{ height: 7, borderRadius: 4, backgroundColor: pal.surface2, overflow: 'hidden' }}>
+          <Animated.View style={[{ height: '100%', backgroundColor: theme.colors[1], borderRadius: 4 }, st]} />
+        </View>
       </View>
-      <View style={{ height: 7, borderRadius: 4, backgroundColor: pal.surface2, overflow: 'hidden' }}>
-        <View style={{ width: `${percent}%`, height: '100%', backgroundColor: theme.colors[1] }} />
-      </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <Screen>
@@ -77,7 +90,7 @@ export default function Uso() {
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', height: 96 }}>
             {week.map((d, i) => (
               <View key={i} style={{ alignItems: 'center', gap: 4 }}>
-                <View style={{ width: 22, height: Math.max(3, (70 * d.turns) / most), borderRadius: 7, backgroundColor: d.turns ? theme.colors[1] : pal.surface2 }} />
+                <GrowCol height={Math.max(3, (70 * d.turns) / most)} color={d.turns ? theme.colors[1] : pal.surface2} />
                 <T size={10} tone="muted">{d.letter}</T>
               </View>
             ))}
@@ -129,7 +142,7 @@ export default function Uso() {
         <SectionLabel>Chat del teléfono</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 14, gap: 10 }}>
           <T size={13} tone="muted">{local.answers ? `${local.answers} ${local.answers === 1 ? 'respuesta' : 'respuestas'}${local.speed ? ` · ${local.speed.toFixed(1).replace('.', ',')} tok/s de media` : ''}` : 'Sin respuestas esta semana.'}</T>
-          {local.byModel.slice(0, 5).map(([id, count]) => bar(id, Math.round((100 * count) / local.answers), modelById(id).name))}
+          {local.byModel.slice(0, 5).map(([id, count]) => <Bar key={id} percent={Math.round((100 * count) / local.answers)} label={modelById(id).name} />)}
         </Glass>
         {catastro.filas.length ? (
           <>

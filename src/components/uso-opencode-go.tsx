@@ -4,14 +4,26 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 import { Platform, View } from 'react-native';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Glass } from '@/components/glass';
 import { Pill } from '@/components/premium';
 import { T } from '@/components/text';
-import { leerUsoGo, masLlena, reinicioEn, usoRecordado, type UsoVentana } from '@/lib/opencode-uso';
+import { avisoPresupuesto, leerUsoGo, masLlena, reinicioEn, usoRecordado, type UsoVentana } from '@/lib/opencode-uso';
 import { usePalette, useTheme } from '@/theme/use-palette';
 
 /** Al volver a la pantalla se ve lo último leído y solo se pide de nuevo pasados 5 minutos. */
 const FRESCO = 5 * 60_000;
+
+function GrowBar({ percent, color, track }: { percent: number; color: string; track: string }) {
+  const w = useSharedValue(0);
+  useEffect(() => { w.value = withTiming(Math.max(0, Math.min(100, percent)), { duration: 700, easing: Easing.out(Easing.cubic) }); }, [percent, w]);
+  const st = useAnimatedStyle(() => ({ width: `${w.value}%` }));
+  return (
+    <View style={{ height: 8, borderRadius: 4, backgroundColor: track, overflow: 'hidden' }}>
+      <Animated.View style={[{ height: '100%', backgroundColor: color, borderRadius: 4 }, st]} />
+    </View>
+  );
+}
 
 export function UsoOpenCodeGo() {
   const pal = usePalette();
@@ -45,12 +57,14 @@ export function UsoOpenCodeGo() {
 
   if (Platform.OS !== 'android') return null;
   const llena = uso ? masLlena(uso) : null;
+  const aviso = uso ? avisoPresupuesto(uso, ahora) : null;
   return (
     <Glass raised style={{ borderRadius: 22, padding: 14, gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T weight="semibold" style={{ flex: 1 }}>Límites de uso · OpenCode Go</T>
         {llena ? <T size={13} tone="muted">{`Go ${llena.percent} %`}</T> : null}
       </View>
+      {aviso ? <T size={12} tone={llena?.limitada ? 'error' : 'muted'}>{aviso}</T> : null}
       {uso
         ? uso.map((v) => (
             <View key={v.id} style={{ gap: 5 }} accessible accessibilityLabel={`${v.nombre}: ${v.percent} % usado${v.reinicio ? `, se reinicia en ${reinicioEn(v.reinicio, ahora)}` : ''}`}>
@@ -61,10 +75,8 @@ export function UsoOpenCodeGo() {
                 </View>
                 {v.reinicio ? <T size={12} tone="muted" style={{ marginLeft: 'auto' }}>{`Se reinicia en ${reinicioEn(v.reinicio, ahora)}`}</T> : null}
               </View>
-              <View style={{ height: 8, borderRadius: 4, backgroundColor: pal.surface2, overflow: 'hidden' }}>
-                <View style={{ width: `${v.percent}%`, height: '100%', backgroundColor: v.limitada ? '#DC2626' : theme.colors[1] }} />
-              </View>
-              {v.limitada ? <T size={12} tone="error">Llegó al límite: se usan los modelos gratis hasta el reinicio.</T> : null}
+              <GrowBar percent={v.percent} color={v.limitada ? '#DC2626' : theme.colors[1]} track={pal.surface2} />
+              {v.limitada ? <T size={12} tone="error">Llegó al límite: el automático usa modelos gratis hasta el reinicio.</T> : null}
             </View>
           ))
         : cargando

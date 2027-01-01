@@ -36,7 +36,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
   // Tableta con barra de tareas: Android no siempre la cuenta en los márgenes y tapa lo de abajo; si no avisa, se deja sitio.
   const taskbar = layout.sidebar && insets.bottom === 0 ? 48 : 0;
   const body = scroll ? (
-    <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 12 }}>
+    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 28, gap: 14 }}>
       {children}
     </ScrollView>
   ) : (
@@ -120,19 +120,19 @@ export function RoundButton({
 /** Título de la pantalla, compacto: «volver» está abajo, en la barra. */
 export function BackHeader({ title, right, subtitle }: { title: string; right?: ReactNode; subtitle?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 }}>
-      <View style={{ flex: 1, gap: 2 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 }}>
+      <View style={{ flex: 1, gap: 4 }}>
         {/* Con algo a la derecha (un buscador) y letra muy grande, el título se encoge en vez de partirse a media palabra. */}
-        <T weight="bold" size={24} {...(right ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.55 } : {})}>
+        <T weight="bold" size={28} {...(right ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.55 } : {})}>
           {title}
         </T>
         {subtitle ? (
-          <T size={12} tone="muted">
+          <T size={13} tone="muted">
             {subtitle}
           </T>
         ) : null}
         {/* Trazo de fuego bajo el título: el acento de marca, como en el orbe. */}
-        <PlasmaGradient style={{ width: 36, height: 3, borderRadius: 2 }} />
+        <PlasmaGradient style={{ width: 42, height: 3, borderRadius: 2, marginTop: 2 }} />
       </View>
       {right}
     </View>

@@ -12,7 +12,8 @@ import { ModelWheelPicker } from '@/components/model-wheel';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { UsoOpenCodeGo } from '@/components/uso-opencode-go';
-import { ACTIVIDADES, esPago, repartir, type CriterioReparto } from '@/lib/smo/reparto';
+import { avisoPresupuesto, etiquetaModoPresupuesto, modoPresupuestoAhora, usoRecordado } from '@/lib/opencode-uso';
+import { ACTIVIDADES, bolsaDeModelo, esPago, etiquetaBolsa, repartir, type CriterioReparto } from '@/lib/smo/reparto';
 import { describirModelo } from '@/lib/model-purpose';
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
@@ -34,11 +35,13 @@ export default function RepartoModelos() {
   const s = useSettings();
   const criterio = s.repartoCriterio;
   const pagoCount = models.filter(esPago).length;
-  const asignaciones = useMemo(() => (criterio === 'manual' ? [] : repartir(models, criterio)), [models, criterio]);
+  const modo = modoPresupuestoAhora();
+  const aviso = avisoPresupuesto(usoRecordado()?.uso ?? null);
+  const asignaciones = useMemo(() => (criterio === 'manual' ? [] : repartir(models, criterio, modo)), [models, criterio, modo]);
   const [editando, setEditando] = useState<string | null>(null);
 
   const opcionesRueda = useMemo(
-    () => models.map((m) => ({ id: m.id, label: m.name, description: describirModelo(m, 'opencode'), hint: `${m.technical}${esPago(m) ? ` · ${precio(m)}` : ' · gratis'}` })),
+    () => models.map((m) => ({ id: m.id, label: m.name, description: describirModelo(m, 'opencode'), hint: `${m.technical}${esPago(m) ? ` · ${precio(m)} · ${etiquetaBolsa[bolsaDeModelo(m)]}` : ' · gratis'}` })),
     [models],
   );
 
@@ -47,13 +50,19 @@ export default function RepartoModelos() {
       <BackHeader title="⚖️ Reparto de modelos" subtitle={pagoCount ? `${pagoCount} modelos de tu plan OpenCode Go` : 'Conecta tu llave de OpenCode en Inicio de sesión'} />
       <ScrollView contentContainerStyle={{ gap: 10, padding: 12, paddingBottom: 32 }}>
         <UsoOpenCodeGo />
+        {aviso ? (
+          <View style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, padding: 10, gap: 4 }}>
+            <T size={12} weight="semibold">{`Presupuesto Go: ${etiquetaModoPresupuesto[modo]}`}</T>
+            <T size={11} tone="muted">{aviso}</T>
+          </View>
+        ) : null}
         {!models.length ? (
           <Group>
             <Item first icon="spark" title="Aún no hay modelos de OpenCode" subtitle="Ábrelo en el selector de agente y toca «↻ Actualizar»; con tu llave salen los de tu plan de pago." onPress={() => router.back()} />
           </Group>
         ) : null}
 
-        <T size={12} tone="muted">Cada actividad usa el mejor modelo de tu plan de pago; sin saldo o en «El más barato», baja al gratis equivalente.</T>
+        <T size={12} tone="muted">Cada actividad usa el mejor modelo de tu plan de pago; sin saldo o en «El más barato», baja al gratis equivalente. Con presupuesto apretado, el automático evita modelos pesados (puedes elegir uno pesado a mano).</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           {CRITERIOS.map((c) => (
             <Chip key={c.id} label={c.label} soft={criterio !== c.id} onPress={() => s.setRepartoCriterio(c.id)} />
@@ -95,7 +104,7 @@ export default function RepartoModelos() {
                   <T weight="semibold">{`${actividad.emoji} ${actividad.label}`}</T>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                     <T weight="semibold" tone="ink">{principal?.name ?? '—'}</T>
-                    {principal ? <T size={11} tone="muted">{esPago(principal) ? `Go · ${precio(principal)}` : 'gratis'}</T> : null}
+                    {principal ? <T size={11} tone="muted">{esPago(principal) ? `Go · ${precio(principal)} · ${etiquetaBolsa[bolsaDeModelo(principal)]}` : 'gratis'}</T> : null}
                   </View>
                   <T size={11} tone="muted">{actividad.para}</T>
                   {principal ? <T size={11} tone="muted">{describirModelo(principal, 'opencode')}</T> : null}

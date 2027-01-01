@@ -1,0 +1,50 @@
+# Plan de diseño visual “Aire y Cristal” (A) — por capas
+
+Decidido 2027-01-01. Base: video (jerarquía, liquid glass, menú, gráficos, objetos que responden). Objetivo: PyroHorns se vea y se sienta premium, manteniendo la identidad Plasma/Aurora y la legibilidad.
+
+## Principios (los 5 del video)
+1. **Jerarquía**: más aire, menos ruido, una sola cosa principal por pantalla.
+2. **Liquid glass**: fondo con luz y tarjetas de cristal (relieve/borde/brillo).
+3. **Menú**: cápsula de cristal que acompaña (flotante).
+4. **Gráficos**: nada aparece de golpe; barras crecen y números corren.
+5. **Objetos que responden**: lo que haces se ve (progreso/estado con feedback visual).
+
+## Guardas (no romper)
+- Accesibilidad: respetar letra grande (`maxScale`/`allowFontScaling`), contraste (`pal.text/muted` sobre vidrio), áreas seguras y barra de tareas.
+- Rendimiento: sin blur real pesado constante; reutilizar Aurora/gradientes/Reanimated ya presentes.
+- Sin cambios de seguridad ni de datos; solo UI. Verificar cada capa con `sh scripts/sync-build.sh`.
+
+## Capas (en orden)
+
+### Capa 1 — Jerarquía + aire
+- **Meta:** una acción/cifra protagonista por pantalla, más espacio, menos bloques compitiendo.
+- **Hacer:** ritmo de espaciado y tipografía (héroe, título, sección, cuerpo); `BackHeader`/secciones con más aire; tarjetas con menos densidad; CTA principal clara.
+- **Dónde:** `src/components/screen.tsx`, `text.tsx`, `premium.tsx` (SectionRow/Glass), y pilotos `src/app/index.tsx`, `chat.tsx`, `descargar-videos.tsx`, `finanzas/index.tsx`.
+- **Prueba:** pantallas piloto con letra grande y en tableta; sync-build verde.
+
+### Capa 2 — Liquid glass + fondo
+- **Meta:** vidrio más “real” (borde luminoso, brillo, profundidad) y fondo con más presencia.
+- **Hacer:** pulir `Glass/Sheen/Aurora` y tokens (`surface/line/shine/glow`) para más profundidad y borde superior brillante; fondo Aurora un poco más vivo pero legible.
+- **Dónde:** `src/components/glass.tsx`, `src/theme/tokens.ts`, `src/theme/use-palette.ts`.
+- **Prueba:** contraste en claro/oscuro y temas (Plasma/Aurora); sync-build verde.
+
+### Capa 3 — Menú cápsula
+- **Meta:** navegación inferior como cápsula de cristal flotante.
+- **Hacer:** rediseñar `TabBar` a píldora flotante (vidrio, sombra suave, indicador activo); mantener `SidebarNav` en tableta y safe-area/insets.
+- **Dónde:** `src/components/bottom-bar.tsx`, `src/components/screen.tsx`.
+- **Prueba:** móvil/tableta, gestos, áreas seguras, teclado; sync-build verde.
+
+### Capa 4 — Gráficos vivos
+- **Meta:** datos que “cobran vida” al entrar.
+- **Hacer:** animar entrada de barras/progreso/contadores (Reanimated) en gráficas y métricas; números que cuentan suavemente.
+- **Dónde:** `src/components/graficas.tsx` (finanzas), `src/app/uso.tsx` (barras de uso), progreso de descargas/objetivos donde aplique.
+- **Prueba:** no bloquear hilo JS; valores finales correctos; sync-build verde.
+
+### Capa 5 — Objetos que responden
+- **Meta:** el estado se ve en objetos.
+- **Hacer:** indicadores de progreso tipo anillo/vaso/relleno para metas/hábitos/descarga; micro-respuesta al completar (check/llenado); orbe/acciones con feedback de estado.
+- **Dónde:** componentes de progreso/metas/hábitos y `descargar-videos` (estado de descarga), `components/mascot/*` (reacción de estado) según convenga.
+- **Prueba:** estados vacío/en curso/completo/error; sync-build verde.
+
+## Orden de entrega
+Capa 1 → verificar → Capa 2 → … (una capa por vez, cada una probada). Pilotos: Inicio, Chat, Descargas, Finanzas; luego extender al resto.

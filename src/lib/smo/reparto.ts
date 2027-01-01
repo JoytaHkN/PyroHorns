@@ -103,6 +103,36 @@ const primeroDisponible = (ids: string[], models: readonly AgentModelEntry[]): A
 export const esPago = (m: AgentModelEntry): boolean => m.providerId === PROVEEDOR_PAGO && (m.costIn ?? 0) + (m.costOut ?? 0) > 0;
 export const esGratis = (m: AgentModelEntry): boolean => (m.costIn ?? 0) + (m.costOut ?? 0) === 0;
 
+/** Peso de la cuota Go (docs/planes/smo-presupuesto-go.md): cuánto “gasta la bolsa” un modelo. */
+export type BolsaGo = 'pesado' | 'amplio' | 'muy-amplio' | 'gratis';
+
+const PESADOS = new Set(['gpt-6-luna', 'gpt-6', 'kimi-k3', 'qwen4-max', 'gemini-4-argon', 'grok-4.7', 'claude-opus', 'claude-sonnet']);
+const esFlash = (id: string) => /flash|nano|lite|mini|small|hy4|ember/.test(id);
+
+/** Clasifica un modelo por su peso en la bolsa de Go. Heurística conservadora sobre ids reales. */
+export function bolsaDeModelo(m: AgentModelEntry): BolsaGo {
+  if (esGratis(m)) return 'gratis';
+  const id = (m.modelId || '').toLowerCase();
+  if (PESADOS.has(id) || (id.startsWith('kimi-k3') && !id.startsWith('kimi-k3.1'))) return 'pesado';
+  if (esFlash(id)) return 'muy-amplio';
+  return 'amplio';
+}
+
+export const etiquetaBolsa: Record<BolsaGo, string> = {
+  pesado: 'pesado',
+  amplio: 'amplio',
+  'muy-amplio': 'flash/amplio',
+  gratis: 'gratis',
+};
+
+/** ¿El automático debe evitar este modelo dado el modo de presupuesto? */
+export function permiteBolsa(bolsa: BolsaGo, modo: 'normal' | 'ahorro' | 'ahorro-fuerte' | 'solo-gratis'): boolean {
+  if (modo === 'solo-gratis') return bolsa === 'gratis';
+  if (modo === 'ahorro-fuerte') return bolsa === 'muy-amplio' || bolsa === 'gratis';
+  if (modo === 'ahorro') return bolsa !== 'pesado';
+  return true;
+}
+
 /** Costo mezclado (más peso a la salida, que es la cara) por millón de tokens. */
 const precio = (m: AgentModelEntry): number => (m.costIn ?? 0) + (m.costOut ?? 0) * 3;
 
@@ -165,8 +195,8 @@ export const FUNCION_A_ACTIVIDAD: Record<Funcion, string> = {
  * El modelo de pago de Go para una función (o el gratis equivalente si no hay plan/saldo). A diferencia de `modeloDeActividad`, no sigue
  * el criterio general (estas funciones usan Go «como de pago» por decisión del usuario): siempre el de pago primero. Id del catálogo o null.
  */
-export function modeloGoDeFuncion(models: readonly AgentModelEntry[], funcion: Funcion): string | null {
-  const a = repartir(models, 'equilibrado').find((x) => x.actividad.id === FUNCION_A_ACTIVIDAD[funcion]);
+export function modeloGoDeFuncion(models: readonly AgentModelEntry[], funcion: Funcion, modo: 'normal' | 'ahorro' | 'ahorro-fuerte' | 'solo-gratis' = 'normal'): string | null {
+  const a = repartir(models, 'equilibrado', modo).find((x) => x.actividad.id === FUNCION_A_ACTIVIDAD[funcion]);
   return a?.pago?.id ?? a?.gratis?.id ?? null;
 }
 
@@ -181,16 +211,20 @@ export interface Asignacion {
 /**
  * El reparto completo: para cada actividad, el mejor de pago y el mejor gratis, según el criterio. En «barato» el «elegido» es el
  * gratis; en los demás, el de pago (y el gratis queda de respaldo). `manual` se resuelve con lo que el usuario guardó, fuera de aquí.
+ * `modo` limita la bolsa por presupuesto Go (automático): ahorro evita pesados, ahorro fuerte solo flash/gratis, solo-gratis solo gratis.
  */
-export function repartir(models: readonly AgentModelEntry[], criterio: Exclude<CriterioReparto, 'manual'>): Asignacion[] {
-  const pago = models.filter(esPago);
+export function repartir(models: readonly AgentModelEntry[], criterio: Exclude<CriterioReparto, 'manual'>, modo: 'normal' | 'ahorro' | 'ahorro-fuerte' | 'solo-gratis' = 'normal'): Asignacion[] {
+  const pagoTodo = models.filter(esPago);
+  const pago = pagoTodo.filter((m) => permiteBolsa(bolsaDeModelo(m), modo));
   const gratis = models.filter(esGratis);
   return ACTIVIDADES.map((actividad) => {
     // «Equilibrado»: la tabla curada aprobada; si ninguno de sus modelos está en la cuenta, el cálculo. «Capaz»/«barato»: cálculo.
     const curado = criterio === 'equilibrado' ? CURADO[actividad.id] : undefined;
+    const pagoCurado = curado ? primeroDisponible(curado.pago, pago) : null;
+    // Si el curado es pesado y el presupuesto lo bloquea, caer al mejor permitido.
     return {
       actividad,
-      pago: (curado && primeroDisponible(curado.pago, pago)) || mejorPara(pago, actividad, criterio),
+      pago: pagoCurado || mejorPara(pago, actividad, criterio) || (modo === 'normal' ? null : mejorPara(pagoTodo, actividad, criterio)),
       gratis: (curado && primeroDisponible(curado.gratis, gratis)) || mejorPara(gratis, actividad, criterio),
     };
   });
@@ -204,6 +238,7 @@ export function modeloPagoDeActividad(models: readonly AgentModelEntry[], activi
 /**
  * El modelo que corresponde a una actividad: lo que el usuario fijó a mano (`manual`), o el calculado. Con `preferirGratis` (criterio
  * «barato» o sin saldo de pago) devuelve el gratis; si no, el de pago y, si no hay, el gratis. Devuelve el id del catálogo o null.
+ * `modo` aplica el presupuesto Go al automático (manual elegido a mano se respeta).
  */
 export function modeloDeActividad(
   models: readonly AgentModelEntry[],
@@ -211,13 +246,15 @@ export function modeloDeActividad(
   criterio: CriterioReparto,
   manual: Partial<Record<string, string>>,
   preferirGratis: boolean,
+  modo: 'normal' | 'ahorro' | 'ahorro-fuerte' | 'solo-gratis' = 'normal',
 ): string | null {
   if (criterio === 'manual') {
     const id = manual[actividadId];
+    // Elegido a mano: se respeta (aunque sea pesado). Si no hay elección válida, no se inventa.
     return id && models.some((m) => m.id === id) ? id : null;
   }
-  const a = repartir(models, criterio).find((x) => x.actividad.id === actividadId);
+  const a = repartir(models, criterio, modo).find((x) => x.actividad.id === actividadId);
   if (!a) return null;
-  const quiereGratis = preferirGratis || criterio === 'barato';
+  const quiereGratis = preferirGratis || criterio === 'barato' || modo === 'solo-gratis';
   return (quiereGratis ? a.gratis?.id ?? a.pago?.id : a.pago?.id ?? a.gratis?.id) ?? null;
 }
