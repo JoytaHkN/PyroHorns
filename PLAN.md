@@ -2100,3 +2100,11 @@ y seguir utilizando mi pc con el gguf de mi preferencia» (Mi PC); «¿por qué 
 - **Hecho en código:** los selectores del Taller, chat general (grupos OpenCode Go, proveedores cloud, Claude Code, Codex y Antigravity), rueda de modelos y «Reparto de modelos» muestran una línea de propósito bajo el nombre y conservan el id técnico como detalle pequeño cuando cabe. `lib/model-purpose.ts` combina las actividades curadas P071, una descripción del proveedor cuando existe, las capacidades declaradas (razonamiento, herramientas, visión, contexto) y los roles conocidos de Claude/Codex/Antigravity/modelos GGUF. Si no hay datos de especialidad, lo dice en vez de inventar.
 - **Metadatos:** `AgentModelEntry` conserva descripción y herramientas del catálogo de OpenCode; el listado de Codex conserva la descripción si su API la ofrece. Los catálogos cloud generados no se editan.
 - **Verificación:** `tests/model-purpose.test.ts` y `tests/model-group-picker.test.ts`; tipos y 272 archivos de pruebas OK. Sin probar visualmente en el móvil.
+
+### P087 — Escritorio en Tauri con el núcleo en Rust, por fases (pedido el 2027-01-01; decidido «B»)
+Hoy el escritorio es Electron con el export web de Expo y llama.cpp; le faltan las funciones que en Android hace Kotlin (~66 del puente marcadas «no disponible»). Decisión del usuario: **Tauri + núcleo Rust por fases** (no reescribir todo de golpe).
+- **Fase 0 (auditoría):** lista de las ~185 funciones del puente `modules/pyrohorns-llama/src/index.web.ts` con su estado (hecha, falta, no aplica en escritorio) y orden por uso. Sin código nuevo.
+- **Fase 1 (cáscara):** proyecto Tauri que carga el mismo export web, sustituye a Electron en `desktop.yml` (.deb, AppImage, .exe) y conserva llama.cpp y Tailscale/instaladores. Núcleo Rust con archivos, ajustes y llamadas al sistema.
+- **Fase 2+:** pasar al núcleo Rust, por familias y por orden de uso, lo que falta (archivos, procesos/terminal, voz, OCR, notificaciones…). Cada fase con pruebas y CI verde.
+- No hay `cargo` en el teléfono: solo compila GitHub Actions; lo que no se vea ahí se dice «sin probar en un PC».
+- Abierto: licencias de cada crate (no AGPL) y si se conserva Electron hasta que Tauri iguale sus funciones.
