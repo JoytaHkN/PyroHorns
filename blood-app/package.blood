@@ -1,0 +1,8 @@
+Package {
+    name: "pyrohorns_blood"
+    src: "src"
+    ffi: .Some { value: Ffi {
+        symbols: ["pyrohorns_blood_hola"]
+        common: Link { c_sources: ["src/entrada.c"], c_flags: ["-std=c23"], libs: ["log", "android"] }
+    } }
+}

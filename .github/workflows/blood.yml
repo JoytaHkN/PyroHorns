@@ -1,0 +1,68 @@
+name: Blood
+
+# P103: «PyroHorns Blood», la segunda APK escrita en Blood. No toca la APK principal (otro applicationId: com.pyrohorns.blood).
+# B0a: comprueba la cadena entera (Blood fijado + NDK + APK firmado). Plan: docs/planes/pyrohorns-blood.md.
+on:
+  push:
+    branches: [main]
+    paths: ['blood-app/**', '.github/workflows/blood.yml', 'scripts/sign-apk.sh']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Versión de Blood y huella del paquete (de SHA256SUMS.txt de la versión v0.0.30; MIT). Se sube de versión solo a propósito.
+  BLOOD_VERSION: '0.0.30'
+  BLOOD_SHA256: '634709a5df3dcea0b6922ad6d48c426cfe92987f1457c4a13e678ab4915cf1ab'
+  NDK: '28.2.13676358'
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Instalar el NDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "platforms;android-34" "build-tools;34.0.0"
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+      - name: Instalar Blood (versión y huella fijadas)
+        run: |
+          f="blood-$BLOOD_VERSION-linux-x86_64.tar.gz"
+          gh release download "v$BLOOD_VERSION" -R anomalyco/blood -p "$f" -D "$RUNNER_TEMP"
+          echo "$BLOOD_SHA256  $RUNNER_TEMP/$f" | sha256sum -c -
+          mkdir -p "$HOME/blood" && tar -xzf "$RUNNER_TEMP/$f" -C "$HOME/blood"
+          find "$HOME/blood" -maxdepth 2 | head -20
+          B=$(find "$HOME/blood" -maxdepth 3 -type f -name blood | head -1)
+          echo "$(dirname "$B")" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Compilar libapp.so para Android (arm64)
+        working-directory: blood-app
+        run: |
+          blood --version
+          blood build pyrohorns_blood --emit cdylib --target android-arm64 -o libapp.so
+          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only libapp.so | grep -E "ANativeActivity_onCreate|JNI_OnLoad|pyrohorns_blood_hola"
+      - name: Armar el APK
+        working-directory: blood-app
+        run: |
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          mkdir -p apk/lib/arm64-v8a
+          "$BT/aapt2" link -o apk/base.apk -I "$ANDROID_HOME/platforms/android-34/android.jar" --manifest android/AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 34
+          cp libapp.so apk/lib/arm64-v8a/libapp.so
+          (cd apk && zip -q -0 base.apk lib/arm64-v8a/libapp.so)
+          sh ../scripts/sign-apk.sh apk/base.apk "$RUNNER_TEMP/PyroHorns-Blood.apk"
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PyroHorns-Blood-B0a
+          path: ${{ runner.temp }}/PyroHorns-Blood.apk
