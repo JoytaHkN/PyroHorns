@@ -24,4 +24,8 @@ const docs = [
   { id: '4', name: 'd', active: true, chunks: 1, createdAt: 0 },
 ] as Doc[];
 check(docsInScope(docs, null).length === 3 && docsInScope(docs, ['Redes']).map((d) => d.id).join() === '1' && docsInScope(docs, ['Redes', '']).length === 2 && docsInScope(docs, []).length === 0, 'delimitar la búsqueda a bibliotecas (individual, varias o todas)');
+// P093: no hay tope de instrucciones en espera (el problema era el espacio en pantalla, no la cantidad).
+for (let i = 0; i < 60; i++) useQueue.getState().add('prueba-sin-tope', { text: `idea ${i}` });
+check((useQueue.getState().items['prueba-sin-tope'] ?? []).length === 60, 'caben 60 instrucciones en espera, sin tope');
+check(useQueue.getState().next('prueba-sin-tope')?.text === 'idea 0', 'salen en el orden en que se escribieron');
 done();
