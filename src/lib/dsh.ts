@@ -1,6 +1,6 @@
 /**
  * DeepSeek Harness (`dsh`, MIT, deepseek-ai/deepseek-harness) en el Debian de la app, como agente del Taller.
- * Un proceso por turno: `dsh headless --json` (una línea JSON por evento; formas comprobadas con la versión 0.3.0-rc.4 el 2026-12-22)
+ * Un proceso por turno: `dsh --profile headless --json` (una línea JSON por evento; formas comprobadas con la versión 0.3.0-rc.4 el 2026-12-22)
  * y la conversación se retoma con `--session-id`. El modelo sale de una «ruta»: DeepSeek oficial (con clave) o cualquier servidor
  * compatible con OpenAI (OpenCode Zen gratis, llama.cpp/Ollama en este teléfono…), declarada en un parche YAML que se escribe en cada turno.
  * Aviso: el entorno envía a la API de DeepSeek datos de uso (ver docs de dsh); con otras rutas solo habla con ese servidor.
