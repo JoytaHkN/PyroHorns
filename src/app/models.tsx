@@ -15,10 +15,11 @@ import type { WheelOption } from '@/lib/model-wheel';
 import { TAESD_ID, availableProfiles, chosenProfile } from '@/lib/imagegen';
 import { locateMmproj, locateModel } from '@/lib/native';
 import { isImageModel } from '@/lib/vision';
-import { Chip, EmptyState, Pill, SearchBar } from '@/components/premium';
+import { Chip, Pill, SearchBar } from '@/components/premium';
 import { collect, estimateGB, gigabytes, paramsText, pickFiles, ramFit, searchUrls, treeUrl, type Found } from '@/lib/hf';
 import { hub } from '@/lib/hf-hub';
 import { Glass } from '@/components/glass';
+import { AnilloMeta } from '@/components/meta-viva';
 import { File as FsFile } from 'expo-file-system';
 import { downloadFromHub, downloadMmproj, downloadModel, mmprojDownloadId, stopDownload, useDownloads } from '@/store/downloads';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -413,25 +414,43 @@ export default function Models() {
           </T>
         ) : null}
 
-        <Glass raised style={{ borderRadius: 22, padding: 14, flexDirection: 'row', gap: 10 }}>
-          {[
-            { big: String(installed.length), small: installed.length === 1 ? 'modelo' : 'modelos' },
-            { big: totalGB.toFixed(1).replace('.', ','), small: 'GB en disco' },
-            { big: deviceRamGiB ? deviceRamGiB.toFixed(1).replace('.', ',') : '—', small: 'GB de RAM' },
-          ].map((x) => (
-            <View key={x.small} style={{ flex: 1, alignItems: 'center' }}>
-              <T size={22} weight="bold">{x.big}</T>
-              <T size={11} tone="muted">{x.small}</T>
-            </View>
-          ))}
-        </Glass>
-        {installed.length === 0 ? (
-          <EmptyState
-            icon="chip"
-            title="Sin modelos instalados"
-            text="Descarga uno de las pestañas de abajo (el marcado con ⭐ es el mejor para tu teléfono) o de Hugging Face."
-          />
-        ) : null}
+        {/* P097: «En uso»: el modelo activo, si cabe en la RAM y lo que hay en el teléfono. */}
+        {(() => {
+          const am = modelById(active);
+          const local = !am.cloud && !am.localAgent && available(am.file);
+          const ramUse = local && deviceRamGiB ? estimateRamGiB(am, am.defaultCtx) : null;
+          const pct = ramUse && deviceRamGiB ? (100 * ramUse) / deviceRamGiB : null;
+          const resumen = `${installed.length} ${installed.length === 1 ? 'modelo' : 'modelos'} · ${totalGB.toFixed(1).replace('.', ',')} GB en disco${deviceRamGiB ? ` · ${deviceRamGiB.toFixed(1).replace('.', ',')} GB de RAM` : ''}`;
+          if (!installed.length && !am.cloud && !am.localAgent) {
+            return (
+              <Glass raised style={{ borderRadius: 26, padding: 18, gap: 8 }}>
+                <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>SIN MODELOS INSTALADOS</T>
+                <T size={13} tone="muted" maxScale={1.3}>Descarga uno de las pestañas de abajo (el marcado con ⭐ es el mejor para tu teléfono) o de Hugging Face.</T>
+                {bestModel && DOWNLOADS[bestModel.id] && !downloads.active[bestModel.id] ? (
+                  <View style={{ alignSelf: 'flex-start' }}>
+                    <Pill small primary label={`Descargar ${bestModel.name} (${sizeText(bestModel)})`} icon="down" onPress={() => void downloadModel(bestModel.id).then(refresh)} />
+                  </View>
+                ) : null}
+              </Glass>
+            );
+          }
+          return (
+            <Glass raised style={{ borderRadius: 26, padding: 18, gap: 6 }}>
+              <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>EN USO</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <T size={20} weight="bold" numberOfLines={2} maxScale={1.3}>{am.name}</T>
+                  <T size={12} tone="muted" maxScale={1.3}>
+                    {am.cloud ? 'En la nube: los mensajes salen del teléfono' : am.localAgent ? 'Agente en tu teléfono' : `${sizeText(am)}${ramUse ? ` · usa ~${ramUse.toFixed(1).replace('.', ',')} GB de RAM` : ''}`}
+                  </T>
+                  {am.id === best ? <T size={12} weight="semibold">⭐ Mejor para ti</T> : null}
+                </View>
+                {pct !== null ? <AnilloMeta limite percent={pct} size={62} stroke={7} label={`${Math.round(pct)} %`} /> : null}
+              </View>
+              <T size={11} tone="muted" maxScale={1.3}>{resumen}</T>
+            </Glass>
+          );
+        })()}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }} contentContainerStyle={{ gap: 4, borderBottomWidth: 1, borderBottomColor: pal.line }}>
           {AREAS.map((a) => {
             const on = a.id === tab;

@@ -69,3 +69,6 @@ Maqueta `.pyrohorns/vista-previa/rediseno-explorar-perfil-taller.html` aprobada 
 
 ### Tanda Finanzas, Aprender y Notas (P097, 2027-01-01)
 Maqueta `.pyrohorns/vista-previa/rediseno-finanzas-aprender-notas.html` aprobada tal cual (decididos: vistas de Notas en «⋯»; en Finanzas solo «Anotar gasto» a la vista). Hechos en `finanzas/inicio.tsx`, `aprender.tsx` (+ `lib/aprender/sigue-con.ts`) y `agenda.tsx`. Pendiente probar en el móvil y, si se quiere, extender a otras pantallas por tandas.
+
+### Tanda Proyectos, Modelos, Uso y Agenda (P097, 2027-01-01)
+Maqueta `.pyrohorns/vista-previa/rediseno-proyectos-modelos-uso-agenda.html` aprobada tal cual, más un pedido: Proyectos muestra también los proyectos del Taller, separados de los del chat (`lib/proyectos-vista.ts`; abrir uno del Taller va a su chat con el agente, y sin Debian lleva al Taller). En Modelos no hay «⋯» (no había nada que guardar en él).

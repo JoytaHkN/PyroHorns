@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PermissionsAndroid, Platform, Pressable, View, ScrollView } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Glass } from '@/components/glass';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, GlassInput, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -52,6 +52,7 @@ export default function Calendario() {
   const [events, setEvents] = useState<CalEvent[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [problem, setProblem] = useState('');
+  const [comoApp, setComoApp] = useState(false);
   const [asApp, setAsApp] = useState(() => isCalendarApp());
   const year = selected.getFullYear();
   const month = selected.getMonth();
@@ -226,7 +227,16 @@ export default function Calendario() {
       <BackHeader title="Agenda" subtitle="Los calendarios del teléfono, en un solo lugar" />
       <KeyboardAwareScrollView bottomOffset={80} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 12, gap: 10 }}>
         {granted === false ? (
-          <T tone="muted">Falta el permiso de calendario: actívalo en Ajustes del teléfono → Apps → PyroHorns → Permisos.</T>
+          <Pressable onPress={() => void requestCalendarPermission().then(setGranted, () => setGranted(false))} accessibilityRole="button" accessibilityLabel="Activar el permiso de calendario">
+            <Glass style={{ borderRadius: 18, padding: 14, gap: 4 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: '#EF4444' }} />
+                <T size={13} weight="semibold" style={{ flex: 1 }}>Sin permiso de calendario</T>
+                <T size={13} weight="bold">Activar ›</T>
+              </View>
+              <T size={12} tone="muted">Si no te lo pide: Ajustes del teléfono → Apps → PyroHorns → Permisos.</T>
+            </Glass>
+          </Pressable>
         ) : null}
         {form ? (
           <View style={{ gap: 12 }}>
@@ -296,6 +306,38 @@ export default function Calendario() {
               </ScrollView>
             ) : null}
             {hidden ? <T size={12} tone="muted">Los calendarios de esta cuenta están ocultos o sin sincronizar en el teléfono.</T> : null}
+            {/* P097: el día manda: qué hay (hoy o el día que elijas), lo próximo y «Nuevo evento»; el mes queda debajo. */}
+            <Glass raised style={{ borderRadius: 26, padding: 18, gap: 8 }}>
+              <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{formatDay(selected.getTime(), new Date()).toUpperCase()}</T>
+              {list.length ? (
+                list.slice(0, 4).map((e) => {
+                  const range = localRange(e);
+                  return (
+                    <Pressable key={`${e.id}-${e.start}`} onPress={() => void edit(e)} accessibilityRole="button" accessibilityLabel={e.title || 'Sin título'} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                      <View style={{ width: 5, height: 34, borderRadius: 3, backgroundColor: e.color }} />
+                      <View style={{ flex: 1 }}>
+                        <T weight="semibold" size={15} numberOfLines={1} maxScale={1.3}>{e.title || 'Sin título'}</T>
+                        <T size={12} tone="muted" numberOfLines={1} maxScale={1.3}>{[e.allDay ? 'Todo el día' : `${clock(range.start)} – ${clock(range.end)}`, e.location].filter(Boolean).join(' · ')}</T>
+                      </View>
+                    </Pressable>
+                  );
+                })
+              ) : (
+                <T size={18} weight="bold" maxScale={1.3}>Nada este día</T>
+              )}
+              {list.length > 4 ? <T size={12} tone="muted">{`y ${list.length - 4} más`}</T> : null}
+              {chosen === today && upcoming[0] ? <T size={12} tone="muted" maxScale={1.3}>{`Lo próximo: ${upcoming[0].event.title || 'Sin título'} · ${formatDay(upcoming[0].date.getTime(), new Date())}`}</T> : null}
+              {problem ? <T size={13} tone="muted">{problem}</T> : null}
+              {granted && !writable.length ? (
+                <View style={{ alignSelf: 'flex-start' }}>
+                  <Pill small label="Crear un calendario en este teléfono" icon="plus" onPress={() => void calendarCreateLocal('PyroHorns').then(load, fail)} />
+                </View>
+              ) : (
+                <View style={{ alignSelf: 'flex-end', marginTop: 4 }}>
+                  <Pill primary small label="Nuevo evento" icon="plus" onPress={() => { setProblem(''); setForm(blank(selected)); }} />
+                </View>
+              )}
+            </Glass>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Pill small label="‹" onPress={() => move(-1)} />
               <T weight="bold" size={18} style={{ flex: 1, textAlign: 'center' }}>{`${MONTHS[month]} ${year}`}</T>
@@ -333,28 +375,6 @@ export default function Calendario() {
                 </View>
               ))}
             </Glass>
-            <SectionLabel>{formatDay(selected.getTime(), new Date())}</SectionLabel>
-            {list.length ? (
-              <Group>
-                {list.map((e, i) => {
-                  const range = localRange(e);
-                  return (
-                    <Item
-                      key={`${e.id}-${e.start}`}
-                      first={i === 0}
-                      icon="calendar"
-                      // El color de su calendario, en vez del emoji 📅 (que enseña un «17» sea el día que sea).
-                      tile={<View style={{ width: 5, height: 38, borderRadius: 3, backgroundColor: e.color }} />}
-                      title={e.title || 'Sin título'}
-                      subtitle={[e.allDay ? 'Todo el día' : `${clock(range.start)} – ${clock(range.end)}`, e.location, e.id.startsWith('propio:') ? 'Eventos de PyroHorns' : calendars.find((c) => c.id === e.calendarId)?.name].filter(Boolean).join(' · ')}
-                      onPress={() => void edit(e)}
-                    />
-                  );
-                })}
-              </Group>
-            ) : (
-              <T size={13} tone="muted">Nada este día.</T>
-            )}
             {chosen === today && upcoming.length ? (
               <>
                 <SectionLabel>Próximos días</SectionLabel>
@@ -378,16 +398,7 @@ export default function Calendario() {
                 </Group>
               </>
             ) : null}
-            {problem ? <T size={13} tone="muted">{problem}</T> : null}
-            {granted && !writable.length ? (
-              <Group>
-                <Item first icon="plus" title="Crear un calendario en este teléfono" subtitle="No hay ninguno donde escribir. Vive solo aquí, sin cuenta" onPress={() => void calendarCreateLocal('PyroHorns').then(load, fail)} />
-              </Group>
-            ) : (
-              <Pill primary label="Nuevo evento" icon="plus" onPress={() => { setProblem(''); setForm(blank(selected)); }} />
-            )}
-            <SectionLabel>Usarlo como tu calendario</SectionLabel>
-            <Glass style={{ borderRadius: 18, padding: 14, gap: 8 }}>
+            <Collapsible title="Usarlo como tu calendario" detail={asApp ? 'PyroHorns es tu calendario' : 'Icono «Agenda», eventos de otras apps y avisos'} open={comoApp} onToggle={() => setComoApp((v) => !v)}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <View style={{ flex: 1 }}>
                   <T weight="semibold">PyroHorns es mi calendario</T>
@@ -397,7 +408,7 @@ export default function Calendario() {
               </View>
               <Pill small label="Poner acceso directo en el inicio" onPress={shortcut} />
               <T size={12} tone="muted">Antes de desinstalar otros calendarios: la sincronización de Google u Outlook la hace su propia app. Si la quitas, esos eventos dejan de actualizarse. Prueba unos días con todo instalado (verás avisos repetidos) y revisa que sigan llegando.</T>
-            </Glass>
+                        </Collapsible>
             <Group>
               <Item first icon="share" title="Importar, exportar y suscripciones (.ics)" subtitle="En Eventos de PyroHorns: archivos y enlaces de otros calendarios" onPress={() => router.push('/events')} />
             </Group>

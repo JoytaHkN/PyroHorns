@@ -1,16 +1,27 @@
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { hasAllFilesAccess } from '@pyrohorns/llama';
+import { linuxState } from '@pyrohorns/llama/src/terminal';
+import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View, Pressable } from 'react-native';
 import { IconTile, Icon } from '@/components/icons';
-import { Card } from '@/components/list';
+import { Card, SectionLabel } from '@/components/list';
+import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
-import { EmptyState, GlassInput, Pill } from '@/components/premium';
+import { Chip, EmptyState, GlassInput, Pill } from '@/components/premium';
 import { Sheet } from '@/components/sheet';
 import { currentAgent } from '@/lib/engine';
+import { findProjects } from '@/lib/find-projects';
+import { elMasReciente, proyectosDeChat, proyectosDeTaller, type ProyectoVista, type TipoProyecto } from '@/lib/proyectos-vista';
+import { haceCuanto } from '@/lib/seguir';
 import { useChat } from '@/store/chat';
+import { usePapeleraTaller } from '@/store/papelera-taller';
+import { useSettings } from '@/store/settings';
+import { useConvs } from '@/store/taller-conversaciones';
 import { usePalette } from '@/theme/use-palette';
+
+const ANTES = 6;
 
 export default function Projects() {
   const pal = usePalette();
@@ -24,6 +35,23 @@ export default function Projects() {
   const [name, setName] = useState('');
   const closeSheet = useCallback(() => { setOpen(false); setName(''); }, []);
 
+  // Los del Taller: las mismas carpetas que ve el Taller (con git en Linux y en tus proyectos del teléfono), sin lo de la papelera.
+  const folders = useSettings((s) => s.workshopFolders);
+  const recent = useSettings((s) => s.workshopRecent);
+  const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
+  const debian = useMemo(() => linuxState('debian'), []);
+  const papelera = usePapeleraTaller((s) => s.lista);
+  const tallerConvs = useConvs((c) => c.list);
+  const found = useMemo(() => findProjects(debian.workspace, share), [debian.workspace, share]);
+  const carpetas = useMemo(() => {
+    const chosen = folders.filter((p) => !found.some((f) => f.path === p)).map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path }));
+    return [...chosen, ...found].filter((p) => !papelera.some((e) => e.path === p.path));
+  }, [folders, found, papelera]);
+  const delChat = useMemo(() => proyectosDeChat(projects, conversations), [projects, conversations]);
+  const delTaller = useMemo(() => proyectosDeTaller(carpetas, recent, tallerConvs), [carpetas, recent, tallerConvs]);
+  const seguir = useMemo(() => elMasReciente(delChat, delTaller), [delChat, delTaller]);
+  const [verTodosTaller, setVerTodosTaller] = useState(false);
+
   const create = () => {
     if (!name.trim()) return;
     addProject(name.trim());
@@ -31,47 +59,88 @@ export default function Projects() {
     setOpen(false);
   };
 
-  const openProject = (id: string) => {
+  const openChat = (id: string) => {
     newConversation(currentAgent(), id);
     router.navigate('/chat');
   };
+  /** Un proyecto del Taller se abre en su chat con el agente; sin Debian preparado, el Taller explica qué falta. */
+  const openTaller = (path: string, nombre: string) => {
+    if (!debian.installed) return router.push('/taller');
+    useSettings.getState().openedProject(path);
+    router.push({ pathname: '/taller-chat', params: { path, name: nombre } });
+  };
+  const abrir = (p: ProyectoVista) => (p.tipo === 'chat' ? openChat(p.id) : openTaller(p.id, p.nombre));
+  const cuantas = (p: ProyectoVista) => (p.conversaciones === 0 ? 'Sin conversaciones · toca para empezar' : `${p.conversaciones} ${p.conversaciones === 1 ? 'conversación' : 'conversaciones'}`);
+  const resto = (tipo: TipoProyecto) => (tipo === 'chat' ? delChat : delTaller).filter((p) => p.id !== seguir?.id || p.tipo !== seguir.tipo);
+  const restoChat = resto('chat');
+  const restoTaller = resto('taller');
+  const tallerVisible = verTodosTaller ? restoTaller : restoTaller.slice(0, ANTES);
+
+  const fila = (p: ProyectoVista, borrar?: () => void) => (
+    <Card key={`${p.tipo}:${p.id}`} onPress={() => abrir(p)}>
+      <IconTile name="folder" size={44} />
+      <View style={{ flex: 1, gap: 4 }}>
+        <T weight="semibold" size={16} numberOfLines={2} ellipsizeMode="tail">{p.nombre}</T>
+        <T size={13} tone="muted">{cuantas(p)}{p.ultimaAt ? ` · ${haceCuanto(p.ultimaAt, Date.now())}` : ''}</T>
+        {p.ultimaTitulo ? <T size={12} tone="muted" numberOfLines={1}>{`«${p.ultimaTitulo}»`}</T> : null}
+      </View>
+      {borrar ? (
+        <Pressable
+          onPress={borrar}
+          accessibilityRole="button"
+          accessibilityLabel={`Borrar ${p.nombre}`}
+          hitSlop={8}
+          style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' })}
+        >
+          <Icon name="trash" size={18} color={pal.muted} />
+        </Pressable>
+      ) : null}
+    </Card>
+  );
 
   return (
     <Screen tabs>
-      <BackHeader title="Proyectos" subtitle="Conversaciones del chat agrupadas por tema" />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 24 }}>
-        {projects.length === 0 ? (
-          <EmptyState
-            icon="folder"
-            title="Sin proyectos"
-            text="Agrupa conversaciones por tema. Toca «Nuevo proyecto» para empezar."
-          />
-        ) : null}
-        {projects.map((p) => {
-          const n = conversations.filter((c) => c.projectId === p.id && c.messages.length > 0).length;
-          return (
-            <Card key={p.id} onPress={() => openProject(p.id)}>
-              <IconTile name="folder" size={44} />
-              <View style={{ flex: 1, gap: 4 }}>
-                <T weight="semibold" size={16} numberOfLines={2} ellipsizeMode="tail">{p.name}</T>
-                <T size={13} tone="muted">
-                  {n === 0
-                    ? 'Sin conversaciones · toca para empezar'
-                    : `${n} ${n === 1 ? 'conversación' : 'conversaciones'}`}
-                </T>
+      <BackHeader title="Proyectos" subtitle="Del chat y del Taller, cada uno en su sitio" />
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 24 }}>
+        {/* «Seguir en»: el de la conversación más reciente, sea del chat o del Taller. */}
+        {seguir ? (
+          <Pressable onPress={() => abrir(seguir)} accessibilityRole="button" accessibilityLabel={`Seguir en ${seguir.nombre}`} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}>
+            <Glass raised style={{ borderRadius: 26, padding: 18, gap: 6 }}>
+              <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{`SEGUIR EN · ${seguir.tipo === 'chat' ? '💬 CHAT' : '🛠 TALLER'}`}</T>
+              <T size={20} weight="bold" numberOfLines={2} maxScale={1.3}>{`📁 ${seguir.nombre}`}</T>
+              {seguir.ultimaTitulo ? <T size={13} tone="muted" numberOfLines={2} maxScale={1.3}>{`«${seguir.ultimaTitulo}»`}</T> : null}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
+                <T size={12} tone="muted" style={{ flex: 1 }}>{`${cuantas(seguir)}${seguir.ultimaAt ? ` · ${haceCuanto(seguir.ultimaAt, Date.now())}` : ''}`}</T>
+                <Pill small primary label="Abrir ➤" onPress={() => abrir(seguir)} />
               </View>
-              <Pressable
-                onPress={() => undo('Proyecto borrado', removeProject(p.id))}
-                accessibilityRole="button"
-                accessibilityLabel={`Borrar ${p.name}`}
-                hitSlop={8}
-                style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' })}
-              >
-                <Icon name="trash" size={18} color={pal.muted} />
-              </Pressable>
-            </Card>
-          );
-        })}
+            </Glass>
+          </Pressable>
+        ) : null}
+
+        <SectionLabel>💬 Del chat</SectionLabel>
+        {projects.length === 0 ? (
+          <EmptyState icon="folder" title="Sin proyectos del chat" text="Agrupa conversaciones por tema. Toca «Nuevo proyecto» para empezar." />
+        ) : null}
+        {restoChat.map((p) => fila(p, () => undo('Proyecto borrado', removeProject(p.id))))}
+
+        <SectionLabel>🛠 Del Taller</SectionLabel>
+        {!debian.installed && carpetas.length === 0 ? (
+          <Card onPress={() => router.push('/taller')}>
+            <IconTile name="down" size={44} />
+            <View style={{ flex: 1, gap: 4 }}>
+              <T weight="semibold" size={16}>Prepara el Taller</T>
+              <T size={13} tone="muted">Proyectos de código con un agente (Claude Code, Codex…). Toca para ver qué falta.</T>
+            </View>
+          </Card>
+        ) : delTaller.length === 0 ? (
+          <T size={13} tone="muted" style={{ paddingHorizontal: 4 }}>Aún no tienes proyectos en el Taller. Créalos o clónalos desde el Taller.</T>
+        ) : (
+          <>
+            {tallerVisible.map((p) => fila(p))}
+            {restoTaller.length > ANTES ? <Chip label={verTodosTaller ? 'Ver menos' : `Ver los ${restoTaller.length} del Taller`} onPress={() => setVerTodosTaller((v) => !v)} /> : null}
+          </>
+        )}
+        <Chip label="Abrir el Taller ›" soft onPress={() => router.push('/taller')} />
       </ScrollView>
 
       <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>
