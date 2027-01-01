@@ -193,7 +193,7 @@ export const Diagram = memo(function Diagram({ lesson, step }: { lesson: VLesson
         ) : null}
       </View>
       {info ? (
-        <Pressable onPress={() => setPicked(null)} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 3 }}>
+        <Pressable hitSlop={8} onPress={() => setPicked(null)} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 3 }}>
           <T size={13} weight="semibold">{`${info.icon} ${info.label}`}</T>
           <T size={12} tone="muted">{info.info ?? 'Uno de los protagonistas de esta lección.'}</T>
         </Pressable>

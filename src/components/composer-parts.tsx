@@ -86,7 +86,7 @@ export function MicButton({ listening, working, onPress }: { listening: boolean;
   const pal = usePalette();
   const look = useGlass();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={listening ? 'Terminar de dictar' : 'Dictar por voz'} accessibilityState={{ selected: listening }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? look.chip : 'transparent' }}>
+    <Pressable hitSlop={12} onPress={onPress} accessibilityRole="button" accessibilityLabel={listening ? 'Terminar de dictar' : 'Dictar por voz'} accessibilityState={{ selected: listening }} style={{ width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: listening ? look.chip : 'transparent' }}>
       {working ? <ActivityIndicator color={pal.ink} /> : listening ? <Icon name="stop" size={20} plasma /> : <ColorTile name="mic" size={34} />}
     </Pressable>
   );

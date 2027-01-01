@@ -26,7 +26,7 @@ export function CuentaSelector({ service, onLeave }: { service: DualService; onL
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
         <Chips values={visibles.map((id) => ({ id, label: cuentaChip(service, id, state?.[id]) }))} value={elegida} onPick={(slot: Slot) => cambiarCuentaAgente(service, slot)} />
         {visibles.length === 1 ? (
-          <Pressable onPress={() => (onLeave?.(), router.push('/inicio-sesion'))} accessibilityRole="button" accessibilityLabel={`Iniciar la Cuenta 2 de ${DUAL_NAME[service]}`} style={{ borderRadius: 999, borderWidth: 1, borderStyle: 'dashed', borderColor: pal.line, paddingHorizontal: 12, paddingVertical: 6 }}>
+          <Pressable hitSlop={8} onPress={() => (onLeave?.(), router.push('/inicio-sesion'))} accessibilityRole="button" accessibilityLabel={`Iniciar la Cuenta 2 de ${DUAL_NAME[service]}`} style={{ borderRadius: 999, borderWidth: 1, borderStyle: 'dashed', borderColor: pal.line, paddingHorizontal: 12, paddingVertical: 6 }}>
             <T size={13} tone="muted">＋ Cuenta 2</T>
           </Pressable>
         ) : null}

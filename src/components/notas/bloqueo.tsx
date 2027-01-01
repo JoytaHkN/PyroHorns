@@ -99,7 +99,7 @@ function LockScreen() {
         style={{ width: 220, textAlign: 'center', borderWidth: 2, borderColor: pal.ink, borderRadius: 14, paddingVertical: 12, color: pal.text, fontFamily: fonts.ui, fontSize: 22, letterSpacing: 6 }}
       />
       {error || wait ? <T size={12} style={{ color: pal.ink }}>{wait ? `Demasiados intentos. Espera ${Math.ceil(wait / 1000)} s.` : error}</T> : null}
-      <Pressable onPress={() => void unlock()} disabled={!validPin(pin) || wait > 0} accessibilityRole="button" style={{ width: 220, borderRadius: 14, paddingVertical: 12, alignItems: 'center', backgroundColor: validPin(pin) && !wait ? pal.ink : pal.surface2 }}>
+      <Pressable hitSlop={8} onPress={() => void unlock()} disabled={!validPin(pin) || wait > 0} accessibilityRole="button" style={{ width: 220, borderRadius: 14, paddingVertical: 12, alignItems: 'center', backgroundColor: validPin(pin) && !wait ? pal.ink : pal.surface2 }}>
         <T weight="semibold" style={{ color: validPin(pin) && !wait ? pal.bg : pal.muted }}>Desbloquear</T>
       </Pressable>
       {lock.biometric ? (

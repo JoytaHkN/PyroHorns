@@ -63,7 +63,7 @@ export default function Defaults() {
           <Item icon="spark" title="Explorador de PyroHorns" subtitle="Carpetas que eliges con el selector de Android; leer, copiar y mover" onPress={() => setFilesApp('pyrohorns')} end={filesApp === 'pyrohorns' ? <PlasmaTag>Elegido</PlasmaTag> : undefined} />
         </Group>
         <View style={{ flexDirection: 'row' }}>
-          <Button size="sm" variant="secondary" onPress={() => router.push('/files')}>
+          <Button size="sm" hitSlop={8} variant="secondary" onPress={() => router.push('/files')}>
             <Button.Label>Abrir el explorador de PyroHorns</Button.Label>
           </Button>
         </View>
@@ -77,7 +77,7 @@ export default function Defaults() {
           {roleStatus(role)}
         </T>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button size="sm" variant="secondary" onPress={() => openDefaultAppsSettings()}>
+          <Button size="sm" hitSlop={8} variant="secondary" onPress={() => openDefaultAppsSettings()}>
             <Button.Label>Aplicaciones predeterminadas del teléfono</Button.Label>
           </Button>
         </View>
@@ -88,7 +88,7 @@ export default function Defaults() {
           <Item icon="spark" title="PyroHorns" subtitle="Agenda propia, cifrada en el teléfono. El asistente guarda y lee ahí (los eventos del calendario no se tocan)" onPress={() => setAgendaApp('pyrohorns')} end={agendaApp === 'pyrohorns' ? <PlasmaTag>Elegida</PlasmaTag> : undefined} />
         </Group>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Button size="sm" variant="secondary" onPress={() => router.push('/events')}>
+          <Button size="sm" hitSlop={8} variant="secondary" onPress={() => router.push('/events')}>
             <Button.Label>Abrir la agenda de PyroHorns</Button.Label>
           </Button>
         </View>

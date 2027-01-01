@@ -19,7 +19,7 @@ const LEVEL: Record<Finding['level'], string> = { alto: '🔴', medio: '🟠', i
 function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 12, paddingVertical: 7 }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 12, paddingVertical: 7 }}>
       <T size={13} weight={on ? 'semibold' : 'regular'}>{label}</T>
     </Pressable>
   );

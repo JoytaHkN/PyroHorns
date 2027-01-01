@@ -103,7 +103,7 @@ export default function Aprendizaje() {
                 <StatusBadge label="!" color="#EAB308" />
                 <T size={13} style={{ flex: 1 }}>{t.text}</T>
                 {t.id !== 'review' && (
-                  <Button size="sm" onPress={() => apply(t)}><Button.Label>Aplicar</Button.Label></Button>
+                  <Button size="sm" hitSlop={8} onPress={() => apply(t)}><Button.Label>Aplicar</Button.Label></Button>
                 )}
               </View>
             ))}
@@ -128,7 +128,7 @@ export default function Aprendizaje() {
                 title={isAlias(l) ? `«${aliasSaid(l)}» es el contacto «${l.meant}»` : `«${l.heard}» → «${l.meant}»`}
                 subtitle={`${l.confirmed ? 'Confirmada' : 'Sin confirmar'} · usada ${l.uses} ${l.uses === 1 ? 'vez' : 'veces'}`}
                 end={
-                  <Pressable onPress={() => undo('Forma olvidada', removeLearned(l.id))} accessibilityRole="button" accessibilityLabel="Olvidar" style={{ padding: 6 }}>
+                  <Pressable hitSlop={8} onPress={() => undo('Forma olvidada', removeLearned(l.id))} accessibilityRole="button" accessibilityLabel="Olvidar" style={{ padding: 6 }}>
                     <T size={13} tone="muted">Olvidar</T>
                   </Pressable>
                 }

@@ -177,7 +177,7 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           ))
         )}
         {!hits && (hiddenCount > 0 || showArchived) ? (
-          <Pressable onPress={() => setShowArchived((v) => !v)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
+          <Pressable hitSlop={8} onPress={() => setShowArchived((v) => !v)} accessibilityRole="button" style={{ paddingHorizontal: 12, paddingVertical: 8 }}>
             <T size={13} weight="semibold">{showArchived ? '‹ Volver a las conversaciones' : `🗂️ Archivadas (${hiddenCount})`}</T>
           </Pressable>
         ) : null}

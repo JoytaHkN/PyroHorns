@@ -87,7 +87,7 @@ function Locked() {
         <Mascot size={120} />
         <T weight="semibold" size={20}>PyroHorns</T>
         <T size={13} tone="muted">Usa tu huella para entrar</T>
-        <Pressable onPress={() => void ask()} accessibilityRole="button" accessibilityLabel="Usar la huella" style={{ paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999, backgroundColor: pal.ink }}>
+        <Pressable hitSlop={8} onPress={() => void ask()} accessibilityRole="button" accessibilityLabel="Usar la huella" style={{ paddingHorizontal: 22, paddingVertical: 12, borderRadius: 999, backgroundColor: pal.ink }}>
           <T weight="semibold" style={{ color: pal.bg }}>{busy ? 'Esperando…' : '🔓 Usar huella'}</T>
         </Pressable>
       </View>

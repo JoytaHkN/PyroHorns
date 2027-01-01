@@ -184,7 +184,7 @@ export function DiagramaBloque({ diagrama }: { diagrama: Diagrama }) {
         }}
       </PanelCuadricula>
       {elegido !== null && con ? (
-        <Pressable onPress={() => setElegido(null)} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 3 }}>
+        <Pressable hitSlop={8} onPress={() => setElegido(null)} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 3 }}>
           <T size={13} weight="semibold">{texto(elegido)}</T>
           {con.entran.length ? <T size={12} tone="muted">{`Viene de: ${con.entran.join(', ')}`}</T> : null}
           {con.salen.length ? <T size={12} tone="muted">{`Va a: ${con.salen.join(', ')}`}</T> : null}

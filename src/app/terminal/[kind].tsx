@@ -111,7 +111,7 @@ function Floating() {
           <T size={15} weight="semibold">A+</T>
         </Pressable>
       </View>
-      <Pressable onPress={() => terminalWrite('\r')} accessibilityRole="button" accessibilityLabel="Intro" style={{ width: 62, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.ink }}>
+      <Pressable hitSlop={12} onPress={() => terminalWrite('\r')} accessibilityRole="button" accessibilityLabel="Intro" style={{ width: 62, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: pal.ink }}>
         <T size={20} weight="bold" style={{ color: pal.bg }}>⏎</T>
       </Pressable>
     </View>
@@ -258,7 +258,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
             <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 4, alignItems: 'center' }} style={{ flexGrow: 0, flexShrink: 1 }}>
               {tabs.ids.map((n) => (
                 <View key={n} style={{ flexDirection: 'row', alignItems: 'center', borderRadius: 10, backgroundColor: n === tabs.active ? pal.ink : pal.line }}>
-                  <Pressable onPress={() => useTerminalTabs.getState().select(id, n)} accessibilityRole="button" accessibilityLabel={`Pestaña ${n}`} style={{ paddingLeft: 12, paddingRight: tabs.ids.length > 1 ? 4 : 12, paddingVertical: 6 }}>
+                  <Pressable hitSlop={8} onPress={() => useTerminalTabs.getState().select(id, n)} accessibilityRole="button" accessibilityLabel={`Pestaña ${n}`} style={{ paddingLeft: 12, paddingRight: tabs.ids.length > 1 ? 4 : 12, paddingVertical: 6 }}>
                     <T size={13} weight="semibold" style={{ color: n === tabs.active ? pal.bg : pal.text }}>{`${n}`}</T>
                   </Pressable>
                   {tabs.ids.length > 1 ? (
@@ -270,7 +270,7 @@ function Shell({ id, sessionKey = id }: { id: DistroId; sessionKey?: string }) {
               ))}
             </ScrollView>
             {tabs.ids.length < MAX_TABS ? (
-              <Pressable onPress={() => useTerminalTabs.getState().open(id)} accessibilityRole="button" accessibilityLabel="Nueva pestaña" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: pal.line }}>
+              <Pressable hitSlop={8} onPress={() => useTerminalTabs.getState().open(id)} accessibilityRole="button" accessibilityLabel="Nueva pestaña" style={{ paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, backgroundColor: pal.line }}>
                 <T size={13} weight="semibold">＋</T>
               </Pressable>
             ) : null}

@@ -54,7 +54,7 @@ export function AreaBadge({ area, size = 40 }: { area: Area; size?: number }) {
 export function TopicRow({ text, done, color, onToggle }: { text: string; done: boolean; color: string; onToggle: () => void }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 }}>
+    <Pressable hitSlop={8} onPress={onToggle} accessibilityRole="checkbox" accessibilityState={{ checked: done }} accessibilityLabel={text} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 5 }}>
       <View style={{ width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: done ? color : pal.line, backgroundColor: done ? color : 'transparent' }}>
         {done ? <Icon name="check" size={13} color="#fff" strokeWidth={3} /> : null}
       </View>

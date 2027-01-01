@@ -17,7 +17,7 @@ const PRIMERAS = ['USD', 'CLP', 'EUR', 'ARS', 'PEN', 'COP', 'MXN', 'BRL', 'GBP',
 function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: on ? pal.raise : pal.surface, borderWidth: 1, borderColor: on ? pal.ink : 'transparent' }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, backgroundColor: on ? pal.raise : pal.surface, borderWidth: 1, borderColor: on ? pal.ink : 'transparent' }}>
       <T size={13} weight={on ? 'bold' : undefined}>{label}</T>
     </Pressable>
   );

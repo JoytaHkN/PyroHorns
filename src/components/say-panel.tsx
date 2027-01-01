@@ -11,7 +11,7 @@ import { T } from './text';
 function Pill({ label, onPress, strong }: { label: string; onPress: () => void; strong?: boolean }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: strong ? pal.ink : pal.surface2 }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: strong ? pal.ink : pal.surface2 }}>
       <T size={13} weight="semibold" style={strong ? { color: pal.bg } : undefined}>{label}</T>
     </Pressable>
   );

@@ -17,7 +17,7 @@ import { Spinner } from './spinner';
 function Button({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: on ? pal.ink : pal.surface2 }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: on ? pal.ink : pal.surface2 }}>
       <T size={13} weight="semibold" style={on ? { color: pal.bg } : undefined}>{label}</T>
     </Pressable>
   );

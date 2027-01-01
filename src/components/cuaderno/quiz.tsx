@@ -46,7 +46,7 @@ export function QuizPlay({ questions, onExit }: { questions: Question[]; onExit?
         const right = done && i === q.answer;
         const wrong = done && i === picked && i !== q.answer;
         return (
-          <Pressable key={i} onPress={() => choose(i)} accessibilityRole="button" accessibilityLabel={`${'ABCD'[i]}. ${o}`} accessibilityState={{ selected: picked === i }} style={{ borderRadius: 16, borderWidth: 1.5, borderColor: right ? '#16A34A' : wrong ? COLOR_ERROR : pal.line, backgroundColor: right ? 'rgba(22,163,74,0.12)' : wrong ? 'rgba(229,72,77,0.12)' : 'transparent', padding: 12, flexDirection: 'row', gap: 10 }}>
+          <Pressable hitSlop={8} key={i} onPress={() => choose(i)} accessibilityRole="button" accessibilityLabel={`${'ABCD'[i]}. ${o}`} accessibilityState={{ selected: picked === i }} style={{ borderRadius: 16, borderWidth: 1.5, borderColor: right ? '#16A34A' : wrong ? COLOR_ERROR : pal.line, backgroundColor: right ? 'rgba(22,163,74,0.12)' : wrong ? 'rgba(229,72,77,0.12)' : 'transparent', padding: 12, flexDirection: 'row', gap: 10 }}>
             <T weight="bold">{'ABCD'[i]}</T>
             <T style={{ flex: 1 }}>{o}</T>
           </Pressable>

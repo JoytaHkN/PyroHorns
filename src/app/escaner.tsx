@@ -290,7 +290,7 @@ export default function Escaner() {
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {pages.map((p, i) => (
                 <View key={p.id} style={{ width: '31%', gap: 4 }}>
-                  <Pressable onPress={() => (setIsNew(false), setEditing(p))} accessibilityRole="button" accessibilityLabel={`Editar la página ${i + 1}`} style={{ aspectRatio: 0.72, borderRadius: 10, borderWidth: 1, borderColor: pal.line, overflow: 'hidden', backgroundColor: pal.surface }}>
+                  <Pressable hitSlop={8} onPress={() => (setIsNew(false), setEditing(p))} accessibilityRole="button" accessibilityLabel={`Editar la página ${i + 1}`} style={{ aspectRatio: 0.72, borderRadius: 10, borderWidth: 1, borderColor: pal.line, overflow: 'hidden', backgroundColor: pal.surface }}>
                     {p.thumb ? <Image source={{ uri: p.thumb }} resizeMode="contain" style={{ flex: 1 }} /> : <Image source={{ uri: p.src }} resizeMode="contain" style={{ flex: 1 }} />}
                   </Pressable>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -315,7 +315,7 @@ export default function Escaner() {
             {query.trim() && searching ? (
               hits.length ? (
                 hits.map((h) => (
-                  <Pressable key={h.page} onPress={() => (setIsNew(false), setEditing(pages[h.page]!))} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 2 }}>
+                  <Pressable hitSlop={8} key={h.page} onPress={() => (setIsNew(false), setEditing(pages[h.page]!))} accessibilityRole="button" style={{ borderRadius: 12, borderWidth: 1, borderColor: pal.line, padding: 10, gap: 2 }}>
                     <T size={12} weight="semibold">{`Página ${h.page + 1} · ${h.count} ${h.count === 1 ? 'coincidencia' : 'coincidencias'}`}</T>
                     <T size={12} tone="muted" numberOfLines={3}>{h.snippet}</T>
                   </Pressable>

@@ -161,7 +161,7 @@ export default function Vpn() {
         </Group>
         {scope.scope === 'except' ? (
           <>
-            <Pressable onPress={() => setShowApps((v) => !v)} accessibilityRole="button" style={{ padding: 6 }}>
+            <Pressable hitSlop={8} onPress={() => setShowApps((v) => !v)} accessibilityRole="button" style={{ padding: 6 }}>
               <T size={13} tone="muted">{showApps ? '▾ Ocultar apps' : `▸ Elegir apps sin VPN (${scope.apps.length})`}</T>
             </Pressable>
             {showApps ? (
@@ -205,7 +205,7 @@ export default function Vpn() {
           </Button>
         ) : null}
         {has ? (
-          <Pressable onPress={remove} accessibilityRole="button" style={{ padding: 8, alignSelf: 'center' }}>
+          <Pressable hitSlop={8} onPress={remove} accessibilityRole="button" style={{ padding: 8, alignSelf: 'center' }}>
             <T size={13} tone="muted">Borrar el perfil</T>
           </Pressable>
         ) : null}

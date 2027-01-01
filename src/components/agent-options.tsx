@@ -61,7 +61,7 @@ function Rows({ values, value, onPick }: { values: Choice[]; value: string; onPi
         <TextInput value={query} onChangeText={setQuery} placeholder="Buscar" placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Buscar en la lista" style={{ color: pal.text, paddingHorizontal: 14, paddingVertical: 9, borderBottomWidth: 1, borderColor: pal.line }} />
       ) : null}
       {shown.map((v) => (
-        <Pressable key={v.id} onPress={() => onPick(v.id)} accessibilityRole="radio" accessibilityState={{ checked: v.id === value }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: v.id === value ? pal.surface2 : 'transparent' }}>
+        <Pressable hitSlop={8} key={v.id} onPress={() => onPick(v.id)} accessibilityRole="radio" accessibilityState={{ checked: v.id === value }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 11, backgroundColor: v.id === value ? pal.surface2 : 'transparent' }}>
           <View style={{ flex: 1 }}>
             <T size={14} weight={v.id === value ? 'semibold' : 'regular'}>{v.label}</T>
             {v.description ? <T size={11} tone="muted" numberOfLines={2}>{v.description}</T> : null}

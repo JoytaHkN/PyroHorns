@@ -502,7 +502,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                       <T size={11} tone="muted" style={{ flex: 1 }}>
                         {cliInstalled('opencode') ? (openCodeStatus().running ? 'Servidor encendido en el teléfono.' : 'Servidor apagado: se enciende al enviar o al buscar modelos.') : 'Falta OpenCode: se instala en Perfil → Inicio de sesión.'}
                       </T>
-                      <Pressable onPress={refreshOpenCode} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de OpenCode" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>
+                      <Pressable hitSlop={8} onPress={refreshOpenCode} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de OpenCode" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>
                         <T size={12} weight="semibold">{busy === 'opencode' ? 'Buscando…' : '↻ Actualizar'}</T>
                       </Pressable>
                     </View>
@@ -533,11 +533,11 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                         {cliInstalled('agy') ? (agyHasToken() ? 'Con sesión de Google.' : 'Sin sesión: entra en Perfil → Inicio de sesión.') : 'Falta Antigravity: se instala en Perfil → Inicio de sesión.'}
                       </T>
                       {agyHasToken() ? (
-                        <Pressable onPress={refreshAgy} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de Antigravity" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>
+                        <Pressable hitSlop={8} onPress={refreshAgy} accessibilityRole="button" accessibilityLabel="Actualizar los modelos de Antigravity" style={{ padding: 8, opacity: busy ? 0.5 : 1 }}>
                           <T size={12} weight="semibold">{busy === 'agy' ? 'Buscando…' : '↻ Actualizar'}</T>
                         </Pressable>
                       ) : (
-                        <Pressable onPress={() => (onOpenChange(false), router.push('/inicio-sesion'))} accessibilityRole="button" accessibilityLabel="Abrir Inicio de sesión" style={{ padding: 8 }}>
+                        <Pressable hitSlop={8} onPress={() => (onOpenChange(false), router.push('/inicio-sesion'))} accessibilityRole="button" accessibilityLabel="Abrir Inicio de sesión" style={{ padding: 8 }}>
                           <T size={12} weight="semibold">Entrar →</T>
                         </Pressable>
                       )}

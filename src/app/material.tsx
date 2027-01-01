@@ -79,7 +79,7 @@ export default function MaterialScreen() {
             <T size={11} tone="muted">{`En ${m.language} · ${Math.round(MATERIAL_BYTES[m.id]! / 1024)} KB · ${m.license} · ${m.author} (${m.repo})`}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               <Pill small primary label="Traer como cuaderno" onPress={() => void bring(m)} />
-              <Pressable onPress={() => void Linking.openURL(webUrl(m))} accessibilityRole="link" style={{ padding: 6 }}>
+              <Pressable hitSlop={8} onPress={() => void Linking.openURL(webUrl(m))} accessibilityRole="link" style={{ padding: 6 }}>
                 <T size={13}>Ver en la web</T>
               </Pressable>
             </View>

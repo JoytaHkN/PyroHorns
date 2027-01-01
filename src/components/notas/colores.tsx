@@ -17,11 +17,11 @@ export function ColorPicker({ value, onChange }: { value: string | undefined; on
   const dark = useSettings((s) => s.scheme) === 'dark';
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-      <Pressable onPress={() => onChange(undefined)} accessibilityRole="button" accessibilityLabel="Sin color" style={{ width: 38, height: 38, borderRadius: 19, borderWidth: value ? 1 : 3, borderColor: value ? pal.line : pal.ink, alignItems: 'center', justifyContent: 'center' }}>
+      <Pressable hitSlop={12} onPress={() => onChange(undefined)} accessibilityRole="button" accessibilityLabel="Sin color" style={{ width: 38, height: 38, borderRadius: 19, borderWidth: value ? 1 : 3, borderColor: value ? pal.line : pal.ink, alignItems: 'center', justifyContent: 'center' }}>
         <T size={14} tone="muted">∅</T>
       </Pressable>
       {KEEP_COLORS.map((c) => (
-        <Pressable key={c.id} onPress={() => onChange(c.id)} accessibilityRole="button" accessibilityLabel={c.label} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: dark ? c.dark : c.light, borderWidth: value === c.id ? 3 : 1, borderColor: value === c.id ? pal.ink : pal.line, alignItems: 'center', justifyContent: 'center' }}>
+        <Pressable hitSlop={12} key={c.id} onPress={() => onChange(c.id)} accessibilityRole="button" accessibilityLabel={c.label} style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: dark ? c.dark : c.light, borderWidth: value === c.id ? 3 : 1, borderColor: value === c.id ? pal.ink : pal.line, alignItems: 'center', justifyContent: 'center' }}>
           {value === c.id ? <T size={14}>✓</T> : null}
         </Pressable>
       ))}

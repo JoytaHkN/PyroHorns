@@ -42,7 +42,7 @@ export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; to
     <View style={{ gap: 10 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
         {list.map((a, i) => (
-          <Pressable key={a.id} onPress={() => go({ t: 'ajuste', account: a.id })} accessibilityRole="button" accessibilityLabel={`${a.name}. Ajustar saldo`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 12, paddingVertical: 8 }}>
+          <Pressable hitSlop={8} key={a.id} onPress={() => go({ t: 'ajuste', account: a.id })} accessibilityRole="button" accessibilityLabel={`${a.name}. Ajustar saldo`} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 16, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 12, paddingVertical: 8 }}>
             <Dot color={colorOf(i)} />
             <View>
               <T size={11} tone="muted" numberOfLines={1}>{a.name}</T>

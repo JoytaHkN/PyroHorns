@@ -142,7 +142,7 @@ export default function Modelo3D() {
                 <T size={13}>{imageUri ? '📷 Cambiar imagen' : '📷 Agregar imagen de referencia'}</T>
               </Pressable>
               {imageUri ? (
-                <Pressable onPress={() => setImageUri(null)} accessibilityRole="button" style={{ padding: 4 }}>
+                <Pressable hitSlop={8} onPress={() => setImageUri(null)} accessibilityRole="button" style={{ padding: 4 }}>
                   <T size={13} tone="muted">✕ Quitar</T>
                 </Pressable>
               ) : null}

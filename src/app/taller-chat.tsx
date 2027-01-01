@@ -82,7 +82,7 @@ const imageAttachment = (name: string) => /\.(?:avif|gif|jpe?g|png|webp)$/i.test
 function Button({ label, onPress, strong, name }: { label: string; onPress: () => void; strong?: boolean; name?: string }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={name ?? label} style={{ borderRadius: 999, paddingHorizontal: 16, paddingVertical: 7, backgroundColor: strong ? pal.ink : pal.surface2 }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" accessibilityLabel={name ?? label} style={{ borderRadius: 999, paddingHorizontal: 16, paddingVertical: 7, backgroundColor: strong ? pal.ink : pal.surface2 }}>
       <T size={13} weight="semibold" style={strong ? { color: pal.bg } : undefined}>{label}</T>
     </Pressable>
   );
@@ -706,7 +706,7 @@ export default function WorkshopChat() {
         </Pressable>
         <View style={{ flex: 1 }}>
           <T weight="semibold" numberOfLines={1}>{name || path}</T>
-          <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir entorno, agente y modelo" style={{ alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 9, paddingVertical: 3 }}>
+          <Pressable hitSlop={8} onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir entorno, agente y modelo" style={{ alignSelf: 'flex-start', maxWidth: '100%', borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 9, paddingVertical: 3 }}>
             <T size={11} tone="muted" numberOfLines={1}>{agent === 'cloud' ? `${agentAccount} · ${cloudProvider?.name ?? 'elige proveedor'} · ${chosenModel ?? 'elige modelo'}` : agent === 'local' ? `${agentName} · ${options.localWhere === 'pc' ? 'Mi PC' : `Teléfono · ${chosenModel ?? 'elige modelo'}`} · ${ACCESS.find((a) => a.id === options.access)!.label}` : `${agentAccount} · ${chosenModel ?? (agent === 'claude' ? 'modelo de Claude Code' : 'modelo por defecto')} · ${ACCESS.find((a) => a.id === options.access)!.label}${options.effort && isClaude ? ` · ${EFFORT_LABEL[options.effort]}` : ''}${options.prompt ? ` · ${PROMPT_PRESETS.find((p) => p.id === options.prompt)?.label ?? ''}` : ''}${restartAfter ? ' · se aplica al terminar' : ''}`}</T>
           </Pressable>
         </View>
@@ -827,7 +827,7 @@ export default function WorkshopChat() {
             <TextInput value={text} onChangeText={setText} multiline placeholder={`Mensaje para ${agentName}`} placeholderTextColor={pal.muted} accessibilityLabel={`Mensaje para ${agentName}`} style={input} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
               <AddButton open={more} onPress={() => { Keyboard.dismiss(); setMore((v) => !v); }} />
-              <Pressable onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir agente y modelo" style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 12, paddingVertical: 7 }}>
+              <Pressable hitSlop={8} onPress={() => setSettingsOpen(true)} accessibilityRole="button" accessibilityLabel="Elegir agente y modelo" style={{ flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: pal.surface2, paddingHorizontal: 12, paddingVertical: 7 }}>
                 <T size={13} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>{`${cuenta === 'terminal' ? agentAccount : agentName}${chosenModel && options.model ? ` · ${chosenModel}` : ''}`}</T>
                 <T size={11} tone="muted">▾</T>
               </Pressable>

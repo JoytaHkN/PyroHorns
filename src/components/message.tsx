@@ -119,7 +119,7 @@ function Thinking({ m }: { m: Message }) {
 
 function MenuItem({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12 }}>
       <Icon name={icon} size={18} />
       <T size={14}>{label}</T>
     </Pressable>

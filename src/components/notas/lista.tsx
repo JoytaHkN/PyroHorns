@@ -46,7 +46,7 @@ export function ChecklistEditor({ list, onChange }: { list: CheckItem[]; onChang
   return (
     <View style={{ gap: 4 }}>
       {pending.map(row)}
-      <Pressable onPress={() => add()} accessibilityRole="button" style={{ paddingVertical: 8 }}>
+      <Pressable hitSlop={8} onPress={() => add()} accessibilityRole="button" style={{ paddingVertical: 8 }}>
         <T tone="muted">＋ Elemento de lista</T>
       </Pressable>
       {finished.length ? (

@@ -149,7 +149,7 @@ export function PdfChats({ ids, open, onClose, onDone }: { ids: readonly string[
               <View style={{ gap: 8 }}>
                 <View style={{ flexDirection: 'row', gap: 8 }}>
                   {[false, true].map((v) => (
-                    <Pressable key={String(v)} onPress={() => setElegir(v)} disabled={ocupado} accessibilityRole="radio" accessibilityState={{ checked: elegir === v }} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: elegir === v ? pal.ink : pal.line, backgroundColor: elegir === v ? pal.surface2 : 'transparent' }}>
+                    <Pressable hitSlop={8} key={String(v)} onPress={() => setElegir(v)} disabled={ocupado} accessibilityRole="radio" accessibilityState={{ checked: elegir === v }} style={{ paddingVertical: 7, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1, borderColor: elegir === v ? pal.ink : pal.line, backgroundColor: elegir === v ? pal.surface2 : 'transparent' }}>
                       <T size={13} weight={elegir === v ? 'semibold' : 'regular'}>{v ? 'Elegir mensajes' : 'Toda la conversación'}</T>
                     </Pressable>
                   ))}

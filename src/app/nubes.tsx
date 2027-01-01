@@ -231,10 +231,10 @@ export default function Nubes() {
                     ))}
                     <T size={11} tone="muted">La clave la guarda rclone ofuscada (no cifrada de verdad), dentro del Debian de la app. Con un NAS en casa, usa su dirección de la red (http://192.168.1.50:5005 vale; para internet, https). Más adelante basta cambiar estos datos por los de tu servidor.</T>
                     <View style={{ flexDirection: 'row', gap: 8 }}>
-                      <Pressable onPress={() => void connectDav()} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: pal.ink }}>
+                      <Pressable hitSlop={8} onPress={() => void connectDav()} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10, borderRadius: 999, backgroundColor: pal.ink }}>
                         <T weight="semibold" style={{ color: pal.bg }}>Conectar</T>
                       </Pressable>
-                      <Pressable onPress={() => setDav(null)} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10 }}>
+                      <Pressable hitSlop={8} onPress={() => setDav(null)} accessibilityRole="button" style={{ paddingHorizontal: 18, paddingVertical: 10 }}>
                         <T>Cancelar</T>
                       </Pressable>
                     </View>

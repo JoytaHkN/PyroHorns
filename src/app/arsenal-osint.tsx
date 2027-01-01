@@ -25,7 +25,7 @@ import { usePalette } from '@/theme/use-palette';
 function Ficha({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 11, paddingVertical: 6 }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 11, paddingVertical: 6 }}>
       <T size={12} weight={on ? 'semibold' : 'regular'} maxFontSizeMultiplier={1.3}>{label}</T>
     </Pressable>
   );

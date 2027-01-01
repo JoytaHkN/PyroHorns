@@ -26,7 +26,7 @@ const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown
 function Btn({ label, onPress, strong }: { label: string; onPress: () => void; strong?: boolean }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: strong ? pal.ink : pal.surface2 }}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, backgroundColor: strong ? pal.ink : pal.surface2 }}>
       <T size={13} weight="semibold" style={strong ? { color: pal.bg } : undefined}>{label}</T>
     </Pressable>
   );

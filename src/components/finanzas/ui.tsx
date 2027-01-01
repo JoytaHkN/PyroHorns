@@ -136,7 +136,7 @@ export function Choice<K extends string>({ items, value, onChange, none }: { ite
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
       {none ? <Chip label={none} soft={value !== ''} onPress={() => onChange('')} /> : null}
       {items.map((i) => (
-        <Pressable key={i.id} onPress={() => onChange(i.id)} accessibilityRole="button" accessibilityLabel={i.label} accessibilityState={{ selected: value === i.id }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: value === i.id ? pal.ink : pal.line, paddingHorizontal: 12, paddingVertical: 7 }}>
+        <Pressable hitSlop={8} key={i.id} onPress={() => onChange(i.id)} accessibilityRole="button" accessibilityLabel={i.label} accessibilityState={{ selected: value === i.id }} style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1, borderColor: value === i.id ? pal.ink : pal.line, paddingHorizontal: 12, paddingVertical: 7 }}>
           {i.color ? <Dot color={i.color} /> : null}
           <T size={13} weight={value === i.id ? 'semibold' : 'regular'}>{i.label}</T>
         </Pressable>

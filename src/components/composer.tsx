@@ -57,7 +57,7 @@ interface Props {
 function Chip({ label, onPress }: { label: string; onPress: () => void }) {
   const look = useGlass();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
+    <Pressable hitSlop={8} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={({ pressed }) => ({ borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 12, paddingVertical: 8, opacity: pressed ? 0.7 : 1 })}>
       <T size={12} weight="semibold">{label}</T>
     </Pressable>
   );
@@ -287,7 +287,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
                 </T>
               </Pressable>
             ))}
-            <Pressable onPress={() => { images.forEach((i) => discardImage(i.path)); setImages([]); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar todas las imágenes" style={{ padding: 8 }}>
+            <Pressable hitSlop={8} onPress={() => { images.forEach((i) => discardImage(i.path)); setImages([]); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar todas las imágenes" style={{ padding: 8 }}>
               <Icon name="close" size={18} color={pal.muted} />
             </Pressable>
           </View>

@@ -64,7 +64,7 @@ function BirthInput({ field, value, onSave }: FieldProps) {
 
 function Suggestion({ text, onPress }: { text: string; onPress: () => void }) {
   return (
-    <Button variant="ghost" size="sm" onPress={onPress}>
+    <Button variant="ghost" size="sm" hitSlop={8} onPress={onPress}>
       <Button.Label>{text}</Button.Label>
     </Button>
   );
@@ -210,7 +210,7 @@ export function ContextForm() {
           <View style={{ flex: 1 }}>
             <Row title={p.text} detail={p.share === false ? 'El asistente no la usa · mantén pulsado para borrarla' : 'Mantén pulsado para borrarla'} chosen={false} onPress={() => undefined} onLongPress={() => undo('Dato borrado', removeProfile(p.id))} />
           </View>
-          <Button variant="ghost" size="sm" onPress={() => setProfileShare(p.id, p.share === false)} accessibilityLabel={p.share === false ? 'Dejar que el asistente use esta nota' : 'Que el asistente no use esta nota'}>
+          <Button variant="ghost" size="sm" hitSlop={8} onPress={() => setProfileShare(p.id, p.share === false)} accessibilityLabel={p.share === false ? 'Dejar que el asistente use esta nota' : 'Que el asistente no use esta nota'}>
             <Button.Label>{p.share === false ? 'No se usa' : 'Se usa'}</Button.Label>
           </Button>
         </View>

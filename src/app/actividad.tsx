@@ -60,7 +60,7 @@ function ItemActividad({ item, onPress }: { item: Actividad; onPress: () => void
   const pal = usePalette();
   const color = COLOR_ESTADO[item.estado];
   return (
-    <Pressable onPress={onPress} style={{ paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: pal.line }}>
+    <Pressable hitSlop={8} onPress={onPress} style={{ paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 0.5, borderBottomColor: pal.line }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <T size={16}>{ICONO_ESTADO[item.estado]}</T>
         <View style={{ flex: 1 }}>
@@ -121,7 +121,7 @@ export default function CentroActividad() {
       )}
       {items.length > 0 ? (
         <View style={{ paddingHorizontal: 16, paddingBottom: 16 }}>
-          <Pressable onPress={confirmarLimpieza} style={{ alignItems: 'center', paddingVertical: 10 }}>
+          <Pressable hitSlop={8} onPress={confirmarLimpieza} style={{ alignItems: 'center', paddingVertical: 10 }}>
             <T size={13} tone="muted">Limpiar historial</T>
           </Pressable>
         </View>
@@ -168,14 +168,14 @@ function DetalleActividad({ item, onClose, onDelete, onNavigate }: { item: Activ
           </ScrollView>
           <View style={{ flexDirection: 'row', gap: 12, marginTop: 8, justifyContent: 'flex-end' }}>
             {onNavigate ? (
-              <Pressable onPress={onNavigate} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: pal.surface2 }}>
+              <Pressable hitSlop={8} onPress={onNavigate} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: pal.surface2 }}>
                 <T size={13} weight="semibold">Ir al origen</T>
               </Pressable>
             ) : null}
-            <Pressable onPress={onDelete} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 }}>
+            <Pressable hitSlop={8} onPress={onDelete} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8 }}>
               <T size={13} tone="error">Eliminar</T>
             </Pressable>
-            <Pressable onPress={onClose} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: pal.surface2 }}>
+            <Pressable hitSlop={8} onPress={onClose} style={{ paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: pal.surface2 }}>
               <T size={13} weight="semibold">Cerrar</T>
             </Pressable>
           </View>

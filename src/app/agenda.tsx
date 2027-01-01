@@ -196,7 +196,7 @@ function AgendaInner() {
               <Pressable onPress={() => newNote(false)} accessibilityRole="button" style={{ flex: 1, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', padding: 14 }}>
                 <T tone="muted">Tomar una nota…</T>
               </Pressable>
-              <Pressable onPress={() => newNote(true)} accessibilityRole="button" accessibilityLabel="Nueva lista" style={{ borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', paddingHorizontal: 16, justifyContent: 'center' }}>
+              <Pressable hitSlop={8} onPress={() => newNote(true)} accessibilityRole="button" accessibilityLabel="Nueva lista" style={{ borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', paddingHorizontal: 16, justifyContent: 'center' }}>
                 <T size={18}>☑</T>
               </Pressable>
             </View>
@@ -293,7 +293,7 @@ function AgendaInner() {
               <T size={11} tone="muted" style={{ flex: 1 }}>Enlaces</T>
             </View>
             {rows.map((r) => (
-              <Pressable key={r.id} onPress={() => router.push({ pathname: '/note', params: { id: r.id } })} accessibilityRole="button" style={{ flexDirection: 'row', paddingVertical: 8, borderTopWidth: 1, borderColor: 'rgba(128,128,128,0.25)' }}>
+              <Pressable hitSlop={8} key={r.id} onPress={() => router.push({ pathname: '/note', params: { id: r.id } })} accessibilityRole="button" style={{ flexDirection: 'row', paddingVertical: 8, borderTopWidth: 1, borderColor: 'rgba(128,128,128,0.25)' }}>
                 <T size={13} numberOfLines={1} style={{ flex: 3 }}>{r.title}</T>
                 <T size={12} tone="muted" numberOfLines={1} style={{ flex: 2 }}>{r.tags.map((t) => `#${t}`).join(' ')}</T>
                 <T size={12} tone="muted" style={{ flex: 1 }}>{String(r.links)}</T>

@@ -188,7 +188,7 @@ export default function TallerPublicar() {
                     {(['/', '/docs'] as CarpetaWeb[]).map((c) => {
                       const hay = c === '/' ? info.raiz : info.docs;
                       return (
-                        <Pressable key={c} disabled={!hay} onPress={() => setCarpeta(c)} accessibilityRole="button" accessibilityState={{ selected: carpeta === c, disabled: !hay }} style={{ borderRadius: 999, borderWidth: 1, borderColor: carpeta === c ? pal.ink : pal.line, backgroundColor: carpeta === c ? pal.surface2 : 'transparent', paddingHorizontal: 11, paddingVertical: 6, opacity: hay ? 1 : 0.4 }}>
+                        <Pressable hitSlop={8} key={c} disabled={!hay} onPress={() => setCarpeta(c)} accessibilityRole="button" accessibilityState={{ selected: carpeta === c, disabled: !hay }} style={{ borderRadius: 999, borderWidth: 1, borderColor: carpeta === c ? pal.ink : pal.line, backgroundColor: carpeta === c ? pal.surface2 : 'transparent', paddingHorizontal: 11, paddingVertical: 6, opacity: hay ? 1 : 0.4 }}>
                           <T size={12} weight={carpeta === c ? 'semibold' : 'regular'}>{c === '/' ? 'La raíz (index.html)' : 'docs/ (docs/index.html)'}</T>
                         </Pressable>
                       );

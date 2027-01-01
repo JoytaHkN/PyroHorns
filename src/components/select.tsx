@@ -79,7 +79,7 @@ export function Select({ label, value, placeholder, options, selected, onPick, m
               style={{ flexGrow: 0, flexShrink: 1 }}
               ListHeaderComponent={
                 canAdd ? (
-                  <Pressable onPress={() => pick(query.trim())} style={{ paddingVertical: 12 }}>
+                  <Pressable hitSlop={8} onPress={() => pick(query.trim())} style={{ paddingVertical: 12 }}>
                     <T size={14} weight="semibold">{`Añadir «${query.trim()}»`}</T>
                   </Pressable>
                 ) : undefined
