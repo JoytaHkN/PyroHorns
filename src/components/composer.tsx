@@ -139,7 +139,25 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
     useSettings.getState().setRagLibraries(next.length >= libraries.length ? null : next);
   };
 
+  // Enviar mientras se graba o se pasa a texto: se corta la grabación y se espera lo dictado, para que salga con la imagen.
+  const [waitVoice, setWaitVoice] = useState(false);
+  useEffect(() => {
+    if (!waitVoice || listening || transcribing || dictated) return;
+    // Un momento de gracia: lo dictado llega justo al terminar. Si no llega (no se oyó nada), se envía lo que hay.
+    const t = setTimeout(() => {
+      setWaitVoice(false);
+      submit();
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitVoice, listening, transcribing, dictated, text, images]);
+
   const submit = () => {
+    if (!busy && !waitVoice && (listening || transcribing)) {
+      setWaitVoice(true);
+      if (listening) onMic();
+      return;
+    }
     if (canQueue) {
       const queue = useQueue.getState();
       if (!(editing && queue.update(queueKey, editing, text.trim()))) queue.add(queueKey, { text: text.trim(), web, cloud });

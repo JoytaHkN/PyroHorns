@@ -552,7 +552,23 @@ export default function WorkshopChat() {
     send(key, message, share);
   };
   // Un solo envío a la vez: con imágenes, leer su texto tarda unos segundos y un segundo toque no debe mandar el mensaje dos veces.
+  // Enviar mientras se graba o se pasa a texto: se corta la grabación y se espera lo dictado, para que salga junto con los adjuntos.
+  const [waitVoice, setWaitVoice] = useState(false);
+  useEffect(() => {
+    if (!waitVoice || rec !== 'idle') return;
+    const t = setTimeout(() => {
+      setWaitVoice(false);
+      void submit();
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitVoice, rec, text]);
   const submit = async () => {
+    if (!chat?.busy && !waitVoice && rec !== 'idle') {
+      setWaitVoice(true);
+      if (rec === 'listening') dictate();
+      return;
+    }
     if (sending.current) return;
     sending.current = true;
     try {
