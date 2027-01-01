@@ -409,6 +409,26 @@ export function exitCode(output: string): number | null {
 const VIDEO_EXT: Record<string, string> = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mkv: 'video/x-matroska', mov: 'video/quicktime', '3gp': 'video/3gpp', ts: 'video/mp2t', flv: 'video/x-flv' };
 const AUDIO_EXT: Record<string, string> = { mp3: 'audio/mpeg', m4a: 'audio/mp4', aac: 'audio/aac', opus: 'audio/ogg', ogg: 'audio/ogg', oga: 'audio/ogg', flac: 'audio/flac', wav: 'audio/wav' };
 
+/**
+ * El nombre con el que se crea un video en una carpeta elegida (acceso SAF de Android, P092): sin corchetes ni signos que algunos
+ * proveedores cambian, y sin repetir uno que ya esté en la carpeta (se añade « (1)», « (2)»…).
+ */
+export function nombreParaCarpeta(name: string, existentes: string[]): string {
+  const limpio = name
+    .replace(/[\\/:*?"<>|#%]/g, ' ')
+    .replace(/\[/g, '(')
+    .replace(/\]/g, ')')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const punto = limpio.lastIndexOf('.');
+  const base = punto > 0 ? limpio.slice(0, punto).trim() || 'video' : limpio || 'video';
+  const ext = punto > 0 ? limpio.slice(punto) : '';
+  const usados = new Set(existentes.map((n) => n.toLowerCase()));
+  let candidato = `${base}${ext}`;
+  for (let n = 1; usados.has(candidato.toLowerCase()); n++) candidato = `${base} (${n})${ext}`;
+  return candidato;
+}
+
 export function mimeOf(name: string): string | null {
   const ext = name.split('.').pop()?.toLowerCase() ?? '';
   return VIDEO_EXT[ext] ?? AUDIO_EXT[ext] ?? null;

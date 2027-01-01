@@ -26,6 +26,7 @@ import {
   installScript,
   loginUrl,
   mimeOf,
+  nombreParaCarpeta,
   needsLogin,
   netscapeCookies,
   parseInfo,
@@ -200,9 +201,14 @@ async function guardar(local: string, name: string, mime: string, destino: Desti
   } catch (e) {
     throw new Error(`la carpeta «${destino.nombre}» ya no está disponible (${errorSummary(e)}); elígela de nuevo`);
   }
-  const target = carpeta.createFile(name, mime);
-  await new File(uri(local)).copy(target, { overwrite: true });
-  return target.uri;
+  // Android puede guardar el archivo con otro nombre que el pedido (caracteres raros, uno igual ya existente): se usa el que de
+  // verdad apareció en la carpeta, no el que se esperaba (P092).
+  const antes = carpeta.list();
+  const conocidos = new Set(antes.map((x) => x.uri));
+  const creado = carpeta.createFile(nombreParaCarpeta(name, antes.map((x) => x.name)), mime);
+  const real = carpeta.list().find((x) => x instanceof File && !conocidos.has(x.uri)) ?? creado;
+  await new File(uri(local)).copy(real, { overwrite: true });
+  return real.uri;
 }
 
 async function run(id: string, url: string, title: string, formato: Formato, scope: Alcance, destino: Destino): Promise<void> {
