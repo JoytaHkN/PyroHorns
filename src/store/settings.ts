@@ -227,6 +227,9 @@ interface SettingsState {
   setTools: (t: ToolPermission) => void;
   /** Buscar en «Mis documentos» al preguntar. */
   useDocs: boolean;
+  /** P096: que la voz del teléfono lea los videos didácticos (lecciones, repasos) mientras se ven. Apagada por defecto. */
+  videoVoz: boolean;
+  setVideoVoz: (on: boolean) => void;
   setUseDocs: (v: boolean) => void;
   /** «Taller»: acceso, modelo y pensamiento con que se abre Claude Code. */
   workshop: WorkshopOptions;
@@ -347,6 +350,8 @@ export const useSettings = create<SettingsState>()(
       setTools: (tools) => set({ tools }),
       useDocs: false,
       setUseDocs: (useDocs) => set({ useDocs }),
+      videoVoz: false,
+      setVideoVoz: (videoVoz) => set({ videoVoz }),
       agentSessions: {},
       setAgentSession: (path, id) =>
         set((s) => {

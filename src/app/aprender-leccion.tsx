@@ -3,11 +3,12 @@
  * preguntas de repaso y la práctica en el Debian de la app. «Preguntar a PyroHorns» deja la duda escrita en el chat sin enviarla.
  */
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AppState, Pressable, ScrollView, View } from 'react-native';
 import { Diagram } from '@/components/aprender/diagram';
 import { QuizBlock } from '@/components/aprender/quiz';
 import { Simulador3D } from '@/components/aprender/simulador-3d';
+import { VideoSheet } from '@/components/video/video-sheet';
 import { WIDGETS } from '@/components/aprender/widgets';
 import { Glass } from '@/components/glass';
 import { SectionLabel } from '@/components/list';
@@ -18,6 +19,8 @@ import { T } from '@/components/text';
 import { lessonById, lessonKey } from '@/data/aprender';
 import { autoDelay, initialStep, practiceText } from '@/lib/aprender/leccion';
 import type { Course, VLesson } from '@/lib/aprender/tipos';
+import { diagramaDe, guionDeVideo } from '@/lib/aprender/video';
+import { VIDEO_DIR } from '@/lib/video/exportar';
 import { useAprender } from '@/store/aprender';
 import { useIncoming } from '@/store/incoming';
 import { usePalette } from '@/theme/use-palette';
@@ -48,6 +51,9 @@ function Player({ course, lesson, index }: { course: Course; lesson: VLesson; in
   const [step, setStep] = useState(() => initialStep(useAprender.getState().lessons[key], lesson.steps.length));
   const [auto, setAuto] = useState(false);
   const [answer, setAnswer] = useState(false);
+  // P096: el video de la lección (se arma solo con lo que ya tiene la lección).
+  const [video, setVideo] = useState(false);
+  const datosVideo = useMemo(() => ({ guion: guionDeVideo(lesson, course.title), diagrama: diagramaDe(lesson), titulo: lesson.title, nombre: `${course.title} - ${lesson.title}`, carpeta: VIDEO_DIR, galeria: 'Aprender' }), [lesson, course.title]);
 
   useEffect(() => {
     useAprender.getState().setStep(key, step);
@@ -113,6 +119,8 @@ function Player({ course, lesson, index }: { course: Course; lesson: VLesson; in
             </View>
           </View>
         </Glass>
+
+        <Pill small label="🎬 Ver como video" onPress={() => setVideo(true)} />
 
         {/* P095, el método de SimuVeda: primero predices, luego pruebas y al final te explican lo que pasó. */}
         {widget && lesson.predice ? (
@@ -184,6 +192,8 @@ function Player({ course, lesson, index }: { course: Course; lesson: VLesson; in
             </Glass>
           </>
         ) : null}
+
+        <VideoSheet open={video} onClose={() => setVideo(false)} datos={datosVideo} />
 
         <View style={{ gap: 8, marginTop: 4 }}>
           {saved?.done ? <T size={12} tone="muted" style={{ textAlign: 'center' }}>{`✓ Lección terminada${lesson.quiz?.length ? ` · ${saved.quiz} de ${lesson.quiz.length} en el repaso` : ''}`}</T> : <Pill small label="Marcar como terminada" onPress={() => useAprender.getState().finish(key, 0)} />}

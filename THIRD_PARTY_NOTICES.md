@@ -232,3 +232,8 @@ El paquete de escritorio en Tauri (`desktop-tauri/`) usa, con estas licencias ve
 `docs/figuras/materia/` se genera con la habilidad «anatomy» (https://github.com/wheresryan22/anatomy, licencia MIT, © 2026 Ryan). Las
 páginas `materia-de-estudio*.html` llevan dentro, tal cual, el código de su `kit/iso-kit.mjs` y su hoja de estilos (MIT), y no piden nada a
 internet. En la app se instala con «Habilidades → Animación, 3D y diagramas» (commit fijado en `src/data/skill-catalog.ts`).
+
+## Videos didácticos: programas que instala el Debian de la app (P096; revisado el 2027-01-01)
+Para grabar un video (lecciones, repasos, presentaciones de Cuadernos), la app instala en su Debian, desde los repositorios oficiales y solo cuando
+hace falta, **ffmpeg** (LGPL/GPL según la compilación de Debian), **Chromium** (BSD-3-Clause y otras licencias de sus componentes) y la fuente
+**Noto Color Emoji** (SIL Open Font License 1.1). No se empaquetan con PyroHorns ni se redistribuyen desde este repositorio.

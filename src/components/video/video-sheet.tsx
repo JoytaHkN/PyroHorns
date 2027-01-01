@@ -1,0 +1,75 @@
+/**
+ * P096: la hoja «🎬 Ver como video». Reproduce el video didáctico (lección, repaso de tarjetas) y deja guardarlo como .mp4.
+ * La voz del teléfono es un interruptor (apagado por defecto) y vale igual para ver y para grabar.
+ */
+import { useToast } from 'heroui-native';
+import { useMemo, useRef, useState } from 'react';
+import { View, useWindowDimensions } from 'react-native';
+import { Pill } from '@/components/premium';
+import { Sheet } from '@/components/sheet';
+import { T } from '@/components/text';
+import { errorSummary } from '@/lib/log';
+import { exportarVideo } from '@/lib/video/exportar';
+import type { Diagrama, Guion } from '@/lib/video/guion';
+import { useSettings } from '@/store/settings';
+import { ReproductorVideo } from './reproductor';
+
+export interface DatosVideo {
+  guion: Guion;
+  diagrama?: Diagrama | null;
+  titulo: string;
+  /** Nombre del archivo (sin extensión). */
+  nombre: string;
+  carpeta: string;
+  galeria: string;
+}
+
+export function VideoSheet({ open, onClose, datos }: { open: boolean; onClose: () => void; datos: DatosVideo }) {
+  const { toast } = useToast();
+  const { height } = useWindowDimensions();
+  const voz = useSettings((s) => s.videoVoz);
+  const [grabando, setGrabando] = useState<{ texto: string; parte: number } | null>(null);
+  const corte = useRef<AbortController | null>(null);
+  const alto = Math.min(height * 0.6, 640);
+  const guion = useMemo(() => datos.guion, [datos.guion]);
+
+  const guardar = async () => {
+    if (grabando) return;
+    const control = new AbortController();
+    corte.current = control;
+    setGrabando({ texto: 'Preparando…', parte: 0 });
+    try {
+      const { galeria } = await exportarVideo({ ...datos, conVoz: voz, avance: setGrabando, signal: control.signal });
+      toast.show({ label: `Video guardado en Películas → PyroHorns → ${datos.galeria}`, description: galeria.startsWith('file://') ? undefined : galeria });
+    } catch (e) {
+      if (!control.signal.aborted) toast.show({ variant: 'danger', label: 'No se pudo guardar el video', description: e instanceof Error ? e.message : errorSummary(e) });
+    } finally {
+      setGrabando(null);
+    }
+  };
+
+  return (
+    <Sheet open={open} onClose={() => { corte.current?.abort(); onClose(); }} full>
+      <View style={{ gap: 10 }}>
+        <T weight="semibold" size={16} numberOfLines={1}>{`🎬 ${datos.titulo}`}</T>
+        {open ? <ReproductorVideo guion={guion} diagrama={datos.diagrama ?? null} titulo={datos.titulo} conVoz={voz} alto={alto} /> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+          <Pill small label={voz ? '🔊 Voz: encendida' : '🔇 Voz: apagada'} onPress={() => useSettings.getState().setVideoVoz(!voz)} />
+          {grabando ? (
+            <Pill small label="Cancelar" onPress={() => corte.current?.abort()} />
+          ) : (
+            <Pill small primary label="💾 Guardar como video" onPress={() => void guardar()} />
+          )}
+        </View>
+        {grabando ? (
+          <View accessibilityLiveRegion="polite" style={{ gap: 2 }}>
+            <T size={12} tone="muted" numberOfLines={2}>{`${Math.round(grabando.parte * 100)} % · ${grabando.texto}`}</T>
+            <T size={11} tone="muted">Tarda varios minutos y sigue aunque salgas de esta hoja (la primera vez baja ffmpeg y Chromium).</T>
+          </View>
+        ) : (
+          <T size={11} tone="muted" style={{ textAlign: 'center' }}>{voz ? 'La voz lee cada escena; el video guardado también lleva voz.' : 'Sin voz: el video se ve y se guarda mudo. Enciende la voz para oírlo.'}</T>
+        )}
+      </View>
+    </Sheet>
+  );
+}

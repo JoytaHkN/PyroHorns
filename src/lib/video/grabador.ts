@@ -5,6 +5,9 @@
  * guion de shell que lo prepara; se prueba de punta a punta en un PC con Chromium y ffmpeg (tests/video-grabador.test.ts lo revisa).
  */
 
+import type { Guion } from './guion';
+import { PENSAR } from './guiones';
+
 /** El plan que lee el grabador (`plan.json`). Las rutas son de Debian. */
 export interface PlanGrabacion {
   pagina: string;
@@ -157,4 +160,17 @@ export function lineaDeAvance(linea: string): { percent: number | null; detail: 
   const m = /^@@p (\d{1,3}) ?(.*)$/.exec(linea.trim());
   if (!m) return linea.trim() ? { percent: null, detail: linea.trim().slice(0, 100) } : null;
   return { percent: Math.min(100, Number(m[1])), detail: (m[2] ?? '').slice(0, 100) };
+}
+
+/** El plan del grabador para un guion: qué audio lleva cada escena (si hay voz). Separado para poder probarlo. */
+export function planDeEscenas(g: Guion, tmp: string, conVoz: boolean): PlanGrabacion['escenas'] {
+  return g.escenas.map((e, i) => {
+    const o: PlanGrabacion['escenas'][number] = { dur: e.dur };
+    if (conVoz) o.voz = `${tmp}/v${i}.wav`;
+    if (e.kind === 'tarjeta') {
+      o.despues = { en: e.revela, ...(conVoz ? { voz: `${tmp}/w${i}.wav` } : {}) };
+      o.pensar = PENSAR;
+    }
+    return o;
+  });
 }

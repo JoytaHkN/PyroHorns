@@ -16,7 +16,9 @@ import { conEstudio, opcionesTurno } from './estudio-run';
 import { imagePrompt } from './imagegen';
 import { runJob } from './linux-job';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from './voice/app-voices';
-import { PODCAST_DIR, leerPromptsImagenes, narracionDiapositiva, podcastScript, promptsImagenes, textoHablado, videoNarradoScript, vocesPodcast } from './podcast';
+import { PODCAST_DIR, leerPromptsImagenes, podcastScript, promptsImagenes, textoHablado, vocesPodcast } from './podcast';
+import { exportarVideo } from './video/exportar';
+import { guionDeDiapositivas } from './video/guiones';
 
 const shareStorage = (): boolean => useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
 const NEED_ACCESS = 'Falta el acceso a los archivos: actívalo en Modelos → «Acceso a todos los archivos» para guardar en Documentos.';
@@ -79,7 +81,7 @@ export const MIN_POR_IMAGEN = 3;
  * El video de la presentación: el modelo de estudio describe en inglés una ilustración por diapositiva, el teléfono las dibuja todas,
  * la voz lee cada diapositiva y ffmpeg las une (cada una dura lo que dura su narración). Si no hay modelo de dibujo, sale sin imágenes.
  */
-export async function exportarVideoNarrado(o: { slides: readonly Slide[]; nombre: string; cuaderno: string; colores: readonly string[]; conImagenes: boolean; avance: (a: Avance) => void; signal?: AbortSignal }): Promise<{ ruta: string; imagenes: number }> {
+export async function exportarVideoNarrado(o: { slides: readonly Slide[]; nombre: string; cuaderno: string; colores: readonly string[]; conImagenes: boolean; avance: (a: Avance) => void; signal?: AbortSignal }): Promise<{ ruta: string; galeria: string; imagenes: number }> {
   if (!o.slides.length) throw new Error('No hay diapositivas.');
   if (!shareStorage()) throw new Error(NEED_ACCESS);
   const done = keepWorking('Haciendo el video con imágenes…');
@@ -106,19 +108,20 @@ export async function exportarVideoNarrado(o: { slides: readonly Slide[]; nombre
         }
       }
     }
-    await ensureBundledVoice();
-    const [voz] = vocesPodcast(['Luis'], instaladas());
-    const speed = useSettings.getState().speechRate || 1;
-    for (const [i, s] of o.slides.entries()) {
-      if (o.signal?.aborted) throw new Error('Cancelado.');
-      o.avance({ texto: `Narrando la diapositiva ${i + 1} de ${o.slides.length}`, parte: 0.82 + (i / o.slides.length) * 0.1 });
-      await voiceToFile(appVoiceDir(voz!.voz), pronunciationDir(), narracionDiapositiva(s) || s.title, voz!.sid, speed, `${tmp}/v${i}.wav`);
-    }
-    o.avance({ texto: 'Armando el video… (puede tardar unos minutos)', parte: 0.94 });
-    const out = `${PODCAST_DIR}/${sanitizeVideoName(o.nombre)}.mp4`;
-    const { code, output } = await runJob(videoNarradoScript({ tmp, out, slides: o.slides, conImagen, colores: o.colores }), true, 'Armando el video de la presentación…');
-    if (code !== 0) throw new Error(`No se pudo armar el video. ${output.split('\n').slice(-4).join(' ').slice(0, 200)}`);
-    return { ruta: out, imagenes: conImagen.filter(Boolean).length };
+    // P096: el montaje lo hace el generador común (contador, titular, puntos que aparecen, voz a la par), no ffmpeg con texto plano.
+    const guion = guionDeDiapositivas(o.slides, o.nombre, o.slides.map((_, i) => (conImagen[i] ? `file://${tmp}/img${i}.png` : null)));
+    const { ruta, galeria } = await exportarVideo({
+      guion,
+      titulo: o.nombre,
+      nombre: o.nombre,
+      carpeta: PODCAST_DIR,
+      galeria: 'Cuadernos',
+      conVoz: true,
+      tmp,
+      avance: (a) => o.avance({ texto: a.texto, parte: 0.8 + a.parte * 0.2 }),
+      ...(o.signal ? { signal: o.signal } : {}),
+    });
+    return { ruta, galeria, imagenes: conImagen.filter(Boolean).length };
   } finally {
     o.signal?.removeEventListener('abort', cancel);
     borrar(tmp);

@@ -55,7 +55,7 @@ let starts = [], TOTAL = 0;
 function recalcular() { starts = []; let acc = 0; for (const e of G.escenas) { starts.push(acc); acc += e.dur; } TOTAL = acc; }
 recalcular();
 window.ajustarDurs = (d, r) => { G.escenas.forEach((e, i) => { if (d[i] > 0) e.dur = d[i]; if (r && r[i] > 0) { e.revela = r[i]; if (e.despues) e.despues.en = r[i]; } }); recalcular(); };
-const aviso = (m) => { try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(JSON.stringify(m)); } catch (_) {} };
+const aviso = (m) => { const texto = JSON.stringify(m); try { if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(texto); else if (window.parent && window.parent !== window) window.parent.postMessage(texto, '*'); } catch (_) {} };
 const $ = (id) => document.getElementById(id);
 const marco = $('marco'), escena = $('escena');
 const TONO = { ok: '#3DDC97', bad: '#FF5C5C', info: '#5CA8FF', secret: '#B78CFF' };
@@ -177,7 +177,7 @@ const congelado = /t=([\d.]+)/.exec(location.hash);
 function ajustar() { const k = Math.min(innerWidth / W, (innerHeight - (MODO === 'grabar' ? 0 : 70)) / H); marco.style.transform = 'scale(' + k + ')'; marco.style.margin = '0 ' + ((W * k - W) / 2) + 'px ' + (H * k - H) + 'px'; }
 addEventListener('resize', ajustar); ajustar();
 function tic(now) { if (jugando) { t += Math.min(0.05, (now - ultimoT) / 1000); if (t >= TOTAL) { t = TOTAL - 0.01; pintar(t); jugar(false); aviso({ tipo: 'fin' }); } else pintar(t); } ultimoT = now; requestAnimationFrame(tic); }
-const jugar = (v) => { jugando = v; if ($('jug')) $('jug').textContent = v ? '⏸' : '▶'; aviso({ tipo: 'estado', jugando: v }); };
+const jugar = (v) => { jugando = v; if (v) ultimaEscena = -1; if ($('jug')) $('jug').textContent = v ? '⏸' : '▶'; aviso({ tipo: 'estado', jugando: v }); };
 const ir = (x) => { t = Math.min(Math.max(0, x), TOTAL - 0.01); ultimaEscena = -1; pintar(t); };
 window.cuadro = (x) => { t = x; pintar(x); };
 window.jugar = jugar; window.ir = ir; window.total = () => TOTAL;

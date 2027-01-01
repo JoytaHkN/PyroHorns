@@ -26,5 +26,6 @@ export default function Hero() {
     // Lo que se pidió desde fuera (calendario, audio compartido) queda encima del chat, para poder volver.
     if (landing) router.push(landing);
   }, []);
-  return <Screen bar={false} side={false}>{full === null ? null : <Intro full={full} onDone={done} />}</Screen>;
+  // `fill`: en una tableta la columna máxima (840 dp) dejaba el fondo de la intro como un rectángulo con dos bordes verticales (probadora Lucía).
+  return <Screen bar={false} side={false} fill>{full === null ? null : <Intro full={full} onDone={done} />}</Screen>;
 }

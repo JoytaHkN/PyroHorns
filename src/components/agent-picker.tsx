@@ -404,7 +404,7 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
       <Dialog.Portal>
         <Dialog.Overlay />
         <Dialog.Content style={{ paddingTop: Math.max(16, insets.top), paddingBottom: Math.max(16, insets.bottom) }}>
-          <Dialog.Close accessibilityLabel="Cerrar" hitSlop={8} style={{ marginTop: insets.top > 0 ? 4 : 0 }} />
+          <Dialog.Close accessibilityLabel="Cerrar" style={{ marginTop: insets.top > 0 ? 4 : 0 }} />
           <Dialog.Title>Seleccionar modelo y entorno de ejecución</Dialog.Title>
           <TextInput
             value={query}

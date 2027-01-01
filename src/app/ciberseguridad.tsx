@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { StudySession } from '@/components/estudio/session';
@@ -22,6 +22,9 @@ import { useMazos } from '@/store/mazos';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
+import { VideoSheet } from '@/components/video/video-sheet';
+import { VIDEO_DIR } from '@/lib/video/exportar';
+import { guionDeTarjetas } from '@/lib/video/guiones';
 
 function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const pal = usePalette();
@@ -44,6 +47,12 @@ export default function Ciberseguridad() {
   const [openSubject, setOpenSubject] = useState<string | null>(null);
   const [review, setReview] = useState<string | null>(null);
   const [session, setSession] = useState<Subject | null>(null);
+  // P096: el repaso de las tarjetas de una asignatura como video.
+  const [videoDe, setVideoDe] = useState<Subject | null>(null);
+  const datosVideo = useMemo(() => {
+    const cards = videoDe ? DECKS[videoDe.id] : null;
+    return videoDe && cards ? { guion: guionDeTarjetas(cards, videoDe.name), diagrama: null, titulo: `Repaso: ${videoDe.name}`, nombre: `Repaso - ${videoDe.name}`, carpeta: VIDEO_DIR, galeria: 'Aprender' } : null;
+  }, [videoDe]);
   const studied = useSettings((st) => st.ciberStudied);
   const days = useSettings((st) => st.ciberDays);
   const xp = useSettings((st) => st.ciberXp);
@@ -114,6 +123,7 @@ export default function Ciberseguridad() {
               {(DECKS[s.id]?.length ?? 0) >= 4 ? <Pill primary small icon="spark" label="Estudiar ahora" onPress={() => setSession(s)} /> : null}
               <Pill small icon="chat" label="Tutor" onPress={() => tutor(s)} />
               {DECKS[s.id] ? <Pill small icon="copy" label={`Tarjetas (${DECKS[s.id]!.length})`} onPress={() => startDeck(s)} /> : null}
+              {(DECKS[s.id]?.length ?? 0) >= 4 ? <Pill small label="🎬 Repaso en video" onPress={() => setVideoDe(s)} /> : null}
               {coursesForSubject(s.id).map((c) => (
                 <Pill key={c.id} small label={`${c.emoji} ${c.title}`} onPress={() => router.push({ pathname: '/aprender-curso', params: { c: c.id } })} />
               ))}
@@ -221,6 +231,7 @@ export default function Ciberseguridad() {
           <Item icon="term" title="Laboratorio en casa" subtitle="Proxmox aislado, Kali, Wazuh, panel para tus máquinas y 3 ejercicios como defensor" onPress={() => router.push('/laboratorio-casa')} />
         </Group>
       </ScrollView>
+      {datosVideo ? <VideoSheet open onClose={() => setVideoDe(null)} datos={datosVideo} /> : null}
     </Screen>
   );
 }

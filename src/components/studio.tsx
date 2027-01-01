@@ -272,8 +272,8 @@ export function Studio({ library }: { library: string }) {
     );
   const hacerVideo = (it: StudioItem, slides: ReturnType<typeof parseSlides>, conImagenes: boolean) =>
     void correr(it, 'Video de la presentación', async (avance, signal) => {
-      const { ruta, imagenes } = await exportarVideoNarrado({ slides, nombre: `${name} - ${it.title}`, cuaderno: library, colores: theme.orb.map((c) => String(c).replace(/^#/, '')), conImagenes, avance, signal });
-      return { video: await aGaleria(ruta, 'video/mp4'), aviso: `Video guardado en Películas → PyroHorns → Cuadernos${conImagenes ? ` (${imagenes} de ${slides.length} con imagen)` : ''}` };
+      const { galeria, imagenes } = await exportarVideoNarrado({ slides, nombre: `${name} - ${it.title}`, cuaderno: library, colores: theme.orb.map((c) => String(c).replace(/^#/, '')), conImagenes, avance, signal });
+      return { video: galeria, aviso: `Video guardado en Películas → PyroHorns → Cuadernos${conImagenes ? ` (${imagenes} de ${slides.length} con imagen)` : ''}` };
     });
 
   /** P068: la explicación animada (decidido: el mismo «Estudia con…» del cuaderno, OpenCode y luego Claude Code). */

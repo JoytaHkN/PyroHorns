@@ -332,8 +332,11 @@ export default function ChatScreen() {
         <View style={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
-              {/* Dos líneas: con letra «Muy grande» el título y el modelo se cortaban (probadores Malik, Mehmet y Olga). */}
-              <T weight="bold" size={17} numberOfLines={2} maxScale={1.35} adjustsFontSizeToFit minimumFontScale={0.7}>
+              {/* Dos líneas: con letra «Muy grande» el título y el modelo se cortaban (probadores Malik, Mehmet y Olga).
+                  `noWordBreak`: con la letra del sistema al 200 %, «conversación» era más ancha que la caja y Android la partía
+                  («Nueva conv / ersación», probadora Grace). El «encoger para caber» de React Native no lo evita (solo cuenta
+                  líneas) y además quita los «…», así que no se usa aquí: el título largo se recorta con «…» como siempre. */}
+              <T weight="bold" size={17} numberOfLines={2} maxScale={1.35} noWordBreak>
                 {conv?.title ?? 'PyroHorns'}
               </T>
               <T size={12} tone="muted" numberOfLines={2} maxScale={1.3}>
