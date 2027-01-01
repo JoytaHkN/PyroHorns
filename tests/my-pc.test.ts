@@ -50,7 +50,7 @@ check(script.includes('arch|cachyos|manjaro|endeavouros) echo pacman'), 'instala
 const ci = readFileSync('.github/workflows/desktop.yml', 'utf8');
 check(ci.includes('--linux deb AppImage') && ci.includes('pyrohorns-appimage-') && ci.includes('--appimage-extract'), 'el CI publica también el AppImage y comprueba que se desempaqueta');
 const pantalla = readFileSync('src/app/mi-pc.tsx', 'utf8');
-check(pantalla.includes('<ModelWheelPicker') && pantalla.includes('options={DISTRO_OPTIONS}') && pantalla.includes('setMyPcDistro'), 'Mi PC: rueda para elegir la distribución, como en el Taller');
+check(pantalla.includes('DISTRO_OPTIONS.map') && pantalla.includes('setMyPcDistro'), 'Mi PC: tira de chips para elegir la distribución (P097, aprobada en la maqueta)');
 check(!pantalla.includes('sudo apt'), 'Mi PC: sin comandos de apt fijos');
 // Windows (pedido del 2026-12-30): instalador .exe, PowerShell y los pasos de la llave a su manera.
 const win = pcCommands('windows');

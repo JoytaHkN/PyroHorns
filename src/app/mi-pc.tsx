@@ -8,10 +8,11 @@ import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
-import { AvanceGuia, Comando, PasoTarjeta, SubPaso } from '@/components/pasos';
+import { AvanceGuia, Comando, PasoTarjeta, SubPaso, useHechos } from '@/components/pasos';
+import { AnilloMeta } from '@/components/meta-viva';
+import { pasoActual } from '@/lib/guias';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { ModelWheelPicker } from '@/components/model-wheel';
 import {
   DEFAULT_PC_DISTRO,
   MY_PC_MODEL_ID,
@@ -102,6 +103,10 @@ function MiPc() {
     const sub = AppState.addEventListener('change', (state) => state === 'active' && look());
     return () => sub.remove();
   }, []);
+  const hechos = useHechos(GUIA);
+  const obligatorios = titulos.map((_, i) => i + 1).filter((n) => !OPCIONALES.includes(n));
+  const hechosObl = obligatorios.filter((n) => hechos.includes(n)).length;
+  const actual = pasoActual(hechos, titulos.length, OPCIONALES);
   const [pub, setPub] = useState<string | null>(null);
   const [making, setMaking] = useState(false);
   const [advanced, setAdvanced] = useState(false);
@@ -145,9 +150,16 @@ function MiPc() {
     <Screen keyboard>
       <BackHeader title="Mi PC" subtitle="Usa el computador de tu casa para que el chat piense más rápido y más grande" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
-        <Glass raised fire style={{ borderRadius: 24, padding: 16, gap: 8 }}>
-          <T weight="semibold">{model === undefined ? 'Buscando tu computador…' : model ? '🟢 Encontrado' : '⚪ Todavía no está conectado'}</T>
-          <T size={13} tone="muted">{model ? `Lo tiene listo: ${model}` : 'Sigue los pasos de abajo, uno por uno. No hace falta que entiendas lo que escribes: solo cópialo y pégalo.'}</T>
+        {/* P097: manda el estado y el siguiente paso; el sistema va en una tira. */}
+        <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 10 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>ESTADO</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+            <AnilloMeta percent={Math.round((hechosObl / obligatorios.length) * 100)} size={62} stroke={7} label={`${hechosObl}/${obligatorios.length}`} />
+            <View style={{ flex: 1 }}>
+              <T size={16} weight="bold" maxScale={1.3}>{model === undefined ? 'Buscando tu computador…' : model ? '🟢 Encontrado' : '⚪ Todavía no está conectado'}</T>
+              <T size={12} tone="muted" maxScale={1.3}>{model ? `Lo tiene listo: ${model}` : actual ? `Vas en el paso ${actual} de ${titulos.length} · ${info.label}` : `Pasos listos · ${info.label}`}</T>
+            </View>
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Pill small label="Comprobar de nuevo" icon="search" onPress={check} />
             {chosen ? <Pill small label="Dejar de usarlo" onPress={() => use(false)} /> : <Pill small primary disabled={!model} label="Usarlo en el chat" onPress={() => use(true)} />}
@@ -155,21 +167,16 @@ function MiPc() {
         </Glass>
 
         <SectionLabel>Tu computador · elige su sistema</SectionLabel>
-        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 8 }}>
-          <ModelWheelPicker
-            title="Sistema"
-            searchable={false}
-            visibleItems={3}
-            options={DISTRO_OPTIONS}
-            value={distro}
-            onChange={(id) => useSettings.getState().setMyPcDistro(id as PcDistro)}
-          />
-          <T size={11} tone="muted">Todos los comandos de abajo cambian según lo que elijas aquí.</T>
-        </Glass>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+          {DISTRO_OPTIONS.map((d) => (
+            <Chip key={d.id} label={d.label} soft={d.id !== distro} onPress={() => useSettings.getState().setMyPcDistro(d.id as PcDistro)} />
+          ))}
+        </ScrollView>
+        <T size={11} tone="muted">Todos los comandos de abajo cambian según lo que elijas aquí.</T>
 
         <AvanceGuia guia={GUIA} titulos={titulos} opcionales={OPCIONALES} />
 
-        <PasoTarjeta guia={GUIA} n={1} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[0]!} detalle="Una sola vez">
+        <PasoTarjeta soloActual guia={GUIA} n={1} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[0]!} detalle="Una sola vez">
           <T size={13}>
             {win
               ? 'Abre PowerShell en tu computador: menú Inicio → escribe «PowerShell» y ábrelo (no hace falta como administrador para el paso 1).'
@@ -214,7 +221,7 @@ function MiPc() {
           </T>
         </PasoTarjeta>
 
-        <PasoTarjeta guia={GUIA} n={2} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[1]!}>
+        <PasoTarjeta soloActual guia={GUIA} n={2} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[1]!}>
           <T size={13}>Abre PyroHorns desde el menú de aplicaciones de tu computador (o escribe «pyrohorns» en la Terminal y presiona Enter).</T>
           <T size={13}>Dentro de la app, ve a <T size={13} weight="semibold">Mi PC → Descargar un modelo</T> y elige uno de la lista.
             El computador soporta modelos mucho más grandes que el teléfono; para empezar, Qwen3 1.7B va rápido en cualquier equipo.
@@ -224,7 +231,7 @@ function MiPc() {
           {win ? null : <T size={11} tone="muted">Si la app no aparece en el menú, escribe en la Terminal: <T size={11} style={{ fontFamily: fonts.mono }}>pyrohorns</T></T>}
         </PasoTarjeta>
 
-        <PasoTarjeta guia={GUIA} n={3} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[2]!}>
+        <PasoTarjeta soloActual guia={GUIA} n={3} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[2]!}>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Pill small primary={network === 'tailscale'} label="Cualquier red (Tailscale)" onPress={() => setNetwork('tailscale')} />
             <Pill small primary={network === 'lan'} label="Solo wifi de casa" onPress={() => setNetwork('lan')} />
@@ -287,7 +294,7 @@ function MiPc() {
           </T>
         </PasoTarjeta>
 
-        <PasoTarjeta guia={GUIA} n={4} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[3]!} detalle="Necesario">
+        <PasoTarjeta soloActual guia={GUIA} n={4} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[3]!} detalle="Necesario">
           <T size={13}>El túnel entra solo con una «llave» de este teléfono: se crea aquí y se instala una vez en el PC con los pasos de abajo. Sin ella no conecta.</T>
           <View style={{ flexDirection: 'row' }}>
             <Pill small primary label={making ? 'Preparando…' : pub ? 'Mostrar de nuevo' : 'Crear la llave y ver los pasos'} onPress={() => void makeKey()} />
@@ -306,7 +313,7 @@ function MiPc() {
           ) : null}
         </PasoTarjeta>
 
-        <PasoTarjeta guia={GUIA} n={5} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[4]!} detalle="Opcional · con RustDesk">
+        <PasoTarjeta soloActual guia={GUIA} n={5} total={titulos.length} opcionales={OPCIONALES} titulo={titulos[4]!} detalle="Opcional · con RustDesk">
           <T size={13}>
             Mira y maneja el escritorio del computador desde el teléfono, en cualquier red. Usa RustDesk, gratis y de código abierto: se instala
             su app oficial en los dos equipos y va directo por tu red privada de Tailscale, sin pasar por servidores públicos ni abrir puertos.

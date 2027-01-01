@@ -937,7 +937,7 @@ export async function sendImages(
 }
 
 /** Corre las órdenes de una rutina una tras otra; si una falla, sigue con las demás y lo cuenta. */
-async function runRoutine(r: Routine): Promise<string> {
+export async function runRoutine(r: Routine): Promise<string> {
   const lines: string[] = [];
   for (const step of r.steps) {
     const parsed = parseStep(step, new Date());

@@ -43,6 +43,8 @@ export function Numero({ n, estado, tam = 30 }: { n: number | string; estado: 'h
 }
 
 /** «Paso N de M» con un punto por paso (lleno = hecho, largo = el que toca) y «Empezar de nuevo» si hay alguno marcado. */
+export { useHechos };
+
 export function AvanceGuia({ guia, titulos, opcionales = [] }: { guia: string; titulos: string[]; opcionales?: number[] }) {
   const pal = usePalette();
   const hechos = useHechos(guia);
@@ -74,23 +76,24 @@ export function AvanceGuia({ guia, titulos, opcionales = [] }: { guia: string; t
  * Un paso de la guía en su tarjeta. Tocar «Marcar hecho» lo pliega (queda su título con ✓); tocar el título de uno hecho lo vuelve a
  * abrir para consultarlo. El que toca lleva el borde y el halo.
  */
-export function PasoTarjeta({ guia, n, total, titulo, detalle, opcionales = [], children }: { guia: string; n: number; total: number; titulo: string; detalle?: string; opcionales?: number[]; children: ReactNode }) {
+export function PasoTarjeta({ guia, n, total, titulo, detalle, opcionales = [], soloActual = false, children }: { guia: string; n: number; total: number; titulo: string; detalle?: string; opcionales?: number[]; /** P097: los pasos que aún no tocan también van plegados (se abren tocando su título). */ soloActual?: boolean; children: ReactNode }) {
   const pal = usePalette();
   const hechos = useHechos(guia);
   const hecho = hechos.includes(n);
   const actual = pasoActual(hechos, total, opcionales) === n;
   const [abierto, setAbierto] = useState(false);
-  const plegado = hecho && !abierto;
+  const plegable = hecho || (soloActual && !actual);
+  const plegado = plegable && !abierto;
   return (
     <Glass raised style={[{ borderRadius: 22, padding: 12, gap: 10 }, actual ? { borderColor: pal.ink, borderTopColor: pal.ink } : null]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Numero n={n} estado={hecho ? 'hecho' : actual ? 'actual' : 'pendiente'} />
         <Pressable
           style={{ flex: 1 }}
-          disabled={!hecho}
+          disabled={!plegable}
           onPress={() => setAbierto((v) => !v)}
-          accessibilityRole={hecho ? 'button' : 'header'}
-          accessibilityLabel={`Paso ${n}: ${titulo}${hecho ? (plegado ? '. Hecho; tocar para verlo' : '. Hecho') : ''}`}
+          accessibilityRole={plegable ? 'button' : 'header'}
+          accessibilityLabel={`Paso ${n}: ${titulo}${hecho ? (plegado ? '. Hecho; tocar para verlo' : '. Hecho') : plegado ? '. Tocar para verlo' : ''}`}
         >
           <T size={14} weight="semibold" style={plegado ? { opacity: 0.7 } : undefined}>{titulo}</T>
           {detalle && !plegado ? <T size={11} tone="muted">{detalle}</T> : null}

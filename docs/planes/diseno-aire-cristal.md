@@ -78,3 +78,8 @@ Maqueta `.pyrohorns/vista-previa/rediseno-proyectos-modelos-uso-agenda.html` apr
 - **Ciberseguridad:** «Sigue con · bimestre N» (asignatura que toca, anillo, racha y puntos), «‹ Bimestre N ›», anillo por asignatura en vez de barra, accesos en tira y el aviso en una línea.
 - **Inicio de sesión:** «Tus cuentas» con chips ●/○ que abren su cuenta; las dos explicaciones en un desplegable; cada cuenta plegada (se abre sola al iniciar sesión).
 - Documentos y Diagnóstico: diferidos hasta tener captura del usuario.
+
+## Tanda: Habilidades, Rutinas y Mi PC (maqueta aprobada «tal cual»; sin probar en el móvil)
+- **Habilidades:** arriba «En tu chat» (las añadidas) y el estado del Taller; «ℹ Cómo se usan» plegado; buscador y filtros en tira; cada habilidad es una fila con su estado (● / ○) y se abre para copiar el pedido, reinstalar o quitar.
+- **Rutinas:** «Tus rutinas» con «▶ Probar» (`runRoutine` exportado de `lib/engine.ts`), «+ Nueva rutina» y «ℹ Cómo funcionan» plegados.
+- **Mi PC:** tarjeta de estado con anillo de pasos; sistema en una tira de chips; `PasoTarjeta soloActual` pliega los pasos que aún no tocan.
