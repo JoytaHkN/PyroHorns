@@ -32,13 +32,15 @@ ok('el puerto del motor es el mismo que en Electron', read('desktop-tauri/src/mo
 ok('no se abre más que la ventana principal', JSON.stringify(conf.app.windows) === '[]' && main.includes('"main"'));
 
 // Archivos: cada operación que pide la interfaz existe en Rust, y Metro cambia expo-file-system solo en web.
-const rust = read('desktop-tauri/src/archivos.rs');
+const rust = read('desktop-tauri/src/archivos.rs') + read('desktop-tauri/src/documentos.rs');
 const ts = ['src/desktop/fs/modulo-archivos.ts', 'src/desktop/fs/modulo-legacy.ts', 'modules/pyrohorns-llama/src/index.web.ts'].map(read).join('\n');
 const ops = [...new Set([...ts.matchAll(/fs(?:Sync|Async)(?:<[^>]*(?:<[^>]*>)?[^>]*>)?\('(\w+)'/g)].map((m) => m[1] ?? ''))];
-ok('hay operaciones de archivos en la interfaz', ops.length >= 15);
+ok('hay operaciones de archivos en la interfaz', ops.length >= 20);
 ok('cada operación de archivos de la interfaz existe en Rust', ops.every((o) => rust.includes(`"${o}"`)));
 ok('Metro cambia expo-file-system solo en web', /platform === 'web'/.test(read('metro.config.js')) && read('metro.config.js').includes('modulo-archivos'));
 ok('las órdenes de archivos están registradas', ['fs_call', 'fs_download', 'fs_cancel', 'pick_folder', 'pick_file', 'open_path', 'reveal_path'].every((c) => handler.includes(c)));
+ok('pdfium va en el paquete y en el CI con huella', conf.bundle.resources['../desktop/pdfium'] === 'pdfium' && read('.github/workflows/desktop-tauri.yml').includes('ad5d71bf468039425f6022ddcb1e4e30059dba4f5b72c65a22cd1f9b4d9aff44') && read('.github/workflows/desktop-tauri.yml').includes('10b05c6add7e0cdc5d675321b794215356c3ec48bff410c673d62a83538b798b'));
+ok('el idioma del OCR se valida antes de llamar a Tesseract', read('desktop-tauri/src/documentos.rs').includes('is_ascii_alphanumeric'));
 ok('el protocolo síncrono solo contesta a la propia interfaz', rust.includes('ORIGENES') && rust.includes('403'));
 ok('los nombres que salen de la carpeta se rechazan', rust.includes('fn nombre_seguro'));
 done();

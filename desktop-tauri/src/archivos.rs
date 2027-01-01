@@ -280,6 +280,7 @@ pub fn despachar(op: &str, a: &Value, cache: &Path) -> Result<Value, String> {
             fs::copy(&origen, &destino).map_err(err)?;
             Ok(json!(direccion(&destino)))
         }
+        "read_document" | "pdf_pages" | "pdf_render" | "ocr_image" | "ocr_page" => crate::documentos::despachar(op, a, cache),
         otro => Err(format!("Operación de archivos desconocida: {otro}")),
     }
 }

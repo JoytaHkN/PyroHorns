@@ -218,3 +218,12 @@ Solo se piden las teselas de las tarjetas que se ven (sin descargas masivas ni c
 (`8ef97220…afc98a`) y, si el usuario toca «Actualizar lista», desde la última versión del repositorio (solo se usa si tiene la forma
 esperada). Las herramientas de la lista son de terceros, cada una con su licencia; la app no instala ninguna por su cuenta: «A la terminal»
 deja escrito su comando y el usuario decide si lo ejecuta. Revisado el 2026-12-31.
+
+## Escritorio con Tauri: PDF y OCR (P087, fase 2b; revisado el 2027-01-01)
+El paquete de escritorio en Tauri (`desktop-tauri/`) usa, con estas licencias verificadas:
+- **pdfium** (dibujar páginas de PDF), en las compilaciones de https://github.com/bblanchon/pdfium-binaries (MIT; pdfium es BSD-3-Clause
+  / Apache-2.0, © The PDFium Authors). Se baja en el CI, versión `chromium/8244`, con su huella SHA-256 fijada, y va junto al motor.
+- **pdfium-render** (MIT o Apache-2.0) y **lopdf** (MIT), crates de Rust para dibujar y leer PDF. **zip**, **sha2**, **sha1**, **md-5**,
+  **reqwest**, **serde**, **aes-gcm**, **keyring**, **tauri** y sus plugins: MIT o Apache-2.0.
+- **Tesseract** (Apache-2.0): no se empaqueta; el escritorio usa el que tenga instalado el sistema (`tesseract-ocr` en Linux, UB Mannheim
+  en Windows). Los datos del idioma son los mismos `tessdata_fast` (Apache-2.0) que ya usa la app del teléfono.

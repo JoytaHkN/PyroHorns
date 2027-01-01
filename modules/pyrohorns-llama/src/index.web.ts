@@ -462,24 +462,28 @@ export function shareImage(uri: string): void {
 
 export function filterObscuredTouches(_on: boolean): void {}
 
-export async function readDocument(_uri: string, _kind: string): Promise<string> {
+export async function readDocument(uri: string, kind: string): Promise<string> {
+  if (escritorio()) return fsAsync<string>('read_document', { path: uri, kind });
   throw new Error('Solo en Android.');
 }
 export async function embedTexts(_model: string, _texts: string[], _threads: number): Promise<number[][]> {
   throw new Error('Solo en Android.');
 }
 export async function embedFree(): Promise<void> {}
-export async function pdfPageTexts(_uri: string): Promise<string[]> {
+export async function pdfPageTexts(uri: string): Promise<string[]> {
+  if (escritorio()) return fsAsync<string[]>('pdf_pages', { path: uri });
   throw new Error('Solo en Android');
 }
 
 export async function voiceToFile(_dir: string, _data: string, _text: string, _sid: number, _speed: number, _out: string): Promise<number> {
   throw new Error('Guardar el podcast solo funciona en la app de Android.');
 }
-export async function pdfRenderPage(_uri: string, _index: number, _out: string, _maxSide = 1600): Promise<string> {
+export async function pdfRenderPage(uri: string, index: number, out: string, maxSide = 1600): Promise<string> {
+  if (escritorio()) return fsAsync<string>('pdf_render', { path: uri, index, out, maxSide });
   throw new Error('Ver la página de un PDF solo funciona en la app de Android.');
 }
-export async function ocrPage(_uri: string, _index: number, _dataDir: string, _language: string): Promise<{ text: string; confidence: number }> {
+export async function ocrPage(uri: string, index: number, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
+  if (escritorio()) return fsAsync<{ text: string; confidence: number }>('ocr_page', { path: uri, index, dataDir, language });
   throw new Error('Solo en Android');
 }
 export async function ocrClose(): Promise<void> {}
@@ -529,7 +533,8 @@ export async function scanPdf(_paths: string[], _texts: string[], _out: string):
   throw new Error('El escáner solo funciona en el teléfono.');
 }
 
-export async function ocrImage(_uri: string, _dataDir: string, _language: string): Promise<{ text: string; confidence: number }> {
+export async function ocrImage(uri: string, dataDir: string, language: string): Promise<{ text: string; confidence: number }> {
+  if (escritorio()) return fsAsync<{ text: string; confidence: number }>('ocr_image', { path: uri, dataDir, language });
   throw new Error('Solo en Android');
 }
 export const setOrbColors = (_colors: readonly string[]): void => {};

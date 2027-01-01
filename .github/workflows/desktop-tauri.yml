@@ -41,6 +41,14 @@ jobs:
           tar -xzf /tmp/llama.tar.gz -C desktop/llama --strip-components=1
           find desktop/llama -mindepth 1 -maxdepth 1 -name 'llama*' ! -name 'llama-server' -delete
           LD_LIBRARY_PATH=desktop/llama desktop/llama/llama-server --version
+      - name: pdfium para dibujar PDF (versión y huella fijadas, S12-C)
+        run: |
+          curl -fsSL -o /tmp/pdfium.tgz https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8244/pdfium-linux-x64.tgz
+          echo "ad5d71bf468039425f6022ddcb1e4e30059dba4f5b72c65a22cd1f9b4d9aff44  /tmp/pdfium.tgz" | sha256sum -c -
+          mkdir -p /tmp/pdfium desktop/pdfium
+          tar -xzf /tmp/pdfium.tgz -C /tmp/pdfium
+          cp /tmp/pdfium/lib/libpdfium.so desktop/pdfium/
+          ls -l desktop/pdfium
       - name: Pruebas del núcleo Rust
         working-directory: desktop-tauri
         run: cargo test --locked || cargo test
@@ -118,6 +126,17 @@ jobs:
             if (-not (Test-Path "desktop\llama\$d") -and (Test-Path "$env:WINDIR\System32\$d")) { Copy-Item "$env:WINDIR\System32\$d" desktop\llama\ }
           }
           desktop\llama\llama-server.exe --version
+      - name: pdfium para dibujar PDF (versión y huella fijadas, S12-C)
+        shell: pwsh
+        run: |
+          $tgz = "$env:RUNNER_TEMP\pdfium.tgz"
+          Invoke-WebRequest -Uri https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8244/pdfium-win-x64.tgz -OutFile $tgz
+          $hash = (Get-FileHash $tgz -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '10b05c6add7e0cdc5d675321b794215356c3ec48bff410c673d62a83538b798b') { throw "Huella distinta: $hash" }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\pdfium", desktop\pdfium | Out-Null
+          tar -xzf $tgz -C "$env:RUNNER_TEMP\pdfium"
+          Copy-Item "$env:RUNNER_TEMP\pdfium\bin\pdfium.dll" desktop\pdfium\
+          Get-ChildItem desktop\pdfium
       - name: Pruebas del núcleo Rust
         working-directory: desktop-tauri
         run: cargo test

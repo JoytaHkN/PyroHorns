@@ -24,6 +24,9 @@ sha1 = "0.10"
 md-5 = "0.10"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 percent-encoding = "2"
+lopdf = "0.36"
+pdfium-render = "0.9"
+image = { version = "0.25", default-features = false, features = ["png"] }
 aes-gcm = "0.10"
 base64 = "0.22"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }

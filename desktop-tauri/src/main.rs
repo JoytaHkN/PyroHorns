@@ -4,6 +4,7 @@
 
 mod almacen;
 mod archivos;
+mod documentos;
 mod motor;
 
 use almacen::Almacen;
@@ -165,6 +166,7 @@ fn main() {
                 "bundle": archivos::direccion(&app.path().resource_dir()?),
             });
             let script = PUENTE.replace("__DATOS__", &serde_json::to_string(&almacen.todo())?).replace("__RUTAS__", &rutas.to_string());
+            documentos::configurar(app.path().resource_dir()?.join("pdfium"));
             app.manage(almacen);
             app.manage(Cache(cache));
             app.manage(Descargas::default());
