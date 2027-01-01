@@ -42,7 +42,7 @@ import { discardImage, pickImage, readImageDataUrl, takePhoto, type PickedImage 
 import { cameraRequest } from '@/lib/camera-request';
 import { isImageModel, unreadableImageMessage } from '@/lib/vision';
 import { listen, stopMic } from '@/lib/voice/listen';
-import { voiceModelInstalled } from '@/lib/voice/model';
+import { dictadoFalta, dictadoListo } from '@/lib/voice/model';
 import { refineTranscript } from '@/lib/voice/refine';
 import { cleanTranscript } from '@/lib/voice/text';
 import { preloadLlamaModel } from '@/providers/llama';
@@ -245,8 +245,8 @@ export default function ChatScreen() {
     }, [picker]),
   );
   const voiceReady = () => {
-    if (voiceModelInstalled()) return true;
-    toast.show({ label: 'Voz sin instalar', description: 'Instálala en Perfil → Voz y dictado (una vez, 60 MB).' });
+    if (dictadoListo()) return true;
+    toast.show({ label: 'Voz sin instalar', description: dictadoFalta() });
     return false;
   };
   const openVoiceMode = (web: boolean) => {

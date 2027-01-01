@@ -129,19 +129,22 @@ const onlyAndroid = (): never => {
   throw new Error('Solo disponible en Android');
 };
 
+// Dictado en el escritorio (P087, fase 4b): micrófono y Canary en Rust (desktop-tauri/src/dictado.rs). El permiso lo pide el sistema al abrir el micrófono.
 export async function requestMicrophonePermission(): Promise<boolean> {
-  return false;
+  return escritorio();
 }
 
+/** `prompt` (vocabulario de whisper) no lo usa Canary. */
 export async function listenOnce(
-  _modelPath: string,
-  _threads: number,
-  _maxSeconds: number,
-  _silenceSeconds: number,
+  modelPath: string,
+  threads: number,
+  maxSeconds: number,
+  silenceSeconds: number,
   _prompt: string,
-  _language = 'es',
+  language = 'es',
 ): Promise<string> {
-  return onlyAndroid();
+  if (!escritorio()) return onlyAndroid();
+  return fsAsync<string>('listen_once', { model: modelPath, threads, maxSeconds, silenceSeconds, language });
 }
 
 export async function contactNames(_limit: number): Promise<string[]> {
@@ -152,12 +155,17 @@ export async function openCalendarAt(_millis: number): Promise<void> {
   onlyAndroid();
 }
 
-export async function stopListening(): Promise<void> {}
+export async function stopListening(): Promise<void> {
+  if (escritorio()) await fsAsync('listen_stop', {});
+}
 
-export async function discardListening(): Promise<void> {}
+export async function discardListening(): Promise<void> {
+  if (escritorio()) await fsAsync('listen_discard', {});
+}
 
-export function addVoiceLevelListener(_onLevel: (event: { level: number; ended: boolean }) => void): () => void {
-  return () => {};
+export function addVoiceLevelListener(onLevel: (event: { level: number; ended: boolean }) => void): () => void {
+  const p = (globalThis as { pyrohornsDesktop?: { onVoiceLevel?: (cb: (e: { level: number; ended: boolean }) => void) => () => void } }).pyrohornsDesktop;
+  return p?.onVoiceLevel ? p.onVoiceLevel(onLevel) : () => {};
 }
 
 export async function fileSha256(path: string): Promise<string> {

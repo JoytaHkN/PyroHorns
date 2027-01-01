@@ -10,6 +10,7 @@ import { keepWorking } from '@/lib/background';
 import { plainPath } from '@/lib/model-files';
 import { useSettings } from '@/store/settings';
 import { dictationById } from '@/data/dictation';
+import { puenteArchivos } from '@/desktop/fs/puente';
 import { dictationInstalled, dictationModelDir } from './dictation-models';
 
 export const VOICE_MODEL = {
@@ -88,3 +89,10 @@ export const dictationPath = (): string => {
 
 /** Nombre corto del modelo con el que se dicta, para los informes. */
 export const dictationName = (): string => chosenDictation() ?? (dictationModel() === VOICE_MODEL ? 'base' : 'small');
+
+/** ¿Se puede dictar? En el teléfono basta whisper; en el computador solo se dicta con Canary (P087, fase 4b). */
+export const dictadoListo = (): boolean => (puenteArchivos() ? chosenDictation() !== null : voiceModelInstalled());
+
+/** Qué instalar cuando falta el modelo de dictado. */
+export const dictadoFalta = (): string =>
+  puenteArchivos() ? 'Instala Canary en Perfil → Voz y dictado (una vez, 154 MB).' : 'Instálala en Perfil → Voz y dictado (una vez, 60 MB).';

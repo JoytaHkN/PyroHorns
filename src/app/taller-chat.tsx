@@ -49,7 +49,7 @@ import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { type WorkshopAgent } from '@/store/agent';
 import { asksForPreview } from '@/lib/preview-ask';
 import { listen, stopMic } from '@/lib/voice/listen';
-import { voiceModelInstalled } from '@/lib/voice/model';
+import { dictadoFalta, dictadoListo } from '@/lib/voice/model';
 import { cleanTranscript } from '@/lib/voice/text';
 import { FileChip, ImageThumb, PendingThumb, ThumbRow } from '@/components/attachment-thumbs';
 import { ATTACH_DIR, agentSeesImages, attachName, hostPath, isImageFile, isVideoFile, splitAttachments, withAttachments, type ImageText } from '@/lib/attachments';
@@ -482,8 +482,8 @@ export default function WorkshopChat() {
       return;
     }
     if (rec !== 'idle') return;
-    if (!voiceModelInstalled()) {
-      Alert.alert('Voz sin instalar', 'Instálala en Perfil → Voz y dictado (una vez).');
+    if (!dictadoListo()) {
+      Alert.alert('Voz sin instalar', dictadoFalta());
       return;
     }
     setRec('listening');

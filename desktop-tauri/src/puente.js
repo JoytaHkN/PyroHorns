@@ -43,6 +43,12 @@
     pickFile: function (multiple) { return inv('pick_file', { multiple: !!multiple }); },
     openPath: function (path) { return inv('open_path', { path: path }); },
     revealPath: function (path) { return inv('reveal_path', { path: path }); },
+    // Nivel del micrófono mientras se dicta ({ level: 0..1, ended }).
+    onVoiceLevel: function (cb) {
+      var handler = window.__TAURI_INTERNALS__.transformCallback(function (e) { cb(e.payload); });
+      inv('plugin:event|listen', { event: 'pyro-voice-level', target: { kind: 'Any' }, handler: handler });
+      return function () {};
+    },
     onDownload: function (cb) {
       var handler = window.__TAURI_INTERNALS__.transformCallback(function (e) { cb(e.payload); });
       inv('plugin:event|listen', { event: 'pyro-download', target: { kind: 'Any' }, handler: handler });

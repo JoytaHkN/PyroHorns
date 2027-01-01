@@ -21,15 +21,15 @@ pub fn configurar(datos: PathBuf, recursos: PathBuf) {
     let _ = RECURSOS.set(recursos);
 }
 
-fn err(e: impl std::fmt::Display) -> String {
+pub fn err(e: impl std::fmt::Display) -> String {
     e.to_string()
 }
 
-fn texto<'a>(a: &'a Value, clave: &str) -> Result<&'a str, String> {
+pub fn texto<'a>(a: &'a Value, clave: &str) -> Result<&'a str, String> {
     a.get(clave).and_then(|v| v.as_str()).ok_or_else(|| format!("Falta «{clave}»."))
 }
 
-fn numero(a: &Value, clave: &str, otro: f64) -> f64 {
+pub fn numero(a: &Value, clave: &str, otro: f64) -> f64 {
     a.get(clave).and_then(|v| v.as_f64()).unwrap_or(otro)
 }
 
@@ -38,7 +38,7 @@ fn base() -> PathBuf {
 }
 
 /// Carpeta de las voces (`voces`) o de los modelos de dictado (`dictado`); se crea al pedirla.
-fn raiz(nombre: &str) -> PathBuf {
+pub fn raiz(nombre: &str) -> PathBuf {
     let r = base().join(nombre);
     let _ = fs::create_dir_all(&r);
     r
@@ -238,9 +238,13 @@ pub fn motor(programa: &str) -> Result<Command, String> {
 }
 
 /// Ejecuta el proceso, lo corta si se pide parar (`parada`) o tarda demasiado, y devuelve el final de su registro si falla.
-pub fn correr(mut cmd: Command, registro: &Path, parada: impl Fn() -> bool, limite: Duration) -> Result<(), String> {
+pub fn correr(mut cmd: Command, registro: &Path, salida: Option<&Path>, parada: impl Fn() -> bool, limite: Duration) -> Result<(), String> {
     let log = fs::File::create(registro).map_err(err)?;
-    let mut hijo = cmd.stdin(Stdio::null()).stdout(Stdio::null()).stderr(log).spawn().map_err(|e| format!("No se pudo arrancar el motor de voz: {e}"))?;
+    let stdout = match salida {
+        Some(p) => Stdio::from(fs::File::create(p).map_err(err)?),
+        None => Stdio::null(),
+    };
+    let mut hijo = cmd.stdin(Stdio::null()).stdout(stdout).stderr(log).spawn().map_err(|e| format!("No se pudo arrancar el motor de voz: {e}"))?;
     let inicio = Instant::now();
     let estado = loop {
         if let Some(s) = hijo.try_wait().map_err(err)? {
@@ -266,7 +270,7 @@ pub fn correr(mut cmd: Command, registro: &Path, parada: impl Fn() -> bool, limi
 
 static SERIE: AtomicU64 = AtomicU64::new(0);
 
-fn temporal(ext: &str) -> PathBuf {
+pub fn temporal(ext: &str) -> PathBuf {
     let d = std::env::temp_dir().join("pyrohorns-voz");
     let _ = fs::create_dir_all(&d);
     d.join(format!("{}-{}.{ext}", std::process::id(), SERIE.fetch_add(1, Ordering::Relaxed)))
@@ -282,7 +286,7 @@ fn generar(dir: &Path, datos: &Path, texto: &str, sid: i64, velocidad: f64, sali
     }
     let mut cmd = motor("sherpa-onnx-offline-tts")?;
     cmd.args(argumentos_tts(dir, datos, sid, velocidad, salida, texto));
-    correr(cmd, &salida.with_extension("log"), parada, Duration::from_secs(180))?;
+    correr(cmd, &salida.with_extension("log"), None, parada, Duration::from_secs(180))?;
     Ok(())
 }
 
@@ -408,6 +412,7 @@ pub fn despachar(op: &str, a: &Value) -> Result<Value, String> {
             generar(&ruta(texto(a, "dir")?), &ruta(texto(a, "data")?), texto(a, "text")?, numero(a, "sid", 0.0) as i64, numero(a, "speed", 1.0), &salida, || false)?;
             Ok(json!(fs::read(&salida).map(|b| duracion_wav(&b)).map_err(err)?))
         }
+        "listen_once" | "listen_stop" | "listen_discard" => crate::dictado::despachar(op, a),
         otro => Err(format!("Operación de voz desconocida: {otro}")),
     }
 }
@@ -562,14 +567,14 @@ mod pruebas {
         {
             let mut c = Command::new("sh");
             c.args(["-c", "echo uno >&2; echo se rompió >&2; exit 3"]);
-            let e = correr(c, &d.join("a.log"), || false, Duration::from_secs(5)).unwrap_err();
+            let e = correr(c, &d.join("a.log"), None, || false, Duration::from_secs(5)).unwrap_err();
             assert!(e.contains("se rompió"), "{e}");
             let mut c = Command::new("sh");
             c.args(["-c", "sleep 30"]);
-            assert!(correr(c, &d.join("b.log"), || true, Duration::from_secs(5)).is_ok());
+            assert!(correr(c, &d.join("b.log"), None, || true, Duration::from_secs(5)).is_ok());
             let mut c = Command::new("sh");
             c.args(["-c", "sleep 30"]);
-            assert!(correr(c, &d.join("c.log"), || false, Duration::from_millis(200)).unwrap_err().contains("tardó"));
+            assert!(correr(c, &d.join("c.log"), None, || false, Duration::from_millis(200)).unwrap_err().contains("tardó"));
         }
         let _ = fs::remove_dir_all(&d);
     }

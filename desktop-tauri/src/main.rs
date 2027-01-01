@@ -8,6 +8,7 @@ mod documentos;
 mod embeddings;
 mod sistema;
 mod motor;
+mod dictado;
 mod voz;
 
 use almacen::Almacen;
@@ -184,6 +185,7 @@ fn main() {
             embeddings::configurar(app.path().resource_dir()?);
             sistema::configurar(datos.clone());
             voz::configurar(datos.clone(), app.path().resource_dir()?);
+            dictado::configurar(app.handle().clone());
             app.manage(almacen);
             app.manage(Cache(cache));
             app.manage(Descargas::default());
