@@ -20,7 +20,7 @@ import type { PickedImage } from '@/lib/vision-pick';
 import { useIncoming } from '@/store/incoming';
 import { useQueue } from '@/store/queue';
 import { useEngine } from '@/store/engine';
-import { activeModelId, useSettings } from '@/store/settings';
+import { useSettings } from '@/store/settings';
 import { usePalette, useTheme } from '@/theme/use-palette';
 import { QueueList } from './queue-list';
 import { AddButton, AttachMenu, ComposerShell, MicButton, SendButton, useComposerInput } from './composer-parts';
@@ -72,7 +72,6 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
   const [web, setWeb] = useState(false);
   const [cloud, setCloud] = useState(false);
   const settings = useSettings();
-  const model = modelById(activeModelId(settings));
   const mode = modeById(settings.mode);
   const deep = settings.deep;
   const [images, setImages] = useState<PickedImage[]>([]);
@@ -438,9 +437,9 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
           })}
         >
           {/* Modo arriba y modelo abajo: en una sola línea el nombre del modelo salía cortado («LFM3 1…»). */}
+          {/* El modelo ya está en el chip de la cabecera: aquí solo el modo (P097, piloto Chat). */}
           <View style={{ flexShrink: 1 }}>
-            <T size={11} tone="muted" numberOfLines={1} maxScale={1.3}>{mode.label}</T>
-            <T size={13} weight="medium" numberOfLines={1} maxScale={1.3}>{model.name}</T>
+            <T size={13} weight="medium" numberOfLines={1} maxScale={1.3}>{mode.label}</T>
           </View>
           <T size={11} tone="muted">▾</T>
         </Pressable>

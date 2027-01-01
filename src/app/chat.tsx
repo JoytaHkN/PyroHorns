@@ -14,9 +14,7 @@ import { useFollow } from '@/lib/use-follow';
 import { desktop } from '@/lib/desktop';
 import { AgentPicker } from '@/components/agent-picker';
 import { Composer } from '@/components/composer';
-import { BarButton } from '@/components/bottom-bar';
 import { ChatSearchBar } from '@/components/chat-search';
-import { Tile3D } from '@/components/icons';
 import { Mascot } from '@/components/mascot';
 import { PdfChats } from '@/components/pdf-chats';
 import { MessageBubble } from '@/components/message';
@@ -57,6 +55,7 @@ import { locateModel } from '@/lib/native';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { visit, visitBack } from '@/store/visits';
+import { retomar } from '@/lib/seguir';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
 import { useTheme } from '@/theme/use-palette';
 import { useUi } from '@/store/ui';
@@ -318,6 +317,9 @@ export default function ChatScreen() {
     </Pressable>
   );
   const archived = !!conv && settings.archived.includes(conv.id);
+  // Inicio con historial: la última conversación con respuesta es la protagonista (P097, piloto Inicio).
+  const allConvs = useChat((s) => s.conversations);
+  const seguir = useMemo(() => (messages.length === 0 ? retomar(allConvs, settings.archived, Date.now()) : null), [allConvs, settings.archived, messages.length]);
   // El proyecto al que pertenece la conversación (antes el chat abierto desde un proyecto no decía cuál era).
   const projectName = useChat((s) => (conv?.projectId ? s.projects.find((p) => p.id === conv.projectId)?.name : undefined));
   const closing = (action: () => void) => () => {
@@ -329,27 +331,36 @@ export default function ChatScreen() {
     <Screen tabs={!voiceMode} bar={!voiceMode} side={!voiceMode}>
       <KeyboardAvoidingView behavior="padding" automaticOffset style={{ flex: 1 }}>
         {/* Arriba solo se lee; lo que se toca está abajo (diseño A). */}
-        <View style={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 4 }}>
+        <View style={{ paddingHorizontal: 20, paddingTop: 10, paddingBottom: 6 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              {/* Dos líneas: con letra «Muy grande» el título y el modelo se cortaban (probadores Malik, Mehmet y Olga).
-                  `noWordBreak`: con la letra del sistema al 200 %, «conversación» era más ancha que la caja y Android la partía
-                  («Nueva conv / ersación», probadora Grace). El «encoger para caber» de React Native no lo evita (solo cuenta
-                  líneas) y además quita los «…», así que no se usa aquí: el título largo se recorta con «…» como siempre. */}
-              <T weight="bold" size={17} numberOfLines={2} maxScale={1.35} noWordBreak>
+            {/* Una sola línea: el título (el tema de la conversación si ya hay una) y un chip con el modelo y el modo, que abre el
+                selector. El contador de tokens ya no va fijo: está en «⋯» y el anillo avisa cuando se llena (P097, piloto Chat). */}
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
+              <T weight="bold" size={messages.length ? 17 : 20} numberOfLines={messages.length ? 2 : 1} maxScale={1.35} noWordBreak style={{ flexShrink: 1 }}>
                 {conv?.title ?? 'PyroHorns'}
               </T>
-              <T size={12} tone="muted" numberOfLines={2} maxScale={1.3}>
-                {projectName ? `📁 ${projectName} · ` : ''}{model.name} · {modeById(settings.mode).label}{settings.deep ? ' · Profundo' : ''}
-              </T>
+              <Pressable
+                onPress={() => setPicker(true)}
+                accessibilityRole="button"
+                accessibilityLabel={`Modelo y modo: ${model.name}, ${modeById(settings.mode).label}. Toca para cambiar`}
+                style={({ pressed }) => ({ flexShrink: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: 'rgba(127,127,127,0.18)', opacity: pressed ? 0.7 : 1 })}
+              >
+                <T size={11} tone="muted" numberOfLines={1} maxScale={1.3}>
+                  {modeById(settings.mode).label} · {model.name}{settings.deep ? ' · Profundo' : ''} ▾
+                </T>
+              </Pressable>
             </View>
-            {meter}
-            <RoundButton icon="chat" label="Historial" onPress={() => useUi.getState().openHistory('/chat')} />
-            <RoundButton icon="menu" label="Menú" onPress={() => setPanel(true)} />
+            {messages.length ? meter : null}
+            <RoundButton icon="menu" label="Más opciones" onPress={() => setPanel(true)} />
           </View>
-          <T size={11} tone={percent >= 80 ? 'ink' : 'muted'} maxScale={1.3} style={{ marginTop: 2 }}>
-            ~{formatTokens(used)} / {formatTokens(ctx)} tokens
-          </T>
+          {projectName ? (
+            <T size={11} tone="muted" numberOfLines={1} maxScale={1.3} style={{ marginTop: 2 }}>📁 {projectName}</T>
+          ) : null}
+          {messages.length && percent >= 80 ? (
+            <T size={11} tone="ink" maxScale={1.3} style={{ marginTop: 2 }}>
+              Memoria casi llena: ~{formatTokens(used)} / {formatTokens(ctx)} tokens
+            </T>
+          ) : null}
         </View>
 
         {searching_ ? (
@@ -374,8 +385,8 @@ export default function ChatScreen() {
           >
             {/* Con letra grande la bienvenida (orbe y saludo) se hace más compacta: es decorativa y dejaba solo una franja para
                 leer (probadora Grace). */}
-            <Mascot size={settings.uiFontScale > 1 ? 80 : 110} />
-            <T weight="bold" size={20} maxScale={1.15} maxFontSizeMultiplier={1.5}>
+            <Mascot size={settings.uiFontScale > 1 ? 90 : 130} />
+            <T weight="bold" size={26} maxScale={1.15} maxFontSizeMultiplier={1.5} style={{ textAlign: 'center', marginTop: 8 }}>
               ¿En qué trabajamos hoy?
             </T>
             {loading ? (
@@ -404,24 +415,40 @@ export default function ChatScreen() {
                 </View>
               </Glass>
             ) : null}
-            <View style={{ gap: 8, alignSelf: 'stretch' }}>
+            {seguir && !missing ? (
+              <Pressable onPress={() => visit(seguir.id)} accessibilityRole="button" accessibilityLabel={`Seguir donde te quedaste: ${seguir.titulo}`} style={({ pressed }) => ({ alignSelf: 'stretch', opacity: pressed ? 0.85 : 1, marginTop: 8 })}>
+                <Glass raised style={{ borderRadius: 26, padding: 18, gap: 6 }}>
+                  <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>SEGUIR DONDE TE QUEDASTE</T>
+                  <T size={18} weight="bold" numberOfLines={2} maxScale={1.3}>{seguir.titulo}</T>
+                  <T size={13} tone="muted" numberOfLines={3} maxScale={1.3}>{`«${seguir.extracto}»`}</T>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
+                    <T size={12} tone="muted">{seguir.hace}</T>
+                    <Pill small primary label="Continuar ➤" onPress={() => visit(seguir.id)} />
+                  </View>
+                </Glass>
+              </Pressable>
+            ) : null}
+            {/* Una tira que se desliza en vez de tres tarjetas altas; «↻» pide ideas nuevas (P097, piloto Chat). */}
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ alignSelf: 'stretch', flexGrow: 0, marginTop: 12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
               {/* P91: lo nuevo del día en programación, informática e IA; sin conexión, las de siempre. */}
               {(ideas?.ideas.length ? ideas.ideas.map((i) => ({ key: i.url, text: i.text, prompt: i.prompt, emoji: '📰' })) : SUGGESTIONS.map((t) => ({ key: t, text: t, prompt: t, emoji: '✨' }))).map((s) => (
-                <Pressable key={s.key} onPress={() => onSend(s.prompt)} accessibilityRole="button" accessibilityLabel={s.text} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
-                  <Glass style={{ borderRadius: 18, padding: 10, flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-                    <Tile3D emoji={s.emoji} size={24} />
-                    <T size={13} style={{ flex: 1 }} numberOfLines={3}>
+                <Pressable key={s.key} onPress={() => onSend(s.prompt)} accessibilityRole="button" accessibilityLabel={s.text} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, maxWidth: 260 })}>
+                  <Glass style={{ borderRadius: 999, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                    <T size={13}>{s.emoji}</T>
+                    <T size={13} numberOfLines={1} style={{ flexShrink: 1 }}>
                       {s.text}
                     </T>
                   </Glass>
                 </Pressable>
               ))}
               {desktop ? null : (
-              <View style={{ alignSelf: 'center' }}>
-                <Pill small label={ideasBusy ? 'Buscando…' : 'Actualizar ideas'} icon="refresh" disabled={ideasBusy} onPress={() => void refreshIdeas(true)} />
-              </View>
+                <Pressable onPress={() => void refreshIdeas(true)} disabled={ideasBusy} accessibilityRole="button" accessibilityLabel={ideasBusy ? 'Buscando ideas' : 'Actualizar ideas'} style={({ pressed }) => ({ opacity: pressed || ideasBusy ? 0.6 : 1 })}>
+                  <Glass style={{ borderRadius: 999, paddingVertical: 10, paddingHorizontal: 14 }}>
+                    <T size={13}>{ideasBusy ? '…' : '↻'}</T>
+                  </Glass>
+                </Pressable>
               )}
-            </View>
+            </ScrollView>
           </ScrollView>
         ) : (
           <FlatList
@@ -444,7 +471,7 @@ export default function ChatScreen() {
               setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, animated: false, viewPosition: 0.3 }), 120);
             }}
             extraData={last?.id}
-            contentContainerStyle={{ paddingHorizontal: 12, paddingVertical: 8, gap: 10 }}
+            contentContainerStyle={{ paddingHorizontal: 14, paddingVertical: 12, gap: 14 }}
             // La línea de estado solo mientras trabaja (o si es de la nube): quieta, ocupaba una fila sin aportar.
             ListFooterComponent={!(busy || loading || searching || model.cloud || model.localAgent) ? undefined : (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -499,10 +526,6 @@ export default function ChatScreen() {
           </Pressable>
         ) : null}
 
-        <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingHorizontal: 12, paddingBottom: 4 }}>
-          {messages.length ? <BarButton icon="search" label="Buscar" onPress={() => setSearching((v) => !v)} /> : null}
-          <BarButton icon="edit" label="Nueva" onPress={() => visit(null)} />
-        </View>
         <Composer listening={listening} onMic={onMic} onVoiceMode={openVoiceMode} orbPaused={!!voiceMode || !focused} busy={busy} onSend={onSend} onPickImage={onPickImage} onSendImage={onSendImage} queueKey={queueKey} onStop={() => {
           if (!conv) return;
           useQueue.getState().pause(conv.id, true);
@@ -517,6 +540,8 @@ export default function ChatScreen() {
             <T size={11} tone="muted">{`${formatTokens(used)} de ${formatTokens(ctx)}${left === null ? '' : ` · caben unas ${left} preguntas más antes de recortar lo antiguo`}`}</T>
           </View>
         </Glass>
+        <PanelRow emoji="✏️" title="Nueva conversación" onPress={closing(() => visit(null))} />
+        <PanelRow emoji="🕘" title="Historial" onPress={closing(() => useUi.getState().openHistory('/chat'))} />
         <PanelRow emoji="💬" title="Modo" subtitle={modeById(settings.mode).label} onPress={closing(() => setPicker(true))} />
         <PanelRow emoji="✨" title="Habilidad" subtitle={skill?.name ?? 'Ninguna'} onPress={closing(() => setPicker(true))} />
         {model.cloud || model.localAgent ? null : (
