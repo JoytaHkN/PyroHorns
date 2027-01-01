@@ -7,3 +7,14 @@ export function llenado(percent: number): number {
 
 /** Un valor intermedio entre dos números según cuánto de la animación va (0 a 1). */
 export const entre = (desde: number, hasta: number, avance: number): number => desde + (hasta - desde) * Math.max(0, Math.min(1, avance));
+
+/** Cómo está una meta: sin empezar, en curso, cumplida o con fallo (capa 5: el estado se ve en el objeto). */
+export type EstadoMeta = 'vacio' | 'curso' | 'completo' | 'error';
+export function estadoMeta(percent: number, error = false): EstadoMeta {
+  if (error) return 'error';
+  const p = llenado(percent);
+  return p >= 100 ? 'completo' : p > 0 ? 'curso' : 'vacio';
+}
+
+/** ¿Acaba de cumplirse? Solo al pasar de menos de 100 a 100: abrir una pantalla con la meta ya cumplida no celebra de nuevo. */
+export const cruzaMeta = (antes: number | null, ahora: number): boolean => antes !== null && llenado(antes) < 100 && llenado(ahora) >= 100;

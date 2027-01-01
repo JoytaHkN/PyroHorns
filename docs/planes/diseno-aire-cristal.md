@@ -58,3 +58,8 @@ El commit `2cac153` decía «capas 1-5», pero comparando la app antes y despué
 | 3 Menú cápsula | Hecho (solo las cuatro pestañas principales) | — |
 | 4 Gráficos vivos | Barras y anillo de «Uso»; el `Bar` estaba **dentro** de la pantalla y la animación se reiniciaba en cada cambio | Corregido; módulo `vivo.tsx` (barra, columna y contador); dona y barras de Finanzas; todas las barras de progreso (`ProgressBar`: descargas, importaciones…) |
 | 5 Objetos que responden | No se hizo | **Falta:** anillos o «vaso» de progreso en metas, hábitos y descargas, el micro-aviso al completar y la mascota con estado |
+
+
+### Pilotos y capa 5 (P097, 2027-01-01)
+- Chat e Inicio: maqueta `.pyrohorns/vista-previa/rediseno-chat-inicio.html` aprobada tal cual; implementados en `src/app/chat.tsx` y `components/composer.tsx` (el composer conserva Profundo y Web: no estaban en la maqueta y son funciones).
+- Capa 5: `components/meta-viva.tsx` (`AnilloMeta`, `VasoMeta`, `useAlCompletar`); lógica probada en `tests/vivo.test.ts`. Aplicada en Salud (pasos y sueño con referencias habituales), Aprender (`ProgressRing`) y Descargar videos (anillo por descarga y aviso al terminar). Quedan Finanzas y la mascota con estado.

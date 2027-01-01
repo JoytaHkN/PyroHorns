@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
+import { AnilloMeta, VasoMeta } from '@/components/meta-viva';
 import { ProgressBar, SectionLabel } from '@/components/list';
 import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -106,6 +107,14 @@ export default function Salud() {
               <Glass raised fire style={{ borderRadius: 22, padding: 16, gap: 8 }}>
                 <T tone="muted" size={12}>{label(today.date)}</T>
                 <T weight="bold" size={30}>{`${today.steps.toLocaleString('es-CL')} pasos`}</T>
+                {/* P097 (capa 5): pasos y sueño como objetos que se llenan; las referencias (10 000 pasos, 8 h) son las habituales, no una meta tuya. */}
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 22, marginVertical: 6 }}>
+                  <AnilloMeta percent={(100 * today.steps) / 10000} size={92} stroke={10} label={`${Math.min(999, Math.round((100 * today.steps) / 10000))}%`} sub="de 10 000" />
+                  {today.sleep ? <VasoMeta percent={(100 * asleep(today.sleep)) / 480} etiqueta={`Sueño: ${hours(asleep(today.sleep))} de 8 h`} /> : null}
+                  <View style={{ flex: 1 }}>
+                    <T size={12} tone="muted">Referencia: 10 000 pasos{today.sleep ? ' y 8 h de sueño' : ''}.</T>
+                  </View>
+                </View>
                 <T size={13} tone="muted">{`${(today.meters / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} km`}</T>
                 {today.sleep ? (
                   <>

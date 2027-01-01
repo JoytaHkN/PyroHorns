@@ -15,6 +15,7 @@ import { Alert } from '@/components/dialog';
 import { ActionButton, ErrorNote, IconAction, InfoNote, MediaCard, MediaThumb, MetaChip, RouteRow, StatusBadge, type Tone } from '@/components/media-card';
 import { Glass } from '@/components/glass';
 import { ProgressBar } from '@/components/list';
+import { AnilloMeta } from '@/components/meta-viva';
 import { Chip, GlassInput, Pill, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -220,6 +221,15 @@ export default function DescargarVideos() {
     );
   }
 
+  // P097 (capa 5): aviso al terminar una descarga que se vio en curso (no al abrir la pantalla con las ya hechas).
+  const estados = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    for (const d of items) {
+      const antes = estados.current.get(d.id);
+      if (antes && antes !== 'listo' && d.status === 'listo') Alert.notice('Descarga lista', d.title);
+      estados.current.set(d.id, d.status);
+    }
+  }, [items]);
   const active = items.filter(isActive);
   const done = items.filter((d) => !isActive(d));
   const options = info ? qualitiesFor(info) : [];
@@ -423,6 +433,7 @@ export default function DescargarVideos() {
                 <T size={14} weight="semibold" numberOfLines={2}>{d.title}</T>
                 <T size={12} tone="muted">{`${STATUS[d.status]} · ${d.formato ? formatoTexto(d.formato) : qualityLabel(d.quality)}`}</T>
               </View>
+              {d.percent !== null ? <AnilloMeta percent={d.percent} size={46} stroke={5} label={`${Math.round(d.percent)}%`} /> : null}
             </View>
             {d.percent !== null ? <ProgressBar value={d.percent / 100} /> : null}
             {d.detail ? <T size={12} tone="muted">{d.detail}</T> : null}
