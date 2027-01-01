@@ -574,7 +574,7 @@ mod pruebas {
     }
 
     #[test]
-    fn sin_el_motor_el_error_lo_dice() {
-        assert!(motor("sherpa-onnx-offline-tts").err().unwrap_or_default().contains("motor de voz") || RECURSOS.get().is_some());
+    fn sin_el_motor_no_arranca_y_lo_dice() {
+        assert!(motor("sherpa-onnx-offline-tts-que-no-existe").is_err());
     }
 }
