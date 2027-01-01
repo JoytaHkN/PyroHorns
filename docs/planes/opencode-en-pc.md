@@ -29,3 +29,8 @@ En el teléfono las herramientas de OpenCode (bash, editar archivos) corren dent
 
 ## Fuera de alcance por ahora
 Claude Code, Codex, Antigravity y el resto de `linuxRun` en el PC; la terminal Debian; `/workspace` fuera del Taller.
+
+## Fase 3 — Taller en el PC (hecha, sin probar en un PC)
+- Núcleo (`opencode.rs`): `proyectos_listar` (carpetas con `.git` a un nivel), `proyecto_nuevo` (`git init`) y `proyecto_clonar` (solo `https://`, `git clone -- url nombre` por proceso, sin shell); el nombre se valida (una componente, sin `..` ni puntos iniciales).
+- App: `src/lib/taller-pc.ts`; `taller.tsx` usa el núcleo en el PC, OpenCode por defecto, sin «Conectar GitHub», «Ver mis repositorios», importar ni Debian. Las aprobaciones de OpenCode (incluida salirse del proyecto, Opción 2) ya pasaban por `AgentQuestionModal`.
+- Falta: clonar repos privados (sin `gh` en el PC: depende del git del usuario), otros agentes en el PC.

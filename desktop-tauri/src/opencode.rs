@@ -280,6 +280,62 @@ pub fn iniciar(cuenta: &str) -> Result<Value, String> {
 
 // ---------- Operaciones ----------
 
+/// Nombre de carpeta seguro: una sola componente, sin separadores, sin «..» ni puntos al inicio.
+pub fn nombre_proyecto(n: &str) -> Result<String, String> {
+    let n = n.trim();
+    let malo = n.is_empty()
+        || n.starts_with('.')
+        || n.len() > 100
+        || n.chars().any(|c| c.is_control() || "/\\:*?\"<>|".contains(c));
+    if malo { Err("Nombre de proyecto no válido.".into()) } else { Ok(n.to_string()) }
+}
+
+/// Carpetas con `.git` a un nivel dentro de la de proyectos: (nombre, ruta), por nombre.
+pub fn listar_proyectos(raiz: &Path) -> Vec<(String, PathBuf)> {
+    let mut v: Vec<(String, PathBuf)> = fs::read_dir(raiz)
+        .map(|it| it.flatten().filter(|e| e.path().join(".git").exists()).map(|e| (e.file_name().to_string_lossy().to_string(), e.path())).collect())
+        .unwrap_or_default();
+    v.sort_by(|a, b| a.0.to_lowercase().cmp(&b.0.to_lowercase()));
+    v
+}
+
+/// Ejecuta `git` sin shell y devuelve el error de forma legible (incluido «git no está instalado»).
+fn git(args: &[&str], en: &Path) -> Result<(), String> {
+    let mut c = Command::new("git");
+    c.args(args).current_dir(en).stdin(Stdio::null());
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x08000000);
+    }
+    match c.output() {
+        Ok(o) if o.status.success() => Ok(()),
+        Ok(o) => Err(String::from_utf8_lossy(&o.stderr).lines().last().unwrap_or("git falló").to_string()),
+        Err(_) => Err("Git no está instalado en este computador.".into()),
+    }
+}
+
+pub fn proyecto_nuevo(nombre: &str) -> Result<PathBuf, String> {
+    let dir = carpeta_proyectos().join(nombre_proyecto(nombre)?);
+    if dir.exists() { return Err("Ya existe un proyecto con ese nombre.".into()); }
+    fs::create_dir_all(&dir).map_err(err)?;
+    if let Err(e) = git(&["init"], &dir) { let _ = fs::remove_dir_all(&dir); return Err(e); }
+    Ok(dir)
+}
+
+pub fn proyecto_clonar(url: &str, nombre: &str) -> Result<PathBuf, String> {
+    let url = url.trim();
+    if !(url.starts_with("https://") || url.starts_with("http://")) || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err("La dirección debe ser https://…".into());
+    }
+    let raiz = carpeta_proyectos();
+    fs::create_dir_all(&raiz).map_err(err)?;
+    let nombre = nombre_proyecto(nombre)?;
+    if raiz.join(&nombre).exists() { return Err("Ya existe un proyecto con ese nombre.".into()); }
+    git(&["clone", "--", url, &nombre], &raiz)?;
+    Ok(raiz.join(nombre))
+}
+
 pub fn despachar(op: &str, a: &Value) -> Result<Value, String> {
     let texto = |k: &str| crate::voz::texto(a, k).map(|t| t.to_string());
     match op {
@@ -310,6 +366,17 @@ pub fn despachar(op: &str, a: &Value) -> Result<Value, String> {
             poner_config(a.get("config").and_then(|v| v.as_str()).unwrap_or(""));
             Ok(Value::Null)
         }
+        "proyectos_listar" => Ok(Value::Array(
+            listar_proyectos(&carpeta_proyectos()).into_iter().map(|(n, p)| json!({"name": n, "path": p.to_string_lossy(), "uri": crate::archivos::direccion(&p)})).collect(),
+        )),
+        "proyecto_nuevo" => {
+            let p = proyecto_nuevo(&texto("name")?)?;
+            Ok(json!({"path": p.to_string_lossy()}))
+        }
+        "proyecto_clonar" => {
+            let p = proyecto_clonar(&texto("url")?, &texto("name")?)?;
+            Ok(json!({"path": p.to_string_lossy()}))
+        }
         otro => Err(format!("Operación de OpenCode desconocida: {otro}")),
     }
 }
@@ -317,6 +384,29 @@ pub fn despachar(op: &str, a: &Value) -> Result<Value, String> {
 #[cfg(test)]
 mod pruebas {
     use super::*;
+
+    #[test]
+    fn nombres_de_proyecto_no_se_salen_de_la_carpeta() {
+        assert!(nombre_proyecto("mi-app").is_ok());
+        for malo in ["", "..", ".git", "a/b", "a\\b", "c:x", "x|y"] {
+            assert!(nombre_proyecto(malo).is_err(), "{malo}");
+        }
+    }
+
+    #[test]
+    fn lista_solo_carpetas_con_git_y_ordenadas() {
+        let r = carpeta("lista");
+        for n in ["beta", "Alfa", "sin-git"] { fs::create_dir_all(r.join(n)).unwrap(); }
+        for n in ["beta", "Alfa"] { fs::create_dir_all(r.join(n).join(".git")).unwrap(); }
+        let v: Vec<String> = listar_proyectos(&r).into_iter().map(|x| x.0).collect();
+        assert_eq!(v, vec!["Alfa", "beta"]);
+    }
+
+    #[test]
+    fn clonar_rechaza_direcciones_raras() {
+        assert!(proyecto_clonar("file:///etc", "x").is_err());
+        assert!(proyecto_clonar("https://a b", "x").is_err());
+    }
 
     fn carpeta(n: &str) -> PathBuf {
         let d = std::env::temp_dir().join(format!("pyro-oc-{}-{n}", std::process::id()));

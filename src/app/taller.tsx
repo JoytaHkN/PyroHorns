@@ -16,6 +16,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { findProjects, type Project } from '@/lib/find-projects';
 import { runJob } from '@/lib/linux-job';
+import { clonarProyectoPc, nuevoProyectoPc, proyectosPc, tallerEnPc, tallerPcListo } from '@/lib/taller-pc';
 import { errorSummary } from '@/lib/log';
 import {
   ANDCODE_SCRIPT,
@@ -62,9 +63,10 @@ export default function Taller() {
   const [adding, setAdding] = useState(false);
   const closeAdding = useCallback(() => setAdding(false), []);
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const state = useMemo(() => linuxState('debian'), []);
+  const pc = useMemo(() => tallerEnPc(), []);
+  const state = useMemo(() => (pc ? { installed: tallerPcListo(), workspace: '' } : linuxState('debian')), [pc]);
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
-  const find = useCallback(() => findProjects(state.workspace, share), [state.workspace, share]);
+  const find = useCallback(() => (pc ? proyectosPc() : findProjects(state.workspace, share)), [pc, state.workspace, share]);
   const [found, setFound] = useState(find);
   const [panel, setPanel] = useState<'clone' | 'new' | 'options' | 'metodo' | null>(null);
   const [input, setInput] = useState('');
@@ -74,7 +76,7 @@ export default function Taller() {
   const [step, setStep] = useState<JobStep | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const andcode = share && new File(`file://${encodeURI(ANDCODE_SCRIPT)}`).exists;
+  const andcode = !pc && share && new File(`file://${encodeURI(ANDCODE_SCRIPT)}`).exists;
 
   const chosen = folders.filter((p) => !found.some((f) => f.path === p)).map((path) => ({ name: path.slice(path.lastIndexOf('/') + 1), path }));
   const rank = (path: string) => {
@@ -121,9 +123,30 @@ export default function Taller() {
     }
   };
 
+  /** En el computador no hay Debian: la acción la hace el núcleo (git por proceso) y se refresca la lista. */
+  const jobPc = async (title: string, accion: () => Promise<unknown>, ok: string): Promise<boolean> => {
+    if (busy) return false;
+    setBusy(title);
+    setStep(null);
+    setMessage(null);
+    setFailed(false);
+    try {
+      await accion();
+      setMessage(ok);
+      setFound(find());
+      return true;
+    } catch (e) {
+      setFailed(true);
+      setMessage(e instanceof Error ? e.message : errorSummary(e));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  };
   const clone = (what: string) => {
     const source = cloneSource(what);
     if (!source) return warn('Escribe «dueño/nombre» o la dirección https del repositorio.');
+    if (pc) return void jobPc(`Clonando ${source.name}…`, () => clonarProyectoPc(source.url, source.name), `Clonado: ${source.name}`);
     void job(`Clonando ${source.name}…`, cloneScript(source.url, source.name), `Clonado: ${source.name}`);
   };
   const listRepos = async () => {
@@ -138,6 +161,7 @@ export default function Taller() {
   const create = () => {
     const name = folderName(input);
     if (!name) return warn('Escribe un nombre para el proyecto.');
+    if (pc) return void jobPc(`Creando ${name}…`, () => nuevoProyectoPc(name), `Creado: ${name}`).then((ok) => ok && setInput(''));
     void job(`Creando ${name}…`, newProjectScript(name), `Creado: ${name}`).then((r) => r !== null && setInput(''));
   };
   const pick = async (): Promise<string | null> => {
@@ -218,7 +242,7 @@ export default function Taller() {
     ]);
 
   // Todo se trabaja desde el chat del proyecto (los cuatro agentes); la terminal queda como extra dentro de él.
-  const agent = options.agent ?? 'claude';
+  const agent = options.agent ?? (pc ? 'opencode' : 'claude');
   const agentName = agent === 'cloud' ? '☁️ Nube (API)' : agent === 'local' ? '🧠 Agente local' : AGENTS_CLI.find((a) => a.id === agent)?.label ?? 'Claude Code';
   const cloudProvider = CLOUD_COMPANIES.find((c) => c.id === (options.cloudProvider ?? ''));
   const open = (project: Project) => {
@@ -276,9 +300,9 @@ export default function Taller() {
             <Item
               first
               icon="down"
-              title={`Falta preparar ${agentName}`}
-              subtitle="Instala Debian en Explorar → Terminal, y entra a tus cuentas en Perfil → Inicio de sesión"
-              onPress={() => router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } })}
+              title={pc ? 'Falta instalar OpenCode' : `Falta preparar ${agentName}`}
+              subtitle={pc ? 'Instálalo en Ajustes del escritorio → OpenCode en este computador' : 'Instala Debian en Explorar → Terminal, y entra a tus cuentas en Perfil → Inicio de sesión'}
+              onPress={() => (pc ? router.push('/opencode-pc') : router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } }))}
             />
           </Group>
         ) : null}
@@ -324,8 +348,8 @@ export default function Taller() {
             <GlassInput value={input} onChangeText={setInput} placeholder="dueño/nombre, https://… o buscar" autoCapitalize="none" autoCorrect={false} />
             <Group>
               <Item first icon="down" title="Clonar lo escrito" onPress={() => clone(input)} />
-              <Item icon="search" title="Ver mis repositorios" onPress={() => void listRepos()} />
-              <Item icon="chat" title="Conectar GitHub" subtitle="Una vez: copia el código que salga y confírmalo en la página" onPress={login} />
+              {pc ? null : <Item icon="search" title="Ver mis repositorios" onPress={() => void listRepos()} />}
+              {pc ? null : <Item icon="chat" title="Conectar GitHub" subtitle="Una vez: copia el código que salga y confírmalo en la página" onPress={login} />}
               <Item icon="note" title="Abrir la página del código" subtitle={GITHUB_DEVICE_URL} onPress={() => void Linking.openURL(GITHUB_DEVICE_URL)} />
             </Group>
             {repos.length ? (
@@ -407,15 +431,15 @@ export default function Taller() {
           <View style={{ flex: 1 }}>
             <Pill icon="plus" label="Añadir proyecto" primary onPress={() => setAdding(true)} />
           </View>
-          <Pill icon="term" label="Terminal" onPress={() => router.push('/terminal/debian')} />
+          {pc ? null : <Pill icon="term" label="Terminal" onPress={() => router.push('/terminal/debian')} />}
         </View>
       ) : null}
       <Sheet open={adding} onClose={closeAdding}>
         <Group>
           <Item first icon="down" title="Clonar desde GitHub" subtitle="Uno tuyo o cualquier dirección" onPress={() => toggle('clone')} />
           <Item icon="plus" title="Nuevo proyecto" subtitle="Carpeta vacía con git" onPress={() => toggle('new')} />
-          <Item icon="box" title="Importar carpeta" subtitle="Copia una del teléfono al espacio de Linux" onPress={share ? add(() => void importFolder()) : undefined} />
-          <Item icon="folder" title="Elegir carpeta existente" subtitle="Se trabaja en ella sin copiarla" onPress={share ? add(() => void addExisting()) : undefined} />
+          {pc ? null : <Item icon="box" title="Importar carpeta" subtitle="Copia una del teléfono al espacio de Linux" onPress={share ? add(() => void importFolder()) : undefined} />}
+          {pc ? null : <Item icon="folder" title="Elegir carpeta existente" subtitle="Se trabaja en ella sin copiarla" onPress={share ? add(() => void addExisting()) : undefined} />}
           {andcode ? (
             <Item icon="down" title="Traer mis repos de and-code" subtitle="Los que ya tienes no se tocan" onPress={add(() => void job('Trayendo tus repos…', andcodeScript(), 'Repos de and-code listos.'))} />
           ) : null}
