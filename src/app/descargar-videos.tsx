@@ -12,6 +12,7 @@ import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Image, ScrollView, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { Alert } from '@/components/dialog';
+import { ActionButton, ErrorNote, IconAction, InfoNote, MediaCard, MediaThumb, MetaChip, RouteRow, StatusBadge, type Tone } from '@/components/media-card';
 import { Glass } from '@/components/glass';
 import { ProgressBar } from '@/components/list';
 import { Chip, GlassInput, Pill, SectionRow } from '@/components/premium';
@@ -31,6 +32,7 @@ import {
   loginUrl,
   qualitiesFor,
   qualityLabel,
+  resumenError,
   siteOf,
   type Alcance,
   type Descarga,
@@ -255,18 +257,20 @@ export default function DescargarVideos() {
         {site && session && !busy ? <T size={12} tone="muted">{`Con tu sesión de ${site}.`}</T> : null}
 
         {problem ? (
-          <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
-            <T size={14} weight="semibold">No se pudo leer el video</T>
-            <T size={13} tone="muted">{problem.error}</T>
+          <Glass raised style={{ borderRadius: 24, padding: 14, gap: 10 }}>
+            <StatusBadge tone="error" label="No se pudo leer el video" />
+            <ErrorNote summary={resumenError(problem.error).resumen} {...(resumenError(problem.error).detalle ? { detail: resumenError(problem.error).detalle! } : {})} />
             {problem.login && problem.site ? (
-              <Pill small label={`Iniciar sesión en ${problem.site}`} icon="lock" primary onPress={() => setBrowser(problem.site)} />
+              <View style={{ flexDirection: 'row' }}>
+                <ActionButton primary icon="lock" label={`Iniciar sesión en ${problem.site}`} onPress={() => setBrowser(problem.site)} />
+              </View>
             ) : null}
           </Glass>
         ) : null}
 
         {info ? (
-          <Glass style={{ borderRadius: 18, padding: 12, gap: 10 }}>
-            {info.thumbnail ? <Image source={{ uri: info.thumbnail }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: pal.surface }} resizeMode="cover" accessibilityLabel="Miniatura" /> : null}
+          <Glass raised style={{ borderRadius: 24, padding: 14, gap: 10 }}>
+            {info.thumbnail ? <Image source={{ uri: info.thumbnail }} style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 18, backgroundColor: pal.surface }} resizeMode="cover" accessibilityLabel="Miniatura" /> : null}
             <T size={16} weight="semibold">{info.title}</T>
             <T size={12} tone="muted">
               {[info.uploader, formatDuration(info.duration), info.extractor, info.isLive ? 'en directo' : null].filter(Boolean).join(' · ')}
@@ -347,70 +351,82 @@ export default function DescargarVideos() {
         ))}
 
         <SectionRow title="Historial" />
-        {!done.length ? <T size={12} tone="muted">Aquí quedan tus descargas (en este teléfono), con dónde se guardó cada una.</T> : null}
-        {done.map((d) => (
-          <Glass key={d.id} style={{ borderRadius: 18, padding: 12, gap: 6 }}>
-            <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
-              {d.thumbnail ? <Image source={{ uri: d.thumbnail }} style={{ width: 64, height: 36, borderRadius: 6, backgroundColor: pal.surface }} /> : null}
-              <View style={{ flex: 1 }}>
-                <T size={14} weight="semibold" numberOfLines={2}>{d.title}</T>
-                <T size={12} tone={d.status === 'error' ? 'error' : 'muted'}>
-                  {[d.status === 'listo' && d.destino ? 'Guardado' : STATUS[d.status], d.formato ? formatoTexto(d.formato) : qualityLabel(d.quality), new Date(d.at).toLocaleDateString()].join(' · ')}
-                </T>
-                {d.destino ? <T size={11} tone="muted">{d.destino}</T> : null}
-              </View>
-            </View>
-            {d.error ? <T size={12} tone="muted">{d.error}</T> : null}
-            {d.detail ? <T size={12} tone="muted">{d.detail}</T> : null}
-            {d.files.map((f) => {
-              const a = fileActions(f);
-              return (
-                <View key={f.uri} style={{ gap: 4 }}>
-                  {d.files.length > 1 ? <T size={12} numberOfLines={1}>{f.name}</T> : null}
-                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                    <Chip label="Abrir" icon="up" onPress={a.open} />
-                    <Chip label="Compartir" icon="share" onPress={a.share} />
-                    <Chip label="Transcribir" icon="mic" onPress={a.transcribe} />
+        {!done.length ? <InfoNote>Aquí quedan tus descargas (en este teléfono), con dónde se guardó cada una.</InfoNote> : null}
+        {done.map((d) => {
+          const fallo = d.error ? resumenError(d.error) : null;
+          const primero = d.files[0];
+          const tone: Tone = d.status === 'listo' ? 'ok' : d.status === 'error' ? 'error' : d.status === 'detenido' ? 'muted' : 'warn';
+          return (
+            <MediaCard
+              key={d.id}
+              thumb={<MediaThumb uri={d.thumbnail ?? null} play={d.status === 'listo'} fallback="image" />}
+              title={d.title}
+              badge={<StatusBadge tone={tone} label={d.status === 'listo' && d.destino ? 'Guardado' : STATUS[d.status]} />}
+              meta={
+                <>
+                  <MetaChip icon="spark" label={d.formato ? formatoTexto(d.formato) : qualityLabel(d.quality)} />
+                  <MetaChip icon="calendar" label={new Date(d.at).toLocaleDateString()} />
+                </>
+              }
+              {...(d.destino ? { place: d.destino } : {})}
+              footer={
+                <>
+                  {d.status !== 'listo' ? (
+                    <ActionButton
+                      primary
+                      icon="refresh"
+                      label="Reintentar"
+                      onPress={() => {
+                        setInput(d.url);
+                        void look(d.url);
+                      }}
+                    />
+                  ) : null}
+                  {d.login && d.site ? <ActionButton icon="lock" label={`Iniciar sesión en ${d.site}`} onPress={() => setBrowser(d.site)} /> : null}
+                  <View style={{ flex: 1 }} />
+                  <IconAction icon="trash" label="Quitar del historial" danger onPress={() => remove(d.id)} />
+                </>
+              }
+            >
+              {fallo ? <ErrorNote summary={fallo.resumen} {...(fallo.detalle ? { detail: fallo.detalle } : {})} /> : null}
+              {d.detail ? <T size={12} tone="muted">{d.detail}</T> : null}
+              {d.files.map((f) => {
+                const a = fileActions(f);
+                return (
+                  <View key={f.uri} style={{ gap: 8 }}>
+                    {d.files.length > 1 ? <T size={12} numberOfLines={1}>{f.name}</T> : null}
+                    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                      <ActionButton primary={f === primero} icon="up" label="Abrir" onPress={a.open} />
+                      <ActionButton icon="share" label="Compartir" onPress={a.share} />
+                      <ActionButton icon="mic" label="Transcribir" onPress={a.transcribe} />
+                    </View>
                   </View>
-                </View>
-              );
-            })}
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {d.status !== 'listo' ? (
-                <Chip
-                  label="Reintentar"
-                  icon="refresh"
-                  soft
-                  onPress={() => {
-                    setInput(d.url);
-                    void look(d.url);
-                  }}
-                />
-              ) : null}
-              {d.login && d.site ? <Chip label={`Iniciar sesión en ${d.site}`} icon="lock" onPress={() => setBrowser(d.site)} /> : null}
-              <Chip label="Quitar del historial" icon="trash" soft onPress={() => remove(d.id)} />
-            </View>
-          </Glass>
-        ))}
+                );
+              })}
+            </MediaCard>
+          );
+        })}
 
         <SectionRow title="Rutas de descarga" />
-        <T size={12} tone="muted">Las que creas al descargar quedan aquí para la próxima. La galería siempre está.</T>
-        {prefs.destinos.map((d) => (
-          <View key={d.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <View style={{ flex: 1 }}>
-              <T size={13} weight="semibold">{`${d.tipo === 'galeria' ? '🖼' : '📁'} ${d.nombre}${d.id === prefs.ultimoDestino ? ' · la última usada' : ''}`}</T>
-              <T size={11} tone="muted">{destinoTexto(d)}</T>
+        <Glass raised style={{ borderRadius: 24, paddingHorizontal: 14, paddingVertical: 6 }}>
+          {prefs.destinos.map((d, i) => (
+            <View key={d.id} style={i ? { borderTopWidth: 1, borderTopColor: pal.line } : undefined}>
+              <RouteRow
+                icon={d.tipo === 'galeria' ? 'image' : 'folder'}
+                title={d.nombre}
+                subtitle={destinoTexto(d)}
+                {...(d.id === prefs.ultimoDestino ? { badge: 'La última usada' } : {})}
+                action={d.id !== 'galeria' ? <IconAction icon="trash" label={`Quitar la ruta ${d.nombre}`} danger onPress={() => prefs.quitarDestino(d.id)} /> : undefined}
+              />
             </View>
-            {d.id !== 'galeria' ? <Chip label="Quitar" icon="trash" soft onPress={() => prefs.quitarDestino(d.id)} /> : null}
-          </View>
-        ))}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          <Chip label="＋ Carpeta del teléfono" soft onPress={() => void elegirCarpeta()} />
+          ))}
+        </Glass>
+        <View style={{ flexDirection: 'row' }}>
+          <ActionButton icon="plus" label="Carpeta del teléfono" onPress={() => void elegirCarpeta()} />
         </View>
+        <InfoNote>Las rutas que creas al descargar quedan aquí para la próxima; la galería siempre está.</InfoNote>
 
-        <T size={11} tone="muted">
-          Usa yt-dlp (se instala solo la primera vez en el Linux de la app). No salta DRM ni protecciones. Respeta los derechos de autor de lo que bajes.
-        </T>
+        <InfoNote>Usa yt-dlp (se instala solo la primera vez en el Linux de la app). No salta DRM ni protecciones. Respeta los derechos de autor de lo que bajes.</InfoNote>
       </ScrollView>
     </Screen>
   );

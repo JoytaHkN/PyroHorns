@@ -526,3 +526,24 @@ export function parseHistory(raw: string | null): Descarga[] {
     return [];
   }
 }
+
+/**
+ * Un error guardado en el historial, partido en lo que se dice y el detalle técnico. Los de Java o del sistema de archivos
+ * («Call to function … has been rejected», «IllegalArgumentException…») no le sirven a nadie: se cuenta qué pasó y el texto original
+ * queda plegado. Lo que ya está en cristiano se deja como está.
+ */
+export function resumenError(raw: string): { resumen: string; detalle?: string } {
+  const text = raw.trim();
+  if (!/Exception|Error:|has been rejected|java\.|kotlin\.|at [a-z.]+\(|FileSystem/i.test(text)) return { resumen: text };
+  const donde = /no se pudo guardar en ([^:]+):/i.exec(text)?.[1]?.trim();
+  if (/FileNotFound|Failed to determine if|is child of|Missing file|rejected|EACCES|Permission|ENOENT/i.test(text)) {
+    return {
+      resumen: donde
+        ? `No se pudo guardar en ${donde}: Android no dejó escribir ahí. Reintenta, elige otra carpeta o usa la galería.`
+        : 'No se pudo guardar el archivo en esa carpeta. Reintenta, elige otra carpeta o usa la galería.',
+      detalle: text,
+    };
+  }
+  if (/ENOSPC|No space|espacio/i.test(text)) return { resumen: 'No hay espacio suficiente en el teléfono.', detalle: text };
+  return { resumen: donde ? `No se pudo guardar en ${donde}.` : 'Algo falló al guardar el video.', detalle: text };
+}

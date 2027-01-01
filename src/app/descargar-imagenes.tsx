@@ -3,12 +3,12 @@ import { hasAllFilesAccess, saveImageToGallery } from '@pyrohorns/llama';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Directory, File, Paths } from 'expo-file-system';
 import { useRef, useState, type ComponentType } from 'react';
-import { Image, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import { Alert } from '@/components/dialog';
-import { Glass } from '@/components/glass';
 import { ImageViewer } from '@/components/image-viewer';
-import { Pill } from '@/components/premium';
+import { GlassInput, Pill } from '@/components/premium';
+import { ActionButton, InfoNote, StatusBadge } from '@/components/media-card';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { keepWorking } from '@/lib/background';
@@ -16,7 +16,6 @@ import { browserNavAllowed, CAPTURE_JS, cookieAllowed, extensionFor, extractImag
 import { runJob } from '@/lib/linux-job';
 import { useSettings } from '@/store/settings';
 import { errorSummary } from '@/lib/log';
-import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
 const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown>>;
@@ -50,7 +49,6 @@ export default function DescargarImagenes() {
   const [browser, setBrowser] = useState<string | null>(null);
   const [cookie, setCookie] = useState('');
   const [note, setNote] = useState('');
-  const box = { color: pal.text, fontFamily: fonts.ui, fontSize: 15, backgroundColor: pal.surface, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 };
 
   const search = async () => {
     const target = normalizePageUrl(input);
@@ -211,32 +209,27 @@ export default function DescargarImagenes() {
     <Screen keyboard>
       <BackHeader title="Descargar imágenes" subtitle="Todas las de una página, de una vez" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
-          <T size={12} tone="muted">
-            Pega la dirección de una página: la app busca las imágenes que trae (fotos, miniaturas a su mayor tamaño, fondos y enlaces a imágenes), las ves y bajas las que marques a la galería.
-            «Rápido» lee el HTML. Si la página carga con JavaScript o pide sesión, usa el navegador: la recorre hasta el final y captura lo que tú ves (las cookies que comparte son las que la página deja leer). «gallery-dl» conoce unos 300 sitios (solo contenido público). No salta protecciones ni DRM. Respeta los derechos de autor de lo que bajes.
-          </T>
-        </Glass>
-        <TextInput value={input} onChangeText={setInput} placeholder="ejemplo.com/galeria" placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} keyboardType="url" style={box} accessibilityLabel="Dirección de la página" onSubmitEditing={() => void search()} />
-        <Pill label={busy && !urls.length ? busy : 'Buscar imágenes (rápido)'} onPress={() => { if (!busy) void search(); }} />
-        <Pill small label="Abrir en navegador y capturar (JavaScript, con tu sesión)" onPress={() => { const t = normalizePageUrl(input); if (!t) Alert.alert('Dirección no válida', 'Escribe algo como ejemplo.com/galeria.'); else setBrowser(t); }} />
-        <Pill small label="Sitios de galerías con gallery-dl (Linux de la app)" onPress={() => { if (!busy) void gallery(); }} />
+        <InfoNote>Pega la dirección de una página y la app busca sus imágenes. Tú marcas las que quieres y se guardan en la galería. Si la página pide entrar a tu cuenta o carga las fotos al desplazarte, ábrela en el navegador de la app. No salta protecciones y respeta los derechos de autor de lo que bajes.</InfoNote>
+        <GlassInput value={input} onChangeText={setInput} placeholder="ejemplo.com/galeria" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Dirección de la página" onSubmitEditing={() => void search()} />
+        <Pill primary icon="search" label={busy && !urls.length ? busy : 'Buscar imágenes'} onPress={() => { if (!busy) void search(); }} />
+        <Pill small icon="globe" label="Abrir en el navegador de la app (con tu sesión)" onPress={() => { const t = normalizePageUrl(input); if (!t) Alert.alert('Dirección no válida', 'Escribe algo como ejemplo.com/galeria.'); else setBrowser(t); }} />
+        <Pill small icon="image" label="Sitios de galerías" onPress={() => { if (!busy) void gallery(); }} />
         {note ? <T size={12} tone="muted">{note}</T> : null}
         {busy && !urls.length ? <T size={12} tone="muted">{progress}</T> : null}
         {galleryBusy ? <Pill small label="Detener gallery-dl" onPress={() => stopGallery.current?.()} /> : null}
 
         {urls.length ? (
           <>
-            <T size={13} weight="semibold">{`${picked.size} de ${urls.length} marcadas`}</T>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <Pressable onPress={() => setPicked(new Set(urls))} accessibilityRole="button"><T size={12} tone="muted">Marcar todas</T></Pressable>
-              <Pressable onPress={() => setPicked(new Set())} accessibilityRole="button"><T size={12} tone="muted">Quitar todas</T></Pressable>
+            <StatusBadge tone={picked.size ? 'ok' : 'muted'} label={`${picked.size} de ${urls.length} marcadas`} />
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <ActionButton icon="check" label="Marcar todas" onPress={() => setPicked(new Set(urls))} />
+              <ActionButton icon="close" label="Quitar todas" onPress={() => setPicked(new Set())} />
             </View>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
               {urls.map((u) => (
-                <View key={u} style={{ width: 96, height: 96 }}>
+                <View key={u} style={{ width: 104, height: 104, borderRadius: 18, boxShadow: '0 6px 14px rgba(0,0,0,0.25)' }}>
                   <Pressable onPress={() => setView(u)} accessibilityRole="imagebutton" accessibilityLabel="Ver imagen">
-                    <Image source={{ uri: u, headers: { Referer: page ?? '' } }} style={{ width: 96, height: 96, borderRadius: 10, backgroundColor: pal.surface, opacity: picked.has(u) ? 1 : 0.35 }} />
+                    <Image source={{ uri: u, headers: { Referer: page ?? '' } }} style={{ width: 104, height: 104, borderRadius: 18, backgroundColor: pal.surface, opacity: picked.has(u) ? 1 : 0.35, borderWidth: picked.has(u) ? 2 : 0, borderColor: '#22C55E' }} />
                   </Pressable>
                   <Pressable onPress={() => toggle(u)} hitSlop={6} accessibilityRole="checkbox" accessibilityState={{ checked: picked.has(u) }} style={{ position: 'absolute', top: 4, right: 4, width: 24, height: 24, borderRadius: 12, backgroundColor: picked.has(u) ? pal.ink : 'rgba(0,0,0,0.55)', alignItems: 'center', justifyContent: 'center' }}>
                     <T size={13} weight="bold">{picked.has(u) ? '✓' : ''}</T>
@@ -244,7 +237,7 @@ export default function DescargarImagenes() {
                 </View>
               ))}
             </View>
-            <Pill label={busy ? busy : `Descargar ${picked.size}`} onPress={() => { if (!busy) void download(); }} />
+            <Pill primary icon="down" label={busy ? busy : `Descargar ${picked.size}`} onPress={() => { if (!busy) void download(); }} />
             {busy ? <Pill small label="Detener" onPress={() => { cancel.current = true; }} /> : null}
             {progress ? <T size={12} tone="muted">{progress}</T> : null}
           </>
