@@ -166,6 +166,8 @@ export function registerPhone(): void {
   });
   setMemoryGate(async ({ modelId, ctx, releasedGiB, ask, vision }) => {
     const model = modelById(modelId);
+    // Un modelo sin descargar no se carga: se dice que falta, no que «no cabe» (probadores Grace, Malik y Mehmet).
+    if (!locateModel(model.file)) return;
     const confirm = (title: string, message: string, accept: string) =>
       new Promise<boolean>((resolve) =>
         Alert.alert(title, message, [

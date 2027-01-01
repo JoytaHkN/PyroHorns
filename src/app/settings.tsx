@@ -208,7 +208,7 @@ function Aspecto() {
         first
         icon={scheme === 'dark' ? 'moon' : 'sun'}
         title="Tema oscuro"
-        subtitle={`Grafito con acentos ${theme.label}`}
+        subtitle={scheme === 'dark' ? `Grafito con acentos ${theme.label}` : `Apagado: tema claro con acentos ${theme.label}`}
         onPress={toggleScheme}
         end={<Switch isSelected={scheme === 'dark'} onSelectedChange={toggleScheme} />}
       />

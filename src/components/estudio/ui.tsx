@@ -25,8 +25,9 @@ export function ProgressRing({ pct, size = 84, stroke = 9, label, sub }: { pct: 
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={pal.surface2} strokeWidth={stroke} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke="url(#ring)" strokeWidth={stroke} strokeLinecap="round" fill="none" strokeDasharray={`${(c * clamped) / 100} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </Svg>
-      <T weight="bold" size={size > 70 ? 20 : 14}>{label}</T>
-      {sub ? <T size={10} tone="muted">{sub}</T> : null}
+      {/* Con letra muy grande el texto se encoge para caber dentro del anillo en vez de partirse («0/4 8», «leccion es»). */}
+      <T weight="bold" size={size > 70 ? 20 : 14} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: size - stroke * 2 - 4, textAlign: 'center' }}>{label}</T>
+      {sub ? <T size={10} tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} style={{ maxWidth: size - stroke * 2 - 4, textAlign: 'center' }}>{sub}</T> : null}
     </View>
   );
 }

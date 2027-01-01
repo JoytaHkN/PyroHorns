@@ -36,10 +36,15 @@ export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4,
     justify && justified({ justify, weight, fontFamily: style ? StyleSheet.flatten(style)?.fontFamily : undefined, os: Platform.OS, version: Platform.Version })
       ? ({ textAlign: 'justify' } as const)
       : null;
+  // Las mayúsculas las pone Android según el idioma del teléfono: con turco, «inteligente» salía «İNTELİGENTE» (probador Mehmet).
+  // Se hacen aquí, con las reglas del español, y el estilo ya no pide la transformación.
+  const flat = style ? StyleSheet.flatten(style) : undefined;
+  const upper = flat?.textTransform === 'uppercase' && typeof rest.children === 'string';
   return (
     <Text
       {...rest}
-      style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * leading) }, align, style]}
+      {...(upper ? { children: (rest.children as string).toLocaleUpperCase('es') } : {})}
+      style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * leading) }, align, style, upper ? { textTransform: 'none' } : null]}
     />
   );
 }

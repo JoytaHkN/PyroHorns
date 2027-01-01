@@ -10,6 +10,7 @@ import { Pressable, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { contextTokens, modelById } from '@/data/models';
 import { instructionFor } from '@/lib/engine';
+import { locateModel } from '@/lib/native';
 import { isLoadedLlama, preloadLlamaModel } from '@/providers/llama';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
@@ -26,7 +27,7 @@ const TITLE = 'PyroHorns';
 /** Del amarillo al rojo y vuelta: el degradado de fuego, letra a letra. */
 const FIRE = ['#FFC23A', '#FFA62B', '#FF8A22', '#FF6A1A', '#F2482A', '#E0283C', '#F2482A', '#FF6A1A', '#FFA62B'];
 
-type Line = { label: string; ok?: string };
+type Line = { label: string; ok?: string; warn?: boolean };
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -45,21 +46,24 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
   useEffect(() => {
     let alive = true;
     const add = (l: Line) => alive && setLines((ls) => [...ls, l]);
-    const tick = (ok: string) =>
-      alive && setLines((ls) => ls.map((l, i) => (i === ls.length - 1 ? { ...l, ok } : l)));
+    const tick = (ok: string, warn = false) =>
+      alive && setLines((ls) => ls.map((l, i) => (i === ls.length - 1 ? { ...l, ok, warn } : l)));
     void (async () => {
       const settings = useSettings.getState();
       const model = modelById(activeModelId(settings));
       const step = full ? STEP_MS : 120;
       const ctx = contextTokens(model, settings.deep, settings.shortContext);
-      if (!model.cloud && useEngine.getState().native) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
+      if (!model.cloud && useEngine.getState().native && locateModel(model.file)) void preloadLlamaModel({ modelId: model.id, contextTokens: ctx, system: instructionFor(model.id) });
       add({ label: 'Abriendo la base cifrada…' });
       await wait(step);
       tick('SQLCipher, sin contraseña que recordar');
       add({ label: 'Comprobando modelos…' });
       await wait(step);
-      tick(model.cloud ? `${model.name} (nube)` : model.name);
-      if (!model.cloud && useEngine.getState().native) {
+      // Un modelo sin descargar no se marca como comprobado (probadores Grace y Mehmet).
+      const missing = !model.cloud && !!useEngine.getState().native && !locateModel(model.file);
+      if (missing) tick(`${model.name}: falta descargarlo (Modelos)`, true);
+      else tick(model.cloud ? `${model.name} (nube)` : model.name);
+      if (!model.cloud && !missing && useEngine.getState().native) {
         add({ label: `Despertando a ${model.name}…` });
         const until = Date.now() + MODEL_WAIT_MS;
         while (alive && !skipped.current && Date.now() < until && !isLoadedLlama(model.id, ctx)) await wait(250);
@@ -126,7 +130,7 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
                 <T size={12} style={{ fontFamily: fonts.mono }}>
                   {'> '}
                   {l.label}
-                  {l.ok ? <T size={12} style={{ fontFamily: fonts.mono, color: '#3CC970' }}>{` ✓ ${l.ok}`}</T> : null}
+                  {l.ok ? <T size={12} style={{ fontFamily: fonts.mono, color: l.warn ? '#F5A524' : '#3CC970' }}>{` ${l.warn ? '⚠' : '✓'} ${l.ok}`}</T> : null}
                 </T>
               </Animated.View>
             ))}

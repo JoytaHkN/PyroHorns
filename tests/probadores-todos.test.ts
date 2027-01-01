@@ -1,5 +1,5 @@
 // P082: mandar al Taller todos los hallazgos de los probadores en un solo mensaje, sin repetidos y sin los descartados.
-import { agruparHallazgos, claveHallazgo, hallazgosParaEnviar, mensajeVariosParaTaller, parecidos } from '@/lib/probadores';
+import { BRIEF_PYROHORNS_TEXTO, ESPECIALISTAS, agruparHallazgos, claveHallazgo, hallazgosParaEnviar, mensajeVariosParaTaller, parecidos } from '@/lib/probadores';
 import { check, done } from './helpers';
 
 const h = (persona: string, titulo: string, gravedad: string, pantalla: string, capturas: string[] = []) => ({ persona, titulo, gravedad, pantalla, capturas });
@@ -22,4 +22,8 @@ check(sin.length === 1 && sin[0]!.hallazgo.persona === 'lucia', 'los descartados
 const msg = mensajeVariosParaTaller(g);
 check(msg.includes('estos 3 fallos') && msg.includes('1. «La app se cierra') && msg.includes('3. «Texto cortado'), 'el mensaje numera los hallazgos en orden');
 check(msg.includes('/workspace/probadores/k1.png') && msg.includes('no del emulador'), 'lleva las capturas y pide separar lo del emulador');
+// P083: cada especialista lleva sus comprobaciones y las instrucciones comunes separan lo del emulador.
+check(ESPECIALISTAS.length === 13 && ESPECIALISTAS.every((e) => e.goal.includes('Also check:')), 'los 13 especialistas tienen comprobaciones propias');
+check(ESPECIALISTAS.find((e) => e.id === 'ph-sofia')!.goal.includes('WITHOUT stopping the recording'), 'Sofía prueba enviar con imagen y dictado');
+check(BRIEF_PYROHORNS_TEXTO.includes('SIGILL') && BRIEF_PYROHORNS_TEXTO.includes('One problem, one finding'), 'las instrucciones separan el emulador y piden un título por problema');
 done();

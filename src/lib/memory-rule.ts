@@ -12,6 +12,8 @@ export interface MemoryVerdict {
 }
 
 const KIB_PER_GIB = 1024 * 1024;
+/** Parte de la RAM libre que puede ocupar el modelo (la misma regla que `fitsInMemory`). */
+const MEMORY_SHARE = 0.8;
 
 /**
  * ¿Cabe `model` con `ctx` tokens? `availKb` es la memoria disponible que informa Android (≤ 0: no se sabe, y entonces se
@@ -28,8 +30,11 @@ const gb = (n: number) => n.toFixed(1).replace('.', ',');
 
 /** El texto del aviso. */
 export function memoryMessage(model: LocalModel, v: MemoryVerdict, vision = false): string {
+  // Cabe si lo que necesita no pasa del 80 % de lo libre: se dice el mínimo libre que hace falta, para que no parezca una contradicción.
+  const minFree = v.needGiB / MEMORY_SHARE;
   return (
-    `${model.name} necesita unos ${gb(v.needGiB)} GB de memoria y ahora hay unos ${gb(v.freeGiB)} GB libres. ` +
+    `${model.name} necesita unos ${gb(v.needGiB)} GB de memoria y, para cargarlo con seguridad, tiene que haber libre un 25 % más (unos ${gb(minFree)} GB). ` +
+    `Ahora hay unos ${gb(v.freeGiB)} GB libres. ` +
     'Si lo cargas, Android puede cerrar PyroHorns y perderías lo que esté escribiéndose. ' +
     (vision
       ? 'Puedes cerrar otras apps y probar de nuevo, o elegir en Modelos → «Imágenes» uno más pequeño (Qwen3-VL 4B sin «Q6»).'

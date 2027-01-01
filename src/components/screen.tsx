@@ -120,7 +120,8 @@ export function BackHeader({ title, right, subtitle }: { title: string; right?: 
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 }}>
       <View style={{ flex: 1, gap: 2 }}>
-        <T weight="bold" size={24}>
+        {/* Con algo a la derecha (un buscador) y letra muy grande, el título se encoge en vez de partirse a media palabra. */}
+        <T weight="bold" size={24} {...(right ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.55 } : {})}>
           {title}
         </T>
         {subtitle ? (

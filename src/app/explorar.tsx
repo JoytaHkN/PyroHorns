@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { LayoutAnimation, Platform, Pressable, ScrollView, TextInput, UIManager, useWindowDimensions, View } from 'react-native';
+import { LayoutAnimation, PixelRatio, Platform, Pressable, ScrollView, TextInput, UIManager, useWindowDimensions, View } from 'react-native';
 import { desktop } from '@/lib/desktop';
 import { accionesHerramienta } from '@/lib/herramientas-acciones';
 import { CATEGORIAS, buscarHerramientas, porCategoria, pressHerramienta, type Categoria, type Herramienta } from '@/lib/herramientas';
@@ -74,7 +74,7 @@ function AccordionCategory({ cat, expanded, onToggle }: {
                   opacity: soloMovil ? 0.4 : 1,
                 })}
               >
-                <T size={17} style={{ width: 28 }}>{h.icono}</T>
+                <T size={17} style={{ minWidth: 28, marginRight: 8 }}>{h.icono}</T>
                 <T size={14} style={{ flex: 1, color: pal.text }}>{h.titulo}</T>
               </Pressable>
             );
@@ -115,7 +115,7 @@ export default function Explorar() {
   }, []);
 
   // El buscador va junto al título: ocupa lo que sobra de la fila, sin quitarle sitio a «Explorar» aunque la letra esté en «Enorme».
-  const searchWidth = Math.max(140, Math.min(240, width - 42 - Math.round(135 * fontScale)));
+  const searchWidth = Math.max(140, Math.min(240, width - 42 - Math.round(135 * fontScale * PixelRatio.getFontScale())));
 
   return (
     <Screen tabs>

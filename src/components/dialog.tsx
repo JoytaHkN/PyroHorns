@@ -3,7 +3,7 @@
  * y el día o la noche. Se usa igual que el `Alert` de React Native, y no tiene el tope de tres botones de Android.
  */
 import { useEffect } from 'react';
-import { Modal, Pressable, ScrollView, View } from 'react-native';
+import { Keyboard, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { noticeMs, QUICK_NOTICE } from '@/lib/aviso-rapido';
@@ -96,6 +96,11 @@ function DialogWindow() {
   const dialog = useDialogs((s) => s.queue[0]);
   const look = useGlass();
   const dark = useScheme() === 'dark';
+  // Con el teclado abierto, la ventana quedaba debajo y sus botones no se veían (probador Grace, letra al 200 %).
+  const dialogId = dialog?.id;
+  useEffect(() => {
+    if (dialogId != null) Keyboard.dismiss();
+  }, [dialogId]);
   if (!dialog) return null;
   const press = (button?: DialogButton) => {
     close(dialog.id);

@@ -62,7 +62,40 @@ interface Especialista extends Persona {
   device: { name: string; profile: string; android_api: number; font_scale: number; theme: 'light' | 'dark'; increase_contrast?: boolean; color_filter?: string; network?: string };
 }
 
-const ZONA = (e: Omit<Especialista, 'grupo'>): Especialista => ({ ...e, grupo: 'zona' });
+/**
+ * P083: comprobaciones propias de cada zona, sacadas de lo que los probadores de la tanda del 31/12 encontraron (y de lo que se les escapó).
+ * Se añaden al final del `goal` de cada especialista; todo lo que escriben son datos inventados.
+ */
+const MEJORAS_ZONA: Record<string, string> = {
+  'ph-sofia':
+    'Also check: (1) attach a picture from the gallery, record a voice message with the microphone and press Send WITHOUT stopping the recording: the picture and the dictated text must go out together; (2) the Stop button cuts the answer at once; (3) the header (title and model selector) is not cut at the largest text size; (4) if a dialog appears while the keyboard is open, its buttons must stay reachable.',
+  'ph-diego':
+    'Also check: (1) "Nuevo proyecto" with the keyboard open: both buttons ("Cancelar" and "Crear") must be visible; (2) create a project with a 60-character name: it must be readable or end with an ellipsis, and the full name must be reachable; (3) the project chat must say which project it belongs to; (4) every icon button (for example the trash can) should be at least 48 dp; (5) in the "Probadores con IA" screen, if reports exist, try the buttons "Bloquean", "Todos" and "Descartar".',
+  'ph-camila':
+    'Also check: (1) the currency symbol is the same on every screen and in every list; (2) a typed amount with decimals appears exactly as typed, never rounded without saying so; (3) the tab strip (including "Patrimonio") is fully reachable at the largest text size, and a cut-off strip shows that it scrolls; (4) after a purchase on the credit card, the available limit goes down by the same amount; (5) an amount of 0, a negative one and a huge one are handled with a clear message.',
+  'ph-tomas':
+    'Also check: (1) the floating "+" button never covers the help text or the last item of a list; (2) strips of chips show that they scroll and no chip is cut in half; (3) a note with only emojis or only spaces is handled; (4) a reminder in the past says so; (5) deleting asks for confirmation or offers to undo.',
+  'ph-valentina':
+    'Also check: (1) the progress ring text (for example "0/48" and "lecciones") stays on one line and inside the ring at the largest text size; (2) diagram labels never overlap and every element can be tapped; (3) going back and forward keeps the lesson progress; (4) a simulator with extreme values (zero, a huge number) does not freeze.',
+  'ph-andres':
+    'Also check: (1) the example text of the link field is fully visible or ends with an ellipsis; (2) the error for an invalid address says what to do next, in plain Spanish; (3) the quality, format and destination options are reachable with the keyboard open and at the largest text size; (4) nothing starts downloading real content.',
+  'ph-isabel':
+    'Also check: (1) decline the microphone permission and read how the sound meter explains it; (2) rotate while recording: the chart and the values must survive; (3) send the app to the background: the sensors must stop, and resume or ask when coming back; (4) export the CSV with no samples: the message must be clear.',
+  'ph-joaquin':
+    'Also check: (1) folded steps stay folded after leaving and returning; (2) copying a command shows a quick notice, not a dialog that needs an "Aceptar"; (3) long commands scroll sideways inside their box and are never cut at the screen edge; (4) for each system in the wheel, the steps use that system\'s own commands (no apt on Windows, no winget on Linux); (5) the SSH key step says plainly that a password is no longer accepted.',
+  'ph-renata':
+    'Also check: (1) the subtitle of the theme switch describes the CURRENT state (light or dark), not always the dark one; (2) at every text size, no word is split in the middle ("Explor/ar", "Agrega/r") in the title of each tab, in the bottom bar and in the favourites; (3) every switch is announced with its name and state, not only "on" or "off"; (4) no key dialog is left without a way to close it.',
+  'ph-mateo':
+    'Also check: (1) try to use a model that is NOT downloaded: the app must say it is missing and how to get it, never that it "does not fit"; (2) when the app says a model does not fit, the numbers must be consistent: the message must explain the safety margin if the free memory is above the size needed; (3) the introduction must not mark a missing model as checked; (4) the buttons of the memory dialog are reachable with the keyboard open.',
+  'ph-lorena':
+    'Also check: (1) on this tablet, the system taskbar must not hide any bottom button (for example "Nuevo", "Crear", "Enviar"): scroll and check the last element of every screen; (2) pasting 2,000 words does not freeze the screen; (3) the empty states of Documentos and Materia say what to do; (4) cancelling the file picker leaves the screen as it was.',
+  'ph-pablo':
+    'Also check: (1) type a long text in Chat, rotate twice and go to the background: the text must still be there; (2) double-tap "Enviar" and "Crear": nothing must be sent or created twice; (3) turn the network off in the middle of a download list or a search: there must be a message and a way to retry; (4) change the system font size while a dialog is open; (5) after every crash, note the exact screen and the last three actions.',
+  'ph-hugo':
+    'Also check: (1) the search box has a button to clear it; (2) the "A la terminal" command of any tool is shown before running and never contains ; | $ or backticks; (3) with no internet, the Arsenal OSINT list says so clearly and keeps what it had; (4) the text "solo en un laboratorio propio" appears wherever a tool could be misused.',
+};
+
+const ZONA = (e: Omit<Especialista, 'grupo'>): Especialista => ({ ...e, goal: MEJORAS_ZONA[e.id] ? `${e.goal} ${MEJORAS_ZONA[e.id]}` : e.goal, grupo: 'zona' });
 
 export const ESPECIALISTAS: readonly Especialista[] = [
   ZONA({
@@ -158,7 +191,7 @@ export const ESPECIALISTAS: readonly Especialista[] = [
   }),
 ];
 
-/** Los 12 especialistas, uno por zona de la app (P080). */
+/** Los especialistas, uno por zona de la app (P080; Pablo, el de los estados raros, es el decimotercero). */
 export const ESPECIALISTAS_TODOS = ESPECIALISTAS.map((e) => e.id);
 /** Los elegidos por el usuario el 2026-12-31 (P065). */
 export const PERSONAS_POR_DEFECTO = ['grace', 'anna', 'lucia', 'malik', 'kenji', 'olga', 'mehmet'];
@@ -312,6 +345,18 @@ Read AGENT_BRIEF.md first: its tools, rules and final report all apply. Only wha
   create a project named "Prueba" and open its menu; 3) in Explorar, open at least five tools (for example Notas: create a note;
   Finanzas; Mi PC; Aprender informática; Descargar videos) and come back; 4) in Perfil, change the text size and the theme, then
   go back to Chat and look at it again.
+- The screenshots come from an EMULATOR, not a real phone. Things that are the emulator's fault are NOT app bugs: a crash whose
+  log shows SIGILL or libndk_translation (the ARM translator), a slow first start, a missing Google account, a virtual
+  camera or sensors that return nothing. Report them once, as "minor", with the words "del emulador" in the title, and never as a
+  blocker. A blocker is only something that stops your persona from finishing their goal on a REAL phone. Repeat an action
+  twice before you call anything a blocker.
+- One problem, one finding: use the same short wording every time you see the same problem, with the screen in "screen", so
+  that the same bug found by several phones is merged. Put in the title WHAT is wrong and WHERE ("Texto cortado: título del
+  chat con letra muy grande"), never your opinion.
+- Things that are not bugs: the money symbol, the date format and the language are the user's own settings; the chat cannot
+  answer without a model; the theme that the app opens with is the app's own choice.
+- Always try the largest text size you are allowed once, and open one dialog with the keyboard showing: most real layout
+  problems appear there.
 - Pay special attention to: text cut at the right edge, buttons hidden by the keyboard or the navigation bar, strips of chips
   that overflow, sheets whose buttons cannot be reached, and dialogs that cannot be closed.
 `;
