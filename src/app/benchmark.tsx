@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import { ModelTile } from '@/components/model-tile';
+import { router } from 'expo-router';
 import { useToast } from 'heroui-native';
 import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -134,24 +135,45 @@ export default function Benchmark() {
         </Card>
 
         <SectionLabel>Modelos</SectionLabel>
-        <Group>
-          {LOCAL_MODELS.filter(canChat).map((m, i) => {
-            const has = available.has(m.id);
-            const on = config.models.includes(m.id);
-            return (
-              <Item
-                key={m.id}
-                first={i === 0}
-                icon="chip"
-                tile={<ModelTile id={`${m.id} ${m.name} ${m.file}`} />}
-                title={m.name}
-                subtitle={has ? `Contexto ${m.defaultCtx / 1024}K` : 'Falta el archivo: impórtalo en Modelos'}
-                onPress={running || !has ? undefined : () => set({ models: toggle(config.models, m.id) })}
-                end={on && has ? <PlasmaTag>Incluido</PlasmaTag> : undefined}
-              />
-            );
-          })}
-        </Group>
+        {/* Solo los modelos que de verdad están en el teléfono: antes salían también los que faltaban, como si se pudieran medir. */}
+        {(() => {
+          const chat = LOCAL_MODELS.filter(canChat);
+          const present = chat.filter((m) => available.has(m.id));
+          const missing = chat.length - present.length;
+          return (
+            <>
+              {present.length ? (
+                <Group>
+                  {present.map((m, i) => {
+                    const on = config.models.includes(m.id);
+                    return (
+                      <Item
+                        key={m.id}
+                        first={i === 0}
+                        icon="chip"
+                        tile={<ModelTile id={`${m.id} ${m.name} ${m.file}`} />}
+                        title={m.name}
+                        subtitle={`Contexto ${m.defaultCtx / 1024}K`}
+                        onPress={running ? undefined : () => set({ models: toggle(config.models, m.id) })}
+                        end={on ? <PlasmaTag>Incluido</PlasmaTag> : undefined}
+                      />
+                    );
+                  })}
+                </Group>
+              ) : (
+                <T size={13} tone="muted">No hay ningún modelo descargado para medir.</T>
+              )}
+              {missing > 0 ? (
+                <View style={{ gap: 6 }}>
+                  <T size={12} tone="muted">{`${missing} ${missing === 1 ? 'modelo no está descargado' : 'modelos no están descargados'} y no se mide. Descárgalos o impórtalos en Modelos.`}</T>
+                  <View style={{ flexDirection: 'row' }}>
+                    <Chip label="Ir a Modelos" on={false} onPress={() => router.push('/models')} />
+                  </View>
+                </View>
+              ) : null}
+            </>
+          );
+        })()}
 
         <SectionLabel>Lectura del archivo</SectionLabel>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
