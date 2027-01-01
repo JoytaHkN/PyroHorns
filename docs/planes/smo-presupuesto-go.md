@@ -17,8 +17,15 @@ Base: texto del usuario sobre OpenCode Go (ventanas 5 h / semanal / mensual; mul
 ## Dónde encaja (código existente)
 - `src/lib/smo/reparto.ts` (tabla curada/actividad), `src/lib/reparto-run.ts` (elige modelo, ya cae a gratis si agotado/sin saldo), `src/lib/opencode-uso.ts` (ventanas/planAgotadoAhora), pantalla Reparto/ Uso.
 
-## Falta implementar
-- Etiqueta de “peso de bolsa” por modelo y modo normal/ahorro/ahorro fuerte en la lógica.
-- Consultar peor ventana antes de elegir (no solo cuando ya está limitada).
-- Aviso en selector/Reparto/Uso (“semanal 60 % → ahorro”).
-- Confirmar mapeo de nombres del texto a ids reales de OpenCode.
+## Verificación (2027-01-01, P100)
+**Hecho en la APK** (`opencode-uso.ts`, `smo/reparto.ts`, `reparto-run.ts`, `reparto-modelos.tsx`, `uso-opencode-go.tsx`; prueba `tests/presupuesto-go.test.ts`):
+- Modos por la ventana más apretada (50 / 80 / 100 %) y aviso con ventana, porcentaje y reinicio, en Reparto y en Uso.
+- Peso de bolsa por modelo (`bolsaDeModelo`: pesado, amplio, flash, gratis) y filtro por modo en el reparto automático; lo elegido a mano se respeta.
+- **Corregido hoy:** en ahorro o ahorro fuerte, si no quedaba ningún modelo permitido, el reparto caía en uno pesado (ahora cae al gratis); «gemini» se tomaba por flash (ahora se busca la palabra entera); el uso solo se leía al abrir «Uso» (ahora se lee solo si lo último tiene más de 5 min, al elegir modelo y al abrir un proyecto del Taller).
+- Sigue usando lo último leído en memoria: el primer mensaje tras abrir la app puede decidir con «normal» si la lectura aún no llegó.
+
+**Sin hacer:**
+- Aviso en el selector de agente (hoy solo en Reparto y Uso).
+- Confirmar los ids reales del catálogo de Go (la lista de pesados sale del texto del usuario; no se pudo contrastar con su cuenta desde aquí).
+- **PC (Windows/Linux): no aplica todavía.** OpenCode y su lectura de uso corren en el Debian del teléfono (`linuxRun`); en el escritorio es un vacío. Hace falta decidir cómo llega OpenCode Go al PC (ver opciones en la respuesta de P100).
+- Límite de contexto por tarea (regla 4) no implementado.

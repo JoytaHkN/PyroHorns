@@ -221,10 +221,10 @@ export function repartir(models: readonly AgentModelEntry[], criterio: Exclude<C
     // «Equilibrado»: la tabla curada aprobada; si ninguno de sus modelos está en la cuenta, el cálculo. «Capaz»/«barato»: cálculo.
     const curado = criterio === 'equilibrado' ? CURADO[actividad.id] : undefined;
     const pagoCurado = curado ? primeroDisponible(curado.pago, pago) : null;
-    // Si el curado es pesado y el presupuesto lo bloquea, caer al mejor permitido.
+    // Si el curado es pesado y el presupuesto lo bloquea, cae al mejor permitido y, si no hay ninguno, al gratis (nunca a un pesado).
     return {
       actividad,
-      pago: pagoCurado || mejorPara(pago, actividad, criterio) || (modo === 'normal' ? null : mejorPara(pagoTodo, actividad, criterio)),
+      pago: pagoCurado || mejorPara(pago, actividad, criterio),
       gratis: (curado && primeroDisponible(curado.gratis, gratis)) || mejorPara(gratis, actividad, criterio),
     };
   });

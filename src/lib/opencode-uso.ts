@@ -111,6 +111,29 @@ export const usoRecordado = () => ultimo;
 /** ¿Ya se sabe que el plan no deja usar nada hasta un reinicio que aún no llegó? (No adivina: sin lectura, no.) */
 export const planAgotadoAhora = (ahora = Date.now()): boolean => !!ultimo?.uso.some((v) => v.limitada && (v.reinicio ?? Infinity) > ahora);
 
+/** Cuánto vale una lectura antes de pedir otra, y cuánto se espera tras un fallo (sin llave, sin red). */
+const EDAD_MAX_MS = 5 * 60_000;
+const PAUSA_TRAS_FALLO_MS = 60_000;
+let leyendo = false;
+let falloEn = 0;
+
+/**
+ * Lee el uso de Go por su cuenta (sin esperar) si lo último tiene más de 5 minutos, para que el reparto decida con la ventana
+ * más apretada de ahora y no solo cuando alguien abre «Uso» (docs/planes/smo-presupuesto-go.md, «consultar antes de elegir»).
+ * Sin llave o sin red no molesta: calla y lo vuelve a intentar al minuto.
+ */
+export function refrescarUsoGo(ahora = Date.now()): void {
+  if (leyendo || (ultimo && ahora - ultimo.at < EDAD_MAX_MS) || ahora - falloEn < PAUSA_TRAS_FALLO_MS) return;
+  leyendo = true;
+  leerUsoGo()
+    .catch(() => {
+      falloEn = Date.now();
+    })
+    .finally(() => {
+      leyendo = false;
+    });
+}
+
 /** Modo de presupuesto actual según lo último leído. */
 export const modoPresupuestoAhora = (ahora = Date.now()): ModoPresupuestoGo => modoPresupuesto(ultimo?.uso ?? null, ahora);
 

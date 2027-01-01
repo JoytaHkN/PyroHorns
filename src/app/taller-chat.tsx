@@ -62,6 +62,7 @@ import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { dueNext, useQueue } from '@/store/queue';
+import { refrescarUsoGo } from '@/lib/opencode-uso';
 import { useSettings, workshopOf } from '@/store/settings';
 import { cuentaDe, cupoKey, dualOfAgent, SLOT_LABEL } from '@/lib/cuentas-dobles';
 import { sessionOf } from '@/store/local-agents';
@@ -346,6 +347,7 @@ export default function WorkshopChat() {
   useEffect(() => {
     // Al abrirlo por primera vez se le fijan las opciones de ahora: así no lo mueven los cambios de otros proyectos ni los predeterminados.
     if (path) useSettings.getState().pinWorkshop(key);
+    refrescarUsoGo(); // el reparto de OpenCode Go decide con el uso de ahora (ventana más apretada)
   }, [key, path]);
   const jumpFloating = useSettings((s) => s.jumpFloating);
   const agent = options.agent ?? 'claude';
