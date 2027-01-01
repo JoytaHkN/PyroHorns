@@ -33,7 +33,10 @@ fn texto<'a>(a: &'a Value, clave: &str) -> Result<&'a str, String> {
 // ---------- Memoria y CPU ----------
 
 fn memoria() -> Value {
-    let mut sys = System::new();
+    // En sysinfo 0.40 crear el sistema puede fallar (un sistema sin /proc, por ejemplo): entonces no se sabe nada.
+    let Ok(mut sys) = System::new() else {
+        return json!({ "rssKb": -1, "hwmKb": -1, "availKb": -1, "totalKb": -1 });
+    };
     sys.refresh_memory();
     let mut rss = 0u64;
     if let Ok(pid) = sysinfo::get_current_pid() {
@@ -55,7 +58,9 @@ pub fn extensiones(cpuinfo: &str) -> String {
 }
 
 fn cpu() -> Value {
-    let sys = System::new_with_specifics(RefreshKind::nothing().with_cpu(CpuRefreshKind::everything()));
+    let Ok(sys) = System::new_with_specifics(RefreshKind::nothing().with_cpu(CpuRefreshKind::everything())) else {
+        return json!({ "features": "", "maxKhz": [], "brand": "" });
+    };
     let cpus = sys.cpus();
     let mut khz: Vec<u64> = Vec::new();
     for (i, c) in cpus.iter().enumerate() {
@@ -282,10 +287,13 @@ mod pruebas {
     fn la_memoria_trae_los_cuatro_datos() {
         let m = memoria();
         for k in ["rssKb", "hwmKb", "availKb", "totalKb"] {
-            assert!(m[k].as_u64().is_some(), "falta {k}");
+            assert!(m[k].is_number(), "falta {k}");
         }
-        assert!(m["totalKb"].as_u64().unwrap() > 0);
-        assert!(m["hwmKb"].as_u64().unwrap() >= m["rssKb"].as_u64().unwrap());
+        // Donde el sistema da datos, el total existe y el pico no baja de lo que ocupa ahora.
+        if m["totalKb"].as_i64().unwrap() >= 0 {
+            assert!(m["totalKb"].as_i64().unwrap() > 0);
+            assert!(m["hwmKb"].as_i64().unwrap() >= m["rssKb"].as_i64().unwrap());
+        }
     }
 
     #[test]
