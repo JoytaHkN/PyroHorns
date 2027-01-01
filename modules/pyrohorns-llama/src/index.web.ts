@@ -350,19 +350,25 @@ export async function ttsReport(_phrase: string): Promise<string> {
 
 export function openTtsSettings(): void {}
 
+// Voz en el escritorio (P087, fase 4): las voces de PyroHorns con el motor sherpa-onnx; ver desktop-tauri/src/voz.rs.
 export function voicesDir(): string {
-  return '';
+  return sistema<string>('voices_dir', {}, '');
 }
 
-export async function voiceExtract(_source: string, _dest: string, _data: string, _stamp: string): Promise<void> {
-  throw new Error('Solo en el teléfono.');
+export async function voiceExtract(source: string, dest: string, data: string, stamp: string): Promise<void> {
+  if (!escritorio()) throw new Error('Solo en el teléfono.');
+  await fsAsync('voice_extract', { source, dest, data, stamp });
 }
 
-export async function voiceSpeak(_dir: string, _data: string, _text: string, _sid: number, _speed: number, _pitch: number): Promise<void> {
-  throw new Error('Solo en el teléfono.');
+/** `pitch` no lo admite el motor del escritorio: se ignora. */
+export async function voiceSpeak(dir: string, data: string, text: string, sid: number, speed: number, _pitch: number): Promise<void> {
+  if (!escritorio()) throw new Error('Solo en el teléfono.');
+  await fsAsync('voice_speak', { dir, data, text, sid, speed });
 }
 
-export function voiceStop(): void {}
+export function voiceStop(): void {
+  sistema<unknown>('voice_stop', {}, null);
+}
 
 export async function recordSample(_path: string): Promise<number> {
   throw new Error('Solo en el teléfono.');
@@ -370,24 +376,30 @@ export async function recordSample(_path: string): Promise<number> {
 
 export function voiceWarm(_dir: string, _data: string): void {}
 
-export async function voiceMeasure(_dir: string, _data: string, _text: string, _sid: number): Promise<string> {
-  throw new Error('Solo en el teléfono.');
+export async function voiceMeasure(dir: string, data: string, text: string, sid: number): Promise<string> {
+  if (!escritorio()) throw new Error('Solo en el teléfono.');
+  return fsAsync<string>('voice_measure', { dir, data, text, sid });
 }
 
-export function voicePrune(_keep: string[]): void {}
+export function voicePrune(keep: string[]): void {
+  sistema<unknown>('voice_prune', { keep }, null);
+}
 
-export function voiceDelete(_path: string): void {}
+export function voiceDelete(path: string): void {
+  sistema<unknown>('voice_delete', { path }, null);
+}
 
 export function screenFrames(): string {
   return '{"frames":0,"slow":0,"p90":0,"worst":0}';
 }
 
 export function dictationDir(): string {
-  return '';
+  return sistema<string>('dictation_dir', {}, '');
 }
 
-export async function dictationExtract(_archive: string, _dest: string, _kind: string, _stamp: string): Promise<void> {
-  throw new Error('Solo en el teléfono.');
+export async function dictationExtract(archive: string, dest: string, kind: string, stamp: string): Promise<void> {
+  if (!escritorio()) throw new Error('Solo en el teléfono.');
+  await fsAsync('dictation_extract', { archive, dest, kind, stamp });
 }
 
 export async function transcribeLast(_modelPath: string, _threads: number, _prompt: string): Promise<string> {
@@ -503,8 +515,9 @@ export async function pdfPageTexts(uri: string): Promise<string[]> {
   throw new Error('Solo en Android');
 }
 
-export async function voiceToFile(_dir: string, _data: string, _text: string, _sid: number, _speed: number, _out: string): Promise<number> {
-  throw new Error('Guardar el podcast solo funciona en la app de Android.');
+export async function voiceToFile(dir: string, data: string, text: string, sid: number, speed: number, out: string): Promise<number> {
+  if (!escritorio()) throw new Error('Guardar el podcast solo funciona en la app de Android o del computador.');
+  return fsAsync<number>('voice_to_file', { dir, data, text, sid, speed, out });
 }
 export async function pdfRenderPage(uri: string, index: number, out: string, maxSide = 1600): Promise<string> {
   if (escritorio()) return fsAsync<string>('pdf_render', { path: uri, index, out, maxSide });

@@ -33,6 +33,9 @@ aes-gcm = "0.10"
 base64 = "0.22"
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "crypto-rust", "vendored"] }
 dirs = "5"
+tar = "0.4"
+bzip2 = "0.6"
+rodio = { version = "0.20", default-features = false, features = ["wav"] }
 
 [target.'cfg(not(any(target_os = "android", target_os = "ios")))'.dependencies]
 tauri-plugin-single-instance = "2"

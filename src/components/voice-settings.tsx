@@ -1,9 +1,9 @@
 /** Tipo de voz con la que se leen las respuestas (P44, P47): voces de PyroHorns o del teléfono, velocidad y tono. */
 import { useState } from 'react';
-import { Platform, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { APP_VOICES, BUNDLED_VOICE, speakerOf, type AppVoice } from '@/data/voices';
 import { appVoiceInstalled, removeAppVoice } from '@/lib/voice/app-voices';
-import { speakText } from '@/lib/voice/speak';
+import { hasOwnVoices, speakText } from '@/lib/voice/speak';
 import { SPEECH_PITCHES, SPEECH_RATES, appVoiceKey, ownVoiceChoice, pitchLabel, rateLabel } from '@/lib/voice/voices';
 import { useSettings } from '@/store/settings';
 import { downloadVoice, stopVoiceDownload, useVoiceDownloads } from '@/store/voice-downloads';
@@ -172,7 +172,7 @@ export function VoiceSettings() {
   // Elegida pero no descargada: se dice en el resumen en vez de parecer lista.
   const missing = currentVoice && currentVoice.id !== BUNDLED_VOICE && !appVoiceInstalled(currentVoice.id);
 
-  if (Platform.OS !== 'android') return null;
+  if (!hasOwnVoices()) return null;
   return (
     <Collapsible
       title="Tipo de voz"

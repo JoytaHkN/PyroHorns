@@ -7,6 +7,7 @@ import { Platform } from 'react-native';
 import { BUNDLED_VOICE, appVoiceById, speakerOf } from '@/data/voices';
 import { diag } from '@/lib/diag-log';
 import { errorSummary } from '@/lib/log';
+import { puenteArchivos } from '@/desktop/fs/puente';
 import { useSettings } from '@/store/settings';
 import { voiceSpeak, voiceStop, voiceWarm } from '@pyrohorns/llama';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from './app-voices';
@@ -19,8 +20,11 @@ let epoch = 0;
 /** Voces propias que fallaron en esta sesión: no se reintentan en cada frase (compilación 164: 204 intentos). */
 const broken = new Set<string>();
 
+/** Las voces propias las leen el teléfono (Android) y la app del computador; el visor web suelto usa las del navegador. */
+export const hasOwnVoices = () => Platform.OS === 'android' || puenteArchivos() !== null;
+
 /** La voz de PyroHorns que toca leer (en Android siempre una propia desde el 2026-11-30); null en el visor web. */
-export const chosenAppVoice = () => (Platform.OS === 'android' ? ownVoiceChoice(useSettings.getState().speechVoice) : null);
+export const chosenAppVoice = () => (hasOwnVoices() ? ownVoiceChoice(useSettings.getState().speechVoice) : null);
 
 function systemSpeak(text: string, voice: string | null, onEnd?: () => void): void {
   const { speechRate, speechPitch } = useSettings.getState();
@@ -91,7 +95,7 @@ function say(text: string, onEnd?: () => void): void {
 export function stopSpeaking(): void {
   epoch++;
   void Speech.stop();
-  if (Platform.OS === 'android') voiceStop();
+  if (hasOwnVoices()) voiceStop();
 }
 
 export function speakText(text: string): void {

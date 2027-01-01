@@ -8,6 +8,7 @@ mod documentos;
 mod embeddings;
 mod sistema;
 mod motor;
+mod voz;
 
 use almacen::Almacen;
 use motor::{Estado, Modelos, Motor};
@@ -182,6 +183,7 @@ fn main() {
             documentos::configurar(app.path().resource_dir()?.join("pdfium"));
             embeddings::configurar(app.path().resource_dir()?);
             sistema::configurar(datos.clone());
+            voz::configurar(datos.clone(), app.path().resource_dir()?);
             app.manage(almacen);
             app.manage(Cache(cache));
             app.manage(Descargas::default());

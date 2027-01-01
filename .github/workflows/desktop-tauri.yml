@@ -29,7 +29,7 @@ jobs:
       - name: Bibliotecas de Tauri
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev libssl-dev patchelf xvfb imagemagick
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libdbus-1-dev libssl-dev libasound2-dev patchelf xvfb imagemagick
       - run: npm ci --no-audit --no-fund
       - name: Interfaz para escritorio
         run: npx expo export --platform web --output-dir desktop/web
@@ -49,6 +49,15 @@ jobs:
           tar -xzf /tmp/pdfium.tgz -C /tmp/pdfium
           cp /tmp/pdfium/lib/libpdfium.so desktop/pdfium/
           ls -l desktop/pdfium
+      - name: Motor de voz sherpa-onnx (versión y huella fijadas, S12-C)
+        run: |
+          curl -fsSL -o /tmp/sherpa.tar.bz2 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-linux-x64-shared.tar.bz2
+          echo "c0bdb7907d3a74bba1d55d22bf4d9fa75586cf1530614ebe88a27b9118e015c4  /tmp/sherpa.tar.bz2" | sha256sum -c -
+          mkdir -p /tmp/sherpa desktop/sherpa/bin desktop/sherpa/lib
+          tar -xjf /tmp/sherpa.tar.bz2 -C /tmp/sherpa --strip-components=1
+          cp /tmp/sherpa/bin/sherpa-onnx-offline-tts /tmp/sherpa/bin/sherpa-onnx-offline desktop/sherpa/bin/
+          cp /tmp/sherpa/lib/*.so* desktop/sherpa/lib/
+          LD_LIBRARY_PATH=desktop/sherpa/lib desktop/sherpa/bin/sherpa-onnx-offline-tts --help 2>&1 | head -3
       - name: Pruebas del núcleo Rust
         working-directory: desktop-tauri
         run: cargo test --locked || cargo test
@@ -77,6 +86,7 @@ jobs:
           kill -0 $app
           kill $app
           test -x "$(dpkg -L "$pkg" | grep -E '/llama/llama-server$' | head -1)"
+          test -x "$(dpkg -L "$pkg" | grep -E '/sherpa/bin/sherpa-onnx-offline-tts$' | head -1)"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -137,6 +147,19 @@ jobs:
           tar -xzf $tgz -C "$env:RUNNER_TEMP\pdfium"
           Copy-Item "$env:RUNNER_TEMP\pdfium\bin\pdfium.dll" desktop\pdfium\
           Get-ChildItem desktop\pdfium
+      - name: Motor de voz sherpa-onnx para Windows (versión y huella fijadas, S12-C)
+        shell: pwsh
+        run: |
+          $tar = "$env:RUNNER_TEMP\sherpa.tar.bz2"
+          Invoke-WebRequest -Uri https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.8/sherpa-onnx-v1.13.8-win-x64-shared-MD-Release.tar.bz2 -OutFile $tar
+          $hash = (Get-FileHash $tar -Algorithm SHA256).Hash.ToLower()
+          if ($hash -ne '3e971a04b2e0ba4dfa53d381a006367ce8c9f5f09b4ae00043e9845c2baded22') { throw "Huella distinta: $hash" }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\sherpa", desktop\sherpa\bin, desktop\sherpa\lib | Out-Null
+          tar -xjf $tar -C "$env:RUNNER_TEMP\sherpa" --strip-components=1
+          Copy-Item "$env:RUNNER_TEMP\sherpa\bin\sherpa-onnx-offline-tts.exe", "$env:RUNNER_TEMP\sherpa\bin\sherpa-onnx-offline.exe" desktop\sherpa\bin\
+          Copy-Item "$env:RUNNER_TEMP\sherpa\bin\*.dll" desktop\sherpa\bin\
+          Copy-Item "$env:RUNNER_TEMP\sherpa\lib\*.dll" desktop\sherpa\lib\
+          Get-ChildItem desktop\sherpa\bin
       - name: Pruebas del núcleo Rust
         working-directory: desktop-tauri
         run: cargo test
@@ -152,6 +175,7 @@ jobs:
           if (-not $found) { throw 'No quedó instalada' }
           Write-Host "Instalada en $($found.DirectoryName)"
           if (-not (Test-Path "$($found.DirectoryName)\llama\llama-server.exe")) { throw 'Falta el motor' }
+          if (-not (Test-Path "$($found.DirectoryName)\sherpa\bin\sherpa-onnx-offline-tts.exe")) { throw 'Falta el motor de voz' }
           $p = Start-Process $found.FullName -PassThru
           Start-Sleep 30
           if ($p.HasExited) { throw "Se cerró con código $($p.ExitCode)" }

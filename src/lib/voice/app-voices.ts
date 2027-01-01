@@ -1,4 +1,5 @@
 /** Voces de PyroHorns en el teléfono (P47): dónde están, cómo se instalan y cómo se borran. */
+import { puenteArchivos } from '@/desktop/fs/puente';
 import { APP_VOICES, BUNDLED_VOICE, appVoiceById, voiceStamp, type AppVoice, type RemoteFile } from '@/data/voices';
 import { addDownloadListener, downloadFile, fileSha256, fileSize, voiceDelete, voiceExtract, voicePrune, voicesDir } from '@pyrohorns/llama';
 
@@ -29,6 +30,8 @@ export function ensureBundledVoice(): Promise<void> {
     voicePrune(APP_VOICES.map((v) => `${v.id}:${voiceStamp(v)}`));
     if (appVoiceInstalled(BUNDLED_VOICE) && fileSize(`${pronunciationDir()}/phontab`) > 0) return;
     const voice = appVoiceById(BUNDLED_VOICE)!;
+    // En el computador no hay APK de donde sacarla: la primera vez se baja del catálogo (con su huella) y se descomprime igual.
+    if (puenteArchivos()) return downloadAndExtract(voice, () => {}, () => {}, () => {});
     await voiceExtract(`asset:voices/${BUNDLED_VOICE}.tar.bz2`, appVoiceDir(BUNDLED_VOICE), pronunciationDir(), voiceStamp(voice));
   })().catch((e) => {
     preparing = null;
@@ -62,16 +65,20 @@ export interface InstallEvents {
   checking: () => void;
 }
 
-export async function installAppVoice(voice: AppVoice, events: InstallEvents): Promise<void> {
-  await ensureBundledVoice();
+async function downloadAndExtract(voice: AppVoice, target: (path: string) => void, progress: (done: number) => void, checking: () => void): Promise<void> {
   const archive = `${voicesDir()}/${voice.id}.tar.bz2`;
-  events.target(archive);
-  if (!(await fetchVerified(voice.source, archive, (n) => events.progress(n, voice.source.bytes), events.checking))) return;
+  target(archive);
+  if (!(await fetchVerified(voice.source, archive, progress, checking))) return;
   try {
     await voiceExtract(archive, appVoiceDir(voice.id), pronunciationDir(), voiceStamp(voice));
   } finally {
     voiceDelete(archive);
   }
+}
+
+export async function installAppVoice(voice: AppVoice, events: InstallEvents): Promise<void> {
+  await ensureBundledVoice();
+  await downloadAndExtract(voice, events.target, (n) => events.progress(n, voice.source.bytes), events.checking);
 }
 
 export function removeAppVoice(id: string): void {
