@@ -22,7 +22,8 @@ export function Dot({ color, size = 10 }: { color: string; size?: number }) {
 /** Un monto en pesos; con «ocultar saldos» se ven puntos (el ojo del inicio los muestra mientras sigues en la pantalla). */
 export function Money({ value, revealed, ...rest }: { value: number; revealed?: boolean; size?: number; weight?: 'regular' | 'semibold' | 'bold'; tone?: 'text' | 'muted' | 'ink' }) {
   const hide = useFinanzas((s) => s.hide) && !revealed;
-  return <T {...rest}>{hide ? '••••••' : pesos(value)}</T>;
+  // Una sola línea que se achica si el monto es enorme, para que no desborde su anillo ni tape lo de al lado.
+  return <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5} {...rest}>{hide ? '••••••' : pesos(value)}</T>;
 }
 
 /** Pestañas de arriba: una fila de píldoras. Con `scroll` cada una toma el ancho de su texto (se lee completo) y la fila se desliza. */
@@ -79,13 +80,22 @@ export function AmountField({ value, onChange, placeholder = 'Monto en pesos', a
       <TextInput
         value={value}
         onChangeText={(t) => onChange(groupDigits(t))}
-        keyboardType="numbers-and-punctuation"
+        keyboardType="numeric"
+        maxLength={30}
         placeholder={placeholder}
         placeholderTextColor={pal.muted}
         accessibilityLabel={label ?? placeholder}
         autoFocus={autoFocus}
         style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10, color: pal.ink, fontFamily: fonts.ui, fontSize: 24 }}
       />
+      {/* El teclado numérico de Android no trae + − × ÷ ( ): van como botones para poder hacer cuentas. */}
+      <View style={{ flexDirection: 'row', gap: 6 }}>
+        {([['+', 'Más'], ['−', 'Menos'], ['×', 'Por'], ['÷', 'Dividido']] as const).map(([op, name]) => (
+          <Pressable key={op} onPress={() => onChange(`${value}${op}`)} accessibilityRole="button" accessibilityLabel={name} hitSlop={4} style={{ minWidth: 48, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 14, borderWidth: 1, borderColor: pal.line }}>
+            <T size={18} weight="semibold">{op}</T>
+          </Pressable>
+        ))}
+      </View>
       {result !== null ? <T size={13} tone="muted">{`= ${pesos(result)}`}</T> : null}
     </View>
   );

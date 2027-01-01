@@ -14,24 +14,25 @@ export function TiraDeslizable({ children, gap = 6 }: { children: ReactNode; gap
   const [contenido, setContenido] = useState(0);
   const [x, setX] = useState(0);
   const mas = visible > 0 && quedaALaDerecha(contenido, visible, x);
+  // El «›» tiene su propio hueco a la derecha (no se pone encima): antes tapaba la última pestaña o filtro.
   return (
-    <View style={{ flexGrow: 0, flexShrink: 0 }} onLayout={(e: LayoutChangeEvent) => setVisible(e.nativeEvent.layout.width)}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap, paddingRight: 28 }}
-        scrollEventThrottle={32}
-        onContentSizeChange={(w) => setContenido(w)}
-        onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => setX(e.nativeEvent.contentOffset.x)}
-      >
-        {children}
-      </ScrollView>
-      {mas ? (
-        <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip, borderRadius: 13 }}>
-          <T size={18} weight="bold" tone="muted">›</T>
-        </View>
-      ) : null}
+    <View style={{ flexGrow: 0, flexShrink: 0, flexDirection: 'row', alignItems: 'center' }}>
+      <View style={{ flex: 1, minWidth: 0 }} onLayout={(e: LayoutChangeEvent) => setVisible(e.nativeEvent.layout.width)}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap, paddingRight: 8 }}
+          scrollEventThrottle={32}
+          onContentSizeChange={(w) => setContenido(w)}
+          onScroll={(e: NativeSyntheticEvent<NativeScrollEvent>) => setX(e.nativeEvent.contentOffset.x)}
+        >
+          {children}
+        </ScrollView>
+      </View>
+      <View pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants" style={{ width: 22, height: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: look.chip, borderRadius: 11, opacity: mas ? 1 : 0 }}>
+        <T size={18} weight="bold" tone="muted" maxScale={1.2}>›</T>
+      </View>
     </View>
   );
 }

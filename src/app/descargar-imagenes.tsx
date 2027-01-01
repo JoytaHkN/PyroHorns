@@ -54,21 +54,30 @@ export default function DescargarImagenes() {
 
   const search = async () => {
     const target = normalizePageUrl(input);
-    if (!target) return Alert.alert('Dirección no válida', 'Escribe algo como ejemplo.com/galeria.');
+    if (!target) return Alert.alert('Dirección no válida', 'Escribe una dirección web, por ejemplo ejemplo.com/galeria.');
     setBusy('Buscando imágenes…');
     setUrls([]);
     try {
       const res = await fetch(target, { headers: { 'User-Agent': UA, Accept: 'text/html,*/*' } });
-      if (!res.ok) throw new Error(`La página respondió ${res.status}.`);
+      if (!res.ok) {
+        if (res.status === 404) throw new Error('La página no existe (404). Revisa la dirección.');
+        throw new Error(`La página no respondió bien (${res.status}).`);
+      }
       const type = res.headers.get('content-type') ?? '';
       const found = /^image\//i.test(type) ? [target] : extractImageUrls(await res.text(), res.url || target);
       setPage(target);
       setCookie('');
       setUrls(found);
       setPicked(new Set(found));
-      if (!found.length) Alert.alert('Sin imágenes', 'El HTML de la página no trae imágenes. Si las carga con JavaScript, esta forma no las ve.');
+      if (!found.length) Alert.alert('Sin imágenes', 'La página no trae imágenes que se puedan leer. Si las carga al desplazarte, esta forma no las ve.');
     } catch (e) {
-      Alert.alert('No se pudo abrir la página', errorSummary(e));
+      const msg = errorSummary(e);
+      const friendly = /Invalid URL|MalformedURLException|Illegal character|unsupported URL|no es una URL/i.test(msg)
+        ? 'La dirección no es válida. Revisa que esté bien escrita.'
+        : /Unable to resolve host|UnknownHost|ENOTFOUND|no address associated|Failed to connect|timed out|Network request failed/i.test(msg)
+          ? 'No se pudo conectar. Revisa la dirección y tu conexión.'
+          : msg;
+      Alert.alert('No se pudo abrir la página', friendly);
     } finally {
       setBusy(null);
     }

@@ -60,8 +60,8 @@ export function NoteCard({
             </View>
           ))}
           {k.remind ? (
-            <View style={{ borderRadius: 999, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 8, paddingVertical: 2 }}>
-              <T size={11}>{`⏰ ${when(k.remind)}`}</T>
+            <View style={{ borderRadius: 999, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 8, paddingVertical: 2, maxWidth: '100%', flexShrink: 1 }}>
+              <T size={11} numberOfLines={1} maxScale={1.3}>{`⏰ ${when(k.remind)}`}</T>
             </View>
           ) : null}
           {trashNote ? <T size={11} tone="muted">{trashNote}</T> : null}

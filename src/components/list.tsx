@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { isValidElement, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
@@ -37,12 +37,17 @@ interface ItemProps {
 
 export function Item({ icon, tile, title, subtitle, end, children, onPress, onLongPress, first }: ItemProps) {
   const pal = usePalette();
+  // Fila con interruptor: el lector de pantalla anuncia la fila («Tema oscuro, interruptor, activado»), no un «on» suelto.
+  const endProps = isValidElement(end) ? (end.props as { isSelected?: unknown; onSelectedChange?: (v: boolean) => void }) : null;
+  const isSwitch = !!endProps && typeof endProps.isSelected === 'boolean';
+  const press = onPress ?? (isSwitch ? () => endProps?.onSelectedChange?.(!endProps.isSelected) : undefined);
   return (
     <Pressable
-      onPress={onPress}
+      onPress={press}
       onLongPress={onLongPress}
-      disabled={!onPress && !onLongPress}
-      accessibilityRole={onPress ? 'button' : undefined}
+      disabled={!press && !onLongPress}
+      accessibilityRole={isSwitch ? 'switch' : press ? 'button' : undefined}
+      accessibilityState={isSwitch ? { checked: !!endProps?.isSelected } : undefined}
       accessibilityLabel={subtitle ? `${title}. ${subtitle}` : title}
       style={({ pressed }) => ({
         flexDirection: 'row',
@@ -58,11 +63,11 @@ export function Item({ icon, tile, title, subtitle, end, children, onPress, onLo
       {tile ?? <IconTile name={icon} />}
       <View style={{ flex: 1, gap: 3 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <T weight="semibold" size={16} numberOfLines={2} style={{ flex: 1 }}>
+          <T weight="semibold" size={16} style={{ flex: 1 }}>
             {title}
           </T>
-          <View style={{ flexShrink: 0 }}>
-            {end ?? (onPress ? <Icon name="chevron" size={18} color={pal.muted} /> : null)}
+          <View style={{ flexShrink: 0 }} importantForAccessibility={isSwitch ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={isSwitch}>
+            {end ?? (press ? <Icon name="chevron" size={18} color={pal.muted} /> : null)}
           </View>
         </View>
         {subtitle ? (

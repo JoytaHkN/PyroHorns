@@ -167,6 +167,8 @@ export default function RootLayout() {
   const ready = fontsLoaded && boot !== 'loading';
   // Los diálogos de la primera vez (permiso de contactos, ahorro de batería) esperan a que el pase se resuelva: no se pisan con la huella.
   const passed = useAppGate((s) => s.passed);
+  // Primer arranque: ya sale el aviso de la batería; el de «PyroHorns Voz» espera al siguiente para no poner dos diálogos seguidos.
+  const firstRun = useRef(!useSettings.getState().backgroundAsked);
   // v1 etapa 5: si se abrió desde el aviso de una tarea programada, se ejecuta.
   useEffect(() => {
     if (!ready || boot !== 'ready') return;
@@ -210,7 +212,7 @@ export default function RootLayout() {
 
   // Acceso «PyroHorns Voz» (botón de huella): se ofrece instalarlo una vez y, si la app trae una versión más nueva, actualizarlo (una vez por versión).
   useEffect(() => {
-    if (!ready || Platform.OS !== 'android') return;
+    if (!ready || Platform.OS !== 'android' || firstRun.current) return;
     const t = setTimeout(() => {
       const prompt = voiceAccessPrompt(voiceAccessStatus(), voiceAccessOffered(), useSettings.getState().voiceAccessAsked);
       if (!prompt) return;

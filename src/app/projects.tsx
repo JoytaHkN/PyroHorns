@@ -48,7 +48,7 @@ export default function Projects() {
           />
         ) : null}
         {projects.map((p) => {
-          const n = conversations.filter((c) => c.projectId === p.id).length;
+          const n = conversations.filter((c) => c.projectId === p.id && c.messages.length > 0).length;
           return (
             <Card key={p.id} onPress={() => openProject(p.id)}>
               <IconTile name="folder" size={44} />

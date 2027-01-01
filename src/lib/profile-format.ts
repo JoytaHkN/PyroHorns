@@ -65,7 +65,7 @@ const DOMAINS = ['gmail.com', 'outlook.com', 'hotmail.com', 'yahoo.com', 'icloud
 /** Correos completos que se ofrecen mientras falta el final de la dirección. */
 export function emailSuggestions(text: string): string[] {
   const [user, domain = '', extra] = text.trim().split('@');
-  if (!user || extra !== undefined) return [];
+  if (!user || extra !== undefined || /\s/.test(text.trim())) return [];
   return DOMAINS.filter((d) => d.startsWith(domain.toLowerCase()) && d !== domain.toLowerCase()).map((d) => `${user}@${d}`);
 }
 
@@ -73,3 +73,6 @@ export function normalizeWeb(text: string): string {
   const clean = text.trim();
   return !clean || clean.includes('://') ? clean : `https://${clean}`;
 }
+
+/** Una dirección de correo con forma válida (usuario@dominio.ext, sin espacios). */
+export const isEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text.trim());

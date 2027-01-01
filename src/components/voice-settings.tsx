@@ -167,13 +167,16 @@ export function VoiceSettings() {
     speakText(SAMPLE);
   };
   const own = ownVoiceChoice(voice);
-  const current = APP_VOICES.find((v) => v.id === own.id)?.name ?? 'Voz de PyroHorns';
+  const currentVoice = APP_VOICES.find((v) => v.id === own.id);
+  const current = currentVoice?.name ?? 'Voz de PyroHorns';
+  // Elegida pero no descargada: se dice en el resumen en vez de parecer lista.
+  const missing = currentVoice && currentVoice.id !== BUNDLED_VOICE && !appVoiceInstalled(currentVoice.id);
 
   if (Platform.OS !== 'android') return null;
   return (
     <Collapsible
       title="Tipo de voz"
-      detail={`${current} · velocidad ${rateLabel(rate).toLowerCase()} · tono ${pitchLabel(pitch).toLowerCase()}`}
+      detail={`${current}${missing ? ' (sin descargar)' : ''} · velocidad ${rateLabel(rate).toLowerCase()} · tono ${pitchLabel(pitch).toLowerCase()}`}
       open={open}
       onToggle={() => setOpen(!open)}
     >

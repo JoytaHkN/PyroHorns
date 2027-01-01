@@ -6,6 +6,8 @@ import { Glass } from '@/components/glass';
 import { Group, Item } from '@/components/list';
 import { Markdown } from '@/components/markdown';
 import { Chip, GlassInput, Pill, SectionRow } from '@/components/premium';
+import { DiaRapido, HoraRapida } from '@/components/dia-hora';
+import { parseDay, parseTime } from '@/lib/events';
 import { NotesGate } from '@/components/notas/bloqueo';
 import { ColorPicker, useCardColor } from '@/components/notas/colores';
 import { ChecklistEditor } from '@/components/notas/lista';
@@ -41,6 +43,9 @@ function NoteScreenInner() {
   const [title, setTitle] = useState(existing?.title ?? '');
   const [body, setBody] = useState(existing?.text ?? shared.current ?? '');
   const [preview, setPreview] = useState(false);
+  const [remDay, setRemDay] = useState('');
+  const [remTime, setRemTime] = useState('09:00');
+  const [remProblem, setRemProblem] = useState('');
   const noteId = useRef(existing?.id ?? uid());
   const [keep, setKeep] = useState<KeepMeta>(existing?.keep ?? (lista ? { list: [] } : {}));
   const [panel, setPanel] = useState<null | 'color' | 'etiquetas' | 'recordar'>(null);
@@ -210,6 +215,26 @@ function NoteScreenInner() {
                   <Chip key={r.id} label={r.label} soft={keep.remind !== r.at} onPress={() => (patchKeep({ remind: r.at }), setPanel(null))} />
                 ))}
                 {keep.remind ? <Chip label="Quitar aviso" soft onPress={() => (patchKeep({ remind: 0 }), clearReminder(draftNote()), setPanel(null))} /> : null}
+                {/* Otro día y otra hora: antes solo había cuatro momentos fijos. */}
+                <View style={{ width: '100%', gap: 8, marginTop: 6 }}>
+                  <T size={12} tone="muted">Otro día y hora</T>
+                  <GlassInput value={remDay} onChangeText={setRemDay} placeholder="dd/mm/aaaa" accessibilityLabel="Día del aviso" keyboardType="numeric" />
+                  <DiaRapido value={remDay} onChange={setRemDay} />
+                  <GlassInput value={remTime} onChangeText={setRemTime} placeholder="hh:mm" accessibilityLabel="Hora del aviso" keyboardType="numeric" />
+                  <HoraRapida value={remTime} onChange={setRemTime} />
+                  {remProblem ? <T size={12} tone="error">{remProblem}</T> : null}
+                  <Pill small primary label="Poner este aviso" icon="check" onPress={() => {
+                    const now = new Date();
+                    const day = parseDay(remDay, now);
+                    const time = parseTime(remTime);
+                    if (day === null || time === null) return setRemProblem('Revisa el día (dd/mm/aaaa) y la hora (hh:mm).');
+                    const at = day + time * 60_000;
+                    if (at <= Date.now()) return setRemProblem('Ese momento ya pasó: elige uno futuro.');
+                    setRemProblem('');
+                    patchKeep({ remind: at });
+                    setPanel(null);
+                  }} />
+                </View>
               </View>
             ) : null}
           </View>
@@ -229,6 +254,7 @@ function NoteScreenInner() {
             placeholder="Escribe aquí. Admite Markdown: # títulos, **negrita**, listas, [[enlaces a otras notas]]."
             accessibilityLabel="Texto de la nota"
             multiline
+            autoFocus={!existing && !incoming && !shared.current}
             minHeight={240}
           />
         )}

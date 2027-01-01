@@ -3,6 +3,7 @@
  * guardado (`settings`). Lo usan el Taller (por fase del Método) y el chat. La parte pura (qué modelo para qué actividad) está en
  * `smo/reparto.ts`; aquí solo se junta con el estado.
  */
+import { planAgotadoAhora } from '@/lib/opencode-uso';
 import { useLocalAgents } from '@/store/local-agents';
 import { useSettings } from '@/store/settings';
 import { useCatastro, type ClaseModelo } from '@/store/catastro';
@@ -27,7 +28,8 @@ export function refParaActividad(actividadId: string, preferirGratis = false): R
   const models = useLocalAgents.getState().openCode;
   if (!models.length) return null;
   const s = useSettings.getState();
-  const id = modeloDeActividad(models, actividadId, s.repartoCriterio, s.repartoManual, preferirGratis);
+  // Si la suscripción Go ya llegó a un límite (lo último que se leyó de opencode.ai), se baja a los gratis hasta el reinicio.
+  const id = modeloDeActividad(models, actividadId, s.repartoCriterio, s.repartoManual, preferirGratis || planAgotadoAhora());
   return refDe(models.find((m) => m.id === id));
 }
 

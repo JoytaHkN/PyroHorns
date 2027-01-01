@@ -54,10 +54,11 @@ export function visionReady(modelId: string): string | null {
 
 async function resolveModelPath(modelId: string): Promise<string> {
   if (modelId.startsWith('/')) return modelId;
-  const file = modelById(modelId).file;
-  const found = locateModel(file);
+  const model = modelById(modelId);
+  const found = locateModel(model.file);
   if (found) return found;
-  throw new Error(`No está descargado: ${file}. Bájalo en Modelos (solo se usan los modelos descargados desde la app).`);
+  // El nombre del archivo (.gguf) no le dice nada a quien chatea: se nombra el modelo.
+  throw new Error(`Falta el modelo «${model.name}». Descárgalo en Modelos (solo se usan los modelos descargados desde la app).`);
 }
 
 export const nativeLlamaModule: NativeLlamaModule = {

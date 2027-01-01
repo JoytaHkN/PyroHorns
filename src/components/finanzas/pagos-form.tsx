@@ -6,7 +6,7 @@ import { Alert } from '@/components/dialog';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { calculate, groupDigits } from '@/lib/calc';
+import { amountNotice, amountOf, calculate, groupDigits } from '@/lib/calc';
 import { accounts } from '@/lib/cuentas';
 import { CATEGORIES, pesos } from '@/lib/finanzas';
 import { finTap } from '@/lib/finanzas-haptic';
@@ -200,8 +200,8 @@ export function BillView({ billId, period, go, onDone }: { billId: string; perio
     else store.saveMoney({ ...ticket, status: 'por-validar' });
   };
   const markPaid = () => {
-    const value = amount.trim() ? calculate(amount) : null;
-    if (value === null || value <= 0) return Alert.alert('Falta el monto', 'Escribe cuánto pagaste.');
+    const value = amountOf(amount);
+    if (value === null) return Alert.alert(...amountNotice(amount, 'Escribe cuánto pagaste.'));
     finTap();
     const at = periodOf(now) === period ? now : Math.min(now, s.due);
     let movementId: string | undefined;

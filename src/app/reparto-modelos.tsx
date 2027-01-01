@@ -11,6 +11,7 @@ import { Group, Item, SectionLabel } from '@/components/list';
 import { ModelWheelPicker } from '@/components/model-wheel';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
+import { UsoOpenCodeGo } from '@/components/uso-opencode-go';
 import { ACTIVIDADES, esPago, repartir, type CriterioReparto } from '@/lib/smo/reparto';
 import { describirModelo } from '@/lib/model-purpose';
 import { useLocalAgents } from '@/store/local-agents';
@@ -45,6 +46,7 @@ export default function RepartoModelos() {
     <Screen>
       <BackHeader title="⚖️ Reparto de modelos" subtitle={pagoCount ? `${pagoCount} modelos de tu plan OpenCode Go` : 'Conecta tu llave de OpenCode en Inicio de sesión'} />
       <ScrollView contentContainerStyle={{ gap: 10, padding: 12, paddingBottom: 32 }}>
+        <UsoOpenCodeGo />
         {!models.length ? (
           <Group>
             <Item first icon="spark" title="Aún no hay modelos de OpenCode" subtitle="Ábrelo en el selector de agente y toca «↻ Actualizar»; con tu llave salen los de tu plan de pago." onPress={() => router.back()} />

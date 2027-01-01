@@ -67,6 +67,7 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
   // P041: pulsación larga → «Seleccionar» con casillas, para llevar varias conversaciones a un PDF.
   const [sel, setSel] = useState<Set<string> | null>(null);
   const [pdf, setPdf] = useState<string[] | null>(null);
+  const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   useEffect(() => {
     if (!open) setSel(null);
   }, [open]);
@@ -106,6 +107,7 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           if (fork) openChat(fork);
         },
       },
+      { text: 'Cambiar el nombre', onPress: () => setRenaming({ id, title }) },
       { text: 'Compartir', onPress: () => shareConversation(id) },
       { text: 'Borrar', style: 'destructive', onPress: () => askDelete(id, title) },
       { text: 'Cancelar', style: 'cancel' },
@@ -185,6 +187,36 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           </T>
         )}
       </ScrollView>
+      <Sheet open={!!renaming} onClose={() => setRenaming(null)}>
+        <View style={{ gap: 12, paddingTop: 4, paddingBottom: 8 }}>
+          <T weight="bold" size={17}>Nombre de la conversación</T>
+          <TextInput
+            value={renaming?.title ?? ''}
+            onChangeText={(title) => setRenaming((r) => (r ? { ...r, title } : r))}
+            onSubmitEditing={() => {
+              if (renaming?.title.trim()) useChat.getState().rename(renaming.id, renaming.title.trim());
+              setRenaming(null);
+            }}
+            autoFocus
+            selectTextOnFocus
+            accessibilityLabel="Nombre de la conversación"
+            placeholderTextColor={pal.muted}
+            style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, color: pal.text, fontFamily: fonts.ui, fontSize: 16 }}
+          />
+          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
+            <Pill label="Cancelar" onPress={() => setRenaming(null)} />
+            <Pill
+              label="Guardar"
+              primary
+              disabled={!renaming?.title.trim()}
+              onPress={() => {
+                if (renaming?.title.trim()) useChat.getState().rename(renaming.id, renaming.title.trim());
+                setRenaming(null);
+              }}
+            />
+          </View>
+        </View>
+      </Sheet>
       <PdfChats ids={pdf ?? []} open={!!pdf} onClose={() => setPdf(null)} onDone={() => setSel(null)} />
     </>
   );

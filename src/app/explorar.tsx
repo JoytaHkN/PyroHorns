@@ -47,7 +47,7 @@ function AccordionCategory({ cat, expanded, onToggle }: {
           backgroundColor: pressed ? pal.surface2 : expanded ? pal.surface : 'transparent',
         })}
       >
-        <T size={20} style={{ width: 32 }}>{CAT_ICON[cat.id]}</T>
+        <T size={20} maxScale={1.3} style={{ minWidth: 32, marginRight: 8 }}>{CAT_ICON[cat.id]}</T>
         <T weight="semibold" size={15} style={{ flex: 1, color: pal.text }}>{cat.nombre}</T>
         <T size={13} style={{ color: pal.muted, transform: [{ rotate: expanded ? '90deg' : '0deg' }] }}>▸</T>
       </Pressable>
@@ -130,6 +130,7 @@ export default function Explorar() {
               value={q}
               onChangeText={setQ}
               placeholder="Buscar"
+              maxFontSizeMultiplier={1.2}
               accessibilityLabel="Buscar funciones"
               placeholderTextColor={pal.muted}
               style={{ flex: 1, minWidth: 0, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 8, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}

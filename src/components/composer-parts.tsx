@@ -1,9 +1,9 @@
 /** Piezas del cuadro de escribir, iguales en el chat y en el Taller: todo va dentro de una sola caja. */
 import { useEffect, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Keyboard, Modal, Platform, Pressable, useColorScheme, View, type TextStyle } from 'react-native';
+import { ActivityIndicator, Keyboard, Modal, Platform, Pressable, View, type TextStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fonts } from '@/theme/tokens';
-import { usePalette, useTheme } from '@/theme/use-palette';
+import { usePalette, useScheme, useTheme } from '@/theme/use-palette';
 import { Glass, useGlass } from './glass';
 import { ColorTile, Icon, type IconName } from './icons';
 import { PlasmaGradient } from './plasma';
@@ -53,14 +53,15 @@ export interface MenuOption {
 export function AttachMenu({ visible, onClose, options }: { visible: boolean; onClose: () => void; options: (MenuOption | null)[] }) {
   const look = useGlass();
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
+  const colorScheme = useScheme();
   const [keyboardH, setKeyboardH] = useState(0);
   useEffect(() => {
     const show = Keyboard.addListener('keyboardDidShow', (e) => setKeyboardH(e.endCoordinates.height));
     const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardH(0));
     return () => { show.remove(); hide.remove(); };
   }, []);
-  const menuBg = colorScheme === 'dark' ? 'rgba(16,16,20,0.90)' : 'rgba(244,240,242,0.93)';
+  // Opaco: con transparencia, el texto de la conversación se mezclaba con las opciones.
+  const menuBg = colorScheme === 'dark' ? 'rgb(24,24,30)' : 'rgb(246,242,244)';
   return (
     <Modal visible={visible} transparent animationType="fade" statusBarTranslucent onRequestClose={onClose}>
       <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityLabel="Cerrar el menú">

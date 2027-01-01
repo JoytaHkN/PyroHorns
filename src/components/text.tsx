@@ -21,15 +21,17 @@ interface TProps extends TextProps {
   leading?: number;
   /** Justificar (solo prosa larga de lectura). Por defecto, a la izquierda; ver `justified` en theme/justify.ts. */
   justify?: boolean;
+  /** Tope del tamaño de letra de Ajustes para los rótulos fijos (cabeceras, barra inferior): con letra enorme no se llevan toda la pantalla. */
+  maxScale?: number;
 }
 
 /** Texto con la tipografía Sora / JetBrains Mono y colores de la paleta. */
-export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4, justify, style, ...rest }: TProps) {
+export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4, justify, maxScale, style, ...rest }: TProps) {
   const pal = usePalette();
   const theme = useTheme();
   // Tamaño de letra de Ajustes: el código (weight «mono») escala aparte de la interfaz.
   const scale = useSettings((s) => (weight === 'mono' ? s.codeFontScale : s.uiFontScale));
-  const scaled = Math.round(size * scale);
+  const scaled = Math.round(size * (maxScale ? Math.min(scale, maxScale) : scale));
   const color = tone === 'onPlasma' ? theme.onPlasma : pal[tone];
   // A la izquierda por defecto; el estilo que se pase (p. ej. `textAlign: 'center'`) va después y manda.
   const align =
@@ -42,6 +44,8 @@ export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4,
   const upper = flat?.textTransform === 'uppercase' && typeof rest.children === 'string';
   return (
     <Text
+      textBreakStrategy="simple"
+      lineBreakStrategyIOS="push-out"
       {...rest}
       {...(upper ? { children: (rest.children as string).toLocaleUpperCase('es') } : {})}
       style={[{ fontFamily: FAMILY[weight], fontSize: scaled, color, lineHeight: Math.round(scaled * leading) }, align, style, upper ? { textTransform: 'none' } : null]}

@@ -120,6 +120,7 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
           placeholderTextColor={pal.muted}
           selectionColor={accent}
           accessibilityLabel={placeholder}
+          maxFontSizeMultiplier={1.2}
           style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 10 }}
         />
       </View>
@@ -132,7 +133,7 @@ export function Chip({ label, icon, onPress, soft }: { label: string; icon?: Ico
   const glass = useGlass();
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} disabled={!onPress} hitSlop={7} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} disabled={!onPress} hitSlop={8} accessibilityRole={onPress ? "button" : undefined} accessibilityLabel={label} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
       <View
         style={{
           flexDirection: 'row',
@@ -143,12 +144,13 @@ export function Chip({ label, icon, onPress, soft }: { label: string; icon?: Ico
           borderColor: glass.border,
           borderTopColor: glass.shine,
           backgroundColor: soft ? 'transparent' : glass.chip,
-          paddingVertical: 5,
+          paddingVertical: 7,
           paddingHorizontal: 10,
+          flexShrink: 1,
         }}
       >
         {icon ? <Icon name={icon} size={14} color={pal.muted} /> : null}
-        <T size={12} weight="medium" numberOfLines={1} style={{ maxWidth: 200 }}>
+        <T size={12} weight="medium" numberOfLines={2} style={{ flexShrink: 1, maxWidth: 320 }}>
           {label}
         </T>
       </View>

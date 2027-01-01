@@ -258,8 +258,8 @@ export default function DescargarVideos() {
           <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
             <T size={14} weight="semibold">No se pudo leer el video</T>
             <T size={13} tone="muted">{problem.error}</T>
-            {problem.site ? (
-              <Pill small label={`Iniciar sesión en ${problem.site}`} icon="lock" primary={problem.login} onPress={() => setBrowser(problem.site)} />
+            {problem.login && problem.site ? (
+              <Pill small label={`Iniciar sesión en ${problem.site}`} icon="lock" primary onPress={() => setBrowser(problem.site)} />
             ) : null}
           </Glass>
         ) : null}

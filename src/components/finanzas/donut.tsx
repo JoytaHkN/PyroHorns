@@ -29,7 +29,7 @@ export function Donut({ data, size = 190, stroke = 26, children }: { data: [stri
             })
           : null}
       </Svg>
-      <View style={{ alignItems: 'center', maxWidth: size - stroke * 2 - 8 }}>{children}</View>
+      <View style={{ alignItems: 'center', width: size - stroke * 2 - 8 }}>{children}</View>
     </View>
   );
 }

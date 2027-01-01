@@ -6,7 +6,7 @@ import { Alert } from '@/components/dialog';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { amountOf, calculate } from '@/lib/calc';
+import { amountNotice, amountOf, calculate } from '@/lib/calc';
 import { ACCOUNT_KINDS, accounts, adjustmentFor, balance, cardOwner, movementDelta, overdraws, parseCards, type Account, type AccountKind, type Transfer } from '@/lib/cuentas';
 import { CATEGORIES, categorize, emojiFor, movements, pesos, type MoneyKind, type Movement } from '@/lib/finanzas';
 import { finTap } from '@/lib/finanzas-haptic';
@@ -60,7 +60,7 @@ export function EntryForm({ initial, onDone }: { initial: Partial<Movement> & { 
   };
   const commit = () => {
     const value = amountOf(amount);
-    if (!value) return Alert.alert('Falta el monto', 'Escribe cuánto fue (puedes usar una cuenta: 12000+4500).');
+    if (!value) return Alert.alert(...amountNotice(amount, 'Escribe cuánto fue (puedes usar una cuenta: 12000+4500).'));
     const charge = kind === 'gasto' ? (amountOf(extra) ?? 0) : 0;
     const m: Movement = { id: initial.id ?? uid(), type: 'mov', kind, amount: value, category, who: who.trim(), account: initial.account ?? '', at, ...(accountId ? { accountId } : {}), ...(place.trim() ? { place: place.trim() } : {}), ...(detail.trim() ? { detail: detail.trim() } : {}), ...(charge ? { extra: charge } : {}), ...(initial.archived ? { archived: true } : {}) };
     // Sin la versión vieja de este movimiento, el aviso de sobregiro cuenta lo que ya estaba descontado.
@@ -145,7 +145,7 @@ export function TransferForm({ initial, onDone }: { initial?: Transfer; onDone: 
   const commit = () => {
     const value = amountOf(amount);
     if (!from || !to || from === to) return Alert.alert('Elige dos cuentas distintas', 'Una de origen y otra de destino.');
-    if (!value) return Alert.alert('Falta el monto', 'Escribe cuánto pasaste.');
+    if (!value) return Alert.alert(...amountNotice(amount, 'Escribe cuánto pasaste.'));
     const fee = amountOf(charge) ?? 0;
     const t: Transfer = { id: initial?.id ?? uid(), type: 'transfer', from, to, amount: value, ...(fee ? { charge: fee } : {}), at, ...(initial?.cardPayment ? { cardPayment: true as const } : {}) };
     const others = records.filter((r) => r.id !== t.id);

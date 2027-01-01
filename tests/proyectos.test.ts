@@ -13,6 +13,6 @@ check(cardsIn(b, 'hecho').length === 1, 'en el último extremo no se sale');
 check(moveCard(b, '2', -1).cards.find((c) => c.id === '2')?.column === 'pendiente', 'en el primero tampoco');
 check(progress(b) === 0.5, 'progreso = hechas / total');
 check(overdue(b, '2026-12-21').map((c) => c.id).join() === '2' && overdue(b, '2026-11-01').length === 0, 'vencidas solo si no están hechas y pasó el día');
-check(summary(b, '2026-12-21').endsWith('1 vencidas'), 'el resumen cuenta vencidas');
+check(summary(b, '2026-12-21').endsWith('1 vencida'), 'el resumen cuenta vencidas');
 check(removeCard(b, '1').cards.length === 1, 'borra una tarjeta');
 done();

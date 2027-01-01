@@ -6,6 +6,7 @@ import { Ring } from '@/components/ring';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { UsageSheet } from '@/components/usage-sheet';
+import { UsoOpenCodeGo } from '@/components/uso-opencode-go';
 import { Pill } from '@/components/premium';
 import { modelById } from '@/data/models';
 import { dayKey } from '@/lib/calendar';
@@ -83,6 +84,8 @@ export default function Uso() {
           </View>
           <T size={12} tone="muted">{`${week.reduce((n, d) => n + d.turns, 0)} respuestas · US$${weekCost.toFixed(2).replace('.', ',')} en la semana · ${thousands(total.read + total.written)} tokens acumulados · US$${total.cost.toFixed(2).replace('.', ',')} desde el inicio (también lo usado desde la terminal)`}</T>
         </Glass>
+        <SectionLabel>OpenCode Go</SectionLabel>
+        <UsoOpenCodeGo />
         <SectionLabel>Lo que costaría por API</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 14, gap: 8 }}>
           {cmp ? (

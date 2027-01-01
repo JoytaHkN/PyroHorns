@@ -8,7 +8,7 @@ import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
-import { amountOf } from '@/lib/calc';
+import { amountNotice, amountOf } from '@/lib/calc';
 import { accounts, drawsLeft, loans, overpaid, remaining, type Asset, type Loan } from '@/lib/cuentas';
 import { pesos } from '@/lib/finanzas';
 import { uid, useChat } from '@/store/chat';
@@ -32,7 +32,7 @@ export function LoanForm({ onDone }: { onDone: (id?: string) => void }) {
   const commit = () => {
     const value = amountOf(amount);
     if (!person.trim()) return Alert.alert('Falta la persona', '¿A quién le prestaste o quién te prestó?');
-    if (!value) return Alert.alert('Falta el monto', 'Escribe cuánto fue.');
+    if (!value) return Alert.alert(...amountNotice(amount, 'Escribe cuánto fue.'));
     const existing = loans(records).find((l) => !l.closed && l.direction === direction && l.person.toLowerCase() === person.trim().toLowerCase());
     const draw = { id: uid(), amount: value, at, ...(due ? { due } : {}), ...(account ? { account } : {}) };
     if (existing) {
@@ -99,7 +99,7 @@ export function LoanView({ id, onDone }: { id: string; onDone: () => void }) {
   const recordPayment = () => {
     if (!pay) return;
     const value = amountOf(pay.amount);
-    if (!value) return Alert.alert('Falta el monto', 'Escribe cuánto se pagó.');
+    if (!value) return Alert.alert(...amountNotice(pay.amount, 'Escribe cuánto se pagó.'));
     const payment = { id: uid(), amount: value, at: pay.at, ...(pay.account ? { account: pay.account } : {}) };
     const next = { ...loan, payments: [...loan.payments, payment] };
     const extra = overpaid(next);
@@ -122,7 +122,7 @@ export function LoanView({ id, onDone }: { id: string; onDone: () => void }) {
   const addDraw = () => {
     if (!more) return;
     const value = amountOf(more.amount);
-    if (!value) return Alert.alert('Falta el monto', 'Escribe cuánto es.');
+    if (!value) return Alert.alert(...amountNotice(more.amount, 'Escribe cuánto es.'));
     save({ ...loan, closed: undefined, draws: [...loan.draws, { id: uid(), amount: value, at: Date.now(), ...(more.due ? { due: more.due } : {}) }] } as Loan);
     setMore(null);
   };

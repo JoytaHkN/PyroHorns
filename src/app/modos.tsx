@@ -138,7 +138,7 @@ export default function Modos() {
       <BackHeader title="Modos y habilidades" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
         <T size={12} tone="muted">
-          Cortas funcionan mejor y no frenan las respuestas.
+          Las instrucciones cortas funcionan mejor y no frenan las respuestas.
         </T>
         <Skills />
         <SectionLabel>Instrucciones</SectionLabel>

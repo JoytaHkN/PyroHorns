@@ -6,7 +6,7 @@
 import { Pressable, View } from 'react-native';
 import { PanelCuadricula } from '@/components/panel-cuadricula';
 import { T } from '@/components/text';
-import { iconoTipo, marcasEje, type Column, type LineaTiempo } from '@/lib/proyectos';
+import { iconoTipo, marcasEje, sumarDias, type Column, type LineaTiempo } from '@/lib/proyectos';
 import { usePalette } from '@/theme/use-palette';
 
 const ETIQUETA = 104;
@@ -14,6 +14,8 @@ const FILA = 30;
 const EJE = 22;
 
 const corta = (dia: string) => new Date(`${dia}T12:00:00`).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+
+const largo = (dia: string) => new Date(`${dia}T12:00:00`).toLocaleDateString('es', { day: 'numeric', month: 'long' });
 
 export function LineaTiempoProyecto({ linea, onAbrir }: { linea: LineaTiempo; onAbrir: (id: string) => void }) {
   const pal = usePalette();
@@ -50,7 +52,7 @@ export function LineaTiempoProyecto({ linea, onAbrir }: { linea: LineaTiempo; on
                   key={f.id}
                   onPress={() => onAbrir(f.id)}
                   accessibilityRole="button"
-                  accessibilityLabel={`${f.title}: del día ${f.ini + 1} al ${f.fin + 1} de la línea${f.vencida ? ', vencida' : ''}`}
+                  accessibilityLabel={`${f.title}: del ${largo(sumarDias(linea.desde, f.ini))} al ${largo(sumarDias(linea.desde, f.fin))}${f.vencida ? ', vencida' : ''}`}
                   style={{ position: 'absolute', top, left: 0, right: 0, height: FILA }}
                 >
                   <View style={{ position: 'absolute', left: 8, width: ETIQUETA - 12, top: 0, bottom: 0, justifyContent: 'center' }}>

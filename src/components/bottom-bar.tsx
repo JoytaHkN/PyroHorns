@@ -78,7 +78,7 @@ export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
             style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 3, paddingVertical: 2, opacity: pressed ? 0.65 : 1 })}
           >
             <Icon name={item.icon} size={22} plasma={isActive} color={isActive ? undefined : pal.muted} />
-            <T size={11} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            <T size={11} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxScale={1.25}>
               {item.label}
             </T>
             {isActive ? (
@@ -115,7 +115,7 @@ export function SidebarNav() {
             style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 2, paddingVertical: 4, opacity: pressed ? 0.65 : 1 })}
           >
             <Icon name={item.icon} size={18} plasma={isActive} color={isActive ? undefined : pal.muted} />
-            <T size={9} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            <T size={9} tone={isActive ? 'ink' : 'muted'} weight={isActive ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} maxScale={1.25}>
               {item.label}
             </T>
           </Pressable>

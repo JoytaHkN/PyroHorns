@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { Directory, File } from 'expo-file-system';
 import { useEffect } from 'react';
 import { Switch } from 'heroui-native';
+import { DiaRapido, HoraRapida } from '@/components/dia-hora';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
@@ -117,11 +118,22 @@ export default function Events() {
     setForm({ id: e.id, title: e.title, ...eventFields(e), allDay: !!e.allDay, notes: e.notes ?? '' });
   };
 
-  const commit = () => {
+  // El aviso sale en ventana: con el formulario largo, el texto de abajo empujaba «Guardar» y «Cancelar» fuera de la pantalla.
+  const fail = (text: string) => {
+    setProblem(text);
+    Alert.alert('Revisa el evento', text);
+  };
+  const commit = (force = false) => {
     if (!form) return;
-    if (!form.title.trim()) return setProblem('Escribe el título.');
+    if (!form.title.trim()) return fail('Escribe el título.');
     const range = eventRange(form.day, form.time, form.minutes, form.allDay, new Date());
-    if (!range) return setProblem('Revisa el día (dd/mm/aaaa) y la hora (hh:mm), o marca «Todo el día».');
+    if (!range) return fail('Revisa el día (dd/mm/aaaa) y la hora (hh:mm), o marca «Todo el día».');
+    if (!force && range.start < Date.now() - 60_000) {
+      return Alert.alert('Ese momento ya pasó', 'La fecha y la hora ya pasaron. Revísalas si no era a propósito.', [
+        { text: 'Revisar', style: 'cancel' },
+        { text: 'Guardar igual', onPress: () => commit(true) },
+      ]);
+    }
     const old = events.find((e) => e.id === form.id);
     save({
       id: form.id ?? uid(),
@@ -161,20 +173,24 @@ export default function Events() {
             <GlassInput big value={form.title} onChangeText={(title) => patch({ title })} placeholder="Título del evento" accessibilityLabel="Título del evento" />
             <Glass raised style={{ borderRadius: 24 }}>
               <View style={{ padding: 16, gap: 14 }}>
-                <GlassInput label="Día" value={form.day} onChangeText={(day) => patch({ day })} placeholder="dd/mm/aaaa" accessibilityLabel="Día" keyboardType="numbers-and-punctuation" />
+                <GlassInput label="Día" value={form.day} onChangeText={(day) => patch({ day })} placeholder="dd/mm/aaaa" accessibilityLabel="Día" keyboardType="numeric" />
+                <DiaRapido value={form.day} onChange={(day) => patch({ day })} />
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                   <T weight="semibold">Todo el día</T>
                   <Switch isSelected={form.allDay} onSelectedChange={(allDay) => patch({ allDay })} />
                 </View>
                 {form.allDay ? null : (
+<>
                   <View style={{ flexDirection: 'row', gap: 12 }}>
                     <View style={{ flex: 1 }}>
-                      <GlassInput label="Hora" value={form.time} onChangeText={(time) => patch({ time })} placeholder="hh:mm" accessibilityLabel="Hora" keyboardType="numbers-and-punctuation" />
+                      <GlassInput label="Hora" value={form.time} onChangeText={(time) => patch({ time })} placeholder="hh:mm" accessibilityLabel="Hora" keyboardType="numeric" />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <GlassInput label="Minutos" value={form.minutes} onChangeText={(minutes) => patch({ minutes })} placeholder="60" accessibilityLabel="Duración en minutos" keyboardType="number-pad" />
+                      <GlassInput label="Duración (minutos)" value={form.minutes} onChangeText={(minutes) => patch({ minutes })} placeholder="60" accessibilityLabel="Duración en minutos" keyboardType="number-pad" />
                     </View>
                   </View>
+                  <HoraRapida value={form.time} onChange={(time) => patch({ time })} />
+</>
                 )}
               </View>
             </Glass>

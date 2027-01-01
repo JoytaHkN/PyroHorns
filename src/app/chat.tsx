@@ -333,10 +333,10 @@ export default function ChatScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
               {/* Dos líneas: con letra «Muy grande» el título y el modelo se cortaban (probadores Malik, Mehmet y Olga). */}
-              <T weight="bold" size={17} numberOfLines={2}>
+              <T weight="bold" size={17} numberOfLines={2} maxScale={1.35} adjustsFontSizeToFit minimumFontScale={0.7}>
                 {conv?.title ?? 'PyroHorns'}
               </T>
-              <T size={12} tone="muted" numberOfLines={2}>
+              <T size={12} tone="muted" numberOfLines={2} maxScale={1.3}>
                 {projectName ? `📁 ${projectName} · ` : ''}{model.name} · {modeById(settings.mode).label}{settings.deep ? ' · Profundo' : ''}
               </T>
             </View>
@@ -344,7 +344,7 @@ export default function ChatScreen() {
             <RoundButton icon="chat" label="Historial" onPress={() => useUi.getState().openHistory('/chat')} />
             <RoundButton icon="menu" label="Menú" onPress={() => setPanel(true)} />
           </View>
-          <T size={11} tone={percent >= 80 ? 'ink' : 'muted'} style={{ marginTop: 2 }}>
+          <T size={11} tone={percent >= 80 ? 'ink' : 'muted'} maxScale={1.3} style={{ marginTop: 2 }}>
             ~{formatTokens(used)} / {formatTokens(ctx)} tokens
           </T>
         </View>

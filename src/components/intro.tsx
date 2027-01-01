@@ -6,7 +6,7 @@
  * por detrás. Un toque la salta. No hay usuario ni clave.
  */
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { contextTokens, modelById } from '@/data/models';
 import { instructionFor } from '@/lib/engine';
@@ -101,7 +101,9 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
   return (
     <Animated.View exiting={FadeOut.duration(450)} style={{ flex: 1, backgroundColor: pal.bg }}>
       <Aurora />
-      <Pressable onPress={skip} accessibilityRole="button" accessibilityLabel="Saltar la intro" style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+      {/* Con letra muy grande el contenido no cabe: se desliza en vez de cortar el logo por arriba. */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+      <Pressable onPress={skip} accessibilityRole="button" accessibilityLabel="Saltar la intro" style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
         {/* El mismo orbe que la pantalla de arranque de Android: parece que la intro sale de ella. */}
         <Animated.View style={glow}>
           <Mascot size={170} />
@@ -127,7 +129,7 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
           <View style={{ minHeight: 150, gap: 4 }}>
             {lines.map((l, i) => (
               <Animated.View key={i} entering={FadeIn.duration(250)}>
-                <T size={12} style={{ fontFamily: fonts.mono }}>
+                <T size={12} maxScale={1.3} style={{ fontFamily: fonts.mono }}>
                   {'> '}
                   {l.label}
                   {l.ok ? <T size={12} style={{ fontFamily: fonts.mono, color: l.warn ? '#F5A524' : '#3CC970' }}>{` ${l.warn ? '⚠' : '✓'} ${l.ok}`}</T> : null}
@@ -151,6 +153,7 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
           Toca para saltar
         </T>
       </Pressable>
+      </ScrollView>
     </Animated.View>
   );
 }

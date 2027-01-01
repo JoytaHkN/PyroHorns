@@ -20,7 +20,7 @@ const bonita = (dia: string) => new Date(`${dia}T12:00:00`).toLocaleDateString('
 function Ficha({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 11, paddingVertical: 6 }}>
+    <Pressable onPress={onPress} hitSlop={8} accessibilityRole="button" accessibilityState={{ selected: on }} style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 11, paddingVertical: 6 }}>
       <T size={12} weight={on ? 'semibold' : 'regular'} maxFontSizeMultiplier={1.3}>{label}</T>
     </Pressable>
   );
@@ -30,7 +30,7 @@ function Ficha({ label, on, onPress }: { label: string; on: boolean; onPress: ()
 function DiaSelector({ titulo, valor, onCambio, base }: { titulo: string; valor: string | undefined; onCambio: (d: string | undefined) => void; base: string }) {
   const pal = usePalette();
   const boton = (label: string, f: () => void) => (
-    <Pressable onPress={f} accessibilityRole="button" accessibilityLabel={`${titulo}: ${label}`} hitSlop={4} style={({ pressed }) => ({ borderRadius: 10, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 9, paddingVertical: 5, opacity: pressed ? 0.6 : 1 })}>
+    <Pressable onPress={f} accessibilityRole="button" accessibilityLabel={`${titulo}: ${label}`} hitSlop={10} style={({ pressed }) => ({ borderRadius: 10, borderWidth: 1, borderColor: pal.line, paddingHorizontal: 9, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}>
       <T size={12} weight="semibold" maxFontSizeMultiplier={1.2}>{label}</T>
     </Pressable>
   );
@@ -146,7 +146,7 @@ export default function Proyectos() {
           <View style={{ gap: 6 }}>
             <LineaTiempoProyecto linea={linea} onAbrir={setEditId} />
             <T size={11} tone="muted">
-              {`Gris = hecha · azul = haciendo · color = pendiente · borde rojo = vencida.${linea.sinFechas ? ` ${linea.sinFechas} ${linea.sinFechas === 1 ? 'tarjeta no tiene' : 'tarjetas no tienen'} fechas: tócalas en el tablero para ponérselas.` : ''}`}
+              {`Gris = hecha · azul = haciendo · color = pendiente · borde rojo = vencida.${linea.sinFechas ? ` ${linea.sinFechas} ${linea.sinFechas === 1 ? 'tarjeta no tiene' : 'tarjetas no tienen'} fechas: ${linea.sinFechas === 1 ? 'tócala' : 'tócalas'} en el tablero para ponérselas.` : ''}`}
             </T>
           </View>
         ) : (
@@ -208,8 +208,29 @@ export default function Proyectos() {
                 <Ficha key={c.key} label={c.label} on={editando.column === c.key} onPress={() => update(board.id, editando.id, { column: c.key as Column })} />
               ))}
             </View>
-            <DiaSelector titulo="Inicio" valor={editando.start} base={today()} onCambio={(d) => update(board.id, editando.id, { start: d })} />
-            <DiaSelector titulo="Fin (día límite)" valor={editando.due} base={editando.start ?? today()} onCambio={(d) => update(board.id, editando.id, { due: d })} />
+            <DiaSelector
+              titulo="Inicio"
+              valor={editando.start}
+              base={today()}
+              onCambio={(d) => {
+                // El fin no puede quedar antes del inicio: se mueve con él y se dice.
+                if (d && editando.due && editando.due < d) {
+                  update(board.id, editando.id, { start: d, due: d });
+                  Alert.alert('Fin movido', 'El fin quedaba antes del inicio, así que se puso el mismo día.');
+                } else update(board.id, editando.id, { start: d });
+              }}
+            />
+            <DiaSelector
+              titulo="Fin (día límite)"
+              valor={editando.due}
+              base={editando.start ?? today()}
+              onCambio={(d) => {
+                if (d && editando.start && d < editando.start) {
+                  update(board.id, editando.id, { due: editando.start });
+                  Alert.alert('Fin movido', 'El fin no puede ser antes del inicio: se puso el mismo día.');
+                } else update(board.id, editando.id, { due: d });
+              }}
+            />
             <TextInput
               value={editando.note ?? ''}
               onChangeText={(t) => update(board.id, editando.id, { note: t || undefined })}

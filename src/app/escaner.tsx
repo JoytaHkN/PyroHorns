@@ -9,6 +9,7 @@ import { hasAllFilesAccess, ocrImage, scanCompose, scanDetect, scanPdf, scanProc
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { ImportBar } from '@/components/import-bar';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -265,11 +266,11 @@ export default function Escaner() {
       <BackHeader title="Escáner" subtitle="Documentos, identificaciones y recibos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
         <Chip label="✍️ Mis firmas y huellas" soft onPress={() => router.push('/sellos')} />
-        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+        <TiraDeslizable>
           {MODES.map((x) => (
             <Chip key={x.id} label={`${x.emoji} ${x.label}`} soft={mode !== x.id} onPress={() => setMode(x.id)} />
           ))}
-        </ScrollView>
+        </TiraDeslizable>
         <T size={12} tone="muted">{m.hint}</T>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Pressable onPress={() => void capture('camera')} accessibilityRole="button" style={{ flex: 1, minWidth: 150, alignItems: 'center', gap: 4, borderRadius: 18, paddingVertical: 20, backgroundColor: pal.ink }}>
@@ -325,7 +326,7 @@ export default function Escaner() {
             ) : null}
           </>
         ) : (
-          <T size={12} tone="muted">Pon el papel sobre una mesa que contraste, con buena luz. La app busca el borde sola; si se equivoca, lo ajustas con el dedo.</T>
+          <T size={12} tone="muted">Con buena luz. La app busca el borde sola; si se equivoca, lo ajustas con el dedo.</T>
         )}
 
         {saved ? (

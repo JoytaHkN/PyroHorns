@@ -2,6 +2,7 @@ import { Button, Dialog, Switch } from 'heroui-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Linking, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { agyHasToken, cliInstalled, openCodeStatus } from '@pyrohorns/llama/src/terminal';
 import { MY_PC } from '@/data/my-pc';
@@ -247,6 +248,7 @@ function ProviderConnect() {
 export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const s = useSettings();
   const pal = usePalette();
+  const insets = useSafeAreaInsets();
   const current = modelById(activeModelId(s));
   const auto = modelById(modeModelId(s));
   // Lo que ahorra la memoria ligera con este modelo (0: no cambia).
@@ -401,8 +403,8 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     <Dialog isOpen={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay />
-        <Dialog.Content>
-          <Dialog.Close />
+        <Dialog.Content style={{ paddingTop: Math.max(16, insets.top), paddingBottom: Math.max(16, insets.bottom) }}>
+          <Dialog.Close accessibilityLabel="Cerrar" hitSlop={8} style={{ marginTop: insets.top > 0 ? 4 : 0 }} />
           <Dialog.Title>Seleccionar modelo y entorno de ejecución</Dialog.Title>
           <TextInput
             value={query}

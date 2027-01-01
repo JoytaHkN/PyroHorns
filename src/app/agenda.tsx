@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, Share, View } from 'react-native';
+import { Pressable, ScrollView, Share, TextInput, View } from 'react-native';
 import { Group, Item, PlasmaTag } from '@/components/list';
 import { EmptyState, Pill, SearchBar, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -27,7 +27,7 @@ import { Alert } from '@/components/dialog';
 function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const pal = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 12, paddingVertical: 7 }}>
+    <Pressable onPress={onPress} accessibilityRole="button" hitSlop={8} style={{ borderRadius: 999, borderWidth: 1, borderColor: on ? pal.ink : pal.line, backgroundColor: on ? pal.surface2 : 'transparent', paddingHorizontal: 12, paddingVertical: 7 }}>
       <T size={13} weight={on ? 'semibold' : 'regular'}>{label}</T>
     </Pressable>
   );
@@ -41,6 +41,7 @@ function AgendaInner() {
   const [search, setSearch] = useState('');
   const [view, setView] = useState<'tarjetas' | 'lista' | 'tabla' | 'tablero' | 'mapa'>('tarjetas');
   const [section, setSection] = useState<Section>('notas');
+  const [newTask, setNewTask] = useState('');
   const { layout, sort: cardSort, set: setUi } = useKeepUi();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [paint, setPaint] = useState(false);
@@ -82,7 +83,17 @@ function AgendaInner() {
     setSelected(new Set());
     setPaint(false);
   };
-  const toTrash = () => apply({ trashed: Date.now(), pinned: false });
+  const toTrash = () => {
+    const before = chosen;
+    apply({ trashed: Date.now(), pinned: false });
+    // Sin aviso ni vuelta atrás, un toque sin querer mandaba la nota a la papelera a ciegas.
+    undo(before.length === 1 ? 'Nota enviada a la papelera' : `${before.length} notas enviadas a la papelera`, () => {
+      for (const n of before) {
+        save(n);
+        syncReminder(n);
+      }
+    });
+  };
   const forever = () =>
     Alert.alert('¿Borrar para siempre?', `${chosen.length} ${chosen.length === 1 ? 'nota' : 'notas'}. No se puede deshacer.`, [
       { text: 'Cancelar', style: 'cancel' },
@@ -108,6 +119,12 @@ function AgendaInner() {
     // Marcar una casilla no sube la nota al principio: conserva su fecha.
     const next = { ...withKeep(n, { list }, n.updatedAt ?? n.createdAt), text: checklistText(list) };
     save(next);
+  };
+  const addTask = () => {
+    const text = newTask.trim();
+    if (!text) return;
+    save({ id: uid(), kind: 'task', text, createdAt: Date.now() });
+    setNewTask('');
   };
   const newNote = (asList: boolean) => router.push({ pathname: '/note', params: asList ? { lista: '1' } : {} });
   const press = (n: (typeof items)[number]) => {
@@ -150,7 +167,7 @@ function AgendaInner() {
             <T size={20}>☰</T>
           </Pressable>
           <View style={{ flex: 1 }}>
-            <SearchBar value={search} onChangeText={setSearch} placeholder="Buscar por título, contenido o etiqueta" />
+            <SearchBar value={search} onChangeText={setSearch} placeholder="Buscar notas" />
           </View>
           <Pressable onPress={() => router.push('/notas-ajustes')} accessibilityRole="button" accessibilityLabel="Ajustes de notas" hitSlop={8} style={{ paddingHorizontal: 6 }}>
             <T size={20}>⚙</T>
@@ -183,11 +200,11 @@ function AgendaInner() {
                 <T size={18}>☑</T>
               </Pressable>
             </View>
-            {showSections ? <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+            {showSections ? <TiraDeslizable>
               {SECTIONS.map((s) => (
                 <Chip key={s.id} label={s.label} on={section === s.id} onPress={() => (setSection(s.id), setSelected(new Set()))} />
               ))}
-            </ScrollView> : null}
+            </TiraDeslizable> : null}
             <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
               <Chip label={layout === 'cuadricula' ? '▦ Cuadrícula' : '☰ Lista'} onPress={() => setUi({ layout: layout === 'cuadricula' ? 'lista' : 'cuadricula' })} />
               <Chip label={cardSort === 'manual' ? '↕ Mi orden' : '🕒 Recientes'} onPress={() => setUi({ sort: cardSort === 'manual' ? 'recientes' : 'manual' })} />
@@ -349,9 +366,23 @@ function AgendaInner() {
         )}
 
         <SectionRow title={`Tareas${tasks.length ? ` · ${tasks.length}` : ''}`} />
+        {/* Una tarea se anota aquí mismo, sin modelo ni chat. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <TextInput
+            value={newTask}
+            onChangeText={setNewTask}
+            onSubmitEditing={addTask}
+            returnKeyType="done"
+            placeholder="Nueva tarea…"
+            placeholderTextColor={pal.muted}
+            accessibilityLabel="Nueva tarea"
+            style={{ flex: 1, minHeight: 48, borderWidth: 1, borderColor: pal.line, borderRadius: 16, paddingHorizontal: 14, color: pal.ink, fontSize: 15 }}
+          />
+          <Pill small label="Añadir" icon="plus" primary onPress={addTask} />
+        </View>
         {tasks.length === 0 ? (
           <T size={13} tone="muted">
-            Sin tareas. Pídelo en el chat: «anota la tarea…».
+            Sin tareas. Escríbela arriba o pídela en el chat: «anota la tarea…».
           </T>
         ) : (
           <Group>

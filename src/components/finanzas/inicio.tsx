@@ -81,9 +81,9 @@ export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; to
           <Chip label="›" soft onPress={back ? () => setBack((n) => n - 1) : undefined} />
         </View>
         <Donut data={sp.byCategory}>
-          <T size={11} tone="muted">{center === 'queda' ? 'Queda' : center === 'entro' ? 'Entró' : 'Gastado'}</T>
+          <T size={11} tone="muted" numberOfLines={1}>{center === 'queda' ? 'Queda' : center === 'entro' ? 'Entró' : 'Gastado'}</T>
           <Money value={center === 'queda' ? sp.income - sp.spent : center === 'entro' ? sp.income : sp.spent} size={22} weight="bold" revealed={eye} />
-          <T size={11} tone="muted">{center === 'gastado' ? `Entró ${hide && !eye ? '••••' : pesos(sp.income)}` : `Gastado ${hide && !eye ? '••••' : pesos(sp.spent)}`}</T>
+          <T size={11} tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{center === 'gastado' ? `Entró ${hide && !eye ? '••••' : pesos(sp.income)}` : `Gastado ${hide && !eye ? '••••' : pesos(sp.spent)}`}</T>
         </Donut>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
           {sp.byCategory.slice(0, 5).map(([c, v]) => (

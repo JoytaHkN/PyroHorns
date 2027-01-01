@@ -130,7 +130,7 @@ export default function Habilidades() {
       <BackHeader title="Habilidades" subtitle="Instrucciones expertas para tus modelos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
         <Glass raised fire style={{ borderRadius: 24, padding: 16, gap: 8 }}>
-          <T weight="semibold">{`${ALL.length} habilidades elegidas`}</T>
+          <T weight="semibold">{`${ALL.length} habilidades disponibles`}</T>
           <T size={13} weight="semibold">{`Taller: ${workshop === null ? 'leyendo…' : status ? installedCount(status, ALL.map((k) => k.name)) : 'No disponible'} · Chat: ${installed.length}`}</T>
           <T size={13} tone="muted">En el Taller, Claude Code las usa enteras y solo cuando hacen falta: ahí rinden de verdad. En el chat del teléfono pesan en cada respuesta.</T>
           {Platform.OS === 'android' ? (

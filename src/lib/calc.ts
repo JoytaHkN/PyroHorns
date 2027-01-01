@@ -52,7 +52,19 @@ export function calculate(text: string): number | null {
 /** Lo escrito como monto: un número con puntos de miles, o una cuenta. Siempre positivo; null si no se entiende o es cero. */
 export function amountOf(text: string): number | null {
   const v = calculate(text);
-  return v !== null && v > 0 ? v : null;
+  return v !== null && v > 0 && v <= MAX_AMOUNT ? v : null;
+}
+
+/** El tope de un monto (un billón de pesos): más que eso es un error de tipeo, no una compra. */
+export const MAX_AMOUNT = 999_999_999_999;
+
+/** Qué decir cuando un monto no sirve: vacío → «Falta el monto»; letras o cuenta rota → «Monto no válido»; enorme → «Monto demasiado grande». */
+export function amountNotice(text: string, missing: string): [string, string] {
+  if (!text.trim()) return ['Falta el monto', missing];
+  const v = calculate(text);
+  if (v === null) return ['Monto no válido', 'Escribe solo números, o una cuenta como 12000+4500.'];
+  if (v > MAX_AMOUNT) return ['Monto demasiado grande', 'Revisa los ceros: el máximo es $999.999.999.999.'];
+  return ['El monto debe ser mayor que cero', missing];
 }
 
 /** Agrupa los miles mientras se escribe: «1234567» → «1.234.567». Si lleva operadores, no se toca. */

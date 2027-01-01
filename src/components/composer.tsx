@@ -436,9 +436,11 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
             opacity: pressed ? 0.7 : 1,
           })}
         >
-          <T size={13} weight="medium" numberOfLines={1} style={{ flexShrink: 1 }}>
-            {mode.label} · {model.name}
-          </T>
+          {/* Modo arriba y modelo abajo: en una sola línea el nombre del modelo salía cortado («LFM3 1…»). */}
+          <View style={{ flexShrink: 1 }}>
+            <T size={11} tone="muted" numberOfLines={1} maxScale={1.3}>{mode.label}</T>
+            <T size={13} weight="medium" numberOfLines={1} maxScale={1.3}>{model.name}</T>
+          </View>
           <T size={11} tone="muted">▾</T>
         </Pressable>
         <Pressable
@@ -478,7 +480,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
             style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], margin: -9 })}
           >
             {/* Tapado (modo de voz u otra pantalla) no se monta: crear y destruir su superficie en ese momento coincidía con la desaparición del orbe grande. */}
-            {orbPaused ? <View style={{ width: 58, height: 58 }} /> : <SiriOrb size={58} state="idle" />}
+            {orbPaused ? <View style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: look.chip, borderWidth: 1, borderColor: pal.line }} /></View> : <SiriOrb size={58} state="idle" />}
           </Pressable>
         ) : (
           <SendButton icon={busy && !canQueue ? 'stop' : 'up'} label={busy ? (canQueue ? 'Poner en la lista de espera' : 'Detener') : 'Enviar'} onPress={busy && !canQueue ? onStop : submit} />

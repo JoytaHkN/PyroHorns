@@ -67,7 +67,8 @@ export const overdue = (board: Board, today: string): Card[] => board.cards.filt
 export function summary(board: Board, today: string): string {
   const n = (c: Column) => cardsIn(board, c).length;
   const late = overdue(board, today).length;
-  return `${n('pendiente')} pendientes · ${n('haciendo')} en curso · ${n('hecho')} hechas${late ? ` · ${late} vencidas` : ''}`;
+  const num = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
+  return `${num(n('pendiente'), 'pendiente', 'pendientes')} · ${n('haciendo')} en curso · ${num(n('hecho'), 'hecha', 'hechas')}${late ? ` · ${num(late, 'vencida', 'vencidas')}` : ''}`;
 }
 
 /** P058 B: cambia campos de una tarjeta (los `undefined` se quitan). */

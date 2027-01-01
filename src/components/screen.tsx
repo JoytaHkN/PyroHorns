@@ -33,6 +33,8 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
   const banner = useBannerSpace((st) => st.height);
   const layout = useLayout();
   const sidebar = side && layout.sidebar;
+  // Tableta con barra de tareas: Android no siempre la cuenta en los márgenes y tapa lo de abajo; si no avisa, se deja sitio.
+  const taskbar = layout.sidebar && insets.bottom === 0 ? 48 : 0;
   const body = scroll ? (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24, gap: 12 }}>
       {children}
@@ -41,7 +43,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
     children
   );
   return (
-    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: look.base, paddingLeft: insets.left, paddingRight: insets.right }}>
+    <View style={{ flex: 1, flexDirection: 'row', backgroundColor: look.base, paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: taskbar }}>
       <Aurora />
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {sidebar ? (
@@ -57,7 +59,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
             <>
               {/* `keyboard`: pantallas con campos de texto; el contenido se encoge y el campo que se escribe queda a la vista. */}
               <KeyboardAvoidingView behavior="padding" automaticOffset enabled={keyboard} style={{ flex: 1 }}>{body}</KeyboardAvoidingView>
-              {!sidebar ? <TabBar insetBottom={insets.bottom} /> : null}
+              {!sidebar ? <TabBar insetBottom={insets.bottom} /> : <View style={{ height: insets.bottom }} />}
               <Menu open={menu} onClose={closeMenu} />
             </>
           ) : bar ? (

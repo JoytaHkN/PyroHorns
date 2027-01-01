@@ -4,6 +4,7 @@ import {
 } from '@pyrohorns/llama';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
+import { DiaRapido, HoraRapida } from '@/components/dia-hora';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { PermissionsAndroid, Platform, Pressable, View, ScrollView } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
@@ -143,12 +144,23 @@ export default function Calendario() {
     }
   };
 
-  const commit = async () => {
+  // El aviso sale en ventana: con el formulario largo, el texto de abajo empujaba «Guardar» y «Cancelar» fuera de la pantalla.
+  const invalid = (text: string) => {
+    setProblem(text);
+    Alert.alert('Revisa el evento', text);
+  };
+  const commit = async (force = false) => {
     if (!form) return;
-    if (!form.title.trim()) return setProblem('Escribe el título.');
-    if (!form.calendarId) return setProblem(account ? 'Esa cuenta no tiene un calendario donde escribir: elige otro en «Guardar en».' : 'No hay un calendario donde guardar: créalo abajo.');
+    if (!form.title.trim()) return invalid('Escribe el título.');
+    if (!form.calendarId) return invalid(account ? 'Esa cuenta no tiene un calendario donde escribir: elige otro en «Guardar en».' : 'No hay un calendario donde guardar: créalo abajo.');
     const range = eventRange(form.day, form.time, form.minutes, form.allDay, new Date());
-    if (!range) return setProblem('Revisa el día (dd/mm/aaaa) y la hora (hh:mm), o marca «Todo el día».');
+    if (!range) return invalid('Revisa el día (dd/mm/aaaa) y la hora (hh:mm), o marca «Todo el día».');
+    if (!force && range.start < Date.now() - 60_000) {
+      return Alert.alert('Ese momento ya pasó', 'La fecha y la hora ya pasaron. Revísalas si no era a propósito.', [
+        { text: 'Revisar', style: 'cancel' },
+        { text: 'Guardar igual', onPress: () => { void commit(true); } },
+      ]);
+    }
     try {
       await calendarSave({
         ...(form.id ? { id: form.id, instanceStart: form.instanceStart } : { calendarId: form.calendarId }),
@@ -219,20 +231,24 @@ export default function Calendario() {
         {form ? (
           <View style={{ gap: 12 }}>
             <GlassInput big value={form.title} onChangeText={(title) => patch({ title })} placeholder="Título del evento" accessibilityLabel="Título del evento" />
-            <GlassInput label="Día" value={form.day} onChangeText={(day) => patch({ day })} placeholder="dd/mm/aaaa" accessibilityLabel="Día" keyboardType="numbers-and-punctuation" />
+            <GlassInput label="Día" value={form.day} onChangeText={(day) => patch({ day })} placeholder="dd/mm/aaaa" accessibilityLabel="Día" keyboardType="numeric" />
+                <DiaRapido value={form.day} onChange={(day) => patch({ day })} />
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <T weight="semibold">Todo el día</T>
               <Switch isSelected={form.allDay} onSelectedChange={(allDay) => patch({ allDay })} />
             </View>
             {form.allDay ? null : (
+<>
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <View style={{ flex: 1 }}>
-                  <GlassInput label="Hora" value={form.time} onChangeText={(time) => patch({ time })} placeholder="hh:mm" accessibilityLabel="Hora" keyboardType="numbers-and-punctuation" />
+                  <GlassInput label="Hora" value={form.time} onChangeText={(time) => patch({ time })} placeholder="hh:mm" accessibilityLabel="Hora" keyboardType="numeric" />
                 </View>
                 <View style={{ flex: 1 }}>
-                  <GlassInput label="Minutos" value={form.minutes} onChangeText={(minutes) => patch({ minutes })} placeholder="60" accessibilityLabel="Duración en minutos" keyboardType="number-pad" />
+                  <GlassInput label="Duración (minutos)" value={form.minutes} onChangeText={(minutes) => patch({ minutes })} placeholder="60" accessibilityLabel="Duración en minutos" keyboardType="number-pad" />
                 </View>
               </View>
+              <HoraRapida value={form.time} onChange={(time) => patch({ time })} />
+</>
             )}
             <GlassInput label="Lugar" value={form.location} onChangeText={(location) => patch({ location })} placeholder="Opcional" accessibilityLabel="Lugar" />
             <GlassInput label="Notas" value={form.notes} onChangeText={(notes) => patch({ notes })} placeholder="Opcional" accessibilityLabel="Notas del evento" multiline minHeight={80} />

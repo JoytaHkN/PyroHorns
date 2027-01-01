@@ -26,7 +26,7 @@ const ICONO = 60;
 /** Un nombre bajo el icono: letra del tamaño de Ajustes, hasta dos líneas, centrado y del ancho del acceso (así no parte palabras). */
 function Rotulo({ texto, ancho, tenue }: { texto: string; ancho: number; tenue?: boolean }) {
   return (
-    <T size={TAMANO_ROTULO} weight="medium" tone={tenue ? 'muted' : 'text'} leading={1.2} numberOfLines={2} adjustsFontSizeToFit minimumFontScale={0.6} style={{ textAlign: 'center', width: ancho }}>
+    <T size={TAMANO_ROTULO} weight="medium" tone={tenue ? 'muted' : 'text'} leading={1.2} maxScale={1.3} numberOfLines={texto.includes(' ') ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ textAlign: 'center', width: ancho }}>
       {texto}
     </T>
   );

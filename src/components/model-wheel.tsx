@@ -17,11 +17,14 @@ export function ModelWheel({
   value,
   onChange,
   visibleItems = 5,
+  label = 'Rueda de modelos',
 }: {
   options: readonly WheelOption[];
   value: string | null;
   onChange: (id: string) => void;
   visibleItems?: number;
+  /** Lo que anuncia el lector de pantalla: la misma rueda sirve para sistemas, voces, etc. */
+  label?: string;
 }) {
   const pal = usePalette();
   const ui = useSettings((s) => s.uiFontScale);
@@ -58,7 +61,7 @@ export function ModelWheel({
   return (
     <View
       accessibilityRole="adjustable"
-      accessibilityLabel="Rueda de modelos"
+      accessibilityLabel={label}
       accessibilityValue={{ text: options.find((o) => o.id === value)?.label ?? 'Sin elegir' }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => {
@@ -186,7 +189,7 @@ export function ModelWheelPicker({
         <T size={11} tone="muted" accessibilityLiveRegion="polite">{`Tu modelo elegido (${elegido?.label}) no aparece con este filtro: la rueda no lo cambia. Toca uno de la lista para elegirlo.`}</T>
       ) : null}
       {shown.length ? (
-        <ModelWheel options={shown} value={value} onChange={onChange} visibleItems={shown.length <= 3 ? 3 : visibleItems} />
+        <ModelWheel label={title ? `Rueda de ${title.toLowerCase()}` : undefined} options={shown} value={value} onChange={onChange} visibleItems={shown.length <= 3 ? 3 : visibleItems} />
       ) : (
         <T size={12} tone="muted">{`Nada con «${query.trim()}».`}</T>
       )}

@@ -13,7 +13,7 @@ import { Alert } from '@/components/dialog';
 import { dialOf } from '@/data/countries';
 import { fieldsOf, type ProfileFieldDef } from '@/data/profile';
 import { errorSummary } from '@/lib/log';
-import { MONTHS, daysIn, emailSuggestions, formatBirth, formatPhone, inList, normalizeWeb, parseBirth, parseList, toggleInList, type DateParts } from '@/lib/profile-format';
+import { MONTHS, daysIn, emailSuggestions, formatBirth, isEmail, formatPhone, inList, normalizeWeb, parseBirth, parseList, toggleInList, type DateParts } from '@/lib/profile-format';
 import { useChat } from '@/store/chat';
 import { Select } from './select';
 import { T } from './text';
@@ -93,6 +93,7 @@ function TextField({ field, value, onSave, dial }: FieldProps & { dial?: string 
         autoComplete={email ? 'email' : phone ? 'tel' : field.key === 'codigo_postal' ? 'postal-code' : undefined}
         accessibilityLabel={field.label}
       />
+      {email && text.trim() && !isEmail(text) && !emailSuggestions(text).length ? <T size={11} tone="error">Revisa el correo: debe verse como nombre@dominio.com, sin espacios.</T> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {phone && dial && !text.trim().startsWith('+') ? <Suggestion text={`Añadir +${dial}`} onPress={() => save(`+${dial} ${text}`)} /> : null}
         {email ? emailSuggestions(text).slice(0, 3).map((s) => <Suggestion key={s} text={s} onPress={() => save(s)} />) : null}
