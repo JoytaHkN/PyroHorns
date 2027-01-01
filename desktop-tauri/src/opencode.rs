@@ -202,10 +202,11 @@ pub fn poner_config(json: &str) {
 pub fn estado() -> Value {
     let (puerto, clave) = {
         let mut g = cerrojo(&ESTADO);
-        match g.as_mut() {
-            Some(s) if s.hijo.try_wait().ok().flatten().is_none() => (s.puerto, s.clave.clone()),
-            _ => return json!({ "running": false }),
+        let Some(s) = g.as_mut() else { return json!({ "running": false }) };
+        if s.hijo.try_wait().ok().flatten().is_some() {
+            return json!({ "running": false });
         }
+        (s.puerto, s.clave.clone())
     };
     if sondear(puerto, &clave) {
         json!({ "running": true, "port": puerto, "username": USUARIO, "password": clave })
