@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { Glass } from '@/components/glass';
 import { Group, Item, PlasmaTag } from '@/components/list';
 import { EmptyState, Pill, SearchBar, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -45,13 +46,15 @@ function AgendaInner() {
   const { layout, sort: cardSort, set: setUi } = useKeepUi();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [paint, setPaint] = useState(false);
-  const [showSections, setShowSections] = useState(true);
+  const [menu, setMenu] = useState(false);
+  const [verTareas, setVerTareas] = useState(false);
   const [ordering, setOrdering] = useState(false);
   const [dragging, setDragging] = useState(false);
   const pal = usePalette();
   const [tag, setTag] = useState<string | null>(null);
   const [sort, setSort] = useState<TableSort>('recientes');
   const tasks = items.filter((i) => i.kind === 'task');
+  const pendientes = tasks.filter((t) => !t.done).length;
   const tags = useMemo(() => tagCounts(items), [items]);
   const found = searchNotes(items, search);
   const notes = (tag ? found.filter((n) => withTag([n], tag).length) : found).filter((n) => !keepOf(n).trashed);
@@ -163,54 +166,66 @@ function AgendaInner() {
       <BackHeader title="Notas y tareas" subtitle="Tus notas, cifradas en el teléfono" />
       <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-          <Pressable onPress={() => setShowSections((v) => !v)} accessibilityRole="button" accessibilityLabel="Secciones" hitSlop={8} style={{ paddingHorizontal: 6 }}>
-            <T size={20}>☰</T>
-          </Pressable>
           <View style={{ flex: 1 }}>
             <SearchBar value={search} onChangeText={setSearch} placeholder="Buscar notas" />
           </View>
-          <Pressable onPress={() => router.push('/notas-ajustes')} accessibilityRole="button" accessibilityLabel="Ajustes de notas" hitSlop={8} style={{ paddingHorizontal: 6 }}>
-            <T size={20}>⚙</T>
+          <Pressable onPress={() => setMenu((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: menu }} accessibilityLabel="Más opciones de notas" hitSlop={8} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: pal.line, alignItems: 'center', justifyContent: 'center', backgroundColor: menu ? pal.surface2 : 'transparent' }}>
+            <T size={20}>⋯</T>
           </Pressable>
         </View>
-
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          <Chip label="📅 Nota de hoy" on onPress={today} />
-          <Chip label="🧩 Plantillas" on={picking} onPress={() => setPicking((v) => !v)} />
-        </View>
-        {picking ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {TEMPLATES.map((t) => (
-              <Chip key={t.id} label={t.name} onPress={() => fromTemplate(t)} />
-            ))}
-          </View>
+        {/* P097: lo que antes eran cinco filas de botones vive aquí; se abre con «⋯». */}
+        {menu ? (
+          <Glass style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              <Chip label="📅 Nota de hoy" on onPress={() => (setMenu(false), today())} />
+              <Chip label="🧩 Plantillas" on={picking} onPress={() => setPicking((v) => !v)} />
+              <Chip label="⚙ Ajustes de notas" onPress={() => router.push('/notas-ajustes')} />
+            </View>
+            {picking ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                {TEMPLATES.map((t) => (
+                  <Chip key={t.id} label={t.name} onPress={() => (setMenu(false), fromTemplate(t))} />
+                ))}
+              </View>
+            ) : null}
+            <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.2 }}>VISTA</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {(['tarjetas', 'lista', 'tabla', 'tablero', 'mapa'] as const).map((v) => (
+                <Chip key={v} label={v === 'tarjetas' ? '🗂 Tarjetas' : v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : v === 'tablero' ? 'Tablero' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
+              ))}
+            </View>
+            {view === 'tarjetas' ? (
+              <>
+                <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.2 }}>TARJETAS</T>
+                <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                  <Chip label={layout === 'cuadricula' ? '▦ Cuadrícula' : '☰ Lista'} onPress={() => setUi({ layout: layout === 'cuadricula' ? 'lista' : 'cuadricula' })} />
+                  <Chip label={cardSort === 'manual' ? '↕ Mi orden' : '🕒 Recientes'} onPress={() => setUi({ sort: cardSort === 'manual' ? 'recientes' : 'manual' })} />
+                  {(section === 'notas' || section.startsWith('etiqueta:')) && !search.trim() && visible.length > 1 ? <Chip label={ordering ? '✓ Listo' : '☰ Ordenar'} on={ordering} onPress={() => (setOrdering((v) => !v), setUi({ sort: 'manual' }), setMenu(false))} /> : null}
+                </View>
+              </>
+            ) : null}
+          </Glass>
         ) : null}
-        <TiraDeslizable>
-          {(['tarjetas', 'lista', 'tabla', 'tablero', 'mapa'] as const).map((v) => (
-            <Chip key={v} label={v === 'tarjetas' ? '🗂 Tarjetas' : v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : v === 'tablero' ? 'Tablero' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
-          ))}
-        </TiraDeslizable>
         {view === 'tarjetas' ? (
           <View style={{ gap: 10 }}>
+            <TiraDeslizable>
+              {SECTIONS.map((s) => (
+                <Chip key={s.id} label={s.label} on={section === s.id} onPress={() => (setSection(s.id), setSelected(new Set()))} />
+              ))}
+            </TiraDeslizable>
             <View style={{ flexDirection: 'row', gap: 8 }}>
-              <Pressable onPress={() => newNote(false)} accessibilityRole="button" style={{ flex: 1, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', padding: 14 }}>
+              <Pressable onPress={() => newNote(false)} accessibilityRole="button" style={{ flex: 1, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(255,160,80,0.45)', paddingVertical: 16, paddingHorizontal: 16 }}>
                 <T tone="muted">Tomar una nota…</T>
               </Pressable>
               <Pressable hitSlop={8} onPress={() => newNote(true)} accessibilityRole="button" accessibilityLabel="Nueva lista" style={{ borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', paddingHorizontal: 16, justifyContent: 'center' }}>
                 <T size={18}>☑</T>
               </Pressable>
             </View>
-            {showSections ? <TiraDeslizable>
-              {SECTIONS.map((s) => (
-                <Chip key={s.id} label={s.label} on={section === s.id} onPress={() => (setSection(s.id), setSelected(new Set()))} />
-              ))}
-            </TiraDeslizable> : null}
-            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-              <Chip label={layout === 'cuadricula' ? '▦ Cuadrícula' : '☰ Lista'} onPress={() => setUi({ layout: layout === 'cuadricula' ? 'lista' : 'cuadricula' })} />
-              <Chip label={cardSort === 'manual' ? '↕ Mi orden' : '🕒 Recientes'} onPress={() => setUi({ sort: cardSort === 'manual' ? 'recientes' : 'manual' })} />
-              {(section === 'notas' || section.startsWith('etiqueta:')) && !search.trim() && visible.length > 1 ? <Chip label={ordering ? '✓ Listo' : '☰ Ordenar'} on={ordering} onPress={() => (setOrdering((v) => !v), setUi({ sort: 'manual' }))} /> : null}
-              {section === 'papelera' && visible.length ? <Chip label="Vaciar papelera" onPress={emptyTrash} /> : null}
-            </View>
+            {section === 'papelera' && visible.length ? (
+              <View style={{ flexDirection: 'row' }}>
+                <Chip label="Vaciar papelera" onPress={emptyTrash} />
+              </View>
+            ) : null}
             {selected.size ? (
               <View style={{ gap: 8, borderRadius: 18, borderWidth: 1, borderColor: 'rgba(128,128,128,0.35)', padding: 10 }}>
                 <T size={13} weight="semibold">{`${selected.size} ${selected.size === 1 ? 'seleccionada' : 'seleccionadas'}`}</T>
@@ -365,7 +380,16 @@ function AgendaInner() {
           </Group>
         )}
 
-        <SectionRow title={`Tareas${tasks.length ? ` · ${tasks.length}` : ''}`} />
+        {/* P097: las tareas, plegadas, con cuántas quedan. */}
+        <Pressable onPress={() => setVerTareas((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: verTareas }} accessibilityLabel={`Tareas, ${pendientes} pendientes`}>
+          <Glass style={{ borderRadius: 20, padding: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+            <T weight="semibold" size={14}>☑ Tareas</T>
+            <T size={12} tone="muted" style={{ flex: 1 }}>{tasks.length ? `${pendientes} ${pendientes === 1 ? 'pendiente' : 'pendientes'}` : 'Sin tareas'}</T>
+            <T size={13} tone="muted">{verTareas ? '▴' : '▾'}</T>
+          </Glass>
+        </Pressable>
+        {verTareas ? (
+          <>
         {/* Una tarea se anota aquí mismo, sin modelo ni chat. */}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <TextInput
@@ -400,6 +424,8 @@ function AgendaInner() {
             ))}
           </Group>
         )}
+          </>
+        ) : null}
         <T size={12} tone="muted" style={{ textAlign: 'center' }}>
           Toca una nota para editarla o una tarea para marcarla; mantén pulsado para borrar.
         </T>

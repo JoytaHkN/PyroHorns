@@ -4,20 +4,19 @@
  */
 import { router } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
-import { Bar, ProgressRing } from '@/components/estudio/ui';
 import { Glass } from '@/components/glass';
+import { AnilloMeta } from '@/components/meta-viva';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { COURSES, lessonById, lessonKey } from '@/data/aprender';
+import { COURSES, lessonKey } from '@/data/aprender';
 import { WEBS } from '@/data/aprender/webs';
 import { LEVEL_COUNT, progress as banditProgress } from '@/lib/bandit';
+import { sigueCon } from '@/lib/aprender/sigue-con';
 import { doneCount, useAprender } from '@/store/aprender';
 import { useBandit } from '@/store/bandit';
 import { usePalette } from '@/theme/use-palette';
-
-const GRADIENT = ['#ff8a3d', '#e8452a'] as const;
 
 export default function Aprender() {
   const pal = usePalette();
@@ -26,50 +25,54 @@ export default function Aprender() {
   const banditDone = useBandit((s) => banditProgress(s.levels));
   const total = COURSES.reduce((n, c) => n + c.lessons.length, 0);
   const done = COURSES.reduce((n, c) => n + doneCount(lessons, c.lessons.map((l) => lessonKey(c.id, l.id))), 0);
-  const [lastCourse, lastLesson] = (last ?? '').split('/');
-  const resume = last ? lessonById(lastCourse ?? '', lastLesson ?? '') : null;
+  const siguiente = sigueCon(COURSES, (c, l) => !!lessons[lessonKey(c, l)]?.done, last ?? null);
+  const abrir = (c: string, l: string) => router.push({ pathname: '/aprender-leccion', params: { c, l } });
 
   return (
     <Screen>
       <BackHeader title="Aprender informática" subtitle={`${COURSES.length} cursos · ${total} lecciones con diagramas, simuladores y práctica`} />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
-        <Glass raised style={{ borderRadius: 24, padding: 16, gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <ProgressRing pct={(done / total) * 100} label={`${done}/${total}`} sub="lecciones" />
-            <View style={{ flex: 1, gap: 4 }}>
-              <T size={16} weight="bold">{done ? '¡Vas avanzando!' : 'Aprende viendo cómo funciona'}</T>
-              <T size={12} tone="muted">Cada lección: un diagrama animado paso a paso, un simulador para probar con tus manos, preguntas y una práctica en la terminal.</T>
-            </View>
-          </View>
-          {resume ? (
-            <Pill
-              primary
-              small
-              icon="spark"
-              label={`Seguir: ${resume.lesson.title}`}
-              onPress={() => router.push({ pathname: '/aprender-leccion', params: { c: resume.course.id, l: resume.lesson.id } })}
-            />
-          ) : null}
-        </Glass>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}>
+        {/* P097: lo primero es seguir donde lo dejaste (el anillo es el de su curso). */}
+        {siguiente ? (
+          <Pressable onPress={() => abrir(siguiente.courseId, siguiente.lessonId)} accessibilityRole="button" accessibilityLabel={`Sigue con ${siguiente.lessonTitle}`}>
+            <Glass raised style={{ borderRadius: 26, padding: 18, gap: 10 }}>
+              <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{done || last ? 'SIGUE CON' : 'EMPIEZA POR'}</T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                <View style={{ flex: 1, gap: 3 }}>
+                  <T size={18} weight="bold" maxScale={1.3} numberOfLines={3}>{siguiente.lessonTitle}</T>
+                  <T size={12} tone="muted" maxScale={1.3}>{`${siguiente.courseTitle} · lección ${siguiente.numero} de ${siguiente.de}`}</T>
+                </View>
+                <AnilloMeta percent={(100 * siguiente.hechas) / siguiente.de} size={62} stroke={7} label={`${siguiente.hechas}/${siguiente.de}`} />
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                <T size={12} tone="muted" style={{ flex: 1 }}>{`${done} de ${total} lecciones en total`}</T>
+                <Pill small primary label="Continuar ➤" onPress={() => abrir(siguiente.courseId, siguiente.lessonId)} />
+              </View>
+            </Glass>
+          </Pressable>
+        ) : (
+          <Glass raised style={{ borderRadius: 26, padding: 18, gap: 6 }}>
+            <T size={18} weight="bold">{`¡Terminaste las ${total} lecciones!`}</T>
+            <T size={13} tone="muted">Puedes repasar cualquiera desde su curso.</T>
+          </Glass>
+        )}
 
-        <SectionLabel>Cursos</SectionLabel>
+        <SectionLabel>Todos los cursos</SectionLabel>
         {COURSES.map((c) => {
           const n = doneCount(lessons, c.lessons.map((l) => lessonKey(c.id, l.id)));
           return (
             <Pressable key={c.id} onPress={() => router.push({ pathname: '/aprender-curso', params: { c: c.id } })} accessibilityRole="button" accessibilityLabel={`${c.title}. ${n} de ${c.lessons.length} lecciones`}>
-              <Glass style={{ borderRadius: 18, padding: 14, gap: 8 }}>
+              <Glass style={{ borderRadius: 22, padding: 14 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ width: 44, height: 44, borderRadius: 14, backgroundColor: pal.surface2, alignItems: 'center', justifyContent: 'center' }}>
                     <T size={22}>{c.emoji}</T>
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <T size={15} weight="semibold">{c.title}</T>
-                    <T size={12} tone="muted">{c.subtitle}</T>
+                    <T size={15} weight="semibold" maxScale={1.3}>{c.title}</T>
+                    <T size={12} tone="muted" maxScale={1.3}>{c.subtitle}</T>
                   </View>
-                  <T size={16} tone="muted">▸</T>
+                  <AnilloMeta percent={(100 * n) / c.lessons.length} size={48} stroke={5} label={`${n}/${c.lessons.length}`} />
                 </View>
-                <Bar pct={(n / c.lessons.length) * 100} colors={GRADIENT} />
-                <T size={11} tone="muted">{`${n} de ${c.lessons.length} lecciones`}</T>
               </Glass>
             </Pressable>
           );

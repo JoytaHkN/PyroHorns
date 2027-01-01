@@ -1,6 +1,9 @@
 /** Inicio de Finanzas (como el de Tally): el saldo de cada cuenta arriba, lo gastado del período alrededor de una dona y un toque por gasto. */
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
+import { VasoMeta } from '@/components/meta-viva';
+import { BarraViva } from '@/components/vivo';
 import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
@@ -80,11 +83,26 @@ export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; to
           </View>
           <Chip label="›" soft onPress={back ? () => setBack((n) => n - 1) : undefined} />
         </View>
-        <Donut data={sp.byCategory}>
-          <T size={11} tone="muted" numberOfLines={1}>{center === 'queda' ? 'Queda' : center === 'entro' ? 'Entró' : 'Gastado'}</T>
-          <Money value={center === 'queda' ? sp.income - sp.spent : center === 'entro' ? sp.income : sp.spent} size={22} weight="bold" revealed={eye} />
-          <T size={11} tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>{center === 'gastado' ? `Entró ${hide && !eye ? '••••' : pesos(sp.income)}` : `Gastado ${hide && !eye ? '••••' : pesos(sp.spent)}`}</T>
-        </Donut>
+        {/* P097: el mes manda: la dona y, al lado, lo que entró, lo que queda y cuánto de eso ya se gastó. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+          <Donut data={sp.byCategory} size={150} stroke={22}>
+            <T size={11} tone="muted" numberOfLines={1}>{center === 'queda' ? 'Queda' : center === 'entro' ? 'Entró' : 'Gastado'}</T>
+            <Money value={center === 'queda' ? sp.income - sp.spent : center === 'entro' ? sp.income : sp.spent} size={18} weight="bold" revealed={eye} />
+          </Donut>
+          <View style={{ flex: 1, gap: 4 }}>
+            <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.2 }}>{period === 'dia' ? 'ESTE DÍA' : period === 'anio' ? 'ESTE AÑO' : 'ESTE MES'}</T>
+            <T size={13} weight="semibold" maxScale={1.3}>{`Entró ${hide && !eye ? '••••' : pesos(sp.income)}`}</T>
+            <T size={13} tone="muted" maxScale={1.3}>{`${sp.income - sp.spent < 0 ? 'Te pasaste por' : 'Quedan'} ${hide && !eye ? '••••' : pesos(Math.abs(sp.income - sp.spent))}`}</T>
+            {sp.income > 0 ? (
+              <>
+                <BarraViva percent={(100 * sp.spent) / sp.income} color={sp.spent > sp.income ? '#EF4444' : pal.ink} margenArriba={4} />
+                <T size={11} tone="muted" maxScale={1.3}>{`${Math.round((100 * sp.spent) / sp.income)} % de lo que entró`}</T>
+              </>
+            ) : (
+              <T size={11} tone="muted" maxScale={1.3}>{`Gastado ${hide && !eye ? '••••' : pesos(sp.spent)}`}</T>
+            )}
+          </View>
+        </View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' }}>
           {sp.byCategory.slice(0, 5).map(([c, v]) => (
             <View key={c} style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>
@@ -95,18 +113,41 @@ export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; to
         </View>
       </Glass>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        <Pill primary label="Anotar" icon="plus" onPress={() => go({ t: 'mov', initial: { kind: 'gasto' } })} />
-        <Pill label="Ingreso" onPress={() => go({ t: 'mov', initial: { kind: 'ingreso', category: 'Sueldo' } })} />
-        <Pill label="Transferir" onPress={() => go({ t: 'transfer' })} />
-        <Pill label="Ajustar saldo" onPress={() => go({ t: 'ajuste' })} />
+      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+        <View style={{ flex: 1 }}>
+          <Pill primary label="Anotar gasto" icon="plus" onPress={() => go({ t: 'mov', initial: { kind: 'gasto' } })} />
+        </View>
+        <Pill
+          label="⋯"
+          onPress={() =>
+            Alert.alert('Otros movimientos', undefined, [
+              { text: 'Ingreso', onPress: () => go({ t: 'mov', initial: { kind: 'ingreso', category: 'Sueldo' } }) },
+              { text: 'Transferir', onPress: () => go({ t: 'transfer' }) },
+              { text: 'Ajustar saldo', onPress: () => go({ t: 'ajuste' }) },
+              { text: 'Cancelar', style: 'cancel' },
+            ])
+          }
+        />
       </View>
-      <T size={12} tone="muted">Un toque por gasto: elige la categoría y escribe el monto.</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 4 }}>UN TOQUE POR GASTO</T>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
         {cats.map((c) => (
           <Chip key={c} label={`${emojiFor(c)} ${c}`} soft onPress={() => (finTap(), go({ t: 'mov', initial: { kind: 'gasto', category: c } }))} />
         ))}
-      </View>
+      </ScrollView>
+      {/* El cupo de cada tarjeta de crédito con cupo total, como vaso (el mismo de Patrimonio). */}
+      {list.filter((a) => a.kind === 'credito' && a.limit && a.limit > 0).map((a) => {
+        const libre = balance(a.id, records);
+        return (
+          <Glass key={a.id} style={{ borderRadius: 20, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <VasoMeta ancho={26} alto={38} percent={(100 * libre) / a.limit!} error={libre / a.limit! < 0.1} etiqueta={`Cupo disponible de ${a.name}`} />
+            <View style={{ flex: 1 }}>
+              <T weight="semibold" size={13} numberOfLines={1}>{a.name}</T>
+              <T size={11} tone="muted" maxScale={1.3}>{`Cupo disponible ${Math.max(0, Math.round((100 * libre) / a.limit!))} %${hide && !eye ? '' : ` · ${pesos(libre)}`}`}</T>
+            </View>
+          </Glass>
+        );
+      })}
 
       {day.length ? (
         <View style={{ gap: 6 }}>

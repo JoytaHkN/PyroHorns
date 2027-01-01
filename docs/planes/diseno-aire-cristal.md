@@ -66,3 +66,6 @@ El commit `2cac153` decía «capas 1-5», pero comparando la app antes y despué
 
 ### Extensión a las pestañas (P097, 2027-01-01)
 Maqueta `.pyrohorns/vista-previa/rediseno-explorar-perfil-taller.html` aprobada tal cual. Hechos: Explorar (`CategoriaTarjeta`, 1 columna con letra grande), Perfil (chips de cuentas sobre `store/cuentas-estado`; las filas llevan solo el nombre) y Taller («Seguir en», tira «Otros proyectos», «Todos los proyectos» plegado y un solo desplegable de ajustes). Siguientes tandas decididas: Finanzas, Aprender y Notas.
+
+### Tanda Finanzas, Aprender y Notas (P097, 2027-01-01)
+Maqueta `.pyrohorns/vista-previa/rediseno-finanzas-aprender-notas.html` aprobada tal cual (decididos: vistas de Notas en «⋯»; en Finanzas solo «Anotar gasto» a la vista). Hechos en `finanzas/inicio.tsx`, `aprender.tsx` (+ `lib/aprender/sigue-con.ts`) y `agenda.tsx`. Pendiente probar en el móvil y, si se quiere, extender a otras pantallas por tandas.
