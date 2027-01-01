@@ -5,10 +5,11 @@ import { Glass } from './glass';
 import { Icon, IconTile, type IconName } from './icons';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
+import { BarraViva } from './vivo';
 
 export function SectionLabel({ children }: { children: string }) {
   return (
-    <T weight="semibold" size={12} tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1.4, marginTop: 14, marginLeft: 6 }}>
+    <T weight="semibold" size={12} tone="muted" style={{ textTransform: 'uppercase', letterSpacing: 1.6, marginTop: 22, marginBottom: 2, marginLeft: 8 }}>
       {children}
     </T>
   );
@@ -145,21 +146,16 @@ export function PlasmaTag({ children }: { children: string }) {
   );
 }
 
+/** Barra de progreso de la app (descargas, importaciones…): se llena con suavidad hasta su valor (0 a 1). */
 export function ProgressBar({ value }: { value: number }) {
-  const pal = usePalette();
-  const pct = Math.max(0, Math.min(1, value));
-  return (
-    <View style={{ height: 6, borderRadius: 3, backgroundColor: pal.surface2, marginTop: 8, overflow: 'hidden' }}>
-      <PlasmaGradient style={{ width: `${pct * 100}%`, height: '100%', borderRadius: 3 }} />
-    </View>
-  );
+  return <BarraViva percent={value * 100} alto={6} margenArriba={8} fill={(estilo) => <PlasmaGradient style={estilo as object} />} />;
 }
 
 /** Tarjeta grande pulsable (proyectos, importar). */
 export function Card({ children, onPress, center }: { children: ReactNode; onPress?: () => void; center?: boolean }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => ({ opacity: pressed ? 0.75 : 1, transform: [{ scale: pressed ? 0.99 : 1 }] })}>
-      <Glass raised style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14, padding: 16, borderRadius: 24 }}>
+      <Glass raised style={{ flexDirection: 'row', alignItems: 'center', justifyContent: center ? 'center' : 'flex-start', gap: 14, padding: 18, borderRadius: 26 }}>
         {children}
       </Glass>
     </Pressable>

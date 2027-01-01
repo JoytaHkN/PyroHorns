@@ -36,7 +36,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
   // Tableta con barra de tareas: Android no siempre la cuenta en los márgenes y tapa lo de abajo; si no avisa, se deja sitio.
   const taskbar = layout.sidebar && insets.bottom === 0 ? 48 : 0;
   const body = scroll ? (
-    <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: insets.bottom + 28, gap: 14 }}>
+    <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: insets.bottom + 32, gap: 18 }}>
       {children}
     </ScrollView>
   ) : (
@@ -120,10 +120,10 @@ export function RoundButton({
 /** Título de la pantalla, compacto: «volver» está abajo, en la barra. */
 export function BackHeader({ title, right, subtitle }: { title: string; right?: ReactNode; subtitle?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 10 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingTop: 16, paddingBottom: 12 }}>
       <View style={{ flex: 1, gap: 4 }}>
         {/* Con algo a la derecha (un buscador) y letra muy grande, el título se encoge en vez de partirse a media palabra. */}
-        <T weight="bold" size={28} {...(right ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.55 } : {})}>
+        <T weight="bold" size={30} {...(right ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.55 } : {})}>
           {title}
         </T>
         {subtitle ? (

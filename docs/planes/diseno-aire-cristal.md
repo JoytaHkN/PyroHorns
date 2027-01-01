@@ -48,3 +48,13 @@ Decidido 2027-01-01. Base: video (jerarquía, liquid glass, menú, gráficos, ob
 
 ## Orden de entrega
 Capa 1 → verificar → Capa 2 → … (una capa por vez, cada una probada). Pilotos: Inicio, Chat, Descargas, Finanzas; luego extender al resto.
+
+## Estado real por capas (verificado el 2027-01-01, P097)
+El commit `2cac153` decía «capas 1-5», pero comparando la app antes y después (capturas del mismo tamaño) solo la capa 3 se notaba; el resto eran cambios de unos pocos píxeles o decimales.
+| Capa | Lo que dejó `2cac153` | Lo que se completó en P097 |
+|---|---|---|
+| 1 Jerarquía y aire | Relleno 16→20 y título 24→28 | Relleno 22, separación 18 entre bloques, título 30, etiquetas de sección con más aire (`screen.tsx`, `list.tsx`). **Falta:** los pilotos (Inicio, Chat, Descargas, Finanzas) con una sola acción protagonista, y `text.tsx` y `premium.tsx` |
+| 2 Vidrio y fondo | Decimales de opacidad (no se veía) | Fondo Aurora más vivo (luces +35 % y más grandes) y tarjetas más redondeadas (`glass.tsx`) |
+| 3 Menú cápsula | Hecho (solo las cuatro pestañas principales) | — |
+| 4 Gráficos vivos | Barras y anillo de «Uso»; el `Bar` estaba **dentro** de la pantalla y la animación se reiniciaba en cada cambio | Corregido; módulo `vivo.tsx` (barra, columna y contador); dona y barras de Finanzas; todas las barras de progreso (`ProgressBar`: descargas, importaciones…) |
+| 5 Objetos que responden | No se hizo | **Falta:** anillos o «vaso» de progreso en metas, hábitos y descargas, el micro-aviso al completar y la mascota con estado |

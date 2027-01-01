@@ -24,10 +24,10 @@ const GLASS = {
     shadow: '0 18px 44px rgba(0,0,0,0.55)',
     // Brasa del tema (dinámica), violeta, ámbar y segundo acento cromático del tema.
     lights: [
-      ['#ff5a28', 0.46],
-      ['#786eff', 0.30],
-      ['#ffb428', 0.24],
-      ['#D9106A', 0.20],
+      ['#ff5a28', 0.62],
+      ['#786eff', 0.44],
+      ['#ffb428', 0.34],
+      ['#D9106A', 0.30],
     ],
   },
   light: {
@@ -67,10 +67,10 @@ export function useGlass() {
 
 /** Manchas de luz del fondo: centro (x, y), radios y cuál de las cuatro luces. */
 const LIGHTS = [
-  ['5%',  '5%',  '65%', '45%', 0],
-  ['95%', '30%', '55%', '40%', 1],
-  ['15%', '85%', '55%', '38%', 2],
-  ['88%', '92%', '50%', '35%', 3],
+  ['5%',  '4%',  '85%', '55%', 0],
+  ['96%', '32%', '70%', '48%', 1],
+  ['12%', '86%', '70%', '46%', 2],
+  ['90%', '94%', '64%', '42%', 3],
 ] as const;
 
 export function Aurora() {
@@ -119,7 +119,7 @@ export function Glass({ children, style, fire, unclipped, raised }: { children: 
     ? { flex: flex === undefined ? undefined : 1, flexGrow: undefined, flexShrink: undefined, alignSelf: undefined, width: width === undefined ? undefined : '100%', margin: 0, marginTop: 0, marginBottom: 0, marginHorizontal: 0, marginVertical: 0 }
     : null;
   const card = (
-    <View style={[{ borderRadius: 22, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden', backgroundColor: glass.baseBg }, style, fill]}>
+    <View style={[{ borderRadius: 24, borderWidth: 1, borderColor: glass.border, borderTopColor: glass.shine, overflow: unclipped ? 'visible' : 'hidden', backgroundColor: glass.baseBg }, style, fill]}>
       <Sheen radius={unclipped ? (flat.borderRadius as number) : undefined} />
       {fire ? (
         <LinearGradient pointerEvents="none" colors={theme.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, { opacity: 0.18 }]} />
