@@ -6,7 +6,7 @@ import { Alert } from '@/components/dialog';
 import { TextField } from '@/components/finanzas/ui';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
 import { errorSummary } from '@/lib/log';
@@ -30,6 +30,7 @@ export function Cola() {
   const [variants, setVariants] = useState<{ base: string; list: Variant[] } | null>(null);
   const [channels, setChannels] = useState<PlaylistEntry[] | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [ayuda, setAyuda] = useState(false);
   const { tvs, device, queue, at, busy, playing, repeat, shuffle, hold } = cast;
 
   const pick = async (types: string[], label: string) => {
@@ -98,11 +99,21 @@ export function Cola() {
         </Glass>
       ) : null}
 
-      <SectionLabel>Televisor</SectionLabel>
-      <Group>
-        <Item first icon="search" tile={<Tile3D emoji="📡" size={38} />} title={tvs ? 'Buscar otra vez' : 'Buscar televisores'} subtitle="DLNA y Chromecast en la misma wifi" onPress={() => (busy ? undefined : void cast.search().catch(fail))} />
-        <Item icon="remote" tile={<Tile3D emoji="🪞" size={38} />} title="Duplicar la pantalla" subtitle="Abre la pantalla inalámbrica de Android: se ve todo el teléfono" onPress={() => !castMirror() && Alert.alert('No disponible', 'Búscalo en Ajustes → Conexión de dispositivos → Proyección inalámbrica.')} />
-      </Group>
+      {/* P097: manda «En la tele»: el televisor elegido y sus acciones. */}
+      <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 10 }}>
+        <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>EN LA TELE</T>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <View style={{ flex: 1 }}>
+            <T size={15} weight="bold" maxScale={1.3}>{device ? `📺 ${device.name}` : 'Ningún televisor elegido'}</T>
+            <T size={11} tone="muted" maxScale={1.3}>{device ? `${device.type === 'cast' ? 'Chromecast' : 'DLNA'} · cola ${queue.length ? `de ${queue.length}` : 'vacía'}` : 'DLNA y Chromecast en la misma wifi'}</T>
+          </View>
+          <Pill small primary label={tvs ? 'Buscar otra vez' : device ? 'Buscar otra' : 'Buscar televisores'} onPress={() => (busy ? undefined : void cast.search().catch(fail))} />
+        </View>
+        <View style={{ flexDirection: 'row' }}>
+          <Pill small label="🖥 Duplicar pantalla" onPress={() => !castMirror() && Alert.alert('No disponible', 'Búscalo en Ajustes → Conexión de dispositivos → Proyección inalámbrica.')} />
+        </View>
+        <T size={11} tone="muted">Duplicar abre la pantalla inalámbrica de Android: se ve todo el teléfono.</T>
+      </Glass>
       {tvs ? (
         tvs.length ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
@@ -115,15 +126,16 @@ export function Cola() {
         )
       ) : null}
 
-      <SectionLabel>Agregar a la cola</SectionLabel>
+      <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+        <TextField value={link} onChange={setLink} label="Enlace de video o lista (https)" placeholder="https://…/video.mp4, .m3u8 o una lista .m3u" />
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Pill primary label="Agregar" onPress={() => void addLink()} />
+          {working ? <Spinner /> : null}
+        </View>
+      </Glass>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         <Pill label="🎞️ Videos o audios" onPress={() => void pick(['video/*', 'audio/*', 'application/octet-stream'], 'Videos y audios').catch(fail)} />
         <Pill label="🖼️ Fotos" onPress={() => void pick(['image/*'], 'Fotos').catch(fail)} />
-      </View>
-      <TextField value={link} onChange={setLink} label="Enlace de video o lista (https)" placeholder="https://…/video.mp4, .m3u8 o una lista .m3u" />
-      <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
-        <Pill small primary label="Agregar enlace" onPress={() => void addLink()} />
-        {working ? <Spinner /> : null}
       </View>
       {variants ? (
         <Glass raised style={{ borderRadius: 18, padding: 12, gap: 8 }}>
@@ -208,7 +220,11 @@ export function Cola() {
       ) : (
         <T size={13} tone="muted">La cola está vacía. Agrega videos, audios, fotos o enlaces; se ven uno tras otro.</T>
       )}
-      <T size={11} tone="muted">Si la tele no abre un .mkv, se pasa a MP4 sin perder calidad (el audio AC3 o DTS no cabe). Los enlaces los baja la tele sola: no sirven los que piden inicio de sesión o cabeceras especiales. Las teles sin DLNA ni Chromecast solo pueden duplicar la pantalla.</T>
+      <Collapsible title="ℹ Formatos y tele sin DLNA" open={ayuda} onToggle={() => setAyuda(!ayuda)}>
+        <View style={{ padding: 12 }}>
+          <T size={11} tone="muted">Si la tele no abre un .mkv, se pasa a MP4 sin perder calidad (el audio AC3 o DTS no cabe). Los enlaces los baja la tele sola: no sirven los que piden inicio de sesión o cabeceras especiales. Las teles sin DLNA ni Chromecast solo pueden duplicar la pantalla.</T>
+        </View>
+      </Collapsible>
     </View>
   );
 }

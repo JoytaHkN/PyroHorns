@@ -10,7 +10,7 @@ import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { ImportBar } from '@/components/import-bar';
 import { TiraDeslizable } from '@/components/tira-deslizable';
-import { Chip } from '@/components/premium';
+import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MALLA } from '@/data/ciber';
@@ -265,23 +265,20 @@ export default function Escaner() {
     <Screen keyboard>
       <BackHeader title="Escáner" subtitle="Documentos, identificaciones y recibos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Chip label="✍️ Mis firmas y huellas" soft onPress={() => router.push('/sellos')} />
-        <TiraDeslizable>
-          {MODES.map((x) => (
-            <Chip key={x.id} label={`${x.emoji} ${x.label}`} soft={mode !== x.id} onPress={() => setMode(x.id)} />
-          ))}
-        </TiraDeslizable>
-        <T size={12} tone="muted">{m.hint}</T>
-        <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-          <Pressable onPress={() => void capture('camera')} accessibilityRole="button" style={{ flex: 1, minWidth: 150, alignItems: 'center', gap: 4, borderRadius: 18, paddingVertical: 20, backgroundColor: pal.ink }}>
-            <T size={28}>📷</T>
-            <T weight="semibold" style={{ color: pal.bg }}>{pages.length ? 'Otra página' : 'Escanear'}</T>
-          </Pressable>
-          <Pressable onPress={() => void capture('galeria')} accessibilityRole="button" style={{ flex: 1, minWidth: 150, alignItems: 'center', gap: 4, borderRadius: 18, paddingVertical: 20, borderWidth: 1, borderColor: pal.line }}>
-            <T size={28}>🖼️</T>
-            <T weight="semibold">Desde la galería</T>
-          </Pressable>
-        </View>
+        {/* P097: manda «escanear un documento»: tipo, botón grande y galería en una sola tarjeta. */}
+        <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 10 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{pages.length ? 'AÑADIR OTRA PÁGINA' : 'ESCANEAR UN DOCUMENTO'}</T>
+          <TiraDeslizable>
+            {MODES.map((x) => (
+              <Chip key={x.id} label={`${x.emoji} ${x.label}`} soft={mode !== x.id} onPress={() => setMode(x.id)} />
+            ))}
+          </TiraDeslizable>
+          <T size={12} tone="muted">{m.hint}</T>
+          <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <Pill primary label={pages.length ? '📷 Otra página' : '📷 Escanear'} onPress={() => void capture('camera')} />
+            <Pill label="🖼️ Galería" onPress={() => void capture('galeria')} />
+          </View>
+        </Glass>
         {busy ? <ImportBar text={busy} fraction={frac} /> : null}
 
         {pages.length ? (
@@ -303,12 +300,12 @@ export default function Escaner() {
               ))}
             </View>
 
-            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+            <TiraDeslizable gap={8}>
               <Chip label="📄 Guardar PDF" onPress={() => void exportPdf()} />
               <Chip label="🔎 Leer el texto" soft onPress={() => void readAll()} />
               <Chip label="📝 Texto a una nota" soft onPress={toNote} />
               <Chip label="Vaciar" soft onPress={() => Alert.alert('¿Quitar todas las páginas?', 'No se borra ningún PDF ya guardado.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Quitar', style: 'destructive', onPress: () => setPages([]) }])} />
-            </View>
+            </TiraDeslizable>
 
             <T weight="semibold">Buscar palabras</T>
             <TextInput value={query} onChangeText={setQuery} onFocus={() => setSearching(true)} placeholder={pages.some((p) => p.text) ? 'Palabras que buscas en tus páginas' : 'Primero toca «Leer el texto»'} placeholderTextColor={pal.muted} accessibilityLabel="Buscar palabras en las páginas" style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: pal.text, fontFamily: fonts.ui }} />
@@ -345,6 +342,12 @@ export default function Escaner() {
             </View>
           </Glass>
         ) : null}
+        <Pressable onPress={() => router.push('/sellos')} accessibilityRole="button" accessibilityLabel="Mis firmas y huellas">
+          <Glass style={{ borderRadius: 18, paddingHorizontal: 14, minHeight: 48, flexDirection: 'row', alignItems: 'center' }}>
+            <T weight="bold" size={13} style={{ flex: 1 }}>✍️ Mis firmas y huellas</T>
+            <T tone="muted">›</T>
+          </Glass>
+        </Pressable>
       </ScrollView>
     </Screen>
   );

@@ -93,3 +93,8 @@ Maqueta `.pyrohorns/vista-previa/rediseno-proyectos-modelos-uso-agenda.html` apr
 - **Torrents:** arriba lo que se baja (anillo, «Detener»), una fila para agregar, tira con Pegar, Elegir .torrent y las dos búsquedas (cada una abre su formulario dentro de la pantalla), lista con estados y «ℹ» plegado.
 - **Fotos pro:** «Empieza eligiendo una herramienta» (las fotos se eligen dentro de cada herramienta, como antes), herramientas en tarjetas de dos columnas, «Describir la foto» y «Requisitos y tiempos» plegados; la descripción completa de cada herramienta se ve al abrirla.
 - **Ubicar foto:** «Elige una o varias fotos» con «Archivos» y el porqué de las fotos sin ubicación en «ℹ».
+
+## Tanda: Escáner, «Lo que el asistente sabe de mí» y Transmitir (maqueta aprobada «tal cual»; sin probar en el móvil)
+- **Escáner:** una tarjeta «Escanear un documento» (tipo en tira, «Escanear» y «Galería»); las acciones de las páginas en una tira; «Mis firmas y huellas» baja a una fila.
+- **Lo que el asistente sabe de mí:** arriba el resumen en chips; el mismo formulario (`ContextForm`) se abre desde «Editar mis datos y mis notas».
+- **Transmitir (Cola):** tarjeta «En la tele» (televisor elegido, «Buscar», «Duplicar pantalla»), el enlace con «Agregar» y la explicación de formatos en «ℹ».
