@@ -34,6 +34,7 @@ import { applyMethodology, confirmMethodology } from '@/lib/metodologia-run';
 import { scriptsOf } from '@/lib/project-actions';
 import { GH_ACTIONS, ghScript, publishScript } from '@/lib/projects';
 import { useClaude } from '@/store/claude';
+import { useKeyboardOpen } from '@/components/use-keyboard-open';
 import { QueueList } from '@/components/queue-list';
 import { Glass } from '@/components/glass';
 import { Sheet } from '@/components/sheet';
@@ -325,6 +326,7 @@ function Welcome({ agent, agentName, onPick, onProbadores }: { agent: WorkshopAg
 const autoTried = new Set<string>();
 
 export default function WorkshopChat() {
+  const typing = useKeyboardOpen();
   const ring = useTheme().colors[1];
   // P065: `prefill` deja escrito un mensaje (un hallazgo de «Probadores con IA») para revisarlo y enviarlo.
   const { path = '', name = '', prefill } = useLocalSearchParams<{ path: string; name?: string; prefill?: string }>();
@@ -803,7 +805,7 @@ export default function WorkshopChat() {
           // Una sola fila que se desliza hacia los lados: con muchas imágenes la caja de escribir no se queda sin sitio.
           <View style={{ paddingBottom: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12 }}>
-              <T size={11} tone="muted" numberOfLines={3} style={{ flexShrink: 1 }}>{reading || `${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca una imagen para verla · ✕ para quitarla`}</T>
+              <T size={11} tone="muted" numberOfLines={typing ? 1 : 2} style={{ flexShrink: 1 }}>{reading || (typing ? `${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'}` : `${attached.length} ${attached.length === 1 ? 'adjunto' : 'adjuntos'} · toca una imagen para verla · ✕ para quitarla`)}</T>
               {reading ? (
                 // Para la lectura (ffmpeg, OCR, dictado) y envía con lo que haya: el mensaje dice qué quedó sin leer.
                 <Pressable onPress={() => { readStop.current = true; }} accessibilityRole="button" accessibilityLabel="Dejar de leer y enviar ya" hitSlop={8}>
@@ -815,9 +817,9 @@ export default function WorkshopChat() {
                 </Pressable>
               ) : null}
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: 76, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 8, paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ maxHeight: typing ? 52 : 76, flexGrow: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 8, paddingVertical: 4 }} keyboardShouldPersistTaps="handled">
               {attached.map((a, i) => (
-                <PendingThumb key={`${a.uri}-${i}`} url={a.uri} name={a.name} size={60} image={imageAttachment(a.name)} onRemove={() => setAttached((list) => list.filter((_, j) => j !== i))} />
+                <PendingThumb key={`${a.uri}-${i}`} url={a.uri} name={a.name} size={typing ? 44 : 60} image={imageAttachment(a.name)} onRemove={() => setAttached((list) => list.filter((_, j) => j !== i))} />
               ))}
             </ScrollView>
           </View>
