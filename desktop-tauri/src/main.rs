@@ -5,6 +5,8 @@
 mod almacen;
 mod archivos;
 mod documentos;
+mod embeddings;
+mod sistema;
 mod motor;
 
 use almacen::Almacen;
@@ -73,6 +75,17 @@ struct Cache(PathBuf);
 #[tauri::command]
 async fn fs_call(cache: State<'_, Cache>, op: String, args: serde_json::Value) -> Result<serde_json::Value, String> {
     let cache = cache.0.clone();
+    // Los vectores esperan a un servidor por HTTP: van en asíncrono; el resto de operaciones, en un hilo aparte.
+    if op == "embed_texts" {
+        let modelo = args.get("model").and_then(|v| v.as_str()).ok_or("Falta el modelo.")?.to_string();
+        let textos: Vec<String> = args.get("texts").and_then(|v| v.as_array()).map(|a| a.iter().filter_map(|t| t.as_str().map(String::from)).collect()).unwrap_or_default();
+        let hilos = args.get("threads").and_then(|v| v.as_u64()).unwrap_or(4);
+        return embeddings::vectores(&archivos::ruta(&modelo).to_string_lossy(), &textos, hilos).await.map(|v| serde_json::json!(v));
+    }
+    if op == "embed_free" {
+        embeddings::parar();
+        return Ok(serde_json::Value::Null);
+    }
     tauri::async_runtime::spawn_blocking(move || archivos::despachar(&op, &args, &cache)).await.map_err(|e| e.to_string())?
 }
 
@@ -167,6 +180,8 @@ fn main() {
             });
             let script = PUENTE.replace("__DATOS__", &serde_json::to_string(&almacen.todo())?).replace("__RUTAS__", &rutas.to_string());
             documentos::configurar(app.path().resource_dir()?.join("pdfium"));
+            embeddings::configurar(app.path().resource_dir()?);
+            sistema::configurar(datos.clone());
             app.manage(almacen);
             app.manage(Cache(cache));
             app.manage(Descargas::default());
@@ -192,6 +207,7 @@ fn main() {
                 if let Some(motor) = app.try_state::<Motor>() {
                     motor.parar();
                 }
+                embeddings::parar();
             }
         });
 }

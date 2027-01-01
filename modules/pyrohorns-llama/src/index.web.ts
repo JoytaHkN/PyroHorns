@@ -4,6 +4,16 @@ import { fsAsync, fsSync, puenteArchivos, type InfoArchivo } from '../../../src/
 /** En el escritorio (Tauri) los archivos son reales; en el navegador suelto no hay nada. */
 const escritorio = (): boolean => puenteArchivos() !== null;
 
+/** Una operación de sistema del escritorio (síncrona, como en el teléfono); si falla o no es el escritorio, `otro`. */
+function sistema<T>(op: string, args: Record<string, unknown>, otro: T): T {
+  if (!escritorio()) return otro;
+  try {
+    return fsSync<T>(op, args);
+  } catch {
+    return otro;
+  }
+}
+
 export async function isLlamaNativeAvailable(): Promise<boolean> {
   return false;
 }
@@ -23,19 +33,27 @@ export function fileSize(path: string): number {
 }
 
 export function readDiagnostics(): string | null {
-  return null;
+  return sistema<string | null>('diag_read', {}, null);
 }
 
-export function clearDiagnostics(): void {}
+export function clearDiagnostics(): void {
+  sistema('diag_clear', {}, null);
+}
 
-export function appendDiag(_line: string): void {}
+export function appendDiag(line: string): void {
+  sistema('diag_append', { line }, null);
+}
 
-export function appendDiagText(_line: string): void {}
+export function appendDiagText(line: string): void {
+  sistema('diag_text_append', { line }, null);
+}
 
-export function clearDiagTexts(): void {}
+export function clearDiagTexts(): void {
+  sistema('diag_texts_clear', {}, null);
+}
 
-export async function fullDiagnostics(_logcatLines?: number): Promise<string | null> {
-  return null;
+export async function fullDiagnostics(logcatLines?: number): Promise<string | null> {
+  return sistema<string | null>('diag_full', { lines: logcatLines ?? 200 }, null);
 }
 
 export async function writeTextFile(path: string, text: string): Promise<void> {
@@ -62,22 +80,24 @@ export async function benchRun(): Promise<string> {
 }
 
 export function readMemoryInfo(): string | null {
-  return null;
+  return sistema<string | null>('mem_info', {}, null);
 }
 
 export function readCpuInfo(): string | null {
-  return null;
+  return sistema<string | null>('cpu_info', {}, null);
 }
 
 export function readDeviceStatus(): string | null {
-  return null;
+  return sistema<string | null>('device_status', {}, null);
 }
 
 export function resetPeakMemory(): boolean {
-  return false;
+  return sistema<boolean>('reset_peak', {}, false);
 }
 
-export function keepScreenOn(_on: boolean): void {}
+export function keepScreenOn(on: boolean): void {
+  sistema('screen_on', { on }, null);
+}
 
 export async function loadModel(): Promise<number> {
   throw new Error('El motor nativo solo está disponible en Android');
@@ -187,12 +207,16 @@ export async function cancel(): Promise<void> {}
 
 export async function unloadModel(): Promise<void> {}
 
-export function startWork(_label: string, _route = '', _awake = true): void {}
+export function startWork(_label: string, _route = '', awake = true): void {
+  sistema('work_start', { awake }, null);
+}
 
-export function stopWork(): void {}
+export function stopWork(): void {
+  sistema('work_stop', {}, null);
+}
 
 export function isWorking(): boolean {
-  return false;
+  return sistema<boolean>('work_is', {}, false);
 }
 
 export function closeAssistant(): void {}
@@ -202,11 +226,12 @@ export function isAssistant(): boolean {
 }
 
 export function openAssistantSettings(): void {}
+/** En el escritorio no hay optimización de batería que limite la app: cuenta como ya permitido. */
 export function ignoringBatteryOptimizations(): boolean {
-  return false;
+  return escritorio();
 }
 export function requestIgnoreBatteryOptimizations(): boolean {
-  return false;
+  return escritorio();
 }
 
 export function findLauncherApp(_labels: string[]): string {
@@ -374,7 +399,7 @@ export async function listEvents(_startMs: number, _endMs: number): Promise<stri
 }
 
 export function deviceModel(): string {
-  return 'navegador';
+  return sistema<string>('device_model', {}, 'navegador');
 }
 
 export async function requestLocationPermission(): Promise<boolean> {
@@ -466,10 +491,13 @@ export async function readDocument(uri: string, kind: string): Promise<string> {
   if (escritorio()) return fsAsync<string>('read_document', { path: uri, kind });
   throw new Error('Solo en Android.');
 }
-export async function embedTexts(_model: string, _texts: string[], _threads: number): Promise<number[][]> {
-  throw new Error('Solo en Android.');
+export async function embedTexts(model: string, texts: string[], threads: number): Promise<number[][]> {
+  if (!escritorio()) throw new Error('Solo en Android.');
+  return fsAsync<number[][]>('embed_texts', { model, texts, threads });
 }
-export async function embedFree(): Promise<void> {}
+export async function embedFree(): Promise<void> {
+  if (escritorio()) await fsAsync('embed_free', {});
+}
 export async function pdfPageTexts(uri: string): Promise<string[]> {
   if (escritorio()) return fsAsync<string[]>('pdf_pages', { path: uri });
   throw new Error('Solo en Android');
@@ -589,4 +617,4 @@ export const webCookies = (_url: string): string => '';
 export const forgetWebCookies = (_url: string): number => 0;
 export const takeRoute = (): string => '';
 export const isMetered = (): boolean => false;
-export const isCharging = (): boolean => false;
+export const isCharging = (): boolean => sistema<boolean>('is_charging', {}, false);

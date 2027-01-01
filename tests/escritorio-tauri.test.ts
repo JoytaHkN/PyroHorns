@@ -32,7 +32,7 @@ ok('el puerto del motor es el mismo que en Electron', read('desktop-tauri/src/mo
 ok('no se abre más que la ventana principal', JSON.stringify(conf.app.windows) === '[]' && main.includes('"main"'));
 
 // Archivos: cada operación que pide la interfaz existe en Rust, y Metro cambia expo-file-system solo en web.
-const rust = read('desktop-tauri/src/archivos.rs') + read('desktop-tauri/src/documentos.rs');
+const rust = ['archivos', 'documentos', 'sistema', 'embeddings', 'main'].map((f) => read(`desktop-tauri/src/${f}.rs`)).join('\n');
 const ts = ['src/desktop/fs/modulo-archivos.ts', 'src/desktop/fs/modulo-legacy.ts', 'modules/pyrohorns-llama/src/index.web.ts'].map(read).join('\n');
 const ops = [...new Set([...ts.matchAll(/fs(?:Sync|Async)(?:<[^>]*(?:<[^>]*>)?[^>]*>)?\('(\w+)'/g)].map((m) => m[1] ?? ''))];
 ok('hay operaciones de archivos en la interfaz', ops.length >= 20);
@@ -43,4 +43,7 @@ ok('pdfium va en el paquete y en el CI con huella', conf.bundle.resources['../de
 ok('el idioma del OCR se valida antes de llamar a Tesseract', read('desktop-tauri/src/documentos.rs').includes('is_ascii_alphanumeric'));
 ok('el protocolo síncrono solo contesta a la propia interfaz', rust.includes('ORIGENES') && rust.includes('403'));
 ok('los nombres que salen de la carpeta se rechazan', rust.includes('fn nombre_seguro'));
+ok('las órdenes de sistema y de vectores de la interfaz existen en Rust', ['mem_info', 'cpu_info', 'device_status', 'diag_read', 'work_start', 'embed_texts', 'embed_free'].every((o) => rust.includes(`"${o}"`)));
+ok('los vectores y el sistema están conectados a la interfaz', read('modules/pyrohorns-llama/src/index.web.ts').includes("fsAsync<number[][]>('embed_texts'") && read('src/lib/doc-index.ts').includes('!desktop'));
+ok('el servidor de vectores usa su propio puerto y se apaga al cerrar', read('desktop-tauri/src/embeddings.rs').includes('PUERTO: u16 = 8809') && read('desktop-tauri/src/main.rs').includes('embeddings::parar()'));
 done();

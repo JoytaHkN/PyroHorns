@@ -280,6 +280,8 @@ pub fn despachar(op: &str, a: &Value, cache: &Path) -> Result<Value, String> {
             fs::copy(&origen, &destino).map_err(err)?;
             Ok(json!(direccion(&destino)))
         }
+        "mem_info" | "reset_peak" | "cpu_info" | "device_status" | "device_model" | "is_charging" | "diag_append" | "diag_text_append" | "diag_read" | "diag_clear"
+        | "diag_texts_clear" | "diag_full" | "work_start" | "work_stop" | "work_is" | "screen_on" => crate::sistema::despachar(op, a),
         "read_document" | "pdf_pages" | "pdf_render" | "ocr_image" | "ocr_page" => crate::documentos::despachar(op, a, cache),
         otro => Err(format!("Operación de archivos desconocida: {otro}")),
     }

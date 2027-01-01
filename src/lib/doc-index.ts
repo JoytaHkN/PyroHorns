@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { Directory, File } from 'expo-file-system';
 import { embedFree, embedTexts, pdfPageTexts, readDocument } from '@pyrohorns/llama';
 import { modelById } from '@/data/models';
+import { desktop } from '@/lib/desktop';
 import { chunksOfDoc, useChat, uid } from '@/store/chat';
 import { keepWorking } from './background';
 import {
@@ -36,7 +37,8 @@ export const embedModelPath = () => locateModel(modelById(EMBED_MODEL_ID).file);
 
 export async function embed(texts: string[]): Promise<number[][]> {
   const model = embedModelPath();
-  if (!model || Platform.OS !== 'android') throw new Error('Falta el modelo de búsqueda (Mis documentos → Descargar).');
+  // En el escritorio los vectores los da un segundo `llama-server` (desktop-tauri/src/embeddings.rs).
+  if (!model || (Platform.OS !== 'android' && !desktop)) throw new Error('Falta el modelo de búsqueda (Mis documentos → Descargar).');
   return embedTexts(model, texts, 4);
 }
 

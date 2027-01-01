@@ -3,6 +3,7 @@ import { Switch, useToast } from 'heroui-native';
 import { useMemo, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { desktop } from '@/lib/desktop';
 import { ImportBar } from '@/components/import-bar';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
 import { Markdown } from '@/components/markdown';
@@ -39,7 +40,8 @@ const confirmRemove = (what: string, onYes: () => void) =>
 
 /** «Mis documentos»: se leen en el teléfono y se guardan cifrados con las conversaciones. */
 export default function Documentos() {
-  if (Platform.OS !== 'web') return <Documents />;
+  // En el escritorio (P087) los archivos, el PDF, el OCR y los vectores los da el núcleo en Rust: el apartado sí funciona.
+  if (Platform.OS !== 'web' || desktop) return <Documents />;
   return (
     <Screen keyboard>
       <BackHeader title="Documentos" />
