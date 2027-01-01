@@ -30,6 +30,11 @@ necesario está en este repo**, no en la memoria de ningún agente.
   `APK IA/peticiones/` (fuera del repo) **antes de trabajar**: `pedidos/PNNN.md` con su texto exacto, sin resumir, y sus capturas
   copiadas de `.pyrohorns/adjuntos/` a `capturas/`; al terminar, lo que se hizo (commits) y la revisión contra el texto original
   (cumple, parcial, no). Las correcciones se hacen leyendo ese texto, no lo que se recuerde. Índice: `registro.md`; cómo: `LEEME.md`.
+- **Figuras con `anatomy` (pedido del 2027-01-01).** Cuando una petición en el Taller o en el chat general se entienda mejor viéndola
+  (cómo funciona un sistema, cómo se relacionan sus partes, un flujo, una estructura), además de responder arma una figura isométrica
+  interactiva con la habilidad `anatomy` (`~/.claude/skills/anatomy`; una sola página .html sin internet, cifras reales, en español) y
+  déjala en un bloque ```vista-previa```. No para peticiones simples. La regla ya va a los agentes en `GUIA_FIGURAS` (`lib/bloques-chat.ts`);
+  el chat general, sin habilidades, la tiene en el menú ⋮ de cada respuesta («Ver como figura isométrica»). Ejemplo: `docs/figuras/materia/`.
 - **Seguridad: solo lo elegido.** Aplica únicamente las medidas S1–S19 de `PLAN.md` §4. No añadas
   restricciones ni avisos por tu cuenta; si crees que hace falta uno nuevo, preséntalo como opciones
   (de la más libre a la más protegida) y que decida.

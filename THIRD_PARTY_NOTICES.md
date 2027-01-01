@@ -227,3 +227,8 @@ El paquete de escritorio en Tauri (`desktop-tauri/`) usa, con estas licencias ve
   **reqwest**, **serde**, **aes-gcm**, **keyring**, **tauri** y sus plugins: MIT o Apache-2.0.
 - **Tesseract** (Apache-2.0): no se empaqueta; el escritorio usa el que tenga instalado el sistema (`tesseract-ocr` en Linux, UB Mannheim
   en Windows). Los datos del idioma son los mismos `tessdata_fast` (Apache-2.0) que ya usa la app del teléfono.
+
+## anatomy — figuras isométricas interactivas (habilidad de Claude Code; MIT; revisado el 2027-01-01)
+`docs/figuras/materia/` se genera con la habilidad «anatomy» (https://github.com/wheresryan22/anatomy, licencia MIT, © 2026 Ryan). Las
+páginas `materia-de-estudio*.html` llevan dentro, tal cual, el código de su `kit/iso-kit.mjs` y su hoja de estilos (MIT), y no piden nada a
+internet. En la app se instala con «Habilidades → Animación, 3D y diagramas» (commit fijado en `src/data/skill-catalog.ts`).

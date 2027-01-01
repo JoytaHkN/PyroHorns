@@ -198,4 +198,15 @@ export const GUIA_PRESENTACION_TALLER =
   'Para comparar alternativas usa un bloque ```comparar``` (tabla Markdown y debajo «recomendada: …» y «conclusión: …») y, al terminar un trabajo, ' +
   'resume lo que cambiaste en un bloque ```lista``` con «- [x] …» por cada cambio y «- [ ] …» por lo que falte o el usuario deba probar.';
 
-export const GUIA_TALLER = `${GUIA_TRAYECTO} ${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA} ${GUIA_IMAGENES} ${GUIA_PRESENTACION_TALLER}`;
+/**
+ * P094 (pedido del usuario): las peticiones que se entienden mejor viéndolas se representan con una figura de la habilidad «anatomy».
+ * En el Taller la hace el propio agente; en el chat general, que no puede usar habilidades, está «Ver como figura isométrica» en el menú ⋮.
+ */
+export const GUIA_FIGURAS =
+  'Cuando la petición se entienda mejor viéndola (cómo funciona un sistema o un aparato, cómo se relacionan las partes de algo, un flujo, ' +
+  'una estructura o el estado de un proyecto), arma además una figura isométrica interactiva con la habilidad «anatomy» (está en ' +
+  '~/.claude/skills/anatomy; lee su SKILL.md): un objeto físico bien hecho cuyo funcionamiento sea la idea, con cifras y nombres reales del ' +
+  'proyecto, textos en español y una sola página .html que funcione sin internet; déjala dentro del proyecto y añade un bloque ```vista-previa``` ' +
+  'con su ruta. No la hagas para peticiones simples (un cambio pequeño, una pregunta corta, un arreglo).';
+
+export const GUIA_TALLER = `${GUIA_TRAYECTO} ${GUIA_PREGUNTAS} ${GUIA_VISTA_PREVIA} ${GUIA_FIGURAS} ${GUIA_IMAGENES} ${GUIA_PRESENTACION_TALLER}`;

@@ -1,0 +1,150 @@
+{
+ "_nota": "Cifras y nombres tomados del código de la app (tests/figura-materia.test.ts las compara). Si cambian, se regenera con node docs/figuras/materia/datos.mjs.",
+ "cuadernos": {
+  "pestanas": [
+   "Fuentes",
+   "Chat",
+   "Notas",
+   "Estudio"
+  ]
+ },
+ "estudio": [
+  {
+   "id": "audio",
+   "label": "Resumen en audio"
+  },
+  {
+   "id": "duo",
+   "label": "Audio a dos voces"
+  },
+  {
+   "id": "resumen",
+   "label": "Resumen"
+  },
+  {
+   "id": "informe",
+   "label": "Informe ejecutivo"
+  },
+  {
+   "id": "blog",
+   "label": "Artículo"
+  },
+  {
+   "id": "tabla",
+   "label": "Tabla de datos"
+  },
+  {
+   "id": "presentacion",
+   "label": "Presentación"
+  },
+  {
+   "id": "libre",
+   "label": "Pídele lo que quieras"
+  },
+  {
+   "id": "guia",
+   "label": "Guía de estudio"
+  },
+  {
+   "id": "preguntas",
+   "label": "Preguntas frecuentes"
+  },
+  {
+   "id": "glosario",
+   "label": "Glosario"
+  },
+  {
+   "id": "cuestionario",
+   "label": "Cuestionario"
+  },
+  {
+   "id": "tiempo",
+   "label": "Línea de tiempo"
+  },
+  {
+   "id": "esquema",
+   "label": "Esquema (mapa mental)"
+  },
+  {
+   "id": "tarjetas",
+   "label": "Tarjetas de repaso"
+  },
+  {
+   "id": "diagrama",
+   "label": "Diagrama"
+  }
+ ],
+ "materialAbierto": [
+  "IA generativa para principiantes",
+  "IA para principiantes",
+  "Coding Interview University",
+  "Ideas de apps para practicar"
+ ],
+ "ciber": {
+  "bimestres": [
+   2,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3,
+   2,
+   3
+  ],
+  "asignaturas": 49,
+  "mazos": {
+   "conmut": 14,
+   "redes1": 8,
+   "essentials": 6
+  }
+ },
+ "aprender": [
+  {
+   "id": "cripto",
+   "titulo": "Secretos bien guardados",
+   "lecciones": 8
+  },
+  {
+   "id": "so",
+   "titulo": "El sistema operativo por dentro",
+   "lecciones": 8
+  },
+  {
+   "id": "redes",
+   "titulo": "Cómo viajan los datos",
+   "lecciones": 8
+  },
+  {
+   "id": "ia",
+   "titulo": "Inteligencia artificial sin magia",
+   "lecciones": 8
+  },
+  {
+   "id": "diseno",
+   "titulo": "Diseñado para crecer",
+   "lecciones": 8
+  },
+  {
+   "id": "arquitectura",
+   "titulo": "Arquitectura de sistemas",
+   "lecciones": 8
+  }
+ ],
+ "bandit": {
+  "primero": 0,
+  "ultimo": 33,
+  "niveles": 34
+ }
+}

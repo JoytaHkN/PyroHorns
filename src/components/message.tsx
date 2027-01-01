@@ -28,6 +28,8 @@ import { ImagenesDeRespuesta } from './imagenes-respuesta';
 import { SHARED_MODELS_DIR } from '@/lib/model-files';
 import { Action, ReplyActions, TimeStamp, useCopy } from './message-actions';
 import { isOpenableUrl } from './markdown-parse';
+import { FiguraSheet } from './figura-sheet';
+import { sirveParaFigura } from '@/lib/figura-chat';
 import { Orb } from './orb';
 import { ProcessLog } from './process-log';
 import { processText } from '@/lib/process-steps';
@@ -126,10 +128,18 @@ function MenuItem({ icon, label, onPress }: { icon: IconName; label: string; onP
   );
 }
 
+/** Lo que preguntó el usuario justo antes de esta respuesta (para la figura). */
+function preguntaDe(convId: string, id: string): string {
+  const msgs = useChat.getState().conversations.find((c) => c.id === convId)?.messages ?? [];
+  const i = msgs.findIndex((x) => x.id === id);
+  return i > 0 && msgs[i - 1]?.role === 'user' ? (msgs[i - 1]?.content ?? '') : '';
+}
+
 /** Compartir, copiar, 👍, 👎 y ⋮ bajo cada respuesta terminada. */
 function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; isLast: boolean; footer: string }) {
   const pal = usePalette();
   const [menu, setMenu] = useState(false);
+  const [figura, setFigura] = useState(false);
   const copy = useCopy();
   const rate = (value: 'up' | 'down') =>
     useChat.getState().patchMessage(convId, m.id, { feedback: m.feedback === value ? null : value });
@@ -140,6 +150,7 @@ function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; is
         <Action icon="thumbDown" label="No me gusta" on={m.feedback === 'down'} onPress={() => rate('down')} />
         <Action icon="more" label="Más opciones" on={menu} onPress={() => setMenu((v) => !v)} />
       </ReplyActions>
+      {figura ? <FiguraSheet open respuesta={m.content} pregunta={preguntaDe(convId, m.id)} onClose={() => setFigura(false)} /> : null}
       {footer ? (
         <T size={11} tone="muted" numberOfLines={2} leading={1.27} style={{ marginLeft: 8 }}>
           {footer}
@@ -176,6 +187,16 @@ function Actions({ m, convId, isLast, footer }: { m: Message; convId: string; is
                 const msgs = useChat.getState().conversations.find((c) => c.id === convId)?.messages ?? [];
                 const q = msgs[msgs.findIndex((x) => x.id === m.id) - 1]?.content ?? '';
                 copy(processText(m.steps!, q), 'Proceso copiado');
+              }}
+            />
+          ) : null}
+          {sirveParaFigura(m.content) ? (
+            <MenuItem
+              icon="box"
+              label="Ver como figura isométrica"
+              onPress={() => {
+                setMenu(false);
+                setFigura(true);
               }}
             />
           ) : null}
