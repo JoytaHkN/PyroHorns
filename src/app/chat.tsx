@@ -372,8 +372,10 @@ export default function ChatScreen() {
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}
           >
-            <Mascot size={110} />
-            <T weight="bold" size={20}>
+            {/* Con letra grande la bienvenida (orbe y saludo) se hace más compacta: es decorativa y dejaba solo una franja para
+                leer (probadora Grace). */}
+            <Mascot size={settings.uiFontScale > 1 ? 80 : 110} />
+            <T weight="bold" size={20} maxScale={1.15} maxFontSizeMultiplier={1.5}>
               ¿En qué trabajamos hoy?
             </T>
             {loading ? (

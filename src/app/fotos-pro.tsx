@@ -199,10 +199,11 @@ export default function FotosPro() {
       <BackHeader title="Fotos pro" subtitle="Quitar marcas, ampliar, mejorar y cambiar la orientación" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
         <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
-          <T size={13} weight="semibold">Herramientas abiertas, en tu teléfono o en tu PC Linux</T>
+          <T size={13} weight="semibold">Edita fotos en tu teléfono o en tu PC</T>
           <T size={12} tone="muted">
-            En el teléfono corren en el Linux de la app, solo con procesador: la primera instalación baja varios GB y cada foto tarda. Con GPU NVIDIA en el PC va mucho más rápido.
-            Rellenar o ampliar una foto inventa píxeles nuevos: lo que no se toca queda igual, pero lo rellenado no es «original».
+            Todo ocurre en tu equipo y tus fotos no salen de ahí. La primera vez se descargan las herramientas (varios gigabytes) y cada foto tarda un poco; en un PC con tarjeta gráfica va mucho más rápido.
+            {'\n'}
+            Cuando quitas una marca o completas los lados de una foto, la app inventa esa parte: queda bien, pero no es la foto original.
           </T>
         </Glass>
         <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
@@ -215,7 +216,7 @@ export default function FotosPro() {
         {desktop ? (
           <Glass style={{ borderRadius: 18, padding: 12, gap: 6 }}>
             <T size={13} weight="semibold">En este equipo</T>
-            <T size={12} tone="muted">Abre una terminal en la carpeta de PyroHorns y ejecuta (instala la primera vez; usa tu GPU NVIDIA si hay):</T>
+            <T size={12} tone="muted">Abre una terminal en la carpeta de PyroHorns y escribe esto (la primera vez instala todo; si el PC tiene tarjeta gráfica NVIDIA, va más rápido):</T>
             {FOTO_TOOLS.map((t) => (
               <T key={t.key} size={12} selectable style={{ fontFamily: 'monospace' }}>{`bash kubuntu/fotos-pro.sh ${t.key}`}</T>
             ))}
@@ -240,6 +241,7 @@ export default function FotosPro() {
             {open ? (
               <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
                 <T size={13} weight="semibold">{toolOf(open).title}</T>
+                {toolOf(open).tech ? <T size={11} tone="muted">{toolOf(open).tech}</T> : null}
                 <T size={11} tone="muted">{PICK_COPY[open].hint}</T>
                 {open === 'mejorar' ? (
                   <>
@@ -288,7 +290,7 @@ export default function FotosPro() {
             ) : null}
             {saved.length ? (
               <Glass style={{ borderRadius: 18, padding: 12, gap: 6 }}>
-                <T size={13} weight="semibold">Guardadas desde IOPaint</T>
+                <T size={13} weight="semibold">Guardadas desde el editor</T>
                 <T size={11} tone="muted">Toca una para guardarla en la galería o compartirla.</T>
                 <Thumbs uris={saved} label="Foto editada en IOPaint. Toca para verla, guardarla o compartirla" onOpen={setViewer} />
               </Glass>
@@ -299,9 +301,10 @@ export default function FotosPro() {
         {tool ? (
           <Glass style={{ borderRadius: 18, padding: 12, gap: 6 }}>
             <T size={13} weight="semibold">{toolOf(tool).title}</T>
+            {toolOf(tool).tech ? <T size={11} tone="muted">{toolOf(tool).tech}</T> : null}
             {status ? <T size={12} tone="muted">{status}</T> : null}
             {equipo ? <T size={11} tone="muted">{`Usando: ${equipo}`}</T> : null}
-            {tool === 'todo' ? <T size={11} tone="muted">En la página sube tu foto, pinta lo que quieres borrar y toca el disquete («Save»): aparece aquí, en «Guardadas desde IOPaint».</T> : null}
+            {tool === 'todo' ? <T size={11} tone="muted">En la página sube tu foto, pinta lo que quieres borrar y toca el disquete («Save»): aparece aquí, en «Guardadas desde el editor».</T> : null}
             {tool === 'orientacion' ? <T size={11} tone="muted">En la página pega tu llave, sube la foto y toca «Download»: queda en la galería, álbum «PyroHorns».</T> : null}
             {notes.map((n) => <T key={n} size={11} tone="muted">{`Aviso: ${n}`}</T>)}
             {error ? <T size={12} tone="error">{error}</T> : null}

@@ -126,6 +126,8 @@ export interface FotoTools {
   what: string;
   /** Qué pasa con tus fotos: se dice tal cual en la pantalla. */
   privacy: string;
+  /** Nombres técnicos (herramienta y modelos). Solo se ve dentro de la herramienta (probador Andrés: jerga en la lista). */
+  tech?: string;
   /** Si abre una página (true) o procesa una carpeta y termina (false). */
   serves: boolean;
 }
@@ -133,40 +135,45 @@ export interface FotoTools {
 export const FOTO_TOOLS: FotoTools[] = [
   {
     key: 'todo',
-    title: 'Todo en uno (IOPaint)',
-    what: 'Editor con pincel: borras marcas, objetos y textos con LaMa. Local, sin cuentas. Archivado por su autor, pero funciona.',
-    privacy: 'Todo ocurre en este equipo; solo se descargan los modelos la primera vez.',
+    title: 'Borrar marcas, objetos o textos',
+    what: 'Pintas sobre la foto lo que quieres quitar y la app lo rellena. Vale para una foto o para una carpeta entera.',
+    privacy: 'Tus fotos no salen de tu equipo. La primera vez se descargan las herramientas (varios gigabytes) y cada foto tarda un poco.',
+    tech: 'Herramienta: IOPaint con el modelo LaMa, de código abierto. Ya no se actualiza (su autor la archivó), pero funciona.',
     serves: true,
   },
   {
     key: 'marcas',
-    title: 'Quitar marcas (WatermarkRemover-AI)',
-    what: 'Detecta la marca sola (Florence-2) y la rellena con LaMa; procesa una carpeta entera sin que dibujes nada.',
-    privacy: 'Todo ocurre en este equipo; solo se descargan los modelos la primera vez.',
+    title: 'Quitar marcas de agua',
+    what: 'Encuentra la marca sola y la tapa, sin que pintes nada. Procesa una carpeta entera.',
+    privacy: 'Tus fotos no salen de tu equipo. La primera vez se descargan las herramientas (varios gigabytes).',
+    tech: 'Herramienta: WatermarkRemover-AI, de código abierto (encuentra la marca con Florence-2 y la tapa con LaMa).',
     serves: false,
   },
   {
     key: 'orientacion',
-    title: 'Cambiar orientación (Image Extender)',
-    what: 'Pasa una foto de vertical a horizontal (o al revés) inventando los lados con Gemini y unión suave (Poisson). Elige la mejor de 3.',
-    privacy: 'Las fotos se envían a OpenRouter/Gemini con tu propia llave; no es local. La llave se pega en su página y queda solo en el navegador.',
+    title: 'Cambiar la orientación',
+    what: 'Pasa una foto de vertical a horizontal (o al revés) completando lo que falta en los lados. Elige la mejor de tres opciones.',
+    privacy: 'Ojo: esta sí envía tus fotos a internet (servicio Gemini, con tu propia clave). La clave se pega en su página y queda solo en ese navegador.',
+    tech: 'Herramienta: Image Extender; usa Gemini (por OpenRouter) y une los bordes con el método de Poisson.',
     serves: true,
   },
 ];
 
 FOTO_TOOLS.push({
   key: 'ampliar',
-  title: 'Ampliar fotos (Real-ESRGAN)',
-  what: 'Agranda fotos pequeñas ×4 sin que se vean borrosas, por carpeta. Reemplaza a Upscayl: mismo modelo, sin Electron.',
-  privacy: 'Todo ocurre en este equipo; solo se descargan los pesos del modelo la primera vez.',
+  title: 'Ampliar fotos',
+  what: 'Agranda fotos pequeñas hasta 4 veces sin que se vean borrosas, una carpeta entera de una vez.',
+  privacy: 'Tus fotos no salen de tu equipo. La primera vez se descarga el modelo.',
+  tech: 'Herramienta: Real-ESRGAN, de código abierto (el mismo modelo que usa Upscayl).',
   serves: false,
 });
 
 FOTO_TOOLS.push({
   key: 'mejorar',
   title: 'Mejorar fotos',
-  what: 'Mejora luz y color, quita ruido (SCUNet), da nitidez (Real-ESRGAN) y restaura caras (GFPGAN). Elige una foto de la galería y mira el antes y el después.',
-  privacy: 'Todo ocurre en este equipo; solo se descargan los pesos (≈ 0,5 GB) la primera vez. Las caras y el detalle se reconstruyen: pueden cambiar rasgos finos.',
+  what: 'Corrige luz y color, quita el ruido, da nitidez y arregla caras. Elige una foto de la galería y compara el antes y el después.',
+  privacy: 'Tus fotos no salen de tu equipo. La primera vez se descargan las herramientas (unos 0,5 GB). Las caras y los detalles se reconstruyen: pueden cambiar un poco rasgos finos.',
+  tech: 'Herramientas: SCUNet, Real-ESRGAN y GFPGAN, de código abierto.',
   serves: false,
 });
 

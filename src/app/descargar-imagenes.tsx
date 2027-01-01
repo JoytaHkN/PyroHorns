@@ -144,8 +144,8 @@ export default function DescargarImagenes() {
     if (!linuxState('debian').installed) return Alert.alert('Falta Linux', 'Instálalo en Explorar → Instalar todo (o en la Terminal) y vuelve.');
     const share = useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
     const out = share ? GALLERY_OUT : '$HOME/descargas-web';
-    const end = keepWorking('Descargando con gallery-dl', '/descargar-imagenes');
-    setBusy('gallery-dl trabajando… (la primera vez se instala)');
+    const end = keepWorking('Descargando de sitios de galerías', '/descargar-imagenes');
+    setBusy('Revisando los sitios de galerías… (la primera vez se instala la herramienta)');
     setGalleryBusy(true);
     setNote('');
     let last = '';
@@ -160,7 +160,7 @@ export default function DescargarImagenes() {
       setNote(share ? `Listo. Carpeta: ${GALLERY_OUT}` : 'Listo, pero dentro del Linux de la app ($HOME/descargas-web): para tenerlas en la galería activa «Todo el almacenamiento» en Ajustes.');
       end({ text: 'Descarga terminada' });
     } catch (e) {
-      setNote(`No se pudo: ${errorSummary(e)}. Si el sitio no está entre los que gallery-dl conoce, usa el navegador.`);
+      setNote(`No se pudo: ${errorSummary(e)}. Si el sitio no está entre los que conoce, usa el navegador de la app.`);
       end({ failed: true, text: 'La descarga falló' });
     } finally {
       stopGallery.current = null;
@@ -216,7 +216,7 @@ export default function DescargarImagenes() {
         <Pill small icon="image" label="Sitios de galerías" onPress={() => { if (!busy) void gallery(); }} />
         {note ? <T size={12} tone="muted">{note}</T> : null}
         {busy && !urls.length ? <T size={12} tone="muted">{progress}</T> : null}
-        {galleryBusy ? <Pill small label="Detener gallery-dl" onPress={() => stopGallery.current?.()} /> : null}
+        {galleryBusy ? <Pill small label="Detener" onPress={() => stopGallery.current?.()} /> : null}
 
         {urls.length ? (
           <>

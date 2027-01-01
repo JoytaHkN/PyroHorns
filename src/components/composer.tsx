@@ -21,7 +21,7 @@ import { useIncoming } from '@/store/incoming';
 import { useQueue } from '@/store/queue';
 import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
-import { usePalette } from '@/theme/use-palette';
+import { usePalette, useTheme } from '@/theme/use-palette';
 import { QueueList } from './queue-list';
 import { AddButton, AttachMenu, ComposerShell, MicButton, SendButton, useComposerInput } from './composer-parts';
 import { useGlass } from './glass';
@@ -67,6 +67,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
   const input = useComposerInput();
   const pal = usePalette();
   const look = useGlass();
+  const theme = useTheme();
   const [text, setText] = useState('');
   const [web, setWeb] = useState(false);
   const [cloud, setCloud] = useState(false);
@@ -480,7 +481,14 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
             style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.93 : 1 }], margin: -9 })}
           >
             {/* Tapado (modo de voz u otra pantalla) no se monta: crear y destruir su superficie en ese momento coincidía con la desaparición del orbe grande. */}
-            {orbPaused ? <View style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: look.chip, borderWidth: 1, borderColor: pal.line }} /></View> : <SiriOrb size={58} state="idle" />}
+            {orbPaused ? <View style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}><View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: look.chip, borderWidth: 1, borderColor: pal.line }} /></View> : (
+              <View style={{ width: 58, height: 58, alignItems: 'center', justifyContent: 'center' }}>
+                {/* Base sólida del color de la marca, debajo del degradado: en algunos arranques el degradado no llegaba a pintarse y el
+                    botón quedaba invisible, con su hueco a la derecha del micrófono (probadores Malik y Sofía). */}
+                <View style={{ position: 'absolute', width: 40.6, height: 40.6, borderRadius: 20.3, backgroundColor: theme.colors[0] }} />
+                <SiriOrb size={58} state="idle" />
+              </View>
+            )}
           </Pressable>
         ) : (
           <SendButton icon={busy && !canQueue ? 'stop' : 'up'} label={busy ? (canQueue ? 'Poner en la lista de espera' : 'Detener') : 'Enviar'} onPress={busy && !canQueue ? onStop : submit} />
