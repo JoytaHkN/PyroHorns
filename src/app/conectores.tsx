@@ -1,10 +1,11 @@
 import { terminalQueue } from '@pyrohorns/llama/src/terminal';
 import { router } from 'expo-router';
-import { ScrollView } from 'react-native';
+import { useState } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import { TileGrid } from '@/components/tiles';
 import { Alert } from '@/components/dialog';
-import { Tile3D } from '@/components/icons';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Glass } from '@/components/glass';
+import { Collapsible, Group, Item } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { MCP_SERVERS, mcpAddCommand } from '@/data/connectors';
@@ -31,24 +32,42 @@ export default function Conectores() {
       { text: 'Añadir', onPress: () => terminal(mcpAddCommand(c.id, c.url)) },
     ]);
 
+  const [claude, setClaude] = useState(false);
+  const [taller, setTaller] = useState(false);
+
   return (
     <Screen>
       <BackHeader title="Conectores" subtitle="Tus servicios, al alcance de los modelos" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }}>
-        <SectionLabel>En el teléfono</SectionLabel>
-        <Group>
-          {own.map((c, i) => (
-            <Item key={c.title} first={i === 0} icon="globe" tile={<Tile3D emoji={c.emoji} size={36} />} title={c.title} subtitle={c.what} onPress={c.open} />
-          ))}
-        </Group>
-        <SectionLabel>De tu cuenta de Claude</SectionLabel>
-        <T size={12} tone="muted">Si en el Taller entras en Claude Code con tu cuenta, los conectores que activaste en claude.ai (Gmail, Drive, Calendar, Slack…) aparecen solos.</T>
-        <Group>
-          <Item first icon="term" title="Ver mis conectores" subtitle="Ejecuta «claude mcp list»" onPress={() => terminal('claude mcp list')} />
-        </Group>
-        <SectionLabel>Añadir al Taller</SectionLabel>
-        <TileGrid columns={3} items={MCP_SERVERS.map((c) => ({ key: c.id, emoji: c.emoji, label: c.label, onPress: () => add(c) }))} />
-        <T size={11} tone="muted">Lo que un conector lee pasa por la nube del modelo (Claude), no se queda en el teléfono.</T>
+        {/* P097: manda «En tu teléfono»; lo de Claude y lo que se añade al Taller, en desplegables. */}
+        <Glass raised fire style={{ borderRadius: 26, padding: 14, gap: 10 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{`EN TU TELÉFONO · ${own.length}`}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+            {own.map((c) => (
+              <Pressable key={c.title} onPress={c.open} accessibilityRole="button" accessibilityLabel={`${c.title}. ${c.what}`} style={{ width: '48.5%', flexGrow: 1 }}>
+                <Glass style={{ borderRadius: 16, paddingHorizontal: 12, paddingVertical: 10, minHeight: 64, gap: 2 }}>
+                  <T size={18}>{c.emoji}</T>
+                  <T size={13} weight="bold" maxScale={1.3}>{c.title}</T>
+                  <T size={10} tone="muted" numberOfLines={2} maxScale={1.3}>{c.what}</T>
+                </Glass>
+              </Pressable>
+            ))}
+          </View>
+        </Glass>
+        <Collapsible title="De tu cuenta de Claude" detail="Ver mis conectores · claude mcp list" open={claude} onToggle={() => setClaude(!claude)}>
+          <View style={{ padding: 12, gap: 8 }}>
+            <T size={12} tone="muted">Si en el Taller entras en Claude Code con tu cuenta, los conectores que activaste en claude.ai (Gmail, Drive, Calendar, Slack…) aparecen solos.</T>
+            <Group>
+              <Item first icon="term" title="Ver mis conectores" subtitle="Ejecuta «claude mcp list»" onPress={() => terminal('claude mcp list')} />
+            </Group>
+          </View>
+        </Collapsible>
+        <Collapsible title="Añadir al Taller" detail="Gmail, Drive, Calendar, Slack…" open={taller} onToggle={() => setTaller(!taller)}>
+          <View style={{ padding: 12, gap: 8 }}>
+            <TileGrid columns={3} items={MCP_SERVERS.map((c) => ({ key: c.id, emoji: c.emoji, label: c.label, onPress: () => add(c) }))} />
+            <T size={11} tone="muted">Lo que un conector lee pasa por la nube del modelo (Claude), no se queda en el teléfono.</T>
+          </View>
+        </Collapsible>
       </ScrollView>
     </Screen>
   );

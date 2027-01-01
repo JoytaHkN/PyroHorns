@@ -98,3 +98,8 @@ Maqueta `.pyrohorns/vista-previa/rediseno-proyectos-modelos-uso-agenda.html` apr
 - **Escáner:** una tarjeta «Escanear un documento» (tipo en tira, «Escanear» y «Galería»); las acciones de las páginas en una tira; «Mis firmas y huellas» baja a una fila.
 - **Lo que el asistente sabe de mí:** arriba el resumen en chips; el mismo formulario (`ContextForm`) se abre desde «Editar mis datos y mis notas».
 - **Transmitir (Cola):** tarjeta «En la tele» (televisor elegido, «Buscar», «Duplicar pantalla»), el enlace con «Agregar» y la explicación de formatos en «ℹ».
+
+## Tanda: Conectores y Privacidad de mi información (maqueta aprobada «tal cual»; sin probar en el móvil)
+- **Conectores:** «En tu teléfono» en una rejilla de dos columnas (tocar abre lo mismo); «De tu cuenta de Claude» y «Añadir al Taller» en desplegables (el aviso de que el conector lee por la nube del modelo va en el segundo).
+- **Privacidad:** arriba «Lo que recibe el modelo ahora»; los dos interruptores son filas con «● usa / ○ no usa» que se tocan directamente; «Cómo se guarda», «Protección» y «Borrar…» plegados (borrar sigue con confirmación).
+- Supervivencia ya seguía el estilo y no se tocó.

@@ -1,11 +1,11 @@
-import { Switch, useToast } from 'heroui-native';
-import { useMemo } from 'react';
+import { useToast } from 'heroui-native';
+import { useMemo, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { AppLockItem } from '@/components/app-lock-item';
 import { BackupPasswordItem } from '@/components/backup-password';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Collapsible, Group, Item } from '@/components/list';
 import { deletePhotoFile } from '@/components/profile-fields';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -52,11 +52,28 @@ export default function PerfilPrivacidadScreen() {
     ]);
   };
 
+  const [verGuarda, setVerGuarda] = useState(false);
+  const [verProteccion, setVerProteccion] = useState(false);
+  const [verBorrar, setVerBorrar] = useState(false);
+  const estado = (on: boolean) => (
+    <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: on ? '#3ddc97' : 'rgba(255,255,255,.25)' }}>
+      <T size={11} maxScale={1.3} style={on ? { color: '#3ddc97' } : undefined}>{on ? '● usa' : '○ no usa'}</T>
+    </View>
+  );
+
   return (
     <Screen>
-      <BackHeader title="Privacidad de mi información" subtitle="Qué guarda la app de ti y qué puede usar el asistente" />
+      <BackHeader title="Privacidad de mi información" subtitle="Qué guarda la app de ti y qué usa el asistente" />
       <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }}>
-        <SectionLabel>Qué puede usar el asistente</SectionLabel>
+        {/* P097: manda la respuesta a «¿qué recibe el modelo?». */}
+        <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 8 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>LO QUE RECIBE EL MODELO AHORA</T>
+          <T size={13} selectable>{sent.profile || 'No recibe nada de tu perfil.'}</T>
+          {sent.preferences ? <T size={13} selectable>{sent.preferences}</T> : null}
+          <T size={11} tone="muted">Es el mismo texto que se le entrega en cada respuesta, tal cual.</T>
+          <T size={11} tone="muted">🔒 Tu correo, teléfono, dirección y código postal nunca llegan al modelo, estén los interruptores como estén: si los preguntas, contesta la app.</T>
+        </Glass>
+
         <Group>
           <Item
             first
@@ -64,56 +81,49 @@ export default function PerfilPrivacidadScreen() {
             title="Mi identidad"
             subtitle="Nombre, apodo, ciudad y demás datos. Con esto apagado, el asistente no los recibe."
             onPress={() => setUse('identidad', !use.identidad)}
-            end={<Switch isSelected={use.identidad} onSelectedChange={(on) => setUse('identidad', on)} />}
+            end={estado(use.identidad)}
           />
           <Item
             icon="chat"
             title="Lo que el asistente sabe de mí"
             subtitle="Datos de contexto y notas (cada nota se puede dejar fuera por separado)."
             onPress={() => setUse('contexto', !use.contexto)}
-            end={<Switch isSelected={use.contexto} onSelectedChange={(on) => setUse('contexto', on)} />}
-          />
-          <Item icon="lock" title="Correo, teléfono, dirección y código postal" subtitle="Nunca llegan al modelo, estén los interruptores como estén: si los preguntas, contesta la app." />
-        </Group>
-
-        <SectionLabel>Lo que recibe el modelo ahora</SectionLabel>
-        <Glass raised style={{ borderRadius: 26, padding: 16, gap: 8 }}>
-          <T size={12} tone="muted">Es el mismo texto que se le entrega en cada respuesta, tal cual.</T>
-          <T size={13} selectable>{sent.profile || 'No recibe nada de tu perfil.'}</T>
-          {sent.preferences ? <T size={13} selectable>{sent.preferences}</T> : null}
-          {sent.hidden ? <T size={11} tone="muted">Tu correo, teléfono y dirección se guardan en la app y no se le envían.</T> : null}
-        </Glass>
-
-        <SectionLabel>Cómo se guarda</SectionLabel>
-        <Group>
-          <Item first icon="lock" title="Datos y notas" subtitle={`Cifrados en este teléfono y sin nube. Ahora hay ${id.data + ctx.data} datos y ${ctx.notes} notas.`} />
-          <Item icon="image" title="Foto de perfil" subtitle={`${id.photo ? 'Guardada' : 'Sin foto'} · va en la carpeta de la app, como archivo aparte (no cifrado a nivel de archivo).`} />
-        </Group>
-
-        <SectionLabel>Protección</SectionLabel>
-        <Group>
-          <AppLockItem />
-          <BackupPasswordItem />
-        </Group>
-
-        <SectionLabel>Borrar</SectionLabel>
-        <Group>
-          <Item first icon="trash" title="Borrar mi identidad" subtitle="Datos personales y foto" onPress={() => erase('identidad')} />
-          <Item icon="trash" title="Borrar lo que el asistente sabe de mí" subtitle="Datos de contexto y notas libres" onPress={() => erase('contexto')} />
-          <Item icon="trash" title="Borrar todo mi perfil" subtitle="Los dos apartados" onPress={() => erase('todo')} />
-          <Item
-            icon="trash"
-            title="Borrar todas las conversaciones"
-            subtitle="Solo en este dispositivo"
-            onPress={() =>
-              Alert.alert('¿Borrar todas las conversaciones?', 'Se pierden todas las conversaciones de este dispositivo. No se puede deshacer.', [
-                { text: 'Cancelar', style: 'cancel' },
-                { text: 'Borrar', style: 'destructive', onPress: () => { removeAll(); toast.show({ variant: 'success', label: 'Conversaciones borradas' }); } },
-              ])
-            }
+            end={estado(use.contexto)}
           />
         </Group>
-        <View />
+
+        <Collapsible title="Cómo se guarda" detail="Cifrado en este teléfono y sin nube" open={verGuarda} onToggle={() => setVerGuarda(!verGuarda)}>
+          <Group>
+            <Item first icon="lock" title="Datos y notas" subtitle={`Cifrados en este teléfono y sin nube. Ahora hay ${id.data + ctx.data} datos y ${ctx.notes} notas.`} />
+            <Item icon="image" title="Foto de perfil" subtitle={`${id.photo ? 'Guardada' : 'Sin foto'} · va en la carpeta de la app, como archivo aparte (no cifrado a nivel de archivo).`} />
+          </Group>
+        </Collapsible>
+
+        <Collapsible title="Protección" detail="Bloqueo de la app y contraseña de copia" open={verProteccion} onToggle={() => setVerProteccion(!verProteccion)}>
+          <Group>
+            <AppLockItem />
+            <BackupPasswordItem />
+          </Group>
+        </Collapsible>
+
+        <Collapsible title="🗑 Borrar…" detail="Identidad, contexto, todo el perfil o las conversaciones" open={verBorrar} onToggle={() => setVerBorrar(!verBorrar)}>
+          <Group>
+            <Item first icon="trash" title="Borrar mi identidad" subtitle="Datos personales y foto" onPress={() => erase('identidad')} />
+            <Item icon="trash" title="Borrar lo que el asistente sabe de mí" subtitle="Datos de contexto y notas libres" onPress={() => erase('contexto')} />
+            <Item icon="trash" title="Borrar todo mi perfil" subtitle="Los dos apartados" onPress={() => erase('todo')} />
+            <Item
+              icon="trash"
+              title="Borrar todas las conversaciones"
+              subtitle="Solo en este dispositivo"
+              onPress={() =>
+                Alert.alert('¿Borrar todas las conversaciones?', 'Se pierden todas las conversaciones de este dispositivo. No se puede deshacer.', [
+                  { text: 'Cancelar', style: 'cancel' },
+                  { text: 'Borrar', style: 'destructive', onPress: () => { removeAll(); toast.show({ variant: 'success', label: 'Conversaciones borradas' }); } },
+                ])
+              }
+            />
+          </Group>
+        </Collapsible>
       </ScrollView>
     </Screen>
   );
