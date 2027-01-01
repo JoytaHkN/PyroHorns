@@ -22,13 +22,31 @@ let agyTail: Promise<void> = Promise.resolve();
  * Solo un proceso de Antigravity a la vez: dos dentro de PRoot se quedan colgados esperándose. Devuelve la función
  * que lo suelta (siempre en un `finally`).
  */
-export async function acquireAgy(): Promise<() => void> {
+export async function acquireAgy(maxWaitMs?: number): Promise<() => void> {
   let release!: () => void;
   const mine = new Promise<void>((resolve) => (release = resolve));
   const previous = agyTail;
   agyTail = previous.then(() => mine);
-  await previous;
+  if (maxWaitMs === undefined) {
+    await previous;
+    return release;
+  }
+  // Con tope (el inicio de sesión): si el dueño anterior no suelta a tiempo, se avisa en vez de esperar para siempre. El turno se
+  // suelta cuando el otro termine, para que la cola de los demás no se rompa.
+  const free = await Promise.race([previous.then(() => true), delay(maxWaitMs).then(() => false)]);
+  if (!free) {
+    void previous.then(release);
+    throw new AgyBusyError();
+  }
   return release;
+}
+
+/** Otro proceso de Antigravity sigue trabajando y no soltó el turno a tiempo. */
+export class AgyBusyError extends Error {
+  constructor() {
+    super('Antigravity está ocupado con otra tarea.');
+    this.name = 'AgyBusyError';
+  }
 }
 
 /**

@@ -11,7 +11,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
 import { installCli } from '@/data/agent-clis';
-import { acquireAgy, refreshAgyModels } from '@/lib/agy-local';
+import { acquireAgy, AgyBusyError, refreshAgyModels } from '@/lib/agy-local';
 import { agyAwaitingCode, agyLoginFailure, agyLoginMenuVisible, agyLoginScript, agyOAuthUrl, stripAnsi } from '@/lib/local-agents';
 import { olvidarLlavePago, refreshOpenCodeModels } from '@/lib/opencode-local';
 import { readMailbox } from '@/lib/bank-sync';
@@ -64,6 +64,8 @@ export default function InicioSesion() {
   const [agy, setAgy] = useState<{ installed: boolean; token: boolean; count: number } | null>(null);
   const [agentBusy, setAgentBusy] = useState<string | null>(null);
   const [agyActive, setAgyActive] = useState<{ id: string; output: string } | null>(null);
+  // Pasados 30 s sin dirección de Google ni código pedido, se deja de mostrar «cargando» y se enseña qué dice la CLI.
+  const [agySlow, setAgySlow] = useState(false);
   /** Qué cuenta de Antigravity se está iniciando (spec 002). */
   const [agySlot, setAgySlot] = useState<Slot>('app');
   const agySlotRef = useRef<Slot>('app');
@@ -131,7 +133,7 @@ export default function InicioSesion() {
   };
 
   /** Entra en Antigravity sin terminal: la CLI en un PTY, eligiendo «Google OAuth» y pegando el código. */
-  const startAgy = (slot: Slot = 'app') => {
+  const startAgy = (slot: Slot = 'app', force = false) => {
     if (agyActive || agentBusy) return;
     if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     if (!cliInstalled('agy')) return installAgent('agy');
@@ -146,7 +148,7 @@ export default function InicioSesion() {
     setAgyActive({ id, output: '' });
     const release = keepWorking('Entrando en Antigravity…', '/inicio-sesion', { notify: false, maxMs: 15 * 60_000 });
     // Un solo proceso de Antigravity a la vez: si el chat está usando uno, esto espera su turno.
-    void acquireAgy().then((free) => {
+    void (force ? Promise.resolve(() => {}) : acquireAgy(20_000)).then((free) => {
       if (agyWaiting.current !== id) {
         free();
         release();
@@ -180,6 +182,16 @@ export default function InicioSesion() {
         setAgyActive(null);
         Alert.alert('No se pudo iniciar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
       });
+    }).catch((e: unknown) => {
+      release();
+      if (agyWaiting.current === id) agyWaiting.current = null;
+      setAgyActive(null);
+      if (e instanceof AgyBusyError) {
+        Alert.alert('Antigravity está ocupado', 'Otra tarea de Antigravity (un chat o la lista de modelos) no ha terminado. Espera un momento o entra de todos modos.', [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Entrar de todos modos', onPress: () => startAgy(slot, true) },
+        ]);
+      } else Alert.alert('No se pudo iniciar', e instanceof Error ? e.message : 'Inténtalo otra vez.');
     });
   };
 
@@ -188,6 +200,18 @@ export default function InicioSesion() {
   const agyId = agyActive?.id;
   const agyNeedsCode = !!agyActive && agyAwaitingCode(agyClean);
   const agyProblem = agyActive ? agyLoginFailure(agyClean) : null;
+  useEffect(() => {
+    setAgySlow(false);
+    if (!agyId) return;
+    const t = setTimeout(() => setAgySlow(true), 30_000);
+    return () => clearTimeout(t);
+  }, [agyId]);
+  useEffect(() => {
+    setAgySlow(false);
+    if (!agyId) return;
+    const t = setTimeout(() => setAgySlow(true), 30_000);
+    return () => clearTimeout(t);
+  }, [agyId]);
   useEffect(() => {
     if (!agyId) return;
     if (agyLoginMenuVisible(agyClean) && !agyMenu.current) {
@@ -523,10 +547,21 @@ export default function InicioSesion() {
                   <Chip label="Copiar la dirección" soft onPress={() => void Clipboard.setStringAsync(agyUrl)} />
                 </View>
               ) : (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <Spinner />
-                  <T size={12} tone="muted" style={{ flex: 1 }} numberOfLines={2}>Preparando la página de Google…</T>
-                </View>
+                agySlow && !agyNeedsCode ? (
+                  <View style={{ gap: 8 }}>
+                    <T size={12} style={{ color: pal.ink }}>Se está demorando y Antigravity no mostró la página de Google. Esto es lo último que dijo:</T>
+                    <T size={11} tone="muted" selectable numberOfLines={8}>{agyClean.split('\n').map((l) => l.trim()).filter(Boolean).slice(-8).join('\n') || '(no dijo nada)'}</T>
+                    <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                      <Chip label="Reintentar" onPress={() => { const slot = agySlotRef.current; cancelAgy(); setTimeout(() => startAgy(slot, true), 800); }} />
+                      <Chip label="Entrar desde la terminal" soft onPress={() => { cancelAgy(); router.push('/terminal/agy'); }} />
+                    </View>
+                  </View>
+                ) : (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <Spinner />
+                    <T size={12} tone="muted" style={{ flex: 1 }} numberOfLines={2}>Preparando la página de Google…</T>
+                  </View>
+                )
               )}
               {agyNeedsCode ? (
                 <View style={{ gap: 6 }}>
