@@ -40,6 +40,7 @@ export function DesktopSettings() {
         <Group>
           <Item first icon="spark" title="Modos y habilidades" onPress={() => router.push('/modos')} />
           <Item icon="chip" title="Modelos de este computador" onPress={() => router.push('/mi-pc')} />
+          <Item icon="spark" title="OpenCode en este computador" subtitle="Instalar, llave y presupuesto de Go" onPress={() => router.push('/opencode-pc')} />
         </Group>
         <T size={11} tone="muted">{`PyroHorns de escritorio · ${APP_BUILD}`}</T>
       </ScrollView>
