@@ -88,3 +88,8 @@ Maqueta `.pyrohorns/vista-previa/rediseno-proyectos-modelos-uso-agenda.html` apr
 - **Tareas:** «La próxima» con «▶ Probar» (corre la tarea como al tocarla), las demás en filas con su estado, «+ Nueva tarea» y «ℹ Cómo funcionan» plegados.
 - **Agente en la nube:** «Listos para usar» (los que tienen llave), filtros Todos/Con clave/Sin clave y cada proveedor con su estado; tocar la fila abre lo de siempre (llave, actualizar modelos, quitar).
 - **Conversor:** magnitudes en una tira, resultado grande con fichas de unidad ▾, «⇄» y «También equivale a» (tocar una fila la pone como destino).
+
+## Tanda: Torrents, Fotos pro y Ubicar foto (maqueta aprobada «tal cual»; sin probar en el móvil)
+- **Torrents:** arriba lo que se baja (anillo, «Detener»), una fila para agregar, tira con Pegar, Elegir .torrent y las dos búsquedas (cada una abre su formulario dentro de la pantalla), lista con estados y «ℹ» plegado.
+- **Fotos pro:** «Empieza eligiendo una herramienta» (las fotos se eligen dentro de cada herramienta, como antes), herramientas en tarjetas de dos columnas, «Describir la foto» y «Requisitos y tiempos» plegados; la descripción completa de cada herramienta se ve al abrirla.
+- **Ubicar foto:** «Elige una o varias fotos» con «Archivos» y el porqué de las fotos sin ubicación en «ℹ».

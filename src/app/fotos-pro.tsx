@@ -5,7 +5,7 @@ import { File } from 'expo-file-system';
 import { Image, PanResponder, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { ImageViewer } from '@/components/image-viewer';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Collapsible, SectionLabel } from '@/components/list';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -91,6 +91,7 @@ const PICK_COPY: Record<PickTool, { run: string; hint: string }> = {
     hint: 'En el teléfono, una foto de cámara se mejora a 2048 px por lado: con los cuatro pasos tarda ≈ 10 min (sin «Quitar ruido», ≈ 3). Una de 640 px, ≈ 1,5 min.',
   },
 };
+const ICONO: Record<FotoTool, string> = { todo: '🧽', marcas: '💧', orientacion: '🔄', ampliar: '🔍', mejorar: '✨' };
 const isPick = (key: FotoTool): key is PickTool => PICK_TOOLS.includes(key);
 
 /** Quitar marcas de agua, ampliar, mejorar y cambiar la orientación de fotos con herramientas abiertas (en el Linux de la app o en tu PC). */
@@ -104,6 +105,8 @@ export default function FotosPro() {
   const [viewer, setViewer] = useState<string | null>(null);
   const [describir, setDescribir] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
+  const [verDescribir, setVerDescribir] = useState(false);
+  const [verInfo, setVerInfo] = useState(false);
   const preparing = useRef(false);
   const shown = useLocalServers((s) => s.shown);
 
@@ -198,21 +201,28 @@ export default function FotosPro() {
     <Screen>
       <BackHeader title="Fotos pro" subtitle="Quitar marcas, ampliar, mejorar y cambiar la orientación" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
-        <Glass style={{ borderRadius: 18, padding: 12, gap: 4 }}>
-          <T size={13} weight="semibold">Edita fotos en tu teléfono o en tu PC</T>
-          <T size={12} tone="muted">
-            Todo ocurre en tu equipo y tus fotos no salen de ahí. La primera vez se descargan las herramientas (varios gigabytes) y cada foto tarda un poco; en un PC con tarjeta gráfica va mucho más rápido.
-            {'\n'}
-            Cuando quitas una marca o completas los lados de una foto, la app inventa esa parte: queda bien, pero no es la foto original.
-          </T>
+        {/* P097: manda empezar; la privacidad y los tiempos se despliegan aparte. */}
+        <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 8 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>EMPIEZA ELIGIENDO UNA HERRAMIENTA</T>
+          <T size={13}>Todo ocurre en tu equipo: tus fotos no salen de ahí. Elige abajo la herramienta y luego tus fotos.</T>
         </Glass>
-        <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
-          <T size={13} weight="semibold">✨ Describir la foto</T>
-          <T size={12} tone="muted">Elige una foto y el modelo de visión la describe en español. La foto se lee en el teléfono, no sale a internet. Necesita Debian con OpenCode o Claude Code.</T>
-          <View style={{ flexDirection: 'row' }}>
-            <Pill label="📷 Elegir una foto" onPress={() => void pickDescribir()} />
+        <Collapsible title="✨ Describir la foto" open={verDescribir} onToggle={() => setVerDescribir(!verDescribir)}>
+          <View style={{ padding: 12, gap: 8 }}>
+            <T size={12} tone="muted">Elige una foto y el modelo de visión la describe en español. La foto se lee en el teléfono, no sale a internet. Necesita Debian con OpenCode o Claude Code.</T>
+            <View style={{ flexDirection: 'row' }}>
+              <Pill label="📷 Elegir una foto" onPress={() => void pickDescribir()} />
+            </View>
           </View>
-        </Glass>
+        </Collapsible>
+        <Collapsible title="ℹ Requisitos y tiempos" open={verInfo} onToggle={() => setVerInfo(!verInfo)}>
+          <View style={{ padding: 12 }}>
+            <T size={12} tone="muted">
+              La primera vez se descargan las herramientas (varios gigabytes) y cada foto tarda un poco; en un PC con tarjeta gráfica va mucho más rápido.
+              {'\n'}
+              Cuando quitas una marca o completas los lados de una foto, la app inventa esa parte: queda bien, pero no es la foto original.
+            </T>
+          </View>
+        </Collapsible>
         {desktop ? (
           <Glass style={{ borderRadius: 18, padding: 12, gap: 6 }}>
             <T size={13} weight="semibold">En este equipo</T>
@@ -224,23 +234,29 @@ export default function FotosPro() {
           </Glass>
         ) : (
           <>
-            <SectionLabel>Elige una herramienta</SectionLabel>
-            <Group>
-              {FOTO_TOOLS.map((t, i) => (
-                <Item
+            <SectionLabel>Herramientas</SectionLabel>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 9 }}>
+              {FOTO_TOOLS.map((t) => (
+                <Pressable
                   key={t.key}
-                  first={i === 0}
-                  icon="chip"
-                  title={t.title}
-                  subtitle={`${t.what}\n${t.privacy}`}
                   onPress={() => (isPick(t.key) ? toggle(t.key) : begin(t.key, t.key === 'todo' ? { entrada: appIn('todo'), salida: appOut('todo') } : undefined))}
-                />
+                  accessibilityRole="button"
+                  accessibilityLabel={`${t.title}. ${t.what}`}
+                  style={{ width: '48.5%', flexGrow: 1 }}
+                >
+                  <Glass style={{ borderRadius: 20, padding: 13, gap: 6, minHeight: 110 }}>
+                    <T size={22}>{ICONO[t.key]}</T>
+                    <T size={13} weight="bold" maxScale={1.3}>{t.title}</T>
+                    <T size={11} tone="muted" numberOfLines={3} maxScale={1.3}>{t.what}</T>
+                  </Glass>
+                </Pressable>
               ))}
-            </Group>
+            </View>
             {notice ? <T size={12} tone="error">{notice}</T> : null}
             {open ? (
               <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
                 <T size={13} weight="semibold">{toolOf(open).title}</T>
+                <T size={11} tone="muted">{`${toolOf(open).what}\n${toolOf(open).privacy}`}</T>
                 {toolOf(open).tech ? <T size={11} tone="muted">{toolOf(open).tech}</T> : null}
                 <T size={11} tone="muted">{PICK_COPY[open].hint}</T>
                 {open === 'mejorar' ? (
@@ -301,6 +317,7 @@ export default function FotosPro() {
         {tool ? (
           <Glass style={{ borderRadius: 18, padding: 12, gap: 6 }}>
             <T size={13} weight="semibold">{toolOf(tool).title}</T>
+            <T size={11} tone="muted">{`${toolOf(tool).what}\n${toolOf(tool).privacy}`}</T>
             {toolOf(tool).tech ? <T size={11} tone="muted">{toolOf(tool).tech}</T> : null}
             {status ? <T size={12} tone="muted">{status}</T> : null}
             {equipo ? <T size={11} tone="muted">{`Usando: ${equipo}`}</T> : null}

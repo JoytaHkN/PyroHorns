@@ -8,7 +8,9 @@ import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Card, TextField } from '@/components/finanzas/ui';
 import { NavegadorTorrents } from '@/components/torrents/navegador';
 import { Glass } from '@/components/glass';
-import { Chip } from '@/components/premium';
+import { Collapsible } from '@/components/list';
+import { AnilloMeta } from '@/components/meta-viva';
+import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { runJob } from '@/lib/linux-job';
@@ -146,57 +148,88 @@ export default function Torrents() {
     }
   };
 
+  const [panel, setPanel] = useState<'pagina' | 'sesion' | null>(null);
+  const [ayuda, setAyuda] = useState(false);
+  const bajando = items.find((i) => i.state === 'bajando');
+  const lista = items.filter((i) => i !== bajando);
+
   return (
     <Screen>
-      <BackHeader title="Torrents" subtitle="Magnets y archivos .torrent, con aria2" />
+      <BackHeader title="Torrents" subtitle="aria2 · solo material que tengas derecho a bajar" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <Card title="Agregar">
-          <TextField value={text} onChange={setText} placeholder="magnet:?xt=… o https://…/archivo.torrent" multiline />
-          <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-            <Chip label="Agregar" onPress={() => addText(text)} />
-            <Chip label="Pegar" soft onPress={() => void Clipboard.getStringAsync().then((t) => (isMagnet(t) || isTorrentUrl(t) ? addText(t) : setText(t)))} />
-            <Chip label="Elegir .torrent" soft onPress={() => void pickFiles()} />
-          </View>
-          <T size={12} tone="muted">También se abren desde otras apps: tocar un enlace magnet o un archivo .torrent te ofrece PyroHorns. Usa solo material que tengas derecho a bajar.</T>
-        </Card>
-
-        <Card title="Buscar en una página abierta al público">
-          <TextField value={page} onChange={setPage} placeholder="https://campus.tu-instituto.cl/curso" />
-          <Chip label={scan.busy ? 'Buscando…' : 'Buscar torrents'} onPress={() => (scan.busy ? undefined : void search())} />
-          {scan.note ? <T size={12} tone="muted">{scan.note}</T> : null}
-          {scan.found.length ? (
-            <>
-              {scan.found.slice(0, 40).map((s) => (
-                <T key={s.uri} size={13}>{`• ${s.name}${s.uri.startsWith('magnet') ? ' (magnet)' : ''}`}</T>
-              ))}
-              <Chip label={`Agregar los ${scan.found.length}`} onPress={() => Alert.alert('Torrents', `Se agregaron ${add(scan.found)}.`)} />
-            </>
-          ) : null}
-        </Card>
-
-        <Card title="Buscar con mi sesión (campus, aula virtual)">
-          <NavegadorTorrents />
-        </Card>
-
-        <Card title={`Lista (${items.length})`}>
-          {items.length === 0 ? <T tone="muted" size={13}>Todavía no hay nada. Se bajan de a uno a la carpeta Descargas del teléfono (necesita «Todo el almacenamiento»).</T> : null}
-          {items.map((i) => (
-            <Glass key={i.id} style={{ borderRadius: 16, padding: 10, gap: 4 }}>
-              <T weight="semibold" size={14} numberOfLines={2}>{i.name || magnetName(i.uri)}</T>
-              <T size={12} tone="muted">
-                {i.state === 'espera' ? 'En espera' : i.state === 'bajando' ? `Bajando ${i.percent}% · ${i.info}` : i.state === 'listo' ? `✅ ${i.info}` : `⚠️ ${i.error ?? ''}`}
-              </T>
-              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
-                {i.files?.length ? <Chip label={`A la lista de reproducción (${i.files.length})`} onPress={() => toCast(i.files ?? [])} /> : null}
-                {i.files?.length ? <Chip label="Transmitir" soft onPress={() => toCast(i.files ?? [], true)} /> : null}
-                {i.state === 'bajando' ? <Chip label="Detener" soft onPress={() => cancel.current?.()} /> : null}
-                {i.state === 'error' ? <Chip label="Reintentar" soft onPress={() => patch(i.id, { state: 'espera', error: '' })} /> : null}
-                {i.state !== 'bajando' ? <Chip label="Quitar" soft onPress={() => remove(i.id)} /> : null}
+        {/* P097: manda lo que se está bajando; agregar y buscar quedan a mano. */}
+        {bajando ? (
+          <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 10 }}>
+            <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{`DESCARGANDO · ${items.filter((i) => i.state === 'bajando').length}`}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <AnilloMeta percent={bajando.percent ?? 0} size={62} stroke={7} label={`${bajando.percent ?? 0}%`} />
+              <View style={{ flex: 1 }}>
+                <T size={14} weight="bold" numberOfLines={2} maxScale={1.3}>{bajando.name || magnetName(bajando.uri)}</T>
+                <T size={11} tone="muted" maxScale={1.3}>{bajando.info}</T>
               </View>
-            </Glass>
-          ))}
-          {items.some((i) => i.state === 'listo') ? <Chip label="Quitar los listos" soft onPress={clearDone} /> : null}
-        </Card>
+            </View>
+            <View style={{ flexDirection: 'row' }}>
+              <Chip label="Detener" soft onPress={() => cancel.current?.()} />
+            </View>
+          </Glass>
+        ) : null}
+        <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
+          <TextField value={text} onChange={setText} placeholder="magnet:?xt=… o https://…/archivo.torrent" multiline />
+          <View style={{ flexDirection: 'row' }}>
+            <Pill primary label="Agregar" onPress={() => addText(text)} />
+          </View>
+        </Glass>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+          <Chip label="📋 Pegar" soft onPress={() => void Clipboard.getStringAsync().then((t) => (isMagnet(t) || isTorrentUrl(t) ? addText(t) : setText(t)))} />
+          <Chip label="📁 Elegir .torrent" soft onPress={() => void pickFiles()} />
+          <Chip label="🔎 Buscar en una página" soft={panel !== 'pagina'} onPress={() => setPanel(panel === 'pagina' ? null : 'pagina')} />
+          <Chip label="🔑 Con mi sesión" soft={panel !== 'sesion'} onPress={() => setPanel(panel === 'sesion' ? null : 'sesion')} />
+        </ScrollView>
+
+        {panel === 'pagina' ? (
+          <Card title="Buscar en una página abierta al público">
+            <TextField value={page} onChange={setPage} placeholder="https://campus.tu-instituto.cl/curso" />
+            <Chip label={scan.busy ? 'Buscando…' : 'Buscar torrents'} onPress={() => (scan.busy ? undefined : void search())} />
+            {scan.note ? <T size={12} tone="muted">{scan.note}</T> : null}
+            {scan.found.length ? (
+              <>
+                {scan.found.slice(0, 40).map((s) => (
+                  <T key={s.uri} size={13}>{`• ${s.name}${s.uri.startsWith('magnet') ? ' (magnet)' : ''}`}</T>
+                ))}
+                <Chip label={`Agregar los ${scan.found.length}`} onPress={() => Alert.alert('Torrents', `Se agregaron ${add(scan.found)}.`)} />
+              </>
+            ) : null}
+          </Card>
+        ) : null}
+
+        {panel === 'sesion' ? (
+          <Card title="Buscar con mi sesión (campus, aula virtual)">
+            <NavegadorTorrents />
+          </Card>
+        ) : null}
+
+        <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{`LISTA · ${items.length}`}</T>
+        {items.length === 0 ? <T tone="muted" size={13}>Todavía no hay nada. Se bajan de a uno a la carpeta Descargas del teléfono (necesita «Todo el almacenamiento»).</T> : null}
+        {lista.map((i) => (
+          <Glass key={i.id} style={{ borderRadius: 16, padding: 10, gap: 4 }}>
+            <T weight="semibold" size={14} numberOfLines={2}>{i.name || magnetName(i.uri)}</T>
+            <T size={12} tone="muted">
+              {i.state === 'espera' ? '○ En espera' : i.state === 'listo' ? `● Listo · ${i.info}` : `⚠️ ${i.error ?? ''}`}
+            </T>
+            <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+              {i.files?.length ? <Chip label={`A la lista de reproducción (${i.files.length})`} onPress={() => toCast(i.files ?? [])} /> : null}
+              {i.files?.length ? <Chip label="Transmitir" soft onPress={() => toCast(i.files ?? [], true)} /> : null}
+              {i.state === 'error' ? <Chip label="Reintentar" soft onPress={() => patch(i.id, { state: 'espera', error: '' })} /> : null}
+              <Chip label="Quitar" soft onPress={() => remove(i.id)} />
+            </View>
+          </Glass>
+        ))}
+        {items.some((i) => i.state === 'listo') ? <View style={{ flexDirection: 'row' }}><Chip label="Quitar los listos" soft onPress={clearDone} /></View> : null}
+        <Collapsible title="ℹ Cómo se abren desde otras apps" open={ayuda} onToggle={() => setAyuda(!ayuda)}>
+          <View style={{ padding: 12 }}>
+            <T size={12} tone="muted">También se abren desde otras apps: tocar un enlace magnet o un archivo .torrent te ofrece PyroHorns. Usa solo material que tengas derecho a bajar.</T>
+          </View>
+        </Collapsible>
       </ScrollView>
     </Screen>
   );

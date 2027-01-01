@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
 import { Glass } from '@/components/glass';
+import { Collapsible } from '@/components/list';
 import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -232,6 +233,7 @@ export default function UbicarFoto() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [describir, setDescribir] = useState<string | null>(null);
+  const [verInfo, setVerInfo] = useState(false);
 
   const pick = async (desdeArchivos = false) => {
     setError(null);
@@ -257,19 +259,17 @@ export default function UbicarFoto() {
 
   return (
     <Screen>
-      <BackHeader title="Ubicar foto" />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 16 }}>
-        <Glass style={{ padding: 16, borderRadius: 16, gap: 8 }}>
-          <T size={15}>
-            Elige una o varias fotos de la galería. Si traen GPS las leo al momento (y busco la localidad cercana sin internet); si no lo traen, puedes pedir que deduzca el lugar por pistas de la imagen.
-          </T>
-          <View style={{ alignSelf: 'center', marginTop: 8 }}>
+      <BackHeader title="Ubicar foto" subtitle="Dónde se tomó, por su GPS o por pistas de la imagen" />
+      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40, gap: 14 }}>
+        {/* P097: manda «elige fotos»; el porqué de las fotos sin ubicación queda en «ℹ». */}
+        <Glass raised fire style={{ padding: 16, borderRadius: 26, gap: 10 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>ELIGE UNA O VARIAS FOTOS</T>
+          <T size={13}>Si traen GPS, las leo al momento y busco la localidad cercana sin internet. Si no lo traen, puedes pedir que deduzca el lugar por pistas de la imagen.</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
             <Pill primary label={loading ? 'Leyendo…' : '📷 Elegir fotos'} disabled={loading} onPress={() => void pick()} />
+            <Pill label="📂 Archivos" disabled={loading} onPress={() => void pick(true)} />
           </View>
-          <View style={{ alignSelf: 'center', gap: 4, alignItems: 'center' }}>
-            <Pill label="📂 Elegir desde Archivos" disabled={loading} onPress={() => void pick(true)} />
-            <T size={11} tone="muted" style={{ textAlign: 'center' }}>Si el selector de fotos borra la ubicación, este conserva la del archivo original.</T>
-          </View>
+          <T size={11} tone="muted">«Archivos» conserva la ubicación del archivo original, por si el selector de fotos la borra.</T>
         </Glass>
 
         {error && (
@@ -292,11 +292,13 @@ export default function UbicarFoto() {
           ),
         )}
 
-        <Glass style={{ padding: 16, borderRadius: 12 }}>
-          <T size={12} tone="muted">
-            No todas las fotos tienen ubicación. Las apps de cámara pueden desactivar el GPS, y las fotos descargadas o editadas suelen perder estos datos. Las capturas de pantalla nunca incluyen ubicación.{'\n\n'}WhatsApp, Telegram y otras apps de mensajería eliminan los datos GPS al enviar fotos. Si necesitas conservar la ubicación exacta, envía la foto como archivo (documento) en vez de como imagen; o usa «Deducir ubicación con IA» como estimación aproximada.
+        <Collapsible title="ℹ ¿Por qué mi foto no trae ubicación?" open={verInfo} onToggle={() => setVerInfo(!verInfo)}>
+          <View style={{ padding: 12 }}>
+            <T size={12} tone="muted">
+              No todas las fotos tienen ubicación. Las apps de cámara pueden desactivar el GPS, y las fotos descargadas o editadas suelen perder estos datos. Las capturas de pantalla nunca incluyen ubicación.{'\n\n'}WhatsApp, Telegram y otras apps de mensajería eliminan los datos GPS al enviar fotos. Si necesitas conservar la ubicación exacta, envía la foto como archivo (documento) en vez de como imagen; o usa «Deducir ubicación con IA» como estimación aproximada.
           </T>
-        </Glass>
+          </View>
+        </Collapsible>
       </ScrollView>
       <DescribirFotoSheet uri={describir} onClose={() => setDescribir(null)} />
     </Screen>
