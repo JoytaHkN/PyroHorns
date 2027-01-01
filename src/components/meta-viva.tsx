@@ -35,11 +35,12 @@ export function useAlCompletar(percent: number, alCompletar?: () => void) {
   return useAnimatedStyle(() => ({ transform: [{ scale: escala.value }] }));
 }
 
-export function AnilloMeta({ percent, size = 84, stroke = 9, label, sub, error = false, alCompletar }: { percent: number; size?: number; stroke?: number; label: string; sub?: string; error?: boolean; alCompletar?: () => void }) {
+export function AnilloMeta({ percent, size = 84, stroke = 9, label, sub, error = false, limite = false, alCompletar }: { percent: number; size?: number; stroke?: number; label: string; sub?: string; error?: boolean; limite?: boolean; alCompletar?: () => void }) {
   const theme = useTheme();
   const pal = usePalette();
   const p = llenado(percent);
-  const estado = estadoMeta(p, error);
+  // `limite`: un tope (presupuesto) que no se quiere alcanzar: pasarse es un fallo y no se celebra.
+  const estado = estadoMeta(p, error || (limite && p >= 100));
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = useSharedValue(0);
@@ -47,12 +48,12 @@ export function AnilloMeta({ percent, size = 84, stroke = 9, label, sub, error =
     v.value = withTiming(p / 100, { duration: MS, easing: CURVA });
   }, [p, v]);
   const props = useAnimatedProps(() => ({ strokeDasharray: `${c * v.value} ${c}` }));
-  const latido = useAlCompletar(p, alCompletar);
+  const latido = useAlCompletar(limite ? 0 : p, alCompletar);
   const fin = theme.colors[theme.colors.length - 1] ?? theme.colors[0];
   return (
     <Animated.View
       style={[{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }, latido]}
-      accessibilityLabel={`${label}, ${Math.round(p)}%${estado === 'completo' ? ', cumplida' : estado === 'error' ? ', con error' : ''}`}
+      accessibilityLabel={`${label}, ${Math.round(p)}%${estado === 'completo' ? ', cumplida' : estado === 'error' ? (limite ? ', tope superado' : ', con error') : ''}`}
     >
       <Svg width={size} height={size} style={{ position: 'absolute' }}>
         <Defs>
@@ -99,10 +100,10 @@ export function VasoMeta({ percent, ancho = 64, alto = 88, etiqueta, error = fal
             <Stop offset="0" stopColor={estado === 'error' ? COLOR_ERROR : theme.colors[0]} stopOpacity={0.95} />
             <Stop offset="1" stopColor={estado === 'error' ? COLOR_ERROR : fin} stopOpacity={0.85} />
           </SvgGradient>
-          <ClipPath id="dentroVaso"><Path d={forma} /></ClipPath>
+          <ClipPath id={`dentroVaso${ancho}x${alto}`}><Path d={forma} /></ClipPath>
         </Defs>
         <Path d={forma} fill={pal.surface2} opacity={0.5} />
-        <ARect animatedProps={props} x={0} width={ancho} fill="url(#liquidoMeta)" clipPath="url(#dentroVaso)" />
+        <ARect animatedProps={props} x={0} width={ancho} fill="url(#liquidoMeta)" clipPath={`url(#dentroVaso${ancho}x${alto})`} />
         <Path d={forma} fill="none" stroke={pal.line} strokeWidth={1.6} strokeLinejoin="round" />
         {/* El brillo del vidrio */}
         <Path d={`M ${a * 0.22} ${borde + 8} L ${a * 0.27} ${alto - 24}`} stroke="#ffffff" strokeOpacity={0.35} strokeWidth={2.4} strokeLinecap="round" />

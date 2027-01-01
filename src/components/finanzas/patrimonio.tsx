@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Alert } from '@/components/dialog';
+import { VasoMeta } from '@/components/meta-viva';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -70,7 +71,7 @@ export function Patrimonio({ go }: { go: Go }) {
   };
 
   const accountRow = (a: (typeof all)[number], first: boolean) => (
-    <Item key={a.id} first={first} icon="note" tile={<Tile3D emoji={emojiOfAccount(a)} size={36} />} title={a.name} subtitle={a.archived ? 'Archivada' : accountNote(a)} end={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Dot color={colorOf(all.indexOf(a))} /><Money value={balance(a.id, records)} weight="semibold" size={14} /></View>} onPress={() => accountMenu(a.id)} />
+    <Item key={a.id} first={first} icon="note" tile={<Tile3D emoji={emojiOfAccount(a)} size={36} />} title={a.name} subtitle={a.archived ? 'Archivada' : accountNote(a)} end={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{a.kind === 'credito' && a.limit && a.limit > 0 ? <VasoMeta ancho={26} alto={36} percent={(100 * balance(a.id, records)) / a.limit} error={balance(a.id, records) / a.limit < 0.1} etiqueta={`Cupo disponible de ${a.name}`} /> : null}<Dot color={colorOf(all.indexOf(a))} /><Money value={balance(a.id, records)} weight="semibold" size={14} /></View>} onPress={() => accountMenu(a.id)} />
   );
   const loanRow = (l: (typeof lent)[number], first: boolean) => {
     const due = nextDue(l);

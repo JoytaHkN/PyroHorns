@@ -10,6 +10,7 @@ import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
 import { Group, Item, ProgressBar } from '@/components/list';
+import { AnilloMeta } from '@/components/meta-viva';
 import { Markdown } from '@/components/markdown';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
@@ -210,7 +211,7 @@ export function Mas({ go, mail }: { go: Go; mail?: string | undefined }) {
           {sum.byCategory.map(([category, spent], i) => {
             const budget = budgets(records).find((b) => b.category === category)?.amount;
             return (
-              <Item key={category} first={i === 0} icon="spark" tile={<Tile3D emoji={emojiFor(category)} size={36} />} title={`${category} · ${hide ? '••••' : pesos(spent)}`} subtitle={budget ? `Presupuesto ${pesos(budget)}` : 'Toca para ponerle un tope'} onPress={() => setLimit({ category, amount: budget ? String(budget) : '' })}>
+              <Item key={category} first={i === 0} icon="spark" tile={<Tile3D emoji={emojiFor(category)} size={36} />} title={`${category} · ${hide ? '••••' : pesos(spent)}`} subtitle={budget ? `Presupuesto ${pesos(budget)}` : 'Toca para ponerle un tope'} end={budget ? <AnilloMeta limite percent={(100 * spent) / budget} size={46} stroke={5} label={`${Math.round((100 * spent) / budget)}%`} /> : undefined} onPress={() => setLimit({ category, amount: budget ? String(budget) : '' })}>
                 <ProgressBar value={Math.min(1, spent / (budget ?? Math.max(1, sum.spent)))} />
               </Item>
             );

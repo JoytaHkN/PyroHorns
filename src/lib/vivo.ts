@@ -18,3 +18,9 @@ export function estadoMeta(percent: number, error = false): EstadoMeta {
 
 /** ¿Acaba de cumplirse? Solo al pasar de menos de 100 a 100: abrir una pantalla con la meta ya cumplida no celebra de nuevo. */
 export const cruzaMeta = (antes: number | null, ahora: number): boolean => antes !== null && llenado(antes) < 100 && llenado(ahora) >= 100;
+
+/** Lo que la mascota cuenta: descansa, trabaja (cargando algo) o avisa de un problema. «Listo» no es un estado fijo: es el paso de trabajar a descansar. */
+export type EstadoMascota = 'reposo' | 'trabajando' | 'error';
+export const estadoMascota = (o: { trabajando?: boolean; error?: boolean }): EstadoMascota => (o.error ? 'error' : o.trabajando ? 'trabajando' : 'reposo');
+/** ¿Acaba de terminar de trabajar sin error? Entonces la mascota muestra ✓ un momento. */
+export const terminoBien = (antes: EstadoMascota | null, ahora: EstadoMascota): boolean => antes === 'trabajando' && ahora === 'reposo';

@@ -56,6 +56,7 @@ import { useEngine } from '@/store/engine';
 import { activeModelId, useSettings } from '@/store/settings';
 import { visit, visitBack } from '@/store/visits';
 import { retomar } from '@/lib/seguir';
+import { estadoMascota } from '@/lib/vivo';
 import { addVoiceLevelListener } from '@pyrohorns/llama';
 import { useTheme } from '@/theme/use-palette';
 import { useUi } from '@/store/ui';
@@ -385,7 +386,7 @@ export default function ChatScreen() {
           >
             {/* Con letra grande la bienvenida (orbe y saludo) se hace más compacta: es decorativa y dejaba solo una franja para
                 leer (probadora Grace). */}
-            <Mascot size={settings.uiFontScale > 1 ? 90 : 130} />
+            <Mascot size={settings.uiFontScale > 1 ? 90 : 130} estado={estadoMascota({ trabajando: loading || !!downloading, error: missing && !downloading })} />
             <T weight="bold" size={26} maxScale={1.15} maxFontSizeMultiplier={1.5} style={{ textAlign: 'center', marginTop: 8 }}>
               ¿En qué trabajamos hoy?
             </T>
