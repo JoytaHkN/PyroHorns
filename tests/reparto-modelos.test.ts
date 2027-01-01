@@ -122,6 +122,6 @@ check(refGoTrasLimiteGratis(limiteGratis, 'hacer') === null, 'si no hay catálog
 
 const agentStore = readFileSync('src/store/agent.ts', 'utf8');
 check(/!huboActividad \? refGoTrasLimiteGratis\(e, fase\)/.test(agentStore), 'el Taller reintenta Go solo si el modelo gratis falló antes de producir contenido');
-check(/o\.model && actual\.agent === 'opencode' && actual\.model === o\.model\) useSettings\.getState\(\)\.setWorkshop\(\{ model: go\.id \}\)/.test(agentStore), 'si el usuario tenía un gratis fijo, el Go exitoso queda seleccionado para «Continua»');
+check(/o\.model && actual\.agent === 'opencode' && actual\.model === o\.model\) useSettings\.getState\(\)\.setWorkshop\(\{ model: go\.id \}, path\)/.test(agentStore), 'si el usuario tenía un gratis fijo, el Go exitoso queda seleccionado para «Continua»');
 
 done();

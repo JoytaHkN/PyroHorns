@@ -57,12 +57,12 @@ import { readAttachedImages, readVideoAttachments } from '@/lib/ocr';
 import { videoTextBlock } from '@/lib/video-texto';
 import { pickDocuments } from '@/lib/pick';
 import { probePorts, previewUrl } from '@/lib/preview';
-import { ACCESS, claudeCommand, EFFORT_LABEL, PROMPT_PRESETS, sessionName } from '@/lib/workshop';
+import { ACCESS, claudeCommand, EFFORT_LABEL, PROMPT_PRESETS, sessionName, type WorkshopOptions } from '@/lib/workshop';
 import { cliCommand } from '@/data/agent-clis';
 import { usePreview } from '@/store/preview';
 import { AGENT_NAME, useAgent } from '@/store/agent';
 import { dueNext, useQueue } from '@/store/queue';
-import { useSettings } from '@/store/settings';
+import { useSettings, workshopOf } from '@/store/settings';
 import { cuentaDe, cupoKey, dualOfAgent, SLOT_LABEL } from '@/lib/cuentas-dobles';
 import { sessionOf } from '@/store/local-agents';
 import { fonts } from '@/theme/tokens';
@@ -340,8 +340,13 @@ export default function WorkshopChat() {
     if (path) useAgent.getState().restore(key);
   }, [key, path]);
   const { send, stop, reset, refresh } = useAgent.getState();
-  const setOptions = useSettings((s) => s.setWorkshop);
-  const options = useSettings((s) => s.workshop);
+  // Cada proyecto tiene su agente, modelo y acceso (P098): cambiar los de uno no toca los de otro, y varios trabajan a la vez.
+  const setOptions = (patch: Partial<WorkshopOptions>) => useSettings.getState().setWorkshop(patch, key);
+  const options = useSettings((s) => workshopOf(s, key));
+  useEffect(() => {
+    // Al abrirlo por primera vez se le fijan las opciones de ahora: así no lo mueven los cambios de otros proyectos ni los predeterminados.
+    if (path) useSettings.getState().pinWorkshop(key);
+  }, [key, path]);
   const jumpFloating = useSettings((s) => s.jumpFloating);
   const agent = options.agent ?? 'claude';
   const claudeResume = useSettings((s) => !!s.agentSessions[key]);
@@ -456,7 +461,7 @@ export default function WorkshopChat() {
     });
   }, [busy]);
 
-  const change = (patch: Parameters<typeof setOptions>[0]) => {
+  const change = (patch: Partial<WorkshopOptions>) => {
     setOptions(patch);
     if (chat?.busy) setRestartAfter(true);
     else refresh(key);

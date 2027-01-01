@@ -233,7 +233,15 @@ interface SettingsState {
   setUseDocs: (v: boolean) => void;
   /** «Taller»: acceso, modelo y pensamiento con que se abre Claude Code. */
   workshop: WorkshopOptions;
-  setWorkshop: (o: Partial<WorkshopOptions>) => void;
+  /**
+   * Las opciones de cada proyecto del Taller (agente, modelo, acceso…), separadas: un proyecto puede trabajar con Claude Code y otro con
+   * OpenCode al mismo tiempo sin pisarse. `workshop` es solo lo que heredan los proyectos que aún no tienen las suyas.
+   */
+  workshopBy: Record<string, WorkshopOptions>;
+  /** Con `path` cambia solo las de ese proyecto (partiendo de las que ya tiene); sin él, las predeterminadas de los proyectos nuevos. */
+  setWorkshop: (o: Partial<WorkshopOptions>, path?: string) => void;
+  /** Deja fijadas las opciones de un proyecto tal como están ahora, para que no sigan las predeterminadas. */
+  pinWorkshop: (path: string) => void;
   /** Carpetas del teléfono añadidas al «Taller» (rutas de /sdcard). */
   workshopFolders: string[];
   setWorkshopFolder: (path: string, listed: boolean) => void;
@@ -362,7 +370,10 @@ export const useSettings = create<SettingsState>()(
           return { agentSessions };
         }),
       workshop: { access: 'edits' },
-      setWorkshop: (o) => set((s) => ({ workshop: { ...s.workshop, ...o } })),
+      workshopBy: {},
+      setWorkshop: (o, path) =>
+        set((s) => (path ? { workshopBy: { ...s.workshopBy, [path]: { ...workshopOf(s, path), ...o } } } : { workshop: { ...s.workshop, ...o } })),
+      pinWorkshop: (path) => set((s) => (s.workshopBy[path] ? s : { workshopBy: { ...s.workshopBy, [path]: { ...s.workshop } } })),
       methodology: { map: false, understand: false, proxyUrl: '' },
       setMethodology: (o) => set((s) => ({ methodology: { ...s.methodology, ...o } })),
       methodProjects: [],
@@ -491,6 +502,11 @@ export const useSettings = create<SettingsState>()(
     },
   ),
 );
+
+/** Las opciones del Taller de un proyecto: las suyas si ya las tiene; si no, las predeterminadas. */
+export function workshopOf(s: Pick<SettingsState, 'workshop' | 'workshopBy'>, path?: string | null): WorkshopOptions {
+  return (path ? s.workshopBy?.[path] : undefined) ?? s.workshop;
+}
 
 export function activeModelId(s: Pick<SettingsState, 'mode' | 'modelOverride'> & { modeloPorModo?: Partial<Record<ModeId, string>> }): string {
   return s.modelOverride ? overrideOrMode(s, s.modelOverride) : modeModelId(s);

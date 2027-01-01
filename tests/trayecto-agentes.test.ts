@@ -19,5 +19,5 @@ check(store.includes("name: ev.name || 'herramienta'") && store.includes('ev.nam
 check(GUIA_TALLER.startsWith(GUIA_TRAYECTO) && GUIA_TRAYECTO.includes('frase corta en español'), 'la guía del Taller pide contar cada paso');
 check(store.includes("instructionFor('opencode'") && store.includes("instructionFor('agy'") && store.includes("instructionFor('dsh'"), 'OpenCode, Antigravity y DeepSeek la reciben');
 check(!store.includes('withInstruction(wire, currentInstruction())'), 'ya no se repite delante de cada mensaje');
-check(store.includes('instruction: workshopInstruction(useSettings.getState().workshop)'), 'el modelo del teléfono solo recibe el prompt elegido');
+check(store.includes('instruction: workshopInstruction(optsOf(path))'), 'el modelo del teléfono solo recibe el prompt elegido');
 done();

@@ -87,7 +87,7 @@ import { pendingRejection, useClaude } from './claude';
 import { useConvs } from './taller-conversaciones';
 import { instructionKey, withInstruction, tallerInstruction, workshopInstruction, type Access, type WorkshopOptions } from '@/lib/workshop';
 import { type SessionIds } from '@/lib/taller-conversaciones';
-import { useSettings } from './settings';
+import { useSettings, workshopOf } from './settings';
 import { cuentaDe, cupoKey, dualOfAgent, otraCuenta, slotPrefix, SLOT_LABEL, type DualService, type Slot } from '@/lib/cuentas-dobles';
 import { cambiarCuentaAgente } from './cuentas-estado';
 import { metodoEnvio, metodoTrasTurno, useMetodo, type MetodoVia } from './metodo-proyecto';
@@ -127,14 +127,16 @@ interface Store {
 
 export const AGENT_NAME: Record<WorkshopAgent, string> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode', agy: 'Antigravity', dsh: 'DeepSeek Harness', cloud: 'API en la nube', local: 'Agente local' };
 
-const agentOf = (): WorkshopAgent => useSettings.getState().workshop.agent ?? 'claude';
+/** Las opciones del Taller de ESTE proyecto (agente, modelo, acceso…): cada uno trabaja con las suyas. */
+const optsOf = (path?: string): WorkshopOptions => workshopOf(useSettings.getState(), path);
+const agentOf = (path?: string): WorkshopAgent => optsOf(path).agent ?? 'claude';
 
 /** Mientras trabaja, Android no debe cerrar la app. */
 const working = new Map<string, (info?: DoneInfo) => void>();
 /** Lo que cuenta el aviso «terminó» de un turno: el agente y el proyecto, y el comienzo de lo último que dijo (o el error). */
 function finishedInfo(path: string): DoneInfo {
   const name = path.split('/').filter(Boolean).pop() ?? 'proyecto';
-  const title = `${AGENT_NAME[agentOf()]} · ${name}`;
+  const title = `${AGENT_NAME[agentOf(path)]} · ${name}`;
   const items = useAgent.getState().chats[path]?.items ?? [];
   const after = items.slice(items.map((x) => x.kind).lastIndexOf('user') + 1);
   const lastText = after.map((x) => x.kind).lastIndexOf('text');
@@ -225,7 +227,7 @@ const reliefTurn = new Map<string, string>();
 /** Procesos de Antigravity y DeepSeek Harness cuyo turno ya cerró con su resultado (el proceso sale un instante después). */
 const endedProcs = new Set<string>();
 /** Proveedor de la Nube o clave de cupo de cada agente (lo que se anota agotado), con la cuenta elegida (spec 002, D). */
-const quotaKeyOf = (agent: WorkshopAgent): string | undefined => (agent === 'cloud' ? (useSettings.getState().workshop.cloudProvider ?? undefined) : agentQuotaKey(agent));
+const quotaKeyOf = (agent: WorkshopAgent, path?: string): string | undefined => (agent === 'cloud' ? (optsOf(path).cloudProvider ?? undefined) : agentQuotaKey(agent));
 /** El id del último mensaje del usuario en la conversación. */
 const lastUserId = (items: readonly AgentState['items'][number][]): string | undefined => [...items].reverse().find((x) => x.kind === 'user')?.id;
 /** El último «compartir almacenamiento» con que se envió en cada proyecto (el relevo lo repite). */
@@ -266,7 +268,7 @@ const codexResume = new Map<string, string>();
 /** Prompt del sistema con que se abrió cada hilo de Codex (hilo → huella): si cambia, va delante del mensaje. */
 const codexInstr = new Map<string, string>();
 /** «Prompt del sistema» elegido en las opciones del Taller ('' si ninguno). */
-const currentInstruction = (): string => tallerInstruction(useSettings.getState().workshop);
+const currentInstruction = (path?: string): string => tallerInstruction(optsOf(path));
 
 /**
  * La guía va delante del mensaje solo en el primer turno de cada sesión (o si cambió): queda en el historial del agente y
@@ -274,8 +276,8 @@ const currentInstruction = (): string => tallerInstruction(useSettings.getState(
  * nueva o al reabrir la app.
  */
 const instrSent = new Map<string, { key: string; session: string | undefined }>();
-function instructionFor(runtime: string, conversation: string, wire: string): string {
-  const instr = currentInstruction();
+function instructionFor(runtime: string, conversation: string, wire: string, path?: string): string {
+  const instr = currentInstruction(path);
   const key = instructionKey(instr);
   const session = sessionOf(runtime, conversation);
   const k = `${runtime}:${conversation}`;
@@ -331,7 +333,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   /** Acceso de este turno, limitado por los permisos del agente activo. */
   const grant = (path: string, wanted: Access): Access => {
-    const agent = agentOf();
+    const agent = agentOf(path);
     const permisos = usePermisosAgente.getState().permisosDe(agent);
     const eff = accesoEfectivo(agent, permisos, wanted);
     turnAccess.set(path, eff);
@@ -342,7 +344,7 @@ export const useAgent = create<Store>()((set, get) => {
   const persistLive = (path: string): boolean => {
     const live = get().chats[path];
     if (!live) return true;
-    return useConvs.getState().save(path, agentOf(), live.items, sessionIdsOf(path));
+    return useConvs.getState().save(path, agentOf(path), live.items, sessionIdsOf(path));
   };
   /** Vacía el estado vivo y olvida los ids de sesión (lo guardado en la lista no se toca). */
   const wipe = (path: string) => {
@@ -439,14 +441,14 @@ export const useAgent = create<Store>()((set, get) => {
     // Spec 002, D: Claude Code puede ser quien sigue el pedido (con su otra cuenta). Su turno terminó: el relevo acaba o, si también
     // chocó con el límite, sigue con el siguiente.
     if (!s.busy && /"type":"result"/.test(line) && reliefs.get(id)?.inFlight === 'claude') return afterTurn(id, hit);
-    if (hit && !s.busy && (turnAgent.get(id) ?? agentOf()) === 'claude') startRelief(id, hit, 'claude');
+    if (hit && !s.busy && (turnAgent.get(id) ?? agentOf(id)) === 'claude') startRelief(id, hit, 'claude');
   };
 
   /* `text` es lo que se ve en el chat; `wire`, lo que recibe el agente (con la fase del Método de proyecto, si hay). */
   const claudeSend = (path: string, text: string, share: boolean, wire = text) => {
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('Claude Code trabajando…', tallerRoute(path)));
-    const eff = grant(path, useSettings.getState().workshop.access);
+    const eff = grant(path, optsOf(path).access);
     // El prompt del sistema va en la orden de arranque: si cambia, también se reabre.
     const started = `${eff}|${instructionKey(currentInstruction())}|${slotOf('claude')}`;
     void (async () => {
@@ -460,7 +462,7 @@ export const useAgent = create<Store>()((set, get) => {
           startedAccess.set(path, started);
           const settings = useSettings.getState();
           const key = settings.methodology.proxyUrl ? ((await getProxyKey().catch(() => null)) ?? '') : '';
-          await agentStart(path, slotPrefix('claude', slotOf('claude')) + agentScript(path, { ...settings.workshop, access: eff }, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
+          await agentStart(path, slotPrefix('claude', slotOf('claude')) + agentScript(path, { ...optsOf(path), access: eff }, settings.agentSessions[path], proxyEnv(settings.methodology.proxyUrl, key)), share);
           // Pide la lista de modelos de la cuenta; no gasta cuota.
           agentSend(path, initializeLine);
         }
@@ -474,7 +476,7 @@ export const useAgent = create<Store>()((set, get) => {
   /* ---------- Antigravity ---------- */
 
   const agySend = (path: string, text: string, share: boolean, wire = text) => {
-    const o = useSettings.getState().workshop;
+    const o = optsOf(path);
     const saved = o.model ? useLocalAgents.getState().agy.find((m) => m.id === o.model) : undefined;
     const model = saved?.technical ?? useLocalAgents.getState().agy[0]?.technical;
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
@@ -491,7 +493,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!cliInstalled('agy')) throw new Error('Falta Antigravity: instálalo en Perfil → Inicio de sesión.');
         // Antigravity corre dentro de Debian: su carpeta es la de Debian (`/workspace/…`), no la que ve el teléfono.
         agyPrepare(path);
-        await agentStart(id, slotPrefix('antigravity', slotOf('antigravity')) + agyTurnScript({ prompt: instructionFor('agy', agyKey(path), wire), ...(model ? { model } : {}), conversationId: sessionOf('agy', agyKey(path)), access, cwd: path }), share);
+        await agentStart(id, slotPrefix('antigravity', slotOf('antigravity')) + agyTurnScript({ prompt: instructionFor('agy', agyKey(path), wire, path), ...(model ? { model } : {}), conversationId: sessionOf('agy', agyKey(path)), access, cwd: path }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         agyReleases.get(id)?.();
@@ -544,7 +546,7 @@ export const useAgent = create<Store>()((set, get) => {
   const dshCount = new Map<string, number>();
 
   const dshSend = (path: string, text: string, share: boolean, wire = text) => {
-    const o = useSettings.getState().workshop;
+    const o = optsOf(path);
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
     if (!working.has(path)) working.set(path, keepWorking('DeepSeek Harness trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
@@ -559,7 +561,7 @@ export const useAgent = create<Store>()((set, get) => {
         if (!String(installed).includes('si')) throw new Error('Falta DeepSeek Harness: instálalo en Explorar → Instalar todo.');
         const route = await dshRouteFor(o.model, localServerInfos());
         const sessionId = sessionOf('dsh', `taller:${path}`);
-        await agentStart(id, dshTurnScript({ prompt: instructionFor('dsh', `taller:${path}`, wire), route, access, cwd: path, ...(sessionId ? { sessionId } : {}) }), share);
+        await agentStart(id, dshTurnScript({ prompt: instructionFor('dsh', `taller:${path}`, wire, path), route, access, cwd: path, ...(sessionId ? { sessionId } : {}) }), share);
       } catch (e) {
         pathOfProcess.delete(id);
         dshCount.delete(id);
@@ -592,7 +594,7 @@ export const useAgent = create<Store>()((set, get) => {
   /* ---------- OpenCode ---------- */
 
   const openCodeSend = (path: string, text: string, wire = text) => {
-    const o = useSettings.getState().workshop;
+    const o = optsOf(path);
     const ref = o.model ? modelById(o.model).localAgent : undefined;
     const first = useLocalAgents.getState().openCode[0];
     // P071: sin un modelo fijado a mano y con el reparto activo (no «manual»), el Taller elige según la fase del Método.
@@ -611,7 +613,7 @@ export const useAgent = create<Store>()((set, get) => {
       huboActividad = false;
       return runOpenCodeTurn({
         ref: r,
-        prompt: instructionFor('opencode', `taller:${path}`, wire),
+        prompt: instructionFor('opencode', `taller:${path}`, wire, path),
         sessionKey: `taller:${path}`,
         // OpenCode corre dentro de Debian: su carpeta es la de Debian (con la del teléfono trabajaba en una carpeta vacía).
         directory: path,
@@ -666,8 +668,8 @@ export const useAgent = create<Store>()((set, get) => {
             addNote(path, `El modelo gratis llegó a su límite. Cambio a OpenCode Go para esta fase: ${go.name}.`);
             await turnoCon(go.ref);
             // Si el usuario había fijado un modelo manual, deja el Go que funcionó seleccionado para que «Continua» no vuelva al gratis agotado.
-            const actual = useSettings.getState().workshop;
-            if (o.model && actual.agent === 'opencode' && actual.model === o.model) useSettings.getState().setWorkshop({ model: go.id });
+            const actual = optsOf(path);
+            if (o.model && actual.agent === 'opencode' && actual.model === o.model) useSettings.getState().setWorkshop({ model: go.id }, path);
           } else {
             // P071 (decisión 3): si el modelo de pago del reparto se queda sin saldo, baja al gratis equivalente sin preguntar.
             const gratis = porReparto && !ctrl.signal.aborted && sinSaldoOpenCode(e) ? refParaFase(fase, true) : null;
@@ -755,7 +757,7 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   const codexSend = (path: string, text: string, share: boolean, wire = text) => {
-    const o = useSettings.getState().workshop;
+    const o = optsOf(path);
     // Codex lleva un solo servidor para todo: con otra conversación del proyecto trabajando no se mezcla (decidido el 2026-12-20).
     turnAccess.set(path, o.access);
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
@@ -764,7 +766,7 @@ export const useAgent = create<Store>()((set, get) => {
     void (async () => {
       try {
         const state = await codexEnsure(share);
-        const instr = currentInstruction();
+        const instr = currentInstruction(path);
         const own = instr ? { developerInstructions: instr } : {};
         let thread = state.threads.get(path);
         const hint = codexResume.get(path);
@@ -840,7 +842,7 @@ export const useAgent = create<Store>()((set, get) => {
     tried: string[] = [],
     isLocal = target?.providerId === MY_PC.id,
   ): Promise<boolean> => {
-    const o = useSettings.getState().workshop;
+    const o = optsOf(path);
     // SMO-7 Orchestrator: selección + autorización + disponibilidad unificada.
     const pre = await orchestrator.preSend({
       text,
@@ -911,7 +913,7 @@ export const useAgent = create<Store>()((set, get) => {
           directory: path,
           agent: isLocal ? 'local' : 'cloud',
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
-          instruction: currentInstruction(),
+          instruction: currentInstruction(path),
           messages,
           fetcher: expoFetch as unknown as AgentFetch,
           shell: debianShell(share),
@@ -988,7 +990,7 @@ export const useAgent = create<Store>()((set, get) => {
 
   /** Agente local en el teléfono: el modelo del propio motor trabaja en el proyecto con las herramientas de la Nube. */
   const localPhoneSend = (path: string, text: string, share: boolean, wire = text) => {
-    const o = useSettings.getState().workshop;
+    const o = optsOf(path);
     const problem = phoneModelProblem(o.model);
     if (problem) return note(path, problem);
     const model = LOCAL_MODELS.find((m) => m.id === o.model)!;
@@ -1018,7 +1020,7 @@ export const useAgent = create<Store>()((set, get) => {
           directory: path,
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
           // El modelo del teléfono tiene poco contexto: solo el prompt elegido, sin la guía de tarjetas.
-          instruction: workshopInstruction(useSettings.getState().workshop),
+          instruction: workshopInstruction(optsOf(path)),
           messages,
           generate: phoneGenerate(model),
           shell: debianShell(share),
@@ -1041,7 +1043,7 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   const localSend = (path: string, text: string, share: boolean, wire = text) => {
-    if ((useSettings.getState().workshop.localWhere ?? 'phone') === 'pc') void cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' }, 0, wire);
+    if ((optsOf(path).localWhere ?? 'phone') === 'pc') void cloudSend(path, text, share, { providerId: MY_PC.id, apiModel: 'local' }, 0, wire);
     else localPhoneSend(path, text, share, wire);
   };
 
@@ -1061,16 +1063,16 @@ export const useAgent = create<Store>()((set, get) => {
   };
 
   /** Anota al agente sin cupo hasta la hora que dio (y lo recuerda al cerrar la app): ni el envío ni el relevo le mandan trabajo hasta entonces. */
-  const markLimited = (agent: WorkshopAgent, hit: LimitHit) => {
-    const key = quotaKeyOf(agent);
+  const markLimited = (agent: WorkshopAgent, hit: LimitHit, path?: string) => {
+    const key = quotaKeyOf(agent, path);
     if (key && hit.resetsAt) useAgentCupo.getState().mark(key, hit.resetsAt * 1000);
   };
 
   /** Empieza a buscar quién sigue con el pedido (tras un turno que chocó con el límite, o antes de enviar). */
   const beginRelief = (path: string, init: { request: string; from: WorkshopAgent; work: TurnWork; hit: LimitHit; direct: Relief['direct']; limited?: WorkshopAgent[]; tried?: WorkshopAgent[]; manual?: boolean }) => {
-    const o = useSettings.getState().workshop;
+    const o = optsOf(path);
     // Continuidad del SMO: la tarea queda interrumpida, con lo que alcanzó a hacer.
-    const checkpoint = orchestrator.createCheckpoint({ agent: init.from, provider: quotaKeyOf(init.from) ?? init.from, projectPath: path, conversationId: path });
+    const checkpoint = orchestrator.createCheckpoint({ agent: init.from, provider: quotaKeyOf(init.from, path) ?? init.from, projectPath: path, conversationId: path });
     taskContinuity.update(checkpoint.id, { status: 'interrupted', operationsPerformed: init.work.steps.slice(-20), lastMessage: init.work.lastText ? redactSecrets(init.work.lastText).slice(0, 300) : null });
     reliefs.set(path, {
       token: ++reliefSeq,
@@ -1101,7 +1103,7 @@ export const useAgent = create<Store>()((set, get) => {
    * su aviso de error): si el relevo está activo, otro agente sigue con el pedido. El mismo turno no dispara dos relevos.
    */
   const startRelief = (path: string, hit: LimitHit, from: WorkshopAgent) => {
-    markLimited(from, hit);
+    markLimited(from, hit, path);
     if (!useSmoConfig.getState().agentRelief.enabled || reliefs.has(path)) return;
     const items = get().chats[path]?.items ?? [];
     const userId = lastUserId(items);
@@ -1114,10 +1116,10 @@ export const useAgent = create<Store>()((set, get) => {
   const AHEAD_AGENTS: readonly WorkshopAgent[] = ['claude', 'codex', 'agy'];
 
   /** ¿El agente ya consta sin cupo, o pasó del umbral de «cambiar antes de agotarse»? */
-  const aheadOf = (agent: WorkshopAgent): AheadHit | null => {
+  const aheadOf = (agent: WorkshopAgent, path?: string): AheadHit | null => {
     if (!AHEAD_AGENTS.includes(agent)) return null;
     const relief = useSmoConfig.getState().agentRelief;
-    const key = quotaKeyOf(agent);
+    const key = quotaKeyOf(agent, path);
     const now = Date.now();
     const limits = agent === 'claude' ? useClaude.getState().limits : null;
     const codexUsage = agent === 'codex' ? useAgentCupo.getState().codex : null;
@@ -1134,7 +1136,7 @@ export const useAgent = create<Store>()((set, get) => {
   const sendAhead = (path: string, text: string, via: MetodoVia, agent: WorkshopAgent): boolean => {
     // Las órdenes de la app («/understand»…) son para ese agente; con un relevo en marcha, lo decide el relevo.
     if (via === 'app' || !useSmoConfig.getState().agentRelief.enabled || reliefs.has(path)) return false;
-    const ahead = aheadOf(agent);
+    const ahead = aheadOf(agent, path);
     if (!ahead) return false;
     beginRelief(path, { request: text, from: agent, work: { steps: [], files: [], lastText: null }, hit: ahead.hit, direct: { via, ahead } });
     return true;
@@ -1161,7 +1163,7 @@ export const useAgent = create<Store>()((set, get) => {
     }
     let back: string | undefined;
     if (st.tried.length) {
-      useSettings.getState().setWorkshop(st.prev);
+      useSettings.getState().setWorkshop(st.prev, path);
       back = AGENT_NAME[st.prev.agent ?? 'claude'];
     }
     addNote(path, noReliefNote({ from: AGENT_NAME[from], hit: st.hit, when, skipped: why, again: st.limited.length > 1, ...(back ? { back } : {}), ...(st.manual ? { manual: true } : {}) }));
@@ -1224,7 +1226,7 @@ export const useAgent = create<Store>()((set, get) => {
     if (await otherAccount(path, st, token)) return;
     if (reliefs.get(path)?.token !== token) return;
     const order = useSmoConfig.getState().agentRelief.order;
-    const pick = st.tried.length >= MAX_RELIEF_HOPS ? { choice: null, skipped: [] } : await chooseRelief(order, [...st.limited, ...st.tried], (a) => probeRelief(a, st.share));
+    const pick = st.tried.length >= MAX_RELIEF_HOPS ? { choice: null, skipped: [] } : await chooseRelief(order, [...st.limited, ...st.tried], (a) => probeRelief(a, st.share, path));
     // Se detuvo o se borró la conversación mientras se elegía.
     if (reliefs.get(path)?.token !== token) return;
     for (const skip of pick.skipped) {
@@ -1237,7 +1239,7 @@ export const useAgent = create<Store>()((set, get) => {
     const from = st.limited[st.limited.length - 1]!;
     // Envío directo mientras ningún relevo haya chocado con su límite; si uno choca, sigue como un relevo de siempre.
     const direct = st.limited.length === 1 ? st.direct : null;
-    useSettings.getState().setWorkshop({ agent: choice.agent, model: choice.model, ...(choice.provider ? { cloudProvider: choice.provider } : {}) });
+    useSettings.getState().setWorkshop({ agent: choice.agent, model: choice.model, ...(choice.provider ? { cloudProvider: choice.provider } : {}) }, path);
     const when = st.hit.resetsAt ? resetText(st.hit.resetsAt, Date.now()) : '';
     addNote(
       path,
@@ -1301,7 +1303,7 @@ export const useAgent = create<Store>()((set, get) => {
     // Claude Code lo dice en su `result` (`claudeLimit`); los demás, en su aviso de error.
     const hit = known !== undefined ? (known ?? turnLimit(items, now)) : turnLimit(items, now);
     if (!st) {
-      const agent = turnAgent.get(path) ?? agentOf();
+      const agent = turnAgent.get(path) ?? agentOf(path);
       // Claude Code lo decide en su `result` (con el rechazo anunciado antes); el Agente local es para tareas cortas.
       if (hit && agent !== 'claude' && RELIEF_ORIGINS.includes(agent)) startRelief(path, hit, agent);
       return;
@@ -1322,7 +1324,7 @@ export const useAgent = create<Store>()((set, get) => {
       diag('taller', 'relevo_fin', { agente: agent, error: notes ? 1 : 0 });
       return;
     }
-    markLimited(agent, hit);
+    markLimited(agent, hit, path);
     if (st.transferId) transferManager.fail(st.transferId);
     st.limited.push(agent);
     st.work = turnWork(items);
@@ -1364,7 +1366,7 @@ export const useAgent = create<Store>()((set, get) => {
           agentSend(codex.id, codexError(env.id, -32601, `No manejado: ${env.method}`));
           return;
         }
-        const access = turnAccess.get(path) ?? useSettings.getState().workshop.access;
+        const access = turnAccess.get(path) ?? optsOf(path).access;
         if (access === 'full' || access === 'plan') agentSend(codex.id, codexResult(env.id, { decision: access === 'full' ? 'accept' : 'decline' }));
         else applyTool(path, { kind: 'tool', id: item.id, name: item.name, detail: item.detail, status: 'ask', ...(item.requestId ? { requestId: item.requestId } : {}) });
         return;
@@ -1431,7 +1433,7 @@ export const useAgent = create<Store>()((set, get) => {
       endWait(path);
       if (deUsuario) manualHops.delete(path);
       shares.set(path, share);
-      const agent = agentOf();
+      const agent = agentOf(path);
       // Sin cupo (o pasado del umbral): directo al relevo, que lleva la fase del Método igual que un envío normal.
       if (sendAhead(path, text, via, agent)) return;
       // Método de proyecto (P109): la fase va en el mensaje del turno, no en el prompt del sistema (así Claude Code no se reinicia).
@@ -1445,7 +1447,7 @@ export const useAgent = create<Store>()((set, get) => {
       if (!can.available) return can;
       const items = get().chats[path]?.items ?? [];
       if (!items.some((x) => x.kind === 'user')) return { available: false, reason: 'Escribe un pedido antes de saltar de agente.' };
-      const from = turnAgent.get(path) ?? agentOf();
+      const from = turnAgent.get(path) ?? agentOf(path);
       const prior = manualHops.get(path) ?? [];
       beginRelief(path, {
         request: pendingRequest(items),
@@ -1469,7 +1471,7 @@ export const useAgent = create<Store>()((set, get) => {
         update(path, (s) => ({ ...s, items: s.items.map((x) => (x.id === toolId && x.kind === 'tool' ? { ...x, status: allow ? 'running' : 'denied' } : x)) }));
         return;
       }
-      const agent = agentOf();
+      const agent = agentOf(path);
       if (agent === 'opencode') {
         const ask = openCodeAsks.get(toolId);
         if (!ask) return note(path, 'La sesión ya no está abierta.');
@@ -1572,7 +1574,7 @@ export const useAgent = create<Store>()((set, get) => {
       if (ids.agy) saveSession('agy', `taller:${path}`, ids.agy);
       if (ids.dsh) saveSession('dsh', `taller:${path}`, ids.dsh);
       if (ids.codex) codexResume.set(path, ids.codex);
-      useSettings.getState().setWorkshop({ agent: conv.agent });
+      useSettings.getState().setWorkshop({ agent: conv.agent }, path);
       useConvs.getState().setActive(path, id);
       update(path, () => ({ items: conv.items, busy: false, ...(ids.claude ? { sessionId: ids.claude } : {}) }));
       return true;
@@ -1588,7 +1590,7 @@ const saveNow = (path: string) => {
   clearTimeout(saveTimers.get(path));
   saveTimers.delete(path);
   const live = useAgent.getState().chats[path];
-  if (live) useConvs.getState().save(path, agentOf(), live.items, sessionIdsOf(path));
+  if (live) useConvs.getState().save(path, agentOf(path), live.items, sessionIdsOf(path));
 };
 useAgent.subscribe((st, prev) => {
   for (const path of Object.keys(st.chats)) {

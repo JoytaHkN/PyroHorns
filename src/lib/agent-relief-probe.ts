@@ -16,7 +16,7 @@ import { AGENT_QUOTA_PROVIDER } from './smo/transfer';
 import type { WorkshopAgent } from '@/store/agent';
 import { useAgentCupo } from '@/store/agent-cupo';
 import { useLocalAgents } from '@/store/local-agents';
-import { useSettings } from '@/store/settings';
+import { useSettings, workshopOf } from '@/store/settings';
 import { useSmoConfig } from '@/store/smo-config';
 
 /** Modelos gratis de OpenCode Zen (los mismos que usa el apunte maestro). */
@@ -60,8 +60,8 @@ async function openCode(): Promise<ReliefProbe> {
   return { agent: 'opencode', ready: true, cost: free ? 'free' : 'paid', quotaOk: quotaOk(agentQuotaKey('opencode')), model: pick.id, modelLabel: free ? `${pick.name} (gratis)` : pick.name };
 }
 
-async function cloud(): Promise<ReliefProbe> {
-  const provider = CLOUD_COMPANIES.find((c) => c.id === useSettings.getState().workshop.cloudProvider);
+async function cloud(path?: string): Promise<ReliefProbe> {
+  const provider = CLOUD_COMPANIES.find((c) => c.id === workshopOf(useSettings.getState(), path).cloudProvider);
   if (!provider) return notReady('cloud', 'sin proveedor elegido en Nube (API)');
   if (useSmoConfig.getState().disabledProviders.includes(provider.id)) return notReady('cloud', 'proveedor desactivado');
   if (!linuxState('debian').installed) return notReady('cloud', 'falta Debian');
@@ -122,7 +122,7 @@ export async function probeOtherAccount(agent: WorkshopAgent, slot: Slot, share:
 }
 
 /** ¿Puede este agente seguir ahora con el pedido? */
-export function probeRelief(agent: WorkshopAgent, share: boolean): Promise<ReliefProbe> {
+export function probeRelief(agent: WorkshopAgent, share: boolean, path?: string): Promise<ReliefProbe> {
   switch (agent) {
     case 'codex':
       return codex(share);
@@ -131,7 +131,7 @@ export function probeRelief(agent: WorkshopAgent, share: boolean): Promise<Relie
       if (useSmoConfig.getState().disabledProviders.includes('opencode')) return Promise.resolve(notReady('opencode', 'OpenCode Zen apagado en el selector'));
       return openCode();
     case 'cloud':
-      return cloud();
+      return cloud(path);
     case 'agy':
       return agy(share);
     case 'dsh':

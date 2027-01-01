@@ -26,7 +26,7 @@ import { useSmoConfig } from '@/store/smo-config';
 import { Switch } from 'heroui-native';
 import { useClaude } from '@/store/claude';
 import { useLocalAgents } from '@/store/local-agents';
-import { useSettings } from '@/store/settings';
+import { useSettings, workshopOf } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Chips } from './chips';
 import { CuentaSelector } from './cuenta-selector';
@@ -292,7 +292,7 @@ function SystemPrompt({ options, change }: { options: WorkshopOptions; change: (
 
 /** `path`: el proyecto abierto (en el chat del Taller), para ofrecer el salto de agente a mano. */
 export function AgentOptions({ change, path }: { change: (patch: Partial<WorkshopOptions>) => void; path?: string | undefined }) {
-  const options = useSettings((s) => s.workshop);
+  const options = useSettings((s) => workshopOf(s, path));
   const share = useSettings((s) => s.modelAccess) === 'all' && hasAllFilesAccess();
   const agent = options.agent ?? 'claude';
   const models = useModelChoices(options);

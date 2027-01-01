@@ -4,7 +4,7 @@
 import { check, done } from './helpers';
 import { useAgent } from '@/store/agent';
 import { useAgentCupo } from '@/store/agent-cupo';
-import { useSettings } from '@/store/settings';
+import { useSettings, workshopOf } from '@/store/settings';
 import { useSmoConfig } from '@/store/smo-config';
 import { quotaManager } from '@/lib/smo/quota';
 import { HANDOFF_PREFIX } from '@/lib/smo/agent-relief';
@@ -54,7 +54,7 @@ const agyLine = (o: unknown) => JSON.stringify(o);
 
 async function main() {
   installed.add('agy');
-  useSettings.getState().setWorkshop({ agent: 'agy', access: 'full' });
+  useSettings.getState().setWorkshop({ agent: 'agy', access: 'full' }, P);
   check(useSmoConfig.getState().agentRelief.enabled && useSmoConfig.getState().agentRelief.order.includes('agy'), 'relevo activado y Antigravity en la lista por defecto');
 
   // 1. Antigravity agota su cupo a mitad de turno y nadie más está listo: se avisa (no se queda parado en silencio).
@@ -89,13 +89,13 @@ async function main() {
   // 3. Ahora Codex está listo: el mensaje va directo a Codex, sin gastar un turno en Antigravity, completo y sin claves.
   installed.add('codex');
   codexLogged = true;
-  useSettings.getState().setWorkshop({ agent: 'agy' });
+  useSettings.getState().setWorkshop({ agent: 'agy' }, P);
   const startsBefore = agyIds().length;
   const long = `Agrega la prueba del cobro: ${'paso '.repeat(150)}con token=abcd1234secreto`;
   useAgent.getState().send(P, long, false);
   await tick(12);
   check(agyIds().length === startsBefore, 'Antigravity no recibe nada (ya consta sin cupo)');
-  check(useSettings.getState().workshop.agent === 'codex', 'el selector pasa a Codex');
+  check(workshopOf(useSettings.getState(), P).agent === 'codex', 'el selector pasa a Codex');
   check(notes().some((n) => n.startsWith('Antigravity no tiene cupo. Se reinicia') && n.includes('Tu mensaje va directo a Codex')), 'aviso del envío directo');
   check(users().at(-1) === long, 'en el chat queda tu mensaje tal cual');
   const turn = codexLines.find((l) => l.method === 'turn/start');
@@ -115,7 +115,7 @@ async function main() {
   // 5. Codex al 97 % (lo publica él): con «cambiar antes de agotarse», el siguiente mensaje no le llega a él.
   useAgentCupo.getState().forget('codex');
   useAgentCupo.getState().setCodex({ primary: { percent: 97, resetsAt: Math.floor(Date.now() / 1000) + 3600, weekly: false }, secondary: null, at: Date.now() });
-  useSettings.getState().setWorkshop({ agent: 'codex' });
+  useSettings.getState().setWorkshop({ agent: 'codex' }, P);
   installed.delete('agy');
   const turnsBefore = codexLines.filter((l) => l.method === 'turn/start').length;
   useAgent.getState().send(P, 'Otra tarea', false);
