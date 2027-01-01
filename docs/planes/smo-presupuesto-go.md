@@ -25,7 +25,7 @@ Base: texto del usuario sobre OpenCode Go (ventanas 5 h / semanal / mensual; mul
 - Sigue usando lo último leído en memoria: el primer mensaje tras abrir la app puede decidir con «normal» si la lectura aún no llegó.
 
 **Sin hacer:**
-- Aviso en el selector de agente (hoy solo en Reparto y Uso).
-- Confirmar los ids reales del catálogo de Go (la lista de pesados sale del texto del usuario; no se pudo contrastar con su cuenta desde aquí).
+- ~~Aviso en el selector de agente~~ **hecho (P104)**: bajo «OpenCode · Local», solo cuando el modo no es «normal».
+- **Ids reales contrastados (P104)** con el catálogo público `opencode.ai/zen/go/v1/models` (40 entradas): los 5 ids pesados existen. **Pero los precios no coinciden con la lista:** `gpt-6-luna` cuesta US$ 0,1/0,5 por millón (de lo más barato) y `kimi-k3.1-pro` (2/10), `qwen3.8-max` (2/6), `glm-5.3` y `glm-5.4` (1,4/4,4) son caros y hoy cuentan como «amplios». Queda **a decisión del usuario** si «pesado» sigue la lista original (pueden pesar más en la bolsa por sus multiplicadores) o el precio de salida (≥ US$ 4 por millón).
 - **PC (Windows/Linux): no aplica todavía.** OpenCode y su lectura de uso corren en el Debian del teléfono (`linuxRun`); en el escritorio es un vacío. Hace falta decidir cómo llega OpenCode Go al PC (ver opciones en la respuesta de P100).
 - Límite de contexto por tarea (regla 4) no implementado.

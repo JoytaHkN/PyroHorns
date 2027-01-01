@@ -15,6 +15,7 @@ import { formatTokens } from '@/lib/context';
 import { describirModelo } from '@/lib/model-purpose';
 import { completeProviderOAuth, connectProviderKey, listIntegrations, refreshOpenCodeModels, startProviderOAuth, type Integration, type ProviderOAuth } from '@/lib/opencode-local';
 import { isImageModel } from '@/lib/vision';
+import { avisoPresupuesto, etiquetaModoPresupuesto, modoPresupuestoAhora, usoRecordado } from '@/lib/opencode-uso';
 import { activeModelId, modeModelId, useSettings } from '@/store/settings';
 import { CuentaSelector } from './cuenta-selector';
 import { useLocalAgents } from '@/store/local-agents';
@@ -498,6 +499,13 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
                     open={openMain.includes('opencode')}
                     onToggle={() => flip('opencode')}
                   >
+                    {/* P100: el presupuesto de OpenCode Go también se ve aquí, donde se elige el modelo (solo si ya aprieta). */}
+                    {modoPresupuestoAhora() !== 'normal' && avisoPresupuesto(usoRecordado()?.uso ?? null) ? (
+                      <View style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 12, padding: 8, gap: 2, marginHorizontal: 6 }}>
+                        <T size={12} weight="semibold">{`Presupuesto Go: ${etiquetaModoPresupuesto[modoPresupuestoAhora()]}`}</T>
+                        <T size={11} tone="muted">{avisoPresupuesto(usoRecordado()?.uso ?? null)}</T>
+                      </View>
+                    ) : null}
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 6 }}>
                       <T size={11} tone="muted" style={{ flex: 1 }}>
                         {cliInstalled('opencode') ? (openCodeStatus().running ? 'Servidor encendido en el teléfono.' : 'Servidor apagado: se enciende al enviar o al buscar modelos.') : 'Falta OpenCode: se instala en Perfil → Inicio de sesión.'}
