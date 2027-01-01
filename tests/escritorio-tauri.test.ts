@@ -14,7 +14,7 @@ const conf = JSON.parse(read('desktop-tauri/tauri.conf.json'));
 
 const electronKeys = [...preload.matchAll(/^\s{2}(\w+):/gm)].map((m) => m[1] ?? '').sort();
 const tauriKeys = [...puente.matchAll(/^\s{4}(\w+): function/gm)].map((m) => m[1] ?? '').sort();
-ok('el puente de Tauri tiene las mismas funciones que el de Electron', JSON.stringify(electronKeys) === JSON.stringify(tauriKeys));
+ok('el puente de Tauri tiene todas las funciones del de Electron', electronKeys.every((k) => tauriKeys.includes(k)));
 ok('son 8 funciones', electronKeys.length === 8);
 
 const handler = /generate_handler!\[([^\]]+)\]/.exec(main)?.[1]?.split(',').map((s) => s.trim()) ?? [];
@@ -30,4 +30,15 @@ ok('el motor llama.cpp va dentro del paquete', conf.bundle.resources['../desktop
 ok('la interfaz es el mismo export web', conf.build.frontendDist === '../desktop/web');
 ok('el puerto del motor es el mismo que en Electron', read('desktop-tauri/src/motor.rs').includes('PUERTO: u16 = 8808') && read('desktop/main.js').includes('PORT = 8808'));
 ok('no se abre más que la ventana principal', JSON.stringify(conf.app.windows) === '[]' && main.includes('"main"'));
+
+// Archivos: cada operación que pide la interfaz existe en Rust, y Metro cambia expo-file-system solo en web.
+const rust = read('desktop-tauri/src/archivos.rs');
+const ts = ['src/desktop/fs/modulo-archivos.ts', 'src/desktop/fs/modulo-legacy.ts', 'modules/pyrohorns-llama/src/index.web.ts'].map(read).join('\n');
+const ops = [...new Set([...ts.matchAll(/fs(?:Sync|Async)(?:<[^>]*(?:<[^>]*>)?[^>]*>)?\('(\w+)'/g)].map((m) => m[1] ?? ''))];
+ok('hay operaciones de archivos en la interfaz', ops.length >= 15);
+ok('cada operación de archivos de la interfaz existe en Rust', ops.every((o) => rust.includes(`"${o}"`)));
+ok('Metro cambia expo-file-system solo en web', /platform === 'web'/.test(read('metro.config.js')) && read('metro.config.js').includes('modulo-archivos'));
+ok('las órdenes de archivos están registradas', ['fs_call', 'fs_download', 'fs_cancel', 'pick_folder', 'pick_file', 'open_path', 'reveal_path'].every((c) => handler.includes(c)));
+ok('el protocolo síncrono solo contesta a la propia interfaz', rust.includes('ORIGENES') && rust.includes('403'));
+ok('los nombres que salen de la carpeta se rechazan', rust.includes('fn nombre_seguro'));
 done();

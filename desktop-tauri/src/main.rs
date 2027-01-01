@@ -3,11 +3,14 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod almacen;
+mod archivos;
 mod motor;
 
 use almacen::Almacen;
 use motor::{Estado, Modelos, Motor};
-use tauri::{AppHandle, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
+use archivos::Descargas;
+use std::path::PathBuf;
+use tauri::{AppHandle, Emitter, Manager, RunEvent, State, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 
@@ -62,6 +65,64 @@ fn open_external(app: AppHandle, url: String) -> Result<(), String> {
     app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
 }
 
+
+/// Carpeta de caché de la app (la usan las operaciones de archivos que descomprimen).
+struct Cache(PathBuf);
+
+#[tauri::command]
+async fn fs_call(cache: State<'_, Cache>, op: String, args: serde_json::Value) -> Result<serde_json::Value, String> {
+    let cache = cache.0.clone();
+    tauri::async_runtime::spawn_blocking(move || archivos::despachar(&op, &args, &cache)).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn fs_download(app: AppHandle, descargas: State<'_, Descargas>, url: String, dest: String, uuid: String, idempotent: bool) -> Result<String, String> {
+    let (emisor, ruta) = (app.clone(), dest.clone());
+    let id = uuid.clone();
+    descargas
+        .bajar(&url, &dest, &uuid, idempotent, move |done, total| {
+            let _ = emisor.emit("pyro-download", serde_json::json!({ "uuid": id, "path": ruta, "done": done, "total": total }));
+        })
+        .await
+}
+
+#[tauri::command]
+fn fs_cancel(descargas: State<'_, Descargas>, uuid: String) {
+    descargas.cancelar(&uuid);
+}
+
+/// Elige una carpeta; devuelve su dirección, o `None` si se cancela.
+#[tauri::command]
+async fn pick_folder(app: AppHandle, initial: Option<String>) -> Result<Option<String>, String> {
+    let mut dialogo = app.dialog().file();
+    if let Some(inicio) = initial.filter(|i| !i.is_empty()) {
+        dialogo = dialogo.set_directory(archivos::ruta(&inicio));
+    }
+    match dialogo.blocking_pick_folder() {
+        Some(r) => Ok(Some(archivos::direccion(&r.into_path().map_err(|e| e.to_string())?))),
+        None => Ok(None),
+    }
+}
+
+/// Elige uno o varios archivos; devuelve sus direcciones (vacío si se cancela).
+#[tauri::command]
+async fn pick_file(app: AppHandle, multiple: bool) -> Result<Vec<String>, String> {
+    let dialogo = app.dialog().file();
+    let elegidos = if multiple { dialogo.blocking_pick_files().unwrap_or_default() } else { dialogo.blocking_pick_file().into_iter().collect() };
+    elegidos.into_iter().map(|r| r.into_path().map(|p| archivos::direccion(&p)).map_err(|e| e.to_string())).collect()
+}
+
+#[tauri::command]
+fn open_path(app: AppHandle, path: String) -> Result<(), String> {
+    app.opener().open_path(archivos::ruta(&path).to_string_lossy().to_string(), None::<&str>).map_err(|e| e.to_string())
+}
+
+/// «Compartir» en el escritorio: se muestra el archivo en su carpeta para adjuntarlo donde haga falta.
+#[tauri::command]
+fn reveal_path(app: AppHandle, path: String) -> Result<(), String> {
+    app.opener().reveal_item_in_dir(archivos::ruta(&path)).map_err(|e| e.to_string())
+}
+
 fn main() {
     // WebKitGTK dibuja la ventana en blanco con algunos controladores gráficos (NVIDIA, Wayland, sin aceleración); este modo es el seguro.
     #[cfg(target_os = "linux")]
@@ -80,6 +141,10 @@ fn main() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .register_asynchronous_uri_scheme_protocol("pyrofs", |ctx, peticion, respuesta| {
+            let cache = ctx.app_handle().state::<Cache>().0.clone();
+            std::thread::spawn(move || respuesta.respond(archivos::responder_http(peticion, &cache)));
+        })
         .setup(|app| {
             let datos = app.path().app_data_dir()?;
             let almacen = match Almacen::abrir(&datos) {
@@ -90,8 +155,19 @@ fn main() {
                 }
             };
             let motor = Motor::nuevo(datos.join("motor.json"), app.path().resource_dir()?, almacen.seguro());
-            let script = PUENTE.replace("__DATOS__", &serde_json::to_string(&almacen.todo())?);
+            let cache = app.path().app_cache_dir()?;
+            let documentos = datos.join("documentos");
+            let _ = std::fs::create_dir_all(&documentos);
+            let _ = std::fs::create_dir_all(&cache);
+            let rutas = serde_json::json!({
+                "document": archivos::direccion(&documentos),
+                "cache": archivos::direccion(&cache),
+                "bundle": archivos::direccion(&app.path().resource_dir()?),
+            });
+            let script = PUENTE.replace("__DATOS__", &serde_json::to_string(&almacen.todo())?).replace("__RUTAS__", &rutas.to_string());
             app.manage(almacen);
+            app.manage(Cache(cache));
+            app.manage(Descargas::default());
             app.manage(motor);
             WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
                 .title("PyroHorns")
@@ -106,7 +182,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![store_set, models, choose_folder, engine_start, engine_stop, engine_status, download, open_external])
+        .invoke_handler(tauri::generate_handler![store_set, models, choose_folder, engine_start, engine_stop, engine_status, download, open_external, fs_call, fs_download, fs_cancel, pick_folder, pick_file, open_path, reveal_path])
         .build(tauri::generate_context!())
         .expect("no se pudo crear la aplicación")
         .run(|app, evento| {

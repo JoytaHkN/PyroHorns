@@ -1,15 +1,25 @@
 import type { LlamaNativeEvent } from './PyroHornsLlama';
+import { fsAsync, fsSync, puenteArchivos, type InfoArchivo } from '../../../src/desktop/fs/puente';
+
+/** En el escritorio (Tauri) los archivos son reales; en el navegador suelto no hay nada. */
+const escritorio = (): boolean => puenteArchivos() !== null;
 
 export async function isLlamaNativeAvailable(): Promise<boolean> {
   return false;
 }
 
 export function hasAllFilesAccess(): boolean {
-  return false;
+  return escritorio();
 }
 
-export function fileSize(_path: string): number {
-  return -1;
+export function fileSize(path: string): number {
+  if (!escritorio()) return -1;
+  try {
+    const i = fsSync<InfoArchivo>('info', { path });
+    return i.exists && !i.isDirectory ? i.size : -1;
+  } catch {
+    return -1;
+  }
 }
 
 export function readDiagnostics(): string | null {
@@ -28,9 +38,12 @@ export async function fullDiagnostics(_logcatLines?: number): Promise<string | n
   return null;
 }
 
-export async function writeTextFile(_path: string, _text: string): Promise<void> {}
+export async function writeTextFile(path: string, text: string): Promise<void> {
+  if (escritorio()) await fsAsync('write', { path, data: text, enc: 'utf8' });
+}
 
-export async function readTextFile(_path: string): Promise<string> {
+export async function readTextFile(path: string): Promise<string> {
+  if (escritorio()) return fsAsync<string>('read_text', { path });
   return '';
 }
 
@@ -127,8 +140,9 @@ export function addVoiceLevelListener(_onLevel: (event: { level: number; ended: 
   return () => {};
 }
 
-export async function fileSha256(_path: string): Promise<string> {
-  return onlyAndroid();
+export async function fileSha256(path: string): Promise<string> {
+  if (!escritorio()) return onlyAndroid();
+  return fsAsync<string>('digest', { path, algo: 'SHA-256' });
 }
 
 export async function requestContactsPermission(): Promise<boolean> {
@@ -278,14 +292,22 @@ export function orbStatus(): string {
   return '';
 }
 
-export async function downloadFile(_url: string, _dest: string): Promise<boolean> {
-  throw new Error('Solo en Android.');
+/** La descarga se identifica por su destino (como en Android): así `cancelDownload(dest)` sabe cuál parar. */
+export async function downloadFile(url: string, dest: string): Promise<boolean> {
+  const p = puenteArchivos();
+  if (!p) throw new Error('Solo en Android.');
+  await p.fsDownload(url, dest, dest, true);
+  return true;
 }
 
-export function cancelDownload(_dest: string): void {}
+export function cancelDownload(dest: string): void {
+  void puenteArchivos()?.fsCancel(dest);
+}
 
-export function addDownloadListener(_onProgress: (event: { path: string; done: number; total: number }) => void): () => void {
-  return () => {};
+export function addDownloadListener(onProgress: (event: { path: string; done: number; total: number }) => void): () => void {
+  const p = puenteArchivos();
+  if (!p) return () => {};
+  return p.onDownload((e) => onProgress({ path: e.path, done: e.done, total: e.total }));
 }
 
 export function a11yEnabled(): boolean {
@@ -430,10 +452,13 @@ export function imageProgress(): { done: number; total: number } {
   return { done: 0, total: 0 };
 }
 export function imageCancel(): void {}
-export async function saveImageToGallery(_path: string): Promise<string> {
-  throw new Error('Solo en Android.');
+export async function saveImageToGallery(path: string): Promise<string> {
+  if (!escritorio()) throw new Error('Solo en Android.');
+  return fsAsync<string>('save_media', { path, mime: 'image/png' });
 }
-export function shareImage(_uri: string): void {}
+export function shareImage(uri: string): void {
+  void puenteArchivos()?.revealPath(uri);
+}
 
 export function filterObscuredTouches(_on: boolean): void {}
 
@@ -484,7 +509,7 @@ export async function calendarCreateLocal(_name: string): Promise<string> {
 export const isCalendarApp = (): boolean => false;
 export const setCalendarApp = async (_on: boolean): Promise<void> => {};
 export const pinCalendarShortcut = async (): Promise<boolean> => false;
-export const unzipFiles = async (_uri: string): Promise<{ name: string; uri: string }[]> => [];
+export const unzipFiles = async (uri: string): Promise<{ name: string; uri: string }[]> => (escritorio() ? fsAsync<{ name: string; uri: string }[]>('unzip', { path: uri }) : []);
 export async function scanDetect(_path: string, _minArea = 0.06): Promise<{ w: number; h: number; corners: number[]; found: boolean; confidence: number }> {
   throw new Error('El escáner solo funciona en el teléfono.');
 }
@@ -536,17 +561,24 @@ export const bankTake = (): { text: string; at: number }[] => [];
 export async function bankImap(_host: string, _user: string, _password: string, _after: number, _days: number, _terms: string[]): Promise<{ uid: number; date: number; raw: string }[]> {
   throw new Error('Solo en Android');
 }
-export async function shareFile(_path: string, _mime: string): Promise<void> {
-  throw new Error('Solo en Android');
+export async function shareFile(path: string, _mime: string): Promise<void> {
+  const p = puenteArchivos();
+  if (!p) throw new Error('Solo en Android');
+  await p.revealPath(path);
 }
-export async function saveMediaToGallery(_path: string, _mime: string, _folder?: string): Promise<string> {
-  throw new Error('Solo en Android');
+export async function saveMediaToGallery(path: string, mime: string, folder?: string): Promise<string> {
+  if (!escritorio()) throw new Error('Solo en Android');
+  return fsAsync<string>('save_media', { path, mime, folder: folder ?? '' });
 }
-export function openMedia(_uri: string, _mime: string): void {
-  throw new Error('Solo en Android');
+export function openMedia(uri: string, _mime: string): void {
+  const p = puenteArchivos();
+  if (!p) throw new Error('Solo en Android');
+  void p.openPath(uri);
 }
-export function shareMedia(_uri: string, _mime: string): void {
-  throw new Error('Solo en Android');
+export function shareMedia(uri: string, _mime: string): void {
+  const p = puenteArchivos();
+  if (!p) throw new Error('Solo en Android');
+  void p.revealPath(uri);
 }
 export const webCookies = (_url: string): string => '';
 export const forgetWebCookies = (_url: string): number => 0;

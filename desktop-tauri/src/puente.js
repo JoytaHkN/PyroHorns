@@ -19,6 +19,35 @@
     stop: function () { return inv('engine_stop'); },
     status: function () { return inv('engine_status'); },
     download: function (url, file, sha256) { return inv('download', { url: url, file: file, sha256: sha256 }); },
+
+    // ---- Archivos (reemplazo de expo-file-system; ver src/desktop/fs y desktop-tauri/src/archivos.rs) ----
+    paths: __RUTAS__,
+    // Síncrono: la API de File y Directory lo es. Va por un protocolo propio (pyrofs) con XHR síncrono.
+    fsSync: function (op, args) {
+      var x = new XMLHttpRequest();
+      x.open('POST', /Windows/i.test(navigator.userAgent) ? 'http://pyrofs.localhost/' : 'pyrofs://localhost/', false);
+      x.setRequestHeader('Content-Type', 'text/plain');
+      x.send(JSON.stringify({ op: op, args: args }));
+      var r = JSON.parse(x.responseText);
+      if (!r.ok) throw new Error(r.e);
+      return r.v;
+    },
+    fsAsync: function (op, args) {
+      return inv('fs_call', { op: op, args: args }).catch(function (e) { throw new Error(String(e)); });
+    },
+    fsDownload: function (url, dest, uuid, idempotent) {
+      return inv('fs_download', { url: url, dest: dest, uuid: uuid, idempotent: !!idempotent }).catch(function (e) { throw new Error(String(e)); });
+    },
+    fsCancel: function (uuid) { return inv('fs_cancel', { uuid: uuid }); },
+    pickFolder: function (initial) { return inv('pick_folder', { initial: initial || null }); },
+    pickFile: function (multiple) { return inv('pick_file', { multiple: !!multiple }); },
+    openPath: function (path) { return inv('open_path', { path: path }); },
+    revealPath: function (path) { return inv('reveal_path', { path: path }); },
+    onDownload: function (cb) {
+      var handler = window.__TAURI_INTERNALS__.transformCallback(function (e) { cb(e.payload); });
+      inv('plugin:event|listen', { event: 'pyro-download', target: { kind: 'Any' }, handler: handler });
+      return function () {};
+    },
   };
 
   // Lo que el navegador dibuja por su cuenta y desentona con la app.
