@@ -83,3 +83,8 @@ Maqueta `.pyrohorns/vista-previa/rediseno-proyectos-modelos-uso-agenda.html` apr
 - **Habilidades:** arriba «En tu chat» (las añadidas) y el estado del Taller; «ℹ Cómo se usan» plegado; buscador y filtros en tira; cada habilidad es una fila con su estado (● / ○) y se abre para copiar el pedido, reinstalar o quitar.
 - **Rutinas:** «Tus rutinas» con «▶ Probar» (`runRoutine` exportado de `lib/engine.ts`), «+ Nueva rutina» y «ℹ Cómo funcionan» plegados.
 - **Mi PC:** tarjeta de estado con anillo de pasos; sistema en una tira de chips; `PasoTarjeta soloActual` pliega los pasos que aún no tocan.
+
+## Tanda: Tareas programadas, Agente en la nube y Conversor (maqueta aprobada «tal cual»; sin probar en el móvil)
+- **Tareas:** «La próxima» con «▶ Probar» (corre la tarea como al tocarla), las demás en filas con su estado, «+ Nueva tarea» y «ℹ Cómo funcionan» plegados.
+- **Agente en la nube:** «Listos para usar» (los que tienen llave), filtros Todos/Con clave/Sin clave y cada proveedor con su estado; tocar la fila abre lo de siempre (llave, actualizar modelos, quitar).
+- **Conversor:** magnitudes en una tira, resultado grande con fichas de unidad ▾, «⇄» y «También equivale a» (tocar una fila la pone como destino).

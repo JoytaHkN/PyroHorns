@@ -88,35 +88,59 @@ export default function Conversor() {
     void Clipboard.setStringAsync(resultado).then(() => toast.show('Copiado'), () => toast.show('No se pudo copiar'));
   };
 
+  const [eligiendo, setEligiendo] = useState<'de' | 'a' | null>(null);
+  /** Lo mismo en las demás unidades (no aplica a las bases numéricas; en divisas, solo las primeras). */
+  const equivale = mag.tipo === 'numeracion' ? [] : unidades.filter((x) => x.id !== de && (mag.tipo !== 'divisas' || PRIMERAS.includes(x.id))).slice(0, 12).map((x) => {
+    const v = leerNumero(texto);
+    const r = Number.isFinite(v) ? (mag.tipo === 'divisas' ? (tasas ? convertirDivisa(tasas.tasas, v, de, x.id) : NaN) : convertir(mag, v, de, x.id)) : NaN;
+    return { id: x.id, nombre: x.nombre, valor: Number.isFinite(r) ? formatearNumero(r) : '—' };
+  });
+  const invertir = () => { setDe(a); setA(de); if (resultado && mag.tipo !== 'numeracion') setTexto(resultado.replace(/\./g, '')); };
+
   return (
     <Screen keyboard>
-      <BackHeader title="Conversor" subtitle="Longitud, masa, divisas, temperatura y más" />
+      <BackHeader title="Conversor" subtitle={`${MAGNITUDES.length} magnitudes · divisas con tasas guardadas`} />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
           {MAGNITUDES.map((m) => (
-            <Chip key={m.id} label={`${m.icono} ${m.nombre}`} on={m.id === magId} onPress={() => elegir(m.id)} />
+            <Chip key={m.id} label={`${m.icono} ${m.nombre}`} on={m.id === magId} onPress={() => { elegir(m.id); setEligiendo(null); }} />
           ))}
-        </View>
-        <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
-          <T size={12} tone="muted">Valor en {nombre(de)}</T>
-          <TextInput value={texto} onChangeText={setTexto} keyboardType={mag.tipo === 'numeracion' ? 'default' : 'numbers-and-punctuation'} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Valor a convertir" style={{ color: pal.text, fontFamily: fonts.ui, fontSize: 24, backgroundColor: pal.surface, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 }} />
-          <T size={12} tone="muted">De</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {unidades.map((x) => <Chip key={x.id} label={x.nombre} on={x.id === de} onPress={() => setDe(x.id)} />)}
-          </View>
-          <T size={12} tone="muted">A</T>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-            {unidades.map((x) => <Chip key={x.id} label={x.nombre} on={x.id === a} onPress={() => setA(x.id)} />)}
-          </View>
-        </Glass>
-        <Glass style={{ borderRadius: 18, padding: 14, gap: 6, alignItems: 'center' }}>
-          <T size={12} tone="muted">Resultado en {nombre(a)}</T>
-          <T weight="bold" size={32} selectable>{resultado || '—'}</T>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <Pill small label="⇄ Invertir" onPress={() => { setDe(a); setA(de); if (resultado && mag.tipo !== 'numeracion') setTexto(resultado.replace(/\./g, '')); }} />
+        </ScrollView>
+        {/* P097: manda el resultado, grande; las unidades se cambian desde sus fichas. */}
+        <Glass raised fire style={{ borderRadius: 26, padding: 18, gap: 8 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{mag.nombre.toUpperCase()}</T>
+          <T size={12} tone="muted">{`${texto || '0'} ${nombre(de)} =`}</T>
+          <T weight="bold" size={34} selectable maxScale={1.2}>{resultado || '—'}</T>
+          <T size={14} tone="muted">{nombre(a)}</T>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+            <Pill small label={`${nombre(de)} ▾`} onPress={() => setEligiendo(eligiendo === 'de' ? null : 'de')} />
+            <Pill small label="⇄" onPress={invertir} />
+            <Pill small label={`${nombre(a)} ▾`} onPress={() => setEligiendo(eligiendo === 'a' ? null : 'a')} />
             <Pill small label="Copiar" onPress={copiar} />
           </View>
         </Glass>
+        {eligiendo ? (
+          <Glass style={{ borderRadius: 18, padding: 12, gap: 8 }}>
+            <T size={12} tone="muted">{eligiendo === 'de' ? 'Convertir de' : 'Convertir a'}</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+              {unidades.map((x) => <Chip key={x.id} label={x.nombre} on={x.id === (eligiendo === 'de' ? de : a)} onPress={() => { (eligiendo === 'de' ? setDe : setA)(x.id); setEligiendo(null); }} />)}
+            </View>
+          </Glass>
+        ) : null}
+        <TextInput value={texto} onChangeText={setTexto} keyboardType={mag.tipo === 'numeracion' ? 'default' : 'numbers-and-punctuation'} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Valor a convertir" style={{ color: pal.text, fontFamily: fonts.ui, fontSize: 24, backgroundColor: pal.surface, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }} />
+        {equivale.length ? (
+          <View style={{ gap: 6 }}>
+            <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>TAMBIÉN EQUIVALE A</T>
+            <Glass style={{ borderRadius: 18, paddingHorizontal: 14 }}>
+              {equivale.map((x, i) => (
+                <Pressable key={x.id} onPress={() => setA(x.id)} accessibilityRole="button" accessibilityLabel={`${x.nombre}: ${x.valor}. Tocar para convertir a esta unidad`} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, borderTopWidth: i ? 1 : 0, borderColor: pal.line }}>
+                  <T size={13} style={{ flex: 1 }} maxScale={1.3}>{x.nombre}</T>
+                  <T size={13} weight="bold" maxScale={1.3}>{x.valor}</T>
+                </Pressable>
+              ))}
+            </Glass>
+          </View>
+        ) : null}
         {mag.tipo === 'divisas' ? (
           <T size={12} tone="muted">
             {tasas ? `Tasas del ${fechaTasas(tasas)}. ` : ''}{estado} {TASAS_ATRIBUCION}. Son referenciales, no las de tu banco.

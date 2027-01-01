@@ -2,7 +2,9 @@ import { Button, Input, useToast } from 'heroui-native';
 import { useCallback, useEffect, useState } from 'react';
 import { Linking, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
+import { Glass } from '@/components/glass';
 import { Collapsible } from '@/components/list';
+import { Chip } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { CLOUD_COMPANIES } from '@/data/cloud-catalog';
@@ -14,7 +16,7 @@ import { errorSummary } from '@/lib/log';
 import { CLOUD_PROVIDERS } from '@/providers/cloud';
 
 /** Clave de un proveedor, plegada hasta que se toca (P33): se guarda en el almacén seguro (S5-B) y nunca se vuelve a mostrar. */
-function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
+function ProviderKey({ id, note, alCambiar }: { id: CloudProviderId; note: string; alCambiar: () => void }) {
   const [open, setOpen] = useState(false);
   const provider = CLOUD_PROVIDERS[id]!;
   const { toast } = useToast();
@@ -42,8 +44,8 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
     }
   };
   const refresh = useCallback(() => {
-    if (cloudAvailable) void getCloudKey(id).then((k) => setSaved(!!k));
-  }, [id]);
+    if (cloudAvailable) void getCloudKey(id).then((k) => { setSaved(!!k); alCambiar(); });
+  }, [id, alCambiar]);
   useEffect(refresh, [refresh]);
 
   const run = async (op: () => Promise<void>, ok: string) => {
@@ -58,7 +60,7 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
   };
 
   return (
-    <Collapsible title={provider.name} detail={saved ? 'Clave guardada en este teléfono' : 'Sin clave'} open={open} onToggle={() => setOpen((v) => !v)}>
+    <Collapsible title={provider.name} detail={saved ? '● lista · clave guardada en este teléfono' : '○ poner llave · sin clave'} open={open} onToggle={() => setOpen((v) => !v)}>
       <Input
         placeholder={saved ? 'Pega otra clave para cambiarla' : 'Pega aquí tu clave'}
         value={key}
@@ -95,22 +97,53 @@ function ProviderKey({ id, note }: { id: CloudProviderId; note: string }) {
   );
 }
 
+type Filtro = 'todos' | 'con' | 'sin';
+
 export default function Cloud() {
+  const lista = CLOUD_COMPANIES.filter((c) => !c.keyless);
+  const [tienen, setTienen] = useState<Record<string, boolean>>({});
+  const [filtro, setFiltro] = useState<Filtro>('todos');
+  const [ayuda, setAyuda] = useState(false);
+  /** Una sola lectura de las llaves para la tarjeta y los filtros (cada fila la vuelve a leer al guardar o quitar). */
+  const alCambiar = useCallback(() => {
+    if (!cloudAvailable) return;
+    void Promise.all(lista.map(async (c) => [c.id, !!(await getCloudKey(c.id))] as const)).then((r) => setTienen(Object.fromEntries(r)));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const listos = lista.filter((c) => tienen[c.id]);
+  const visibles = lista.filter((c) => filtro === 'todos' || (filtro === 'con' ? tienen[c.id] : !tienen[c.id]));
   return (
     <Screen keyboard>
-      <BackHeader title="Agente en la nube" />
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 8, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <T size={13} tone="muted">
-          Con un modelo en la nube, tus mensajes y el historial de esa conversación salen del teléfono hacia el proveedor.
-          Lee sus condiciones: algunos servicios gratuitos pueden guardar o usar lo que envías.
-        </T>
+      <BackHeader title="Agente en la nube" subtitle="Tus mensajes salen del teléfono hacia el proveedor" />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
+        {/* P097: manda lo que ya está listo para usar. */}
+        <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 10 }}>
+          <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{`LISTOS PARA USAR · ${listos.length}`}</T>
+          {listos.length ? (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {listos.map((c) => <Chip key={c.id} label={`● ${CLOUD_PROVIDERS[c.id]?.name ?? c.id}`} onPress={() => setFiltro('con')} />)}
+            </View>
+          ) : null}
+          <T size={12} tone="muted">{listos.length ? 'Los demás necesitan su llave: tócalos abajo.' : 'Ninguno todavía: toca un proveedor y pega su llave.'}</T>
+        </Glass>
+        <Collapsible title="ℹ Privacidad y modelos" open={ayuda} onToggle={() => setAyuda(!ayuda)}>
+          <View style={{ padding: 12, gap: 6 }}>
+            <T size={13} tone="muted">
+              Con un modelo en la nube, tus mensajes y el historial de esa conversación salen del teléfono hacia el proveedor.
+              Lee sus condiciones: algunos servicios gratuitos pueden guardar o usar lo que envías.
+            </T>
+            <T size={12} tone="muted">Los modelos se eligen en Agente, en el selector del cuadro de texto. Pollinations no necesita clave.</T>
+          </View>
+        </Collapsible>
         {cloudAvailable ? null : <T size={13}>Disponible solo en la app de Android.</T>}
-        {CLOUD_COMPANIES.filter((c) => !c.keyless).map((c) => (
-          <ProviderKey key={c.id} id={c.id} note={c.free} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+          <Chip label={`Todos ${lista.length}`} soft={filtro !== 'todos'} onPress={() => setFiltro('todos')} />
+          <Chip label={`Con clave ${listos.length}`} soft={filtro !== 'con'} onPress={() => setFiltro('con')} />
+          <Chip label={`Sin clave ${lista.length - listos.length}`} soft={filtro !== 'sin'} onPress={() => setFiltro('sin')} />
+        </ScrollView>
+        {visibles.map((c) => (
+          <ProviderKey key={c.id} id={c.id} note={c.free} alCambiar={alCambiar} />
         ))}
-        <T size={12} tone="muted">
-          Los modelos se eligen en Agente, en el selector del cuadro de texto. Pollinations no necesita clave.
-        </T>
       </ScrollView>
     </Screen>
   );
