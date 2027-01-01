@@ -134,6 +134,11 @@ export default function Explorar() {
               placeholderTextColor={pal.muted}
               style={{ flex: 1, minWidth: 0, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 8, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
             />
+            {q ? (
+              <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Borrar la búsqueda" hitSlop={10} style={{ minWidth: 28, minHeight: 28, alignItems: 'center', justifyContent: 'center' }}>
+                <T size={16} tone="muted">✕</T>
+              </Pressable>
+            ) : null}
           </View>
         }
       />

@@ -1,9 +1,10 @@
 /** Piezas comunes de Finanzas: monto con «ocultar saldos», campo de monto con calculadora, pestañas y el punto de color de cada cuenta. */
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Chip } from '@/components/premium';
 import { T } from '@/components/text';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 import { calculate, groupDigits } from '@/lib/calc';
 import { pesos } from '@/lib/finanzas';
 import { useFinanzas } from '@/store/finanzas';
@@ -28,11 +29,11 @@ export function Money({ value, revealed, ...rest }: { value: number; revealed?: 
 export function Tabs<K extends string>({ items, value, onChange, scroll = false }: { items: { id: K; label: string }[]; value: K; onChange: (id: K) => void; scroll?: boolean }) {
   if (scroll) {
     return (
-      <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+      <TiraDeslizable>
         {items.map((t) => (
           <Chip key={t.id} label={t.label} soft={value !== t.id} onPress={() => onChange(t.id)} />
         ))}
-      </ScrollView>
+      </TiraDeslizable>
     );
   }
   return (

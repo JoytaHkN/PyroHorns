@@ -201,7 +201,7 @@ export default function RootLayout() {
         [
           { text: 'Ahora no', style: 'cancel' },
           { text: 'Sin ahorro de batería', onPress: () => openBackgroundSettings('battery') },
-          { text: 'Inicio de aplicaciones', onPress: () => openBackgroundSettings('startup') },
+          { text: 'Permitir en segundo plano', onPress: () => openBackgroundSettings('startup') },
         ],
       );
     }, 8000);

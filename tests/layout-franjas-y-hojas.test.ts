@@ -9,12 +9,13 @@ import { check, done } from './helpers';
 //     mide su posición respecto a su contenedor y no respecto a la ventana, y se sube menos de lo que mide el teclado.
 
 const read = (file: string) => readFileSync(file, 'utf8');
-const strips = (src: string) => src.split('\n').filter((l) => l.includes('<ScrollView') && l.includes('horizontal'));
+// `TiraDeslizable` (P083) es la franja con el «›»: su contenedor ya lleva `flexShrink: 0` (se comprueba abajo).
+const strips = (src: string) => src.split('\n').filter((l) => (l.includes('<ScrollView') && l.includes('horizontal')) || l.includes('<TiraDeslizable'));
 
 // Franjas de botones que quedan sobre una lista: no se encogen. (La de la nota pasó a filas que se acomodan: P062, `nota-botones.test.ts`.)
 for (const file of ['src/app/taller.tsx', 'src/app/agenda.tsx', 'src/app/escaner.tsx', 'src/components/finanzas/ui.tsx']) {
   const found = strips(read(file));
-  const loose = found.filter((l) => !l.includes('flexShrink: 0'));
+  const loose = found.filter((l) => !l.includes('flexShrink: 0') && !l.includes('<TiraDeslizable'));
   check(found.length > 0 && loose.length === 0, `${file}: las franjas horizontales de botones no se encogen`);
 }
 
@@ -23,4 +24,5 @@ const sheet = read('src/components/sheet.tsx');
 check(/<KeyboardAvoidingView[^>]*behavior="padding"[^>]*automaticOffset/.test(sheet), 'la hoja inferior mide su posición en la ventana (automaticOffset)');
 check(/<KeyboardAvoidingView[^>]*automaticOffset/.test(read('src/components/screen.tsx')), 'Screen también lo hace');
 
+check(read('src/components/tira-deslizable.tsx').includes('flexGrow: 0, flexShrink: 0'), 'TiraDeslizable: su contenedor no se encoge');
 done();

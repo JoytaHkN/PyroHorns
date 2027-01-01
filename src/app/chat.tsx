@@ -318,6 +318,8 @@ export default function ChatScreen() {
     </Pressable>
   );
   const archived = !!conv && settings.archived.includes(conv.id);
+  // El proyecto al que pertenece la conversación (antes el chat abierto desde un proyecto no decía cuál era).
+  const projectName = useChat((s) => (conv?.projectId ? s.projects.find((p) => p.id === conv.projectId)?.name : undefined));
   const closing = (action: () => void) => () => {
     closePanel();
     action();
@@ -330,11 +332,12 @@ export default function ChatScreen() {
         <View style={{ paddingHorizontal: 18, paddingTop: 8, paddingBottom: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <View style={{ flex: 1 }}>
-              <T weight="bold" size={17} numberOfLines={1}>
+              {/* Dos líneas: con letra «Muy grande» el título y el modelo se cortaban (probadores Malik, Mehmet y Olga). */}
+              <T weight="bold" size={17} numberOfLines={2}>
                 {conv?.title ?? 'PyroHorns'}
               </T>
-              <T size={12} tone="muted" numberOfLines={1}>
-                {model.name} · {modeById(settings.mode).label}{settings.deep ? ' · Profundo' : ''}
+              <T size={12} tone="muted" numberOfLines={2}>
+                {projectName ? `📁 ${projectName} · ` : ''}{model.name} · {modeById(settings.mode).label}{settings.deep ? ' · Profundo' : ''}
               </T>
             </View>
             {meter}

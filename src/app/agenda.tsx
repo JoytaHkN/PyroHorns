@@ -4,6 +4,7 @@ import { Pressable, ScrollView, Share, View } from 'react-native';
 import { Group, Item, PlasmaTag } from '@/components/list';
 import { EmptyState, Pill, SearchBar, SectionRow } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
 import { when } from '@/lib/assistant/actions';
@@ -143,7 +144,7 @@ function AgendaInner() {
   return (
     <Screen>
       <BackHeader title="Notas y tareas" subtitle="Tus notas, cifradas en el teléfono" />
-      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }} keyboardShouldPersistTaps="handled">
+      <ScrollView scrollEnabled={!dragging} contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
           <Pressable onPress={() => setShowSections((v) => !v)} accessibilityRole="button" accessibilityLabel="Secciones" hitSlop={8} style={{ paddingHorizontal: 6 }}>
             <T size={20}>☰</T>
@@ -167,11 +168,11 @@ function AgendaInner() {
             ))}
           </View>
         ) : null}
-        <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+        <TiraDeslizable>
           {(['tarjetas', 'lista', 'tabla', 'tablero', 'mapa'] as const).map((v) => (
             <Chip key={v} label={v === 'tarjetas' ? '🗂 Tarjetas' : v === 'lista' ? 'Lista' : v === 'tabla' ? 'Tabla' : v === 'tablero' ? 'Tablero' : 'Mapa de enlaces'} on={view === v} onPress={() => setView(v)} />
           ))}
-        </ScrollView>
+        </TiraDeslizable>
         {view === 'tarjetas' ? (
           <View style={{ gap: 10 }}>
             <View style={{ flexDirection: 'row', gap: 8 }}>

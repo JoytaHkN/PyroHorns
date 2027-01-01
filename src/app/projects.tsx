@@ -53,7 +53,7 @@ export default function Projects() {
             <Card key={p.id} onPress={() => openProject(p.id)}>
               <IconTile name="folder" size={44} />
               <View style={{ flex: 1, gap: 4 }}>
-                <T weight="semibold" size={16}>{p.name}</T>
+                <T weight="semibold" size={16} numberOfLines={2} ellipsizeMode="tail">{p.name}</T>
                 <T size={13} tone="muted">
                   {n === 0
                     ? 'Sin conversaciones · toca para empezar'
@@ -64,8 +64,8 @@ export default function Projects() {
                 onPress={() => undo('Proyecto borrado', removeProject(p.id))}
                 accessibilityRole="button"
                 accessibilityLabel={`Borrar ${p.name}`}
-                hitSlop={12}
-                style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, padding: 4 })}
+                hitSlop={8}
+                style={({ pressed }) => ({ opacity: pressed ? 0.65 : 1, minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' })}
               >
                 <Icon name="trash" size={18} color={pal.muted} />
               </Pressable>
@@ -74,7 +74,7 @@ export default function Projects() {
         })}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
+      <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>
         <Pill label="Nuevo proyecto" icon="plus" primary onPress={() => setOpen(true)} />
       </View>
 
