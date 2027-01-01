@@ -1,6 +1,6 @@
 import { check, done } from './helpers';
 import type { PhotoLocationResult } from '@/lib/photo-location';
-import { formatLocation, gpsDesdeJson, mapsUrl } from '@/lib/photo-location';
+import { formatLocation, gpsDesdeJson, mapsUrl, motivoDesdeJson } from '@/lib/photo-location';
 
 const r1: PhotoLocationResult = {
   gps: { lat: 19.4326, lon: -99.1332 },
@@ -53,5 +53,14 @@ check(gpsDesdeJson('') === null, 'cadena vacía (sin GPS) → null');
 check(gpsDesdeJson('{"lat":0,"lon":0}') === null, '0,0 no se toma por ubicación');
 check(gpsDesdeJson('no es json') === null, 'texto inválido → null');
 check(gpsDesdeJson('{"lon":-70}') === null, 'falta la latitud → null');
+
+// El motivo por el que no se halló la ubicación del original se dice en palabras (P091).
+check(motivoDesdeJson('{"reason":"sin_nombre"}')?.includes('nombre') === true, 'sin nombre → lo explica');
+check(motivoDesdeJson('{"reason":"no_en_galeria"}')?.includes('galería') === true, 'no está en la galería → lo explica');
+check(motivoDesdeJson('{"reason":"sin_gps_en_original"}')?.includes('tampoco trae ubicación') === true, 'original sin GPS → lo explica');
+check(motivoDesdeJson('{"reason":"error:SecurityException"}')?.includes('SecurityException') === true, 'un error se nombra');
+check(motivoDesdeJson('{"lat":1,"lon":2}') === undefined, 'con GPS no hay motivo');
+check(typeof motivoDesdeJson('') === 'string', 'respuesta vacía → motivo genérico');
+check(gpsDesdeJson('{"reason":"sin_nombre"}') === null, 'un motivo no se toma por ubicación');
 
 done();

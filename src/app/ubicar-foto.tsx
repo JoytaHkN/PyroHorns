@@ -5,7 +5,7 @@ import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { usePalette } from '@/theme/use-palette';
-import { pickAllPhotoLocations, mapsUrl, type PhotoLocationResult, type PhotoPickItem } from '@/lib/photo-location';
+import { pickAllPhotoLocations, pickAllFromFiles, mapsUrl, type PhotoLocationResult, type PhotoPickItem } from '@/lib/photo-location';
 import { ETIQUETA_CONFIANZA, PASOS_GEO, formatRadio, osmUrlDeCoordenadas, type GeoDeduccion } from '@/lib/geo-sleuth';
 import { deducirUbicacionSinGps } from '@/lib/geo-sleuth-run';
 import { errorSummary } from '@/lib/log';
@@ -97,7 +97,7 @@ function Razones({ res }: { res: GeoDeduccion }) {
   );
 }
 
-function NoGpsCard({ uri, date, onDescribir }: { uri: string; date: string | null; onDescribir: (uri: string) => void }) {
+function NoGpsCard({ uri, date, why, onDescribir }: { uri: string; date: string | null; why?: string | undefined; onDescribir: (uri: string) => void }) {
   const pal = usePalette();
   const [res, setRes] = useState<GeoDeduccion | null>(null);
   const [busy, setBusy] = useState(false);
@@ -154,7 +154,7 @@ function NoGpsCard({ uri, date, onDescribir }: { uri: string; date: string | nul
 
       <View style={{ gap: 2 }}>
         <T size={15} weight="semibold">Esta foto no trae ubicación.</T>
-        <T size={12} tone="muted">Antes salía como «sin datos». Ahora se puede deducir el lugar por las pistas de la imagen.{date ? ` · 📅 ${date}` : ''}</T>
+        <T size={12} tone="muted">{why ?? 'Se puede deducir el lugar por las pistas de la imagen.'}{date ? ` · 📅 ${date}` : ''}</T>
       </View>
 
       {!res && !busy && (
@@ -233,12 +233,12 @@ export default function UbicarFoto() {
   const [loading, setLoading] = useState(false);
   const [describir, setDescribir] = useState<string | null>(null);
 
-  const pick = async () => {
+  const pick = async (desdeArchivos = false) => {
     setError(null);
     setItems([]);
     setLoading(true);
     try {
-      const r = await pickAllPhotoLocations();
+      const r = await (desdeArchivos ? pickAllFromFiles() : pickAllPhotoLocations());
       if (r.canceled) return;
       if (r.items.length === 0) {
         setError('No elegiste ninguna foto.');
@@ -266,6 +266,10 @@ export default function UbicarFoto() {
           <View style={{ alignSelf: 'center', marginTop: 8 }}>
             <Pill primary label={loading ? 'Leyendo…' : '📷 Elegir fotos'} disabled={loading} onPress={() => void pick()} />
           </View>
+          <View style={{ alignSelf: 'center', gap: 4, alignItems: 'center' }}>
+            <Pill label="📂 Elegir desde Archivos" disabled={loading} onPress={() => void pick(true)} />
+            <T size={11} tone="muted" style={{ textAlign: 'center' }}>Si el selector de fotos borra la ubicación, este conserva la del archivo original.</T>
+          </View>
         </Glass>
 
         {error && (
@@ -284,7 +288,7 @@ export default function UbicarFoto() {
           it.gps && !it.noGps ? (
             <LocationCard key={`gps-${it.gps.lat}-${it.gps.lon}-${i}`} r={{ gps: it.gps, near: it.near, date: it.date, uri: it.uri }} onDescribir={setDescribir} />
           ) : (
-            <NoGpsCard key={`nogps-${it.uri}-${i}`} uri={it.uri} date={it.date} onDescribir={setDescribir} />
+            <NoGpsCard key={`nogps-${it.uri}-${i}`} uri={it.uri} date={it.date} why={it.why} onDescribir={setDescribir} />
           ),
         )}
 

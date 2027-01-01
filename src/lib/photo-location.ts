@@ -2,6 +2,7 @@
  * Ubicación de una fotografía: extrae coordenadas GPS del EXIF y busca la localidad
  * más cercana en la base de GeoNames del teléfono (sin internet).
  */
+import * as DocumentPicker from 'expo-document-picker';
 import * as ImagePicker from 'expo-image-picker';
 import { nearestPlaces, photoGps, requestMediaLocationPermission } from '@pyrohorns/llama';
 import type { NearPlace } from './place-text';
@@ -59,6 +60,8 @@ export interface PhotoPickItem {
   near: NearPlace[];
   date: string | null;
   noGps: boolean;
+  /** Por qué no se pudo recuperar la ubicación del archivo original (lo explica la tarjeta). */
+  why?: string;
 }
 
 /** Las localidades más cercanas a un punto (vacío si no hay base cargada). */
@@ -90,6 +93,21 @@ export function gpsDesdeJson(json: string): { gps: PhotoGps; date: string | null
   }
 }
 
+/** El motivo que da el módulo nativo cuando no halla el GPS del original, en palabras del usuario. */
+export function motivoDesdeJson(json: string): string | undefined {
+  if (!json) return 'La app no pudo buscar el archivo original.';
+  try {
+    const r = (JSON.parse(json) as { reason?: unknown }).reason;
+    if (typeof r !== 'string') return undefined;
+    if (r === 'sin_nombre') return 'El selector no dio el nombre del archivo, así que no pude buscar el original en la galería. Prueba «Elegir desde Archivos».';
+    if (r === 'no_en_galeria') return 'No encontré el archivo original en la galería (¿se movió o es una copia?). Prueba «Elegir desde Archivos».';
+    if (r === 'sin_gps_en_original') return 'Encontré el archivo original y tampoco trae ubicación: la cámara la tenía apagada, o la foto es editada o descargada.';
+    return `No pude leer el archivo original (${r.replace(/^error:/, '')}).`;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Convierte los metadatos (pueden faltar o no traer GPS) en un elemento para la pantalla. Separado para poder probarlo. */
 export async function itemDesdeExif(uri: string, exif: Record<string, unknown> | null | undefined): Promise<PhotoPickItem> {
   const gps = exif ? extractGps(exif) : null;
@@ -102,12 +120,19 @@ export async function itemDesdeExif(uri: string, exif: Record<string, unknown> |
  * elemento ya con ubicación, o null si el archivo tampoco lo trae (foto descargada, re-sincronizada o captura).
  */
 export async function recuperarGps(uri: string, fileName: string | null | undefined): Promise<PhotoPickItem | null> {
+  const [item, why] = await buscarGps(uri, fileName);
+  if (item) return item;
+  return why ? { uri, gps: null, near: [], date: null, noGps: true, why } : null;
+}
+
+async function buscarGps(uri: string, fileName: string | null | undefined): Promise<[PhotoPickItem | null, string | undefined]> {
   try {
-    const parsed = gpsDesdeJson(await photoGps(fileName ?? '', uri));
-    if (!parsed) return null;
-    return { uri, gps: parsed.gps, near: await nearDe(parsed.gps), date: parsed.date, noGps: false };
+    const json = await photoGps(fileName ?? '', uri);
+    const parsed = gpsDesdeJson(json);
+    if (!parsed) return [null, motivoDesdeJson(json)];
+    return [{ uri, gps: parsed.gps, near: await nearDe(parsed.gps), date: parsed.date, noGps: false }, undefined];
   } catch {
-    return null;
+    return [null, 'No pude leer el archivo original.'];
   }
 }
 
@@ -119,7 +144,8 @@ export async function pickAllPhotoLocations(): Promise<{ items: PhotoPickItem[];
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     exif: true,
-    quality: 0.1,
+    // Sin recomprimir: al 10 % la foto quedaba pixelada y no servía para deducir el lugar por sus pistas.
+    quality: 1,
     allowsMultipleSelection: true,
   });
   if (result.canceled || !result.assets.length) return { items: [], canceled: !!result.canceled };
@@ -128,7 +154,28 @@ export async function pickAllPhotoLocations(): Promise<{ items: PhotoPickItem[];
   const items: PhotoPickItem[] = [];
   for (const asset of result.assets) {
     const item = await itemDesdeExif(asset.uri, asset.exif);
-    items.push(item.noGps ? ((await recuperarGps(asset.uri, asset.fileName)) ?? item) : item);
+    if (!item.noGps) {
+      items.push(item);
+      continue;
+    }
+    const [recuperada, why] = await buscarGps(asset.uri, asset.fileName);
+    items.push(recuperada ?? (why ? { ...item, why } : item));
+  }
+  return { items, canceled: false };
+}
+
+/**
+ * Elegir desde «Archivos» (el selector de documentos de Android): entrega la dirección real de la foto en la galería, de la que
+ * se saca su id y se lee el original, con ubicación. El selector de fotos la borra de la copia que entrega.
+ */
+export async function pickAllFromFiles(): Promise<{ items: PhotoPickItem[]; canceled: boolean }> {
+  const result = await DocumentPicker.getDocumentAsync({ type: 'image/*', multiple: true, copyToCacheDirectory: false });
+  if (result.canceled || !result.assets.length) return { items: [], canceled: true };
+  await requestMediaLocationPermission().catch(() => false);
+  const items: PhotoPickItem[] = [];
+  for (const asset of result.assets) {
+    const [item, why] = await buscarGps(asset.uri, asset.name);
+    items.push(item ?? { uri: asset.uri, gps: null, near: [], date: null, noGps: true, ...(why ? { why } : {}) });
   }
   return { items, canceled: false };
 }

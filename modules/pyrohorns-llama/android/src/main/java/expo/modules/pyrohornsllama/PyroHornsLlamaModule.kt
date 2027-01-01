@@ -445,43 +445,78 @@ class PyroHornsLlamaModule : Module() {
     return json.toString()
   }
 
-  // Busca la foto original por su nombre en MediaStore y devuelve su GPS (JSON {lat, lon, date}) o "". `srcUri` es el que dio el
-  // selector (copia sin ubicación); solo se usa como último intento si fuese un archivo real legible.
+  /** El id de MediaStore que lleva un uri de documento de medios («image:1234») o del selector («…/media/1234»), o null. */
+  private fun mediaIdOf(srcUri: String): Long? {
+    val u = try { Uri.parse(srcUri) } catch (_: Throwable) { return null }
+    if (u.scheme != "content") return null
+    val doc = try {
+      if (android.provider.DocumentsContract.isDocumentUri(appCtx(), u)) android.provider.DocumentsContract.getDocumentId(u) else null
+    } catch (_: Throwable) { null }
+    if (doc != null) {
+      (doc.substringAfter(':', "").toLongOrNull() ?: doc.toLongOrNull())?.let { return it }
+    }
+    return u.lastPathSegment?.toLongOrNull()
+  }
+
+  /** El GPS de un archivo de MediaStore: lectura directa (con acceso total no se redacta) o, si no, pidiendo el original. */
+  private fun gpsOfMedia(id: Long, data: String?): String? {
+    if (data != null) {
+      val f = java.io.File(data)
+      if (f.canRead()) exifGpsJson(android.media.ExifInterface(data))?.let { return it }
+    }
+    if (Build.VERSION.SDK_INT >= 29) {
+      try {
+        val base = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
+        val orig = MediaStore.setRequireOriginal(base)
+        appCtx().contentResolver.openInputStream(orig)?.use { ins -> exifGpsJson(android.media.ExifInterface(ins))?.let { return it } }
+      } catch (_: Throwable) {}
+    }
+    return null
+  }
+
+  // Busca la foto original y devuelve su GPS (JSON {lat, lon, date}) o un JSON {reason} con el motivo: sin_nombre, no_en_galeria,
+  // sin_gps_en_original o error:<tipo>. Orden: (1) por el id de MediaStore que lleve el uri, (2) por el nombre, (3) el uri mismo.
   private fun photoGps(fileName: String, srcUri: String): String {
+    var why = if (fileName.isBlank() && mediaIdOf(srcUri) == null) "sin_nombre" else "no_en_galeria"
     try {
       val resolver = appCtx().contentResolver
+      val proj = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATA)
+      val byId = mediaIdOf(srcUri)
+      if (byId != null) {
+        resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, proj, "${MediaStore.Images.Media._ID} = ?", arrayOf(byId.toString()), null)?.use { c ->
+          if (c.moveToFirst()) {
+            why = "sin_gps_en_original"
+            gpsOfMedia(byId, if (!c.isNull(1)) c.getString(1) else null)?.let { return it }
+          }
+        }
+      }
       if (fileName.isNotBlank()) {
-        val proj = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DATA)
         val sel = "${MediaStore.Images.Media.DISPLAY_NAME} = ?"
         val order = "${MediaStore.Images.Media.DATE_ADDED} DESC"
         resolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, proj, sel, arrayOf(fileName), order)?.use { c ->
           while (c.moveToNext()) {
-            val id = c.getLong(0)
-            val data = if (!c.isNull(1)) c.getString(1) else null
-            // a) Lectura directa del archivo: con acceso total no se redacta el GPS.
-            if (data != null) {
-              val f = java.io.File(data)
-              if (f.canRead()) exifGpsJson(android.media.ExifInterface(data))?.let { return it }
-            }
-            // b) Respaldo: pedir el original a MediaStore (necesita ACCESS_MEDIA_LOCATION).
-            if (Build.VERSION.SDK_INT >= 29) {
-              try {
-                val base = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
-                val orig = MediaStore.setRequireOriginal(base)
-                resolver.openInputStream(orig)?.use { ins -> exifGpsJson(android.media.ExifInterface(ins))?.let { return it } }
-              } catch (_: Throwable) {}
-            }
+            why = "sin_gps_en_original"
+            gpsOfMedia(c.getLong(0), if (!c.isNull(1)) c.getString(1) else null)?.let { return it }
           }
         }
       }
-      // Último intento: si el uri del selector fuese un archivo real legible.
-      val path = Uri.parse(srcUri).path
-      if (path != null) {
-        val f = java.io.File(path)
-        if (f.canRead()) exifGpsJson(android.media.ExifInterface(path))?.let { return it }
+      // Último intento: el uri mismo (un archivo real legible, o un documento de medios con ACCESS_MEDIA_LOCATION).
+      val u = Uri.parse(srcUri)
+      if (u.scheme == "content") {
+        try {
+          resolver.openInputStream(u)?.use { ins -> exifGpsJson(android.media.ExifInterface(ins))?.let { return it } }
+        } catch (_: Throwable) {}
+      } else {
+        val path = u.path
+        if (path != null) {
+          val f = java.io.File(path)
+          if (f.canRead()) exifGpsJson(android.media.ExifInterface(path))?.let { return it }
+        }
       }
-    } catch (_: Throwable) {}
-    return ""
+    } catch (e: Throwable) {
+      why = "error:" + e.javaClass.simpleName
+    }
+    return JSONObject().put("reason", why).toString()
   }
 
   private fun coarsePlace(context: Context): String {

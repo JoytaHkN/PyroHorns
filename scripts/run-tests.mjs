@@ -34,6 +34,7 @@ try {
         'expo-secure-store': join(root, 'tests/shims/expo-secure-store.ts'),
         'expo/fetch': join(root, 'tests/shims/expo-fetch.ts'),
         'expo-image-picker': join(root, 'tests/shims/expo-image-picker.ts'),
+        'expo-document-picker': join(root, 'tests/shims/expo-document-picker.ts'),
         '@pyrohorns/llama': join(root, 'tests/shims/pyrohorns-llama.ts'),
         '@pyrohorns/llama/src/terminal': join(root, 'tests/shims/pyrohorns-llama.ts'),
         '@pyrohorns/llama/src/screen': join(root, 'tests/shims/pyrohorns-llama.ts'),
