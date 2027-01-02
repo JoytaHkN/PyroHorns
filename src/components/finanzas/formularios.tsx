@@ -124,11 +124,12 @@ export function EntryForm({ initial, onDone }: { initial: Partial<Movement> & { 
         <DayField at={at} onChange={setAt} />
         <TextField value={place} onChange={setPlace} label="Comuna o ciudad (opcional)" placeholder="Ñuñoa" />
         <TextField value={detail} onChange={setDetail} multiline label="Detalle de la compra (opcional)" placeholder="Qué compraste" />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pill primary label="Guardar" onPress={commit} />
-          <Pill label="Cancelar" onPress={onDone} />
-        </View>
       </KeyboardAwareScrollView>
+      {/* P121: «Guardar» y «Cancelar» fijos abajo, siempre a la vista (hallazgo 41). */}
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
+        <Pill primary label="Guardar" onPress={commit} />
+        <Pill label="Cancelar" onPress={onDone} />
+      </View>
     </Screen>
   );
 }
@@ -168,11 +169,12 @@ export function TransferForm({ initial, onDone }: { initial?: Transfer; onDone: 
         <AmountField value={amount} onChange={setAmount} autoFocus />
         <AmountField value={charge} onChange={setCharge} label="Cargo de la transferencia (opcional)" placeholder="Comisión del cajero, por ejemplo" />
         <DayField at={at} onChange={setAt} />
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pill primary label="Guardar" onPress={commit} />
-          <Pill label="Cancelar" onPress={onDone} />
-        </View>
       </KeyboardAwareScrollView>
+      {/* P121: «Guardar» y «Cancelar» fijos abajo, siempre a la vista (hallazgo 41). */}
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
+        <Pill primary label="Guardar" onPress={commit} />
+        <Pill label="Cancelar" onPress={onDone} />
+      </View>
     </Screen>
   );
 }
@@ -208,11 +210,12 @@ export function AdjustForm({ accountId, onDone }: { accountId?: string; onDone: 
         {diff !== null && diff !== 0 ? <T size={13}>{`Se anotará un ajuste de ${diff > 0 ? '+' : '−'}${pesos(Math.abs(diff))}.`}</T> : null}
         {diff === 0 ? <T size={13} tone="muted">Ya coincide: no hace falta ajustar.</T> : null}
         <T size={12} tone="muted">¿Se te olvidó anotar varios días? Ajusta el saldo hoy y anota las boletas cuando las encuentres: el ajuste se compensa solo.</T>
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pill primary label="Guardar" onPress={commit} />
-          <Pill label="Cancelar" onPress={onDone} />
-        </View>
       </KeyboardAwareScrollView>
+      {/* P121: «Guardar» y «Cancelar» fijos abajo, siempre a la vista (hallazgo 41). */}
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
+        <Pill primary label="Guardar" onPress={commit} />
+        <Pill label="Cancelar" onPress={onDone} />
+      </View>
     </Screen>
   );
 }
@@ -270,11 +273,12 @@ export function AccountForm({ initial, onDone }: { initial?: Account; onDone: ()
             <T size={12} tone="muted">{kind === 'banco' ? 'Los avisos del banco los traen («con cargo a Cuenta ****1234» o el de la tarjeta de débito)' : 'Los avisos del banco los traen («Tarjeta de Crédito ****1234»)'}: así cada compra que llega sola se descuenta de esta cuenta, aunque tengas otras del mismo banco. Si hay más de un número (adicional, virtual, cuenta y tarjeta), sepáralos con una coma.</T>
           </>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Pill primary label="Guardar" onPress={commit} />
-          <Pill label="Cancelar" onPress={onDone} />
-        </View>
       </KeyboardAwareScrollView>
+      {/* P121: «Guardar» y «Cancelar» fijos abajo, siempre a la vista (hallazgo 41). */}
+      <View style={{ flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 12 }}>
+        <Pill primary label="Guardar" onPress={commit} />
+        <Pill label="Cancelar" onPress={onDone} />
+      </View>
     </Screen>
   );
 }
