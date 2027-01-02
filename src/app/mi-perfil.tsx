@@ -6,6 +6,7 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { IconTile } from '@/components/icons';
 import { Group, Item, SectionLabel } from '@/components/list';
@@ -13,6 +14,7 @@ import { PHOTO } from '@/components/profile-fields';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { APP_BUILD } from '@/lib/app-build';
+import { textoNovedades } from '@/lib/novedades';
 import { chipsDeCuentas, type EstadoChip } from '@/lib/perfil-cuentas';
 import { countsOf, summaryOf } from '@/lib/profile-summary';
 import { refreshCuentas, useCuentasEstado } from '@/store/cuentas-estado';
@@ -91,9 +93,19 @@ export default function MiPerfil() {
           <Item icon="trash" title="Borrar mis datos en internet" onPress={() => router.push('/borrar-datos')} />
         </Group>
 
-        <T size={12} tone="muted" style={{ textAlign: 'center', marginTop: 12 }}>
-          {APP_BUILD} · GPL-3.0
-        </T>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Ver las novedades de esta versión"
+          onPress={() => {
+            const n = textoNovedades();
+            Alert.alert(n.titulo, n.mensaje, [{ text: 'Entendido' }]);
+          }}
+          style={{ minHeight: 48, justifyContent: 'center' }}
+        >
+          <T size={12} tone="muted" style={{ textAlign: 'center' }}>
+            {APP_BUILD} · GPL-3.0 · Ver novedades
+          </T>
+        </Pressable>
       </ScrollView>
     </Screen>
   );
