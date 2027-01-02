@@ -16,7 +16,7 @@ export function tabIdFor(pathname: string): TabId {
     pathname === '/materia-drive' || pathname === '/material' || pathname === '/biblioteca-nueva' ||
     pathname === '/agenda' || pathname === '/calendario' || pathname === '/events' || pathname === '/finanzas' ||
     pathname === '/salud' || pathname === '/escaner' || pathname === '/sellos' || pathname === '/transcribir' ||
-    pathname === '/transmitir' || pathname === '/compartir-cerca' || pathname === '/fotos-pro' ||
+    pathname === '/transmitir' || pathname === '/control-tv' || pathname === '/compartir-cerca' || pathname === '/fotos-pro' ||
     pathname === '/servidores-modelos' || pathname === '/instalar' || pathname === '/proyectos' ||
     pathname === '/borrar-datos' || pathname === '/descargar-imagenes' || pathname === '/descargar-videos' || pathname === '/torrents' ||
     pathname === '/modelo3d' || pathname === '/artefactos' || pathname === '/habilidades' ||

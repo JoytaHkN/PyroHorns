@@ -122,6 +122,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'descargar-videos', ruta: '/descargar-videos', titulo: 'Descargar videos', icono: '🎬', categoria: 'multimedia', plataforma: 'movil', requiereDebian: true },
   { id: 'descargar-imagenes', ruta: '/descargar-imagenes', titulo: 'Descargar imágenes', icono: '🖼️', categoria: 'multimedia', plataforma: 'todas' },
   { id: 'transmitir', ruta: '/transmitir', titulo: 'Transmitir', icono: '📺', categoria: 'multimedia', plataforma: 'movil' },
+  { id: 'control-tv', ruta: '/control-tv', titulo: 'Control remoto de TV', corto: 'Mando TV', icono: '🎛️', categoria: 'multimedia', plataforma: 'todas', requiereDebian: true },
   { id: 'torrents', ruta: '/torrents', titulo: 'Torrents', icono: '🧲', categoria: 'multimedia', plataforma: 'movil', requiereDebian: true },
 
   // --- Seguridad ---
