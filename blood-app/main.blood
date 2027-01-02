@@ -11,7 +11,11 @@ enum Msg { Mas, Cero }
 struct Cuenta { n: u64 = 0 }
 
 // Marcas de avance para el diagnóstico (android/diag.c): si la app se cierra, se ve hasta dónde llegó.
-extern service Diag { fn marca(n: i32) -> i32 = "pyro_marca"; }
+extern service Diag { fn anotar(n: i32) -> i32 = "pyro_marca"; }
+
+fn marca(n: i32) -> i32 {
+    provide { Diag } { Diag.anotar(n) }
+}
 
 struct Anfitrion {
     superficie: ui.android.Surface<Msg>
@@ -40,18 +44,18 @@ fn al_recibir(mut s: Cuenta, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<
 }
 
 @export("blood_android_open")
-pub fn abrir(snapshot: [u8]) -> u64 needs { Diag } {
+pub fn abrir(snapshot: [u8]) -> u64 {
     let _ = snapshot
-    let _ = Diag.marca(1)
+    let _ = marca(1)
     let host = Anfitrion { superficie: ui.android.Surface.new<Msg>(256u64, .Dark), cuenta: Cuenta {} }
-    let _ = Diag.marca(2)
+    let _ = marca(2)
     match std.hot.try_box_new(host) {
         .Ok(h) => {
-            let _ = Diag.marca(3)
+            let _ = marca(3)
             h
         }
         .Err(_) => {
-            let _ = Diag.marca(4)
+            let _ = marca(4)
             0u64
         }
     }
@@ -63,23 +67,23 @@ pub fn cerrar(handle: u64) -> bool {
 }
 
 @export("blood_android_event")
-pub fn evento(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64, reduce_motion: bool, text: [u8]) -> u32 needs { Diag } {
+pub fn evento(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64, reduce_motion: bool, text: [u8]) -> u32 {
     let _ = reduce_motion
     let _ = text
     // Se saca el estado, se trabaja con él (el dibujo necesita el servicio de la ventana) y se devuelve.
-    if kind != ui.engine.EV_TICK { let _ = Diag.marca(100 + kind.to_i32()) }
+    if kind != ui.engine.EV_TICK { let _ = marca(100 + kind.to_i32()) }
     let .Some(host) = std.hot.try_box_take<Anfitrion>(handle) else {
-        let _ = Diag.marca(5)
+        let _ = marca(5)
         return 0u32
     }
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
     ui.android.route_with(mut host.superficie.inner.window, mut host.cuenta, ev, dibujar, al_recibir)
     if kind == ui.engine.EV_TICK {
-        let _ = Diag.marca(200)
+        let _ = marca(200)
         provide { ui.WindowHost } {
             host.superficie.frame_with(host.cuenta, handle, dibujar)
         }
-        let _ = Diag.marca(201)
+        let _ = marca(201)
     }
     let req = host.superficie.requests(0u32, false)
     let _ = std.hot.try_box_put(handle, host)
