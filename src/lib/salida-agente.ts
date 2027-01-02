@@ -62,7 +62,7 @@ export const enPeligro = (c: ConteoProcesos | null): boolean => !!c && c.total >
 export const limpiarHuerfanosScript = (): string =>
   [
     'LISTA=""',
-    'GRAB=$(pgrep -f "grabar.mjs" | head -1)',
+    'GRAB=$(pgrep -f "[g]rabar.mjs" | head -1)',
     'if [ -z "$GRAB" ]; then',
     '  for P in $(ps -eo pid=,ppid=,etimes=,args= | awk \'$2==1 && $3>900 && /chromium/ && /--headless/ {print $1}\'); do',
     '    pkill -TERM -P "$P" 2>/dev/null; kill -TERM "$P" 2>/dev/null; LISTA="$LISTA $P"; echo "CHROMIUM:$P"',

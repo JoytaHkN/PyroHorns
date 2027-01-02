@@ -62,4 +62,30 @@ check(visto.includes('-s 192.168.1.50:5555 shell input text a%sb\\\'c\\;d'), `te
 check(visto.includes('LEANBACK_LAUNCHER') && visto.includes('android.intent.category.LAUNCHER 1'), 'cae al lanzador normal si no hay Leanback');
 check(visto.includes("am start -a android.intent.action.VIEW -d 'https://youtu.be/abc?t=1&x=2'"), 'enlace entero a la tele');
 void appsTvScript;
+
+// P130: buscar en la red, nombre sugerido, reproducir un video
+import { PY_ESCANEO, abrirVideoTvScript, escanearRedTvScript, leerEscaneoTv, nombreSugeridoTv } from '../src/lib/control-tv';
+import { useTvs } from '../src/store/tvs';
+const esc = leerEscaneoTv('TV:192.168.1.50:5555\nTV:192.168.1.77:5555\nTV:basura\nRED:192.168.1.0/24\n');
+check(esc.encontradas.length === 2 && esc.red === '192.168.1.0/24' && !esc.sinRed && leerEscaneoTv('SIN_RED').sinRed, 'leerEscaneoTv');
+writeFileSync(join(dir, 'esc.py'), PY_ESCANEO);
+execFileSync('python3', ['-m', 'py_compile', join(dir, 'esc.py')]);
+check(escanearRedTvScript().includes("python3 -"), 'el escaneo es un solo proceso de Python que compila');
+check(nombreSugeridoTv({ marca: 'Sony', modelo: 'BRAVIA 4K' }, S) === 'Sony BRAVIA 4K' && nombreSugeridoTv({ marca: 'Xiaomi', modelo: 'Xiaomi TV Box' }, S) === 'Xiaomi TV Box' && nombreSugeridoTv({ marca: '', modelo: '' }, S) === S, 'nombre sugerido');
+const v = abrirVideoTvScript(S, 'http://192.168.1.9:8899/abc/v.mp4', 'org.videolan.vlc');
+writeFileSync(join(dir, 'log'), '');
+execFileSync('sh', ['-c', v], { env });
+check(readFileSync(log, 'utf8').includes("-t 'video/*' -p org.videolan.vlc"), 'la tele recibe el video y el reproductor');
+check( tira(() => abrirVideoTvScript(S, 'http://x/a b')) && tira(() => abrirVideoTvScript(S, 'http://x.com/v.mp4', 'p; reboot')), 'abrir video por adb y validaciones');
+
+// Registro de teles: nombre, renombrar y la más usada primero
+useTvs.setState({ tvs: [], activa: '' });
+const a = useTvs.getState().agregar('Sala', '192.168.1.50')!;
+const b = useTvs.getState().agregar('', '192.168.1.60')!;
+check(a.nombre === 'Sala' && b.nombre === '192.168.1.60:5555' && useTvs.getState().activa === b.id, 'agregar con y sin nombre');
+useTvs.getState().renombrar(b.id, '  Cuarto  ');
+check(useTvs.getState().tvs.find((t) => t.id === b.id)?.nombre === 'Cuarto', 'renombrar');
+check(useTvs.getState().agregar('Sala nueva', '192.168.1.50')?.id === a.id && useTvs.getState().tvs.length === 2 && useTvs.getState().tvs.find((t) => t.id === a.id)?.nombre === 'Sala nueva', 'una IP repetida no duplica y actualiza el nombre');
+useTvs.getState().elegir(a.id);
+check(useTvs.getState().activa === a.id && (useTvs.getState().tvs.find((t) => t.id === a.id)?.usada ?? 0) > 0, 'elegir marca la usada');
 done();

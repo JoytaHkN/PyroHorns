@@ -13,6 +13,16 @@ export interface Source {
 /** «magnet:?xt=urn:btih:…»: con una huella de 40 letras o 32 de base32. */
 export const isMagnet = (text: string): boolean => /^magnet:\?[^\s]*xt=urn:btih:([a-f0-9]{40}|[a-z2-7]{32})/i.test(text.trim());
 
+/** El «código» de un torrent (su huella): 40 letras/números hexadecimales o 32 en base32, con o sin «btih:» delante. */
+const HUELLA = /^(?:urn:)?(?:btih:)?([a-f0-9]{40}|[a-z2-7]{32})$/i;
+export const isInfoHash = (text: string): boolean => HUELLA.test(text.trim());
+/** El magnet que corresponde a una huella (aria2 busca quién la comparte por la red DHT). */
+export function magnetFromHash(text: string): string | null {
+  const h = HUELLA.exec(text.trim())?.[1];
+  if (!h) return null;
+  return `magnet:?xt=urn:btih:${h.length === 40 ? h.toLowerCase() : h.toUpperCase()}`;
+}
+
 export const isTorrentUrl = (text: string): boolean => /^https:\/\/[^\s]+$/i.test(text.trim()) && /\.torrent(\?|#|$)/i.test(text.trim());
 
 /** El nombre que trae un magnet (`dn=`), o el comienzo de su huella. */
@@ -128,6 +138,8 @@ export interface Item extends Source {
   error?: string;
   /** Videos y audios que se bajaron (rutas de Linux). */
   files?: string[];
+  /** Al terminar, sus videos pasan solos a la cola de Transmitir (pedido desde Transmitir). */
+  transmitir?: boolean;
   at: number;
 }
 
@@ -138,6 +150,8 @@ export const nextToDownload = (items: Item[]): Item | undefined => (items.some((
 export function fromIncoming(text: string): Source | null {
   const t = text.trim();
   if (isMagnet(t)) return { uri: t, name: magnetName(t) };
+  const deHuella = magnetFromHash(t);
+  if (deHuella) return { uri: deHuella, name: `Código ${/btih:([A-Za-z0-9]{8})/.exec(deHuella)?.[1] ?? ''}`.trim() };
   if (isTorrentUrl(t)) return { uri: t, name: decodeURIComponent(new URL(t).pathname.split('/').pop() ?? 'torrent').replace(/\.torrent$/i, '') };
   return null;
 }

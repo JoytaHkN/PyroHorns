@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { Directory, File } from 'expo-file-system';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
@@ -13,11 +13,9 @@ import { AnilloMeta } from '@/components/meta-viva';
 import { Chip, Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
-import { runJob } from '@/lib/linux-job';
 import { pickDocuments } from '@/lib/pick';
-import { downloadCommand, downloadedFiles, failureReason, findInPage, phoneUri, fromIncoming, isMagnet, isTorrentUrl, magnetName, nextToDownload, parseProgress, type Source } from '@/lib/torrents';
-import { mimeOfUrl } from '@/lib/stream';
-import { useCast } from '@/store/cast';
+import { aLaCola, detenerTorrent, useTorrentRunner } from '@/lib/torrent-runner';
+import { findInPage, fromIncoming, isInfoHash, isMagnet, isTorrentUrl, magnetName, type Source } from '@/lib/torrents';
 import { useTorrents } from '@/store/torrents';
 import { TiraDeslizable } from '@/components/tira-deslizable';
 
@@ -30,8 +28,6 @@ export default function Torrents() {
   const [text, setText] = useState('');
   const [page, setPage] = useState('');
   const [scan, setScan] = useState<{ busy: boolean; note: string; found: Source[] }>({ busy: false, note: '', found: [] });
-  const cancel = useRef<(() => void) | null>(null);
-  const running = useRef(false);
 
   /** Copia un .torrent a la carpeta de Linux de la app y lo agrega. */
   const addLocal = async (files: { uri: string; name: string }[]) => {
@@ -52,7 +48,7 @@ export default function Torrents() {
     if (raw.startsWith('/')) return void addLocal([{ uri: raw, name: raw.split('/').pop() ?? 'archivo.torrent' }]);
     const lines = raw.split(/\s+/).filter(Boolean);
     const sources = lines.map((l) => fromIncoming(l)).filter((s): s is Source => !!s);
-    if (!sources.length) return Alert.alert('Torrents', 'Pega un enlace magnet o una dirección https que termine en .torrent.');
+    if (!sources.length) return Alert.alert('Torrents', 'Pega un enlace magnet, el código (huella) del torrent o una dirección https que termine en .torrent.');
     const n = add(sources);
     if (!n) Alert.alert('Torrents', 'Ya estaban en la lista.');
     setText('');
@@ -68,40 +64,11 @@ export default function Torrents() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enlace]);
 
-  // Al desmontar, cancelar si hay algo bajando para no perder la referencia.
-  useEffect(() => () => { cancel.current?.(); }, []);
-
-  // Uno a la vez: al terminar uno empieza el siguiente.
-  const next = nextToDownload(items);
-  useEffect(() => {
-    if (!next || running.current) return;
-    running.current = true;
-    patch(next.id, { state: 'bajando', info: 'Preparando (la primera vez instala aria2)…' });
-    void runJob(
-      downloadCommand(next),
-      true,
-      'Descargando torrent…',
-      (line) => {
-        const p = parseProgress(line);
-        if (p) patch(next.id, { percent: p.percent, info: `${p.done} de ${p.total} · ${p.speed}/s · ${p.eta}` });
-      },
-      (c) => {
-        cancel.current = c;
-      },
-    )
-      .then((r) => patch(next.id, r.code === 0 ? { state: 'listo', percent: 100, info: 'En la carpeta Descargas del teléfono', files: downloadedFiles(r.output.split('\n')) } : r.code === 130 ? { state: 'error', error: 'Detenido.' } : { state: 'error', error: failureReason(r.output) }))
-      .catch((e: unknown) => patch(next.id, { state: 'error', error: String(e) }))
-      .finally(() => {
-        running.current = false;
-        cancel.current = null;
-      });
-  }, [next, patch]);
+  useTorrentRunner();
 
   /** Los videos bajados pasan a la cola de Transmitir (y, con `go`, se abre esa pantalla). */
   const toCast = (files: string[], go = false) => {
-    useCast.getState().add(
-      files.map((f, n) => ({ id: `torrent-${Date.now()}-${n}`, name: f.split('/').pop()!.replace(/\.[^.]+$/, ''), uri: phoneUri(f), mime: mimeOfUrl(f) ?? 'video/*' })),
-    );
+    aLaCola(files);
     if (go) router.push('/transmitir');
     else Alert.alert('Torrents', `Agregué ${files.length} a la lista de Transmitir.`);
   };
@@ -170,18 +137,18 @@ export default function Torrents() {
               </View>
             </View>
             <View style={{ flexDirection: 'row' }}>
-              <Chip label="Detener" soft onPress={() => cancel.current?.()} />
+              <Chip label="Detener" soft onPress={() => detenerTorrent()} />
             </View>
           </Glass>
         ) : null}
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 10 }}>
-          <TextField value={text} onChange={setText} placeholder="magnet:?xt=… o https://…/archivo.torrent" multiline />
+          <TextField value={text} onChange={setText} placeholder="magnet:?xt=…, el código del torrent o https://…/archivo.torrent" multiline />
           <View style={{ flexDirection: 'row' }}>
             <Pill primary label="Agregar" onPress={() => addText(text)} />
           </View>
         </Glass>
         <TiraDeslizable titulo="Agregar de otra forma">
-          <Chip label="📋 Pegar" soft onPress={() => void Clipboard.getStringAsync().then((t) => (isMagnet(t) || isTorrentUrl(t) ? addText(t) : setText(t)))} />
+          <Chip label="📋 Pegar" soft onPress={() => void Clipboard.getStringAsync().then((t) => (isMagnet(t) || isInfoHash(t) || isTorrentUrl(t) ? addText(t) : setText(t)))} />
           <Chip label="📁 Elegir .torrent" soft onPress={() => void pickFiles()} />
           <Chip label="🔎 Buscar en una página" soft={panel !== 'pagina'} onPress={() => setPanel(panel === 'pagina' ? null : 'pagina')} />
           <Chip label="🔑 Con mi sesión" soft={panel !== 'sesion'} onPress={() => setPanel(panel === 'sesion' ? null : 'sesion')} />

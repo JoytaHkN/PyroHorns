@@ -6,7 +6,8 @@ import { persistStorage } from './storage';
 
 interface State {
   items: Item[];
-  add: (sources: Source[]) => number;
+  /** `extra` se aplica a los nuevos (y a los que ya estaban, si lo pide `transmitir`). */
+  add: (sources: Source[], extra?: Partial<Item>) => number;
   patch: (id: string, change: Partial<Item>) => void;
   remove: (id: string) => void;
   clearDone: () => void;
@@ -16,11 +17,12 @@ export const useTorrents = create<State>()(
   persist(
     (set, get) => ({
       items: [],
-      add: (sources) => {
+      add: (sources, extra) => {
         const known = new Set(get().items.map((i) => i.uri));
+        if (extra?.transmitir) set((s) => ({ items: s.items.map((i) => (sources.some((o) => o.uri === i.uri) ? { ...i, transmitir: true } : i)) }));
         const fresh = sources.filter((s, i) => !known.has(s.uri) && sources.findIndex((o) => o.uri === s.uri) === i);
         set((s) => ({
-          items: [...s.items, ...fresh.map((f, n): Item => ({ ...f, id: `${Date.now()}-${n}`, state: 'espera', percent: 0, info: '', at: Date.now() }))],
+          items: [...s.items, ...fresh.map((f, n): Item => ({ ...f, id: `${Date.now()}-${n}`, state: 'espera', percent: 0, info: '', at: Date.now(), ...extra }))],
         }));
         return fresh.length;
       },

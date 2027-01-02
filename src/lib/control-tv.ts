@@ -17,6 +17,8 @@ export interface Tv {
   nombre: string;
   /** «192.168.1.50:5555» */
   direccion: string;
+  /** Cuándo se usó por última vez (para ponerla primera). */
+  usada?: number;
 }
 
 /** «192.168.1.50» → «192.168.1.50:5555»; null si no es una dirección. */
@@ -351,4 +353,73 @@ export function crearEnvio(serie: string, correr: (script: string) => Promise<un
       });
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// P130: buscar TV en la red, ponerles nombre y reproducir un video en la seleccionada
+// ---------------------------------------------------------------------------
+
+/** Prueba el puerto de adb (5555) en los 254 equipos de la red del teléfono. Un solo proceso de Python (no suma procesos). */
+export const PY_ESCANEO = String.raw`import socket, concurrent.futures
+def mi_ip():
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(('10.255.255.255', 1)); return s.getsockname()[0]
+    except Exception:
+        return ''
+    finally:
+        s.close()
+ip = mi_ip()
+if not ip or ip.startswith('127.'):
+    print('SIN_RED'); raise SystemExit
+base = '.'.join(ip.split('.')[:3])
+def prueba(n):
+    h = '%s.%d' % (base, n)
+    s = socket.socket(); s.settimeout(0.6)
+    try:
+        s.connect((h, 5555)); return h
+    except Exception:
+        return None
+    finally:
+        s.close()
+with concurrent.futures.ThreadPoolExecutor(48) as ex:
+    for h in ex.map(prueba, range(1, 255)):
+        if h and h != ip: print('TV:%s:5555' % h)
+print('RED:%s.0/24' % base)
+`;
+
+export const escanearRedTvScript = (): string =>
+  ['command -v python3 >/dev/null 2>&1 || { apt-get update -qq && apt-get install -y -qq python3-minimal >/dev/null 2>&1; }', `python3 - <<'PH_ESC'\n${PY_ESCANEO}PH_ESC`].join('\n');
+
+export interface Escaneo {
+  encontradas: string[];
+  red: string | null;
+  sinRed: boolean;
+}
+
+export function leerEscaneoTv(out: string): Escaneo {
+  const encontradas = [...out.matchAll(/^TV:(\d{1,3}(?:\.\d{1,3}){3}:\d{2,5})\s*$/gm)].map((m) => m[1]!).filter((d) => direccionValida(d));
+  return { encontradas, red: /^RED:(\S+)\s*$/m.exec(out)?.[1] ?? null, sinRed: /^SIN_RED/m.test(out) };
+}
+
+/** El nombre que se propone para una tele nueva: «Sony BRAVIA 4K», o su dirección si no dijo nada. */
+export function nombreSugeridoTv(info: Pick<InfoTv, 'marca' | 'modelo'>, direccion: string): string {
+  const marca = info.marca.trim();
+  const modelo = info.modelo.trim();
+  const texto = modelo.toLowerCase().startsWith(marca.toLowerCase()) ? modelo : `${marca} ${modelo}`.trim();
+  return (texto || direccion).slice(0, 40);
+}
+
+export const REPRODUCTORES_TV: readonly { id: string; nombre: string; paquete: string }[] = [
+  { id: 'auto', nombre: 'Automático', paquete: '' },
+  { id: 'vlc', nombre: 'VLC', paquete: 'org.videolan.vlc' },
+  { id: 'kodi', nombre: 'Kodi', paquete: 'org.xbmc.kodi' },
+];
+
+/** Abre en la tele un video que está en una dirección de la red (el servidor de `servir-archivo.ts` o un enlace). */
+export function abrirVideoTvScript(serie: string, url: string, paquete = ''): string {
+  comprobar(serie);
+  if (!urlTvValida(url)) throw new Error('La dirección del video no es válida.');
+  if (paquete && !appValida(paquete)) throw new Error('Reproductor no válido.');
+  return enTv(serie, `am start -a android.intent.action.VIEW -d '${url.trim()}' -t 'video/*'${paquete ? ` -p ${paquete}` : ''}`);
 }

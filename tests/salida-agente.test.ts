@@ -28,5 +28,23 @@ check(sigue, 'la limpieza no mata procesos normales');
 vivo.kill();
 
 // Parar el probador no toca a los demás claude
-check(!/pkill -f "claude -p"/.test(pararRealScript()) && /probador-real\/lanzar\.sh/.test(pararRealScript()), 'parar el probador no mata todos los claude -p');
+check(!/pkill -f "claude -p"/.test(pararRealScript()) && /probador-real\/\[l\]anzar\.sh/.test(pararRealScript()), 'parar el probador no mata todos los claude -p');
+
+// «Parar» de verdad: termina al «lanzar.sh» del probador y se acaba a sí mismo sin matarse.
+import { mkdirSync, mkdtempSync as mk, writeFileSync as wf, chmodSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+const base = mk(join(tmpdir(), 'ph-'));
+mkdirSync(join(base, 'probador-real'));
+const lz = join(base, 'probador-real', 'lanzar.sh');
+wf(lz, '#!/bin/sh\nsleep 60\n');
+chmodSync(lz, 0o755);
+const lanzado = spawn('sh', [lz], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 300));
+const salidaParar = execFileSync('bash', ['-c', pararRealScript()]).toString();
+await new Promise((r) => setTimeout(r, 300));
+let vivoLz = true;
+try { process.kill(lanzado.pid!, 0); vivoLz = lanzado.exitCode === null && lanzado.signalCode === null; } catch { vivoLz = false; }
+check(/PARADO/.test(salidaParar) && !vivoLz, 'parar el probador termina su lanzar.sh y llega hasta el final');
+lanzado.kill();
 done();

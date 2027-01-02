@@ -10,6 +10,7 @@ interface TvsState {
   agregar: (nombre: string, direccion: string) => Tv | null;
   quitar: (id: string) => void;
   elegir: (id: string) => void;
+  renombrar: (id: string, nombre: string) => void;
 }
 
 /** Deja solo teles con dirección válida y sin repetir (lo guardado pudo editarse a mano). */
@@ -21,7 +22,7 @@ export function sanearTvs(x: unknown): Tv[] {
     const d = typeof t?.direccion === 'string' ? normalizarDireccion(t.direccion) : null;
     if (!d || vistas.has(d) || typeof t.id !== 'string') continue;
     vistas.add(d);
-    res.push({ id: t.id, nombre: String(t.nombre ?? '').trim().slice(0, 40) || d, direccion: d });
+    res.push({ id: t.id, nombre: String(t.nombre ?? '').trim().slice(0, 40) || d, direccion: d, usada: typeof t.usada === 'number' ? t.usada : 0 });
   }
   return res.slice(0, 20);
 }
@@ -36,15 +37,16 @@ export const useTvs = create<TvsState>()(
         if (!d) return null;
         const ya = get().tvs.find((t) => t.direccion === d);
         if (ya) {
-          set({ activa: ya.id });
+          set((st) => ({ activa: ya.id, tvs: st.tvs.map((t) => (t.id === ya.id ? { ...t, nombre: nombre.trim().slice(0, 40) || t.nombre } : t)) }));
           return ya;
         }
-        const tv: Tv = { id: `tv-${Date.now().toString(36)}`, nombre: nombre.trim().slice(0, 40) || d, direccion: d };
+        const tv: Tv = { id: `tv-${Date.now().toString(36)}`, nombre: nombre.trim().slice(0, 40) || d, direccion: d, usada: Date.now() };
         set((s) => ({ tvs: sanearTvs([...s.tvs, tv]), activa: tv.id }));
         return tv;
       },
       quitar: (id) => set((s) => ({ tvs: s.tvs.filter((t) => t.id !== id), activa: s.activa === id ? '' : s.activa })),
-      elegir: (activa) => set({ activa }),
+      elegir: (activa) => set((s) => ({ activa, tvs: s.tvs.map((t) => (t.id === activa ? { ...t, usada: Date.now() } : t)) })),
+      renombrar: (id, nombre) => set((s) => ({ tvs: s.tvs.map((t) => (t.id === id ? { ...t, nombre: nombre.trim().slice(0, 40) || t.direccion } : t)) })),
     }),
     {
       name: 'pyrohorns-tvs',
