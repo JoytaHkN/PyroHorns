@@ -16,6 +16,7 @@ Package {
             "blood_android_close",
             "blood_android_event",
             "blood_android_snapshot",
+            "pyro_marca",
         ]
         common: Link {
             c_sources: [
@@ -25,6 +26,7 @@ Package {
                 "android/host/text_android.c",
                 "android/host/text_atlas_android.c",
                 "android/host/bootstrap_android.c",
+                "android/diag.c",
             ]
             include_dirs: ["android"]
             c_flags: ["-std=c23"]
