@@ -8,13 +8,18 @@ import { Glass, useGlass } from './glass';
 import { ColorTile, Icon, type IconName } from './icons';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
+import { useSinTapar } from './use-sin-tapar';
 
 export function ComposerShell({ children }: { children: ReactNode }) {
   const pal = usePalette();
+  // P124: si el teclado dejó la caja debajo de él, se sube lo que falte (ver `useSinTapar`).
+  const { ref, extra, onLayout } = useSinTapar();
   return (
-    <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6, boxShadow: `0 8px 28px ${pal.glow}, 0 2px 8px rgba(0,0,0,0.25)` }}>
-      {children}
-    </Glass>
+    <View ref={ref} collapsable={false} onLayout={onLayout} style={{ paddingBottom: extra }}>
+      <Glass unclipped style={{ margin: 8, marginTop: 2, borderRadius: 28, padding: 10, gap: 6, boxShadow: `0 8px 28px ${pal.glow}, 0 2px 8px rgba(0,0,0,0.25)` }}>
+        {children}
+      </Glass>
+    </View>
   );
 }
 

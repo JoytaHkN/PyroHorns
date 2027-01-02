@@ -167,9 +167,9 @@ check(!!PANTALLAS_EXCLUIDAS.probadores && tabIdFor('/probadores') === 'projects'
 done();
 
 // P080: 12 especialistas por zona de la app, sumados a personas.json.
-import { ESPECIALISTAS, ESPECIALISTAS_TODOS, PARCHE_PERSONAS, personaDe } from '../src/lib/probadores';
-check(ESPECIALISTAS.length === 12 && ESPECIALISTAS_TODOS.length === 12, '12 especialistas');
-check(new Set([...PERSONAS.map((p) => p.id), ...ESPECIALISTAS_TODOS]).size === PERSONAS.length + 12, 'ningún id repetido');
+import { ESPECIALISTAS, ESPECIALISTAS_TODOS, PARCHE_LIMITES, PARCHE_PERSONAS, personaDe } from '../src/lib/probadores';
+check(ESPECIALISTAS.length === 14 && ESPECIALISTAS_TODOS.length === 13, '13 especialistas y el implacable aparte');
+check(new Set([...PERSONAS.map((p) => p.id), ...ESPECIALISTAS_TODOS]).size === PERSONAS.length + 13, 'ningún id repetido');
 check(ESPECIALISTAS.every((e) => e.goal.length > 300 && /^[a-z-]+$/.test(e.id) && e.id.startsWith('ph-')), 'cada uno trae un objetivo detallado');
 check(ESPECIALISTAS.every((e) => ['pixel_3a', 'pixel_4', 'pixel_5', 'pixel_6', 'pixel_7', 'pixel_8', 'pixel_tablet'].includes(e.device.profile) && [30, 31, 33, 34, 35].includes(e.device.android_api)), 'solo dispositivos que el flujo ya usa');
 check(personaDe('ph-pablo')?.nombre === 'Pablo', 'personaDe encuentra a los especialistas');
@@ -183,7 +183,27 @@ check(prepararScript().includes("PH_PER") && prepararScript().includes('personas
   run();
   const out = run();
   const j = JSON.parse(readFileSync(join(d, 'personas.json'), 'utf8'));
-  check(j.length === 13 && out.includes('Personas: 13'), 'el parche añade los 12 y repetirlo no duplica');
+  check(j.length === 15 && out.includes('Personas: 15'), 'el parche añade los 14 y repetirlo no duplica');
+  check(j.find((x: { id: string }) => x.id === 'ph-nemesis').goal.includes('coverage.md'), 'Némesis trae su mapa de cobertura');
   check(j.find((x: { id: string }) => x.id === 'ph-camila').goal.includes('"Tarjeta de ejemplo"'), 'las comillas del objetivo llegan intactas');
 }
 check(BRIEF_PYROHORNS_TEXTO.includes('specialist'), 'las instrucciones explican a los especialistas');
+check(BRIEF_PYROHORNS_TEXTO.includes('Depth rules') && BRIEF_PYROHORNS_TEXTO.includes('coverage.md') && BRIEF_PYROHORNS_TEXTO.includes('replace the "about 30 actions"'), 'el brief quita el tope de 30 acciones y pide cobertura');
+check(!BRIEF_PYROHORNS_TEXTO.includes('`'), 'el brief no rompe la plantilla con comillas invertidas');
+check(ESPECIALISTAS.every((e) => e.device.android_api !== 30 && e.device.android_api !== 33), 'ningún teléfono en las versiones que nunca arrancaron (30 y 33)');
+// P123: el parche de límites corre de verdad sobre copias de los archivos de la plantilla y es repetible.
+{
+  const d = mkdtempSync(join(tmpdir(), 'ph-lim-'));
+  const cp = require('node:child_process');
+  cp.execFileSync('mkdir', ['-p', join(d, 'scripts/android'), join(d, '.github/workflows')]);
+  writeFileSync(join(d, 'scripts/android/run_agent.sh'), '  *)\n    : > "$LOG"\n    agent_run "${MODEL:-sonnet}" 400 "Read $BRIEF and personas.json"\n    CODE=$?\n');
+  writeFileSync(join(d, '.github/workflows/agent-testers.yml'), 'jobs:\n  android:\n    needs: [plan, build-android]\n    runs-on: ubuntu-latest\n    timeout-minutes: 120\n  ios:\n    timeout-minutes: 90\n');
+  const run = () => cp.execFileSync('python3', ['-I', '-c', PARCHE_LIMITES], { cwd: d, encoding: 'utf8' });
+  run();
+  const out2 = run();
+  const sh = readFileSync(join(d, 'scripts/android/run_agent.sh'), 'utf8');
+  const yml = readFileSync(join(d, '.github/workflows/agent-testers.yml'), 'utf8');
+  check(sh.includes('ph-nemesis) AGENT_TURNS=800') && sh.includes('"$AGENT_TURNS" "Read') && !sh.includes('}" 400 "Read') && sh.split('AGENT_TURNS=800').length === 2, 'las acciones por persona: 800, 450 y 400, una sola vez');
+  check(yml.includes('timeout-minutes: 170') && yml.includes('timeout-minutes: 90') && out2.includes('Límites'), 'más tiempo solo al trabajo de Android');
+  check(cp.spawnSync('bash', ['-n', join(d, 'scripts/android/run_agent.sh')]).status === 0, 'el guion de bash sigue siendo válido');
+}

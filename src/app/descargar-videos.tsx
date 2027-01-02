@@ -194,6 +194,16 @@ export default function DescargarVideos() {
     }
   };
 
+  // P097 (capa 5): aviso al terminar una descarga que se vio en curso (no al abrir la pantalla con las ya hechas).
+  const estados = useRef<Map<string, string>>(new Map());
+  useEffect(() => {
+    for (const d of items) {
+      const antes = estados.current.get(d.id);
+      if (antes && antes !== 'listo' && d.status === 'listo') Alert.notice('Descarga lista', d.title);
+      estados.current.set(d.id, d.status);
+    }
+  }, [items]);
+
   if (browser) {
     const s = browser;
     return (
@@ -221,15 +231,6 @@ export default function DescargarVideos() {
     );
   }
 
-  // P097 (capa 5): aviso al terminar una descarga que se vio en curso (no al abrir la pantalla con las ya hechas).
-  const estados = useRef<Map<string, string>>(new Map());
-  useEffect(() => {
-    for (const d of items) {
-      const antes = estados.current.get(d.id);
-      if (antes && antes !== 'listo' && d.status === 'listo') Alert.notice('Descarga lista', d.title);
-      estados.current.set(d.id, d.status);
-    }
-  }, [items]);
   const active = items.filter(isActive);
   const done = items.filter((d) => !isActive(d));
   const options = info ? qualitiesFor(info) : [];

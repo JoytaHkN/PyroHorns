@@ -23,7 +23,7 @@ const msg = mensajeVariosParaTaller(g);
 check(msg.includes('estos 3 fallos') && msg.includes('1. «La app se cierra') && msg.includes('3. «Texto cortado'), 'el mensaje numera los hallazgos en orden');
 check(msg.includes('/workspace/probadores/k1.png') && msg.includes('no del emulador'), 'lleva las capturas y pide separar lo del emulador');
 // P083: cada especialista lleva sus comprobaciones y las instrucciones comunes separan lo del emulador.
-check(ESPECIALISTAS.length === 13 && ESPECIALISTAS.every((e) => e.goal.includes('Also check:')), 'los 13 especialistas tienen comprobaciones propias');
+check(ESPECIALISTAS.length === 14 && ESPECIALISTAS.every((e) => e.goal.includes('Also check:')), 'los 14 (13 y el implacable) tienen comprobaciones propias');
 check(ESPECIALISTAS.find((e) => e.id === 'ph-sofia')!.goal.includes('WITHOUT stopping the recording'), 'Sofía prueba enviar con imagen y dictado');
 check(BRIEF_PYROHORNS_TEXTO.includes('SIGILL') && BRIEF_PYROHORNS_TEXTO.includes('One problem, one finding'), 'las instrucciones separan el emulador y piden un título por problema');
 done();

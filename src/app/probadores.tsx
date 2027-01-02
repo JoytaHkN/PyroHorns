@@ -24,6 +24,7 @@ import {
   MOTORES,
   ESPECIALISTAS,
   ESPECIALISTAS_TODOS,
+  IMPLACABLE,
   PERSONAS,
   PERSONAS_POR_DEFECTO,
   claveHallazgo,
@@ -308,6 +309,9 @@ export default function ProbadoresScreen() {
           <T size={11} tone="muted">
             Estimado: ≈ {min}–{max} min (todos a la vez). Cada agente trabaja 4–8 min; el resto es bajar el APK y arrancar los teléfonos.
           </T>
+          {st.personas.includes(IMPLACABLE) ? (
+            <T size={11} tone="muted">☠️ Némesis revisa toda la app con hasta 800 acciones: tarda cerca de 2 horas y gasta bastante más de tu plan que un especialista.</T>
+          ) : null}
         </Glass>
 
         <SectionLabel>4 · Qué app</SectionLabel>

@@ -34,15 +34,15 @@ export interface Persona {
   nombre: string;
   detalle: string;
   /** «general» = las de la plantilla (cada una mira la app a su manera); «zona» = especialistas de una parte de PyroHorns. */
-  grupo?: 'general' | 'zona';
+  grupo?: 'general' | 'zona' | 'implacable';
 }
 
 export const PERSONAS: readonly Persona[] = [
   { id: 'grace', emoji: '👵', nombre: 'Grace', detalle: 'Android 14, letra 200 %, alto contraste' },
-  { id: 'anna', emoji: '🧓', nombre: 'Anna', detalle: 'Teléfono pequeño, Android 11, letra grande' },
+  { id: 'anna', emoji: '🧓', nombre: 'Anna', detalle: 'Teléfono pequeño, Android 12, letra grande' },
   { id: 'lucia', emoji: '📱', nombre: 'Lucía', detalle: 'Tablet, Android 14, en español' },
   { id: 'malik', emoji: '⚡', nombre: 'Malik', detalle: 'Pixel 7, rápido, tema oscuro' },
-  { id: 'kenji', emoji: '📶', nombre: 'Kenji', detalle: 'Red mala, una mano, Android 11' },
+  { id: 'kenji', emoji: '📶', nombre: 'Kenji', detalle: 'Red mala, una mano, Android 12' },
   { id: 'olga', emoji: '🔤', nombre: 'Olga', detalle: 'Busca textos cortados, tema oscuro' },
   { id: 'mehmet', emoji: '⌨️', nombre: 'Mehmet', detalle: 'Escribe datos raros, Android 15' },
   { id: 'felipe', emoji: '🎨', nombre: 'Felipe', detalle: 'Daltónico, teléfono barato' },
@@ -91,6 +91,8 @@ const MEJORAS_ZONA: Record<string, string> = {
     'Also check: (1) on this tablet, the system taskbar must not hide any bottom button (for example "Nuevo", "Crear", "Enviar"): scroll and check the last element of every screen; (2) pasting 2,000 words does not freeze the screen; (3) the empty states of Documentos and Materia say what to do; (4) cancelling the file picker leaves the screen as it was.',
   'ph-pablo':
     'Also check: (1) type a long text in Chat, rotate twice and go to the background: the text must still be there; (2) double-tap "Enviar" and "Crear": nothing must be sent or created twice; (3) turn the network off in the middle of a download list or a search: there must be a message and a way to retry; (4) change the system font size while a dialog is open; (5) after every crash, note the exact screen and the last three actions.',
+  'ph-nemesis':
+    'Also check: (1) the bottom "Menú" button from five different screens: it must do what its name says and look the same everywhere; (2) every strip that scrolls sideways hides options: list each one; (3) every screen with a text box: open the keyboard and confirm the box and its send button stay visible (the keyboard must never cover what you type); (4) every screen that names a permission: use the feature and confirm the system asks at that moment; (5) in every list, the last item is reachable and not hidden by a bar; (6) count how many lines of coverage.md you closed and say it in the first line of report.md.',
   'ph-hugo':
     'Also check: (1) the search box has a button to clear it; (2) the "A la terminal" command of any tool is shown before running and never contains ; | $ or backticks; (3) with no internet, the Arsenal OSINT list says so clearly and keeps what it had; (4) the text "solo en un laboratorio propio" appears wherever a tool could be misused.',
 };
@@ -117,7 +119,7 @@ export const ESPECIALISTAS: readonly Especialista[] = [
     profile: 'Accountant, 33, tracks every expense and distrusts apps that round numbers.',
     goal: 'Open Explorar → Finanzas. Register a credit card named "Tarjeta de ejemplo" ending 4321 with a limit of 1,000,000, a bank account "Cuenta de ejemplo", and add three expenses by hand (one with decimals, one with a very large amount, one with an empty name: it must not crash). Open the summary by day, week and month, the monthly payments and the budgets. Check: the available balance of the card goes down after an expense, amounts are not cut or wrapped badly at 130% font, negative numbers, and the empty states. Use only invented data.',
     locale: 'es-AR', geo: [-34.6037, -58.3816],
-    device: { name: 'Pixel 6, Android 13', profile: 'pixel_6', android_api: 33, font_scale: 1.3, theme: 'light' },
+    device: { name: 'Pixel 6, Android 14', profile: 'pixel_6', android_api: 34, font_scale: 1.3, theme: 'light' },
   }),
   ZONA({
     id: 'ph-tomas', emoji: '🗓️', nombre: 'Tomás', detalle: 'Notas, agenda, calendario, tareas y rutinas',
@@ -131,7 +133,7 @@ export const ESPECIALISTAS: readonly Especialista[] = [
     profile: 'University student, 20, learning computing from zero.',
     goal: 'Open Explorar → Aprendizaje. In Aprender informática open three lessons (one about hardware, one about networks, one of your choice). Tap the elements of each diagram, use the simulators, read the web pages inside the lesson, go back and forth. Open Supervivencia and read two chapters. Open Bandit and look at its levels (do not connect). Check: diagram labels that overlap, icons cut, text that does not fit at 130% font, simulators that freeze, and a lesson that cannot be left.',
     locale: 'es-PE', geo: [-12.0464, -77.0428],
-    device: { name: 'Pixel 4, Android 11', profile: 'pixel_4', android_api: 30, font_scale: 1.3, theme: 'dark' },
+    device: { name: 'Pixel 4, Android 12', profile: 'pixel_4', android_api: 31, font_scale: 1.3, theme: 'dark' },
   }),
   ZONA({
     id: 'ph-andres', emoji: '🎬', nombre: 'Andrés', detalle: 'Multimedia: videos, imágenes, escáner, fotos',
@@ -152,7 +154,7 @@ export const ESPECIALISTAS: readonly Especialista[] = [
     profile: 'Sysadmin, 38, wants to reach his computer from the phone.',
     goal: 'Open Explorar → Conectividad. In Mi PC go through the guide: change the computer in the wheel (every system), fold and unfold steps, mark steps as done, copy a command, read the optional RustDesk step. Open VPN, Compartir cerca and the Terminal tab without installing anything (decline any installation of Debian or Node). Check: the step counter, the wheel with the keyboard, commands in their boxes that overflow, the copy confirmation strip, and any screen that traps the user without a back button.',
     locale: 'es-CL', geo: [-33.4372, -70.6506],
-    device: { name: 'Pixel 6, Android 13', profile: 'pixel_6', android_api: 33, font_scale: 1.15, theme: 'dark' },
+    device: { name: 'Pixel 6, Android 14', profile: 'pixel_6', android_api: 34, font_scale: 1.15, theme: 'dark' },
   }),
   ZONA({
     id: 'ph-renata', emoji: '⚙️', nombre: 'Renata', detalle: 'Perfil, privacidad, tema y letra',
@@ -187,12 +189,20 @@ export const ESPECIALISTAS: readonly Especialista[] = [
     profile: 'Impatient user, 34, does things in the wrong order and interrupts everything.',
     goal: 'Break the app by using it badly. On at least eight different screens (Chat, Taller, Explorar, Perfil and four tools): rotate the phone to landscape and back, send the app to the background and return after 20 seconds, press back many times fast, double-tap buttons, open a screen and switch to another tab before it loads, change the system language and the font size while the app is open, turn the network off and on. Check: crashes, blank screens, a screen that loses what was typed, and a state that cannot be left.',
     locale: 'es-MX', geo: [19.0414, -98.2063],
-    device: { name: 'Pixel 4, Android 11', profile: 'pixel_4', android_api: 30, font_scale: 1.0, theme: 'light', network: 'flaky' },
+    device: { name: 'Pixel 4, Android 12', profile: 'pixel_4', android_api: 31, font_scale: 1.0, theme: 'light', network: 'flaky' },
+  }),
+  ZONA({
+    id: 'ph-nemesis', emoji: '☠️', nombre: 'Némesis', detalle: 'El implacable: toda la app, con tiempo de sobra',
+    profile: 'QA lead, 39, paid per bug, never satisfied, checks everything twice and distrusts every "ok".',
+    goal: "You are the implacable tester: you cover the WHOLE app, screen by screen, with far more time than anyone else (about 400 actions), and you do not stop until every line of your coverage map is checked. Start with results/ph-nemesis/coverage.md: write one line per item of this map and tick them as you go. MAP. Tabs: Chat (message, history, search, model and mode choosers, attach, microphone, the menu of every answer), Proyectos, Explorar (each category below, its search box and the favourites star), Perfil (every row and every page it opens), and the bottom «Menú» button from at least five different screens. Explorar tools by category: [Inteligencia artificial] Modelos, Hugging Face, Servidores locales, OpenCode en este PC, Agentes en este PC, Modos, Apps predeterminadas, Benchmark, Agente en la nube, Elegir agente. [Desarrollo] Taller, Terminal, Modelo 3D, Artefactos, Habilidades, Tableros, Mis repos, Agentes CLI, Metodología, Servidores MCP, Proveedores OpenCode. [Aprendizaje] Cuadernos, Idiomas, Supervivencia, Materia Drive, Ciberseguridad, Aprender informática, Bandit, Aprendizaje. [Productividad] Notas, Agenda, Eventos de PyroHorns, Finanzas, Salud, Escáner, Firmas, Transcribir, Tareas, Rutinas. [Multimedia] Fotos pro, Ubicar foto, Descargar videos, Descargar imágenes, Transmitir, Torrents. [Seguridad] Arsenal OSINT, Laboratorio en casa, Auditoría de proyectos, Privacidad de apps, VPN propia. [Conectividad] Compartir cerca, Mi PC, Ver la pantalla del PC, Conectores, Nubes. [Archivos] Archivos, Documentos, Instalar todo (never confirm the installation). [Medición] Conversor, Sensores. [Sistema] Centro de actividad, Orquestador SMO, Permisos por agente, Uso y consumo, Diagnóstico, Búsqueda web, Borrar mis datos (stop at the final confirmation: cancel). For EVERY item: open it, read it to the end, tap every control once and compare the result with what its label promises, try its empty state and a bad input (empty, spaces, emoji, zero, negative, 5,000 characters, a name with quotes), open its dialog with the keyboard showing, go back and open it again (is the state kept?), then leave with the system back button. ROUND 1 at the normal text size; ROUND 2 in Perfil → Tema y letra at the largest size and the other theme, repeating the items whose layout could break (every screen with chips, cards, rows, sheets, tabs or forms); ROUND 3 with the network off (airplane mode from the quick settings: swipe down from the top) on every tool that downloads or searches, then on again. Out-of-scope items of the brief stay out: open them, read what the app says and decline. Spend your actions on depth: a quick pass that says the app is fine is the failure to avoid.",
+    locale: 'es-CO', geo: [4.711, -74.0721],
+    device: { name: 'Pixel 7, Android 14', profile: 'pixel_7', android_api: 34, font_scale: 1.0, theme: 'light' },
   }),
 ];
 
-/** Los especialistas, uno por zona de la app (P080; Pablo, el de los estados raros, es el decimotercero). */
-export const ESPECIALISTAS_TODOS = ESPECIALISTAS.map((e) => e.id);
+/** Los especialistas por zona (P080; Pablo, el de los estados raros, es el último). Némesis, el implacable (P123), va aparte: tarda y gasta mucho más. */
+export const IMPLACABLE = 'ph-nemesis';
+export const ESPECIALISTAS_TODOS = ESPECIALISTAS.map((e) => e.id).filter((id) => id !== IMPLACABLE);
 /** Los elegidos por el usuario el 2026-12-31 (P065). */
 export const PERSONAS_POR_DEFECTO = ['grace', 'anna', 'lucia', 'malik', 'kenji', 'olga', 'mehmet'];
 export const personaDe = (id: string): Persona | undefined => PERSONAS.find((p) => p.id === id) ?? ESPECIALISTAS.find((p) => p.id === id);
@@ -313,6 +323,11 @@ export const PARCHE_PERSONAS = `import json
 nuevos = json.loads(r"""${JSON.stringify(ESPECIALISTAS.map((e) => ({ id: e.id, platform: 'android', profile: e.profile, goal: e.goal, locale: e.locale, geo: e.geo, device: e.device })))}""")
 ruta = "personas.json"
 datos = json.load(open(ruta, encoding="utf-8"))
+# Las de Android 11 (SIGILL del traductor ARM) y Android 13 (sin la app instalada) hacían 4-11 capturas: a las versiones que sí funcionan.
+AJUSTE_API = {"anna": 31, "kenji": 31, "layla": 34}
+for p in datos:
+    if p.get("id") in AJUSTE_API and isinstance(p.get("device"), dict):
+        p["device"]["android_api"] = AJUSTE_API[p["id"]]
 por_id = {p["id"]: i for i, p in enumerate(datos)}
 for n in nuevos:
     if n["id"] in por_id:
@@ -359,6 +374,33 @@ Read AGENT_BRIEF.md first: its tools, rules and final report all apply. Only wha
   problems appear there.
 - Pay special attention to: text cut at the right edge, buttons hidden by the keyboard or the navigation bar, strips of chips
   that overflow, sheets whose buttons cannot be reached, and dialogs that cannot be closed.
+## Depth rules (they replace the "about 30 actions" budget of AGENT_BRIEF.md)
+- The 30-action budget does NOT apply to PyroHorns. A specialist has about 200 actions, the implacable tester (Némesis) about 400. The
+  last rounds ended with 30-50 screenshots per phone and missed faults that the owner found by hand in minutes: a shallow report is the
+  failure to avoid. Do not write the final report while a line of your coverage file is still open.
+- Keep results/<persona>/coverage.md: one line per screen or function of your goal ("[ ] Finanzas > Anotar gasto: amount 0, huge, empty
+  name"). Mark "[x]" with the screenshot numbers and "ok" or "finding: <title>". Re-read the file with Read every 20 actions (a long
+  session forgets its own progress). Before the final report, open every "[ ]" left. The report must say how many lines you covered.
+- Routine for EVERY screen of your area: 1) read it whole, scrolling to the end, and list every control; 2) tap EVERY control once
+  and compare what happens with what its LABEL promises (a button named "Menú" that only opens a chat list, a switch that changes
+  nothing, a "Guardar" that saves nothing, a "Ver en grande" that fails, a link that leads to another screen than its name);
+  3) the empty state; 4) bad input: empty, only spaces, emoji, zero, negative, a huge number, 5,000 characters, quotes in a name;
+  5) the keyboard open; 6) the system back button from every depth, and then open the screen again: is what you typed or chose
+  kept? 7) rotate once; 8) in Perfil > Tema y letra the largest text size once, and the other theme.
+- Look also like a designer, because the owner does: wasted space (large empty areas while other parts are cramped); strips that
+  scroll sideways and hide options off-screen (report each one as "Tira que se desliza de lado oculta opciones": the owner prefers
+  all options visible or folded); the same control looking or behaving differently on two screens; two buttons that look alike and
+  do different things; a screen that repeats another one; a label that does not describe its function.
+- Permissions and media: a feature that needs the camera, gallery, location, microphone, notifications or files must ask for it
+  WHEN you use it. If it fails without the system asking, report "No pidió el permiso" with the exact steps. Open every image or video
+  preview in large size: if it cannot be enlarged or shows an error, copy the text of the error.
+- If the app is not on the screen or it closed: open the app drawer (swipe up) and open PyroHorns again, up to three times, and go on
+  from where you were. Only the third failure in a row is a finding. Never end the session because of one crash.
+- Before you report: repeat the failing action once more and look at the next screenshot; a problem that disappears was timing. Each
+  finding needs exact steps, the screenshot numbers, what you expected and what happened. Describe only what you SAW; do not guess the
+  cause. Do not report as a finding something the brief lists as not a bug. When your area is done and actions remain, go on with the
+  screens next to yours.
+- Findings are about the APP. Put things of the emulator (SIGILL, no camera, no Google account) in one single finding "del emulador".
 `;
 
 /** Guarda la llave de un motor como secreto del repositorio, sin que quede en el disco ni en la orden (`read -s` → `gh secret set`). */
@@ -404,6 +446,26 @@ if marca not in s:
     open(p, "w").write(s)
 `;
 
+/** Más profundidad (P123): 400 acciones para todos hasta hoy; 450 a los especialistas y 800 a Némesis, con más tiempo de flujo y un corte por «nada nuevo» menos nervioso. */
+export const PARCHE_LIMITES = `import re, sys
+ra = "scripts/android/run_agent.sh"
+s = open(ra).read()
+viejo = 'agent_run "\${MODEL:-sonnet}" 400 "Read'
+nuevo = 'case "$PERSONA" in ph-nemesis) AGENT_TURNS=800;; ph-*) AGENT_TURNS=450;; *) AGENT_TURNS=400;; esac; export AGENT_TURNS\\n    agent_run "\${MODEL:-sonnet}" "$AGENT_TURNS" "Read'
+if viejo in s:
+    open(ra, "w").write(s.replace(viejo, nuevo, 1))
+elif "AGENT_TURNS" not in s:
+    sys.exit("no encontré el límite de acciones en run_agent.sh")
+fl = ".github/workflows/${FLUJO}"
+t = open(fl).read()
+m = re.search(r"(  android:\\n    needs: \\[plan, build-android\\]\\n    runs-on: ubuntu-latest\\n    timeout-minutes: )(\\d+)", t)
+if not m:
+    sys.exit("no encontré el trabajo android del flujo")
+if int(m.group(2)) < 170:
+    open(fl, "w").write(t[:m.start(2)] + "170" + t[m.end(2):])
+print("Límites: acciones por persona y 170 min de flujo")
+`;
+
 // ---------------------------------------------------------------------------
 // Guiones
 // ---------------------------------------------------------------------------
@@ -440,7 +502,9 @@ export function prepararScript(): string {
     `chmod 700 ${BASE}/secreto.sh`,
     `python3 - <<'PH_PY'\n${PARCHE_FLUJO}PH_PY`,
     `python3 - <<'PH_PER'\n${PARCHE_PERSONAS}PH_PER`,
-    `git add results_public.pem pyrohorns/bajar-apk.sh ${BRIEF_PYROHORNS} personas.json .github/workflows/${FLUJO}`,
+    `python3 - <<'PH_LIM'\n${PARCHE_LIMITES}PH_LIM`,
+    `gh variable set LOOP_LIMIT --body 30 -R "$REPO" >/dev/null 2>&1 || true`,
+    `git add results_public.pem pyrohorns/bajar-apk.sh ${BRIEF_PYROHORNS} personas.json scripts/android/run_agent.sh .github/workflows/${FLUJO}`,
     'git diff --cached --quiet || { git -c user.name="$OWNER" -c user.email="$OWNER@users.noreply.github.com" commit -qm "PyroHorns: clave propia, bajar el APK de Actions e instrucciones" && git push -q && echo "Cambios subidos"; }',
     'SECRETS=$(gh secret list -R "$REPO" --json name -q ".[].name")',
     'grep -qx ARTIFACT_PASSPHRASE <<<"$SECRETS" || { openssl rand -hex 32 | gh secret set ARTIFACT_PASSPHRASE -R "$REPO"; echo "Secreto ARTIFACT_PASSPHRASE creado"; }',

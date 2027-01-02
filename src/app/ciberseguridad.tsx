@@ -40,6 +40,8 @@ function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: ()
 
 /** Ruta de estudio de Ingeniería en Ciberseguridad (malla de Iplacex): qué ver en cada asignatura y con qué material. */
 export default function Ciberseguridad() {
+  // Los hooks van ANTES de cualquier `return` (P125: «Estudiar ahora» cerraba la app con «Rendered fewer hooks than expected»).
+  const pal = usePalette();
   const current = useSettings((s) => s.ciberBimestre);
   const setCurrent = useSettings((s) => s.setCiberBimestre);
   const decks = useMazos((s) => s.decks);
@@ -177,7 +179,6 @@ export default function Ciberseguridad() {
   };
 
   const now = MALLA.find((b) => b.n === current);
-  const pal = usePalette();
   const hechos = (x: Subject) => topicStats(studied[x.id], x.topics);
   const primera = now?.subjects.find((x) => hechos(x).pct < 100) ?? now?.subjects[0];
   const siguiente = primera ? { s: primera, st: hechos(primera) } : null;
