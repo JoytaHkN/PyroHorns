@@ -11,6 +11,7 @@ import { useSettings } from '@/store/settings';
 import { cuentaDe } from './cuentas-dobles';
 import { claudeChatInput, claudeChatProblem, claudeChatScript, claudeFirstPrompt, claudeMissingSession, parseClaudeChatLine, type ClaudeChatLine } from './claude-local-chat';
 import { promptFrom } from './local-agents';
+import { mensajeDeSalida, murioPorSenal } from './salida-agente';
 
 const abortError = () => Object.assign(new Error('Aborted'), { name: 'AbortError' });
 
@@ -79,7 +80,7 @@ export async function* claudeLocalStream(ref: LocalAgentRef, messages: ProviderM
             again = true;
             break;
           }
-          throw new Error(claudeChatProblem(why || `se cerró (código ${item.code}).`, slot));
+          throw new Error(murioPorSenal(item.code) ? mensajeDeSalida('Claude Code', item.code, why) : claudeChatProblem(why || `se cerró (código ${item.code}).`, slot));
         }
         if (item.kind === 'init') {
           if (chat && item.sessionId !== saved) saveSession('claude', sessionKey(chat), item.sessionId);

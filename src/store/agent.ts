@@ -3,6 +3,8 @@
  * el chat y sin terminal. El historial de verdad lo guarda cada CLI; aquí se llevan los elementos que se pintan y el
  * proceso de cada turno.
  */
+import { dejarSitioEnDebian } from '@/lib/procesos-debian';
+import { contarProcesosScript, leerConteoProcesos, mensajeDeSalida, murioPorSenal } from '@/lib/salida-agente';
 import { addAgentListener, agentRunning, agentSend, agentStart, agentStop, agyPrepare, cliInstalled, linuxRun } from '@pyrohorns/llama/src/terminal';
 import { fetch as expoFetch } from 'expo/fetch';
 import { AppState } from 'react-native';
@@ -446,6 +448,21 @@ export const useAgent = create<Store>()((set, get) => {
     if (hit && !s.busy && (turnAgent.get(id) ?? agentOf(id)) === 'claude') startRelief(id, hit, 'claude');
   };
 
+  /**
+   * P129: antes de abrir otro Claude Code en Debian se deja sitio. Android mata con SIGKILL (137) cuando la app pasa de 32 procesos:
+   * cada Claude residente trae su proot, su shell y sus herramientas. Se cierran los de otros proyectos que no trabajan (su
+   * conversación se retoma sola al volver a escribirles) y, si aun así hay muchos, los huérfanos de antes (Chromium sin cabeza, `claude -p` sin padre).
+   */
+  const liberarProcesos = async (path: string) => {
+    for (const otro of [...startedAccess.keys()]) {
+      if (otro !== path && agentRunning(otro) && !get().chats[otro]?.busy) {
+        agentStop(otro);
+        startedAccess.delete(otro);
+      }
+    }
+    await dejarSitioEnDebian('taller');
+  };
+
   /* `text` es lo que se ve en el chat; `wire`, lo que recibe el agente (con la fase del Método de proyecto, si hay). */
   const claudeSend = (path: string, text: string, share: boolean, wire = text) => {
     update(path, (s) => ({ ...s, busy: true, items: [...s.items, { kind: 'user', id: nextId(s), text, at: Date.now() }] }));
@@ -461,6 +478,7 @@ export const useAgent = create<Store>()((set, get) => {
           for (let i = 0; i < 30 && agentRunning(path); i++) await new Promise((r) => setTimeout(r, 100));
         }
         if (!agentRunning(path)) {
+          await liberarProcesos(path);
           startedAccess.set(path, started);
           const settings = useSettings.getState();
           const key = settings.methodology.proxyUrl ? ((await getProxyKey().catch(() => null)) ?? '') : '';
@@ -538,7 +556,7 @@ export const useAgent = create<Store>()((set, get) => {
    * (Antigravity escribe ahí el aviso del cupo: «Individual quota reached … Resets in 166h56m21s») y se mira de nuevo el límite.
    */
   const processExit = (path: string, id: string, name: string, code: number | undefined, error: string | undefined) => {
-    const exitNote = `${name} se cerró (código ${code}). ${(error ?? '').trim().slice(0, 300)}`.trim();
+    const exitNote = mensajeDeSalida(name, code, error);
     if (endedProcs.delete(id)) {
       const chat = get().chats[path];
       if (code === 0 || !chat || chat.busy || reliefs.has(path) || reliefTurn.get(path) === lastUserId(chat.items)) return;
@@ -1432,7 +1450,11 @@ export const useAgent = create<Store>()((set, get) => {
       else {
         rest(e.id);
         diag('taller', 'fin', { codigo: e.exit });
-        if (e.exit !== 0) note(e.id, `Claude Code se cerró (código ${e.exit}). ${e.error?.trim() || 'Comprueba en Perfil → Inicio de sesión que la cuenta elegida tiene sesión.'}`);
+        if (e.exit !== 0) {
+          note(e.id, mensajeDeSalida('Claude Code', e.exit, e.error));
+          // Con una señal (137), se anota cuántos procesos había: así se ve si fue el límite de Android.
+          if (murioPorSenal(e.exit)) void linuxRun(contarProcesosScript(), false, 10).then((o) => diag('taller', 'señal', { codigo: e.exit, ...(leerConteoProcesos(String(o)) ?? {}) })).catch(() => undefined);
+        }
         else update(e.id, (s) => ({ ...s, busy: false }));
         // Seguía el pedido con su otra cuenta (spec 002, D) y se cerró sin terminar el turno: el relevo no queda colgado.
         if (reliefs.get(e.id)?.inFlight === 'claude') afterTurn(e.id);

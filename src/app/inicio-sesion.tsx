@@ -1,3 +1,5 @@
+import { dejarSitioEnDebian } from '@/lib/procesos-debian';
+import { mensajeDeSalida, murioPorSenal } from '@/lib/salida-agente';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -137,6 +139,7 @@ export default function InicioSesion() {
   /** Entra en Antigravity sin terminal: la CLI en un PTY, eligiendo «Google OAuth» y pegando el código. */
   const startAgy = (slot: Slot = 'app', force = false) => {
     if (agyActive || agentBusy) return;
+    if (active) return Alert.alert('Ya hay un inicio de sesión en curso', 'Termínalo o cancélalo antes de abrir otro: cada uno abre varios procesos y Android cierra los que sobran.');
     if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     if (!cliInstalled('agy')) return installAgent('agy');
     agyPrepare('/workspace');
@@ -173,10 +176,10 @@ export default function InicioSesion() {
           refreshAgents();
           void refresh().catch(() => {});
           if (ok) Alert.alert('Antigravity', `Entraste con tu cuenta de Google (${SLOT_LABEL[slot].toLowerCase()}).`);
-          else if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo entrar', 'Antigravity se cerró antes de terminar. Prueba otra vez.');
+          else if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo entrar', murioPorSenal(e.exit) ? mensajeDeSalida('Antigravity', e.exit, undefined) : 'Antigravity se cerró antes de terminar. Prueba otra vez.');
         });
       });
-      void agentStart(id, slot === 'terminal' ? `${installTerminalShellScript(useSettings.getState().cuentaTerminal)} && ${agyTerminalPrefix()} ${agyLoginScript()}` : agyLoginScript(), false).catch((e: unknown) => {
+      void dejarSitioEnDebian('login').then(() => agentStart(id, slot === 'terminal' ? `${installTerminalShellScript(useSettings.getState().cuentaTerminal)} && ${agyTerminalPrefix()} ${agyLoginScript()}` : agyLoginScript(), false)).catch((e: unknown) => {
         off.remove();
         release();
         agyRelease.current?.();
@@ -202,12 +205,6 @@ export default function InicioSesion() {
   const agyId = agyActive?.id;
   const agyNeedsCode = !!agyActive && agyAwaitingCode(agyClean);
   const agyProblem = agyActive ? agyLoginFailure(agyClean) : null;
-  useEffect(() => {
-    setAgySlow(false);
-    if (!agyId) return;
-    const t = setTimeout(() => setAgySlow(true), 30_000);
-    return () => clearTimeout(t);
-  }, [agyId]);
   useEffect(() => {
     setAgySlow(false);
     if (!agyId) return;
@@ -292,6 +289,7 @@ export default function InicioSesion() {
 
   const start = async (service: Service, slot: Slot = 'app') => {
     if (active) return;
+    if (agyActive) return Alert.alert('Ya hay un inicio de sesión en curso', 'Termínalo o cancélalo antes de abrir otro: cada uno abre varios procesos y Android cierra los que sobran.');
     if (!installed) return Alert.alert('Falta Debian', 'Instálalo primero en Explorar → Terminal (se hace una sola vez).');
     const id = `login:${service}:${slot}:${Date.now()}`;
     let out = '';
@@ -317,7 +315,7 @@ export default function InicioSesion() {
       setActive(null);
       void refresh();
       const tail = plain(out).split('\n').filter(Boolean).slice(-4).join('\n').slice(0, 300);
-      if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo iniciar sesión', tail || 'Inténtalo otra vez.');
+      if (e.exit !== 0 && e.exit !== 130) Alert.alert('No se pudo iniciar sesión', murioPorSenal(e.exit) ? mensajeDeSalida(SERVICES.find((x) => x.id === service)?.label ?? 'El programa', e.exit, undefined) : tail || 'Inténtalo otra vez.');
       else if (e.exit === 0 && service !== 'github') {
         // El programa terminó sin error pero la sesión puede no haber quedado: antes esto pasaba en silencio y la pantalla seguía igual.
         void runJob(dualCheckScript(service, slot), false, 'Comprobando la sesión…').then((r) => {
@@ -328,6 +326,7 @@ export default function InicioSesion() {
       }
     });
     try {
+      await dejarSitioEnDebian('login');
       await agentStart(id, loginScript(service, slot, useSettings.getState().cuentaTerminal), false);
     } catch (e) {
       listener.remove();

@@ -7,6 +7,7 @@ import type { LocalAgentRef } from '@/data/models';
 import type { ProviderMessage, StreamEvent, StreamOptions } from '@/providers/types';
 import { unloadLlamaModel } from '@/providers/llama';
 import { saveSession, sessionOf, useLocalAgents } from '@/store/local-agents';
+import { mensajeDeSalida } from './salida-agente';
 import { useSettings } from '@/store/settings';
 import { cuentaDe, slotPrefix } from '@/lib/cuentas-dobles';
 import { agyModelId, agyModelsScript, agyTurnScript, parseAgyLine, parseAgyModels, promptFrom, type AgyLine, type AgyModel } from './local-agents';
@@ -151,7 +152,7 @@ export async function* agyStream(ref: LocalAgentRef, messages: ProviderMessage[]
       const item = queue.shift()!;
       if (item.kind === 'exit') {
         if (opts.signal?.aborted) throw abortError();
-        if (item.code !== 0) throw new Error(`Antigravity se cerró (código ${item.code}). ${(item.error ?? '').trim().slice(0, 400)}`.trim());
+        if (item.code !== 0) throw new Error(mensajeDeSalida('Antigravity', item.code, item.error));
         break;
       }
       if (item.conversationId && chatKey && item.conversationId !== saved) saveSession('agy', chatKey, item.conversationId);

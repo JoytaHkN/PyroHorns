@@ -138,7 +138,9 @@ export function avanceRealScript(carpeta = '$HOME/.pyrohorns/probador-real/runs'
   ].join('\n');
 }
 
-export const pararRealScript = (): string => 'pkill -f "lanzar.sh" 2>/dev/null; pkill -f "claude -p" 2>/dev/null; echo PARADO';
+/** Solo el probador y lo que él abrió (su `claude -p`); nunca los Claude Code del Taller ni del chat. */
+export const pararRealScript = (): string =>
+  'for P in $(pgrep -f "probador-real/lanzar.sh"); do pkill -TERM -P "$P" 2>/dev/null; kill -TERM "$P" 2>/dev/null; done; echo PARADO';
 
 export interface AvanceReal {
   run: string;
