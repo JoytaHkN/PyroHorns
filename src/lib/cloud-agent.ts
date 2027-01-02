@@ -3,7 +3,7 @@
  * cambiar y ejecutar dentro de la carpeta del repositorio, con los mismos 4 niveles de acceso que los demás agentes.
  * Aquí no hay nada de la app: la red y la shell llegan de fuera, para poder probarlo.
  */
-import { budgetForProvider, trimWireHistory } from './agent-history';
+import { budgetForProvider, presupuestoConTope, trimWireHistory } from './agent-history';
 import { base64 } from './local-agents';
 import { graphQueryScript } from './metodologia';
 import type { Access } from './workshop';
@@ -294,6 +294,8 @@ export interface CloudAgentOptions {
   agent?: WorkshopAgent;
   /** Conversación con el mensaje nuevo al final; aquí se le van sumando respuestas completas. */
   messages: WireMsg[];
+  /** Tope de tokens del historial por turno (P105); sin valor, el presupuesto del proveedor. */
+  maxContextTokens?: number;
   fetcher: AgentFetch;
   shell: Shell;
   sink: AgentSink;
@@ -324,7 +326,7 @@ export async function runCloudAgent(o: CloudAgentOptions): Promise<void> {
   const system: WireMsg = { role: 'system', content: systemPrompt(o.directory, o.access, o.graph, o.instruction) };
   const tools = toolsFor(o.access, o.graph);
   const overheadChars = (system.content?.length ?? 0) + JSON.stringify(tools).length;
-  const budget = budgetForProvider(o.providerId, !!o.key);
+  const budget = presupuestoConTope(budgetForProvider(o.providerId, !!o.key), o.maxContextTokens);
   const stopped = () => {
     if (o.signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
   };

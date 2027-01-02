@@ -68,6 +68,9 @@ interface SettingsState {
   /** P071: cómo se reparten los modelos de OpenCode por actividad, y lo que el usuario fijó a mano por actividad (criterio «manual»). */
   repartoCriterio: CriterioReparto;
   repartoManual: Partial<Record<string, string>>;
+  /** P105: tope de tokens del historial que el Taller envía en cada turno (0 = sin tope). */
+  tallerMaxTokens: number;
+  setTallerMaxTokens: (n: number) => void;
   setRepartoCriterio: (c: CriterioReparto) => void;
   setRepartoManual: (actividad: string, id: string | null) => void;
   /** P071 (parte 2): funciones donde el usuario mandó usar Claude en vez del modelo de pago de Go. */
@@ -389,6 +392,8 @@ export const useSettings = create<SettingsState>()(
       modeloPorModo: {},
       repartoCriterio: 'equilibrado',
       repartoManual: {},
+      tallerMaxTokens: 32_000,
+      setTallerMaxTokens: (tallerMaxTokens) => set({ tallerMaxTokens: Math.max(0, Math.round(tallerMaxTokens)) }),
       funcionClaude: {},
       autoSelector: { mode: 'auto', providers: ['openrouter', 'opencode', 'ollama', 'nvidia', 'google'] },
       // Pedido del usuario (2026-12-30): el botón fijo molestaba sobre el chat; por defecto no flota.

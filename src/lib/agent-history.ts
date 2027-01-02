@@ -19,6 +19,11 @@ const CUT_NOTE = '\n… (salida recortada para no alargar cada petición)';
 export const budgetForProvider = (providerId: string, hasKey: boolean): number =>
   providerId === 'pollinations' && !hasKey ? POLLINATIONS_FREE_BUDGET_CHARS : WIRE_BUDGET_CHARS;
 
+/** P105 (regla 4 del plan SMO-Go): tope de tokens del historial enviado en cada turno del Taller (≈ 3,2 letras por token; 0 o menos = sin tope). */
+export const TALLER_TOKENS_POR_DEFECTO = 32_000;
+export const presupuestoConTope = (budgetChars: number, maxTokens?: number): number =>
+  maxTokens && maxTokens > 0 ? Math.min(budgetChars, Math.floor(maxTokens * 3.2)) : budgetChars;
+
 const wireSize = (m: WireMsg) =>
   (m.content?.length ?? 0) + (m.reasoning_content?.length ?? 0) + (m.tool_calls?.reduce((n, c) => n + (c.function.arguments?.length ?? 0), 0) ?? 0);
 

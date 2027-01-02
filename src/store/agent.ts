@@ -915,6 +915,7 @@ export const useAgent = create<Store>()((set, get) => {
           graph: useSettings.getState().methodology.map && useSettings.getState().methodProjects.includes(path),
           instruction: currentInstruction(path),
           messages,
+          maxContextTokens: useSettings.getState().tallerMaxTokens,
           fetcher: expoFetch as unknown as AgentFetch,
           shell: debianShell(share),
           signal: ctrl.signal,
