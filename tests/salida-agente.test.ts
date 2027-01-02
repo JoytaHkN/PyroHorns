@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { contarProcesosScript, enPeligro, leerConteoProcesos, leerLimpieza, limpiarHuerfanosScript, mensajeDeSalida, murioPorSenal } from '../src/lib/salida-agente';
+import { GUIA_ADB, TEXTO_REINTENTO, debeReintentar, nivelDeProcesos, contarProcesosScript, enPeligro, leerConteoProcesos, leerLimpieza, limpiarHuerfanosScript, mensajeDeSalida, murioPorSenal } from '../src/lib/salida-agente';
 import { pararRealScript } from '../src/lib/probador-real';
 import { check, done } from './helpers';
 
@@ -29,6 +29,16 @@ vivo.kill();
 
 // Parar el probador no toca a los demás claude
 check(!/pkill -f "claude -p"/.test(pararRealScript()) && /probador-real\/\[l\]anzar\.sh/.test(pararRealScript()), 'parar el probador no mata todos los claude -p');
+
+// P131: reintento tras una señal y medidor
+check(debeReintentar({ code: 137, mensajeUsuario: 'u1', yaReintentado: null, detenidoPorUsuario: false }), 'tras un 137 se reintenta');
+check(!debeReintentar({ code: 137, mensajeUsuario: 'u1', yaReintentado: 'u1', detenidoPorUsuario: false }), 'solo una vez por mensaje');
+check(debeReintentar({ code: 137, mensajeUsuario: 'u2', yaReintentado: 'u1', detenidoPorUsuario: false }), 'un mensaje nuevo vuelve a tener su reintento');
+check(!debeReintentar({ code: 1, mensajeUsuario: 'u1', yaReintentado: null, detenidoPorUsuario: false }) && !debeReintentar({ code: 137, mensajeUsuario: 'u1', yaReintentado: null, detenidoPorUsuario: true }) && !debeReintentar({ code: 137, mensajeUsuario: null, yaReintentado: null, detenidoPorUsuario: false }), 'no se reintenta un error normal, ni lo detenido, ni sin mensaje');
+check(/Lo reintento una vez/.test(mensajeDeSalida('Claude Code', 137, '', undefined, true)) && !/Escribe «continúa»/.test(mensajeDeSalida('Claude Code', 137, '', undefined, true)), 'el aviso dice que reintenta');
+check(TEXTO_REINTENTO.includes('git status'), 'el texto del reintento manda revisar el estado');
+check(nivelDeProcesos(10) === 'bien' && nivelDeProcesos(21) === 'atento' && nivelDeProcesos(29) === 'peligro', 'niveles del medidor');
+check(GUIA_ADB.some((p) => p.comando.includes('max_phantom_processes')) && GUIA_ADB.every((p) => !/[;&|`$]/.test(p.comando)), 'guía de ADB sin caracteres de shell');
 
 // «Parar» de verdad: termina al «lanzar.sh» del probador y se acaba a sí mismo sin matarse.
 import { mkdirSync, mkdtempSync as mk, writeFileSync as wf, chmodSync } from 'node:fs';

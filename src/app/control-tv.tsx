@@ -55,6 +55,7 @@ import { fileUri } from '@/lib/model-files';
 import { leerUrlServidor, pararServidorScript, servirArchivoScript } from '@/lib/servir-archivo';
 import { useSettings } from '@/store/settings';
 import { useTvs } from '@/store/tvs';
+import { useVerTorrent } from '@/store/ver-torrent';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 
@@ -95,7 +96,8 @@ export default function ControlTvScreen() {
   const [nombreEdit, setNombreEdit] = useState('');
   const [buscando, setBuscando] = useState(false);
   const [escaneo, setEscaneo] = useState<Escaneo | null>(null);
-  const [reproductor, setReproductor] = useState('auto');
+  const reproductor = useVerTorrent((st) => st.reproductor);
+  const setReproductor = useVerTorrent((st) => st.setReproductor);
   const [servidor, setServidor] = useState(false);
   const cortarServidor = useRef<(() => void) | null>(null);
   const [vol, setVol] = useState(30);

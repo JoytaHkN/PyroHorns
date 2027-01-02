@@ -66,6 +66,7 @@ export async function* claudeLocalStream(ref: LocalAgentRef, messages: ProviderM
     let text = '';
     let streamed = false;
     let again = false;
+    let porSenal = false;
     try {
       await agentStart(id, claudeChatScript({ slot, model: ref.model, sessionId: saved, system, deep: opts.deep, webSearch: opts.webSearch }), false);
       if (!agentSend(id, claudeChatInput(prompt))) throw new Error('No se pudo enviar el mensaje a Claude Code.');
@@ -78,6 +79,12 @@ export async function* claudeLocalStream(ref: LocalAgentRef, messages: ProviderM
           const why = (item.error ?? '').trim();
           if (saved && !retried && claudeMissingSession(why)) {
             again = true;
+            break;
+          }
+          // P131: Android lo mató antes de contestar nada: se reintenta una vez (con la misma sesión, si la había).
+          if (murioPorSenal(item.code) && !streamed && !retried) {
+            again = true;
+            porSenal = true;
             break;
           }
           throw new Error(murioPorSenal(item.code) ? mensajeDeSalida('Claude Code', item.code, why) : claudeChatProblem(why || `se cerró (código ${item.code}).`, slot));
@@ -124,6 +131,7 @@ export async function* claudeLocalStream(ref: LocalAgentRef, messages: ProviderM
       agentStop(id);
     }
     retried = true;
-    if (chat) saveSession('claude', sessionKey(chat), null);
+    // La sesión solo se borra si Claude Code dijo que no la conoce; si lo mató Android, se retoma con la misma.
+    if (chat && !porSenal) saveSession('claude', sessionKey(chat), null);
   }
 }

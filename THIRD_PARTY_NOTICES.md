@@ -110,6 +110,7 @@ tocar «Actualizar ideas». Solo se descargan titulares y enlaces (los titulares
 | Componente | Licencia | Uso |
 |---|---|---|
 | yt-dlp 2026.12.12 (`yt-dlp/yt-dlp`), binario oficial `yt-dlp_linux_aarch64` | Unlicense (dominio público); el binario empaqueta Python y bibliotecas con sus licencias (lista en su publicación) | Lo descarga el teléfono al Linux de la app la primera vez que se baja un video, verificado por SHA-256 fijado (S12-C). No se distribuye con la app |
+| webtorrent-cli 6.0.1 (`webtorrent/webtorrent-cli`) y webtorrent 3.x | MIT | «Ver mientras baja» (experimental): se instala con npm en el Linux de la app la primera vez que se usa, versión fija; no se distribuye con la app |
 | ffmpeg de Debian (`apt`) | LGPL-2.1+/GPL-2.0+ | Unir video y audio y sacar el MP3. Lo instala apt en el Linux de la app; no se distribuye con la app |
 
 ## VPN (P94)

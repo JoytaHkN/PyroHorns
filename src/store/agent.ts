@@ -4,7 +4,7 @@
  * proceso de cada turno.
  */
 import { dejarSitioEnDebian } from '@/lib/procesos-debian';
-import { contarProcesosScript, leerConteoProcesos, mensajeDeSalida, murioPorSenal } from '@/lib/salida-agente';
+import { TEXTO_REINTENTO, contarProcesosScript, debeReintentar, leerConteoProcesos, mensajeDeSalida, murioPorSenal } from '@/lib/salida-agente';
 import { addAgentListener, agentRunning, agentSend, agentStart, agentStop, agyPrepare, cliInstalled, linuxRun } from '@pyrohorns/llama/src/terminal';
 import { fetch as expoFetch } from 'expo/fetch';
 import { AppState } from 'react-native';
@@ -234,6 +234,8 @@ const quotaKeyOf = (agent: WorkshopAgent, path?: string): string | undefined => 
 const lastUserId = (items: readonly AgentState['items'][number][]): string | undefined => [...items].reverse().find((x) => x.kind === 'user')?.id;
 /** El último «compartir almacenamiento» con que se envió en cada proyecto (el relevo lo repite). */
 const shares = new Map<string, boolean>();
+/** P131: el mensaje del usuario al que ya se le reintentó tras un 137 (una sola vez por mensaje). */
+const reintentadoPor = new Map<string, string>();
 
 /* ---------- Codex: app-server JSON-RPC ---------- */
 
@@ -1451,7 +1453,16 @@ export const useAgent = create<Store>()((set, get) => {
         rest(e.id);
         diag('taller', 'fin', { codigo: e.exit });
         if (e.exit !== 0) {
-          note(e.id, mensajeDeSalida('Claude Code', e.exit, e.error));
+          // P131: si Android lo mató a mitad de un turno, se reintenta una sola vez por mensaje, con la sesión guardada.
+          const ultimo = lastUserId(get().chats[e.id]?.items ?? []) ?? null;
+          const otra = !!get().chats[e.id]?.busy && debeReintentar({ code: e.exit, mensajeUsuario: ultimo, yaReintentado: reintentadoPor.get(e.id) ?? null, detenidoPorUsuario: false });
+          note(e.id, mensajeDeSalida('Claude Code', e.exit, e.error, undefined, otra));
+          if (otra && ultimo) {
+            reintentadoPor.set(e.id, ultimo);
+            setTimeout(() => {
+              if (!get().chats[e.id]?.busy && !agentRunning(e.id)) claudeSend(e.id, '↻ Reintento: continúa donde quedó', shares.get(e.id) ?? false, TEXTO_REINTENTO);
+            }, 4000);
+          }
           // Con una señal (137), se anota cuántos procesos había: así se ve si fue el límite de Android.
           if (murioPorSenal(e.exit)) void linuxRun(contarProcesosScript(), false, 10).then((o) => diag('taller', 'señal', { codigo: e.exit, ...(leerConteoProcesos(String(o)) ?? {}) })).catch(() => undefined);
         }

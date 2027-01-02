@@ -20,8 +20,11 @@ const SESION = /not logged in|please run \/login|invalid api key|unauthor|401|40
  * El aviso de un agente que se cerró con `code`. Con una señal, explica la causa real y cómo seguir; con otro código, solo nombra
  * la sesión si su propio mensaje de error la menciona (o si no dijo nada).
  */
-export function mensajeDeSalida(nombre: string, code: number | undefined, error: string | undefined, cuenta = 'la cuenta elegida'): string {
+export function mensajeDeSalida(nombre: string, code: number | undefined, error: string | undefined, cuenta = 'la cuenta elegida', reintentando = false): string {
   const detalle = (error ?? '').trim().replace(/\s+/g, ' ').slice(0, 300);
+  if (murioPorSenal(code) && reintentando) {
+    return `Android cerró ${nombre} a la fuerza (código ${code}): se quedó sin memoria o pasó el límite de procesos de la app. No es un problema de tu sesión. Lo reintento una vez, retomando su conversación.`;
+  }
   if (murioPorSenal(code)) {
     return `Android cerró ${nombre} a la fuerza (código ${code}): se quedó sin memoria o pasó el límite de procesos de la app. No es un problema de tu sesión. Escribe «continúa» para retomarlo donde quedó; si se repite, cierra lo que no uses (Mi PC, servidores de modelos, otros proyectos) o quita el límite por ADB (Perfil → Segundo plano y diagnóstico).`;
   }
@@ -81,3 +84,32 @@ export function leerLimpieza(out: string): { cerrados: number; quedan: number | 
   const m = /^N:(\d+)\s*$/m.exec(out);
   return { cerrados, quedan: m ? Number(m[1]) : null };
 }
+
+// ---------------------------------------------------------------------------
+// P131: quitar el límite por ADB (la solución de fondo) y reintentar tras una señal
+// ---------------------------------------------------------------------------
+
+/** Cómo se ve el medidor según cuántos procesos hay. */
+export type NivelProcesos = 'bien' | 'atento' | 'peligro';
+export const nivelDeProcesos = (total: number): NivelProcesos => (total >= 28 ? 'peligro' : total >= PELIGRO_PROCESOS - 4 ? 'atento' : 'bien');
+
+/** Lo que el usuario escribe desde un computador con el teléfono conectado por USB o por «Depuración inalámbrica». Se pierde al reiniciar. */
+export const GUIA_ADB: readonly { titulo: string; comando: string; para: string }[] = [
+  { titulo: '1 · Desactivar el monitor de procesos fantasma', comando: 'adb shell settings put global settings_enable_monitor_phantom_procs false', para: 'Android 12L a 13' },
+  { titulo: '2 · Subir el tope de procesos', comando: 'adb shell device_config put activity_manager max_phantom_processes 2147483647', para: 'Android 12 a 13' },
+  { titulo: '3 · Que no se deshaga solo', comando: 'adb shell device_config set_sync_disabled_for_tests persistent', para: 'Android 12 a 13' },
+  { titulo: '4 · Que el ahorro de batería no la cierre', comando: 'adb shell dumpsys deviceidle whitelist +io.github.joytahkn.pyrohorns', para: 'todas' },
+  { titulo: 'Android 14 o más', comando: 'Ajustes → Opciones de desarrollador → «Deshabilitar restricciones de procesos secundarios»', para: 'Android 14+' },
+  { titulo: 'Comprobar', comando: 'adb shell device_config get activity_manager max_phantom_processes', para: 'debe decir 2147483647' },
+];
+
+/**
+ * ¿Se reintenta solo un turno que murió por una señal? Una sola vez por mensaje del usuario, y solo si Android lo mató (no si el
+ * usuario lo detuvo ni si falló por sí mismo). `yaReintentado` es el mensaje del usuario al que ya se le reintentó.
+ */
+export function debeReintentar(o: { code: number | undefined; mensajeUsuario: string | null; yaReintentado: string | null; detenidoPorUsuario: boolean }): boolean {
+  return murioPorSenal(o.code) && !o.detenidoPorUsuario && !!o.mensajeUsuario && o.yaReintentado !== o.mensajeUsuario;
+}
+
+/** Lo que se le manda a Claude Code al reintentar: retoma su propia conversación (la sesión va en la orden de arranque). */
+export const TEXTO_REINTENTO = 'Android cortó tu proceso a mitad del trabajo. Retoma desde donde quedaste, sin repetir lo que ya hiciste (revisa el estado de los archivos con git status antes de seguir).';

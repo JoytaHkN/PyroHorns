@@ -12,9 +12,12 @@ import { TextField } from '@/components/finanzas/ui';
 import { Glass } from '@/components/glass';
 import { Chip, Pill } from '@/components/premium';
 import { T } from '@/components/text';
+import { REPRODUCTORES_TV } from '@/lib/control-tv';
 import { aLaCola, detenerTorrent, useTorrentRunner } from '@/lib/torrent-runner';
 import { fromIncoming, magnetName, type Item, type Source } from '@/lib/torrents';
 import { useTorrents } from '@/store/torrents';
+import { useTvs } from '@/store/tvs';
+import { useVerTorrent } from '@/store/ver-torrent';
 
 const nombreArchivo = (f: string) => f.split('/').pop() ?? f;
 
@@ -22,6 +25,15 @@ export function TorrentTransmitir({ accionesArchivo, alVerCola }: { accionesArch
   useTorrentRunner();
   const items = useTorrents((s) => s.items);
   const [texto, setTexto] = useState('');
+  const ver = useVerTorrent();
+  const activa = useTvs((s) => s.tvs.find((t) => t.id === s.activa));
+  const viendo = ver.fase !== 'inactivo';
+  const pct = ver.total > 0 ? Math.min(100, Math.round((ver.bajado / ver.total) * 100)) : 0;
+
+  const verMientrasBaja = () => {
+    if (!activa) return Alert.alert('Ver mientras baja', 'Primero registra tu tele en Explorar → Control remoto de TV y elígela: ahí se abre el video por adb.');
+    ver.iniciar(texto, activa).then(() => setTexto('')).catch((e: unknown) => Alert.alert('Ver mientras baja', e instanceof Error ? e.message : String(e)));
+  };
 
   const agregar = (raw: string) => {
     const fuentes = raw.split(/\s+/).map((l) => fromIncoming(l)).filter((s): s is Source => !!s);
@@ -40,9 +52,31 @@ export function TorrentTransmitir({ accionesArchivo, alVerCola }: { accionesArch
         <TextField value={texto} onChange={setTexto} placeholder="magnet:?xt=… o el código del torrent" multiline />
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           <Pill primary label="Bajar y transmitir" disabled={!texto.trim()} onPress={() => agregar(texto)} />
+          <Pill label="⚡ Ver mientras baja (experimental)" disabled={!texto.trim() || viendo} onPress={verMientrasBaja} />
           <Pill label="📋 Pegar" onPress={() => void Clipboard.getStringAsync().then((t) => (t.trim() ? setTexto(t.trim()) : undefined))} />
         </View>
       </Glass>
+      {viendo || ver.mensaje ? (
+        <Glass raised fire={viendo} style={{ borderRadius: 22, padding: 12, gap: 8 }}>
+          <T weight="semibold">{viendo ? `⚡ ${ver.nombre} → ${ver.tv}` : '⚡ Ver mientras baja'}</T>
+          {viendo ? (
+            <T size={12} tone="muted">{`${ver.fase === 'preparando' ? 'Preparando' : ver.fase === 'buscando' ? 'Buscando quién lo comparte' : 'Viéndose en la tele'} · ${pct}% · ${(ver.velocidad / 1e6).toFixed(1)} MB/s · ${ver.conectados} conectados`}</T>
+          ) : null}
+          {ver.mensaje ? <T size={12} tone="muted">{ver.mensaje}</T> : null}
+          {viendo ? (
+            <>
+              <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+                <Pill small label="Cambiar a bajar primero" onPress={() => ver.cambiarABajar()} />
+                <Pill small label="Detener" onPress={ver.detener} />
+              </View>
+              <View style={{ flexDirection: 'row', gap: 6, flexWrap: 'wrap' }}>
+                {REPRODUCTORES_TV.map((r) => <Chip key={r.id} label={r.nombre} soft={ver.reproductor !== r.id} onPress={() => ver.setReproductor(r.id)} />)}
+              </View>
+              <T size={11} tone="muted">Experimental: si se queda pegado, cambio solo a «bajar primero». Mientras se ve, el video está disponible en tu red Wi-Fi.</T>
+            </>
+          ) : null}
+        </Glass>
+      ) : null}
       {nuevos.length === 0 ? <T size={12} tone="muted">Todavía no hay torrents. Lo que pegues aparece aquí con su avance.</T> : null}
       {nuevos.map((i: Item) => (
         <Glass key={i.id} style={{ borderRadius: 16, padding: 10, gap: 6 }}>

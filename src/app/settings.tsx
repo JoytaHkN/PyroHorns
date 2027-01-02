@@ -1,3 +1,4 @@
+import { MedidorProcesos } from '@/components/medidor-procesos';
 import { esHuawei } from '@/lib/fabricante';
 import { installVoiceAccessFlow, voiceAccessStatus, voiceAccessText } from '@/lib/voice-access';
 import {
@@ -415,6 +416,7 @@ function Sistema() {
       ) : null}
       <BatteryControl />
       <AutoCloseControl />
+      <MedidorProcesos />
       <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />
       <Item icon="chip" title="Prueba de rendimiento" subtitle="Carga, primer token, tok/s y RAM" onPress={() => router.push('/benchmark')} />
     </Group>
