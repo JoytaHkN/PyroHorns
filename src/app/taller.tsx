@@ -300,9 +300,9 @@ export default function Taller() {
             <Item
               first
               icon="down"
-              title={pc ? 'Falta instalar OpenCode' : `Falta preparar ${agentName}`}
-              subtitle={pc ? 'Instálalo en Ajustes del escritorio → OpenCode en este computador' : 'Instala Debian en Explorar → Terminal, y entra a tus cuentas en Perfil → Inicio de sesión'}
-              onPress={() => (pc ? router.push('/opencode-pc') : router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } }))}
+              title={pc ? 'Falta instalar un agente' : `Falta preparar ${agentName}`}
+              subtitle={pc ? 'OpenCode, Claude Code o Codex: instálalos en Ajustes del escritorio' : 'Instala Debian en Explorar → Terminal, y entra a tus cuentas en Perfil → Inicio de sesión'}
+              onPress={() => (pc ? router.push('/agentes-pc') : router.push({ pathname: '/terminal/[kind]', params: { kind: 'debian' } }))}
             />
           </Group>
         ) : null}

@@ -229,6 +229,7 @@ El paquete de escritorio en Tauri (`desktop-tauri/`) usa, con estas licencias ve
   con sus bibliotecas (ONNX Runtime, MIT), bajados en el CI de la publicación oficial con su huella SHA-256 fijada. Leen las mismas voces y modelos de dictado que el teléfono.
 - **rodio** (MIT o Apache-2.0, reproducir sonido), **tar** y **bzip2** (MIT o Apache-2.0, descomprimir los paquetes `.tar.bz2`): crates de Rust del escritorio.
 - **portable-pty 0.9** (MIT, © Wez Furlong; licencia verificada en crates.io y en `wezterm/wezterm`): terminales reales (PTY) del escritorio (P108).
+- **Claude Code 2.1.358** (licencia de Anthropic, no libre) y **Codex 0.175.0** (Apache-2.0, `openai/codex`) en el escritorio (P108): no se empaquetan ni van al repositorio; la app los baja en el equipo del usuario, Claude Code del paquete oficial de npm por plataforma y Codex de la publicación de GitHub, con su huella fijada (`src/data/agentes-pc.ts`).
 - **Tesseract** (Apache-2.0): no se empaqueta; el escritorio usa el que tenga instalado el sistema (`tesseract-ocr` en Linux, UB Mannheim
   en Windows). Los datos del idioma son los mismos `tessdata_fast` (Apache-2.0) que ya usa la app del teléfono.
 

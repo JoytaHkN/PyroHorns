@@ -53,7 +53,17 @@ export const agentSend = (id: string, line: string) => agente('agent_send', { id
 export const agentSendRaw = (id: string, text: string) => agente('agent_send_raw', { id, text }, false);
 export const agentRunning = (id: string) => agente('agent_running', { id }, false);
 export const agentStop = (id: string) => void agente('agent_stop', { id }, null);
-export const cliInstalled = (id: string) => id === 'opencode' && opencodeListo();
+/** Claude Code y Codex del equipo (P108): instalados en la versión que fija la app, en `~/.pyrohorns/agentes/bin`. */
+const agentePcListo = (id: 'claude' | 'codex'): boolean => {
+  if (!conProcesos()) return false;
+  try {
+    const e = fsSync<{ claude: boolean; codex: boolean }>('agentes_info', {});
+    return id === 'claude' ? e.claude : e.codex;
+  } catch {
+    return false;
+  }
+};
+export const cliInstalled = (id: string) => (id === 'opencode' ? opencodeListo() : id === 'claude' || id === 'codex' ? agentePcListo(id) : false);
 export const agyPrepare = (_workspace?: string | null) => {};
 export const agyHasToken = () => false;
 export const agyLogout = () => {};

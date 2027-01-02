@@ -74,6 +74,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   { id: 'modelos-hf', ruta: '/modelos-hf', titulo: 'Hugging Face', icono: '🤗', categoria: 'ia', plataforma: 'todas' },
   { id: 'servidores-modelos', ruta: '/servidores-modelos', titulo: 'Servidores locales', icono: '🖥️', categoria: 'ia', plataforma: 'movil', requiereDebian: true },
   { id: 'opencode-pc', ruta: '/opencode-pc', titulo: 'OpenCode en este PC', icono: '🤖', categoria: 'ia', plataforma: 'escritorio' },
+  { id: 'agentes-pc', ruta: '/agentes-pc', titulo: 'Agentes en este PC', icono: '🧑‍💻', categoria: 'ia', plataforma: 'escritorio' },
   { id: 'modos', ruta: '/modos', titulo: 'Modos', icono: '🎭', categoria: 'ia', plataforma: 'todas' },
   { id: 'defaults', ruta: '/defaults', titulo: 'Apps predeterminadas', corto: 'Apps por defecto', icono: '📱', categoria: 'ia', plataforma: 'movil' },
   { id: 'benchmark', ruta: '/benchmark', titulo: 'Benchmark', icono: '⏱️', categoria: 'ia', plataforma: 'todas' },

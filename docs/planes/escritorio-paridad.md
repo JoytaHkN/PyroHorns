@@ -1,7 +1,8 @@
 # Escritorio: paridad con el APK en Linux y Windows como servidor de modelos (P107)
 
 > **Aprobado (P108, 2027-01-02):** procesos y PTY para Linux primero, luego los agentes; lo exclusivo del teléfono se oculta en el PC (con «enviar archivos al teléfono» en lugar de «compartir cerca»); el servidor de Windows usa llave propia + IP de Tailscale.
-> **Fase 1 (en curso):** `desktop-tauri/src/procesos.rs` (`proc_run`, `agent_*`, `pty_*`; Linux y macOS) y el puente `linuxRun`/`agent*`/`pty*` de `terminal.tsx`; falta ver el CI y la pantalla de terminal (xterm.js, fase 3).
+> **Fase 2 (en curso, sin probar en un PC):** Claude Code 2.1.358 y Codex 0.175.0 en `~/.pyrohorns/agentes/bin` (huellas fijadas, `src/data/agentes-pc.ts`; instalar y entrar en «Agentes en este computador»), con el `PATH` del núcleo y los mismos guiones del teléfono; faltan Antigravity y DeepSeek Harness y la cuenta 2 en el PC.
+> **Fase 1 (hecha):** `desktop-tauri/src/procesos.rs` (`proc_run`, `agent_*`, `pty_*`; Linux y macOS) y el puente `linuxRun`/`agent*`/`pty*` de `terminal.tsx`; falta ver el CI y la pantalla de terminal (xterm.js, fase 3).
 > Pedido (2027-01-02): los otros agentes también en el PC; **Linux con todas las funciones del APK**; **Windows restringido**, como base de un
 > GGUF personal remoto con Tailscale y lo fácil de aplicar allí. **Estado: propuesto, sin construir. Necesita visto bueno.**
 

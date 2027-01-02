@@ -284,7 +284,7 @@ pub fn despachar(op: &str, a: &Value, cache: &Path) -> Result<Value, String> {
         | "diag_texts_clear" | "diag_full" | "work_start" | "work_stop" | "work_is" | "screen_on" => crate::sistema::despachar(op, a),
         "listen_once" | "listen_stop" | "listen_discard" | "voices_dir" | "dictation_dir" | "voice_extract" | "dictation_extract" | "voice_prune" | "voice_delete" | "voice_stop" | "voice_speak" | "voice_measure" | "voice_to_file" => crate::voz::despachar(op, a),
         "opencode_info" | "opencode_extract" | "opencode_start" | "opencode_status" | "opencode_stop" | "opencode_config" | "proyectos_listar" | "proyecto_nuevo" | "proyecto_clonar" => crate::opencode::despachar(op, a),
-        "proc_run" | "agent_start" | "agent_send" | "agent_send_raw" | "agent_running" | "agent_stop" | "pty_open" | "pty_write" | "pty_resize" | "pty_close" => crate::procesos::despachar(op, a),
+        "agentes_info" | "proc_run" | "agent_start" | "agent_send" | "agent_send_raw" | "agent_running" | "agent_stop" | "pty_open" | "pty_write" | "pty_resize" | "pty_close" => crate::procesos::despachar(op, a),
         "read_document" | "pdf_pages" | "pdf_render" | "ocr_image" | "ocr_page" => crate::documentos::despachar(op, a, cache),
         otro => Err(format!("Operación de archivos desconocida: {otro}")),
     }

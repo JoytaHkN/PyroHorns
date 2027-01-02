@@ -38,8 +38,22 @@ fn interprete() -> Result<&'static str, String> {
     Ok(if Path::new("/bin/bash").exists() || Path::new("/usr/bin/bash").exists() { "bash" } else { "sh" })
 }
 
+/// Donde la app instala los agentes del equipo (Claude Code, Codex): `~/.pyrohorns/agentes/bin`. Va primero en el `PATH` de todo lo que se lanza.
+pub fn carpeta_agentes() -> std::path::PathBuf {
+    dirs::home_dir().unwrap_or_else(std::env::temp_dir).join(".pyrohorns").join("agentes").join("bin")
+}
+
+fn path_con_agentes() -> String {
+    let dir = carpeta_agentes();
+    match std::env::var_os("PATH") {
+        Some(p) => std::env::join_paths(std::iter::once(dir).chain(std::env::split_paths(&p))).map(|j| j.to_string_lossy().to_string()).unwrap_or_default(),
+        None => dir.to_string_lossy().to_string(),
+    }
+}
+
 fn orden(script: &str, cwd: Option<&str>) -> Result<Command, String> {
     let mut c = Command::new(interprete()?);
+    c.env("PATH", path_con_agentes());
     // Salida y errores juntos, como en la terminal.
     c.arg("-c").arg(format!("exec 2>&1\n{script}"));
     if let Some(d) = cwd.filter(|d| !d.is_empty()) {
@@ -217,6 +231,15 @@ pub fn despachar(op: &str, a: &Value) -> Result<Value, String> {
     let id = || texto(a, "id").map(|t| t.to_string());
     let cwd = a.get("cwd").and_then(|v| v.as_str());
     match op {
+        "agentes_info" => {
+            let bin = carpeta_agentes();
+            Ok(json!({
+                "bin": bin.to_string_lossy(),
+                "claude": bin.join("claude").is_file(),
+                "codex": bin.join("codex").is_file() && bin.join("codex-code-mode-host").is_file(),
+                "versions": { "claude": std::fs::read_to_string(bin.join(".claude-version")).unwrap_or_default().trim(), "codex": std::fs::read_to_string(bin.join(".codex-version")).unwrap_or_default().trim() },
+            }))
+        }
         "proc_run" => Ok(Value::String(ejecutar(texto(a, "script")?, numero(a, "seconds", 60.0) as u64, cwd)?)),
         "agent_start" => lanzar(&id()?, texto(a, "script")?, cwd, emisor_de_la_app()).map(|_| Value::Null),
         "agent_send" => Ok(Value::Bool(enviar(&id()?, &format!("{}\n", texto(a, "text")?)))),
@@ -277,6 +300,13 @@ mod pruebas {
     #[test]
     fn una_orden_devuelve_su_salida_con_los_errores_juntos() {
         assert_eq!(ejecutar("echo hola; echo mal >&2", 5, None).unwrap(), "hola\nmal\n");
+    }
+
+    #[test]
+    fn los_agentes_instalados_van_primero_en_el_path() {
+        let salida = ejecutar("echo $PATH", 5, None).unwrap();
+        assert!(salida.trim().starts_with(carpeta_agentes().to_string_lossy().as_ref()), "{salida}");
+        assert_eq!(despachar("agentes_info", &json!({})).unwrap()["claude"], Value::Bool(carpeta_agentes().join("claude").is_file()));
     }
 
     #[test]

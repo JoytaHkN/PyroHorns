@@ -4,13 +4,14 @@
  */
 import { fsAsync, fsSync } from '@/desktop/fs/puente';
 import { enPc, infoOpenCodePc } from '@/lib/opencode-pc';
+import { cliInstalled } from '@pyrohorns/llama/src/terminal';
 import type { Project } from '@/lib/find-projects';
 
 /** ¿El Taller debe funcionar en modo computador? */
 export const tallerEnPc = (): boolean => enPc();
 
-/** OpenCode está instalado en este computador (lo que el Taller necesita para trabajar). */
-export const tallerPcListo = (): boolean => infoOpenCodePc()?.installed === true;
+/** Hay con qué trabajar en este computador: OpenCode, Claude Code o Codex instalados. */
+export const tallerPcListo = (): boolean => infoOpenCodePc()?.installed === true || cliInstalled('claude') || cliInstalled('codex');
 
 /** Los proyectos con git de la carpeta de proyectos. */
 export function proyectosPc(): Project[] {
