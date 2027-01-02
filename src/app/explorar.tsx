@@ -125,7 +125,7 @@ export default function Explorar() {
           </View>
         }
       />
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 40 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 18, gap: 12, paddingBottom: 130 }}>
         {/* Donde estaba el buscador: los favoritos y el «＋» para elegirlos entre todas las funciones. Con una búsqueda en curso se ocultan. */}
         {filtered ? null : <FavoritosFila />}
 

@@ -76,9 +76,9 @@ export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
           borderColor: look.border,
           borderTopColor: look.shine,
           backgroundColor: scheme === 'dark' ? 'rgba(28,28,34,0.88)' : 'rgba(255,255,255,0.82)',
-          paddingHorizontal: 8,
+          paddingHorizontal: 4,
           paddingVertical: 6,
-          gap: 4,
+          gap: 2,
           boxShadow: `0 10px 28px rgba(0,0,0,${scheme === 'dark' ? '0.28' : '0.10'})`,
           overflow: 'hidden',
         }}

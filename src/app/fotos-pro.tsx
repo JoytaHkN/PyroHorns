@@ -2,7 +2,7 @@ import { agentRunning, agentStop } from '@pyrohorns/llama/src/terminal';
 import { useEffect, useRef, useState } from 'react';
 import * as ImagePicker from 'expo-image-picker';
 import { File } from 'expo-file-system';
-import { Image, PanResponder, Pressable, ScrollView, View } from 'react-native';
+import { Image, PanResponder, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { Glass } from '@/components/glass';
 import { ImageViewer } from '@/components/image-viewer';
 import { Collapsible, SectionLabel } from '@/components/list';
@@ -97,6 +97,13 @@ const isPick = (key: FotoTool): key is PickTool => PICK_TOOLS.includes(key);
 /** Quitar marcas de agua, ampliar, mejorar y cambiar la orientación de fotos con herramientas abiertas (en el Linux de la app o en tu PC). */
 export default function FotosPro() {
   const { tool, running, status, error, equipo, notes, results } = useFotosPro();
+  // P116: al tocar una herramienta su panel se abre abajo, fuera de la vista: se baja hasta él (o hasta el error).
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    if (!tool) return;
+    const t = setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
+    return () => clearTimeout(t);
+  }, [tool, error]);
   const [pasos, setPasos] = useState<MejorarPaso[]>(MEJORAR_DEFAULT);
   const [detect, setDetect] = useState<MarcaBusca>('watermark');
   const [open, setOpen] = useState<PickTool | null>(null);
@@ -200,7 +207,7 @@ export default function FotosPro() {
   return (
     <Screen>
       <BackHeader title="Fotos pro" subtitle="Quitar marcas, ampliar, mejorar y cambiar la orientación" />
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }}>
         {/* P097: manda empezar; la privacidad y los tiempos se despliegan aparte. */}
         <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 8 }}>
           <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>EMPIEZA ELIGIENDO UNA HERRAMIENTA</T>
