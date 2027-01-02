@@ -213,7 +213,7 @@ export default function DescargarImagenes() {
         <GlassInput value={input} onChangeText={setInput} placeholder="ejemplo.com/galeria" autoCapitalize="none" autoCorrect={false} keyboardType="url" accessibilityLabel="Dirección de la página" onSubmitEditing={() => void search()} />
         <Pill primary icon="search" label={busy && !urls.length ? busy : 'Buscar imágenes'} onPress={() => { if (!busy) void search(); }} />
         <Pill small icon="globe" label="Abrir en el navegador de la app (con tu sesión)" onPress={() => { const t = normalizePageUrl(input); if (!t) Alert.alert('Dirección no válida', 'Escribe algo como ejemplo.com/galeria.'); else setBrowser(t); }} />
-        <Pill small icon="image" label="Sitios de galerías" onPress={() => { if (!busy) void gallery(); }} />
+        <Pill small icon="image" label="Sitios de galerías (necesita Linux)" onPress={() => { if (!busy) void gallery(); }} />
         {note ? <T size={12} tone="muted">{note}</T> : null}
         {busy && !urls.length ? <T size={12} tone="muted">{progress}</T> : null}
         {galleryBusy ? <Pill small label="Detener" onPress={() => stopGallery.current?.()} /> : null}

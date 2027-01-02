@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, TextInput, View } from 'react
 import { useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Glass } from '@/components/glass';
+import { Pill } from '@/components/premium';
 import { Group, Item, SectionLabel } from '@/components/list';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -63,7 +64,11 @@ export default function Auditoria() {
       <BackHeader title="Auditoría" subtitle="Revisar la seguridad y la estructura de un proyecto" />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 12, gap: 8 }}>
         {!state.installed ? (
-          <T tone="muted">Hace falta Debian: instálalo en Explorar → Terminal.</T>
+          <Glass raised style={{ borderRadius: 22, padding: 16, gap: 10 }}>
+            <T weight="semibold">Primero prepara Linux (Debian)</T>
+            <T size={13} tone="muted">La auditoría corre sus herramientas dentro de Debian. Se instala una sola vez desde la Terminal; después vuelve aquí.</T>
+            <View style={{ flexDirection: 'row' }}><Pill small primary label="Abrir la Terminal" onPress={() => router.push('/terminal')} /></View>
+          </Glass>
         ) : (
           <>
             <Group>

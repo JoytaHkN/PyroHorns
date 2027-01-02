@@ -11,7 +11,7 @@ import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Alert } from '@/components/dialog';
 import { PanelCuadricula } from '@/components/panel-cuadricula';
 import { Comando } from '@/components/pasos';
-import { GlassInput, Pill } from '@/components/premium';
+import { Pill, SearchBar } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { Sheet } from '@/components/sheet';
 import { Spinner } from '@/components/spinner';
@@ -133,7 +133,7 @@ export default function ArsenalOsint() {
   const cabecera = (
     <View style={{ gap: 10, paddingBottom: 10 }}>
       <Portada total={lista?.length ?? 0} telefono={telefono} />
-      <GlassInput value={texto} onChangeText={setTexto} placeholder="🔍 Buscar herramienta, tarea o etiqueta…" autoCapitalize="none" autoCorrect={false} />
+      <View style={{ flexDirection: 'row' }}><SearchBar value={texto} onChangeText={setTexto} placeholder="Buscar herramienta, tarea o etiqueta" /></View>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         <Ficha label="📱 En el teléfono" on={soloTelefono} onPress={() => setSoloTelefono((v) => !v)} />
         <Ficha label={`★ Favoritas${favoritas.length ? ` (${favoritas.length})` : ''}`} on={soloFavoritas} onPress={() => setSoloFavoritas((v) => !v)} />
@@ -236,6 +236,8 @@ export default function ArsenalOsint() {
               </Pressable>
             </View>
             <T size={14}>{abierta.description || 'Sin descripción.'}</T>
+            {/^(?!.*[áéíóúñ]).*\b(the|and|for|with|tool|search)\b/i.test(abierta.description ?? '') ? <T size={11} tone="muted">Descripción en inglés, tal como la publica su autor.</T> : null}
+            <T size={11} tone="muted">Uso responsable: úsala solo con tus propias cuentas y sistemas, o con permiso escrito de su dueño. Respeta las leyes y las reglas de cada sitio.</T>
             {abierta.tags.length ? (
               <View style={{ flexDirection: 'row', gap: 5, flexWrap: 'wrap' }}>
                 {abierta.tags.filter((t) => !/^v\d/.test(t)).map((t) => (

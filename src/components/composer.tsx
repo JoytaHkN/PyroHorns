@@ -486,6 +486,10 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
                     botón quedaba invisible, con su hueco a la derecha del micrófono (probadores Malik y Sofía). */}
                 <View style={{ position: 'absolute', width: 40.6, height: 40.6, borderRadius: 20.3, backgroundColor: theme.colors[0] }} />
                 <SiriOrb size={58} state="idle" />
+                {/* P116: un icono de ondas para que se sepa qué hace (antes era solo un orbe). */}
+                <View pointerEvents="none" style={{ position: 'absolute' }}>
+                  <Icon name="wave" size={18} color="#fff" />
+                </View>
               </View>
             )}
           </Pressable>

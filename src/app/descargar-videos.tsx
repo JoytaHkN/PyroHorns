@@ -517,7 +517,7 @@ export default function DescargarVideos() {
         </View>
         <InfoNote>Las rutas que creas al descargar quedan aquí para la próxima; la galería siempre está.</InfoNote>
 
-        <InfoNote>Usa yt-dlp (se instala solo la primera vez en el Linux de la app). No salta DRM ni protecciones. Respeta los derechos de autor de lo que bajes.</InfoNote>
+        <InfoNote>Usa yt-dlp, que se instala solo la primera vez pero necesita el Linux (Debian) de la app: si aún no lo preparaste, hazlo antes en Explorar → Terminal. No salta DRM ni protecciones. Respeta los derechos de autor de lo que bajes.</InfoNote>
       </ScrollView>
     </Screen>
   );

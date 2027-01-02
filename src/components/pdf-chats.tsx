@@ -2,6 +2,7 @@
  * Hoja «Crear PDF» (P041): una o varias conversaciones del chat general en un solo PDF, como «Apunte didáctico (con IA)» o «Tal cual».
  * Con una sola conversación se pueden elegir los mensajes. Lo armado vive en `lib/apunte-pdf.ts`; aquí, la hoja, el progreso y cancelar.
  */
+import { locateModel } from '@/lib/native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -76,7 +77,9 @@ export function PdfChats({ ids, open, onClose, onDone }: { ids: readonly string[
   // Al abrir: todo marcado, la forma recomendada y un nombre propuesto.
   useEffect(() => {
     if (!open) return;
-    setForma('apunte');
+    // P116: si el modelo que escribiría el apunte es del teléfono y no está descargado, se parte de «Tal cual» y se avisa.
+    const m = modeloDelApunte().model;
+    setForma(!m.cloud && !m.localAgent && !locateModel(m.file) ? 'tal-cual' : 'apunte');
     setElegir(false);
     setTocado(false);
     setProgreso(null);
@@ -198,7 +201,7 @@ export function PdfChats({ ids, open, onClose, onDone }: { ids: readonly string[
                 on={forma === 'apunte'}
                 titulo="📘 Apunte didáctico (con IA)"
                 etiqueta="Recomendada"
-                detalle={`Resumen arriba, conceptos clave, pasos, diagramas o tablas donde ayuden, «Ojo», qué hacer ahora y preguntas de repaso. Sin inventar nada que no esté en el chat. Lo escribe ${modelo ? `${modelo.model.name} (${modelo.donde})` : 'el modelo del chat'}; tarda más.`}
+                detalle={`Resumen arriba, conceptos clave, pasos, diagramas o tablas donde ayuden, «Ojo», qué hacer ahora y preguntas de repaso. Sin inventar nada que no esté en el chat. Lo escribe ${modelo ? `${modelo.model.name} (${modelo.donde})` : 'el modelo del chat'}; tarda más.${modelo && !modelo.model.cloud && !modelo.model.localAgent && !locateModel(modelo.model.file) ? ' Ese modelo aún no está descargado: bájalo en Modelos o elige «Tal cual».' : ''}`}
                 onPress={() => !ocupado && setForma('apunte')}
               />
               <Opcion on={forma === 'tal-cual'} titulo="📄 Tal cual" detalle="Rápido, sin IA: portada, índice, tus preguntas destacadas y las respuestas con sus tablas, tarjetas y gráficos." onPress={() => !ocupado && setForma('tal-cual')} />

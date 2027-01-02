@@ -9,6 +9,7 @@ import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
+import { Alert } from '@/components/dialog';
 import { Chip, EmptyState, GlassInput, Pill } from '@/components/premium';
 import { Sheet } from '@/components/sheet';
 import { currentAgent } from '@/lib/engine';
@@ -121,7 +122,7 @@ export default function Projects() {
         {projects.length === 0 ? (
           <EmptyState icon="folder" title="Sin proyectos del chat" text="Agrupa conversaciones por tema. Toca «Nuevo proyecto» para empezar." />
         ) : null}
-        {restoChat.map((p) => fila(p, () => undo('Proyecto borrado', removeProject(p.id))))}
+        {restoChat.map((p) => fila(p, () => Alert.alert(`¿Borrar el proyecto «${p.nombre}»?`, 'Puedes deshacerlo unos segundos después de borrarlo.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => undo('Proyecto borrado', removeProject(p.id)) }])))}
 
         <SectionLabel>🛠 Del Taller</SectionLabel>
         {!debian.installed && carpetas.length === 0 ? (

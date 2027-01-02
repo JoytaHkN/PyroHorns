@@ -57,7 +57,7 @@ export default function PerfilPrivacidadScreen() {
   const [verBorrar, setVerBorrar] = useState(false);
   const estado = (on: boolean) => (
     <View style={{ paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999, borderWidth: 1, borderColor: on ? '#3ddc97' : 'rgba(255,255,255,.25)' }}>
-      <T size={11} maxScale={1.3} style={on ? { color: '#3ddc97' } : undefined}>{on ? '● usa' : '○ no usa'}</T>
+      <T size={11} maxScale={1.3} style={on ? { color: '#3ddc97' } : undefined}>{on ? '● Lo recibe' : '○ No lo recibe'}</T>
     </View>
   );
 

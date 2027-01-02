@@ -439,6 +439,12 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
           <Markdown text={shown + (live ? ' ▍' : '')} />
         </Glass>
       )}
+      {/* P116: el error de «falta el modelo» lleva directo a Modelos. */}
+      {showBody && hasText && !live && /Falta el modelo/.test(shown) ? (
+        <Pressable onPress={() => router.push('/models')} accessibilityRole="button" accessibilityLabel="Ir a Modelos" style={{ alignSelf: 'flex-start', minHeight: 48, justifyContent: 'center', paddingHorizontal: 14 }}>
+          <T weight="semibold" size={13}>Ir a Modelos ›</T>
+        </Pressable>
+      ) : null}
       {showBody && hasText && !live ? <ImagenesDeRespuesta text={shown} path={SHARED_MODELS_DIR} internet /> : null}
       {showBody && <Sources m={m} />}
       {!live && parsedActions.invalid > 0 ? (
