@@ -10,6 +10,7 @@
 #include <string.h>
 #include <time.h>
 #include <android/log.h>
+#include "ggml.h"
 #include "ggml-backend.h"
 #include "llama.h"
 
@@ -39,7 +40,9 @@ static void poner(const char *t, size_t n) {
     g_texto[g_n] = 0;
     pthread_mutex_unlock(&g_mu);
 }
+extern void pyro_log(const char *t);
 static void fallar(const char *m) {
+    pyro_log(m);
     pthread_mutex_lock(&g_mu);
     g_n = 0;
     pthread_mutex_unlock(&g_mu);
@@ -52,101 +55,202 @@ static double ahora(void) {
     clock_gettime(CLOCK_MONOTONIC, &t);
     return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
-static void silencio(enum ggml_log_level l, const char *t, void *u) {
-    (void)l; (void)t; (void)u;
+extern void pyro_log(const char *t);
+extern void pyro_log_memoria(const char *donde);
+static void reg(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+#include <stdarg.h>
+static void reg(const char *fmt, ...) {
+    char b[600];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(b, sizeof b, fmt, ap);
+    va_end(ap);
+    pyro_log(b);
+}
+// Lo que dicen llama.cpp y ggml (carga, variantes de CPU, errores) va al registro, línea por línea.
+static void registro_ggml(enum ggml_log_level l, const char *t, void *u) {
+    (void)u;
+    if (!t) return;
+    char b[400];
+    size_t n = strlen(t);
+    if (n >= sizeof b) n = sizeof b - 1;
+    memcpy(b, t, n);
+    while (n && (b[n - 1] == '\n' || b[n - 1] == '\r')) n--;
+    b[n] = 0;
+    if (n) reg("ggml[%d] %s", (int)l, b);
 }
 static void aqui(void) {}
+
+static const char *PREGUNTAS[] = {
+    "Explica en dos frases por qué el cielo es azul.",
+    "Dame tres ideas para una app de notas en el teléfono.",
+    "¿Qué diferencia hay entre RAM y almacenamiento? Responde corto.",
+    "Escribe un poema de cuatro versos sobre el fuego.",
+};
+#define N_PREGUNTAS 4
+#define MAX_HIST 40
+static char *g_rol[MAX_HIST];
+static char *g_msg[MAX_HIST];
+static int g_nh = 0;
+static pthread_cond_t g_cv = PTHREAD_COND_INITIALIZER;
+static int g_pend = -1;          // pregunta pedida (índice) o -1
+static int g_nueva = 0;          // reiniciar la conversación
+static int g_vivo = 0;
+
+static void hist_limpiar(void) {
+    for (int i = 0; i < g_nh; i++) { free(g_rol[i]); free(g_msg[i]); }
+    g_nh = 0;
+}
+static void hist_poner(const char *rol, const char *m) {
+    if (g_nh >= MAX_HIST) return;
+    g_rol[g_nh] = strdup(rol);
+    g_msg[g_nh] = strdup(m);
+    g_nh++;
+}
 
 static void *trabajo(void *arg) {
     (void)arg;
     g_estado = 1;
-    pthread_mutex_lock(&g_mu);
-    g_n = 0;
-    g_texto[0] = 0;
-    pthread_mutex_unlock(&g_mu);
-    g_tps10 = 0;
-    llama_log_set(silencio, NULL);
+    reg("hilo del modelo iniciado");
+    pyro_log_memoria("antes de cargar");
+    llama_log_set(registro_ggml, NULL);
+    ggml_log_set(registro_ggml, NULL);
     Dl_info di;
     if (dladdr((void *)aqui, &di) && di.dli_fname) {
         char dir[512];
         strncpy(dir, di.dli_fname, sizeof dir - 1);
         dir[sizeof dir - 1] = 0;
         char *s = strrchr(dir, '/');
+        reg("biblioteca en %s", di.dli_fname);
         if (s) {
             *s = 0;
             ggml_backend_load_all_from_path(dir);
         }
     }
     llama_backend_init();
+    reg("sistema: %s", llama_print_system_info());
     struct llama_model_params mp = llama_model_default_params();
     mp.n_gpu_layers = 0;
     struct llama_model *modelo = NULL;
-    for (unsigned i = 0; i < sizeof RUTAS / sizeof *RUTAS && !modelo; i++) modelo = llama_model_load_from_file(RUTAS[i], mp);
-    if (!modelo) return fallar("No se encontró el modelo. Dale permiso de archivos a la app y deja Qwen3-1.7B-Q4_K_M.gguf en «APK IA»."), NULL;
+    double tc = ahora();
+    for (unsigned i = 0; i < sizeof RUTAS / sizeof *RUTAS && !modelo; i++) {
+        reg("probando modelo %s", RUTAS[i]);
+        modelo = llama_model_load_from_file(RUTAS[i], mp);
+        reg("resultado: %s", modelo ? "cargado" : "no se pudo");
+    }
+    if (!modelo) { fallar("No se encontró el modelo. Dale permiso de archivos a la app y deja Qwen3-1.7B-Q4_K_M.gguf en «APK IA»."); g_vivo = 0; return NULL; }
+    reg("modelo cargado en %.1f s", ahora() - tc);
+    pyro_log_memoria("con el modelo");
     struct llama_context_params cp = llama_context_default_params();
-    cp.n_ctx = 1024;
+    cp.n_ctx = 2048;
     cp.n_batch = 512;
     cp.n_threads = 4;
     cp.n_threads_batch = 4;
     struct llama_context *ctx = llama_init_from_model(modelo, cp);
-    if (!ctx) {
-        llama_model_free(modelo);
-        return fallar("No se pudo crear el contexto del modelo."), NULL;
-    }
+    if (!ctx) { llama_model_free(modelo); fallar("No se pudo crear el contexto del modelo."); g_vivo = 0; return NULL; }
+    pyro_log_memoria("con el contexto");
     const struct llama_vocab *vocab = llama_model_get_vocab(modelo);
-    // El mensaje con la plantilla del modelo; si no la entiende, el texto tal cual.
-    char plantilla[8192];
-    struct llama_chat_message msg = {"user", PREGUNTA};
     const char *tpl = llama_model_chat_template(modelo, NULL);
-    int pn = tpl ? llama_chat_apply_template(tpl, &msg, 1, true, plantilla, sizeof plantilla - 1) : -1;
-    const char *entrada = PREGUNTA;
-    if (pn > 0 && (size_t)pn < sizeof plantilla) {
-        plantilla[pn] = 0;
-        entrada = plantilla;
-    }
-    llama_token toks[1024];
-    int nt = llama_tokenize(vocab, entrada, (int32_t)strlen(entrada), toks, 1024, true, true);
-    if (nt <= 0) {
-        llama_free(ctx);
-        llama_model_free(modelo);
-        return fallar("No se pudo convertir la pregunta en tokens."), NULL;
-    }
-    struct llama_sampler *ms = llama_sampler_chain_init(llama_sampler_chain_default_params());
-    llama_sampler_chain_add(ms, llama_sampler_init_greedy());
-    struct llama_batch b = llama_batch_get_one(toks, nt);
-    g_estado = 2;
-    double t0 = ahora();
-    int nuevos = 0;
-    while (nuevos < MAX_NUEVOS) {
-        if (llama_decode(ctx, b) != 0) {
-            fallar("El modelo falló al procesar el texto.");
-            break;
+    reg("plantilla de chat: %s", tpl ? "sí" : "no");
+    g_estado = 4; // modelo listo, esperando preguntas
+
+    for (;;) {
+        pthread_mutex_lock(&g_mu);
+        while (g_pend < 0 && !g_nueva) pthread_cond_wait(&g_cv, &g_mu);
+        int q = g_pend;
+        int nueva = g_nueva;
+        g_pend = -1;
+        g_nueva = 0;
+        pthread_mutex_unlock(&g_mu);
+        if (nueva) {
+            hist_limpiar();
+            llama_memory_clear(llama_get_memory(ctx), true);
+            pthread_mutex_lock(&g_mu); g_n = 0; g_texto[0] = 0; pthread_mutex_unlock(&g_mu);
+            reg("conversación nueva");
+            g_estado = 4;
+            continue;
         }
-        llama_token t = llama_sampler_sample(ms, ctx, -1);
-        if (llama_vocab_is_eog(vocab, t)) break;
-        char pieza[256];
-        int n = llama_token_to_piece(vocab, t, pieza, sizeof pieza, 0, true);
-        if (n > 0) poner(pieza, (size_t)n);
-        nuevos++;
-        double dt = ahora() - t0;
-        if (dt > 0.2) g_tps10 = (int)(10.0 * nuevos / dt);
-        b = llama_batch_get_one(&t, 1);
+        if (q < 0 || q >= N_PREGUNTAS) continue;
+        reg("pregunta %d: %s", q, PREGUNTAS[q]);
+        hist_poner("user", PREGUNTAS[q]);
+        char cab[300];
+        snprintf(cab, sizeof cab, "\n\n► %s\n\n", PREGUNTAS[q]);
+        poner(cab, strlen(cab));
+        // Se reconstruye todo el diálogo con la plantilla y se procesa desde cero (el historial es corto).
+        struct llama_chat_message cm[MAX_HIST];
+        for (int i = 0; i < g_nh; i++) { cm[i].role = g_rol[i]; cm[i].content = g_msg[i]; }
+        static char plantilla[32768];
+        int pn = tpl ? llama_chat_apply_template(tpl, cm, (size_t)g_nh, true, plantilla, sizeof plantilla - 1) : -1;
+        if (pn <= 0 || (size_t)pn >= sizeof plantilla) { snprintf(plantilla, sizeof plantilla, "%s", PREGUNTAS[q]); pn = (int)strlen(plantilla); }
+        plantilla[pn] = 0;
+        static llama_token toks[2048];
+        int nt = llama_tokenize(vocab, plantilla, pn, toks, 2048, true, true);
+        if (nt <= 0 || nt > 1700) {
+            reg("la conversación no cabe (%d tokens): se reinicia", nt);
+            hist_limpiar();
+            llama_memory_clear(llama_get_memory(ctx), true);
+            poner("[conversación reiniciada: no cabía]\n", 36);
+            g_estado = 4;
+            continue;
+        }
+        llama_memory_clear(llama_get_memory(ctx), true);
+        struct llama_sampler *ms = llama_sampler_chain_init(llama_sampler_chain_default_params());
+        llama_sampler_chain_add(ms, llama_sampler_init_greedy());
+        g_estado = 2;
+        g_tps10 = 0;
+        double t0 = ahora();
+        reg("procesando %d tokens de entrada", nt);
+        struct llama_batch b = llama_batch_get_one(toks, nt);
+        int nuevos = 0;
+        char resp[8192];
+        size_t rn = 0;
+        resp[0] = 0;
+        double tprimero = 0;
+        while (nuevos < 300) {
+            if (llama_decode(ctx, b) != 0) { reg("llama_decode falló"); poner("\n[falló el modelo]", 17); break; }
+            if (nuevos == 0) { tprimero = ahora() - t0; reg("primer token tras %.2f s", tprimero); }
+            llama_token t = llama_sampler_sample(ms, ctx, -1);
+            if (llama_vocab_is_eog(vocab, t)) { reg("fin del turno tras %d tokens", nuevos); break; }
+            char pieza[256];
+            int n = llama_token_to_piece(vocab, t, pieza, sizeof pieza, 0, true);
+            if (n > 0) {
+                poner(pieza, (size_t)n);
+                if (rn + (size_t)n < sizeof resp - 1) { memcpy(resp + rn, pieza, (size_t)n); rn += (size_t)n; resp[rn] = 0; }
+            }
+            nuevos++;
+            double dt = ahora() - t0 - tprimero;
+            if (dt > 0.2) g_tps10 = (int)(10.0 * nuevos / dt);
+            if (nuevos % 25 == 0) reg("%d tokens, %d.%d tok/s", nuevos, g_tps10 / 10, g_tps10 % 10);
+            b = llama_batch_get_one(&t, 1);
+        }
+        reg("respuesta lista: %d tokens, %.1f s, %d.%d tok/s", nuevos, ahora() - t0, g_tps10 / 10, g_tps10 % 10);
+        pyro_log_memoria("tras responder");
+        hist_poner("assistant", resp);
+        llama_sampler_free(ms);
+        if (g_estado != -1) g_estado = 3;
     }
-    llama_sampler_free(ms);
-    llama_free(ctx);
-    llama_model_free(modelo);
-    if (g_estado != -1) g_estado = 3;
     return NULL;
 }
 
 int32_t pyro_llm_iniciar(void) {
-    if (g_estado == 1 || g_estado == 2) return 0;
+    if (g_vivo) return 0;
+    g_vivo = 1;
     pthread_t h;
     pthread_attr_t at;
     pthread_attr_init(&at);
     pthread_attr_setdetachstate(&at, PTHREAD_CREATE_DETACHED);
     int r = pthread_create(&h, &at, trabajo, NULL);
+    if (r != 0) { g_vivo = 0; reg("no se pudo crear el hilo: %d", r); }
     return r == 0 ? 1 : -1;
+}
+// Pide una pregunta rápida (0..3) o, con -1, empezar una conversación nueva.
+int32_t pyro_llm_preguntar(int32_t q) {
+    if (!g_vivo || g_estado == 1 || g_estado == 2) return 0;
+    pthread_mutex_lock(&g_mu);
+    if (q < 0) g_nueva = 1; else g_pend = q;
+    pthread_cond_signal(&g_cv);
+    pthread_mutex_unlock(&g_mu);
+    return 1;
 }
 int32_t pyro_llm_estado(void) { return g_estado; }
 int32_t pyro_llm_tps10(void) { return g_tps10; }
@@ -154,7 +258,7 @@ int32_t pyro_llm_tps10(void) { return g_tps10; }
 // Toma la cola del texto (lo último, sin cortar un carácter UTF-8 por la mitad) y devuelve cuántos bytes tiene; se leen con pyro_llm_byte.
 int32_t pyro_llm_cola(void) {
     pthread_mutex_lock(&g_mu);
-    size_t ini = g_n > 700 ? g_n - 700 : 0;
+    size_t ini = g_n > 900 ? g_n - 900 : 0;
     while (ini < g_n && ((unsigned char)g_texto[ini] & 0xC0) == 0x80) ini++;
     size_t fin = g_n;
     // Si el final quedó a medias, se recorta hasta el último carácter completo.

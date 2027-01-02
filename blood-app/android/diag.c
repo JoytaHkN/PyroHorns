@@ -1,7 +1,9 @@
 // Diagnóstico de «PyroHorns Blood» (P109): el APK se cerraba sin dejar rastro. Este archivo escribe qué pasó en
 // /sdcard/Android/data/com.pyrohorns.blood/files/diagnostico.txt (se lee desde la app principal, que tiene acceso a los archivos):
 // CPU, señales fatales (con su dirección) y marcas de avance que pone el código de Blood.
+#define _GNU_SOURCE
 #include <errno.h>
+#include <stdlib.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdint.h>
@@ -16,11 +18,67 @@ static int g_fd = -1;
 static uint8_t g_visto[1024];
 static int g_total = 0;
 
+#include <pthread.h>
+#include <time.h>
+#include <sys/syscall.h>
+static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
+static double g_t0 = 0;
+static double mono(void) {
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
+}
+// Una línea del registro: «+segundos [hilo] texto», al archivo (sin búfer) y a logcat.
 static void linea(const char *t) {
+    char pre[64];
+    snprintf(pre, sizeof pre, "+%8.3f [%ld] ", mono() - g_t0, (long)syscall(SYS_gettid));
+    pthread_mutex_lock(&g_mu);
     if (g_fd >= 0) {
+        (void)!write(g_fd, pre, strlen(pre));
         (void)!write(g_fd, t, strlen(t));
+        size_t n = strlen(t);
+        if (n == 0 || t[n - 1] != '\n') (void)!write(g_fd, "\n", 1);
     }
+    pthread_mutex_unlock(&g_mu);
     __android_log_write(ANDROID_LOG_INFO, "PyroHornsBlood", t);
+}
+void pyro_log(const char *t) { linea(t); }
+static long rss_kb(void) {
+    FILE *f = fopen("/proc/self/status", "r");
+    long v = -1;
+    if (f) {
+        char l[128];
+        while (fgets(l, sizeof l, f)) if (!strncmp(l, "VmRSS:", 6)) { v = atol(l + 6); break; }
+        fclose(f);
+    }
+    return v;
+}
+void pyro_log_memoria(const char *donde) {
+    char b[160];
+    snprintf(b, sizeof b, "memoria %s: RSS %ld kB", donde, rss_kb());
+    linea(b);
+}
+// Cada evento que llega a Blood (menos los cuadros, que se cuentan y se resumen cada segundo y medio).
+static int g_cuadros = 0;
+static double g_ult = 0, g_max = 0, g_ult_res = 0;
+int32_t pyro_evento(int32_t kind, int32_t a, int32_t b) {
+    double t = mono();
+    if (kind == 1 /* cuadro */) {
+        g_cuadros++;
+        if (g_ult > 0 && t - g_ult > g_max) g_max = t - g_ult;
+        g_ult = t;
+        if (t - g_ult_res > 1.5) {
+            char x[160];
+            snprintf(x, sizeof x, "cuadros: %d en %.1f s, intervalo máximo %.0f ms, RSS %ld kB", g_cuadros, t - g_ult_res, g_max * 1000.0, rss_kb());
+            linea(x);
+            g_cuadros = 0; g_max = 0; g_ult_res = t;
+        }
+        return 0;
+    }
+    char x[120];
+    snprintf(x, sizeof x, "evento tipo %d a=%d b=%d", kind, a, b);
+    linea(x);
+    return 0;
 }
 
 static void manejar(int sig, siginfo_t *info, void *ctx) {
@@ -38,19 +96,24 @@ static void manejar(int sig, siginfo_t *info, void *ctx) {
 }
 
 __attribute__((constructor)) static void pyro_diag_init(void) {
+    g_t0 = mono();
     const char *dir = "/sdcard/Android/data/com.pyrohorns.blood/files";
     mkdir("/sdcard/Android/data/com.pyrohorns.blood", 0775);
     mkdir(dir, 0775);
-    g_fd = open("/sdcard/Android/data/com.pyrohorns.blood/files/diagnostico.txt", O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    // El registro va primero a «APK IA/diagnosticos» (lo lee el agente); si no hay permiso, a la carpeta de la app.
+    const char *ruta = "/sdcard/IA/Proyectos/APK IA/diagnosticos/blood-ultimo.log";
+    rename(ruta, "/sdcard/IA/Proyectos/APK IA/diagnosticos/blood-anterior.log");
+    g_fd = open(ruta, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    if (g_fd < 0) g_fd = open("/sdcard/Android/data/com.pyrohorns.blood/files/diagnostico.txt", O_WRONLY | O_CREAT | O_TRUNC, 0664);
     char b[200];
-    snprintf(b, sizeof b, "biblioteca cargada (pid %d, archivo %s)\n", (int)getpid(), g_fd >= 0 ? "ok" : strerror(errno));
+    snprintf(b, sizeof b, "biblioteca cargada (PyroHorns Blood B1b, pid %d, registro %s)\n", (int)getpid(), g_fd >= 0 ? "ok" : strerror(errno));
     linea(b);
     FILE *f = fopen("/proc/cpuinfo", "r");
     if (f) {
         char l[512];
         int n = 0;
-        while (fgets(l, sizeof l, f) && n < 3) {
-            if (!strncmp(l, "Features", 8) || !strncmp(l, "CPU part", 8) || !strncmp(l, "CPU implementer", 15)) {
+        while (fgets(l, sizeof l, f) && n < 12) {
+            if (!strncmp(l, "Features", 8) || !strncmp(l, "CPU part", 8) || !strncmp(l, "CPU implementer", 15) || !strncmp(l, "Hardware", 8)) {
                 linea(l);
                 n++;
             }

@@ -5,19 +5,24 @@ namespace pyrohorns_blood;
 // Blood no tiene globales mutables: el estado vive en `std.hot` y Android solo guarda su número (el «handle»).
 
 @derive(Copy, Eq)
-enum Msg { Mas, Cero, Probar }
+enum Msg { Mas, Cero, Probar, P0, P1, P2, P3, Nueva }
 
 struct Cuenta {
     n: u64 = 0
     // B1a: el modelo local. `pedir` lo activa el botón; `evento` lo atiende (la pantalla no puede llamar al motor).
     pedir: bool = false
+    // Pregunta rápida pedida (0..3), -1 = conversación nueva, -2 = ninguna.
+    quiere: i32 = -2
     estado: i32 = 0
     velocidad: i32 = 0
     texto: str = ""
 }
 
 // Marcas de avance para el diagnóstico (android/diag.c): si la app se cierra, se ve hasta dónde llegó.
-extern service Diag { fn anotar(n: i32) -> i32 = "pyro_marca"; }
+extern service Diag {
+    fn anotar(n: i32) -> i32 = "pyro_marca"
+    fn evento(kind: i32, a: i32, b: i32) -> i32 = "pyro_evento"
+}
 
 fn marca(n: i32) -> i32 needs { Diag } {
     Diag.anotar(n)
@@ -26,6 +31,7 @@ fn marca(n: i32) -> i32 needs { Diag } {
 // B1a: el modelo local (android/llm.c).
 extern service Llm {
     fn iniciar() -> i32 = "pyro_llm_iniciar"
+    fn preguntar(q: i32) -> i32 = "pyro_llm_preguntar"
     fn estado() -> i32 = "pyro_llm_estado"
     fn tps10() -> i32 = "pyro_llm_tps10"
     fn cola() -> i32 = "pyro_llm_cola"
@@ -37,6 +43,11 @@ fn leer_modelo(mut c: Cuenta) needs { Llm } {
     if c.pedir {
         c.pedir = false
         let _ = Llm.iniciar()
+    }
+    if c.quiere != -2 {
+        let q = c.quiere
+        c.quiere = -2
+        let _ = Llm.preguntar(q)
     }
     c.estado = Llm.estado()
     c.velocidad = Llm.tps10()
@@ -65,11 +76,12 @@ fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
     v.col("raiz", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: raiz }) { mut v =>
         v.text("titulo", "PyroHorns Blood", ui.StyleId.none())
         v.text("cuenta", "Toques: ${s.n}", ui.StyleId.none())
-        v.row("botones", ui.Box { gap: 12.0 }) { mut v =>
-            v.button_box("mas", "Sumar uno", .Fixed(150.0), .Fixed(48.0), boton, .Mas)
-            v.button_box("cero", "Volver a cero", .Fixed(170.0), .Fixed(48.0), boton, .Cero)
-        }
-        v.button_box("probar", "Probar modelo local", .Fill, .Fixed(52.0), boton, .Probar)
+        v.button_box("probar", "Cargar el modelo local", .Fill, .Fixed(48.0), boton, .Probar)
+        v.button_box("p0", "¿Por qué el cielo es azul?", .Fill, .Fixed(44.0), boton, .P0)
+        v.button_box("p1", "Ideas para una app de notas", .Fill, .Fixed(44.0), boton, .P1)
+        v.button_box("p2", "RAM contra almacenamiento", .Fill, .Fixed(44.0), boton, .P2)
+        v.button_box("p3", "Poema sobre el fuego", .Fill, .Fixed(44.0), boton, .P3)
+        v.button_box("nueva", "Conversación nueva", .Fill, .Fixed(44.0), boton, .Nueva)
         v.text("estado", estado_texto(s), ui.StyleId.none())
         v.text("respuesta", s.texto, ui.StyleId.none())
     }
@@ -78,10 +90,11 @@ fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
 fn estado_texto(s: Cuenta) -> str {
     let tps = "${s.velocidad / 10}.${s.velocidad % 10}"
     if s.estado == 1 { return "Cargando el modelo…" }
+    if s.estado == 4 { return "Modelo listo: elige una pregunta." }
     if s.estado == 2 { return "Generando… ${tps} tokens/s" }
     if s.estado == 3 { return "Listo: ${tps} tokens/s" }
     if s.estado < 0 { return "Error:" }
-    "Toca «Probar modelo local» (Qwen3-1.7B en APK IA)."
+    "Toca «Cargar el modelo local» (Qwen3-1.7B en APK IA). El registro queda en APK IA/diagnosticos/blood-ultimo.log."
 }
 
 fn al_recibir(mut s: Cuenta, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
@@ -89,6 +102,11 @@ fn al_recibir(mut s: Cuenta, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<
         .Mas => s.n += 1
         .Cero => s.n = 0
         .Probar => s.pedir = true
+        .P0 => s.quiere = 0
+        .P1 => s.quiere = 1
+        .P2 => s.quiere = 2
+        .P3 => s.quiere = 3
+        .Nueva => s.quiere = -1
     }
     move cmds
 }
@@ -124,7 +142,7 @@ pub fn evento(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64, re
         let _ = reduce_motion
         let _ = text
         // Se saca el estado, se trabaja con él (el dibujo necesita el servicio de la ventana) y se devuelve.
-        if kind != ui.engine.EV_TICK { let _ = marca(100 + kind.to_i32()) }
+        let _ = Diag.evento(if kind == ui.engine.EV_TICK { 1 } else { 100 + kind.to_i32() }, a, b)
         let .Some(host) = std.hot.try_box_take<Anfitrion>(handle) else {
             let _ = marca(5)
             return 0u32
@@ -133,14 +151,12 @@ pub fn evento(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64, re
         ui.android.route_with(mut host.superficie.inner.window, mut host.cuenta, ev, dibujar, al_recibir)
         if kind == ui.engine.EV_TICK {
             leer_modelo(mut host.cuenta)
-            let _ = marca(200)
             provide { ui.WindowHost } {
                 host.superficie.frame_with(host.cuenta, handle, dibujar)
             }
-            let _ = marca(201)
         }
         // Mientras el modelo trabaja se siguen pidiendo cuadros para ver el texto crecer.
-        let req = host.superficie.requests(0u32, false) | (if host.cuenta.estado == 1 || host.cuenta.estado == 2 { 1u32 } else { 0u32 })
+        let req = host.superficie.requests(0u32, false) | (if host.cuenta.estado == 1 || host.cuenta.estado == 2 || host.cuenta.estado == 4 { 1u32 } else { 0u32 })
         let _ = std.hot.try_box_put(handle, host)
         req
     }
