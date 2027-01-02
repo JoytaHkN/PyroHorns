@@ -90,7 +90,7 @@ import { type SessionIds } from '@/lib/taller-conversaciones';
 import { useSettings, workshopOf } from './settings';
 import { cuentaDe, cupoKey, dualOfAgent, otraCuenta, slotPrefix, SLOT_LABEL, type DualService, type Slot } from '@/lib/cuentas-dobles';
 import { cambiarCuentaAgente } from './cuentas-estado';
-import { metodoEnvio, metodoTrasTurno, useMetodo, type MetodoVia } from './metodo-proyecto';
+import { metodoAgenteDelEnvio, metodoEnvio, metodoTrasTurno, useMetodo, type MetodoVia } from './metodo-proyecto';
 import { refGoTrasLimiteGratis, refParaFase, sinSaldoOpenCode } from '@/lib/reparto-run';
 import type { LocalAgentRef } from '@/data/models';
 import { useQueue } from './queue';
@@ -1457,6 +1457,9 @@ export const useAgent = create<Store>()((set, get) => {
       endWait(path);
       if (deUsuario) manualHops.delete(path);
       shares.set(path, share);
+      // Un agente por fase (P109 etapa 3): al entrar en una fase con agente elegido, el proyecto pasa a él.
+      const deFase = metodoAgenteDelEnvio(path, text, via) as WorkshopAgent | undefined;
+      if (deFase && deFase !== agentOf(path) && deFase in AGENT_NAME) useSettings.getState().setWorkshop({ agent: deFase }, path);
       const agent = agentOf(path);
       // Sin cupo (o pasado del umbral): directo al relevo, que lleva la fase del Método igual que un envío normal.
       if (sendAhead(path, text, via, agent)) return;

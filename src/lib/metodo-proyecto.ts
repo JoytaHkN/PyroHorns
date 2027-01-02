@@ -36,8 +36,13 @@ export type Paradas = 'esperar' | 'seguido';
 export interface MetodoConfig {
   cuando: Cuando;
   paradas: Paradas;
+  /** Un agente por fase (P109 etapa 3): sin clave = se queda con el del proyecto. */
+  porFase: Partial<Record<Fase, string>>;
 }
-export const METODO_PREDETERMINADO: MetodoConfig = { cuando: 'al-crear', paradas: 'esperar' };
+export const METODO_PREDETERMINADO: MetodoConfig = { cuando: 'al-crear', paradas: 'esperar', porFase: {} };
+export const AGENTES_DE_FASE = ['claude', 'codex', 'opencode', 'agy', 'dsh', 'cloud', 'local'] as const;
+/** El agente que se pidió para esta fase, o undefined. */
+export const agenteDeFase = (config: MetodoConfig, fase: Fase): string | undefined => config.porFase[fase];
 
 export const CUANDO_OPCIONES: { id: Cuando; label: string; hint: string }[] = [
   { id: 'al-crear', label: 'Al pedir crear algo nuevo', hint: 'Empieza cuando pides crear algo (una app, una pantalla, un juego…). Con «Saltar al código» vas directo.' },
@@ -53,12 +58,23 @@ export const PARADAS_OPCIONES: { id: Paradas; label: string; hint: string }[] = 
 const CUANDOS = CUANDO_OPCIONES.map((c) => c.id) as string[];
 const PARADAS = PARADAS_OPCIONES.map((p) => p.id) as string[];
 
+function limpiarPorFase(x: unknown): Partial<Record<Fase, string>> {
+  const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  const out: Partial<Record<Fase, string>> = {};
+  for (const f of FASES) {
+    const v = o[f];
+    if (typeof v === 'string' && (AGENTES_DE_FASE as readonly string[]).includes(v)) out[f] = v;
+  }
+  return out;
+}
+
 /** Lo guardado puede venir viejo o dañado: se limpia al leerlo. */
 export function limpiarConfig(x: unknown): MetodoConfig {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
   return {
     cuando: typeof o.cuando === 'string' && CUANDOS.includes(o.cuando) ? (o.cuando as Cuando) : METODO_PREDETERMINADO.cuando,
     paradas: typeof o.paradas === 'string' && PARADAS.includes(o.paradas) ? (o.paradas as Paradas) : METODO_PREDETERMINADO.paradas,
+    porFase: limpiarPorFase(o.porFase),
   };
 }
 

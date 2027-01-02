@@ -17,6 +17,7 @@ import { persist } from 'zustand/middleware';
 import { hostPath } from '@/lib/attachments';
 import {
   actua,
+  agenteDeFase,
   aprobar,
   avanceDeTareas,
   avisoFin,
@@ -199,6 +200,18 @@ export function metodoEnvio(clave: string, texto: string, agente: string, via: M
   const avance = m.fase === 'hacer' || m.fase === 'tareas' ? st.leerAvance(clave) : null;
   pendientes.set(clave, { fase: m.fase, hechasAntes: avance?.hechas ?? 0 });
   return envolver({ fase: m.fase, carpeta: m.carpeta, paradas: st.config.paradas, texto, compacto: esCompacto(agente), siguiente: avance?.siguiente ?? null });
+}
+
+/** P109 etapa 3: el agente pedido para la fase que va a correr con este envío (undefined = no cambiar). */
+export function metodoAgenteDelEnvio(clave: string, texto: string, via: MetodoVia = 'usuario'): string | undefined {
+  if (via === 'app') return undefined;
+  const st = useMetodo.getState();
+  const p = st.proyectos[clave] ?? {};
+  if (!actua(st.config.cuando, p.activo)) return undefined;
+  const m = p.metodo && p.metodo.fase !== 'hecho' ? p.metodo : undefined;
+  if (m) return agenteDeFase(st.config, m.fase);
+  if (via === 'usuario' && (p.armado || debeEmpezar(st.config.cuando, texto))) return agenteDeFase(st.config, 'idea');
+  return undefined;
 }
 
 /**

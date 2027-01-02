@@ -82,6 +82,8 @@ check(actua('al-crear', false) && actua('siempre', undefined) && !actua('apagado
 // Ajustes guardados: se limpian.
 check(JSON.stringify(limpiarConfig(null)) === JSON.stringify(METODO_PREDETERMINADO) && METODO_PREDETERMINADO.cuando === 'al-crear' && METODO_PREDETERMINADO.paradas === 'esperar', 'predeterminado: al pedir crear y esperar aprobación');
 check(limpiarConfig({ cuando: 'siempre', paradas: 'seguido' }).cuando === 'siempre' && limpiarConfig({ cuando: 'zzz', paradas: 3 }).paradas === 'esperar', 'valores viejos o dañados vuelven al predeterminado');
+check(JSON.stringify(limpiarConfig({ porFase: { plan: 'codex', hacer: 'zzz', xx: 'claude' } }).porFase) === JSON.stringify({ plan: 'codex' }), 'un agente por fase: se guardan solo fases y agentes válidos');
+check(JSON.stringify(limpiarConfig(null).porFase) === '{}', 'un agente por fase: por defecto ninguno');
 
 // --- Carpetas ---
 check(nombreCarpeta('Crea una app de notas con recordatorios') === 'app-notas-recordatorios', 'nombre de carpeta sin palabras vacías');

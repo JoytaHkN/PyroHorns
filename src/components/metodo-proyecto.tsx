@@ -18,6 +18,7 @@ import {
   CUANDO_OPCIONES,
   FASE_NOMBRE,
   FASES,
+  AGENTES_DE_FASE,
   PARADAS_OPCIONES,
   SPEC_KIT_VERSION,
   actua,
@@ -30,6 +31,7 @@ import {
   type Paradas,
 } from '@/lib/metodo-proyecto';
 import { vistaPreviaDe } from '@/lib/bloques-chat';
+import { AGENT_NAME } from '@/store/agent';
 import { existeEnProyecto, metodoAccion, metodoActivo, useMetodo } from '@/store/metodo-proyecto';
 import { usePalette } from '@/theme/use-palette';
 
@@ -45,6 +47,18 @@ export function MetodoOpciones() {
       <T weight="semibold">Paradas</T>
       <Chips values={PARADAS_OPCIONES} value={config.paradas} onPick={(paradas: Paradas) => setConfig({ paradas })} />
       <T size={11} tone="muted">{PARADAS_OPCIONES.find((p) => p.id === config.paradas)?.hint}</T>
+      <T weight="semibold">Un agente por fase</T>
+      <T size={11} tone="muted">Al entrar en cada fase el proyecto cambia a ese agente. «Sin cambiar» deja el que tenga el proyecto.</T>
+      {FASES.map((f) => (
+        <View key={f} style={{ gap: 4 }}>
+          <T size={12}>{FASE_NOMBRE[f]}</T>
+          <Chips
+            values={[{ id: '', label: 'Sin cambiar' }, ...AGENTES_DE_FASE.map((a) => ({ id: a as string, label: AGENT_NAME[a] }))]}
+            value={config.porFase[f] ?? ''}
+            onPick={(a: string) => setConfig({ porFase: { ...config.porFase, [f]: a || undefined } })}
+          />
+        </View>
+      ))}
     </View>
   );
 }
