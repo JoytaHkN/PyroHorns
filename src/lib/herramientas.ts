@@ -255,6 +255,7 @@ export const PANTALLAS_EXCLUIDAS: Record<string, string> = {
   'taller-eliminar': 'Eliminar un proyecto (papelera o GitHub), se abre desde el menú de un proyecto del taller',
   'taller-publicar': 'Publicar un proyecto en la web con GitHub Pages, se abre desde el menú de un proyecto del taller',
   probadores: 'Probadores con IA en teléfonos virtuales de GitHub (P065), se abre desde el menú de un proyecto del taller',
+  'probador-real': 'Probador de PyroHorns en otro teléfono o tablet real por adb (P126), se abre desde Probadores con IA',
   'vista-previa': 'Maqueta HTML de un cambio propuesto, se abre desde el chat del taller',
   idioma: 'Pantalla de un idioma, se abre desde idiomas',
   'perfil-identidad': 'Sub-pantalla de mi-perfil',

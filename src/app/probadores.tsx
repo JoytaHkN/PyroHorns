@@ -284,6 +284,7 @@ export default function ProbadoresScreen() {
           ) : null}
         </Glass>
 
+        <Pill label="📱 Probar en otro teléfono o tablet real (por Wi-Fi)" small onPress={() => router.push('/probador-real' as never)} />
         <SectionLabel>{`3 · Teléfonos (${st.personas.length})`}</SectionLabel>
         <Glass raised style={{ borderRadius: 22, padding: 12, gap: 8 }}>
           <T size={12} weight="bold">Generales: cada uno mira toda la app a su manera</T>
