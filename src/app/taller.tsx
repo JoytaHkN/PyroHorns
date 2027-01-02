@@ -88,10 +88,13 @@ export default function Taller() {
   const papelera = usePapeleraTaller((s) => s.lista);
   const [verPapelera, setVerPapelera] = useState(false);
   const [todos, setTodos] = useState(false);
+  const [verRecientes, setVerRecientes] = useState(true);
   const convs = useConvs((c) => c.list);
   const all = [...chosen, ...found].filter((p) => !papelera.some((e) => e.path === p.path)).sort((a, b) => rank(a.path) - rank(b.path));
   const seguir = all[0] ?? null;
   const ultima = useMemo(() => (seguir ? convs.filter((c) => c.path === seguir.path && !c.archived).sort((a, b) => b.updatedAt - a.updatedAt)[0] ?? null : null), [convs, seguir]);
+  /** Las últimas conversaciones de todos los proyectos (sin archivar): así el espacio de abajo sirve para retomar, no queda vacío. */
+  const recientes = useMemo(() => convs.filter((c) => !c.archived && all.some((p) => p.path === c.path)).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 5), [convs, all]);
   const projects = all.filter((p) => p.name.toLowerCase().includes(filter.trim().toLowerCase()));
 
   const warn = (text: string) => {
@@ -322,6 +325,22 @@ export default function Taller() {
               </View>
             </Glass>
           </Pressable>
+        ) : null}
+        {ready && recientes.length ? (
+          <Collapsible title={`💬 Conversaciones recientes (${recientes.length})`} detail="Toca una para abrir su proyecto" open={verRecientes} onToggle={() => setVerRecientes((v) => !v)}>
+            <Group>
+              {recientes.map((c, i) => (
+                <Item
+                  key={c.id}
+                  first={i === 0}
+                  icon="chat"
+                  title={c.title}
+                  subtitle={`${all.find((p) => p.path === c.path)?.name ?? ''} · ${haceCuanto(c.updatedAt, Date.now())}`}
+                  onPress={() => { const p = all.find((x) => x.path === c.path); if (p) open(p); }}
+                />
+              ))}
+            </Group>
+          </Collapsible>
         ) : null}
         <Collapsible
           title="⚙ Agente, acceso y método"

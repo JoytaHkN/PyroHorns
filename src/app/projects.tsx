@@ -4,7 +4,7 @@ import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { useCallback, useMemo, useState } from 'react';
 import { ScrollView, View, Pressable } from 'react-native';
 import { IconTile, Icon } from '@/components/icons';
-import { Card, SectionLabel } from '@/components/list';
+import { Card, Collapsible } from '@/components/list';
 import { Glass } from '@/components/glass';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -52,6 +52,9 @@ export default function Projects() {
   const delTaller = useMemo(() => proyectosDeTaller(carpetas, recent, tallerConvs), [carpetas, recent, tallerConvs]);
   const seguir = useMemo(() => elMasReciente(delChat, delTaller), [delChat, delTaller]);
   const [verTodosTaller, setVerTodosTaller] = useState(false);
+  // P121: cada grupo se pliega (con muchas herramientas y proyectos, lo que no usas no estorba).
+  const [abiertoChat, setAbiertoChat] = useState(true);
+  const [abiertoTaller, setAbiertoTaller] = useState(true);
 
   const create = () => {
     if (!name.trim()) return;
@@ -122,13 +125,14 @@ export default function Projects() {
           </Pressable>
         ) : null}
 
-        <SectionLabel>💬 Del chat</SectionLabel>
+        <Collapsible title={`💬 Del chat (${delChat.length})`} detail="Conversaciones agrupadas por tema" open={abiertoChat} onToggle={() => setAbiertoChat((v) => !v)}>
         {projects.length === 0 ? (
           <EmptyState icon="folder" title="Sin proyectos del chat" text="Agrupa conversaciones por tema. Toca «Nuevo proyecto» para empezar." />
         ) : null}
         {restoChat.map((p) => fila(p, () => Alert.alert(`¿Borrar el proyecto «${p.nombre}»?`, 'Puedes deshacerlo unos segundos después de borrarlo.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Borrar', style: 'destructive', onPress: () => undo('Proyecto borrado', removeProject(p.id)) }])))}
+        </Collapsible>
 
-        <SectionLabel>🛠 Del Taller</SectionLabel>
+        <Collapsible title={`🛠 Del Taller (${delTaller.length})`} detail="Carpetas de código con su agente" open={abiertoTaller} onToggle={() => setAbiertoTaller((v) => !v)}>
         {!debian.installed && carpetas.length === 0 ? (
           <Card onPress={() => router.push('/taller')}>
             <IconTile name="down" size={44} />
@@ -146,6 +150,7 @@ export default function Projects() {
           </>
         )}
         <View style={{ alignSelf: 'flex-start' }}><Chip label="Abrir el Taller ›" soft onPress={() => router.push('/taller')} /></View>
+        </Collapsible>
       </ScrollView>
 
       <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>
