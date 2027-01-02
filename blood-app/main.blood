@@ -91,17 +91,17 @@ struct Est {
 }
 
 fn estilos(mut v: ui.View<Msg>) -> Est {
-    let borde = col_(255u8, 255u8, 255u8, 0.14)
+    let borde = col_(52u8, 52u8, 60u8, 1.0)
     Est {
         // Android no da los márgenes de las barras a la escena: arriba el alto de la barra de estado.
         raiz: v.style(ui.Style { bg: .Some(col_(16u8, 16u8, 20u8, 1.0)), pad: ui.Insets { left: 16.0, top: 52.0, right: 16.0, bottom: 10.0 } }),
-        tarjeta: v.style(ui.Style { bg: .Some(col_(255u8, 255u8, 255u8, 0.075)), border: .Some(borde), border_w: 1.0, radius: 20.0, pad: ui.Insets.all(14.0) }),
-        destacada: v.style(ui.Style { gradient: .Some(ui.Gradient { from: col_(255u8, 51u8, 102u8, 0.34), to: col_(255u8, 153u8, 0u8, 0.22), vertical: false, rim_alpha: 0.3 }), radius: 22.0, pad: ui.Insets.all(16.0) }),
+        tarjeta: v.style(ui.Style { bg: .Some(col_(27u8, 27u8, 33u8, 1.0)), border: .Some(borde), border_w: 1.0, radius: 16.0, pad: ui.Insets.all(14.0) }),
+        destacada: v.style(ui.Style { gradient: .Some(ui.Gradient { from: col_(255u8, 51u8, 102u8, 0.13), to: col_(255u8, 153u8, 0u8, 0.08), vertical: false, rim_alpha: 0.0 }), radius: 18.0, pad: ui.Insets.all(16.0) }),
         boton: v.style(ui.Style { bg: .Some(col_(214u8, 72u8, 28u8, 1.0)), radius: 14.0, pad: ui.Insets.all(12.0) }),
-        barra: v.style(ui.Style { bg: .Some(col_(28u8, 28u8, 34u8, 0.92)), border: .Some(borde), border_w: 1.0, radius: 999.0, pad: ui.Insets { left: 8.0, top: 6.0, right: 8.0, bottom: 6.0 } }),
-        activa: v.style(ui.Style { bg: .Some(col_(255u8, 255u8, 255u8, 0.12)), color: .Some(col_(255u8, 156u8, 102u8, 1.0)), radius: 999.0, pad: ui.Insets.all(10.0), font: ui.Font { size_pt: 13.0 } }),
-        inactiva: v.style(ui.Style { color: .Some(col_(156u8, 152u8, 147u8, 1.0)), radius: 999.0, pad: ui.Insets.all(10.0), font: ui.Font { size_pt: 13.0 } }),
-        titulo: v.style(ui.Style { font: ui.Font { size_pt: 28.0 } }),
+        barra: v.style(ui.Style { bg: .Some(col_(24u8, 24u8, 30u8, 1.0)), border: .Some(borde), border_w: 1.0, radius: 999.0, pad: ui.Insets { left: 8.0, top: 6.0, right: 8.0, bottom: 6.0 } }),
+        activa: v.style(ui.Style { bg: .Some(col_(52u8, 52u8, 62u8, 1.0)), color: .Some(col_(255u8, 156u8, 102u8, 1.0)), radius: 999.0, pad: ui.Insets { left: 2.0, top: 10.0, right: 2.0, bottom: 10.0 }, font: ui.Font { size_pt: 12.0 } }),
+        inactiva: v.style(ui.Style { color: .Some(col_(156u8, 152u8, 147u8, 1.0)), radius: 999.0, pad: ui.Insets { left: 2.0, top: 10.0, right: 2.0, bottom: 10.0 }, font: ui.Font { size_pt: 12.0 } }),
+        titulo: v.style(ui.Style { font: ui.Font { size_pt: 24.0 } }),
         subtitulo: v.style(ui.Style { font: ui.Font { size_pt: 17.0 } }),
         tenue: v.style(ui.Style { color: .Some(col_(156u8, 152u8, 147u8, 1.0)), font: ui.Font { size_pt: 13.0 } }),
         tinta: v.style(ui.Style { color: .Some(col_(255u8, 156u8, 102u8, 1.0)), font: ui.Font { size_pt: 13.0 } }),
@@ -128,8 +128,10 @@ fn pagina_chat(s: Cuenta, mut v: ui.View<Msg>, e: Est) {
     v.button_box("p2", "RAM contra almacenamiento", .Fill, .Fixed(44.0), e.boton, .P2)
     v.button_box("p3", "Poema sobre el fuego", .Fill, .Fixed(44.0), e.boton, .P3)
     v.button_box("nueva", "Conversación nueva", .Fill, .Fixed(44.0), e.boton, .Nueva)
-    v.col("resp", ui.Box { w: .Fill, style: e.tarjeta }) { mut v =>
-        v.text("respuesta", s.texto, ui.StyleId.none())
+    if s.largo > 0 {
+        v.col("resp", ui.Box { w: .Fill, style: e.tarjeta }) { mut v =>
+            v.text("respuesta", s.texto, ui.StyleId.none())
+        }
     }
 }
 
