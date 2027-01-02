@@ -5,12 +5,14 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { PaginaAnimada } from '@/components/pagina-animada';
+import { ProgresoCreacion } from '@/components/progreso-creacion';
 import { Pill } from '@/components/premium';
 import { Sheet } from '@/components/sheet';
 import { T } from '@/components/text';
 import { crearAnimacion } from '@/lib/animacion-run';
 import { CADENA_FIGURAS, pedidoFigura } from '@/lib/figura-chat';
 import { errorSummary } from '@/lib/log';
+import { useSeconds } from '@/lib/use-seconds';
 
 interface Estado {
   fase: 'haciendo' | 'lista' | 'error';
@@ -23,6 +25,7 @@ interface Estado {
 export function FiguraSheet({ respuesta, pregunta, open, onClose }: { respuesta: string; pregunta: string; open: boolean; onClose: () => void }) {
   const [e, setE] = useState<Estado>({ fase: 'haciendo', quien: '', linea: 'Preparando…', ruta: '', error: '' });
   const [intento, setIntento] = useState(0);
+  const segundos = useSeconds(open && e.fase === 'haciendo');
 
   useEffect(() => {
     if (!open) return;
@@ -46,9 +49,8 @@ export function FiguraSheet({ respuesta, pregunta, open, onClose }: { respuesta:
         <T weight="semibold" size={16}>Figura isométrica</T>
         {e.fase === 'haciendo' ? (
           <>
-            <T tone="muted">{e.quien ? `${e.quien} está armando una figura con la habilidad anatomy…` : 'Buscando un agente para armar la figura…'}</T>
-            <T size={12} tone="muted" numberOfLines={2}>{e.linea}</T>
-            <T size={12} tone="muted">Tarda unos minutos: es una figura con muchas piezas. Puedes cerrar esta hoja y seguir; si la cierras, se cancela.</T>
+            <ProgresoCreacion tipo="figura" titulo="Armando la figura isométrica" quien={e.quien} segundos={segundos} linea={e.linea} onStop={onClose} />
+            <T size={12} tone="muted">Si cierras esta hoja, se cancela.</T>
           </>
         ) : e.fase === 'error' ? (
           <>

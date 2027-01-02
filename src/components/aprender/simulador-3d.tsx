@@ -9,7 +9,7 @@ import { Glass } from '@/components/glass';
 import { SectionLabel } from '@/components/list';
 import { PaginaAnimada } from '@/components/pagina-animada';
 import { Chip, Pill } from '@/components/premium';
-import { Spinner } from '@/components/spinner';
+import { ProgresoCreacion } from '@/components/progreso-creacion';
 import { T } from '@/components/text';
 import { carpetaSimulador, pedidoSimulador } from '@/lib/animacion';
 import { crearAnimacion, existe } from '@/lib/animacion-run';
@@ -57,14 +57,7 @@ export function Simulador3D({ clave, titulo, resumen }: { clave: string; titulo:
         {ruta && !haciendo ? (
           <PaginaAnimada ruta={ruta} alto={420} pie={<Chip label="↻ Hacerlo de nuevo" soft onPress={() => void crear()} />} />
         ) : haciendo ? (
-          <View style={{ gap: 6 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Spinner />
-              <T size={13} style={{ flex: 1 }}>{`Armando el simulador${haciendo.quien ? ` con ${haciendo.quien}` : ''} · ${seconds} s`}</T>
-              <Pill small label="Detener" onPress={() => corte.current?.abort()} />
-            </View>
-            <T size={11} tone="muted" numberOfLines={2}>{haciendo.linea}</T>
-          </View>
+          <ProgresoCreacion tipo="simulador" titulo="Armando el simulador" quien={haciendo.quien} segundos={seconds} linea={haciendo.linea} onStop={() => corte.current?.abort()} />
         ) : (
           <View style={{ gap: 8 }}>
             <T size={13}>{`Las piezas de esta lección en 3D: ${pedido.pedido.replace(/^un simulador 3D interactivo de /, '').split('. ')[0]}.`}</T>

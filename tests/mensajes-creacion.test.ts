@@ -1,0 +1,10 @@
+import { ESTIMADO_S, duracionCorta, mensajeProactivo, restante } from '../src/lib/mensajes-creacion';
+let fallos = 0;
+const check = (ok: boolean, n: string) => { console.log(`${ok ? 'ok   ' : 'FALLA'} - ${n}`); if (!ok) fallos++; };
+check(restante('simulador', 0).falta === ESTIMADO_S.simulador && restante('simulador', 0).porcentaje === 100, 'la cuenta atrás empieza en el estimado');
+check(restante('simulador', 60).falta === 180 && restante('simulador', 60).texto === 'Faltan ≈ 3 min', 'baja con el tiempo');
+check(restante('simulador', 9999).falta === 0 && restante('simulador', 9999).texto === 'Ya casi está…', 'no pasa de cero');
+check(duracionCorta(200) === '3 min 20 s' && duracionCorta(45) === '45 s', 'duración legible');
+check(mensajeProactivo('figura', 0) !== mensajeProactivo('figura', 30) && mensajeProactivo('figura', 99999).includes('últimos detalles'), 'los mensajes cambian y se quedan en el último');
+if (fallos) process.exit(1);
+console.log('TODO OK');

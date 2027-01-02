@@ -1,3 +1,4 @@
+import { ProgresoCreacion } from '@/components/progreso-creacion';
 import { useSeconds } from '@/lib/use-seconds';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -408,13 +409,8 @@ export function Studio({ library, onVerFuentes }: { library: string; onVerFuente
   return (
     <View style={{ gap: 10 }}>
       {animando ? (
-        <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            <Spinner />
-            <T size={13} style={{ flex: 1 }}>{`Haciendo la explicación animada${animando.quien ? ` con ${animando.quien}` : ''} · ${seconds} s`}</T>
-            <Pill small label="Detener" onPress={() => stop.current?.abort()} />
-          </View>
-          <T size={11} tone="muted" numberOfLines={2}>{animando.linea}</T>
+        <Glass raised style={{ borderRadius: 20, padding: 14 }}>
+          <ProgresoCreacion tipo="animacion" titulo="Haciendo la explicación animada" quien={animando.quien} segundos={seconds} linea={animando.linea} onStop={() => stop.current?.abort()} />
         </Glass>
       ) : busy ? (
         <Glass raised style={{ borderRadius: 20, padding: 14, gap: 10 }}>
