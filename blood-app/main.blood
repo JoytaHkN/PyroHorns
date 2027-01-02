@@ -5,7 +5,7 @@ namespace pyrohorns_blood;
 // Blood no tiene globales mutables: el estado vive en `std.hot` y Android solo guarda su número (el «handle»).
 
 @derive(Copy, Eq)
-enum Msg { Mas, Cero, Probar, P0, P1, P2, P3, Nueva }
+enum Msg { Mas, Cero, Probar, P0, P1, P2, P3, Nueva, T0, T1, T2, T3 }
 
 struct Cuenta {
     n: u64 = 0
@@ -14,6 +14,7 @@ struct Cuenta {
     // Pregunta rápida pedida (0..3), -1 = conversación nueva, -2 = ninguna.
     quiere: i32 = -2
     largo: i32 = -1
+    pestana: i32 = 0
     estado: i32 = 0
     velocidad: i32 = 0
     texto: str = ""
@@ -72,24 +73,139 @@ struct Anfitrion {
     cuenta: Cuenta
 }
 
-fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
-    let t = ui.Theme.dark()
-    // Android no da los márgenes de las barras a la escena: arriba se deja el alto de la barra de estado y abajo el de navegación.
-    let raiz = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets { left: 24.0, top: 56.0, right: 24.0, bottom: 40.0 } })
-    let boton = v.style(ui.Style { bg: .Some(ui.Color.srgb(214u8, 72u8, 28u8, 1.0)), radius: 14.0, pad: ui.Insets.all(12.0) })
-    v.col("raiz", ui.Box { w: .Fill, h: .Fill, style: raiz }) { mut v =>
-      v.scroll("todo", ui.Box { w: .Fill, h: .Fill, gap: 16.0 }) { mut v =>
-        v.text("titulo", "PyroHorns Blood", ui.StyleId.none())
-        v.text("cuenta", "Toques: ${s.n}", ui.StyleId.none())
-        v.button_box("probar", "Cargar el modelo local", .Fill, .Fixed(48.0), boton, .Probar)
-        v.button_box("p0", "¿Por qué el cielo es azul?", .Fill, .Fixed(44.0), boton, .P0)
-        v.button_box("p1", "Ideas para una app de notas", .Fill, .Fixed(44.0), boton, .P1)
-        v.button_box("p2", "RAM contra almacenamiento", .Fill, .Fixed(44.0), boton, .P2)
-        v.button_box("p3", "Poema sobre el fuego", .Fill, .Fixed(44.0), boton, .P3)
-        v.button_box("nueva", "Conversación nueva", .Fill, .Fixed(44.0), boton, .Nueva)
-        v.text("estado", estado_texto(s), ui.StyleId.none())
+// Etapa 1 (P114): el tema de la app actual («Plasma», oscuro): fondo #101014, vidrio translúcido, tinta #FF9C66, brasa #ff5a28.
+fn col_(r: u8, g: u8, b: u8, a: f32) -> ui.Color { ui.Color.srgb(r, g, b, a) }
+
+struct Est {
+    raiz: ui.StyleId
+    tarjeta: ui.StyleId
+    destacada: ui.StyleId
+    boton: ui.StyleId
+    barra: ui.StyleId
+    activa: ui.StyleId
+    inactiva: ui.StyleId
+    titulo: ui.StyleId
+    subtitulo: ui.StyleId
+    tenue: ui.StyleId
+    tinta: ui.StyleId
+}
+
+fn estilos(mut v: ui.View<Msg>) -> Est {
+    let borde = col_(255u8, 255u8, 255u8, 0.14)
+    Est {
+        // Android no da los márgenes de las barras a la escena: arriba el alto de la barra de estado.
+        raiz: v.style(ui.Style { bg: .Some(col_(16u8, 16u8, 20u8, 1.0)), pad: ui.Insets { left: 16.0, top: 52.0, right: 16.0, bottom: 10.0 } }),
+        tarjeta: v.style(ui.Style { bg: .Some(col_(255u8, 255u8, 255u8, 0.075)), border: .Some(borde), border_w: 1.0, radius: 20.0, pad: ui.Insets.all(14.0) }),
+        destacada: v.style(ui.Style { gradient: .Some(ui.Gradient { from: col_(255u8, 51u8, 102u8, 0.34), to: col_(255u8, 153u8, 0u8, 0.22), vertical: false, rim_alpha: 0.3 }), radius: 22.0, pad: ui.Insets.all(16.0) }),
+        boton: v.style(ui.Style { bg: .Some(col_(214u8, 72u8, 28u8, 1.0)), radius: 14.0, pad: ui.Insets.all(12.0) }),
+        barra: v.style(ui.Style { bg: .Some(col_(28u8, 28u8, 34u8, 0.92)), border: .Some(borde), border_w: 1.0, radius: 999.0, pad: ui.Insets { left: 8.0, top: 6.0, right: 8.0, bottom: 6.0 } }),
+        activa: v.style(ui.Style { bg: .Some(col_(255u8, 255u8, 255u8, 0.12)), color: .Some(col_(255u8, 156u8, 102u8, 1.0)), radius: 999.0, pad: ui.Insets.all(10.0), font: ui.Font { size_pt: 13.0 } }),
+        inactiva: v.style(ui.Style { color: .Some(col_(156u8, 152u8, 147u8, 1.0)), radius: 999.0, pad: ui.Insets.all(10.0), font: ui.Font { size_pt: 13.0 } }),
+        titulo: v.style(ui.Style { font: ui.Font { size_pt: 28.0 } }),
+        subtitulo: v.style(ui.Style { font: ui.Font { size_pt: 17.0 } }),
+        tenue: v.style(ui.Style { color: .Some(col_(156u8, 152u8, 147u8, 1.0)), font: ui.Font { size_pt: 13.0 } }),
+        tinta: v.style(ui.Style { color: .Some(col_(255u8, 156u8, 102u8, 1.0)), font: ui.Font { size_pt: 13.0 } }),
+    }
+}
+
+fn tarjeta_simple(mut v: ui.View<Msg>, clave: str, titulo: str, detalle: str, e: Est) {
+    v.col(clave, ui.Box { w: .Fill, gap: 4.0, style: e.tarjeta }) { mut v =>
+        v.text("${clave}t", titulo, e.subtitulo)
+        v.text("${clave}d", detalle, e.tenue)
+    }
+}
+
+fn pagina_chat(s: Cuenta, mut v: ui.View<Msg>, e: Est) {
+    v.text("titulo", "Chat", e.titulo)
+    v.col("modelo", ui.Box { w: .Fill, gap: 6.0, style: e.destacada }) { mut v =>
+        v.text("modelo_t", "Modelo local · Qwen3-1.7B", e.subtitulo)
+        v.text("estado", estado_texto(s), e.tinta)
+    }
+    v.button_box("probar", "Cargar el modelo local", .Fill, .Fixed(48.0), e.boton, .Probar)
+    v.text("ideas", "Ideas para empezar", e.tenue)
+    v.button_box("p0", "¿Por qué el cielo es azul?", .Fill, .Fixed(44.0), e.boton, .P0)
+    v.button_box("p1", "Ideas para una app de notas", .Fill, .Fixed(44.0), e.boton, .P1)
+    v.button_box("p2", "RAM contra almacenamiento", .Fill, .Fixed(44.0), e.boton, .P2)
+    v.button_box("p3", "Poema sobre el fuego", .Fill, .Fixed(44.0), e.boton, .P3)
+    v.button_box("nueva", "Conversación nueva", .Fill, .Fixed(44.0), e.boton, .Nueva)
+    v.col("resp", ui.Box { w: .Fill, style: e.tarjeta }) { mut v =>
         v.text("respuesta", s.texto, ui.StyleId.none())
-      }
+    }
+}
+
+fn pagina_proyectos(mut v: ui.View<Msg>, e: Est) {
+    v.text("titulo", "Proyectos", e.titulo)
+    v.col("seguir", ui.Box { w: .Fill, gap: 6.0, style: e.destacada }) { mut v =>
+        v.text("seguir_t", "Seguir en", e.tenue)
+        v.text("seguir_n", "Proyecto de ejemplo", e.subtitulo)
+        v.text("seguir_d", "Taller · hace un momento", e.tinta)
+    }
+    v.text("s1", "Del chat", e.tenue)
+    tarjeta_simple(mut v, "c1", "Ideas de la semana", "3 conversaciones", e)
+    tarjeta_simple(mut v, "c2", "Estudio de redes", "5 conversaciones", e)
+    v.text("s2", "Del Taller", e.tenue)
+    tarjeta_simple(mut v, "t1", "App de ejemplo", "Claude Code · Acceso total", e)
+    tarjeta_simple(mut v, "t2", "Sitio web de ejemplo", "OpenCode · Plan", e)
+}
+
+fn pagina_explorar(mut v: ui.View<Msg>, e: Est) {
+    v.text("titulo", "Explorar", e.titulo)
+    v.col("buscar", ui.Box { w: .Fill, style: e.tarjeta }) { mut v =>
+        v.text("buscar_t", "Buscar una función…", e.tenue)
+    }
+    // Las 10 categorías reales de la app y cuántas funciones tiene cada una.
+    let nombres: [str] = ["Inteligencia artificial", "Desarrollo", "Aprendizaje", "Productividad", "Multimedia", "Seguridad", "Conectividad", "Archivos", "Sistema", "Medición"]
+    let cuantas: [i32] = [10, 11, 8, 10, 6, 5, 5, 3, 7, 2]
+    let i: u64 = 0u64
+    while i < 10u64 {
+        tarjeta_simple(mut v, "cat${i}", nombres[i], "${cuantas[i]} funciones", e)
+        i += 1u64
+    }
+}
+
+fn fila_ajuste(mut v: ui.View<Msg>, clave: str, titulo: str, e: Est) {
+    v.col(clave, ui.Box { w: .Fill, style: e.tarjeta }) { mut v =>
+        v.text("${clave}t", titulo, e.subtitulo)
+    }
+}
+
+fn pagina_perfil(mut v: ui.View<Msg>, e: Est) {
+    v.text("titulo", "Perfil", e.titulo)
+    v.col("cuentas", ui.Box { w: .Fill, gap: 6.0, style: e.destacada }) { mut v =>
+        v.text("cuentas_t", "Tus cuentas", e.tenue)
+        v.text("cuentas_d", "Claude · Codex · OpenCode · Antigravity", e.subtitulo)
+    }
+    v.text("g1", "Preferencias", e.tenue)
+    fila_ajuste(mut v, "a1", "Tema y letra", e)
+    fila_ajuste(mut v, "a2", "Voz y dictado", e)
+    fila_ajuste(mut v, "a3", "Asistente y automatización", e)
+    v.text("g2", "Datos", e.tenue)
+    fila_ajuste(mut v, "a4", "Archivo de chats", e)
+    fila_ajuste(mut v, "a5", "Privacidad de mi información", e)
+    v.text("g3", "Sistema", e.tenue)
+    fila_ajuste(mut v, "a6", "Segundo plano y diagnóstico", e)
+    fila_ajuste(mut v, "a7", "Agentes del Taller", e)
+}
+
+fn barra_pestanas(s: Cuenta, mut v: ui.View<Msg>, e: Est) {
+    v.row("barra", ui.Box { w: .Fill, gap: 4.0, style: e.barra }) { mut v =>
+        v.button_box("t0", "Chat", .Fill, .Fixed(44.0), if s.pestana == 0 { e.activa } else { e.inactiva }, .T0)
+        v.button_box("t1", "Proyectos", .Fill, .Fixed(44.0), if s.pestana == 1 { e.activa } else { e.inactiva }, .T1)
+        v.button_box("t2", "Explorar", .Fill, .Fixed(44.0), if s.pestana == 2 { e.activa } else { e.inactiva }, .T2)
+        v.button_box("t3", "Perfil", .Fill, .Fixed(44.0), if s.pestana == 3 { e.activa } else { e.inactiva }, .T3)
+    }
+}
+
+fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
+    let e = estilos(mut v)
+    v.col("raiz", ui.Box { w: .Fill, h: .Fill, gap: 10.0, style: e.raiz }) { mut v =>
+        v.scroll("todo", ui.Box { w: .Fill, h: .Fill, gap: 12.0 }) { mut v =>
+            if s.pestana == 1 { pagina_proyectos(mut v, e) }
+            else if s.pestana == 2 { pagina_explorar(mut v, e) }
+            else if s.pestana == 3 { pagina_perfil(mut v, e) }
+            else { pagina_chat(s, mut v, e) }
+        }
+        barra_pestanas(s, mut v, e)
     }
 }
 
@@ -113,6 +229,10 @@ fn al_recibir(mut s: Cuenta, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<
         .P2 => s.quiere = 2
         .P3 => s.quiere = 3
         .Nueva => s.quiere = -1
+        .T0 => s.pestana = 0
+        .T1 => s.pestana = 1
+        .T2 => s.pestana = 2
+        .T3 => s.pestana = 3
     }
     move cmds
 }
