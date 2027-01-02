@@ -168,7 +168,7 @@ function Documents() {
           </>
         ) : null}
         {last.length ? <T size={12} tone="muted">{last.join('\n')}</T> : null}
-        {docs.length ? <SectionLabel>Bibliotecas</SectionLabel> : null}
+        {docs.length ? <SectionLabel>Bibliotecas</SectionLabel> : <T size={13} tone="muted">Aún no tienes documentos. Usa «Crear una biblioteca» (arriba) para agregar PDF, Word, EPUB o texto y poder preguntarles.</T>}
         {[...libraries].map(([library, list]) => {
           const on = list.filter((d) => d.active).length;
           const title = library || LOOSE;

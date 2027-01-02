@@ -199,6 +199,8 @@ function Aspecto() {
   const modelIcons = useSettings((s) => s.modelIcons);
   const setModelIcons = useSettings((s) => s.setModelIcons);
   const toggleScheme = useSettings((s) => s.toggleScheme);
+  const schemeAuto = useSettings((s) => s.schemeAuto);
+  const setSchemeAuto = useSettings((s) => s.setSchemeAuto);
   const uiFontScale = useSettings((s) => s.uiFontScale);
   const codeFontScale = useSettings((s) => s.codeFontScale);
   const setUiFontScale = useSettings((s) => s.setUiFontScale);
@@ -212,6 +214,13 @@ function Aspecto() {
         subtitle={scheme === 'dark' ? `Grafito con acentos ${theme.label}` : `Apagado: tema claro con acentos ${theme.label}`}
         onPress={toggleScheme}
         end={<Switch isSelected={scheme === 'dark'} onSelectedChange={toggleScheme} />}
+      />
+      <Item
+        icon="moon"
+        title="Tema según la hora"
+        subtitle={schemeAuto ? 'Oscuro desde las 19:00 hasta las 07:00 y claro de día. Tocar «Tema oscuro» lo apaga.' : 'Apagado: el tema queda como lo elijas arriba'}
+        onPress={() => setSchemeAuto(!schemeAuto)}
+        end={<Switch isSelected={schemeAuto} onSelectedChange={setSchemeAuto} />}
       />
       <Item
         icon="chip"

@@ -162,6 +162,15 @@ export default function Sensores() {
     };
   }, [selected, running, appActive, nativeType]);
 
+  // P116: si el sensor dice que arrancó pero no llega ningún dato en 4 s, se avisa (emuladores y teléfonos sin sensor de luz).
+  const [sinDatos, setSinDatos] = useState(false);
+  useEffect(() => {
+    setSinDatos(false);
+    if (!running || !appActive || samples.length) return;
+    const t = setTimeout(() => setSinDatos(true), 4000);
+    return () => clearTimeout(t);
+  }, [selected, running, appActive, samples.length]);
+
   const toggleRunning = () => setRunning((v) => !v);
   const choose = (id: SensorId) => {
     setSelected(id);
@@ -220,6 +229,7 @@ export default function Sensores() {
 
           <Sparkline samples={samples} color={pal.ink} />
           {status ? <T size={12} tone="muted">{status}</T> : null}
+          {!status && sinDatos ? <T size={12} tone="muted">Este sensor no está enviando datos. En un emulador o en un teléfono sin este sensor es normal; prueba moviendo el teléfono o cambiando la luz.</T> : null}
           {selected === 'sonometro' ? (
             <T size={11} tone="muted">dBFS relativo al micrófono, no dB SPL calibrados. La sensibilidad cambia entre teléfonos.</T>
           ) : null}

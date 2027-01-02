@@ -1,7 +1,7 @@
 /** Una nota como tarjeta (estilo Open Keep): color, fijada, título, texto o lista con casillas, etiquetas y recordatorio. */
 import { Pressable, View } from 'react-native';
 import { T } from '@/components/text';
-import { when } from '@/lib/assistant/actions';
+import { cuando as when } from '@/lib/fecha-amigable';
 import { keepOf, progress } from '@/lib/keep';
 import { noteTitle } from '@/lib/notes';
 import type { AgendaItem } from '@/types/chat';

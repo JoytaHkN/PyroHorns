@@ -5,8 +5,10 @@
  * rápida. Ella misma empieza a cargar el modelo del modo y lo espera como mucho MODEL_WAIT_MS; si tarda más, la carga sigue
  * por detrás. Un toque la salta. No hay usuario ni clave.
  */
+import { DICTATION_MODELS } from '@/data/dictation';
+import { dictationInstalled } from '@/lib/voice/dictation-models';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Platform, Pressable, ScrollView, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { contextTokens, modelById } from '@/data/models';
 import { instructionFor } from '@/lib/engine';
@@ -71,7 +73,9 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
       }
       add({ label: 'Preparando voz y dictado…' });
       await wait(step);
-      tick('sin nube');
+      // P116: no se marca «listo» el dictado si su modelo no está descargado.
+      if (Platform.OS === 'android' && !DICTATION_MODELS.some((d) => dictationInstalled(d.id))) tick('dictado sin descargar (Perfil → Voz y dictado)', true);
+      else tick('sin nube');
       add({ label: 'Cargando notas y agenda…' });
       await wait(step);
       tick('todo en local');

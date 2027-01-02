@@ -1,3 +1,4 @@
+import { esDeNoche, msHastaCambio } from '@/lib/tema-horario';
 import { esHuawei } from '@/lib/fabricante';
 import { useChat } from '@/store/chat';
 import { takeAutomation } from '@pyrohorns/llama/src/automations';
@@ -66,6 +67,24 @@ export default function RootLayout() {
   useEffect(() => {
     Uniwind.setTheme(scheme);
   }, [scheme]);
+  // P116: con el tema automático, oscuro de noche y claro de día; se vuelve a mirar justo al anochecer y al amanecer y al volver a la app.
+  const schemeAuto = useSettings((s) => s.schemeAuto);
+  useEffect(() => {
+    if (!schemeAuto) return;
+    let t: ReturnType<typeof setTimeout>;
+    const aplicar = () => {
+      const now = new Date();
+      useSettings.getState().setScheme(esDeNoche(now) ? 'dark' : 'light');
+      clearTimeout(t);
+      t = setTimeout(aplicar, msHastaCambio(now) + 1000);
+    };
+    aplicar();
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && aplicar());
+    return () => {
+      clearTimeout(t);
+      sub.remove();
+    };
+  }, [schemeAuto]);
   // El color elegido llega también a los componentes de HeroUI (interruptores, avisos) y al orbe.
   const theme = useTheme();
   useEffect(() => {
@@ -200,7 +219,7 @@ export default function RootLayout() {
       useSettings.getState().setBackgroundAsked();
       Alert.alert(
         'Que PyroHorns siga funcionando',
-        'El teléfono puede cerrar la app para ahorrar batería. Permite que siga en segundo plano (después lo encuentras en Perfil → Segundo plano y diagnóstico).',
+        'El dispositivo puede cerrar la app para ahorrar batería. Permite que siga en segundo plano (después lo encuentras en Perfil → Segundo plano y diagnóstico).',
         [
           { text: 'Ahora no', style: 'cancel' },
           { text: 'Sin ahorro de batería', onPress: () => openBackgroundSettings('battery') },

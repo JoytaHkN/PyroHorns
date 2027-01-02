@@ -141,7 +141,7 @@ export default function Projects() {
             {restoTaller.length > ANTES ? <Chip label={verTodosTaller ? 'Ver menos' : `Ver los ${restoTaller.length} del Taller`} onPress={() => setVerTodosTaller((v) => !v)} /> : null}
           </>
         )}
-        <Chip label="Abrir el Taller ›" soft onPress={() => router.push('/taller')} />
+        <View style={{ alignSelf: 'flex-start' }}><Chip label="Abrir el Taller ›" soft onPress={() => router.push('/taller')} /></View>
       </ScrollView>
 
       <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>

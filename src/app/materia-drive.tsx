@@ -181,7 +181,7 @@ export default function MateriaDrive() {
         )}
 
         <T size={11} tone="muted">
-          {`Lo que genera queda en el Cuaderno de cada asignatura, marcado como automático; tus archivos y el Drive no se tocan. Se revisa a mano con «Revisar ahora» o sola cuando el teléfono está cargando${conditions().ok ? " (ahora se da)" : ""}.`}
+          {`Lo que genera queda en el Cuaderno de cada asignatura, marcado como automático; tus archivos y el Drive no se tocan. Se revisa a mano con «Revisar ahora» o sola cuando el teléfono está cargando${conditions().ok ? " (ahora mismo sí lo está)" : ""}.`}
         </T>
       </ScrollView>
     </Screen>

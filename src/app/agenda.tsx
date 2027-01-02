@@ -8,7 +8,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { TiraDeslizable } from '@/components/tira-deslizable';
 import { T } from '@/components/text';
 import { useUndo } from '@/components/use-undo';
-import { when } from '@/lib/assistant/actions';
+import { cuando as when } from '@/lib/fecha-amigable';
 import { NotesGate } from '@/components/notas/bloqueo';
 import { ColorPicker } from '@/components/notas/colores';
 import { Ordenar } from '@/components/notas/ordenar';

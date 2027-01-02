@@ -60,7 +60,7 @@ function ProviderKey({ id, note, alCambiar }: { id: CloudProviderId; note: strin
   };
 
   return (
-    <Collapsible title={provider.name} detail={saved ? '● lista · clave guardada en este teléfono' : '○ poner llave · sin clave'} open={open} onToggle={() => setOpen((v) => !v)}>
+    <Collapsible title={provider.name} detail={saved ? '● lista · clave guardada en este teléfono' : '○ sin clave · toca para pegarla'} open={open} onToggle={() => setOpen((v) => !v)}>
       <Input
         placeholder={saved ? 'Pega otra clave para cambiarla' : 'Pega aquí tu clave'}
         value={key}
@@ -124,7 +124,7 @@ export default function Cloud() {
               {listos.map((c) => <Chip key={c.id} label={`● ${CLOUD_PROVIDERS[c.id]?.name ?? c.id}`} onPress={() => setFiltro('con')} />)}
             </View>
           ) : null}
-          <T size={12} tone="muted">{listos.length ? 'Los demás necesitan su llave: tócalos abajo.' : 'Ninguno todavía: toca un proveedor y pega su llave.'}</T>
+          <T size={12} tone="muted">{listos.length ? 'Los demás necesitan su clave: tócalos abajo.' : 'Ninguno todavía: toca un proveedor y pega su clave.'}</T>
         </Glass>
         <Collapsible title="ℹ Privacidad y modelos" open={ayuda} onToggle={() => setAyuda(!ayuda)}>
           <View style={{ padding: 12, gap: 6 }}>

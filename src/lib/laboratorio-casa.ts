@@ -31,7 +31,7 @@ export const OBJETIVOS: Record<ObjetivoId, ObjetivoInfo> = {
   metasploitable: {
     id: 'metasploitable',
     nombre: 'Metasploitable 2',
-    corto: 'Meta. 2',
+    corto: 'Metasploitable 2',
     emoji: '🎯',
     licencia: 'Descarga oficial de Rapid7 (sin licencia libre clara): solo te enlazamos la página oficial; se descarga en tu PC.',
     ramGb: 1,
@@ -207,7 +207,7 @@ export function calcularRam(ramGb: number, perfilId: PerfilRamId, objetivoId: Ob
     mensaje =
       p.wazuh <= 4
         ? `Cabe (${libreGb} GB libres), pero Wazuh con 4 GB va justo: dale 30–60 segundos más al abrir el tablero y apaga Kali mientras lees alertas si el PC se atasca.`
-        : `Cabe justo (quedan ${libreGb} GB libres). Cierra programas pesados en el PC. Con ${ramGb + 16} GB irías sobrado.`;
+        : `Cabe justo (${libreGb === 1 ? 'queda 1 GB libre' : `quedan ${libreGb} GB libres`}). Cierra programas pesados en el PC. Con ${ramGb + 16} GB irías sobrado.`;
   } else if (p.objetivoExtra === 0 && libreGb >= 6) {
     mensaje = `✓ Cabe con holgura (${libreGb} GB libres). Con ese margen podrías encender además un segundo objetivo.`;
   } else {

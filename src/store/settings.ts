@@ -51,6 +51,9 @@ export interface Methodology {
 
 interface SettingsState {
   scheme: SchemePref;
+  /** P116: el tema cambia solo con el anochecer y el amanecer; tocar el interruptor de tema lo apaga. */
+  schemeAuto: boolean;
+  setSchemeAuto: (v: boolean) => void;
   /** Color de la marca (ver `THEMES`). */
   themeId: string;
   /** Carpeta de .gguf elegida por el usuario (ruta del teléfono). Solo se escribe; ninguna lógica la lee todavía. Se conserva para uso futuro. */
@@ -287,6 +290,7 @@ export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
       scheme: 'dark',
+      schemeAuto: false,
       themeId: 'plasma',
       modelsFolder: null,
       setModelsFolder: (modelsFolder) => set({ modelsFolder }),
@@ -467,7 +471,9 @@ export const useSettings = create<SettingsState>()(
       setVoiceReply: (voiceReply) => set({ voiceReply }),
       setAssistant: (assistant) => set({ assistant }),
       setScheme: (scheme) => set({ scheme }),
-      toggleScheme: () => set((s) => ({ scheme: s.scheme === 'dark' ? 'light' : 'dark' })),
+      setSchemeAuto: (schemeAuto) => set({ schemeAuto }),
+      // Elegir el tema a mano apaga el automático (se vuelve a encender en Tema y letra).
+      toggleScheme: () => set((s) => ({ scheme: s.scheme === 'dark' ? 'light' : 'dark', schemeAuto: false })),
       setMode: (mode) => set({ mode, modelOverride: null }),
       setDeep: (deep) => set({ deep }),
       toggleDeep: () => set((s) => ({ deep: !s.deep })),

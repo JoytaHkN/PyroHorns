@@ -21,7 +21,7 @@ import { uid, useChat } from '@/store/chat';
 import { useIncoming } from '@/store/incoming';
 import { checklistText, labelCounts, quickReminders, record, redo, shareText, startHistory, toChecklist, undo, withKeep } from '@/lib/keep';
 import { clearReminder, syncReminder } from '@/lib/keep-notice';
-import { when } from '@/lib/assistant/actions';
+import { cuando as when } from '@/lib/fecha-amigable';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
 import type { AgendaItem, KeepMeta } from '@/types/chat';
@@ -333,7 +333,7 @@ function NoteScreenInner() {
 
         <T size={12} tone="muted" style={{ textAlign: 'center' }}>
           {fromOutside && !existing ? 'Llegó de otra app: revísalo y toca «Guardar nota». Si sales sin guardar, se descarta. ' : 'Se guarda sola al salir. '}
-          Todo queda cifrado en el teléfono. Enlaza otra nota con [[su título]].
+          Todo queda cifrado en este dispositivo. Enlaza otra nota con [[su título]].
         </T>
       </ScrollView>
     </Screen>

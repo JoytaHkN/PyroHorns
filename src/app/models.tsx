@@ -498,6 +498,11 @@ export default function Models() {
             </View>
           ))}
         </View>
+        {opened && !opened.cloud ? (
+          <T size={12} tone="muted">
+            {`Memoria: necesita ≈${estimateRamGiB(opened, opened.defaultCtx, !!area.vision).toFixed(1).replace('.', ',')} GB de RAM${deviceRamGiB ? ` y tu equipo tiene ${deviceRamGiB.toFixed(1).replace('.', ',')} GB` : ''}. «Cabe cómodo» es usar hasta el 40 % de la RAM; «Cabe justo», hasta el 62 %; más de eso «No cabe bien» porque el sistema y la app también necesitan memoria y Android puede cerrarla.`}
+          </T>
+        ) : null}
         {opened ? <Group>{row(opened, 0, !DOWNLOADS[opened.id])}</Group> : null}
 
         <Especialidades />

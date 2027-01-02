@@ -201,7 +201,8 @@ function ReliefOptions({ agent, path }: { agent: NonNullable<WorkshopOptions['ag
       {relief.enabled ? (
         <>
           <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
-            {RELIEF_AGENTS.map((a) => {
+            {/* P116: los elegidos van primero y en su orden (1, 2, 3…); los demás, después. */}
+            {[...RELIEF_AGENTS].sort((x, y) => (relief.order.includes(x) ? relief.order.indexOf(x) : 99) - (relief.order.includes(y) ? relief.order.indexOf(y) : 99)).map((a) => {
               const at = relief.order.indexOf(a);
               return <Chip key={a} label={at >= 0 ? `${at + 1} · ${AGENT_NAME[a]}` : `+ ${AGENT_NAME[a]}`} soft={at < 0} onPress={() => toggle(a)} />;
             })}
