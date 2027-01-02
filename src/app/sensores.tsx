@@ -12,6 +12,7 @@ import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { csvSensor, MAX_MUESTRAS_SENSOR, magnitudVectorial, nombreCsvSensor, ACELERACION_GRAVEDAD, type MuestraSensor, type SensorId } from '@/lib/sensores';
 import { usePalette } from '@/theme/use-palette';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 const TABS: { id: SensorId; icon: string; title: string; subtitle: string; unit: string }[] = [
   { id: 'movimiento', icon: '📳', title: 'Movimiento', subtitle: 'Acelerómetro · x, y, z', unit: 'm/s²' },
@@ -204,11 +205,11 @@ export default function Sensores() {
     <Screen>
       <BackHeader title="Sensores" subtitle="Medición en vivo · los datos permanecen en el teléfono" />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 12, paddingBottom: 36 }} keyboardShouldPersistTaps="handled">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 2 }}>
+        <TiraDeslizable titulo="Sensor">
           {TABS.map((item) => (
             <Tab key={item.id} selected={selected === item.id} icon={item.icon} title={item.title} onPress={() => choose(item.id)} />
           ))}
-        </ScrollView>
+        </TiraDeslizable>
 
         <Glass style={{ borderRadius: 18, padding: 14, gap: 10 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>

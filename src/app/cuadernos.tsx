@@ -35,6 +35,7 @@ import { useMazos } from '@/store/mazos';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 const COVERS = ['📓', '📘', '📗', '📙', '📕', '📔'];
 const cover = (name: string) => COVERS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % COVERS.length]!;
@@ -142,11 +143,11 @@ function Shelf() {
             </Pressable>
           );
         })}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <TiraDeslizable titulo="Traer material">
           <Chip label="☁️ Materia desde Drive" soft onPress={() => router.push('/materia-drive')} />
           <Chip label="🌐 Material abierto" soft onPress={() => router.push('/material')} />
           <Chip label="📁 Documentos y copias" soft onPress={() => router.push('/documentos')} />
-        </ScrollView>
+        </TiraDeslizable>
       </ScrollView>
       <View style={{ paddingHorizontal: 16, paddingTop: 6, paddingBottom: 12 }}>
         <Pill primary icon="plus" label="Nuevo cuaderno" onPress={() => setCreating(true)} />

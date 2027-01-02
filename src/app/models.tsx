@@ -1,7 +1,8 @@
 import { router } from 'expo-router';
 import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
+import { AppState, Pressable, ScrollView, View } from 'react-native';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 import { Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
 import { AREAS, areaDe, cabe, areaPorId, holgura, ordenarPorEquipo, recomendado, type AreaId } from '@/lib/mejores-modelos';
 import { usePalette } from '@/theme/use-palette';
@@ -358,8 +359,6 @@ export default function Models() {
     if (a) byArea.get(a)!.push(m);
   }
   const [tab, setTab] = useState<AreaId>('conversar');
-  const tabsRef = useRef<ScrollViewInstance>(null);
-  const tabX = useRef<Record<string, number>>({});
   const [openCard, setOpenCard] = useState<string | null>(null);
   const area = areaPorId(tab);
   const best = area.candidatos.length ? recomendado(area, deviceRamGiB) : undefined;
@@ -458,15 +457,14 @@ export default function Models() {
             </Glass>
           );
         })()}
-        <ScrollView ref={tabsRef} horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }} contentContainerStyle={{ gap: 4, borderBottomWidth: 1, borderBottomColor: pal.line }}>
+        <TiraDeslizable titulo="Área" resumen={`${area.emoji} ${area.etiqueta}`}>
           {AREAS.map((a) => {
             const on = a.id === tab;
             const n = (byArea.get(a.id) ?? []).length;
             return (
               <Pressable
                 key={a.id}
-                onLayout={(e) => { tabX.current[a.id] = e.nativeEvent.layout.x; }}
-                onPress={() => { setTab(a.id); setOpenCard(null); tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[a.id] ?? 0) - 24), animated: true }); }}
+                                onPress={() => { setTab(a.id); setOpenCard(null); }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
                 style={{ paddingHorizontal: 10, paddingVertical: 10, minHeight: 48, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: on ? pal.ink : 'transparent' }}
@@ -477,7 +475,7 @@ export default function Models() {
               </Pressable>
             );
           })}
-        </ScrollView>
+        </TiraDeslizable>
         {area.nota ? <T size={12} tone="muted">{area.nota}</T> : null}
         {bestModel ? (
           <T size={12}>

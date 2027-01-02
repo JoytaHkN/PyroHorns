@@ -30,7 +30,7 @@ export function Money({ value, revealed, ...rest }: { value: number; revealed?: 
 export function Tabs<K extends string>({ items, value, onChange, scroll = false }: { items: { id: K; label: string }[]; value: K; onChange: (id: K) => void; scroll?: boolean }) {
   if (scroll) {
     return (
-      <TiraDeslizable>
+      <TiraDeslizable titulo="Sección">
         {items.map((t) => (
           <Chip key={t.id} label={t.label} soft={value !== t.id} onPress={() => onChange(t.id)} />
         ))}

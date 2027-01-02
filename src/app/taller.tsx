@@ -51,6 +51,7 @@ import { useConvs } from '@/store/taller-conversaciones';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 /** Apartado para programar, separado del chat general: Claude Code, Codex u OpenCode en el Debian de la app. */
 export default function Taller() {
@@ -366,12 +367,12 @@ export default function Taller() {
         {ready ? (
           <>
             <SectionLabel>{all.length > 1 ? 'Otros proyectos' : 'Proyectos'}</SectionLabel>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
+            <TiraDeslizable titulo="Abrir otro proyecto">
               {all.slice(1).map((p) => (
                 <Chip key={p.path} label={`📁 ${p.name}`} onPress={() => open(p)} onLongPress={() => menu(p)} />
               ))}
               <Chip label="＋ Nuevo" onPress={() => setAdding(true)} />
-            </ScrollView>
+            </TiraDeslizable>
           </>
         ) : null}
         <Collapsible title={`Todos los proyectos (${all.length})`} detail="Buscar, abrir y opciones de cada uno" open={todos} onToggle={() => setTodos((v) => !v)}>

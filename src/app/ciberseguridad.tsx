@@ -27,6 +27,7 @@ import { Alert } from '@/components/dialog';
 import { VideoSheet } from '@/components/video/video-sheet';
 import { VIDEO_DIR } from '@/lib/video/exportar';
 import { guionDeTarjetas } from '@/lib/video/guiones';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 function Chip({ label, on, onPress }: { label: string; on?: boolean; onPress: () => void }) {
   const pal = usePalette();
@@ -220,11 +221,11 @@ export default function Ciberseguridad() {
           </View>
         ) : null}
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <TiraDeslizable titulo="Más herramientas">
           <Pill small icon="cloud" label="Materia desde Drive" onPress={() => router.push('/materia-drive')} />
           <Pill small label="🛰️ Arsenal OSINT" onPress={() => router.push('/arsenal-osint')} />
           <Pill small label="🧪 Laboratorio en casa" onPress={() => router.push('/laboratorio-casa')} />
-        </ScrollView>
+        </TiraDeslizable>
         <T size={11} tone="muted">ℹ Los temas son una guía general hecha por nosotros a partir del nombre de cada asignatura: sigue el programa y el material oficial de tu universidad.</T>
 
         {YEARS.map((y) => (

@@ -6,7 +6,7 @@ import { linuxState, terminalQueue } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, View } from 'react-native';
+import { FlatList, Linking, Pressable, View } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 import { Alert } from '@/components/dialog';
 import { PanelCuadricula } from '@/components/panel-cuadricula';
@@ -21,6 +21,7 @@ import { actualizar, bajarPrimeraVez, listaGuardada, useArsenal } from '@/store/
 import { useIncoming } from '@/store/incoming';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 function Ficha({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {
   const pal = usePalette();
@@ -134,16 +135,16 @@ export default function ArsenalOsint() {
     <View style={{ gap: 10, paddingBottom: 10 }}>
       <Portada total={lista?.length ?? 0} telefono={telefono} />
       <View style={{ flexDirection: 'row' }}><SearchBar value={texto} onChangeText={setTexto} placeholder="Buscar herramienta, tarea o etiqueta" /></View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      <TiraDeslizable titulo="Filtros rápidos">
         <Ficha label="📱 En el teléfono" on={soloTelefono} onPress={() => setSoloTelefono((v) => !v)} />
         <Ficha label={`★ Favoritas${favoritas.length ? ` (${favoritas.length})` : ''}`} on={soloFavoritas} onPress={() => setSoloFavoritas((v) => !v)} />
-      </ScrollView>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+      </TiraDeslizable>
+      <TiraDeslizable titulo="Categoría">
         <Ficha label="Todas" on={cat === null} onPress={() => setCat(null)} />
         {cats.map((c) => (
           <Ficha key={c.id} label={`${categoria(c.id).icono} ${categoria(c.id).label} · ${c.n}`} on={cat === c.id} onPress={() => setCat(cat === c.id ? null : c.id)} />
         ))}
-      </ScrollView>
+      </TiraDeslizable>
       <T size={11} tone="muted">{`${vistas.length} ${vistas.length === 1 ? 'resultado' : 'resultados'}`}</T>
     </View>
   );

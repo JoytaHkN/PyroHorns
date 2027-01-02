@@ -1,6 +1,6 @@
 /** Inicio de Finanzas (como el de Tally): el saldo de cada cuenta arriba, lo gastado del período alrededor de una dona y un toque por gasto. */
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { VasoMeta } from '@/components/meta-viva';
 import { BarraViva } from '@/components/vivo';
@@ -18,6 +18,7 @@ import { usePalette } from '@/theme/use-palette';
 import { Donut, categoryColor } from './donut';
 import type { Go } from './tipos';
 import { Dot, Money, colorOf } from './ui';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; top?: React.ReactNode }) {
   const pal = usePalette();
@@ -130,11 +131,11 @@ export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; to
         />
       </View>
       <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.2, marginTop: 4 }}>UN TOQUE POR GASTO</T>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
+      <TiraDeslizable titulo="Categoría del gasto">
         {cats.map((c) => (
           <Chip key={c} label={`${emojiFor(c)} ${c}`} soft onPress={() => (finTap(), go({ t: 'mov', initial: { kind: 'gasto', category: c } }))} />
         ))}
-      </ScrollView>
+      </TiraDeslizable>
       {/* El cupo de cada tarjeta de crédito con cupo total, como vaso (el mismo de Patrimonio). */}
       {list.filter((a) => a.kind === 'credito' && a.limit && a.limit > 0).map((a) => {
         const libre = balance(a.id, records);

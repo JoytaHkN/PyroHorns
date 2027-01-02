@@ -6,7 +6,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
 import { DiaRapido, HoraRapida } from '@/components/dia-hora';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { PermissionsAndroid, Platform, Pressable, View, ScrollView } from 'react-native';
+import { PermissionsAndroid, Platform, Pressable, View } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Glass } from '@/components/glass';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
@@ -20,6 +20,7 @@ import { useChat } from '@/store/chat';
 import { useSettings } from '@/store/settings';
 import { usePalette, useTheme } from '@/theme/use-palette';
 import { Alert } from '@/components/dialog';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 interface Form {
   id?: string;
@@ -298,12 +299,12 @@ export default function Calendario() {
           <>
             {accounts.length > 1 ? (
               // Una sola fila que se desliza: con varias cuentas ya no empuja el calendario hacia abajo.
-              <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              <TiraDeslizable titulo="Cuentas">
                 <Chip label={`${account ? '' : '✓ '}Todas`} soft={!!account} onPress={() => useSettings.getState().setCalendarAccount(null)} />
                 {accounts.map((a) => (
                   <Chip key={a.id} label={`${account === a.id ? '✓ ' : ''}${a.label}`} soft={account !== a.id} onPress={() => useSettings.getState().setCalendarAccount(a.id)} />
                 ))}
-              </ScrollView>
+              </TiraDeslizable>
             ) : null}
             {hidden ? <T size={12} tone="muted">Los calendarios de esta cuenta están ocultos o sin sincronizar en el teléfono.</T> : null}
             {/* P097: el día manda: qué hay (hoy o el día que elijas), lo próximo y «Nuevo evento»; el mes queda debajo. */}

@@ -42,6 +42,7 @@ import { desktop } from '@/lib/desktop';
 import { useSettings } from '@/store/settings';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 /** ¿Responde el motor del PC? Devuelve el nombre del modelo que tiene cargado, o null. */
 async function probe(): Promise<string | null> {
@@ -167,11 +168,11 @@ function MiPc() {
         </Glass>
 
         <SectionLabel>Tu computador · elige su sistema</SectionLabel>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <TiraDeslizable titulo="Sistema de tu computador">
           {DISTRO_OPTIONS.map((d) => (
             <Chip key={d.id} label={d.label} soft={d.id !== distro} onPress={() => useSettings.getState().setMyPcDistro(d.id as PcDistro)} />
           ))}
-        </ScrollView>
+        </TiraDeslizable>
         <T size={11} tone="muted">Todos los comandos de abajo cambian según lo que elijas aquí.</T>
 
         <AvanceGuia guia={GUIA} titulos={titulos} opcionales={OPCIONALES} />

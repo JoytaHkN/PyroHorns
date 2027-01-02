@@ -19,6 +19,7 @@ import { downloadCommand, downloadedFiles, failureReason, findInPage, phoneUri, 
 import { mimeOfUrl } from '@/lib/stream';
 import { useCast } from '@/store/cast';
 import { useTorrents } from '@/store/torrents';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 const MAX_PAGES = 15;
 
@@ -179,12 +180,12 @@ export default function Torrents() {
             <Pill primary label="Agregar" onPress={() => addText(text)} />
           </View>
         </Glass>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <TiraDeslizable titulo="Agregar de otra forma">
           <Chip label="📋 Pegar" soft onPress={() => void Clipboard.getStringAsync().then((t) => (isMagnet(t) || isTorrentUrl(t) ? addText(t) : setText(t)))} />
           <Chip label="📁 Elegir .torrent" soft onPress={() => void pickFiles()} />
           <Chip label="🔎 Buscar en una página" soft={panel !== 'pagina'} onPress={() => setPanel(panel === 'pagina' ? null : 'pagina')} />
           <Chip label="🔑 Con mi sesión" soft={panel !== 'sesion'} onPress={() => setPanel(panel === 'sesion' ? null : 'sesion')} />
-        </ScrollView>
+        </TiraDeslizable>
 
         {panel === 'pagina' ? (
           <Card title="Buscar en una página abierta al público">

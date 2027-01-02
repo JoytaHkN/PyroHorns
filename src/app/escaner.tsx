@@ -268,7 +268,7 @@ export default function Escaner() {
         {/* P097: manda «escanear un documento»: tipo, botón grande y galería en una sola tarjeta. */}
         <Glass raised fire style={{ borderRadius: 26, padding: 16, gap: 10 }}>
           <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{pages.length ? 'AÑADIR OTRA PÁGINA' : 'ESCANEAR UN DOCUMENTO'}</T>
-          <TiraDeslizable>
+          <TiraDeslizable titulo="Tipo de captura">
             {MODES.map((x) => (
               <Chip key={x.id} label={`${x.emoji} ${x.label}`} soft={mode !== x.id} onPress={() => setMode(x.id)} />
             ))}
@@ -300,7 +300,7 @@ export default function Escaner() {
               ))}
             </View>
 
-            <TiraDeslizable gap={8}>
+            <TiraDeslizable gap={8} titulo="Qué hacer con las páginas" abierta>
               <Chip label="📄 Guardar PDF" onPress={() => void exportPdf()} />
               <Chip label="🔎 Leer el texto" soft onPress={() => void readAll()} />
               <Chip label="📝 Texto a una nota" soft onPress={toNote} />
@@ -542,11 +542,11 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
           </View>
         ) : (
           <>
-            <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+            <TiraDeslizable titulo="Filtro">
               {FILTERS.map((x) => (
                 <Chip key={x.id} label={x.label} soft={page.filter !== x.id} onPress={() => onChange({ ...page, filter: x.id })} />
               ))}
-            </ScrollView>
+            </TiraDeslizable>
             <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
               <Chip label="↺ Girar" soft onPress={() => onChange({ ...page, rotate: (page.rotate + 270) % 360 })} />
               <Chip label="↻ Girar" soft onPress={() => onChange({ ...page, rotate: (page.rotate + 90) % 360 })} />
@@ -555,12 +555,12 @@ function Editor({ page, onChange, onAccept, onCancel, busy, isNew }: { page: Pag
             {signing ? (
               <View style={{ gap: 6 }}>
                 {seals.length === 0 ? <T size={12} tone="muted">Aún no tienes firmas ni huellas guardadas.</T> : null}
-                <ScrollView keyboardShouldPersistTaps="handled" horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingRight: 12 }} style={{ flexGrow: 0, flexShrink: 0 }}>
+                <TiraDeslizable titulo="Firmas y sellos">
                   {seals.map((x) => (
                     <Chip key={x.id} label={`＋ ${x.name}`} soft onPress={() => addStamp(x)} />
                   ))}
                   <Chip label="Crear una" soft onPress={() => router.push('/sellos')} />
-                </ScrollView>
+                </TiraDeslizable>
                 {page.stamps?.length ? (
                   <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                     <T size={12} tone="muted">Arrastra el sello sobre la página.</T>

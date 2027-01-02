@@ -14,6 +14,7 @@ import { modelsUrl, newOnes, parseLive } from '@/lib/cloud-models';
 import { useLiveModels } from '@/store/live-models';
 import { errorSummary } from '@/lib/log';
 import { CLOUD_PROVIDERS } from '@/providers/cloud';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 /** Clave de un proveedor, plegada hasta que se toca (P33): se guarda en el almacén seguro (S5-B) y nunca se vuelve a mostrar. */
 function ProviderKey({ id, note, alCambiar }: { id: CloudProviderId; note: string; alCambiar: () => void }) {
@@ -136,11 +137,11 @@ export default function Cloud() {
           </View>
         </Collapsible>
         {cloudAvailable ? null : <T size={13}>Disponible solo en la app de Android.</T>}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <TiraDeslizable titulo="Mostrar">
           <Chip label={`Todos ${lista.length}`} soft={filtro !== 'todos'} onPress={() => setFiltro('todos')} />
           <Chip label={`Con clave ${listos.length}`} soft={filtro !== 'con'} onPress={() => setFiltro('con')} />
           <Chip label={`Sin clave ${lista.length - listos.length}`} soft={filtro !== 'sin'} onPress={() => setFiltro('sin')} />
-        </ScrollView>
+        </TiraDeslizable>
         {visibles.map((c) => (
           <ProviderKey key={c.id} id={c.id} note={c.free} alCambiar={alCambiar} />
         ))}

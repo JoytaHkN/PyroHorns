@@ -208,7 +208,7 @@ function AgendaInner() {
         ) : null}
         {view === 'tarjetas' ? (
           <View style={{ gap: 10 }}>
-            <TiraDeslizable>
+            <TiraDeslizable titulo="Ver">
               {SECTIONS.map((s) => (
                 <Chip key={s.id} label={s.label} on={section === s.id} onPress={() => (setSection(s.id), setSelected(new Set()))} />
               ))}

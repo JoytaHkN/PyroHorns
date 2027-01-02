@@ -19,6 +19,7 @@ import { READ_TOKENS_PER_SECOND } from '@/lib/skills';
 import { SKILLS_STATUS_SCRIPT, agentsOf, installedCount, parseSkillStatus, type SkillStatus } from '@/lib/skill-status';
 import { useSettings } from '@/store/settings';
 import { usePalette } from '@/theme/use-palette';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 const ALL = CATALOG.flatMap((c) => c.skills);
 
@@ -166,12 +167,12 @@ export default function Habilidades() {
           </View>
         </Collapsible>
         <TextInput value={query} onChangeText={setQuery} placeholder={`🔍 Buscar entre ${ALL.length} habilidades…`} placeholderTextColor={pal.muted} autoCapitalize="none" autoCorrect={false} accessibilityLabel="Buscar habilidades" style={{ borderWidth: 1, borderColor: pal.line, borderRadius: 999, paddingHorizontal: 16, minHeight: 48, color: pal.text }} />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8, paddingRight: 8 }}>
+        <TiraDeslizable titulo="Categoría">
           <Chip label={`Todas ${ALL.length}`} soft={cat !== null} onPress={() => setCat(null)} />
           {CATALOG.map((c) => (
             <Chip key={c.label} label={`${c.emoji} ${c.label} ${c.skills.length}`} soft={cat !== c.label} onPress={() => setCat(cat === c.label ? null : c.label)} />
           ))}
-        </ScrollView>
+        </TiraDeslizable>
         {catActual && Platform.OS === 'android' ? (
           <View style={{ flexDirection: 'row' }}>
             <Chip label="Instalar la categoría en el Taller" onPress={() => toWorkshop(catActual.skills, `«${catActual.label}»`)} />

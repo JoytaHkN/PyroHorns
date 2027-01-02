@@ -10,6 +10,7 @@ import { convertir, convertirBase, convertirDivisa, formatearNumero, leerNumero,
 import { actualizarTasas, estaVigente, fechaTasas, tasasGuardadas, TASAS_ATRIBUCION, type TasasGuardadas } from '@/lib/divisas';
 import { fonts } from '@/theme/tokens';
 import { usePalette } from '@/theme/use-palette';
+import { TiraDeslizable } from '@/components/tira-deslizable';
 
 /** Monedas que se muestran primero (el resto, por orden alfabético). */
 const PRIMERAS = ['USD', 'CLP', 'EUR', 'ARS', 'PEN', 'COP', 'MXN', 'BRL', 'GBP', 'JPY'];
@@ -101,11 +102,11 @@ export default function Conversor() {
     <Screen keyboard>
       <BackHeader title="Conversor" subtitle={`${MAGNITUDES.length} magnitudes · divisas con tasas guardadas`} />
       <ScrollView contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 6, paddingRight: 8 }}>
+        <TiraDeslizable titulo="Magnitud">
           {MAGNITUDES.map((m) => (
             <Chip key={m.id} label={`${m.icono} ${m.nombre}`} on={m.id === magId} onPress={() => { elegir(m.id); setEligiendo(null); }} />
           ))}
-        </ScrollView>
+        </TiraDeslizable>
         {/* P097: manda el resultado, grande; las unidades se cambian desde sus fichas. */}
         <Glass raised fire style={{ borderRadius: 26, padding: 18, gap: 8 }}>
           <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{mag.nombre.toUpperCase()}</T>
