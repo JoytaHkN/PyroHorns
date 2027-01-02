@@ -383,7 +383,7 @@ export default function ChatScreen() {
           // Desplazable: con el teclado abierto no se monta sobre la barra superior (P32-9).
           <ScrollView
             keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}
+            contentContainerStyle={{ flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: 24, paddingBottom: 48, gap: 12 }}
           >
             {/* Con letra grande la bienvenida (orbe y saludo) se hace más compacta: es decorativa y dejaba solo una franja para
                 leer (probadora Grace). */}
@@ -434,10 +434,10 @@ export default function ChatScreen() {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ alignSelf: 'stretch', flexGrow: 0, marginTop: 12 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 4 }}>
               {/* P91: lo nuevo del día en programación, informática e IA; sin conexión, las de siempre. */}
               {(ideas?.ideas.length ? ideas.ideas.map((i) => ({ key: i.url, text: i.text, prompt: i.prompt, emoji: '📰' })) : SUGGESTIONS.map((t) => ({ key: t, text: t, prompt: t, emoji: '✨' }))).map((s) => (
-                <Pressable key={s.key} onPress={() => onSend(s.prompt)} accessibilityRole="button" accessibilityLabel={s.text} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, maxWidth: 260 })}>
-                  <Glass style={{ borderRadius: 999, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                <Pressable key={s.key} onPress={() => onSend(s.prompt)} accessibilityRole="button" accessibilityLabel={s.text} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1, maxWidth: 300, minHeight: 48 })}>
+                  <Glass style={{ borderRadius: 22, paddingVertical: 10, paddingHorizontal: 14, flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                     <T size={13}>{s.emoji}</T>
-                    <T size={13} numberOfLines={1} style={{ flexShrink: 1 }}>
+                    <T size={13} numberOfLines={2} style={{ flexShrink: 1 }}>
                       {s.text}
                     </T>
                   </Glass>

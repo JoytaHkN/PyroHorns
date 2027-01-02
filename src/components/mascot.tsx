@@ -46,7 +46,7 @@ export function Mascot({ size = 40, style, estado }: { size?: number; style?: St
       <Image source={ORB} style={[{ width: full, height: full }, style]} accessibilityLabel={estado === 'error' ? 'PyroHorns, con un problema' : estado === 'trabajando' ? 'PyroHorns, trabajando' : 'PyroHorns'} />
       {marca ? (
         <View style={{ position: 'absolute', right: -size * 0.02, bottom: size * 0.02, width: Math.max(18, size * 0.24), height: Math.max(18, size * 0.24), borderRadius: 99, backgroundColor: estado === 'error' ? COLOR_ERROR : '#22C55E', alignItems: 'center', justifyContent: 'center' }}>
-          <T weight="bold" size={Math.max(11, size * 0.14)} style={{ color: '#fff' }}>{marca}</T>
+          <T weight="bold" size={Math.max(11, size * 0.14)} maxScale={1} leading={1} style={{ color: '#fff' }}>{marca}</T>
         </View>
       ) : null}
     </Animated.View>

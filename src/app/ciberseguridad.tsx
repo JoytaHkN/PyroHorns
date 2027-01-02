@@ -199,7 +199,7 @@ export default function Ciberseguridad() {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <Chip label={`🔥 ${streak} ${streak === 1 ? 'día' : 'días'}`} onPress={() => {}} />
               <Chip label={`⭐ ${xp}`} onPress={() => {}} />
-              <T size={11} tone="muted" style={{ flex: 1 }}>{`${overall.done}/${overall.total} temas · bimestre ${current}/20`}</T>
+              <T size={11} tone="muted" style={{ width: '100%', order: 5 } as object}>{`${overall.done}/${overall.total} temas · bimestre ${current}/20`}</T>
               <Pill small primary label="Estudiar ➤" onPress={() => ((DECKS[siguiente.s.id]?.length ?? 0) >= 4 ? setSession(siguiente.s) : setOpenSubject(siguiente.s.id))} />
             </View>
           </Glass>

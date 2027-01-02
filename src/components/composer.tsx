@@ -267,8 +267,9 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
       />
       {images.length > 0 ? (
         <View style={{ gap: 6 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <T size={12} tone="muted" style={{ flex: 1 }}>
+          {/* P116: el texto ocupa su propia línea y las opciones van debajo (en una columna angosta se comprimía el nombre). */}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+            <T size={12} tone="muted" style={{ width: '100%' }}>
               {images.length === 1 ? images[0]!.name : `${images.length} imágenes · toca una para verla · ✕ para quitarla`}
               {'\n'}{ocr ? 'Se transcribirá el texto.' : 'Escribe qué quieres saber o envíalas sin texto para que las describa.'}
             </T>
@@ -287,7 +288,7 @@ export function Composer({ queueKey = 'nuevo', busy, onSend, onStop, onOpenAgent
                 </T>
               </Pressable>
             ))}
-            <Pressable hitSlop={8} onPress={() => { images.forEach((i) => discardImage(i.path)); setImages([]); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar todas las imágenes" style={{ padding: 8 }}>
+            <Pressable hitSlop={8} onPress={() => { images.forEach((i) => discardImage(i.path)); setImages([]); setOcr(false); }} accessibilityRole="button" accessibilityLabel="Quitar todas las imágenes" style={{ minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="close" size={18} color={pal.muted} />
             </Pressable>
           </View>

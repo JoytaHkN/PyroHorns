@@ -119,7 +119,8 @@ export function Intro({ onDone, full }: { onDone: () => void; full: boolean }) {
             </Animated.Text>
           ))}
         </View>
-        <T size={11} tone="muted" style={{ letterSpacing: 4, textTransform: 'uppercase', marginTop: 4, marginBottom: 22 }}>
+        {/* P116: una sola línea (con letra grande «TUYA» quedaba sola en otra). */}
+        <T size={11} tone="muted" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} maxScale={1.15} style={{ letterSpacing: 3, textTransform: 'uppercase', marginTop: 4, marginBottom: 22, textAlign: 'center', alignSelf: 'stretch' }}>
           Inteligente · Viva · Tuya
         </T>
         <Glass style={{ width: '100%', maxWidth: 380, padding: 18, borderRadius: 22 }}>
