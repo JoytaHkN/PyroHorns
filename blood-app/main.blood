@@ -59,15 +59,17 @@ struct Anfitrion {
 
 fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
     let t = ui.Theme.dark()
-    let raiz = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
+    // Android no da los márgenes de las barras a la escena: arriba se deja el alto de la barra de estado y abajo el de navegación.
+    let raiz = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets { left: 24.0, top: 56.0, right: 24.0, bottom: 40.0 } })
+    let boton = v.style(ui.Style { bg: .Some(ui.Color.srgb(214u8, 72u8, 28u8, 1.0)), radius: 14.0, pad: ui.Insets.all(12.0) })
     v.col("raiz", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: raiz }) { mut v =>
         v.text("titulo", "PyroHorns Blood", ui.StyleId.none())
         v.text("cuenta", "Toques: ${s.n}", ui.StyleId.none())
         v.row("botones", ui.Box { gap: 12.0 }) { mut v =>
-            v.button("mas", "Sumar uno", .Mas)
-            v.button("cero", "Volver a cero", .Cero)
+            v.button_box("mas", "Sumar uno", .Fixed(150.0), .Fixed(48.0), boton, .Mas)
+            v.button_box("cero", "Volver a cero", .Fixed(170.0), .Fixed(48.0), boton, .Cero)
         }
-        v.button("probar", "Probar modelo local", .Probar)
+        v.button_box("probar", "Probar modelo local", .Fill, .Fixed(52.0), boton, .Probar)
         v.text("estado", estado_texto(s), ui.StyleId.none())
         v.text("respuesta", s.texto, ui.StyleId.none())
     }
