@@ -12,7 +12,7 @@ import { T } from '@/components/text';
 import { DescribirFotoSheet } from '@/components/describir-foto-sheet';
 import { desktop } from '@/lib/desktop';
 import { appIn, appOut, FOTO_TOOLS, iopaintName, isPhoto, MARCA_BUSCA, PHONE_IN, PHONE_OUT, photoName, PICK_TOOLS, toolOf, toolUrl, type FotoTool, type MarcaBusca } from '@/lib/fotos-pro';
-import { errorSummary } from '@/lib/log';
+import { amigable } from '@/lib/error-amigable';
 import { MEJORAR_DEFAULT, MEJORAR_PASOS, type MejorarPaso } from '@/lib/mejorar-fotos';
 import { appDir, emptyDir, fotoJobId, fotosFail, fotosHalt, fotosStart, lastResult, photosIn, setFotoResult, useFotosPro, type FotoRun } from '@/store/fotos-pro';
 import { useLocalServers } from '@/store/local-servers';
@@ -180,7 +180,7 @@ export default function FotosPro() {
       const stamp = Date.now();
       await Promise.all(picked.map((uri, i) => new File(uri).copy(new File(inDir, photoName(uri, stamp, i)))));
     } catch (e) {
-      fotosFail(key, `No pude preparar las fotos: ${errorSummary(e)}`);
+      fotosFail(key, `No pude preparar las fotos: ${amigable(e).texto}`);
       return;
     } finally {
       preparing.current = false;

@@ -1,3 +1,4 @@
+import { avisarFaltaModeloBusqueda } from '@/lib/falta-busqueda';
 import { File, Paths, Directory } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -55,10 +56,7 @@ export default function Supervivencia() {
   const ask = async () => {
     if (busy) return;
     if (!embedModelPath()) {
-      Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear el primer cuaderno.', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Ir', onPress: () => router.push('/biblioteca-nueva') },
-      ]);
+      avisarFaltaModeloBusqueda();
       return;
     }
     setBusy(true);

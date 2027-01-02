@@ -1,4 +1,5 @@
 /** «Mi material» de una asignatura: subir lo que entrega la universidad y verlo unido a los temas. */
+import { avisarFaltaModeloBusqueda } from '@/lib/falta-busqueda';
 import { File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
@@ -40,10 +41,7 @@ export function SubjectMaterial({ subject }: { subject: Subject }) {
 
   const ready = () => {
     if (embedModelPath()) return true;
-    Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear la primera biblioteca.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Ir', onPress: () => router.push('/biblioteca-nueva') },
-    ]);
+    avisarFaltaModeloBusqueda();
     return false;
   };
   const join = async () => {

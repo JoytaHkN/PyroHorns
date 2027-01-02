@@ -1,7 +1,8 @@
+import { avisarFaltaModeloBusqueda } from '@/lib/falta-busqueda';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Switch } from 'heroui-native';
-import { useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Tile3D } from '@/components/icons';
@@ -51,23 +52,33 @@ function byLibrary(docs: Doc[]): [string, Doc[]][] {
   return [...map];
 }
 
+const ultima = (list: Doc[]) => (list.length ? Math.max(...list.map((d) => d.createdAt)) : 0);
+
 function Shelf() {
   // Solo las fuentes de un Cuaderno: una biblioteca RAG creada en «Mis documentos» no debe aparecer aquí (son apartados independientes).
   const allDocs = useChat((s) => s.docs);
   const docs = useMemo(() => allDocs.filter((d) => d.scope === 'notebook'), [allDocs]);
   const decks = useMazos((s) => s.decks);
   const books = useCuadernos((s) => s.books);
-  const notebooks = useMemo(() => byLibrary(docs), [docs]);
+  // P116: un cuaderno recién creado (sin fuentes aún) también se lista: vive en `books`, no solo en sus documentos.
+  const notebooks = useMemo(() => {
+    const list = byLibrary(docs);
+    const known = new Set(list.map(([l]) => l));
+    for (const name of Object.keys(books)) if (name && name !== LOOSE && !known.has(name)) list.push([name, []]);
+    return list;
+  }, [docs, books]);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
   const pal = usePalette();
-  const reciente = useMemo(() => [...notebooks].sort((a, b) => Math.max(...b[1].map((d) => d.createdAt)) - Math.max(...a[1].map((d) => d.createdAt)))[0] ?? null, [notebooks]);
+  const reciente = useMemo(() => [...notebooks].sort((a, b) => ultima(b[1]) - ultima(a[1]))[0] ?? null, [notebooks]);
   const resto = notebooks.filter(([l]) => l !== reciente?.[0]);
   const open = (library: string) => router.push({ pathname: '/cuadernos', params: { c: library || LOOSE } });
   const createNotebook = () => {
     const name = newName.trim();
     if (!name) return;
     if (notebooks.some(([library]) => library === name)) return Alert.alert('Ya existe', `Ya tienes un cuaderno llamado «${name}».`);
+    // Se anota ya, para que el cuaderno exista aunque se salga sin agregar fuentes.
+    useCuadernos.getState().patch(name, () => ({}));
     setCreating(false);
     setNewName('');
     open(name);
@@ -103,7 +114,7 @@ function Shelf() {
               <T size={20} weight="bold" numberOfLines={2} maxScale={1.3}>{`${cover(reciente[0] || LOOSE)} ${reciente[0] || LOOSE}`}</T>
               {books[reciente[0]]?.overview?.summary ? <T size={13} tone="muted" numberOfLines={2} maxScale={1.3}>{books[reciente[0]]!.overview!.summary}</T> : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
-                <T size={12} tone="muted" style={{ flex: 1 }}>{`${reciente[1].length} ${reciente[1].length === 1 ? 'fuente' : 'fuentes'} · ${haceCuanto(Math.max(...reciente[1].map((d) => d.createdAt)), Date.now())}`}</T>
+                <T size={12} tone="muted" style={{ flex: 1 }}>{reciente[1].length ? `${reciente[1].length} ${reciente[1].length === 1 ? 'fuente' : 'fuentes'} · ${haceCuanto(ultima(reciente[1]), Date.now())}` : 'Sin fuentes todavía · agrega la primera'}</T>
                 <Pill small primary label="Abrir ➤" onPress={() => open(reciente[0])} />
               </View>
             </Glass>
@@ -124,7 +135,7 @@ function Shelf() {
                 <Tile3D emoji={cover(library || LOOSE)} size={40} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <T weight="semibold" numberOfLines={2} maxScale={1.3}>{library || LOOSE}</T>
-                  <T size={11} tone="muted" maxScale={1.3}>{`${list.length} ${list.length === 1 ? 'fuente' : 'fuentes'} · ${haceCuanto(Math.max(...list.map((d) => d.createdAt)), Date.now())}${made ? ` · ${made} materiales` : ''}${cards ? ` · ${cards} tarjetas` : ''}`}</T>
+                  <T size={11} tone="muted" maxScale={1.3}>{`${list.length ? `${list.length} ${list.length === 1 ? 'fuente' : 'fuentes'} · ${haceCuanto(ultima(list), Date.now())}` : 'Sin fuentes todavía'}${made ? ` · ${made} materiales` : ''}${cards ? ` · ${cards} tarjetas` : ''}`}</T>
                 </View>
                 <T size={16} tone="muted">›</T>
               </Glass>
@@ -154,6 +165,11 @@ function Notebook({ library }: { library: string }) {
   const mine = useMemo(() => docs.filter((d) => (d.library ?? '') === library && d.scope === 'notebook'), [docs, library]);
   const notes = notesOf(items, name).length;
   const [tab, setTab] = useState<Tab>(mine.length ? 'Chat' : 'Fuentes');
+  // P116: cada pestaña se abre arriba (Estudio llegaba desplazada hacia abajo por donde iba la anterior).
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [tab]);
   const [load, setLoad] = useState<ImportProgress | null>(null);
   const status = load?.text ?? null;
   const [question, setQuestion] = useState('');
@@ -171,10 +187,7 @@ function Notebook({ library }: { library: string }) {
 
   const ready = () => {
     if (embedModelPath()) return true;
-    Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear el primer cuaderno.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Ir', onPress: () => router.push('/biblioteca-nueva') },
-    ]);
+    avisarFaltaModeloBusqueda();
     return false;
   };
   const upload = async () => {
@@ -277,8 +290,9 @@ function Notebook({ library }: { library: string }) {
       {tab === 'Chat' ? (
         <NotebookChat library={library} name={name} extra={searchBlock} />
       ) : (
-      <ScrollView contentContainerStyle={{ padding: 12, gap: 10 }} keyboardShouldPersistTaps="handled">
-        {tab === 'Fuentes' ? (
+      <ScrollView ref={scrollRef} contentContainerStyle={{ padding: 12, gap: 10, paddingBottom: 260 }} keyboardShouldPersistTaps="handled">
+        {/* P116: sigue montada al cambiar de pestaña, para no perder el texto pegado ni el enlace a medio escribir. */}
+        <View style={{ display: tab === 'Fuentes' ? 'flex' : 'none', gap: 10 }}>
           <>
             <Group>
               <Item first icon="plus" title="Añadir archivos" subtitle="PDF, Word, PowerPoint, texto, audios, videos, fotos o .zip" onPress={() => void upload()} />
@@ -334,13 +348,13 @@ function Notebook({ library }: { library: string }) {
                 })}
               </Group>
             ) : null}
-            <T size={11} tone="muted">El interruptor enciende o apaga la fuente: el chat y el estudio solo usan las encendidas.</T>
+            {mine.length ? <T size={11} tone="muted">El interruptor enciende o apaga la fuente: el chat y el estudio solo usan las encendidas.</T> : null}
           </>
-        ) : null}
+        </View>
         {tab === 'Notas' ? <NotebookNotes library={library} name={name} /> : null}
         {/* Sigue montado al cambiar de pestaña para no cortar lo que está escribiendo. */}
         <View style={{ display: tab === 'Estudio' ? 'flex' : 'none' }}>
-          <Studio library={library} />
+          <Studio library={library} onVerFuentes={() => setTab('Fuentes')} />
         </View>
       </ScrollView>
       )}

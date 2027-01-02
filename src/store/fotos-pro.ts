@@ -10,7 +10,7 @@ import { keepWorking } from '@/lib/background';
 import { diag } from '@/lib/diag-log';
 import { appIn, appOut, errorLines, fotoEnd, fotoLine, isPhoto, PHONE_IN, PHONE_OUT, progressText, runScript, toolOf, type FotoTool, type MarcaBusca } from '@/lib/fotos-pro';
 import { JOB_PREFIX } from '@/lib/linux-job';
-import { errorSummary } from '@/lib/log';
+import { amigable } from '@/lib/error-amigable';
 import { unloadLlamaModel } from '@/providers/llama';
 import { useLocalServers, waitForServer } from '@/store/local-servers';
 
@@ -170,7 +170,7 @@ export async function fotosStart(key: FotoTool, run?: FotoRun): Promise<boolean>
   } catch (e) {
     if (!alive()) return false;
     close({ skip: true });
-    set({ running: false, status: '', error: errorSummary(e) });
+    set({ running: false, status: '', error: amigable(e).texto });
     return false;
   }
   // «Detener» mientras arrancaba: el proceso pudo empezar después de la orden de parar.

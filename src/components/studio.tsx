@@ -74,7 +74,7 @@ const dayLabel = (at: number) => new Date(at).toLocaleDateString('es-CL', { day:
  * El «estudio» de un cuaderno (como el Studio de NotebookLM y better-vault): el modelo local saca material de las fuentes y cada
  * resultado queda guardado en una lista para volver a abrirlo.
  */
-export function Studio({ library }: { library: string }) {
+export function Studio({ library, onVerFuentes }: { library: string; onVerFuentes?: () => void }) {
   const docs = useChat((s) => s.docs);
   const decks = useMazos((s) => s.decks);
   const books = useCuadernos((s) => s.books);
@@ -108,6 +108,8 @@ export function Studio({ library }: { library: string }) {
   const [quien, setQuien] = useState('');
   const stop = useRef<AbortController | null>(null);
   const name = library || 'Sueltos';
+  // P116: sin fuentes encendidas no hay nada que crear; se dice qué hacer en vez de un botón que solo falla.
+  const hayFuentes = docs.some((x) => (x.library ?? '') === library && x.scope === 'notebook' && x.active);
   const deckId = `estudio:${library}`;
   const hosts = HOSTS.slice(0, hostCount);
   const item = useMemo(() => saved.find((s) => s.id === openId) ?? null, [saved, openId]);
@@ -137,7 +139,7 @@ export function Studio({ library }: { library: string }) {
         texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
         used.push(d.name);
       }
-      if (!texts.length) throw new Error('Este cuaderno no tiene documentos encendidos.');
+      if (!texts.length) throw new Error('Este cuaderno no tiene fuentes encendidas. Agrega un archivo, texto o enlace en la pestaña Fuentes y enciende su interruptor.');
       // P061 (D): el modelo elegido para este cuaderno (en «Automático», OpenCode → Claude Code → el del chat); un agente lee mucho más.
       const { valor: raw, turno } = await conEstudio(
         library,
@@ -250,7 +252,7 @@ export function Studio({ library }: { library: string }) {
     void correr(it, 'Audio con capítulos', async (avance, signal) => {
       const texts: string[] = [];
       for (const d of docs.filter((x) => (x.library ?? '') === library && x.scope === 'notebook' && x.active)) texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
-      if (!texts.length) throw new Error('Este cuaderno no tiene documentos encendidos.');
+      if (!texts.length) throw new Error('Este cuaderno no tiene fuentes encendidas. Agrega un archivo, texto o enlace en la pestaña Fuentes y enciende su interruptor.');
       avance({ texto: 'Escribiendo los capítulos…', parte: 0.02 });
       const { valor: raw } = await conEstudio(library, (t) => longAnswer(chapterScriptPrompt(pickContext(texts, t.contexto), name, 5), { maxChars: t.contexto > CONTEXTO_TELEFONO ? 9000 : 3000, signal, ...opcionesTurno(t) }), { signal });
       const chapters = parseChapters(cleanArtifact(raw));
@@ -290,7 +292,7 @@ export function Studio({ library }: { library: string }) {
         texts.push(...(await chunksOfDoc(d.id)).map((c) => c.text));
         used.push(d.name);
       }
-      if (!texts.length) throw new Error('Este cuaderno no tiene documentos encendidos.');
+      if (!texts.length) throw new Error('Este cuaderno no tiene fuentes encendidas. Agrega un archivo, texto o enlace en la pestaña Fuentes y enciende su interruptor.');
       const que = verAnimar.trim();
       const { html, agente } = await crearAnimacion(
         library,
@@ -425,6 +427,12 @@ export function Studio({ library }: { library: string }) {
         </Glass>
       ) : item ? (
         show(item)
+      ) : !hayFuentes ? (
+        <Glass raised style={{ borderRadius: 22, padding: 16, gap: 10 }}>
+          <T weight="semibold" size={16}>Primero agrega una fuente</T>
+          <T size={13} tone="muted">El estudio (resúmenes, cuestionarios, tarjetas, presentaciones y el audio con presentadores) se arma con tus fuentes. Agrega un archivo, un texto o un enlace y deja su interruptor encendido.</T>
+          {onVerFuentes ? <View style={{ flexDirection: 'row' }}><Pill small primary label="Ir a Fuentes" onPress={onVerFuentes} /></View> : null}
+        </Glass>
       ) : (
         <>
           <SectionLabel>¿Qué quieres crear?</SectionLabel>

@@ -1,4 +1,5 @@
 /** Chat de un cuaderno (como el de NotebookLM): responde solo con tus fuentes, cita [1] [2] y deja ver el fragmento de cada cita. */
+import { avisarFaltaModeloBusqueda } from '@/lib/falta-busqueda';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, TextInput, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
@@ -23,7 +24,6 @@ import { errorSummary } from '@/lib/log';
 import { stopSpeaking } from '@/lib/voice/speak';
 import { chunksOfDoc, uid, useChat } from '@/store/chat';
 import { bookOf, useCuadernos, type Msg } from '@/store/cuadernos';
-import { router } from 'expo-router';
 import { Spinner } from '@/components/spinner';
 
 /** Marca del conjunto de fuentes encendidas: si cambia, el resumen guardado ya no es de lo que hay ahora. */
@@ -53,7 +53,7 @@ export function NotebookChat({ library, name, extra }: { library: string; name: 
 
   const ready = () => {
     if (embedModelPath()) return true;
-    Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear el primer cuaderno.', [{ text: 'Cancelar', style: 'cancel' }, { text: 'Ir', onPress: () => router.push('/biblioteca-nueva') }]);
+    avisarFaltaModeloBusqueda();
     return false;
   };
   const put = (m: Msg) => useCuadernos.getState().patch(library, (b) => ({ chat: [...b.chat, m] }));

@@ -3,6 +3,7 @@
  * probar en node: las órdenes de shell, la lectura de `yt-dlp -J`, del progreso y de los errores, y las cookies en formato Netscape.
  * La parte del teléfono (Debian, galería, historial) está en `videos-motor.ts`.
  */
+import { amigable } from '@/lib/error-amigable';
 import { FFMPEG_CHECK, shellQuote } from './video-texto';
 
 /**
@@ -554,6 +555,9 @@ export function parseHistory(raw: string | null): Descarga[] {
  */
 export function resumenError(raw: string): { resumen: string; detalle?: string } {
   const text = raw.trim();
+  // P116: si la causa es que falta Linux (Debian), eso es lo que se dice (antes quedaba escondido en el detalle técnico).
+  const falta = amigable(text);
+  if (/Linux \(Debian\)/.test(falta.texto)) return { resumen: falta.texto, detalle: text };
   if (!/Exception|Error:|has been rejected|java\.|kotlin\.|at [a-z.]+\(|FileSystem/i.test(text)) return { resumen: text };
   const donde = /no se pudo guardar en ([^:]+):/i.exec(text)?.[1]?.trim();
   if (/FileNotFound|Failed to determine if|is child of|Missing file|rejected|EACCES|Permission|ENOENT/i.test(text)) {

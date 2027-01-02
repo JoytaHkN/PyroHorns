@@ -7,6 +7,7 @@ import { Keyboard, Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { noticeMs, QUICK_NOTICE } from '@/lib/aviso-rapido';
+import { amigable, esErrorTecnico } from '@/lib/error-amigable';
 import { useScheme } from '@/theme/use-palette';
 import { Sheen, useGlass } from './glass';
 import { Pill } from './premium';
@@ -47,6 +48,12 @@ export const Alert = {
     useNotice.setState({ notice: { id: ++next, title, message } });
   },
   alert(title: string, message?: string, buttons?: DialogButton[], options?: { cancelable?: boolean; onDismiss?: () => void }) {
+    // P116: un error nativo («Call to function … Caused by: java…») se dice en español; si solo fue cancelar un selector, no se avisa.
+    if (message && !buttons?.length && esErrorTecnico(message)) {
+      const a = amigable(message);
+      if (a.cancelado) return;
+      message = a.texto;
+    }
     // Confirmar algo hecho no necesita que se toque «Aceptar».
     // Solo confirmaciones cortas: las que traen instrucciones o advertencias (o esperan al cerrarse) siguen en ventana.
     if (!buttons?.length && !options?.onDismiss && QUICK_NOTICE.has(title) && (!message || message.length <= 80)) return Alert.notice(title, message);

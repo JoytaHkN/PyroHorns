@@ -1,3 +1,4 @@
+import { avisarFaltaModeloBusqueda } from '@/lib/falta-busqueda';
 import { Directory, File, Paths } from 'expo-file-system';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
@@ -25,10 +26,7 @@ export default function MaterialScreen() {
   const bring = async (m: Material) => {
     if (busy) return;
     if (!embedModelPath()) {
-      Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear la primera biblioteca.', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Ir', onPress: () => router.push('/biblioteca-nueva') },
-      ]);
+      avisarFaltaModeloBusqueda();
       return;
     }
     stop.current = false;

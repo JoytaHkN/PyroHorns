@@ -1,8 +1,8 @@
+import { avisarFaltaModeloBusqueda } from '@/lib/falta-busqueda';
 import { linuxState } from '@pyrohorns/llama/src/terminal';
 import * as Clipboard from 'expo-clipboard';
 import { Directory, File } from 'expo-file-system';
 import { Switch } from 'heroui-native';
-import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
@@ -128,10 +128,7 @@ export default function Nubes() {
 
   const bring = async (cloud: CloudId, path: string, dir: boolean) => {
     if (!embedModelPath()) {
-      Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear la primera biblioteca.', [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Ir', onPress: () => router.push('/biblioteca-nueva') },
-      ]);
+      avisarFaltaModeloBusqueda();
       return;
     }
     try {

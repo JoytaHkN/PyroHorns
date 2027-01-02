@@ -1,4 +1,5 @@
 /** Notas de un cuaderno (como las de NotebookLM): lo que guardaste de las respuestas y del estudio; una nota se puede volver fuente. */
+import { avisarFaltaModeloBusqueda } from '@/lib/falta-busqueda';
 import { File, Paths } from 'expo-file-system';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -27,7 +28,7 @@ export function NotebookNotes({ library, name }: { library: string; name: string
   const toSource = async (id: string) => {
     const note = mine.find((n) => n.id === id);
     if (!note || busy) return;
-    if (!embedModelPath()) return Alert.alert('Falta el modelo de búsqueda', 'Se descarga al crear el primer cuaderno.');
+    if (!embedModelPath()) return avisarFaltaModeloBusqueda();
     setBusy(true);
     try {
       const fileName = `${(note.title ?? 'Nota').replace(/[\\/:*?"<>|]+/g, ' ').trim()}.txt`;
