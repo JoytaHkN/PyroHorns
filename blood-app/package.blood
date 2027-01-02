@@ -20,6 +20,7 @@ Package {
             "pyro_evento",
             "pyro_llm_iniciar",
             "pyro_llm_preguntar",
+            "pyro_llm_largo",
             "pyro_llm_estado",
             "pyro_llm_tps10",
             "pyro_llm_cola",

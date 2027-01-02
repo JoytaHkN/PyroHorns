@@ -13,6 +13,7 @@ struct Cuenta {
     pedir: bool = false
     // Pregunta rápida pedida (0..3), -1 = conversación nueva, -2 = ninguna.
     quiere: i32 = -2
+    largo: i32 = -1
     estado: i32 = 0
     velocidad: i32 = 0
     texto: str = ""
@@ -35,6 +36,7 @@ extern service Llm {
     fn estado() -> i32 = "pyro_llm_estado"
     fn tps10() -> i32 = "pyro_llm_tps10"
     fn cola() -> i32 = "pyro_llm_cola"
+    fn largo() -> i32 = "pyro_llm_largo"
     fn byte(i: i32) -> i32 = "pyro_llm_byte"
 }
 
@@ -51,7 +53,9 @@ fn leer_modelo(mut c: Cuenta) needs { Llm } {
     }
     c.estado = Llm.estado()
     c.velocidad = Llm.tps10()
-    if c.estado != 0 {
+    let largo = Llm.largo()
+    if c.estado != 0 && largo != c.largo {
+        c.largo = largo
         let n = Llm.cola()
         let bs: Vec<u8> = []
         let i: i32 = 0

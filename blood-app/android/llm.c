@@ -23,7 +23,7 @@ static size_t g_n = 0;
 // 0 = libre, 1 = cargando, 2 = generando, 3 = listo, -1 = error (el motivo queda en el texto).
 static volatile int g_estado = 0;
 static volatile int g_tps10 = 0;
-static char g_cola[1024];
+static char g_cola[8192];
 static size_t g_cola_n = 0;
 
 static const char *RUTAS[] = {
@@ -97,7 +97,10 @@ static int g_pend = -1;          // pregunta pedida (índice) o -1
 static int g_nueva = 0;          // reiniciar la conversación
 static int g_vivo = 0;
 
+static llama_token g_cache[2048];
+static int g_ncache = 0;
 static void hist_limpiar(void) {
+    g_ncache = 0;
     for (int i = 0; i < g_nh; i++) { free(g_rol[i]); free(g_msg[i]); }
     g_nh = 0;
 }
@@ -193,26 +196,41 @@ static void *trabajo(void *arg) {
             g_estado = 4;
             continue;
         }
-        llama_memory_clear(llama_get_memory(ctx), true);
+        // Reutiliza la memoria del contexto: solo se procesa lo que cambió desde el turno anterior.
+        int comun = 0;
+        while (comun < g_ncache && comun < nt - 1 && g_cache[comun] == toks[comun]) comun++;
+        if (comun < g_ncache) llama_memory_seq_rm(llama_get_memory(ctx), 0, comun, -1);
+        reg("contexto reutilizado: %d de %d tokens", comun, nt);
         struct llama_sampler *ms = llama_sampler_chain_init(llama_sampler_chain_default_params());
         llama_sampler_chain_add(ms, llama_sampler_init_greedy());
         g_estado = 2;
         g_tps10 = 0;
         double t0 = ahora();
         reg("procesando %d tokens de entrada", nt);
-        struct llama_batch b = llama_batch_get_one(toks, nt);
+        struct llama_batch b = llama_batch_get_one(toks + comun, nt - comun);
         int nuevos = 0;
+        int ndec = 0;
+        int ok = 1;
+        static llama_token gen[512];
+        int mostrado = 0;
+        g_ncache = 0;
         char resp[8192];
         size_t rn = 0;
         resp[0] = 0;
         double tprimero = 0;
         while (nuevos < 300) {
-            if (llama_decode(ctx, b) != 0) { reg("llama_decode falló"); poner("\n[falló el modelo]", 17); break; }
+            if (llama_decode(ctx, b) != 0) { reg("llama_decode falló"); g_ncache = 0; ok = 0; llama_memory_clear(llama_get_memory(ctx), true); poner("\n[falló el modelo]", 17); break; }
             if (nuevos == 0) { tprimero = ahora() - t0; reg("primer token tras %.2f s", tprimero); }
             llama_token t = llama_sampler_sample(ms, ctx, -1);
+            if (nuevos > 0) ndec = nuevos; // el token anterior ya entró al contexto con este decode
             if (llama_vocab_is_eog(vocab, t)) { reg("fin del turno tras %d tokens", nuevos); break; }
+            gen[nuevos] = t;
             char pieza[256];
             int n = llama_token_to_piece(vocab, t, pieza, sizeof pieza, 0, true);
+            // No se muestran las marcas de «pensar» ni los saltos de línea que quedan al principio.
+            if (n > 0 && ((n == 7 && !memcmp(pieza, "<think>", 7)) || (n == 8 && !memcmp(pieza, "</think>", 8)))) n = 0;
+            if (n > 0 && !mostrado) { int k = 0; while (k < n && (pieza[k] == '\n' || pieza[k] == ' ')) k++; if (k == n) n = 0; }
+            if (n > 0) mostrado = 1;
             if (n > 0) {
                 poner(pieza, (size_t)n);
                 if (rn + (size_t)n < sizeof resp - 1) { memcpy(resp + rn, pieza, (size_t)n); rn += (size_t)n; resp[rn] = 0; }
@@ -222,6 +240,13 @@ static void *trabajo(void *arg) {
             if (dt > 0.2) g_tps10 = (int)(10.0 * nuevos / dt);
             if (nuevos % 25 == 0) reg("%d tokens, %d.%d tok/s", nuevos, g_tps10 / 10, g_tps10 % 10);
             b = llama_batch_get_one(&t, 1);
+        }
+        if (nuevos < 300) { /* el ciclo terminó por fin de turno: todos los tokens generados entraron */ ndec = nuevos; }
+        if (ndec > nuevos) ndec = nuevos;
+        if (ok && nt + ndec <= 2048) {
+            memcpy(g_cache, toks, sizeof(llama_token) * (size_t)nt);
+            memcpy(g_cache + nt, gen, sizeof(llama_token) * (size_t)ndec);
+            g_ncache = nt + ndec;
         }
         reg("respuesta lista: %d tokens, %.1f s, %d.%d tok/s", nuevos, ahora() - t0, g_tps10 / 10, g_tps10 % 10);
         pyro_log_memoria("tras responder");
@@ -252,13 +277,14 @@ int32_t pyro_llm_preguntar(int32_t q) {
     pthread_mutex_unlock(&g_mu);
     return 1;
 }
+int32_t pyro_llm_largo(void) { return (int32_t)g_n; }
 int32_t pyro_llm_estado(void) { return g_estado; }
 int32_t pyro_llm_tps10(void) { return g_tps10; }
 
 // Toma la cola del texto (lo último, sin cortar un carácter UTF-8 por la mitad) y devuelve cuántos bytes tiene; se leen con pyro_llm_byte.
 int32_t pyro_llm_cola(void) {
     pthread_mutex_lock(&g_mu);
-    size_t ini = g_n > 900 ? g_n - 900 : 0;
+    size_t ini = g_n > 8000 ? g_n - 8000 : 0;
     while (ini < g_n && ((unsigned char)g_texto[ini] & 0xC0) == 0x80) ini++;
     size_t fin = g_n;
     // Si el final quedó a medias, se recorta hasta el último carácter completo.
