@@ -97,12 +97,14 @@ export function gpsDesdeJson(json: string): { gps: PhotoGps; date: string | null
 export function motivoDesdeJson(json: string): string | undefined {
   if (!json) return 'La app no pudo buscar el archivo original.';
   try {
-    const r = (JSON.parse(json) as { reason?: unknown }).reason;
+    const o = JSON.parse(json) as { reason?: unknown; detalle?: unknown };
+    const r = o.reason;
     if (typeof r !== 'string') return undefined;
+    const det = typeof o.detalle === 'string' && o.detalle ? `\n(${o.detalle})` : '';
     if (r === 'sin_nombre') return 'El selector no dio el nombre del archivo, así que no pude buscar el original en la galería. Prueba «Elegir desde Archivos».';
     if (r === 'no_en_galeria') return 'No encontré el archivo original en la galería (¿se movió o es una copia?). Prueba «Elegir desde Archivos».';
-    if (r === 'sin_permiso_ubicacion') return 'Android no dio a PyroHorns el permiso «Ubicación de multimedia», por eso borra el GPS del original. Ábrelo en Ajustes → Apps → PyroHorns → Permisos → Fotos y videos (Permitir todo) y Ubicación de multimedia; luego vuelve a elegir la foto.';
-    if (r === 'sin_gps_en_original') return 'Encontré el archivo original y tampoco trae ubicación: la cámara la tenía apagada, o la foto es editada o descargada.';
+    if (r === 'sin_permiso_ubicacion') return 'Android no dio a PyroHorns el permiso «Ubicación de multimedia», por eso borra el GPS del original. Ábrelo en Ajustes → Apps → PyroHorns → Permisos → Fotos y videos (Permitir todo) y Ubicación de multimedia. En Huawei ese permiso sale dentro de «Localización»: déjalo en «Permitir solo durante el uso» y activa «Ubicación precisa». Luego vuelve a elegir la foto.' + det;
+    if (r === 'sin_gps_en_original') return 'Encontré el archivo original y tampoco trae ubicación: la cámara la tenía apagada, o la foto es editada o descargada.' + det;
     return `No pude leer el archivo original (${r.replace(/^error:/, '')}).`;
   } catch {
     return undefined;

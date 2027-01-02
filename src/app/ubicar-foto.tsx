@@ -246,7 +246,7 @@ export default function UbicarFoto() {
         const seguir = await new Promise<boolean>((resolve) =>
           Alert.alert(
             'Falta el permiso «Ubicación de multimedia»',
-            'Sin él, Android borra el GPS de las fotos y aquí no se puede leer.\n\nAjustes → Permisos → «Fotos y videos» (Permitir todo) y «Ubicación de multimedia» (Permitir). Luego vuelve y elige la foto.',
+            'Sin él, Android borra el GPS de las fotos y aquí no se puede leer.\n\nAjustes → Permisos → «Fotos y videos» (Permitir todo) y «Ubicación de multimedia» (Permitir). En Huawei sale dentro de «Localización»: «Permitir solo durante el uso» y «Ubicación precisa» activada. Luego vuelve y elige la foto.',
             [
               { text: 'Seguir sin él', style: 'cancel', onPress: () => resolve(true) },
               { text: 'Abrir Ajustes', onPress: () => { void Linking.openSettings(); resolve(false); } },

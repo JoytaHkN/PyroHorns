@@ -520,7 +520,15 @@ class PyroHornsLlamaModule : Module() {
     if (why == "sin_gps_en_original" && appCtx().checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED) {
       why = "sin_permiso_ubicacion"
     }
-    return JSONObject().put("reason", why).toString()
+    // Lo que tiene concedido la app, para que el informe diga por qué Android no entrega el GPS (HarmonyOS lo agrupa distinto).
+    val ctx = appCtx()
+    fun g(p: String) = if (ctx.checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED) "sí" else "no"
+    val detalle = "Android ${Build.VERSION.SDK_INT} · fotos: " +
+      (if (Build.VERSION.SDK_INT >= 33) g(Manifest.permission.READ_MEDIA_IMAGES) else g(Manifest.permission.READ_EXTERNAL_STORAGE)) +
+      " · ubicación de multimedia: " + g(Manifest.permission.ACCESS_MEDIA_LOCATION) +
+      " · ubicación precisa: " + g(Manifest.permission.ACCESS_FINE_LOCATION) +
+      " · acceso total a archivos: " + (if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()) "sí" else "no")
+    return JSONObject().put("reason", why).put("detalle", detalle).toString()
   }
 
   private fun coarsePlace(context: Context): String {
