@@ -49,6 +49,12 @@
       inv('plugin:event|listen', { event: 'pyro-voice-level', target: { kind: 'Any' }, handler: handler });
       return function () {};
     },
+    // Eventos del núcleo por nombre (procesos: «pyro-agent» y «pyro-pty»); devuelve la función que deja de escuchar.
+    onEvent: function (name, cb) {
+      var handler = window.__TAURI_INTERNALS__.transformCallback(function (e) { cb(e.payload); });
+      var id = inv('plugin:event|listen', { event: name, target: { kind: 'Any' }, handler: handler });
+      return function () { Promise.resolve(id).then(function (eventId) { return inv('plugin:event|unlisten', { event: name, eventId: eventId }); }).catch(function () {}); };
+    },
     onDownload: function (cb) {
       var handler = window.__TAURI_INTERNALS__.transformCallback(function (e) { cb(e.payload); });
       inv('plugin:event|listen', { event: 'pyro-download', target: { kind: 'Any' }, handler: handler });

@@ -2,6 +2,17 @@
 import type { ViewProps } from 'react-native';
 import { fsAsync, fsSync, puenteArchivos } from '../../../src/desktop/fs/puente';
 
+/** P108: procesos del propio equipo (Linux y macOS). En Windows no (el escritorio de Windows es un servidor de modelos). */
+const conProcesos = (): boolean => {
+  if (!pc()) return false;
+  try {
+    return fsSync<{ os: string }>('opencode_info', {}).os !== 'windows';
+  } catch {
+    return false;
+  }
+};
+const sinProcesos = () => new Error(pc() ? 'Los procesos del escritorio solo están en Linux y macOS.' : 'Solo en Android.');
+
 /** En el computador (Tauri) sí hay OpenCode, como proceso del propio equipo (desktop-tauri/src/opencode.rs); lo demás de Linux no. */
 const pc = (): boolean => puenteArchivos() !== null;
 const opencodeListo = (): boolean => {
@@ -15,8 +26,9 @@ const opencodeListo = (): boolean => {
 let configOpenCode = '';
 
 export const linuxState = (_distro = 'debian') => ({ supported: false, installed: false, workspace: '' });
-export const linuxRun = async (_script: string, _shareStorage: boolean, _seconds: number): Promise<string> => {
-  throw new Error('Solo en Android.');
+export const linuxRun = async (script: string, _shareStorage: boolean, seconds: number): Promise<string> => {
+  if (!conProcesos()) throw sinProcesos();
+  return fsAsync<string>('proc_run', { script, seconds });
 };
 export const terminalPaste = (_text: string) => {};
 export interface AgentEvent {
@@ -25,13 +37,22 @@ export interface AgentEvent {
   exit?: number;
   error?: string;
 }
-export const agentStart = async (_id: string, _script: string, _shareStorage: boolean): Promise<void> => {
-  throw new Error('Solo en Android.');
+export const agentStart = async (id: string, script: string, _shareStorage: boolean): Promise<void> => {
+  if (!conProcesos()) throw sinProcesos();
+  await fsAsync('agent_start', { id, script });
 };
-export const agentSend = (_id: string, _line: string) => false;
-export const agentSendRaw = (_id: string, _text: string) => false;
-export const agentRunning = (_id: string) => false;
-export const agentStop = (_id: string) => {};
+const agente = <T,>(op: string, args: Record<string, unknown>, otro: T): T => {
+  if (!conProcesos()) return otro;
+  try {
+    return fsSync<T>(op, args);
+  } catch {
+    return otro;
+  }
+};
+export const agentSend = (id: string, line: string) => agente('agent_send', { id, text: line }, false);
+export const agentSendRaw = (id: string, text: string) => agente('agent_send_raw', { id, text }, false);
+export const agentRunning = (id: string) => agente('agent_running', { id }, false);
+export const agentStop = (id: string) => void agente('agent_stop', { id }, null);
 export const cliInstalled = (id: string) => id === 'opencode' && opencodeListo();
 export const agyPrepare = (_workspace?: string | null) => {};
 export const agyHasToken = () => false;
@@ -62,7 +83,21 @@ export const openCodeConfig = (json: string) => {
   configOpenCode = json;
   if (pc()) fsSync('opencode_config', { config: json });
 };
-export const addAgentListener = (_listener: (event: AgentEvent) => void) => ({ remove() {} });
+export const addAgentListener = (listener: (event: AgentEvent) => void) => {
+  const quitar = conProcesos() ? puenteArchivos()?.onEvent?.('pyro-agent', listener) : undefined;
+  return { remove: () => quitar?.() };
+};
+
+/** Terminal real (PTY) del equipo: `data` llega en base64 (`{ id, data }`) y, al acabar, `{ id, exit }`. La pantalla (xterm.js) es la fase 3. */
+export const ptyOpen = (id: string, opts: { cwd?: string; script?: string; cols?: number; rows?: number } = {}): Promise<void> =>
+  conProcesos() ? fsAsync<void>('pty_open', { id, ...opts }) : Promise.reject(sinProcesos());
+export const ptyWrite = (id: string, data: string): Promise<void> => fsAsync<void>('pty_write', { id, data });
+export const ptyResize = (id: string, cols: number, rows: number): Promise<void> => fsAsync<void>('pty_resize', { id, cols, rows });
+export const ptyClose = (id: string): Promise<void> => fsAsync<void>('pty_close', { id });
+export const addPtyListener = (listener: (event: { id: string; data?: string; exit?: number }) => void) => {
+  const quitar = conProcesos() ? puenteArchivos()?.onEvent?.('pyro-pty', listener) : undefined;
+  return { remove: () => quitar?.() };
+};
 export const terminalQueue = (_key: string, _text: string) => {};
 export const terminalFloat = async (_distro: string, _shareStorage: boolean): Promise<'ok' | 'permiso'> => 'permiso';
 export const terminalUnfloat = async (): Promise<void> => {};

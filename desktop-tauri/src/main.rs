@@ -10,6 +10,7 @@ mod sistema;
 mod motor;
 mod dictado;
 mod opencode;
+mod procesos;
 mod voz;
 
 use almacen::Almacen;
@@ -188,6 +189,7 @@ fn main() {
             voz::configurar(datos.clone(), app.path().resource_dir()?);
             dictado::configurar(app.handle().clone());
             opencode::configurar(datos.clone());
+            procesos::configurar(app.handle().clone());
             app.manage(almacen);
             app.manage(Cache(cache));
             app.manage(Descargas::default());

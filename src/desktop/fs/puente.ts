@@ -28,6 +28,8 @@ export interface PuenteArchivos {
   openPath(path: string): Promise<void>;
   revealPath(path: string): Promise<void>;
   onDownload(cb: (e: AvanceDescarga) => void): () => void;
+  /** Eventos del núcleo por nombre (procesos); devuelve la función que deja de escuchar. */
+  onEvent?(name: string, cb: (e: any) => void): () => void;
 }
 
 export const puenteArchivos = (): PuenteArchivos | null => {
