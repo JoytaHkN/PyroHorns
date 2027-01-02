@@ -73,7 +73,8 @@ fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
     // Android no da los márgenes de las barras a la escena: arriba se deja el alto de la barra de estado y abajo el de navegación.
     let raiz = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets { left: 24.0, top: 56.0, right: 24.0, bottom: 40.0 } })
     let boton = v.style(ui.Style { bg: .Some(ui.Color.srgb(214u8, 72u8, 28u8, 1.0)), radius: 14.0, pad: ui.Insets.all(12.0) })
-    v.col("raiz", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: raiz }) { mut v =>
+    v.col("raiz", ui.Box { w: .Fill, h: .Fill, style: raiz }) { mut v =>
+      v.scroll("todo", ui.Box { w: .Fill, h: .Fill, gap: 16.0 }) { mut v =>
         v.text("titulo", "PyroHorns Blood", ui.StyleId.none())
         v.text("cuenta", "Toques: ${s.n}", ui.StyleId.none())
         v.button_box("probar", "Cargar el modelo local", .Fill, .Fixed(48.0), boton, .Probar)
@@ -84,6 +85,7 @@ fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
         v.button_box("nueva", "Conversación nueva", .Fill, .Fixed(44.0), boton, .Nueva)
         v.text("estado", estado_texto(s), ui.StyleId.none())
         v.text("respuesta", s.texto, ui.StyleId.none())
+      }
     }
 }
 

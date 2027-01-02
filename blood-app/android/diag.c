@@ -21,6 +21,8 @@ static int g_total = 0;
 #include <pthread.h>
 #include <time.h>
 #include <sys/syscall.h>
+static char g_pend[65536];
+static void abrir_registro(void);
 static pthread_mutex_t g_mu = PTHREAD_MUTEX_INITIALIZER;
 static double g_t0 = 0;
 static double mono(void) {
@@ -29,10 +31,42 @@ static double mono(void) {
     return (double)t.tv_sec + (double)t.tv_nsec / 1e9;
 }
 // Una línea del registro: «+segundos [hilo] texto», al archivo (sin búfer) y a logcat.
+static void abrir_registro(void) {
+    const char *ruta = "/sdcard/IA/Proyectos/APK IA/diagnosticos/blood-ultimo.log";
+    static int rotado = 0;
+    if (!rotado) {
+        // Solo se rota el anterior la primera vez que se logra abrir.
+        int t = open(ruta, O_WRONLY | O_CREAT | O_APPEND, 0664);
+        if (t >= 0) {
+            close(t);
+            rename(ruta, "/sdcard/IA/Proyectos/APK IA/diagnosticos/blood-anterior.log");
+            rotado = 1;
+        }
+    }
+    g_fd = open(ruta, O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    if (g_fd < 0) g_fd = open("/sdcard/Android/data/com.pyrohorns.blood/files/diagnostico.txt", O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    if (g_fd >= 0) {
+        char b[160];
+        snprintf(b, sizeof b, "registro abierto (errno previo %s)\n", strerror(errno));
+        (void)!write(g_fd, b, strlen(b));
+        (void)!write(g_fd, g_pend, strlen(g_pend));
+        g_pend[0] = 0;
+    }
+}
 static void linea(const char *t) {
     char pre[64];
     snprintf(pre, sizeof pre, "+%8.3f [%ld] ", mono() - g_t0, (long)syscall(SYS_gettid));
     pthread_mutex_lock(&g_mu);
+    // Si al arrancar no había permiso de archivos, se reintenta cada segundo y se vuelca lo pendiente.
+    static double ult_intento = 0;
+    if (g_fd < 0 && mono() - ult_intento > 1.0) {
+        ult_intento = mono();
+        abrir_registro();
+    }
+    if (g_fd < 0) {
+        size_t cab = strlen(g_pend);
+        if (cab < sizeof g_pend - 200) cab += (size_t)snprintf(g_pend + cab, sizeof g_pend - cab, "%s%s\n", pre, t);
+    }
     if (g_fd >= 0) {
         (void)!write(g_fd, pre, strlen(pre));
         (void)!write(g_fd, t, strlen(t));
@@ -100,11 +134,7 @@ __attribute__((constructor)) static void pyro_diag_init(void) {
     const char *dir = "/sdcard/Android/data/com.pyrohorns.blood/files";
     mkdir("/sdcard/Android/data/com.pyrohorns.blood", 0775);
     mkdir(dir, 0775);
-    // El registro va primero a «APK IA/diagnosticos» (lo lee el agente); si no hay permiso, a la carpeta de la app.
-    const char *ruta = "/sdcard/IA/Proyectos/APK IA/diagnosticos/blood-ultimo.log";
-    rename(ruta, "/sdcard/IA/Proyectos/APK IA/diagnosticos/blood-anterior.log");
-    g_fd = open(ruta, O_WRONLY | O_CREAT | O_TRUNC, 0664);
-    if (g_fd < 0) g_fd = open("/sdcard/Android/data/com.pyrohorns.blood/files/diagnostico.txt", O_WRONLY | O_CREAT | O_TRUNC, 0664);
+    abrir_registro();
     char b[200];
     snprintf(b, sizeof b, "biblioteca cargada (PyroHorns Blood B1b, pid %d, registro %s)\n", (int)getpid(), g_fd >= 0 ? "ok" : strerror(errno));
     linea(b);

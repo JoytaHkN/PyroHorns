@@ -172,7 +172,7 @@ static void *trabajo(void *arg) {
         }
         if (q < 0 || q >= N_PREGUNTAS) continue;
         reg("pregunta %d: %s", q, PREGUNTAS[q]);
-        hist_poner("user", PREGUNTAS[q]);
+        { char u[400]; snprintf(u, sizeof u, "%s /no_think", PREGUNTAS[q]); hist_poner("user", u); }
         char cab[300];
         snprintf(cab, sizeof cab, "\n\n► %s\n\n", PREGUNTAS[q]);
         poner(cab, strlen(cab));
