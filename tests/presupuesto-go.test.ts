@@ -27,17 +27,19 @@ check(/solo modelos gratis hasta que reinicie/.test(avisoPresupuesto([v('5 h', 1
 check(/se reinicia en 3 h/.test(avisoPresupuesto([v('5 h', 100)], AHORA) ?? ''), 'dice cuándo reinicia');
 
 // Peso de cada modelo en la bolsa.
-const m = (modelId: string, pago = true): AgentModelEntry => ({
+const m = (modelId: string, pago = true, salida = 3): AgentModelEntry => ({
   id: `opencode-local:${pago ? 'opencode-go' : 'opencode'}/${modelId}`,
   name: modelId,
   providerId: pago ? 'opencode-go' : 'opencode',
   modelId,
   technical: `${pago ? 'opencode-go' : 'opencode'}/${modelId}`,
   costIn: pago ? 1 : 0,
-  costOut: pago ? 3 : 0,
+  costOut: pago ? salida : 0,
 });
-check(bolsaDeModelo(m('kimi-k3')) === 'pesado' && bolsaDeModelo(m('gpt-6-luna')) === 'pesado', 'los de la lista pesada');
-check(bolsaDeModelo(m('kimi-k3.1')) === 'amplio', 'kimi-k3.1 no es de los pesados');
+// P105: «pesado» = salida desde US$ 4 por millón (precios del catálogo público de Go).
+check(bolsaDeModelo(m('gemini-4-argon', true, 20)) === 'pesado' && bolsaDeModelo(m('kimi-k3.1-pro', true, 10)) === 'pesado' && bolsaDeModelo(m('glm-5.3', true, 4.4)) === 'pesado', 'los caros son pesados');
+check(bolsaDeModelo(m('gpt-6-luna', true, 0.5)) === 'muy-amplio' || bolsaDeModelo(m('gpt-6-luna', true, 0.5)) === 'amplio', 'gpt-6-luna cuesta poco: ya no es pesado');
+check(bolsaDeModelo(m('gpt-6-luna', true, 0.5)) !== 'pesado' && bolsaDeModelo(m('qwen4-max', true, 3.9)) === 'amplio' && bolsaDeModelo(m('qwen4-max', true, 4)) === 'pesado', 'el corte es exactamente 4');
 check(bolsaDeModelo(m('deepseek-v4.1-flash')) === 'muy-amplio' && bolsaDeModelo(m('hy4-flash')) === 'muy-amplio' && bolsaDeModelo(m('muse-ember-1.1')) === 'muy-amplio', 'los flash');
 check(bolsaDeModelo(m('gemini-4-pro')) === 'amplio', '«gemini» no se toma por «mini»');
 check(bolsaDeModelo(m('glm-5.4')) === 'amplio' && bolsaDeModelo(m('big-pickle', false)) === 'gratis', 'amplio y gratis');
@@ -46,8 +48,8 @@ check(!permiteBolsa('amplio', 'ahorro-fuerte') && permiteBolsa('muy-amplio', 'ah
 check(!permiteBolsa('muy-amplio', 'solo-gratis') && permiteBolsa('gratis', 'solo-gratis'), 'solo gratis deja solo lo gratis');
 
 // El reparto automático por modo.
-const catalogo = [m('kimi-k3'), m('glm-5.4'), m('deepseek-v4.1-flash'), m('big-pickle', false), m('crux-alpha-free', false)];
-const soloPesados = [m('kimi-k3'), m('gpt-6-luna'), m('big-pickle', false)];
+const catalogo = [m('kimi-k3', true, 15), m('glm-5.4', true, 3), m('deepseek-v4.1-flash'), m('big-pickle', false), m('crux-alpha-free', false)];
+const soloPesados = [m('kimi-k3', true, 15), m('grok-4.7', true, 6), m('big-pickle', false)];
 const pagosEn = (modelos: AgentModelEntry[], modo: 'normal' | 'ahorro' | 'ahorro-fuerte' | 'solo-gratis') => repartir(modelos, 'equilibrado', modo).map((a) => a.pago?.modelId).filter(Boolean) as string[];
 check(pagosEn(catalogo, 'ahorro').every((id) => id !== 'kimi-k3'), 'en ahorro ninguna actividad usa el pesado');
 check(pagosEn(catalogo, 'ahorro-fuerte').every((id) => id === 'deepseek-v4.1-flash'), 'en ahorro fuerte solo el flash de pago');

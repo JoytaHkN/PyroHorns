@@ -106,15 +106,15 @@ export const esGratis = (m: AgentModelEntry): boolean => (m.costIn ?? 0) + (m.co
 /** Peso de la cuota Go (docs/planes/smo-presupuesto-go.md): cuánto “gasta la bolsa” un modelo. */
 export type BolsaGo = 'pesado' | 'amplio' | 'muy-amplio' | 'gratis';
 
-const PESADOS = new Set(['gpt-6-luna', 'gpt-6', 'kimi-k3', 'qwen4-max', 'gemini-4-argon', 'grok-4.7', 'claude-opus', 'claude-sonnet']);
-const esFlash = (id: string) => /flash|nano|lite|mini|small|hy4|ember/.test(id);
+/** Desde este precio de salida (US$ por millón de tokens) un modelo de Go es «pesado» (decidido 2027-01-01, P105: por precio, no por lista). */
+export const SALIDA_PESADA = 4;
+const esFlash = (id: string) => /(^|[-_.])(flash|nano|lite|mini|small|hy4|ember)([-_.]|$)/.test(id);
 
-/** Clasifica un modelo por su peso en la bolsa de Go. Heurística conservadora sobre ids reales. */
+/** Clasifica un modelo por su peso en la bolsa de Go: gratis, pesado (salida desde US$ 4), flash o amplio. */
 export function bolsaDeModelo(m: AgentModelEntry): BolsaGo {
   if (esGratis(m)) return 'gratis';
-  const id = (m.modelId || '').toLowerCase();
-  if (PESADOS.has(id) || (id.startsWith('kimi-k3') && !id.startsWith('kimi-k3.1'))) return 'pesado';
-  if (esFlash(id)) return 'muy-amplio';
+  if ((m.costOut ?? 0) >= SALIDA_PESADA) return 'pesado';
+  if (esFlash((m.modelId || '').toLowerCase())) return 'muy-amplio';
   return 'amplio';
 }
 
