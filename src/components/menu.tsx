@@ -1,4 +1,4 @@
-/** El menú: sube desde abajo. Muestra la búsqueda y el historial de conversaciones. Los apartados de la app están en la pestaña «Explorar». */
+/** El menú: sube desde abajo. Muestra los apartados de la app y, plegados, la búsqueda y el historial de conversaciones (P122). */
 import { router, usePathname } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
@@ -21,17 +21,39 @@ import { Alert } from '@/components/dialog';
 export function Menu({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet open={open} onClose={onClose} full>
-      <MenuContent open={open} onClose={onClose} />
+      <MenuContent open={open} onClose={onClose} mapa />
     </Sheet>
   );
 }
 
 /** Lo de dentro del menú: va en la hoja (teléfono) o fijo a un lado (tablet apaisada). */
-export function MenuContent({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** Apartados del menú de la app (teléfono): un toque y estás ahí, desde cualquier pantalla. */
+const APARTADOS: { emoji: string; nombre: string; ruta: '/chat' | '/taller' | '/projects' | '/finanzas' | '/agenda' | '/aprender' | '/models' | '/uso' | '/explorar' | '/mi-pc' | '/mi-perfil' }[] = [
+  { emoji: '💬', nombre: 'Chat', ruta: '/chat' },
+  { emoji: '🛠', nombre: 'Taller', ruta: '/taller' },
+  { emoji: '📁', nombre: 'Proyectos', ruta: '/projects' },
+  { emoji: '💰', nombre: 'Finanzas', ruta: '/finanzas' },
+  { emoji: '📅', nombre: 'Agenda y notas', ruta: '/agenda' },
+  { emoji: '🎓', nombre: 'Aprender', ruta: '/aprender' },
+  { emoji: '🧩', nombre: 'Modelos', ruta: '/models' },
+  { emoji: '📊', nombre: 'Uso', ruta: '/uso' },
+  { emoji: '🧭', nombre: 'Explorar', ruta: '/explorar' },
+  { emoji: '🖥', nombre: 'Mi PC', ruta: '/mi-pc' },
+  { emoji: '⚙️', nombre: 'Perfil', ruta: '/mi-perfil' },
+];
+
+/** `mapa`: en el teléfono, apartados arriba y el historial plegado; sin `mapa` (lateral de tableta) es solo el historial. */
+export function MenuContent({ open, onClose, mapa = false }: { open: boolean; onClose: () => void; mapa?: boolean }) {
   const pal = usePalette();
   const look = useGlass();
   const path = usePathname();
   const [q, setQ] = useState('');
+  const [historial, setHistorial] = useState(false);
+  const verHistorial = !mapa || historial;
+  const irA = (ruta: (typeof APARTADOS)[number]['ruta']) => {
+    onClose();
+    if (path !== ruta) router.navigate(ruta);
+  };
   const [hits, setHits] = useState<Set<string> | null>(null);
   const conversations = useChat((s) => s.conversations);
   const activeId = useChat((s) => s.activeId);
@@ -124,6 +146,30 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
 
   return (
     <>
+      {mapa ? (
+        <>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 6 }}>
+            {APARTADOS.map((a) => (
+              <Pressable
+                key={a.ruta}
+                onPress={() => irA(a.ruta)}
+                accessibilityRole="button"
+                accessibilityLabel={a.nombre}
+                style={({ pressed }) => ({ width: '31%', flexGrow: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 2, borderRadius: 16, paddingVertical: 8, backgroundColor: path === a.ruta || pressed ? pal.surface2 : look.chip, borderWidth: 1, borderColor: look.border })}
+              >
+                <T size={22} maxScale={1.2}>{a.emoji}</T>
+                <T size={12} weight={path === a.ruta ? 'semibold' : 'regular'} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxScale={1.2}>{a.nombre}</T>
+              </Pressable>
+            ))}
+          </View>
+          <Pressable onPress={() => setHistorial((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: historial }} hitSlop={6} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48, paddingHorizontal: 6 }}>
+            <T size={15} weight="semibold" style={{ flex: 1 }} maxScale={1.3}>{`🕘 Chats recientes (${conversations.length})`}</T>
+            <T size={14} tone="muted">{historial ? '▴' : '▾'}</T>
+          </Pressable>
+        </>
+      ) : null}
+      {verHistorial ? (
+        <>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: look.chip, borderRadius: 14, borderWidth: 1, borderColor: look.border, paddingHorizontal: 12 }}>
         <Icon name="search" size={18} color={pal.muted} />
         <TextInput
@@ -201,6 +247,8 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           </T>
         )}
       </ScrollView>
+        </>
+      ) : null}
       <Sheet open={!!renaming} onClose={() => setRenaming(null)}>
         <View style={{ gap: 12, paddingTop: 4, paddingBottom: 8 }}>
           <T weight="bold" size={17}>Nombre de la conversación</T>
