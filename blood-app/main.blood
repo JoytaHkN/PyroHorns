@@ -58,7 +58,7 @@ pub fn evento(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64, re
     // Se saca el estado, se trabaja con él (el dibujo necesita el servicio de la ventana) y se devuelve.
     let .Some(host) = std.hot.try_box_take<Anfitrion>(handle) else { return 0u32 }
     let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
-    ui.android.route_with(mut host.superficie.window, mut host.cuenta, ev, dibujar, al_recibir)
+    ui.android.route_with(mut host.superficie.inner.window, mut host.cuenta, ev, dibujar, al_recibir)
     if kind == ui.engine.EV_TICK {
         provide { ui.WindowHost } {
             host.superficie.frame_with(host.cuenta, handle, dibujar)
