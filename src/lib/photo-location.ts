@@ -137,6 +137,9 @@ async function buscarGps(uri: string, fileName: string | null | undefined): Prom
   }
 }
 
+/** Pide los permisos de fotos y de ubicación de multimedia. Falso si Android no los dio (por ejemplo, negados antes con «no volver a preguntar»: entonces ni muestra el diálogo). */
+export const pedirPermisoUbicacion = (): Promise<boolean> => requestMediaLocationPermission().catch(() => false);
+
 /**
  * Elige una o varias fotos y devuelve TODAS las elegidas: las que tienen GPS y las que no (`noGps: true`),
  * para que la tarjeta «Esta foto no trae ubicación» ofrezca deducirla con geo-sleuth.

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, Linking, Pressable, ScrollView, View } from 'react-native';
+import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { Collapsible } from '@/components/list';
 import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
 import { usePalette } from '@/theme/use-palette';
-import { pickAllPhotoLocations, pickAllFromFiles, mapsUrl, type PhotoLocationResult, type PhotoPickItem } from '@/lib/photo-location';
+import { pedirPermisoUbicacion, pickAllPhotoLocations, pickAllFromFiles, mapsUrl, type PhotoLocationResult, type PhotoPickItem } from '@/lib/photo-location';
 import { ETIQUETA_CONFIANZA, PASOS_GEO, formatRadio, osmUrlDeCoordenadas, type GeoDeduccion } from '@/lib/geo-sleuth';
 import { deducirUbicacionSinGps } from '@/lib/geo-sleuth-run';
 import { errorSummary } from '@/lib/log';
@@ -240,6 +241,20 @@ export default function UbicarFoto() {
     setItems([]);
     setLoading(true);
     try {
+      // P121: si Android no da el permiso (sobre todo si ya lo negaste antes, y entonces ni muestra el diálogo), se dice y se lleva a Ajustes.
+      if (!(await pedirPermisoUbicacion())) {
+        const seguir = await new Promise<boolean>((resolve) =>
+          Alert.alert(
+            'Falta el permiso «Ubicación de multimedia»',
+            'Sin él, Android borra el GPS de las fotos y aquí no se puede leer.\n\nAjustes → Permisos → «Fotos y videos» (Permitir todo) y «Ubicación de multimedia» (Permitir). Luego vuelve y elige la foto.',
+            [
+              { text: 'Seguir sin él', style: 'cancel', onPress: () => resolve(true) },
+              { text: 'Abrir Ajustes', onPress: () => { void Linking.openSettings(); resolve(false); } },
+            ],
+          ),
+        );
+        if (!seguir) return;
+      }
       const r = await (desdeArchivos ? pickAllFromFiles() : pickAllPhotoLocations());
       if (r.canceled) return;
       if (r.items.length === 0) {

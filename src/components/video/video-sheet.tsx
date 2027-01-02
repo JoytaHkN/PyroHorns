@@ -30,7 +30,8 @@ export function VideoSheet({ open, onClose, datos }: { open: boolean; onClose: (
   const voz = useSettings((s) => s.videoVoz);
   const [grabando, setGrabando] = useState<{ texto: string; parte: number } | null>(null);
   const corte = useRef<AbortController | null>(null);
-  const alto = Math.min(height * 0.6, 640);
+  // El video ocupa casi toda la hoja (antes 60 % de la pantalla): queda sitio justo para el título, los botones y la nota.
+  const alto = Math.max(320, Math.min(height - 300, 900));
   const guion = useMemo(() => datos.guion, [datos.guion]);
 
   const guardar = async () => {

@@ -17,21 +17,17 @@ import { imagePrompt } from './imagegen';
 import { runJob } from './linux-job';
 import { appVoiceDir, appVoiceInstalled, ensureBundledVoice, pronunciationDir } from './voice/app-voices';
 import { PODCAST_DIR, leerPromptsImagenes, podcastScript, promptsImagenes, textoHablado, vocesPodcast } from './podcast';
-import { exportarVideo } from './video/exportar';
+import { carpetaTemporalVideo, exportarVideo, type CarpetaTmp } from './video/exportar';
 import { guionDeDiapositivas } from './video/guiones';
 
 const shareStorage = (): boolean => useSettings.getState().modelAccess === 'all' && hasAllFilesAccess();
 const NEED_ACCESS = 'Falta el acceso a los archivos: actívalo en Modelos → «Acceso a todos los archivos» para guardar en Documentos.';
 
-/** Carpeta temporal visible para Debian (dentro de Documentos/PyroHorns/Cuadernos); se borra al terminar. */
-function carpetaTemporal(): string {
-  const path = `${PODCAST_DIR}/.tmp-${Date.now().toString(36)}`;
-  new Directory(`file://${path}`).create({ idempotent: true, intermediates: true });
-  return path;
-}
-const borrar = (path: string) => {
+/** Carpeta temporal visible para Debian (en el espacio privado de la app, no en /sdcard); se borra al terminar. */
+const carpetaTemporal = (): CarpetaTmp => carpetaTemporalVideo();
+const borrar = (t: CarpetaTmp) => {
   try {
-    const d = new Directory(`file://${path}`);
+    const d = new Directory(`file://${t.host}`);
     if (d.exists) d.delete();
   } catch {
     // Debian la borra al terminar bien; si falló, queda una carpeta oculta pequeña.
@@ -60,12 +56,12 @@ export async function exportarPodcast(o: { turnos: readonly Turn[]; hosts: reado
       if (o.signal?.aborted) throw new Error('Cancelado.');
       o.avance({ texto: `Leyendo con las voces: ${i + 1} de ${o.turnos.length}`, parte: (i / o.turnos.length) * 0.85 });
       const voz = voces[t.host] ?? voces[0]!;
-      await voiceToFile(appVoiceDir(voz.voz), pronunciationDir(), textoHablado(t.text) || '…', voz.sid, speed, `${tmp}/t${i}.wav`);
+      await voiceToFile(appVoiceDir(voz.voz), pronunciationDir(), textoHablado(t.text) || '…', voz.sid, speed, `${tmp.host}/t${i}.wav`);
     }
     o.avance({ texto: 'Uniendo el audio…', parte: 0.9 });
     const out = `${PODCAST_DIR}/${sanitizeVideoName(o.nombre)}.m4a`;
     const capitulos = o.titulos ? { porCapitulo: 1, titulos: o.titulos } : {};
-    const { code, output } = await runJob(podcastScript({ tmp, out, turnos: o.turnos, voces, titulo: o.nombre, hosts: o.hosts, ...capitulos }), true, 'Guardando el podcast…');
+    const { code, output } = await runJob(podcastScript({ tmp: tmp.debian, out, turnos: o.turnos, voces, titulo: o.nombre, hosts: o.hosts, ...capitulos }), true, 'Guardando el podcast…');
     if (code !== 0) throw new Error(`No se pudo unir el audio. ${output.split('\n').slice(-4).join(' ').slice(0, 200)}`);
     return out;
   } finally {
@@ -99,8 +95,8 @@ export async function exportarVideoNarrado(o: { slides: readonly Slide[]; nombre
         const base = 0.05 + (i / prompts.length) * 0.75;
         o.avance({ texto: `Dibujando la imagen ${i + 1} de ${prompts.length} (≈ ${MIN_POR_IMAGEN} min cada una; sigue aunque salgas)`, parte: base });
         try {
-          await dibujar(imagePrompt(p, p), (d, total) => o.avance({ texto: `Dibujando la imagen ${i + 1} de ${prompts.length} · paso ${d} de ${total}`, parte: base + (total ? (d / total) * (0.75 / prompts.length) : 0) }), { out: `${tmp}/img${i}.png`, gallery: false });
-          conImagen[i] = new File(`file://${tmp}/img${i}.png`).exists;
+          await dibujar(imagePrompt(p, p), (d, total) => o.avance({ texto: `Dibujando la imagen ${i + 1} de ${prompts.length} · paso ${d} de ${total}`, parte: base + (total ? (d / total) * (0.75 / prompts.length) : 0) }), { out: `${tmp.host}/img${i}.png`, gallery: false });
+          conImagen[i] = new File(`file://${tmp.host}/img${i}.png`).exists;
         } catch (e) {
           // Sin modelo de dibujo no se insiste: el resto sale sin imagen.
           if (o.signal?.aborted) throw e;
@@ -109,7 +105,7 @@ export async function exportarVideoNarrado(o: { slides: readonly Slide[]; nombre
       }
     }
     // P096: el montaje lo hace el generador común (contador, titular, puntos que aparecen, voz a la par), no ffmpeg con texto plano.
-    const guion = guionDeDiapositivas(o.slides, o.nombre, o.slides.map((_, i) => (conImagen[i] ? `file://${tmp}/img${i}.png` : null)));
+    const guion = guionDeDiapositivas(o.slides, o.nombre, o.slides.map((_, i) => (conImagen[i] ? `file://${tmp.debian}/img${i}.png` : null)));
     const { ruta, galeria } = await exportarVideo({
       guion,
       titulo: o.nombre,

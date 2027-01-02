@@ -174,8 +174,17 @@ function pintar(t) {
 /* Reproductor */
 let t = 0, jugando = false, ultimoT = 0;
 const congelado = /t=([\d.]+)/.exec(location.hash);
-function ajustar() { const k = Math.min(innerWidth / W, (innerHeight - (MODO === 'grabar' ? 0 : 70)) / H); marco.style.transform = 'scale(' + k + ')'; marco.style.margin = '0 ' + ((W * k - W) / 2) + 'px ' + (H * k - H) + 'px'; }
-addEventListener('resize', ajustar); ajustar();
+function ajustar() {
+  // El visor del teléfono cambia de tamaño después de cargar (la hoja se abre con animación): se mide el de ahora, no el de la carga.
+  const ancho = document.documentElement.clientWidth || innerWidth, alto = window.innerHeight || document.documentElement.clientHeight;
+  if (!ancho || !alto) return;
+  const k = Math.min(ancho / W, (alto - (MODO === 'grabar' ? 0 : 70)) / H);
+  marco.style.transform = 'scale(' + k + ')'; marco.style.margin = '0 ' + ((W * k - W) / 2) + 'px ' + (H * k - H) + 'px';
+}
+addEventListener('resize', ajustar); addEventListener('orientationchange', ajustar);
+if (window.visualViewport) visualViewport.addEventListener('resize', ajustar);
+if (window.ResizeObserver) new ResizeObserver(ajustar).observe(document.documentElement);
+ajustar(); [50, 200, 600, 1500].forEach((ms) => setTimeout(ajustar, ms));
 function tic(now) { if (jugando) { t += Math.min(0.05, (now - ultimoT) / 1000); if (t >= TOTAL) { t = TOTAL - 0.01; pintar(t); jugar(false); aviso({ tipo: 'fin' }); } else pintar(t); } ultimoT = now; requestAnimationFrame(tic); }
 const jugar = (v) => { jugando = v; if (v) ultimaEscena = -1; if ($('jug')) $('jug').textContent = v ? '⏸' : '▶'; aviso({ tipo: 'estado', jugando: v }); };
 const ir = (x) => { t = Math.min(Math.max(0, x), TOTAL - 0.01); ultimaEscena = -1; pintar(t); };

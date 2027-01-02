@@ -4,6 +4,7 @@
  * el resultado en Películas → PyroHorns. Sin probar en un teléfono real: la grabación sí se probó de punta a punta en un PC.
  */
 import { hasAllFilesAccess, saveMediaToGallery, voiceToFile } from '@pyrohorns/llama';
+import { linuxState } from '@pyrohorns/llama/src/terminal';
 import { Directory, File } from 'expo-file-system';
 import { APP_VOICES, BUNDLED_VOICE } from '@/data/voices';
 import { useSettings } from '@/store/settings';
@@ -25,6 +26,26 @@ const NEED_ACCESS = 'Falta el acceso a los archivos: actívalo en Modelos → «
 const instaladas = (): string[] => APP_VOICES.filter((v) => v.id === BUNDLED_VOICE || appVoiceInstalled(v.id)).map((v) => v.id);
 const sinArchivo = (ruta: string) => ruta.replace(/^file:\/\//, '');
 
+/**
+ * Una carpeta de trabajo que el teléfono escribe y Debian lee. Vive en el espacio privado de la app (Debian la ve como `/workspace/…`):
+ * crearla en `/sdcard` con `expo-file-system` la rechaza Android («Missing 'WRITE' permission»), aunque el acceso total esté activo.
+ * Solo el .mp4 final va a `/sdcard`, y lo escribe Debian.
+ */
+export interface CarpetaTmp {
+  /** Como la ve Debian (para el plan y las órdenes). */
+  debian: string;
+  /** Como la ve el teléfono (para escribir y borrar). */
+  host: string;
+}
+export function carpetaTemporalVideo(): CarpetaTmp {
+  const ws = linuxState('debian').workspace;
+  if (!ws) throw new Error('Falta Linux (Debian): instálalo en Explorar → Terminal (se hace una sola vez) para grabar el video.');
+  const nombre = `.tmp-video-${Date.now().toString(36)}`;
+  const t = { debian: `/workspace/${nombre}`, host: `${ws}/${nombre}` };
+  new Directory(`file://${t.host}`).create({ idempotent: true, intermediates: true });
+  return t;
+}
+
 export interface OpcionesVideo {
   guion: Guion;
   diagrama?: Diagrama | null;
@@ -38,7 +59,7 @@ export interface OpcionesVideo {
   /** Que la voz del teléfono lea cada escena; sin voz, el video queda mudo. */
   conVoz: boolean;
   /** Una carpeta de trabajo ya creada (con las ilustraciones dentro): quien la pasa la borra. */
-  tmp?: string;
+  tmp?: CarpetaTmp;
   avance: (a: { texto: string; parte: number }) => void;
   signal?: AbortSignal;
 }
@@ -48,8 +69,7 @@ export async function exportarVideo(o: OpcionesVideo): Promise<{ ruta: string; g
   if (!(useSettings.getState().modelAccess === 'all' && hasAllFilesAccess())) throw new Error(NEED_ACCESS);
   const done = keepWorking('Grabando el video…');
   const propia = !o.tmp;
-  const tmp = o.tmp ?? `${o.carpeta}/.tmp-${Date.now().toString(36)}`;
-  new Directory(`file://${tmp}`).create({ idempotent: true, intermediates: true });
+  const tmp = o.tmp ?? carpetaTemporalVideo();
   let cancelar: (() => void) | null = null;
   const alCortar = () => cancelar?.();
   o.signal?.addEventListener('abort', alCortar, { once: true });
@@ -61,23 +81,23 @@ export async function exportarVideo(o: OpcionesVideo): Promise<{ ruta: string; g
       for (const [i, e] of o.guion.escenas.entries()) {
         if (o.signal?.aborted) throw new Error('Cancelado.');
         o.avance({ texto: `Leyendo con la voz: escena ${i + 1} de ${o.guion.escenas.length}`, parte: (i / o.guion.escenas.length) * 0.25 });
-        await voiceToFile(appVoiceDir(voz!.voz), pronunciationDir(), e.narracion || '…', voz!.sid, speed, `${tmp}/v${i}.wav`);
-        if (e.kind === 'tarjeta') await voiceToFile(appVoiceDir(voz!.voz), pronunciationDir(), e.despues.texto, voz!.sid, speed, `${tmp}/w${i}.wav`);
+        await voiceToFile(appVoiceDir(voz!.voz), pronunciationDir(), e.narracion || '…', voz!.sid, speed, `${tmp.host}/v${i}.wav`);
+        if (e.kind === 'tarjeta') await voiceToFile(appVoiceDir(voz!.voz), pronunciationDir(), e.despues.texto, voz!.sid, speed, `${tmp.host}/w${i}.wav`);
       }
     }
     const salida = `${o.carpeta}/${sanitizeVideoName(o.nombre)}.mp4`;
     const escribir = async (nombre: string, texto: string) => {
-      const f = new File(`file://${tmp}/${nombre}`);
+      const f = new File(`file://${tmp.host}/${nombre}`);
       f.create({ overwrite: true, intermediates: true });
       await f.write(texto);
     };
     await escribir('pagina.html', paginaVideo({ guion: o.guion, diagrama: o.diagrama ?? null, modo: 'grabar', titulo: o.titulo }));
     await escribir('grabar.mjs', GRABADOR_MJS);
-    const plan: PlanGrabacion = { pagina: `${tmp}/pagina.html`, salida, tmp, fps: FPS, chromium: '/usr/bin/chromium', escenas: planDeEscenas(o.guion, tmp, o.conVoz) };
+    const plan: PlanGrabacion = { pagina: `${tmp.debian}/pagina.html`, salida, tmp: tmp.debian, fps: FPS, chromium: '/usr/bin/chromium', escenas: planDeEscenas(o.guion, tmp.debian, o.conVoz) };
     await escribir('plan.json', JSON.stringify(plan));
     o.avance({ texto: 'Grabando el video… (tarda; sigue aunque salgas de la app)', parte: 0.27 });
     const { code, output } = await runJob(
-      scriptGrabacion({ tmp }),
+      scriptGrabacion({ tmp: tmp.debian }),
       true,
       'Grabando el video…',
       (linea) => {
@@ -96,7 +116,7 @@ export async function exportarVideo(o: OpcionesVideo): Promise<{ ruta: string; g
     o.signal?.removeEventListener('abort', alCortar);
     if (propia) {
       try {
-        const d = new Directory(`file://${tmp}`);
+        const d = new Directory(`file://${tmp.host}`);
         if (d.exists) d.delete();
       } catch {
         // Debian la borra cuando termina bien; si no, queda una carpeta oculta pequeña.
