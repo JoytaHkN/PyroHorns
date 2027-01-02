@@ -32,3 +32,5 @@ __pycache__/
 
 # Adjuntos del Taller (capturas y archivos del usuario): no se publican
 .pyrohorns/
+blood-app/vendor/
+blood-app/android/host/

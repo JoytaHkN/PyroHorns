@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pyrohorns.blood" android:versionCode="1" android:versionName="B0b">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pyrohorns.blood" android:versionCode="2" android:versionName="B1a">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34" />
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
     <application android:label="PyroHorns Blood" android:hasCode="false">
         <activity android:name="android.app.NativeActivity" android:exported="true" android:configChanges="orientation|keyboardHidden|screenSize">
             <meta-data android:name="android.app.lib_name" android:value="app" />

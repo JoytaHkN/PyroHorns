@@ -17,6 +17,11 @@ Package {
             "blood_android_event",
             "blood_android_snapshot",
             "pyro_marca",
+            "pyro_llm_iniciar",
+            "pyro_llm_estado",
+            "pyro_llm_tps10",
+            "pyro_llm_cola",
+            "pyro_llm_byte",
         ]
         common: Link {
             c_sources: [
@@ -27,10 +32,12 @@ Package {
                 "android/host/text_atlas_android.c",
                 "android/host/bootstrap_android.c",
                 "android/diag.c",
+                "android/llm.c",
             ]
-            include_dirs: ["android"]
+            include_dirs: ["android", "vendor/include"]
+            lib_dirs: ["vendor/lib"]
             c_flags: ["-std=c23"]
-            libs: ["android", "log", "m", "dl"]
+            libs: ["llama", "ggml", "ggml-base", "android", "log", "m", "dl"]
         }
     }
 }

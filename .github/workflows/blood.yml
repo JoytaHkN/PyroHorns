@@ -38,6 +38,21 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK" "platforms;android-34" "build-tools;34.0.0"
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$NDK" >> "$GITHUB_ENV"
+      # B1: el mismo llama.cpp de la app principal (modules/pyrohorns-llama/cpp), en bibliotecas compartidas con las variantes de CPU.
+      - name: Compilar llama.cpp para Android (arm64)
+        run: |
+          L="$PWD/modules/pyrohorns-llama/cpp/llama.cpp"
+          cmake -S "$L" -B "$RUNNER_TEMP/llama-build" -G Ninja \
+            -DCMAKE_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 \
+            -DCMAKE_BUILD_TYPE=Release -DANDROID_STL=c++_shared -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON \
+            -DLLAMA_CURL=OFF -DLLAMA_OPENSSL=OFF -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF -DLLAMA_BUILD_SERVER=OFF \
+            -DGGML_LLAMAFILE=OFF -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_VULKAN=OFF -DGGML_OPENMP=OFF -DBUILD_SHARED_LIBS=ON
+          cmake --build "$RUNNER_TEMP/llama-build" -j"$(nproc)"
+          mkdir -p blood-app/vendor/lib blood-app/vendor/include
+          find "$RUNNER_TEMP/llama-build" -name '*.so' -exec cp {} blood-app/vendor/lib/ \;
+          cp "$L"/include/llama.h "$L"/ggml/include/*.h blood-app/vendor/include/
+          cp "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/aarch64-linux-android/libc++_shared.so" blood-app/vendor/lib/
+          ls -l blood-app/vendor/lib
       - name: Instalar Blood (versión y huella fijadas)
         run: |
           f="blood-$BLOOD_VERSION-linux-x86_64.tar.gz"
@@ -60,7 +75,7 @@ jobs:
           blood --version
           blood pkg lock
           blood build pyrohorns_blood.main --emit cdylib --target android-arm64 -o libapp.so
-          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only libapp.so | grep -E "ANativeActivity_onCreate|blood_android_(open|event|close|snapshot)"
+          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only libapp.so | grep -E "ANativeActivity_onCreate|blood_android_(open|event|close|snapshot)|pyro_llm"
       - name: Armar el APK
         working-directory: blood-app
         run: |
@@ -68,7 +83,8 @@ jobs:
           mkdir -p apk/lib/arm64-v8a
           "$BT/aapt2" link -o apk/base.apk -I "$ANDROID_HOME/platforms/android-34/android.jar" --manifest android/AndroidManifest.xml --min-sdk-version 28 --target-sdk-version 34
           cp libapp.so apk/lib/arm64-v8a/libapp.so
-          (cd apk && zip -q -0 base.apk lib/arm64-v8a/libapp.so)
+          cp vendor/lib/*.so apk/lib/arm64-v8a/
+          (cd apk && zip -q -0 base.apk lib/arm64-v8a/*.so)
           sh ../scripts/sign-apk.sh apk/base.apk "$RUNNER_TEMP/PyroHorns-Blood.apk"
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -77,5 +93,5 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v7
         with:
-          name: PyroHorns-Blood-B0b
+          name: PyroHorns-Blood
           path: ${{ runner.temp }}/PyroHorns-Blood.apk
