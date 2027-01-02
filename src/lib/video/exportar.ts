@@ -58,6 +58,8 @@ export interface OpcionesVideo {
   galeria: string;
   /** Que la voz del teléfono lea cada escena; sin voz, el video queda mudo. */
   conVoz: boolean;
+  /** P128: la ficha de estilo de los videos. */
+  estilo?: import("./estilo").EstiloVideo;
   /** Una carpeta de trabajo ya creada (con las ilustraciones dentro): quien la pasa la borra. */
   tmp?: CarpetaTmp;
   avance: (a: { texto: string; parte: number }) => void;
@@ -91,7 +93,7 @@ export async function exportarVideo(o: OpcionesVideo): Promise<{ ruta: string; g
       f.create({ overwrite: true, intermediates: true });
       await f.write(texto);
     };
-    await escribir('pagina.html', paginaVideo({ guion: o.guion, diagrama: o.diagrama ?? null, modo: 'grabar', titulo: o.titulo }));
+    await escribir('pagina.html', paginaVideo({ guion: o.guion, diagrama: o.diagrama ?? null, modo: 'grabar', titulo: o.titulo, ...(o.estilo ? { estilo: o.estilo } : {}) }));
     await escribir('grabar.mjs', GRABADOR_MJS);
     const plan: PlanGrabacion = { pagina: `${tmp.debian}/pagina.html`, salida, tmp: tmp.debian, fps: FPS, chromium: '/usr/bin/chromium', escenas: planDeEscenas(o.guion, tmp.debian, o.conVoz) };
     await escribir('plan.json', JSON.stringify(plan));

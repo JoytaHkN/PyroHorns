@@ -69,9 +69,9 @@ export function guionDeVideo(lesson: VLesson, curso: string): Guion {
     const narracion = `Ahora tú. ${limpiar(q.q)} La respuesta: ${limpiar(q.options[q.answer] ?? '')}. ${limpiar(q.why)}`;
     escenas.push({ kind: 'pregunta', q: limpiar(q.q), opciones: q.options.map(limpiar), respuesta: q.answer, porque: limpiar(q.why), narracion, dur: duracion(narracion) });
   }
-  const clave = lesson.widget ? 'simulador' : lesson.practice ? 'práctica' : 'repaso';
-  const cierre = `Pruébalo tú en la lección: ${lesson.widget ? 'el simulador' : lesson.practice ? 'la práctica en la terminal' : 'el repaso'}.`;
-  escenas.push({ kind: 'cierre', texto: `${curso} · ${lesson.title}`, clave, narracion: cierre, dur: duracion(cierre) });
-  return { escenas, total: sumar(escenas), rotulo: curso };
+  const puntos = lesson.steps.slice(0, 4).map((st) => titular(st.text));
+  const cierre = `En resumen: ${puntos.join('; ')}.`;
+  escenas.push({ kind: 'cierre', texto: `${curso} · ${lesson.title}`, puntos, narracion: cierre, dur: duracion(cierre) });
+  return { escenas, total: sumar(escenas), rotulo: curso, fuente: 'Aprender informática' };
 }
 

@@ -4,34 +4,39 @@
  * que cada paso le suma una capa con contador «n/N», titular, subtítulos que se leen al ritmo de la voz, una barra de luz (wipe) entre
  * versiones, «antes y después» e invitación final. Escenas: gancho, paso (con diagrama), diapositiva, tarjeta, resumen, pregunta, cierre.
  */
+import { ESTILO_INICIAL, cssEstilo, type EstiloVideo } from './estilo';
 import type { Diagrama, Guion } from './guion';
 
 export type ModoPagina = 'app' | 'grabar' | 'vista';
 
 export const CSS_VIDEO = String.raw`
-*{box-sizing:border-box}html,body{margin:0;background:#0E0E10;color:#F4F4F6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:#0E0E10;color:#F4F4F6;font-family:var(--fuente)}
 body{display:flex;flex-direction:column;align-items:center;min-height:100vh}
 #marco{width:720px;height:1280px;transform-origin:top center;flex:none}
 #escena{position:relative;width:720px;height:1280px;overflow:hidden;background:#0E0E10;border-radius:28px}
 .fondo{position:absolute;inset:0;background:radial-gradient(90% 55% at 15% 8%,rgba(255,99,51,.34),transparent 60%),radial-gradient(80% 50% at 95% 95%,rgba(120,70,255,.30),transparent 60%),#0E0E10}
 .cab{position:absolute;left:44px;right:44px;top:44px;display:flex;justify-content:space-between;align-items:center}
-.chip{font-size:24px;padding:8px 18px;border-radius:999px;background:rgba(255,255,255,.1);color:#E6E6EA}
-.cont{font-size:46px;color:#FF8A3D;letter-spacing:1px}.cont b{font-size:74px;color:#fff}
+.tarj{display:flex;align-items:center;gap:16px;padding:14px 20px;border-radius:24px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);max-width:470px}
+.tarj .ic{width:56px;height:56px;border-radius:16px;background:var(--ac);display:grid;place-items:center;font-size:32px;flex:none}
+.tarj b{display:block;font-size:28px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}.tarj small{display:block;font-size:19px;color:#9A9AA4;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:330px}
+.pts2{display:flex;gap:6px;margin-top:8px}.pts2 i{width:10px;height:10px;border-radius:5px;background:rgba(255,255,255,.25)}.pts2 i.h{background:var(--ac)}
+.cont{font-size:46px;color:var(--ac);letter-spacing:1px}.cont b{font-size:74px;color:#fff}
 .titular{position:absolute;left:44px;right:44px;top:150px;font-size:72px;line-height:1.05;font-weight:800;letter-spacing:-1px;text-shadow:0 4px 24px rgba(0,0,0,.5)}.titular.m{font-size:58px}.titular.c{font-size:48px}
 .gancho{position:absolute;left:44px;right:44px;top:130px;font-size:50px;line-height:1.14;font-weight:800;letter-spacing:-.5px}.gancho.c{font-size:42px}
 .menor{position:absolute;left:44px;right:44px;top:1010px;font-size:32px;color:#B9B9C2}
-.clave{color:#FFD23F}
+.clave{color:var(--ac2)}
 .diagrama{position:absolute;left:30px;right:30px;top:330px;height:540px}.diagrama.b{top:520px;height:460px}
 .capa{position:absolute;inset:0;display:flex;align-items:center}
 .luz{position:absolute;top:-10px;bottom:-10px;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 30px 10px rgba(255,255,255,.7),0 0 90px 30px rgba(255,160,90,.5);border-radius:3px}
-.antes,.despues{position:absolute;left:0;top:-44px;font-size:26px;font-weight:800;letter-spacing:3px;color:#FF8A3D}
+.antes,.despues{position:absolute;left:0;top:-44px;font-size:26px;font-weight:800;letter-spacing:3px;color:var(--ac)}
 .karaoke{position:absolute;left:44px;right:44px;top:890px;font-size:42px;line-height:1.24;font-weight:700;color:rgba(255,255,255,.32)}
-.karaoke .on{color:#fff}
+.karaoke .on{color:#fff}.karaoke .k{display:inline-block;font-style:italic;font-family:Georgia,serif;color:var(--ac2);outline:3px solid var(--ac);outline-offset:2px;border-radius:6px;padding:0 6px;margin:0 2px}
+.titular,.gancho{transform:translateY(calc((1 - var(--e,1)) * 70px));opacity:var(--o,1)}.diagrama,.filas{filter:blur(calc(var(--b,0) * 1px))}
 .hud{position:absolute;left:44px;bottom:84px;font-size:28px;color:#9A9AA4}
 .prog{position:absolute;left:44px;right:44px;bottom:44px;display:flex;gap:6px;height:8px}
-.prog i{display:block;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}.prog s{display:block;height:100%;background:linear-gradient(90deg,#FF6A33,#FFB347)}
+.prog i{display:block;background:rgba(255,255,255,.15);border-radius:4px;overflow:hidden}.prog s{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2))}
 .filas{position:absolute;left:0;right:0;top:-40px;bottom:0;display:flex;flex-direction:column;gap:22px;justify-content:center}
-.fila{background:rgba(255,255,255,.08);border-radius:22px;padding:22px 28px;font-size:34px;line-height:1.3}.fila b{display:block;font-size:24px;color:#FF8A3D;margin-bottom:6px;letter-spacing:1px;text-transform:uppercase}
+.fila{background:rgba(255,255,255,.08);border-radius:22px;padding:22px 28px;font-size:34px;line-height:1.3}.fila b{display:block;font-size:24px;color:var(--ac);margin-bottom:6px;letter-spacing:1px;text-transform:uppercase}
 .pregunta{font-size:40px;font-weight:700;line-height:1.2;margin-bottom:22px}
 .ops{display:flex;flex-direction:column;gap:12px}.op{border:2px solid rgba(255,255,255,.22);border-radius:18px;padding:14px 22px;font-size:30px}
 .op.si{border-color:#3DDC97;background:rgba(61,220,151,.16)}.op.no{opacity:.4}
@@ -41,14 +46,14 @@ body{display:flex;flex-direction:column;align-items:center;min-height:100vh}
 
 .grabar .ctl{display:none}.grabar #marco{margin:0 !important;transform:none !important}.grabar body,.grabar html{background:#0E0E10}
 .ilus{position:absolute;left:0;right:0;top:0;width:100%;height:400px;object-fit:cover;border-radius:28px}
-.abajo{position:absolute;left:44px;right:44px;top:870px}.pts{margin:0;padding-left:34px;font-size:38px;line-height:1.3;font-weight:650}.pts li{margin-bottom:14px}.pts li::marker{color:#FF8A3D}
+.abajo{position:absolute;left:44px;right:44px;top:870px}.pts{margin:0;padding-left:34px;font-size:38px;line-height:1.3;font-weight:650}.pts li{margin-bottom:14px}.pts li::marker{color:var(--ac)}
 .solo{position:absolute;left:0;right:0;top:0}
 .tarjeta{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:30px;background:rgba(255,255,255,.08);border-radius:32px;padding:40px}
-.tarjeta .q{font-size:46px;font-weight:800;line-height:1.18}.tarjeta .a{font-size:40px;line-height:1.28;color:#7BE8B4;font-weight:650}.tarjeta .cuenta{font-size:96px;font-weight:800;color:#FF8A3D;text-align:center}
+.tarjeta .q{font-size:46px;font-weight:800;line-height:1.18}.tarjeta .a{font-size:40px;line-height:1.28;color:#7BE8B4;font-weight:650}.tarjeta .cuenta{font-size:96px;font-weight:800;color:var(--ac);text-align:center}
 `;
 
 export const JS_VIDEO = String.raw`
-const G = __GUION__, CURSO = __CURSO__, MODO = __MODO__;
+const G = __GUION__, CURSO = __CURSO__, MODO = __MODO__, AC = __AC__, ICONO = __ICONO__, FUENTE = __FUENTE__;
 const L = __LECCION__ || { nodes: [], links: [], steps: [], height: 190 };
 const W = 720, H = 1280;
 let starts = [], TOTAL = 0;
@@ -115,7 +120,7 @@ function diagrama(paso, tiempo, opt = {}) {
   for (const n of L.nodes) {
     if (hide.has(n.id)) continue;
     const viva = foco.has(n.id), tenue = oscuro || (foco.size > 0 && !viva);
-    s += '<g opacity="' + (tenue ? 0.38 : 1) + '"><circle cx="' + n.x + '" cy="' + n.y + '" r="19" fill="#1A1A20" stroke="' + (viva ? '#FF8A3D' : '#3A3A44') + '" stroke-width="' + (viva ? 2.4 : 1.2) + '"/>';
+    s += '<g opacity="' + (tenue ? 0.38 : 1) + '"><circle cx="' + n.x + '" cy="' + n.y + '" r="19" fill="#1A1A20" stroke="' + (viva ? AC : '#3A3A44') + '" stroke-width="' + (viva ? 2.4 : 1.2) + '"/>';
     s += '<text x="' + n.x + '" y="' + (n.y + 6) + '" font-size="17" text-anchor="middle">' + n.icon + '</text>';
     s += '<text x="' + n.x + '" y="' + (n.y + 32) + '" font-size="11" font-weight="700" fill="#F4F4F6" stroke="#0E0E10" stroke-width="3.5" paint-order="stroke" text-anchor="middle">' + esc(n.label) + '</text>';
     if (textos[n.id]) s += '<text x="' + n.x + '" y="' + (n.y + 45) + '" font-size="9.5" fill="#FFB27A" stroke="#0E0E10" stroke-width="3.5" paint-order="stroke" text-anchor="middle">' + esc(textos[n.id]) + '</text>';
@@ -130,10 +135,20 @@ function karaoke(texto, u, dur) {
   const ps = texto.split(' '), ini = 0.25, tope = Math.max(0.5, dur - 0.7 - ini);
   const peso = ps.map((p) => p.length + 1 + (/[,:;]$/.test(p) ? 2 : /[.?!]$/.test(p) ? 4 : 0));
   const suma = peso.reduce((a, b) => a + b, 0) || 1;
+  // La palabra clave (la más larga, de 6 letras o más) sale enmarcada y en cursiva, con un pequeño rebote al encenderse.
+  let clave = -1, mayor = 5;
+  ps.forEach((p, i) => { const n = p.replace(/[^\p{L}\d]/gu, '').length; if (n > mayor) { mayor = n; clave = i; } });
   let acc = 0;
-  return ps.map((p, i) => { const desde = acc; acc += peso[i]; return '<span class="' + (u >= ini + (desde / suma) * tope ? 'on' : '') + '">' + esc(p) + '</span>'; }).join(' ');
+  return ps.map((p, i) => {
+    const desde = acc; acc += peso[i];
+    const llega = ini + (desde / suma) * tope, on = u >= llega;
+    if (i === clave && on) return '<span class="on k" style="transform:scale(' + (1 + 0.3 * (1 - suave((u - llega) / 0.3))) + ')">' + esc(p) + '</span>';
+    return '<span class="' + (on ? 'on' : '') + '">' + esc(p) + '</span>';
+  }).join(' ');
 }
 const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+/* Entrada con rebote (frena, se pasa un poco y se asienta), no lineal. */
+const rebote = (x) => { x = Math.min(1, Math.max(0, x)); const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
 
 let ultimaEscena = -1;
 function pintar(t) {
@@ -182,13 +197,17 @@ function pintar(t) {
     cuerpo = '<div class="tarjeta"><div class="q">' + esc(e.q) + '</div>' + (ver ? '<div class="a">' + esc(e.a) + '</div>' : '<div class="cuenta">' + (resto > 0 && u > e.revela - 6 ? Math.ceil(resto) : '🤔') + '</div>') + '</div>';
     hud = ver ? 'Compara con lo que pensaste' : 'Piénsalo antes de que aparezca';
   } else {
-    tit = '<div class="gancho">' + esc(e.invitacion || 'Pruébalo tú en la') + ' <span class="clave">' + esc(e.clave) + '</span></div>';
+    cab = '<div class="cont">📌</div>';
+    tit = '<div class="titular m">En resumen</div>';
+    const pts = e.puntos && e.puntos.length ? e.puntos : [e.texto];
+    cuerpo = '<div class="filas">' + pts.map((p, k) => '<div class="fila" style="opacity:' + suave((u - k * Math.min(1.6, e.dur / (pts.length + 1))) / 0.5) + '">' + esc(p) + '</div>').join('') + '</div>';
     sub = '<div class="menor">' + esc(e.texto) + '</div>';
-    cuerpo = L.steps.length ? '<div class="despues">DESPUÉS</div>' + diagrama(ultimo, t) : '';
     hud = 'PyroHorns';
   }
+  const dots = (e.n && e.de && e.de <= 10) ? '<div class="pts2">' + Array.from({ length: e.de }, (_, k) => '<i class="' + (k < e.n ? 'h' : '') + '"></i>').join('') + '</div>' : '';
+  escena.style.setProperty('--e', rebote(u / 0.55)); escena.style.setProperty('--o', suave(u / 0.3)); escena.style.setProperty('--b', (1 - suave(u / 0.4)) * 16);
   escena.innerHTML =
-    '<div class="fondo"></div><div class="cab"><span class="chip">' + esc(CURSO) + '</span>' + cab + '</div>' + tit +
+    '<div class="fondo"></div><div class="cab"><div class="tarj"><span class="ic">' + esc(ICONO) + '</span><span><b>' + esc(CURSO || 'PyroHorns') + '</b><small>' + esc(FUENTE) + '</small>' + dots + '</span></div>' + cab + '</div>' + tit +
     '<div class="diagrama' + (e.kind === 'gancho' ? ' b' : '') + '">' + cuerpo + '</div>' + sub +
     '<div class="hud">' + esc(hud) + '</div><div class="prog">' + G.escenas.map((x, k) => '<i class="' + (k < i ? 'h' : k === i ? 'a' : '') + '" style="flex:' + x.dur + '"><s style="width:' + (k < i ? 100 : k === i ? (u / x.dur) * 100 : 0) + '%"></s></i>').join('') + '</div>';
   $('etq').textContent = (i + 1) + '/' + G.escenas.length + ' · ' + t.toFixed(1) + ' s de ' + TOTAL.toFixed(0) + ' s';
@@ -227,12 +246,16 @@ const seguro = (o: unknown): string => JSON.stringify(o).replace(/</g, '\\u003c'
 const escapar = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] ?? c);
 
 /** La página del video. `app`: reproduce sola y avisa a la app de cada escena (para leerla en voz alta); `grabar`: sin controles, la recorre el grabador; `vista`: reproductor suelto. */
-export function paginaVideo(o: { guion: Guion; diagrama?: Diagrama | null; modo: ModoPagina; titulo: string }): string {
+export function paginaVideo(o: { guion: Guion; diagrama?: Diagrama | null; modo: ModoPagina; titulo: string; estilo?: EstiloVideo }): string {
+  const estilo = o.estilo ?? ESTILO_INICIAL;
   const script = JS_VIDEO.replace('__GUION__', () => seguro(o.guion))
     .replace('__CURSO__', () => seguro(o.guion.rotulo ?? ''))
     .replace('__MODO__', () => seguro(o.modo))
+    .replace('__AC__', () => seguro(estilo.acento))
+    .replace('__ICONO__', () => seguro(estilo.icono))
+    .replace('__FUENTE__', () => seguro(o.guion.fuente ?? 'PyroHorns'))
     .replace('__LECCION__', () => seguro(o.diagrama ?? null));
-  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(o.titulo)}</title><style>${CSS_VIDEO}</style></head><body>
+  return `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapar(o.titulo)}</title><style>${cssEstilo(estilo)}${CSS_VIDEO}</style></head><body>
 <div id="marco"><div id="escena" role="img" aria-label="${escapar(o.titulo)}"></div></div>
 <div class="ctl"><button id="ant" aria-label="Escena anterior">⏮</button><button id="jug" aria-label="Reproducir o pausar">▶</button><button id="sig" aria-label="Escena siguiente">⏭</button><span id="etq"></span></div>
 <script>${script}</script></body></html>`;

@@ -19,8 +19,8 @@ export type Escena =
   | { kind: 'diapositiva'; n: number; de: number; titulo: string; puntos: string[]; imagen?: string; narracion: string; dur: number }
   /** Una tarjeta de repaso: primero la pregunta, una pausa para pensar y luego la respuesta. */
   | { kind: 'tarjeta'; n: number; de: number; q: string; a: string; revela: number; narracion: string; despues: Despues; dur: number }
-  /** La invitación final: `invitacion` + `clave` resaltada («Pruébalo tú en la» + «simulador»). */
-  | { kind: 'cierre'; texto: string; clave: string; invitacion?: string; narracion: string; dur: number };
+  /** P128: el cierre es un resumen de lo visto (sin invitación): `texto` es el título de lo visto y `puntos`, lo que se lleva. */
+  | { kind: 'cierre'; texto: string; puntos?: string[]; narracion: string; dur: number };
 
 /** Algo que se dice después del comienzo de la escena (la respuesta de una tarjeta, tras la pausa para pensar). */
 export interface Despues {
@@ -33,6 +33,8 @@ export interface Guion {
   total: number;
   /** Lo que se ve arriba a la izquierda de cada escena (el curso, el cuaderno, la asignatura). */
   rotulo?: string;
+  /** De dónde sale (se ve bajo el rótulo en la tarjeta de arriba); por defecto «PyroHorns». */
+  fuente?: string;
 }
 
 /** Lo que dibuja el diagrama de una lección (nada para los videos que no llevan diagrama). */

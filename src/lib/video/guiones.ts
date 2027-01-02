@@ -24,9 +24,10 @@ export function guionDeDiapositivas(slides: readonly Slide[], nombre: string, im
     const imagen = imagenes[i];
     escenas.push({ kind: 'diapositiva', n: i + 1, de: usadas.length, titulo: limpiar(s.title), puntos: s.points.slice(0, 6).map(limpiar), ...(imagen ? { imagen } : {}), narracion, dur: duracion(narracion) });
   });
-  const cierre = 'Vuelve al cuaderno para preguntarle lo que quieras a tus fuentes.';
-  escenas.push({ kind: 'cierre', texto: limpiar(nombre), clave: 'cuaderno', invitacion: 'Sigue preguntando en el', narracion: cierre, dur: duracion(cierre) });
-  return { escenas, total: sumar(escenas), rotulo: limpiar(nombre) };
+  const puntos = usadas.slice(0, 5).map((s) => limpiar(s.title));
+  const cierre = `En resumen: ${puntos.join('; ')}.`;
+  escenas.push({ kind: 'cierre', texto: limpiar(nombre), puntos, narracion: cierre, dur: duracion(cierre) });
+  return { escenas, total: sumar(escenas), rotulo: limpiar(nombre), fuente: 'Cuaderno' };
 }
 
 /** El repaso de un mazo de tarjetas como video: cada una pregunta, deja pensar y responde. */
@@ -42,7 +43,8 @@ export function guionDeTarjetas(cards: readonly { q: string; a: string }[], nomb
     const respuesta = `Respuesta. ${a}`;
     escenas.push({ kind: 'tarjeta', n: i + 1, de: usadas.length, q, a, revela, narracion: `Pregunta. ${q}`, despues: { en: revela, texto: respuesta }, dur: Math.round((revela + duracion(respuesta)) * 10) / 10 });
   });
-  const cierre = 'Repítelo mañana: repasar en varios días es lo que fija la memoria. Ahora, practica en el modo estudio.';
-  escenas.push({ kind: 'cierre', texto: limpiar(nombre), clave: 'modo estudio', invitacion: 'Practica en el', narracion: cierre, dur: duracion(cierre) });
-  return { escenas, total: sumar(escenas), rotulo: limpiar(nombre) };
+  const puntos = [`Repasaste ${usadas.length} tarjetas`, 'Repetir en varios días fija la memoria'];
+  const cierre = `En resumen: repasaste ${usadas.length} tarjetas de ${limpiar(nombre)}. Repetirlas en varios días es lo que fija la memoria.`;
+  escenas.push({ kind: 'cierre', texto: limpiar(nombre), puntos, narracion: cierre, dur: duracion(cierre) });
+  return { escenas, total: sumar(escenas), rotulo: limpiar(nombre), fuente: 'Repaso' };
 }

@@ -9,6 +9,7 @@ import { WebView as NativeWebView } from 'react-native-webview';
 import type { Diagrama, Guion } from '@/lib/video/guion';
 import { accionDeAviso, type Aviso } from '@/lib/video/avisos';
 import { paginaVideo } from '@/lib/video/pagina';
+import { useVideoEstilo } from '@/store/video-estilo';
 import { speakText, stopSpeaking } from '@/lib/voice/speak';
 
 const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown>>;
@@ -19,7 +20,8 @@ export function ReproductorVideo({ guion, diagrama, titulo, conVoz, alto }: { gu
   // El video es 9:16 y la página reserva 70 px para sus botones: el marco mide justo lo que dibuja, sin franjas negras a los lados.
   const alto2 = Math.min(alto, ((width - 32) * 16) / 9 + 70);
   const ancho = Math.floor(((alto2 - 70) * 9) / 16);
-  const html = useMemo(() => paginaVideo({ guion, diagrama: diagrama ?? null, modo: 'app', titulo }), [guion, diagrama, titulo]);
+  const estilo = useVideoEstilo((s) => s.estilo);
+  const html = useMemo(() => paginaVideo({ guion, diagrama: diagrama ?? null, modo: 'app', titulo, estilo }), [guion, diagrama, titulo, estilo]);
   const voz = useRef(conVoz);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const callar = () => {
