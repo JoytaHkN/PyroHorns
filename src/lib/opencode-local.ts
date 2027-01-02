@@ -41,7 +41,7 @@ const auth = (server: OpenCodeServer): string => `Basic ${base64(`${server.usern
  * Kotlin mata el proceso pero NO lo relanza. El relanzamiento ocurre en esta función: si el status
  * no indica `running`, se llama a `openCodeStart`. Desde TypeScript no se puede reiniciar directamente.
  */
-export async function ensureOpenCodeServer(): Promise<OpenCodeServer> {
+export async function ensureOpenCodeServer(propios = 0): Promise<OpenCodeServer> {
   if (!cliInstalled('opencode')) throw new Error('OpenCode no está instalado en Debian. Instálalo en Perfil → Inicio de sesión.');
   // Proxy gratuito opcional (Explorar → Metodología): si cambió, el servidor se reinicia con él.
   const { opencodeUrl, opencodeModel } = useSettings.getState().methodology;
@@ -51,10 +51,17 @@ export async function ensureOpenCodeServer(): Promise<OpenCodeServer> {
   const dataHome = opencodeDataHome(cuentaDe(useSettings.getState().cuentaAgente, 'opencode'));
   const status = openCodeStatus();
   if (status.running && status.port && status.password && startedHome === dataHome) return { port: status.port, username: status.username ?? 'opencode', password: status.password };
+  // El servidor es de todos los proyectos: cambiar de cuenta lo reabre, y eso cortaría el turno de otro chat que esté trabajando.
+  if (status.running && startedHome !== dataHome && turnosAbiertos - propios > 0) {
+    throw new Error('Otra conversación de OpenCode sigue trabajando con la otra cuenta. Espera a que termine para cambiar de cuenta.');
+  }
   const server = await openCodeStart(shareStorage(), dataHome);
   startedHome = dataHome;
   return server;
 }
+
+/** Turnos de OpenCode en curso (de todos los proyectos y chats). */
+let turnosAbiertos = 0;
 
 /** La carpeta de datos con que se encendió el servidor desde aquí (null: la de la app). */
 let startedHome: string | null = null;
@@ -286,8 +293,17 @@ const sendPrompt = (server: OpenCodeServer, session: string, text: string) =>
  * permisos y las preguntas (formularios) los decide el sink: en el chat se aceptan solos; en el Taller, el usuario.
  */
 export async function runOpenCodeTurn(o: OpenCodeTurnOptions): Promise<void> {
+  turnosAbiertos++;
+  try {
+    await correrTurno(o);
+  } finally {
+    turnosAbiertos--;
+  }
+}
+
+async function correrTurno(o: OpenCodeTurnOptions): Promise<void> {
   await unloadLlamaModel();
-  const server = await ensureOpenCodeServer();
+  const server = await ensureOpenCodeServer(1);
   const directory = o.directory ?? workspace();
   const saved = o.sessionKey ? sessionOf('opencode', o.sessionKey) : undefined;
   const kept = saved ? unpackSession(saved) : undefined;

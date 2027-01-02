@@ -245,6 +245,8 @@ interface CodexState {
   projects: Map<string, string>;
 }
 let codex: CodexState | null = null;
+/** La apertura en curso del servidor de Codex: dos chats que lo piden a la vez esperan la misma (antes el segundo se adelantaba al «initialize»). */
+let codexReady: Promise<void> | null = null;
 /** Spec 002: la cuenta con que se encendió el servidor de Codex (si cambia, se reabre). */
 let codexSlot: Slot = 'app';
 /** La cuenta elegida para ese agente (por defecto, la de la app). */
@@ -483,8 +485,15 @@ export const useAgent = create<Store>()((set, get) => {
     if (!working.has(path)) working.set(path, keepWorking('Antigravity trabajando…', tallerRoute(path)));
     textKeys.get(path)?.clear();
     const access = grant(path, o.access);
+    // En cola ya cuenta como «en marcha»: «Detener» lo saca de la fila en vez de dejarlo arrancar cuando le toque.
+    const enCola = new AbortController();
+    running.set(path, { agent: 'agy', abort: enCola });
     void (async () => {
       const release = await acquireAgy();
+      if (enCola.signal.aborted) {
+        release();
+        return;
+      }
       const id = `agy:taller:${Date.now()}`;
       running.set(path, { agent: 'agy', id });
       pathOfProcess.set(id, path);
@@ -707,29 +716,43 @@ export const useAgent = create<Store>()((set, get) => {
   const codexEnsure = async (share: boolean): Promise<CodexState> => {
     // Si se eligió otra cuenta, el servidor se reabre con ella (los hilos siguen: comparten el historial).
     if (codex?.alive && codexSlot !== slotOf('codex')) {
+      // El servidor es de todos los proyectos: si otro está en pleno turno de Codex, cerrarlo le cortaría el trabajo.
+      if ([...running.values()].some((r) => r.agent === 'codex')) {
+        throw new Error('Otra conversación de Codex sigue trabajando con la otra cuenta. Espera a que termine para cambiar de cuenta.');
+      }
       // Los hilos abiertos se retoman con la otra cuenta en su primer mensaje (comparten `sessions`): sin esto, empezaban de cero.
       for (const [path, thread] of codex.threads) codexResume.set(path, thread);
       agentStop(codex.id);
       codex = null;
       for (let i = 0; i < 30 && agentRunning('codex:taller'); i++) await new Promise((r) => setTimeout(r, 100));
     }
-    if (codex?.alive) return codex;
+    if (codex?.alive) {
+      const abierto = codex;
+      if (codexReady) await codexReady;
+      return abierto;
+    }
     if (!cliInstalled('codex')) throw new Error('Falta Codex: instálalo desde Perfil → Inicio de sesión (o la terminal).');
     const state: CodexState = { id: 'codex:taller', alive: true, next: 1, pending: new Map(), threads: new Map(), projects: new Map() };
     codex = state;
-    try {
-      codexSlot = slotOf('codex');
+    codexSlot = slotOf('codex');
+    const abrir = (async () => {
       await agentStart(state.id, `${slotPrefix('codex', codexSlot)}exec codex -c 'sandbox_mode="danger-full-access"' app-server`, share);
       // El servidor de Codex no negocia versión: solo se presenta el cliente.
       await codexCall('initialize', { clientInfo: { name: 'pyrohorns', title: 'PyroHorns', version: '1' } });
       // Un solo inicio de Codex: la cuenta se asocia en Perfil. Sin ella se avisa ya, no tras ≈ 30 s de reintentos y un 401.
       // Si la pregunta falla (otra versión), se sigue como antes.
       if (codexFaltaCuenta(await codexCall('account/read', {}).catch(() => null))) throw new Error(codexSinCuenta(codexSlot));
+    })();
+    codexReady = abrir;
+    try {
+      await abrir;
     } catch (e) {
       codex = null;
       // Se cierra: al volver a intentarlo arranca de nuevo y lee la cuenta recién asociada.
       agentStop(state.id);
       throw e;
+    } finally {
+      if (codexReady === abrir) codexReady = null;
     }
     // El círculo de uso del Taller parte con la cifra de ahora, no con la del último turno.
     void readCodexUsage();
