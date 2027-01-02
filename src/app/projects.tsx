@@ -82,6 +82,8 @@ export default function Projects() {
       <IconTile name="folder" size={44} />
       <View style={{ flex: 1, gap: 4 }}>
         <T weight="semibold" size={16} numberOfLines={2} ellipsizeMode="tail">{p.nombre}</T>
+        {p.lugar ? <T size={12} weight="semibold" numberOfLines={1}>{`📍 ${p.lugar}`}</T> : null}
+        {p.ruta ? <T size={11} tone="muted" numberOfLines={1} ellipsizeMode="middle">{p.ruta}</T> : null}
         <T size={13} tone="muted">{cuantas(p)}{p.ultimaAt ? ` · ${haceCuanto(p.ultimaAt, Date.now())}` : ''}</T>
         {p.ultimaTitulo ? <T size={12} tone="muted" numberOfLines={1}>{`«${p.ultimaTitulo}»`}</T> : null}
       </View>
@@ -109,6 +111,8 @@ export default function Projects() {
             <Glass raised style={{ borderRadius: 26, padding: 18, gap: 6 }}>
               <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>{`SEGUIR EN · ${seguir.tipo === 'chat' ? '💬 CHAT' : '🛠 TALLER'}`}</T>
               <T size={20} weight="bold" numberOfLines={2} maxScale={1.3}>{`📁 ${seguir.nombre}`}</T>
+              {seguir.lugar ? <T size={12} weight="semibold" numberOfLines={1}>{`📍 ${seguir.lugar}`}</T> : null}
+              {seguir.ruta ? <T size={11} tone="muted" numberOfLines={1} ellipsizeMode="middle">{seguir.ruta}</T> : null}
               {seguir.ultimaTitulo ? <T size={13} tone="muted" numberOfLines={2} maxScale={1.3}>{`«${seguir.ultimaTitulo}»`}</T> : null}
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 6 }}>
                 <T size={12} tone="muted" style={{ flex: 1 }}>{`${cuantas(seguir)}${seguir.ultimaAt ? ` · ${haceCuanto(seguir.ultimaAt, Date.now())}` : ''}`}</T>

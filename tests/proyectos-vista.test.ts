@@ -15,4 +15,10 @@ check(taller[0]!.ultimaTitulo === 'Rediseño' && taller[0]!.tipo === 'taller', '
 check(elMasReciente(chat, taller)?.nombre === 'Viaje', 'el más reciente de los dos tipos');
 check(elMasReciente(chat, [{ ...taller[0]!, ultimaAt: 500 }])?.tipo === 'taller', 'puede ser uno del Taller');
 check(elMasReciente(proyectosDeChat([{ id: 'x', name: 'X' }], []), []) === null, 'sin ninguna conversación no hay «Seguir en»');
+// P118: dos carpetas con el mismo nombre se distinguen por dónde están.
+{
+  const v = proyectosDeTaller([{ name: 'Ejemplo', path: '/workspace/repos/Ejemplo' }, { name: 'Ejemplo', path: '/sdcard/IA/Ejemplo' }, { name: 'Otro', path: '/workspace/repos/Otro' }], [], []);
+  check(v[0]!.lugar === 'En Linux (Debian)' && v[1]!.lugar === 'En el teléfono', 'mismo nombre: se dice dónde está cada uno');
+  check(v[2]!.lugar === null && v[2]!.ruta === '/workspace/repos/Otro', 'nombre único: sin etiqueta, con su ruta');
+}
 done();

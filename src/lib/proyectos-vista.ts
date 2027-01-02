@@ -12,6 +12,9 @@ export interface ProyectoVista {
   conversaciones: number;
   ultimaTitulo: string | null;
   ultimaAt: number | null;
+  /** Taller: dónde está la carpeta (ruta) y, si otro proyecto se llama igual, de cuál se trata. */
+  ruta?: string;
+  lugar?: string | null;
 }
 
 interface ConvChat {
@@ -40,6 +43,9 @@ export function proyectosDeChat(projects: { id: string; name: string }[], convs:
     .sort((a, b) => (b.ultimaAt ?? -1) - (a.ultimaAt ?? -1));
 }
 
+/** Dónde vive una carpeta, en palabras: dentro de Linux (/workspace) o en el almacenamiento del teléfono. */
+export const lugarDe = (path: string): string => (path.startsWith('/sdcard') || path.startsWith('/storage') ? 'En el teléfono' : path.startsWith('/workspace') ? 'En Linux (Debian)' : 'Otra carpeta');
+
 /** Los del Taller, en el orden en que se abrieron por última vez (`recientes`, el más reciente primero). */
 export function proyectosDeTaller(carpetas: { name: string; path: string }[], recientes: string[], convs: ConvTaller[]): ProyectoVista[] {
   const rango = (path: string) => {
@@ -50,7 +56,8 @@ export function proyectosDeTaller(carpetas: { name: string; path: string }[], re
     .map((c): ProyectoVista => {
       const propias = convs.filter((x) => x.path === c.path && !x.archived);
       const u = masNueva(propias);
-      return { tipo: 'taller', id: c.path, nombre: c.name, conversaciones: propias.length, ultimaTitulo: u?.title ?? null, ultimaAt: u?.updatedAt ?? null };
+      const repetido = carpetas.some((o) => o.path !== c.path && o.name.toLowerCase() === c.name.toLowerCase());
+      return { tipo: 'taller', id: c.path, nombre: c.name, conversaciones: propias.length, ultimaTitulo: u?.title ?? null, ultimaAt: u?.updatedAt ?? null, ruta: c.path, lugar: repetido ? lugarDe(c.path) : null };
     })
     .sort((a, b) => rango(a.id) - rango(b.id));
 }
