@@ -1,5 +1,14 @@
 # Plan: que los agentes no se pisen y Android no los mate (P129, 2027-01-02)
 
+## Resumen para recordar (lee esto primero)
+- **El problema:** el «código 137» es Android matando (SIGKILL) a la app por pasar de **32 procesos**; no es tu sesión. Se midieron 31.
+- **Quién gasta procesos:** cada Claude del Taller (≈ 3–4, uno por proyecto, queda residente), `opencode serve` + daemon, Codex (un servidor para todos), Chromium abandonado (13), `claude -p` huérfanos, el `python` del mapa del proyecto (940 MB).
+- **No hace falta otra terminal Debian:** cada agente ya corre en su propio `proot`; otro Debian sube el conteo en vez de bajarlo.
+- **Lo que sí se comparte (y puede pisarse):** el servidor único de Codex y el cerrojo global de Antigravity.
+- **Ya hecho:** aviso correcto del 137 (pide «continúa»); limpieza de huérfanos desde 24 procesos; cierre de Claude ociosos de otros proyectos; «Parar» del probador ya no mata otros Claude; inicio de sesión sin dos a la vez.
+- **Decisión pendiente (§4):** 1) medidor «Procesos N / 32» + «Limpiar ahora» + guía de ADB (la solución de fondo; recomendada), 2) un reintento automático tras un 137 (recomendada), 3) Codex por cuenta, 4) cerrojo de Antigravity por cuenta.
+- **Qué probar en el móvil:** que tras un 137 el aviso diga «Android cerró…», que «continúa» retome, y que el inicio de sesión de Antigravity muestre la página de Google.
+
 ## 1. Qué era el «código 137»
 137 = 128 + 9 = **SIGKILL**. No es la sesión: Android 12+ mata con SIGKILL a una app que pasa de **32 procesos** «fantasma» (hijos
 de la app: proot, bash, node, chromium…) o cuando falta memoria. La app respondía siempre «Comprueba que la cuenta tenga sesión»
