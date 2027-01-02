@@ -1,8 +1,8 @@
 namespace pyrohorns_blood;
 
-/// B0b (P103): la primera pantalla de «PyroHorns Blood»: un contador con dos botones, dibujado por `ui.android`.
-/// Android entra por `blood_android_open/event/close/snapshot` (ver `pkg/ui/android/AndroidApp.h` de Blood).
-/// Blood no tiene globales mutables: el estado vive en `std.hot` y Android solo guarda su número (el «handle»).
+// B0b (P103): la primera pantalla de «PyroHorns Blood»: un contador con dos botones, dibujado por `ui.android`.
+// Android entra por `blood_android_open/event/close/snapshot` (ver `pkg/ui/android/AndroidApp.h` de Blood).
+// Blood no tiene globales mutables: el estado vive en `std.hot` y Android solo guarda su número (el «handle»).
 
 @derive(Copy, Eq)
 enum Msg { Mas, Cero }
