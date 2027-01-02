@@ -4,12 +4,12 @@
  * `tests/mi-perfil-navegacion.test.ts` lo vigila.
  */
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, View } from 'react-native';
 import { Alert } from '@/components/dialog';
 import { Glass } from '@/components/glass';
 import { IconTile } from '@/components/icons';
-import { Group, Item, SectionLabel } from '@/components/list';
+import { Collapsible, Group, Item } from '@/components/list';
 import { PHOTO } from '@/components/profile-fields';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -29,6 +29,8 @@ const CHIP_COLOR: Record<EstadoChip, string | null> = { ok: '#22C55E', no: COLOR
 const CHIP_TEXTO: Record<EstadoChip, string> = { ok: 'conectada', no: 'sin sesión', falta: 'sin instalar' };
 
 export default function MiPerfil() {
+  // P121: cada grupo se pliega; se abre el de las cuentas, que es lo más usado.
+  const [abiertos, setAbiertos] = useState({ tu: false, cuentas: true, app: false, priv: false });
   // Las cuentas se miran en Debian (como mucho cada 5 min); mientras no hay lectura, los chips salen como «sin instalar».
   const cuentas = useCuentasEstado((s) => s.status);
   useEffect(() => void refreshCuentas().catch(() => {}), []);
@@ -63,35 +65,39 @@ export default function MiPerfil() {
           ))}
         </View>
 
-        <SectionLabel>Tú</SectionLabel>
-        <Group>
+        <Collapsible title="Tú" detail="Identidad, lo que sabe el asistente y preferencias" open={abiertos.tu} onToggle={() => setAbiertos((o) => ({ ...o, tu: !o.tu }))}>
+          <Group>
           <Item first icon="spark" title="Mi identidad" onPress={() => router.push('/perfil-identidad')} />
           <Item icon="chat" title="Lo que el asistente sabe de mí" onPress={() => router.push('/perfil-asistente')} />
           <Item icon="sliders" title="Preferencias" onPress={() => router.push('/perfil-preferencias')} />
-        </Group>
+          </Group>
+        </Collapsible>
 
-        <SectionLabel>Cuentas y agentes</SectionLabel>
-        <Group>
+        <Collapsible title="Cuentas y agentes" detail="Inicio de sesión, nube y agentes del Taller" open={abiertos.cuentas} onToggle={() => setAbiertos((o) => ({ ...o, cuentas: !o.cuentas }))}>
+          <Group>
           <Item first icon="lock" title="Inicio de sesión" onPress={() => router.push('/inicio-sesion')} />
           <Item icon="cloud" title="Agente en la nube" onPress={() => router.push('/cloud')} />
           <Item icon="tasks" title="Agentes del Taller" onPress={openSection('agentes')} />
-        </Group>
+          </Group>
+        </Collapsible>
 
-        <SectionLabel>La app</SectionLabel>
-        <Group>
+        <Collapsible title="La app" detail="Tema, voz, asistente, chats y diagnóstico" open={abiertos.app} onToggle={() => setAbiertos((o) => ({ ...o, app: !o.app }))}>
+          <Group>
           <Item first icon="palette" title="Tema y letra" onPress={openSection('aspecto')} />
           <Item icon="mic" title="Voz y dictado" onPress={openSection('voz')} />
           <Item icon="wave" title="Asistente y automatización" onPress={openSection('asistente')} />
           <Item icon="chat" title="Archivo de chats" onPress={openSection('sesiones')} />
           <Item icon="gear" title="Segundo plano y diagnóstico" onPress={openSection('sistema')} />
-        </Group>
+          </Group>
+        </Collapsible>
 
-        <SectionLabel>Privacidad y datos</SectionLabel>
-        <Group>
+        <Collapsible title="Privacidad y datos" detail="Privacidad, VPN y borrar mis datos" open={abiertos.priv} onToggle={() => setAbiertos((o) => ({ ...o, priv: !o.priv }))}>
+          <Group>
           <Item first icon="lock" title="Privacidad de mi información" onPress={() => router.push('/perfil-privacidad')} />
           <Item icon="lock" title="VPN" onPress={() => router.push('/vpn')} />
           <Item icon="trash" title="Borrar mis datos en internet" onPress={() => router.push('/borrar-datos')} />
-        </Group>
+          </Group>
+        </Collapsible>
 
         <Pressable
           accessibilityRole="button"
