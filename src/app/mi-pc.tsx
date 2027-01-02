@@ -157,7 +157,7 @@ function MiPc() {
             <AnilloMeta percent={Math.round((hechosObl / obligatorios.length) * 100)} size={62} stroke={7} label={`${hechosObl}/${obligatorios.length}`} />
             <View style={{ flex: 1 }}>
               <T size={16} weight="bold" maxScale={1.3}>{model === undefined ? 'Buscando tu computador…' : model ? '🟢 Encontrado' : '⚪ Todavía no está conectado'}</T>
-              <T size={12} tone="muted" maxScale={1.3}>{model ? `Lo tiene listo: ${model}` : actual ? `Vas en el paso ${actual} de ${titulos.length} · ${info.label}` : `Pasos listos · ${info.label}`}</T>
+              <T size={12} tone="muted" maxScale={1.3}>{model ? `Lo tiene listo: ${model}` : actual ? `Vas en el paso ${actual} · ${hechosObl} de ${obligatorios.length} necesarios listos${titulos.length > obligatorios.length ? ` (+${titulos.length - obligatorios.length} opcional${titulos.length - obligatorios.length > 1 ? 'es' : ''})` : ''} · ${info.label}` : `Pasos listos · ${info.label}`}</T>
             </View>
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>

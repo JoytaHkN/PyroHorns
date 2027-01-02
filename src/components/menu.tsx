@@ -66,6 +66,15 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
 
   // P041: pulsación larga → «Seleccionar» con casillas, para llevar varias conversaciones a un PDF.
   const [sel, setSel] = useState<Set<string> | null>(null);
+  // P116: si una conversación marcada se borra (o archiva), deja de contarse como marcada.
+  useEffect(() => {
+    setSel((s) => {
+      if (!s) return s;
+      const vivas = new Set(conversations.map((c) => c.id));
+      const quedan = [...s].filter((id) => vivas.has(id));
+      return quedan.length === s.size ? s : quedan.length ? new Set(quedan) : null;
+    });
+  }, [conversations]);
   const [pdf, setPdf] = useState<string[] | null>(null);
   const [renaming, setRenaming] = useState<{ id: string; title: string } | null>(null);
   useEffect(() => {
@@ -125,13 +134,18 @@ export function MenuContent({ open, onClose }: { open: boolean; onClose: () => v
           placeholderTextColor={pal.muted}
           style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 8, ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}) } as object}
         />
+        {q ? (
+          <Pressable onPress={() => setQ('')} accessibilityRole="button" accessibilityLabel="Borrar la búsqueda" hitSlop={8} style={{ minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <T size={16} tone="muted">✕</T>
+          </Pressable>
+        ) : null}
       </View>
       {sel ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingTop: 10 }}>
           <Pressable onPress={() => setSel(null)} accessibilityRole="button" accessibilityLabel="Cancelar la selección" hitSlop={8} style={{ padding: 4 }}>
             <Icon name="close" size={18} color={pal.muted} />
           </Pressable>
-          <T size={14} weight="semibold" style={{ flex: 1 }} numberOfLines={1}>{`${sel.size} ${sel.size === 1 ? 'seleccionada' : 'seleccionadas'}`}</T>
+          <T size={14} weight="semibold" maxScale={1.2} style={{ flex: 1, minWidth: 0 }}>{`${sel.size} ${sel.size === 1 ? 'marcada' : 'marcadas'}`}</T>
           <Pressable onPress={() => setSel(allOn ? new Set() : new Set(recent.map((c) => c.id)))} accessibilityRole="button" hitSlop={8} style={{ padding: 4 }}>
             <T size={13} weight="semibold" style={{ color: pal.ink }}>{allOn ? 'Ninguna' : 'Todas'}</T>
           </Pressable>

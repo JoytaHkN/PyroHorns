@@ -33,7 +33,7 @@ function CategoriaTarjeta({ cat, cuantas, expanded, onToggle }: { cat: { id: Cat
     <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded }} accessibilityLabel={`${cat.nombre}, ${cuantas} funciones`} style={({ pressed }) => ({ flex: 1, opacity: pressed ? 0.8 : 1 })}>
       <Glass raised={expanded} style={{ borderRadius: 22, padding: 14, gap: 6, minHeight: 96 }}>
         <T size={26} maxScale={1.3}>{CAT_ICON[cat.id]}</T>
-        <T weight="semibold" size={14} maxScale={1.3} leading={1.15} style={{ color: pal.text }}>{cat.nombre}</T>
+        <T weight="semibold" size={14} maxScale={1.3} leading={1.15} noWordBreak numberOfLines={2} style={{ color: pal.text }}>{cat.nombre}</T>
         <T size={11} tone="muted" maxScale={1.3}>{`${cuantas} ${cuantas === 1 ? 'función' : 'funciones'}`}</T>
       </Glass>
     </Pressable>
@@ -84,7 +84,7 @@ export default function Explorar() {
   const fontScale = useSettings((s) => s.uiFontScale);
   const [q, setQ] = useState('');
   // Con letra grande, una tarjeta por fila para que los nombres no se partan.
-  const columnas = fontScale > 1.15 ? 1 : 2;
+  const columnas = fontScale > 1.15 && width < 600 ? 1 : 2;
   // Ninguna categoría arranca desplegada: cada una se abre solo cuando se la toca (pedido del usuario, 2026-12-27).
   const [expanded, setExpanded] = useState<Categoria | null>(null);
 

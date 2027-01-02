@@ -124,6 +124,12 @@ export function SearchBar({ value, onChangeText, placeholder }: { value: string;
           maxFontSizeMultiplier={1.2}
           style={{ flex: 1, color: pal.text, fontFamily: fonts.ui, fontSize: 15, paddingVertical: 10 }}
         />
+        {/* P116: borrar lo escrito de un toque. */}
+        {value ? (
+          <Pressable onPress={() => onChangeText('')} accessibilityRole="button" accessibilityLabel="Borrar la búsqueda" hitSlop={8} style={{ minWidth: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' }}>
+            <T size={16} tone="muted">✕</T>
+          </Pressable>
+        ) : null}
       </View>
     </Glass>
   );

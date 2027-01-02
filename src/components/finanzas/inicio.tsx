@@ -92,7 +92,7 @@ export function Inicio({ go, extra, top }: { go: Go; extra?: React.ReactNode; to
           <View style={{ flex: 1, gap: 4 }}>
             <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.2 }}>{period === 'dia' ? 'ESTE DÍA' : period === 'anio' ? 'ESTE AÑO' : 'ESTE MES'}</T>
             <T size={13} weight="semibold" maxScale={1.3}>{`Entró ${hide && !eye ? '••••' : pesos(sp.income)}`}</T>
-            <T size={13} tone="muted" maxScale={1.3}>{`${sp.income - sp.spent < 0 ? 'Te pasaste por' : 'Quedan'} ${hide && !eye ? '••••' : pesos(Math.abs(sp.income - sp.spent))}`}</T>
+            <T size={13} tone="muted" maxScale={1.3}>{sp.income === 0 ? 'Sin ingresos anotados en este período: no se puede calcular cuánto queda.' : `${sp.income - sp.spent < 0 ? 'Te pasaste por' : 'Quedan'} ${hide && !eye ? '••••' : pesos(Math.abs(sp.income - sp.spent))}`}</T>
             {sp.income > 0 ? (
               <>
                 <BarraViva percent={(100 * sp.spent) / sp.income} color={sp.spent > sp.income ? '#EF4444' : pal.ink} margenArriba={4} />

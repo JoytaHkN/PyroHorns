@@ -218,10 +218,10 @@ function NoteScreenInner() {
                 {/* Otro día y otra hora: antes solo había cuatro momentos fijos. */}
                 <View style={{ width: '100%', gap: 8, marginTop: 6 }}>
                   <T size={12} tone="muted">Otro día y hora</T>
-                  <GlassInput value={remDay} onChangeText={setRemDay} placeholder="dd/mm/aaaa" accessibilityLabel="Día del aviso" keyboardType="numeric" />
-                  <DiaRapido value={remDay} onChange={setRemDay} />
-                  <GlassInput value={remTime} onChangeText={setRemTime} placeholder="hh:mm" accessibilityLabel="Hora del aviso" keyboardType="numeric" />
-                  <HoraRapida value={remTime} onChange={setRemTime} />
+                  <GlassInput value={remDay} onChangeText={(v) => { setRemDay(v); setRemProblem(''); }} placeholder="dd/mm/aaaa" accessibilityLabel="Día del aviso" keyboardType="numeric" />
+                  <DiaRapido value={remDay} onChange={(v) => { setRemDay(v); setRemProblem(''); }} />
+                  <GlassInput value={remTime} onChangeText={(v) => { setRemTime(v); setRemProblem(''); }} placeholder="hh:mm" accessibilityLabel="Hora del aviso" keyboardType="numeric" />
+                  <HoraRapida value={remTime} onChange={(v) => { setRemTime(v); setRemProblem(''); }} />
                   {remProblem ? <T size={12} tone="error">{remProblem}</T> : null}
                   <Pill small primary label="Poner este aviso" icon="check" onPress={() => {
                     const now = new Date();
