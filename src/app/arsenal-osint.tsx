@@ -134,7 +134,7 @@ export default function ArsenalOsint() {
   const cabecera = (
     <View style={{ gap: 10, paddingBottom: 10 }}>
       <Portada total={lista?.length ?? 0} telefono={telefono} />
-      <View style={{ flexDirection: 'row' }}><SearchBar value={texto} onChangeText={setTexto} placeholder="Buscar herramienta, tarea o etiqueta" /></View>
+      <View style={{ flexDirection: 'row' }}><SearchBar value={texto} onChangeText={setTexto} placeholder="Buscar herramienta o etiqueta" /></View>
       <TiraDeslizable titulo="Filtros rápidos">
         <Ficha label="📱 En el teléfono" on={soloTelefono} onPress={() => setSoloTelefono((v) => !v)} />
         <Ficha label={`★ Favoritas${favoritas.length ? ` (${favoritas.length})` : ''}`} on={soloFavoritas} onPress={() => setSoloFavoritas((v) => !v)} />

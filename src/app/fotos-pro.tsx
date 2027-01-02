@@ -254,7 +254,7 @@ export default function FotosPro() {
                   <Glass style={{ borderRadius: 20, padding: 13, gap: 6, minHeight: 110 }}>
                     <T size={22}>{ICONO[t.key]}</T>
                     <T size={13} weight="bold" maxScale={1.3}>{t.title}</T>
-                    <T size={11} tone="muted" numberOfLines={3} maxScale={1.3}>{t.what}</T>
+                    <T size={11} tone="muted" numberOfLines={6} maxScale={1.3}>{t.what}</T>
                   </Glass>
                 </Pressable>
               ))}
