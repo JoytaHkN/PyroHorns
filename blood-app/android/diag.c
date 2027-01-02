@@ -171,3 +171,23 @@ int32_t pyro_marca(int32_t n) {
     }
     return 0;
 }
+
+// Novedades (P115): se avisan una vez por versión. La versión vista se guarda en la carpeta de la app.
+#define PYRO_VERSION "B2d"
+#define RUTA_VISTA "/sdcard/Android/data/com.pyrohorns.blood/files/version_vista"
+int32_t pyro_novedades(void) {
+    char b[32] = {0};
+    FILE *f = fopen(RUTA_VISTA, "r");
+    if (f) { if (!fgets(b, sizeof b, f)) b[0] = 0; fclose(f); }
+    int pendiente = strncmp(b, PYRO_VERSION, strlen(PYRO_VERSION)) != 0;
+    char x[80];
+    snprintf(x, sizeof x, "novedades: vista «%s», actual %s → %s", b, PYRO_VERSION, pendiente ? "se avisa" : "ya vistas");
+    linea(x);
+    return pendiente;
+}
+int32_t pyro_novedades_vistas(void) {
+    FILE *f = fopen(RUTA_VISTA, "w");
+    if (f) { fputs(PYRO_VERSION, f); fclose(f); }
+    linea("novedades marcadas como vistas");
+    return 0;
+}

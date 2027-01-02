@@ -18,6 +18,8 @@ Package {
             "blood_android_snapshot",
             "pyro_marca",
             "pyro_evento",
+            "pyro_novedades",
+            "pyro_novedades_vistas",
             "pyro_llm_iniciar",
             "pyro_llm_preguntar",
             "pyro_llm_largo",
