@@ -58,6 +58,7 @@ jobs:
           cp "$U/ui_host_abi.h" "$U/ui_host_abi_gen.h" "$U/ui_clips.h" "$U/ui_icons.h" "$U/ui_ime.h" .
           cp "$U/mac/ui_types.h" mac/
           blood --version
+          blood pkg lock
           blood build pyrohorns_blood.main --emit cdylib --target android-arm64 -o libapp.so
           "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only libapp.so | grep -E "ANativeActivity_onCreate|blood_android_(open|event|close|snapshot)"
       - name: Armar el APK
