@@ -1,0 +1,79 @@
+namespace pyrohorns_blood;
+
+/// B0b (P103): la primera pantalla de «PyroHorns Blood»: un contador con dos botones, dibujado por `ui.android`.
+/// Android entra por `blood_android_open/event/close/snapshot` (ver `pkg/ui/android/AndroidApp.h` de Blood).
+/// Blood no tiene globales mutables: el estado vive en `std.hot` y Android solo guarda su número (el «handle»).
+
+@derive(Copy, Eq)
+enum Msg { Mas, Cero }
+
+@derive(Copy)
+struct Cuenta { n: u64 = 0 }
+
+struct Anfitrion {
+    superficie: ui.android.Surface<Msg>
+    cuenta: Cuenta
+}
+
+fn dibujar(s: Cuenta, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let raiz = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
+    v.col("raiz", ui.Box { w: .Fill, h: .Fill, gap: 16.0, style: raiz }) { mut v =>
+        v.text("titulo", "PyroHorns Blood", ui.StyleId.none())
+        v.text("cuenta", "Toques: ${s.n}", ui.StyleId.none())
+        v.row("botones", ui.Box { gap: 12.0 }) { mut v =>
+            v.button("mas", "Sumar uno", .Mas)
+            v.button("cero", "Volver a cero", .Cero)
+        }
+    }
+}
+
+fn al_recibir(mut s: Cuenta, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Mas => s.n += 1
+        .Cero => s.n = 0
+    }
+    move cmds
+}
+
+@export("blood_android_open")
+pub fn abrir(snapshot: [u8]) -> u64 {
+    let _ = snapshot
+    let host = Anfitrion { superficie: ui.android.Surface.new<Msg>(256u64, .Dark), cuenta: Cuenta {} }
+    match std.hot.try_box_new(host) {
+        .Ok(h) => h
+        .Err(_) => 0u64
+    }
+}
+
+@export("blood_android_close")
+pub fn cerrar(handle: u64) -> bool {
+    std.hot.try_box_drop<Anfitrion>(handle)
+}
+
+@export("blood_android_event")
+pub fn evento(handle: u64, kind: u32, mods: u32, a: i32, b: i32, now_ns: u64, reduce_motion: bool, text: [u8]) -> u32 {
+    let _ = reduce_motion
+    let _ = text
+    // Se saca el estado, se trabaja con él (el dibujo necesita el servicio de la ventana) y se devuelve.
+    let .Some(host) = std.hot.try_box_take<Anfitrion>(handle) else { return 0u32 }
+    let ev = ui.engine.HostEvent { kind, mods, a, b, t_ns: now_ns }
+    ui.android.route_with(mut host.superficie.window, mut host.cuenta, ev, dibujar, al_recibir)
+    if kind == ui.engine.EV_TICK {
+        provide { ui.WindowHost } {
+            host.superficie.frame_with(host.cuenta, handle, dibujar)
+        }
+    }
+    let req = host.superficie.requests(0u32, false)
+    let _ = std.hot.try_box_put(handle, host)
+    req
+}
+
+@export("blood_android_snapshot")
+pub fn instantanea(handle: u64, out: [u8]) -> u64 {
+    let _ = handle
+    let _ = out
+    0u64
+}
+
+pub fn main() -> u8 { 0u8 }

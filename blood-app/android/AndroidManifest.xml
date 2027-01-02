@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pyrohorns.blood" android:versionCode="1" android:versionName="B0a">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.pyrohorns.blood" android:versionCode="1" android:versionName="B0b">
     <uses-sdk android:minSdkVersion="28" android:targetSdkVersion="34" />
     <application android:label="PyroHorns Blood" android:hasCode="false">
         <activity android:name="android.app.NativeActivity" android:exported="true" android:configChanges="orientation|keyboardHidden|screenSize">

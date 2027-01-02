@@ -1,7 +1,7 @@
 name: Blood
 
 # P103: «PyroHorns Blood», la segunda APK escrita en Blood. No toca la APK principal (otro applicationId: com.pyrohorns.blood).
-# B0a: comprueba la cadena entera (Blood fijado + NDK + APK firmado). Plan: docs/planes/pyrohorns-blood.md.
+# B0: comprueba la cadena entera (Blood fijado + NDK + APK firmado). Plan: docs/planes/pyrohorns-blood.md.
 on:
   push:
     branches: [main]
@@ -22,6 +22,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # El anfitrión en C de `ui.android` (NativeActivity, Vulkan, texto) se copia del repositorio de Blood en la misma versión.
+      - uses: actions/checkout@v7
+        with:
+          repository: anomalyco/blood
+          ref: v0.0.30
+          path: blood-fuente
+          sparse-checkout: pkg/ui
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -45,9 +52,14 @@ jobs:
       - name: Compilar libapp.so para Android (arm64)
         working-directory: blood-app
         run: |
+          U=../blood-fuente/pkg/ui
+          mkdir -p android mac
+          cp "$U/android/AndroidApp.h" android/ && cp -r "$U/android/host" android/
+          cp "$U/ui_host_abi.h" "$U/ui_host_abi_gen.h" "$U/ui_clips.h" "$U/ui_icons.h" "$U/ui_ime.h" .
+          cp "$U/mac/ui_types.h" mac/
           blood --version
-          blood build pyrohorns_blood --emit cdylib --target android-arm64 -o libapp.so
-          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only libapp.so | grep -E "ANativeActivity_onCreate|JNI_OnLoad|pyrohorns_blood_hola"
+          blood build pyrohorns_blood.main --emit cdylib --target android-arm64 -o libapp.so
+          "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm -D --defined-only libapp.so | grep -E "ANativeActivity_onCreate|blood_android_(open|event|close|snapshot)"
       - name: Armar el APK
         working-directory: blood-app
         run: |
@@ -64,5 +76,5 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
       - uses: actions/upload-artifact@v7
         with:
-          name: PyroHorns-Blood-B0a
+          name: PyroHorns-Blood-B0b
           path: ${{ runner.temp }}/PyroHorns-Blood.apk
