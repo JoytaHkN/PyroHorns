@@ -66,3 +66,13 @@ export function conDuraciones(g: Guion, durs: number[]): Guion {
   const escenas = g.escenas.map((e, i) => ({ ...e, dur: Math.max(MIN_ESCENA, durs[i] ?? e.dur) }) as Escena);
   return { ...g, escenas, total: sumar(escenas) };
 }
+
+/** Las duraciones multiplicadas por `k` (la voz del teléfono lee más lento o más rápido que la estimada); también cuándo se revela una tarjeta. */
+export function escalarDuraciones(g: Guion, k: number): Guion {
+  if (!(k > 0) || Math.abs(k - 1) < 0.01) return g;
+  const escenas = g.escenas.map((e) => {
+    const dur = Math.max(MIN_ESCENA, e.dur * k);
+    return e.kind === 'tarjeta' ? { ...e, dur, revela: e.revela * k, despues: { ...e.despues, en: e.despues.en * k } } : { ...e, dur };
+  }) as Escena[];
+  return { ...g, escenas, total: sumar(escenas) };
+}

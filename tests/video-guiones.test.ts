@@ -1,7 +1,7 @@
 // P096: los guiones de video de Cuadernos (diapositivas) y de repaso (tarjetas), y la página común que los dibuja.
 import { DECKS } from '@/data/ciber';
 import { MAX_DIAPOSITIVAS, MAX_TARJETAS, PENSAR, guionDeDiapositivas, guionDeTarjetas } from '@/lib/video/guiones';
-import { conDuraciones, inicios, MIN_ESCENA } from '@/lib/video/guion';
+import { conDuraciones, escalarDuraciones, inicios, MIN_ESCENA } from '@/lib/video/guion';
 import { paginaVideo } from '@/lib/video/pagina';
 import { guionDeVideo, diagramaDe } from '@/lib/aprender/video';
 import { COURSES } from '@/data/aprender';
@@ -29,6 +29,10 @@ check(tiempos.every((x, i) => i === 0 || x > (tiempos[i - 1] ?? 0)), 'las escena
 // Las duraciones reales del audio reemplazan a las estimadas (pero nunca quedan por debajo del mínimo).
 const real = conDuraciones(t, t.escenas.map((_, i) => (i === 1 ? 1 : 20)));
 check(real.escenas[1]?.dur === MIN_ESCENA && real.escenas[2]?.dur === 20 && real.total > t.total, 'con la voz grabada, cada escena dura lo que su audio');
+
+// Con la voz más lenta (0,5×) cada escena dura el doble; a 1× queda igual; el mínimo se respeta.
+const lenta = escalarDuraciones(t, 2);
+check(lenta.escenas.every((e, i) => e.dur >= Math.min(MIN_ESCENA, (t.escenas[i]?.dur ?? 0) * 2)) && lenta.total > t.total * 1.8 && escalarDuraciones(t, 1) === t, 'la voz lenta alarga las escenas');
 
 // La página: una sola, sin internet, con las escenas nuevas y los avisos a la app.
 const leccion = COURSES.find((c) => c.id === 'so')!.lessons.find((l) => l.id === 'interbloqueo')!;

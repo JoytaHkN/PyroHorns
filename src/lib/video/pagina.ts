@@ -9,7 +9,7 @@ import type { Diagrama, Guion } from './guion';
 export type ModoPagina = 'app' | 'grabar' | 'vista';
 
 export const CSS_VIDEO = String.raw`
-*{box-sizing:border-box}html,body{margin:0;background:#050506;color:#F4F4F6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;background:#0E0E10;color:#F4F4F6;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{display:flex;flex-direction:column;align-items:center;min-height:100vh}
 #marco{width:720px;height:1280px;transform-origin:top center;flex:none}
 #escena{position:relative;width:720px;height:1280px;overflow:hidden;background:#0E0E10;border-radius:28px}
@@ -21,7 +21,7 @@ body{display:flex;flex-direction:column;align-items:center;min-height:100vh}
 .gancho{position:absolute;left:44px;right:44px;top:130px;font-size:50px;line-height:1.14;font-weight:800;letter-spacing:-.5px}.gancho.c{font-size:42px}
 .menor{position:absolute;left:44px;right:44px;top:1010px;font-size:32px;color:#B9B9C2}
 .clave{color:#FFD23F}
-.diagrama{position:absolute;left:30px;right:30px;top:420px;height:440px}.diagrama.b{top:560px;height:420px}
+.diagrama{position:absolute;left:30px;right:30px;top:330px;height:540px}.diagrama.b{top:520px;height:460px}
 .capa{position:absolute;inset:0;display:flex;align-items:center}
 .luz{position:absolute;top:-10px;bottom:-10px;width:6px;margin-left:-3px;background:#fff;box-shadow:0 0 30px 10px rgba(255,255,255,.7),0 0 90px 30px rgba(255,160,90,.5);border-radius:3px}
 .antes,.despues{position:absolute;left:0;top:-44px;font-size:26px;font-weight:800;letter-spacing:3px;color:#FF8A3D}
@@ -36,8 +36,8 @@ body{display:flex;flex-direction:column;align-items:center;min-height:100vh}
 .ops{display:flex;flex-direction:column;gap:12px}.op{border:2px solid rgba(255,255,255,.22);border-radius:18px;padding:14px 22px;font-size:30px}
 .op.si{border-color:#3DDC97;background:rgba(61,220,151,.16)}.op.no{opacity:.4}
 .porque{margin-top:18px;font-size:28px;color:#D4D4DA;line-height:1.3}
-.ctl{display:flex;gap:10px;align-items:center;padding:10px}.ctl button{font-size:22px;padding:6px 16px;border-radius:12px;border:1px solid #444;background:#1A1A20;color:#fff;cursor:pointer}
-#etq{font-size:14px;color:#9A9AA4}
+.ctl{display:flex;gap:6px;align-items:center;justify-content:center;padding:8px 6px;height:70px;width:100%}.ctl button{font-size:20px;padding:6px 12px;border-radius:12px;border:1px solid #444;background:#1A1A20;color:#fff;cursor:pointer}
+#etq{font-size:11px;color:#9A9AA4;white-space:nowrap}
 
 .grabar .ctl{display:none}.grabar #marco{margin:0 !important;transform:none !important}.grabar body,.grabar html{background:#0E0E10}
 .ilus{position:absolute;left:0;right:0;top:0;width:100%;height:400px;object-fit:cover;border-radius:28px}
@@ -59,8 +59,27 @@ const aviso = (m) => { const texto = JSON.stringify(m); try { if (window.ReactNa
 const $ = (id) => document.getElementById(id);
 const marco = $('marco'), escena = $('escena');
 const TONO = { ok: '#3DDC97', bad: '#FF5C5C', info: '#5CA8FF', secret: '#B78CFF' };
-const CV = 320, CH = L.height || 190;
+const CV = 320;
+let CH = L.height || 190;
 const nodeById = Object.fromEntries(L.nodes.map((n) => [n.id, n]));
+/* Cada nodo necesita sitio para su icono, su nombre y su texto chico: si los de una misma columna quedan más juntos que eso
+   (en la lección caben porque son solo iconos), se estira el dibujo a lo alto para que nada se monte. */
+let VB = '0 0 ' + CV + ' ' + (CH + 16);
+(function () {
+  const NECESITA = 74;
+  let min = Infinity;
+  for (const a of L.nodes) for (const b of L.nodes) if (a !== b && Math.abs(a.x - b.x) < 40 && b.y > a.y) min = Math.min(min, b.y - a.y);
+  if (min < NECESITA && min > 0) {
+    const f = Math.min(3, NECESITA / min);
+    for (const n of L.nodes) n.y = n.y * f;
+  }
+  // Se enmarca solo lo que hay (nodos con sus nombres): así el dibujo crece hasta llenar el espacio en vez de quedar chico.
+  if (L.nodes.length) {
+    const xs = L.nodes.map((n) => n.x), ys = L.nodes.map((n) => n.y);
+    const x0 = Math.min(...xs) - 58, x1 = Math.max(...xs) + 58, y0 = Math.min(...ys) - 30, y1 = Math.max(...ys) + 62;
+    VB = x0 + ' ' + y0 + ' ' + (x1 - x0) + ' ' + (y1 - y0);
+  }
+})();
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /* Lo que se ve del diagrama en un paso (mismas reglas que la lección: los textos chicos se acumulan). */
@@ -84,31 +103,35 @@ function diagrama(paso, tiempo, opt = {}) {
     const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, r = 21;
     const x1 = a.x + (dx / d) * r, y1 = a.y + (dy / d) * r, x2 = b.x - (dx / d) * (r + 3), y2 = b.y - (dy / d) * (r + 3);
     s += '<line x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '" stroke="#5B5B66" stroke-width="1.4"' + (k.dashed ? ' stroke-dasharray="4 3"' : '') + ' marker-end="url(#p)" opacity="' + (oscuro ? 0.35 : 1) + '"/>';
-    if (k.label) s += '<text x="' + (a.x + b.x) / 2 + '" y="' + ((a.y + b.y) / 2 - 3) + '" font-size="8" fill="#9A9AA4" text-anchor="middle">' + esc(k.label) + '</text>';
+    if (k.label) s += '<text x="' + (a.x + b.x) / 2 + '" y="' + ((a.y + b.y) / 2 - 3) + '" font-size="9" fill="#9A9AA4" text-anchor="middle">' + esc(k.label) + '</text>';
   }
   if (st) (st.flow || []).forEach((f, i) => {
     const a = nodeById[f.from], b = nodeById[f.to];
     const p = (((tiempo * 0.45 + i * 0.28) % 1) + 1) % 1;
     const x = a.x + (b.x - a.x) * p, y = a.y + (b.y - a.y) * p, c = TONO[f.tone || 'info'];
     s += '<circle cx="' + x + '" cy="' + y + '" r="5.5" fill="' + c + '"/><circle cx="' + x + '" cy="' + y + '" r="10" fill="' + c + '" opacity=".25"/>';
-    if (f.label) s += '<text x="' + x + '" y="' + (y - 11) + '" font-size="8.5" font-weight="700" fill="' + c + '" text-anchor="middle">' + esc(f.label) + '</text>';
+    if (f.label) { const lado = Math.abs(b.x - a.x) < Math.abs(b.y - a.y); s += lado ? '<text x="' + (x + 12) + '" y="' + (y + 3) + '" font-size="9.5" font-weight="700" fill="' + c + '">' + esc(f.label) + '</text>' : '<text x="' + x + '" y="' + (y - 11) + '" font-size="9.5" font-weight="700" fill="' + c + '" text-anchor="middle">' + esc(f.label) + '</text>'; }
   });
   for (const n of L.nodes) {
     if (hide.has(n.id)) continue;
     const viva = foco.has(n.id), tenue = oscuro || (foco.size > 0 && !viva);
     s += '<g opacity="' + (tenue ? 0.38 : 1) + '"><circle cx="' + n.x + '" cy="' + n.y + '" r="19" fill="#1A1A20" stroke="' + (viva ? '#FF8A3D' : '#3A3A44') + '" stroke-width="' + (viva ? 2.4 : 1.2) + '"/>';
     s += '<text x="' + n.x + '" y="' + (n.y + 6) + '" font-size="17" text-anchor="middle">' + n.icon + '</text>';
-    s += '<text x="' + n.x + '" y="' + (n.y + 32) + '" font-size="9.5" font-weight="700" fill="#F4F4F6" text-anchor="middle">' + esc(n.label) + '</text>';
-    if (textos[n.id]) s += '<text x="' + n.x + '" y="' + (n.y + 43) + '" font-size="8.5" fill="#FFB27A" text-anchor="middle">' + esc(textos[n.id]) + '</text>';
+    s += '<text x="' + n.x + '" y="' + (n.y + 32) + '" font-size="11" font-weight="700" fill="#F4F4F6" stroke="#0E0E10" stroke-width="3.5" paint-order="stroke" text-anchor="middle">' + esc(n.label) + '</text>';
+    if (textos[n.id]) s += '<text x="' + n.x + '" y="' + (n.y + 45) + '" font-size="9.5" fill="#FFB27A" stroke="#0E0E10" stroke-width="3.5" paint-order="stroke" text-anchor="middle">' + esc(textos[n.id]) + '</text>';
     s += '</g>';
   }
-  return '<svg viewBox="0 0 ' + CV + ' ' + (CH + 16) + '" width="100%" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
+  return '<svg viewBox="' + VB + '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">' + s + '</svg>';
 }
 
 /* Subtítulos que se leen al ritmo de la voz: cada palabra se enciende cuando le toca. */
 function karaoke(texto, u, dur) {
-  const ps = texto.split(' '), tope = Math.max(0.5, dur - 0.7);
-  return ps.map((p, i) => '<span class="' + (u >= (i / ps.length) * tope ? 'on' : '') + '">' + esc(p) + '</span>').join(' ');
+  // La voz tarda más en las palabras largas y se detiene en las comas y los puntos: cada palabra pesa lo que mide (más una pausa).
+  const ps = texto.split(' '), ini = 0.25, tope = Math.max(0.5, dur - 0.7 - ini);
+  const peso = ps.map((p) => p.length + 1 + (/[,:;]$/.test(p) ? 2 : /[.?!]$/.test(p) ? 4 : 0));
+  const suma = peso.reduce((a, b) => a + b, 0) || 1;
+  let acc = 0;
+  return ps.map((p, i) => { const desde = acc; acc += peso[i]; return '<span class="' + (u >= ini + (desde / suma) * tope ? 'on' : '') + '">' + esc(p) + '</span>'; }).join(' ');
 }
 const suave = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 

@@ -4,7 +4,7 @@
  */
 import { createElement, useEffect, useMemo, useRef } from 'react';
 import type { ComponentType } from 'react';
-import { Platform, View } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { WebView as NativeWebView } from 'react-native-webview';
 import type { Diagrama, Guion } from '@/lib/video/guion';
 import { accionDeAviso, type Aviso } from '@/lib/video/avisos';
@@ -15,6 +15,10 @@ const WebView = NativeWebView as unknown as ComponentType<Record<string, unknown
 const BASE = 'https://video.local/';
 
 export function ReproductorVideo({ guion, diagrama, titulo, conVoz, alto }: { guion: Guion; diagrama?: Diagrama | null; titulo: string; conVoz: boolean; alto: number }) {
+  const { width } = useWindowDimensions();
+  // El video es 9:16 y la página reserva 70 px para sus botones: el marco mide justo lo que dibuja, sin franjas negras a los lados.
+  const alto2 = Math.min(alto, ((width - 32) * 16) / 9 + 70);
+  const ancho = Math.floor(((alto2 - 70) * 9) / 16);
   const html = useMemo(() => paginaVideo({ guion, diagrama: diagrama ?? null, modo: 'app', titulo }), [guion, diagrama, titulo]);
   const voz = useRef(conVoz);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
@@ -50,7 +54,7 @@ export function ReproductorVideo({ guion, diagrama, titulo, conVoz, alto }: { gu
     return () => window.removeEventListener('message', f);
   }, []);
   return (
-    <View style={{ height: alto, aspectRatio: 9 / 16, alignSelf: 'center', borderRadius: 20, overflow: 'hidden', backgroundColor: '#0E0E10' }}>
+    <View style={{ height: alto2, width: ancho, alignSelf: 'center', borderRadius: 20, overflow: 'hidden', backgroundColor: '#0E0E10' }}>
       {Platform.OS === 'web' ? (
         createElement('iframe', { srcDoc: html, sandbox: 'allow-scripts', style: { flex: 1, border: 0, width: '100%', height: '100%' } })
       ) : (

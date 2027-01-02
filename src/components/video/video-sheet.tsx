@@ -10,7 +10,7 @@ import { Sheet } from '@/components/sheet';
 import { T } from '@/components/text';
 import { errorSummary } from '@/lib/log';
 import { exportarVideo } from '@/lib/video/exportar';
-import type { Diagrama, Guion } from '@/lib/video/guion';
+import { escalarDuraciones, type Diagrama, type Guion } from '@/lib/video/guion';
 import { useSettings } from '@/store/settings';
 import { ReproductorVideo } from './reproductor';
 
@@ -32,7 +32,9 @@ export function VideoSheet({ open, onClose, datos }: { open: boolean; onClose: (
   const corte = useRef<AbortController | null>(null);
   // El video ocupa casi toda la hoja (antes 60 % de la pantalla): queda sitio justo para el título, los botones y la nota.
   const alto = Math.max(320, Math.min(height - 300, 900));
-  const guion = useMemo(() => datos.guion, [datos.guion]);
+  const ritmo = useSettings((s) => s.speechRate) || 1;
+  // Con la voz del teléfono, cada escena dura lo que tarda en leerla a la velocidad elegida (más lenta = escena más larga).
+  const guion = useMemo(() => (voz ? escalarDuraciones(datos.guion, 1 / ritmo) : datos.guion), [datos.guion, voz, ritmo]);
 
   const guardar = async () => {
     if (grabando) return;
