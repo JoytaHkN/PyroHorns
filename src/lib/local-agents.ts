@@ -95,9 +95,13 @@ export type AgyAccess = 'plan' | 'ask' | 'edits' | 'full';
 /** Los modelos de la cuenta (`agy models`). Sin terminal: una orden corta. */
 export const agyModelsScript = (): string => `${AGY_REMOTE} export CI=1; cd /workspace 2>/dev/null || cd /; exec agy models`;
 
-/** La CLI sin argumentos, en un PTY, para elegir «Google OAuth» y pegar el código de vuelta. */
+/**
+ * `agy login --no-browser`: texto plano (la URL y «pega el código»), sin la pantalla interactiva de la
+ * CLI. Con `agy` a secas, una versión con asistente de primer uso (menús «Next», tutorial) dejaba el
+ * inicio colgado sin mostrar nunca la página de Google.
+ */
 export const agyLoginScript = (): string =>
-  `${AGY_REMOTE} unset CI; cd /workspace 2>/dev/null || cd /; exec script -qefc 'stty rows 24 cols 1000 2>/dev/null; exec agy' /dev/null`;
+  `${AGY_REMOTE} unset CI; cd /workspace 2>/dev/null || cd /; exec script -qefc 'stty rows 24 cols 1000 2>/dev/null; exec agy login --no-browser' /dev/null`;
 
 export interface AgyTurn {
   prompt: string;
@@ -430,12 +434,12 @@ export const agyLoginMenuVisible = (clean: string): boolean => /select login met
 
 /** La CLI pide pegar el código de la página. */
 export const agyAwaitingCode = (clean: string): boolean =>
-  /paste the authorization code below|paste it below|authorization code\.\.\./i.test(clean);
+  /paste the authorization code|paste it below|authorization code\.\.\./i.test(clean);
 
 export const agySignedIn = (clean: string): boolean => /successfully signed in|you are signed in|signed in as/i.test(clean);
 
 export function agyLoginFailure(clean: string): string | null {
-  const m = /token exchange failed|invalid state parameter|no authorization code received|authorization code cannot be empty|failed to sign in/i.exec(clean);
+  const m = /login cancelled|token exchange failed|invalid state parameter|no authorization code received|authorization code cannot be empty|failed to sign in/i.exec(clean);
   return m ? `Antigravity rechazó el inicio de sesión (${m[0]}).` : null;
 }
 

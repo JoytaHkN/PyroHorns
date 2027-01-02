@@ -99,4 +99,14 @@ check(agyOAuthUrl('https://accounts.google.com/o/oauth2/auth?client_id=abc&st\na
 check(agyOAuthUrl('mira https://otro.cl') === null, 'solo se abre la de Google');
 check(agySignedIn('Successfully signed in as a@b.cl') && agyLoginFailure('token exchange failed') !== null && agyLoginFailure('todo bien') === null, 'entró o falló');
 
+// P117: el inicio usa `agy login --no-browser` (texto plano), no la pantalla interactiva.
+{
+  const sc = agyLoginScript();
+  check(sc.includes('agy login --no-browser') && !/exec agy'/.test(sc), 'entrar: usa «agy login --no-browser», no la TUI');
+  const plano = 'Browser sign-in isn\'t available here\nOpen this URL in a browser to sign in with Google:\n  https://accounts.google.com/o/oauth2/auth?access_type=offline&state=abc\nPaste the authorization code (or full callback URL) and press Enter:\n';
+  check(agyAwaitingCode(plano), 'login plano: se reconoce que pide el código');
+  check(agyOAuthUrl(plano) === 'https://accounts.google.com/o/oauth2/auth?access_type=offline&state=abc', 'login plano: se toma la URL');
+  check(!!agyLoginFailure('Error: login cancelled: no authorization code was entered'), 'login plano: se reconoce el login cancelado');
+}
+
 done();
