@@ -31,4 +31,4 @@
 - Legibilidad: menos opacidad exige subir el contraste del texto sobre vidrio (se prueba en claro y oscuro).
 
 ## Estado
-Propuesta. Sin código cambiado. Sin probar en el móvil.
+Aprobado V1–V5, nivel «Completo» por defecto, fondos escena + Aurora viva + foto propia (P133). Implementado el 2027-01-02; tipos, 312 archivos de pruebas y paquete de Android OK. **Sin probar en el móvil:** rendimiento del desenfoque (si va lento, «Ligero» o «Apagado» en Tema y letra), legibilidad real y cómo se ve en Huawei/HarmonyOS. Queda la revisión pantalla por pantalla con capturas reales del móvil (V5).

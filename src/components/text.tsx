@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Platform, StyleSheet, Text, type TextLayoutEvent, type TextProps } from 'react-native';
+import { tamanoDeEscala } from '@/lib/escala-tipo';
 import { bajarTamano, cortaPalabra } from '@/lib/texto-lineas';
 import { justified } from '@/theme/justify';
 import { fonts } from '@/theme/tokens';
@@ -42,7 +43,7 @@ export function T({ weight = 'regular', size = 15, tone = 'text', leading = 1.4,
   // Tamaño de letra de Ajustes: el código (weight «mono») escala aparte de la interfaz.
   const scale = useSettings((s) => (weight === 'mono' ? s.codeFontScale : s.uiFontScale));
   const tope = maxScale ? Math.min(scale, maxScale) : scale;
-  const scaled = Math.round(size * tope);
+  const scaled = Math.round(tamanoDeEscala(size) * tope);
   // Las mayúsculas las pone Android según el idioma del teléfono: con turco, «inteligente» salía «İNTELİGENTE» (probador Mehmet).
   // Se hacen aquí, con las reglas del español, y el estilo ya no pide la transformación.
   const flat = style ? StyleSheet.flatten(style) : undefined;

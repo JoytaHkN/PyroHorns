@@ -26,6 +26,10 @@ import { errorSummary } from '@/lib/log';
 import { chosenAppVoice, spanishVoiceAvailable, speakText } from '@/lib/voice/speak';
 import { VOICE_MODEL, installVoiceModel, voiceModelInstalled } from '@/lib/voice/model';
 import { useSettings } from '@/store/settings';
+import { useVidrio } from '@/store/vidrio';
+import { FONDOS_APP, NIVELES_VIDRIO } from '@/lib/vidrio';
+import { elegirFotoDeFondo } from '@/lib/fondo-foto';
+import { Alert } from '@/components/dialog';
 import { THEMES } from '@/theme/tokens';
 import { Chips } from '@/components/chips';
 import { AUTO_CLOSE_OPTIONS, autoCloseText, normalizeAutoClose } from '@/lib/inactividad';
@@ -206,6 +210,15 @@ function Aspecto() {
   const codeFontScale = useSettings((s) => s.codeFontScale);
   const setUiFontScale = useSettings((s) => s.setUiFontScale);
   const setCodeFontScale = useSettings((s) => s.setCodeFontScale);
+  const vidrio = useVidrio();
+  const cambiarFoto = async () => {
+    try {
+      const uri = await elegirFotoDeFondo();
+      if (uri) vidrio.setFoto(uri);
+    } catch (e) {
+      Alert.alert('No se pudo poner la foto', e instanceof Error ? e.message : 'Prueba con otra imagen.');
+    }
+  };
   return (
     <Group>
       <Item
@@ -223,6 +236,30 @@ function Aspecto() {
         onPress={() => setSchemeAuto(!schemeAuto)}
         end={<Switch isSelected={schemeAuto} onSelectedChange={setSchemeAuto} />}
       />
+      <Item icon="palette" title="Efecto vidrio" subtitle={NIVELES_VIDRIO.find((n) => n.id === vidrio.nivel)?.detalle}>
+        <View style={{ marginTop: 10 }}>
+          <Chips values={NIVELES_VIDRIO} value={vidrio.nivel} onPick={vidrio.setNivel} />
+        </View>
+      </Item>
+      <Item icon="palette" title="Fondo detrás del vidrio" subtitle={FONDOS_APP.find((f) => f.id === vidrio.fondo)?.detalle}>
+        <View style={{ marginTop: 10, gap: 10 }}>
+          <Chips
+            values={FONDOS_APP}
+            value={vidrio.fondo}
+            onPick={(id) => (id === 'foto' && !vidrio.fotoUri ? cambiarFoto() : vidrio.setFondo(id))}
+          />
+          {vidrio.fondo === 'foto' ? (
+            <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
+              <Pressable accessibilityRole="button" onPress={cambiarFoto} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: pal.line }}>
+                <T size={13} weight="semibold">Cambiar foto</T>
+              </Pressable>
+              <Pressable accessibilityRole="button" onPress={() => vidrio.setFoto(null)} style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: pal.line }}>
+                <T size={13} tone="muted">Quitar foto</T>
+              </Pressable>
+            </View>
+          ) : null}
+        </View>
+      </Item>
       <Item
         icon="chip"
         tile={<ModelTile id="qwen" />}

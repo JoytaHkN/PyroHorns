@@ -9,7 +9,7 @@ import { useLayout } from '@/theme/use-layout';
 import { useScheme } from '@/theme/use-palette';
 import { historyShownAt, useUi } from '@/store/ui';
 import { BackBar, TabBar, SidebarNav } from './bottom-bar';
-import { Aurora, Sheen, useGlass } from './glass';
+import { FondoProvider, Sheen, useGlass } from './glass';
 import { Menu, MenuContent } from './menu';
 import { PlasmaGradient } from './plasma';
 import { Icon } from './icons';
@@ -36,7 +36,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
   // Tableta con barra de tareas: Android no siempre la cuenta en los márgenes y tapa lo de abajo; si no avisa, se deja sitio.
   const taskbar = layout.sidebar && insets.bottom === 0 ? 48 : 0;
   const body = scroll ? (
-    <ScrollView contentContainerStyle={{ padding: 22, paddingBottom: insets.bottom + 32, gap: 18 }}>
+    <ScrollView contentContainerStyle={{ padding: 24, paddingBottom: insets.bottom + 32, gap: 16 }}>
       {children}
     </ScrollView>
   ) : (
@@ -44,7 +44,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
   );
   return (
     <View style={{ flex: 1, flexDirection: 'row', backgroundColor: look.base, paddingLeft: insets.left, paddingRight: insets.right, paddingBottom: taskbar }}>
-      <Aurora />
+      <FondoProvider>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       {sidebar ? (
         <View style={{ width: layout.sidebarWidth, paddingTop: insets.top + 8, paddingBottom: insets.bottom + 8, paddingHorizontal: 12, borderRightWidth: 1, borderColor: look.border }}>
@@ -75,6 +75,7 @@ export function Screen({ children, scroll = false, bar = true, side = true, fill
           )}
         </View>
       </View>
+      </FondoProvider>
     </View>
   );
 }
@@ -120,7 +121,7 @@ export function RoundButton({
 /** Título de la pantalla, compacto: «volver» está abajo, en la barra. */
 export function BackHeader({ title, right, subtitle }: { title: string; right?: ReactNode; subtitle?: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 22, paddingTop: 16, paddingBottom: 12 }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 24, paddingTop: 16, paddingBottom: 8 }}>
       <View style={{ flex: 1, gap: 4 }}>
         {/* Con algo a la derecha (un buscador) y letra muy grande, el título se encoge en vez de partirse a media palabra. */}
         <T weight="bold" size={30} maxScale={1.45} {...(right ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.55 } : { numberOfLines: 2 })}>

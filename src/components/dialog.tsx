@@ -9,7 +9,7 @@ import { create } from 'zustand';
 import { noticeMs, QUICK_NOTICE } from '@/lib/aviso-rapido';
 import { amigable, esErrorTecnico } from '@/lib/error-amigable';
 import { useScheme } from '@/theme/use-palette';
-import { Sheen, useGlass } from './glass';
+import { CapaVidrio, FondoProvider, useGlass } from './glass';
 import { Pill } from './premium';
 import { T } from './text';
 
@@ -132,7 +132,9 @@ function DialogWindow() {
           accessibilityViewIsModal
           style={{ width: '100%', maxWidth: 420, maxHeight: '86%', borderRadius: 26, overflow: 'hidden', borderWidth: 1, borderColor: look.border, borderTopColor: look.shine, backgroundColor: dark ? '#1B1B22' : '#FBF8FA', padding: 20, gap: 12 }}
         >
-          <Sheen />
+          <FondoProvider>
+            <CapaVidrio />
+          </FondoProvider>
           <T weight="bold" size={18} accessibilityRole="header">{dialog.title}</T>
           {dialog.message ? (
             <ScrollView style={{ flexGrow: 0, flexShrink: 1 }}>

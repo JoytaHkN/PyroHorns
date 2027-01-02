@@ -4,7 +4,7 @@ import { Pressable, View } from 'react-native';
 import { useLayout } from '@/theme/use-layout';
 import { usePalette, useScheme } from '@/theme/use-palette';
 import { tabIdFor } from '@/lib/tab-routing';
-import { useGlass } from './glass';
+import { Desenfoque, useGlass } from './glass';
 import { Icon, type IconName } from './icons';
 import { PlasmaGradient } from './plasma';
 import { T } from './text';
@@ -75,7 +75,7 @@ export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
           borderWidth: 1,
           borderColor: look.border,
           borderTopColor: look.shine,
-          backgroundColor: scheme === 'dark' ? 'rgba(28,28,34,0.88)' : 'rgba(255,255,255,0.82)',
+          backgroundColor: look.desenfoque ? (scheme === 'dark' ? 'rgba(28,28,34,0.34)' : 'rgba(255,255,255,0.42)') : scheme === 'dark' ? 'rgba(28,28,34,0.88)' : 'rgba(255,255,255,0.82)',
           paddingHorizontal: 4,
           paddingVertical: 6,
           gap: 2,
@@ -83,6 +83,7 @@ export function TabBar({ insetBottom = 0 }: { insetBottom?: number }) {
           overflow: 'hidden',
         }}
       >
+        <Desenfoque radius={999} />
         {TAB_ITEMS.map((item) => {
           const isActive = active === item.id;
           return (

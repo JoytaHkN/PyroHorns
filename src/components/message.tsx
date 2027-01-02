@@ -50,7 +50,7 @@ function UserBubble({ m, convId }: { m: Message; convId: string }) {
   return (
     <View style={{ alignSelf: 'flex-end', alignItems: 'flex-end', maxWidth: '100%', gap: 2 }}>
       {/* La burbuja usa todo el ancho (mismos bordes que la respuesta); editar y copiar van debajo, a la derecha. */}
-      <Glass fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8, boxShadow: '0 4px 16px rgba(255,90,40,0.22)' }}>
+      <Glass sinBlur fire style={{ maxWidth: '100%', borderRadius: 20, borderBottomRightRadius: 6, paddingHorizontal: 12, paddingVertical: 8, boxShadow: '0 4px 16px rgba(255,90,40,0.22)' }}>
         {photo ? (
           <>
             {text ? <T selectable leading={1.47}>{text}</T> : null}
@@ -297,7 +297,7 @@ function CardButton({ label, onPress }: { label: string; onPress: () => void }) 
 function ToolCard({ call, convId, aiId }: { call: ToolCall; convId: string; aiId: string }) {
   const request = JSON.parse(call.args) as ToolCallRequest;
   return (
-    <Glass style={{ gap: 6, borderRadius: 18, padding: 12 }}>
+    <Glass sinBlur style={{ gap: 6, borderRadius: 18, padding: 12 }}>
       <T size={14} weight="semibold">
         {describeTool(request)}
       </T>
@@ -342,7 +342,7 @@ export function AssistantActions({ m, convId }: { m: Message; convId: string }) 
         if (c.name === 'herramienta') return <ToolCard key={c.id} call={c} convId={convId} aiId={m.id} />;
         const action = JSON.parse(c.args) as AssistantAction;
         return (
-          <Glass key={c.id} style={{ gap: 6, borderRadius: 18, padding: 12 }}>
+          <Glass sinBlur key={c.id} style={{ gap: 6, borderRadius: 18, padding: 12 }}>
             <T size={14} weight="semibold">
               {describeAction(action)}
             </T>
@@ -384,7 +384,7 @@ function Interrupted({ m, convId }: { m: Message; convId: string }) {
   const smaller = LOCAL_MODELS.filter((x) => canChat(x) && x.bytes < bytes && locateModel(x.file)).sort((a, b) => a.bytes - b.bytes)[0];
   const go = () => (m.content.trim() ? void send('Continúa exactamente donde quedaste, sin repetir lo anterior.', convId) : void regenerate(convId));
   return (
-    <Glass style={{ borderRadius: 18, padding: 12, gap: 8, borderColor: '#F59F00', borderWidth: 1 }}>
+    <Glass sinBlur style={{ borderRadius: 18, padding: 12, gap: 8, borderColor: '#F59F00', borderWidth: 1 }}>
       <T size={13} weight="semibold">⚠️ La app se cerró mientras respondía</T>
       <T size={12} tone="muted">Suele pasar cuando el teléfono se queda sin memoria. La respuesta quedó a medias.</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -435,7 +435,7 @@ function AiBubble({ m, convId, isLast }: { m: Message; convId: string; isLast: b
         </T>
       ) : null}
       {showBody && hasText && (
-        <Glass style={{ borderRadius: 20, borderTopLeftRadius: 6, paddingHorizontal: 13, paddingVertical: 10 }}>
+        <Glass sinBlur style={{ borderRadius: 20, borderTopLeftRadius: 6, paddingHorizontal: 13, paddingVertical: 10 }}>
           <Markdown text={shown + (live ? ' ▍' : '')} />
         </Glass>
       )}

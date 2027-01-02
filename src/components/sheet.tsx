@@ -5,7 +5,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } fr
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SHEET_WIDTH } from '@/lib/layout';
-import { Aurora, useGlass } from './glass';
+import { CapaVidrio, FondoProvider, useGlass } from './glass';
 
 export function Sheet({ open, onClose, children, full }: { open: boolean; onClose: () => void; children: ReactNode; full?: boolean }) {
   const look = useGlass();
@@ -61,9 +61,11 @@ export function Sheet({ open, onClose, children, full }: { open: boolean; onClos
           panel,
         ]}
       >
-        <Aurora />
-        <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: look.border, marginBottom: 8 }} />
-        {children}
+        <FondoProvider>
+          <CapaVidrio />
+          <View style={{ alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: look.border, marginBottom: 8 }} />
+          {children}
+        </FondoProvider>
       </Animated.View>
     </KeyboardAvoidingView>
   );
