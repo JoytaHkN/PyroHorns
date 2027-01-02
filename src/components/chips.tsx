@@ -13,7 +13,7 @@ export function Chips<V extends string>({ values, value, onPick }: { values: { i
           onPress={() => onPick(v.id)}
           accessibilityRole="radio"
           accessibilityState={{ checked: v.id === value }}
-          style={{ borderRadius: 999, borderWidth: 1, borderColor: v.id === value ? pal.ink : pal.line, backgroundColor: v.id === value ? pal.surface2 : 'transparent', paddingHorizontal: 12, paddingVertical: 6 }}
+          style={{ borderRadius: 999, borderWidth: 1, borderColor: v.id === value ? pal.ink : pal.line, backgroundColor: v.id === value ? pal.surface2 : 'transparent', paddingHorizontal: 14, paddingVertical: 6, minHeight: 48, justifyContent: 'center' }}
         >
           <T size={13} weight={v.id === value ? 'semibold' : 'regular'}>{v.label}</T>
         </Pressable>

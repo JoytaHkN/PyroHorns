@@ -1,4 +1,4 @@
-import { isValidElement, type ReactNode } from 'react';
+import { cloneElement, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { usePalette } from '@/theme/use-palette';
 import { Glass } from './glass';
@@ -68,7 +68,10 @@ export function Item({ icon, tile, title, subtitle, end, children, onPress, onLo
             {title}
           </T>
           <View style={{ flexShrink: 0 }} importantForAccessibility={isSwitch ? 'no-hide-descendants' : 'auto'} accessibilityElementsHidden={isSwitch}>
-            {end ?? (press ? <Icon name="chevron" size={18} color={pal.muted} /> : null)}
+            {/* P116: el interruptor interior no se anuncia aparte («on»): queda fuera y con el nombre de la fila por si una herramienta lo lee. */}
+            {isSwitch && isValidElement(end)
+              ? cloneElement(end as ReactElement<Record<string, unknown>>, { accessibilityLabel: title, importantForAccessibility: 'no', accessible: false })
+              : (end ?? (press ? <Icon name="chevron" size={18} color={pal.muted} /> : null))}
           </View>
         </View>
         {subtitle ? (

@@ -110,7 +110,12 @@ export function formatearNumero(n: number): string {
   if (!Number.isFinite(n)) return '—';
   if (n === 0) return '0';
   const abs = Math.abs(n);
-  if (abs >= 1e15 || abs < 1e-9) return n.toExponential(6).replace('.', ',');
+  if (abs >= 1e15 || abs < 1e-9) {
+    // P116: «1,000000e+27» se lee mal; se escribe como «1 × 10²⁷» (mantisa con hasta 6 decimales, sin ceros de sobra).
+    const [m, e] = n.toExponential(6).split('e') as [string, string];
+    const sup = String(Number(e)).replace(/[-0-9]/g, (c) => '⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]!);
+    return `${Number(m).toLocaleString('es', { maximumFractionDigits: 6 })} × 10${sup}`;
+  }
   const redondeado = Number(n.toPrecision(8));
   return redondeado.toLocaleString('es', { maximumFractionDigits: 12, useGrouping: abs >= 10000 });
 }

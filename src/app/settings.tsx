@@ -1,3 +1,4 @@
+import { esHuawei } from '@/lib/fabricante';
 import { installVoiceAccessFlow, voiceAccessStatus, voiceAccessText } from '@/lib/voice-access';
 import {
   a11yEnabled,
@@ -64,8 +65,8 @@ function AssistantControl() {
         title="Asistente del teléfono"
         subtitle={
           state.role
-            ? 'Es tu asistente digital: el gesto de asistente abre PyroHorns. Si Celia sigue saliendo, quítala en Ajustes → Asistencia inteligente. En Huawei, el botón de encendido mantenido lo controla el sistema.'
-            : 'Elige PyroHorns en «Asistente digital» (Apps predeterminadas) para usar el gesto de asistente. Toca para abrir los ajustes. En Huawei, el botón de encendido mantenido lo controla EMUI.'
+            ? 'Es tu asistente digital: el gesto de asistente abre PyroHorns. Si Celia sigue saliendo, quítala en Ajustes → Asistencia inteligente.' + (esHuawei() ? ' En Huawei, el botón de encendido mantenido lo controla el sistema.' : '')
+            : 'Elige PyroHorns en «Asistente digital» (Apps predeterminadas) para usar el gesto de asistente. Toca para abrir los ajustes.' + (esHuawei() ? ' En Huawei, el botón de encendido mantenido lo controla EMUI.' : '')
         }
         onPress={() => openAssistantSettings()}
       />
@@ -97,8 +98,8 @@ function BatteryControl() {
       title="Que la batería no lo cierre"
       subtitle={
         exempt
-          ? 'Listo: el ahorro de batería no cierra PyroHorns. Solo en Huawei falta además «Seguir en segundo plano» (la fila de arriba).'
-          : 'Toca y permite «Ignorar la optimización de batería». Después, en Huawei, «Seguir en segundo plano» (la fila de arriba).'
+          ? 'Listo: el ahorro de batería no cierra PyroHorns.' + (esHuawei() ? ' En Huawei falta además «Seguir en segundo plano» (la fila de arriba).' : '')
+          : 'Toca y permite «Ignorar la optimización de batería».' + (esHuawei() ? ' Después, «Seguir en segundo plano» (la fila de arriba).' : '')
       }
       onPress={() => {
         if (exempt || !requestIgnoreBatteryOptimizations()) openBackgroundSettings('battery');
@@ -118,7 +119,7 @@ function AutoCloseControl() {
       <View style={{ marginTop: 10, gap: 8 }}>
         <Chips values={AUTO_CLOSE_OPTIONS} value={String(value) as (typeof AUTO_CLOSE_OPTIONS)[number]['id']} onPick={(id) => setMinutes(normalizeAutoClose(id))} />
         <T size={12} tone="muted">
-          Con algo en marcha (Taller, bibliotecas, Fotos pro, descargas, servidores de modelos, terminal, LocalSend o transmisión) no se cierra y sigue con el teléfono bloqueado, hasta que termine o toques «Cerrar» en el aviso. Android o Huawei aún pueden cerrarla si falta memoria o por ahorro de batería: en Huawei, «Inicio de aplicaciones» → gestionar a mano (ver arriba) lo evita casi siempre.
+          Con algo en marcha (Taller, bibliotecas, Fotos pro, descargas, servidores de modelos, terminal, LocalSend o transmisión) no se cierra y sigue con el teléfono bloqueado, hasta que termine o toques «Cerrar» en el aviso. Android aún puede cerrarla si falta memoria o por ahorro de batería.{esHuawei() ? ' En Huawei, «Inicio de aplicaciones» → gestionar a mano (ver arriba) lo evita casi siempre.' : ''}
         </T>
       </View>
     </Item>
@@ -394,13 +395,15 @@ function Sistema() {
   return (
     <Group>
       {/* P70: los dos ajustes que deciden si Huawei cierra la app en segundo plano, abiertos directamente. */}
-      <Item
-        first
-        icon="sliders"
-        title="Seguir en segundo plano"
-        subtitle="Inicio de aplicaciones: PyroHorns → gestionar a mano y activar «Ejecutar en segundo plano»"
-        onPress={() => openBackgroundSettings('startup')}
-      />
+      {esHuawei() ? (
+        <Item
+          first
+          icon="sliders"
+          title="Seguir en segundo plano"
+          subtitle="Inicio de aplicaciones: PyroHorns → gestionar a mano y activar «Ejecutar en segundo plano»"
+          onPress={() => openBackgroundSettings('startup')}
+        />
+      ) : null}
       <BatteryControl />
       <AutoCloseControl />
       <Item icon="sliders" title="Diagnóstico del motor" subtitle="Informe completo, rastros y cierres" onPress={() => router.push('/diagnostico')} />

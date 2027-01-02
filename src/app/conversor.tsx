@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useToast } from 'heroui-native';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
 import { Glass } from '@/components/glass';
 import { Pill } from '@/components/premium';
 import { BackHeader, Screen } from '@/components/screen';
@@ -112,6 +112,7 @@ export default function Conversor() {
           <T size={12} tone="muted">{`${texto || '0'} ${nombre(de)} =`}</T>
           <T weight="bold" size={34} selectable maxScale={1.2}>{resultado || '—'}</T>
           <T size={14} tone="muted">{nombre(a)}</T>
+          {!resultado && texto.trim() ? <T size={12} tone="muted">Con este valor no hay resultado (por ejemplo, un consumo de 0 no se puede convertir).</T> : null}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
             <Pill small label={`${nombre(de)} ▾`} onPress={() => setEligiendo(eligiendo === 'de' ? null : 'de')} />
             <Pill small label="⇄" onPress={invertir} />
@@ -127,7 +128,7 @@ export default function Conversor() {
             </View>
           </Glass>
         ) : null}
-        <TextInput value={texto} onChangeText={setTexto} keyboardType={mag.tipo === 'numeracion' ? 'default' : 'numbers-and-punctuation'} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Valor a convertir" style={{ color: pal.text, fontFamily: fonts.ui, fontSize: 24, backgroundColor: pal.surface, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }} />
+        <TextInput value={texto} onChangeText={setTexto} keyboardType={mag.tipo === 'numeracion' ? 'default' : Platform.OS === 'android' ? 'decimal-pad' : 'numbers-and-punctuation'} autoCapitalize="characters" autoCorrect={false} accessibilityLabel="Valor a convertir" style={{ color: pal.text, fontFamily: fonts.ui, fontSize: 24, backgroundColor: pal.surface, borderRadius: 18, paddingHorizontal: 16, paddingVertical: 12 }} />
         {equivale.length ? (
           <View style={{ gap: 6 }}>
             <T size={11} weight="bold" tone="muted" style={{ letterSpacing: 1.4 }}>TAMBIÉN EQUIVALE A</T>

@@ -49,7 +49,7 @@ export const CLOUD_DEFAULT_ID = 'nvidia:nvidia/nemotron-3-ultra-550b-a55b';
 
 /** Sirve para conversar (no es un borrador ni un adaptador). */
 /** «1.6 GB», o en MB para los archivos pequeños (no «0.0 GB»). */
-export const sizeText = (m: Pick<LocalModel, 'bytes'>) => (m.bytes < 1e8 ? `${Math.round(m.bytes / 1e6)} MB` : `${(m.bytes / 1e9).toFixed(1)} GB`);
+export const sizeText = (m: Pick<LocalModel, 'bytes'>) => (m.bytes < 1e8 ? `${Math.round(m.bytes / 1e6)} MB` : `${(m.bytes / 1e9).toFixed(1).replace('.', ',')} GB`);
 
 export const canChat = (m: LocalModel) => m.kind !== 'aux' && m.kind !== 'imagegen';
 

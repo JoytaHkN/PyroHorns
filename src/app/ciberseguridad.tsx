@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { Collapsible, Group, Item, SectionLabel } from '@/components/list';
+import { ErrorBoundary } from '@/components/error-boundary';
 import { StudySession } from '@/components/estudio/session';
 import { AreaBadge, TopicRow } from '@/components/estudio/ui';
 import { AnilloMeta } from '@/components/meta-viva';
@@ -93,7 +94,9 @@ export default function Ciberseguridad() {
       <Screen>
         <BackHeader title="Modo estudio" subtitle={session.name} />
         <ScrollView contentContainerStyle={{ padding: 12 }}>
-          <StudySession name={session.name} cards={DECKS[session.id]!} colors={area.colors} onClose={() => setSession(null)} />
+          <ErrorBoundary donde="el modo estudio" onClose={() => setSession(null)}>
+            <StudySession name={session.name} cards={DECKS[session.id]!} colors={area.colors} onClose={() => setSession(null)} />
+          </ErrorBoundary>
         </ScrollView>
       </Screen>
     );

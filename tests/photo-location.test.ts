@@ -58,6 +58,7 @@ check(gpsDesdeJson('{"lon":-70}') === null, 'falta la latitud → null');
 check(motivoDesdeJson('{"reason":"sin_nombre"}')?.includes('nombre') === true, 'sin nombre → lo explica');
 check(motivoDesdeJson('{"reason":"no_en_galeria"}')?.includes('galería') === true, 'no está en la galería → lo explica');
 check(motivoDesdeJson('{"reason":"sin_gps_en_original"}')?.includes('tampoco trae ubicación') === true, 'original sin GPS → lo explica');
+check(motivoDesdeJson('{"reason":"sin_permiso_ubicacion"}')?.includes('Ubicación de multimedia') === true, 'sin permiso de ubicación de medios → lo dice (P116)');
 check(motivoDesdeJson('{"reason":"error:SecurityException"}')?.includes('SecurityException') === true, 'un error se nombra');
 check(motivoDesdeJson('{"lat":1,"lon":2}') === undefined, 'con GPS no hay motivo');
 check(typeof motivoDesdeJson('') === 'string', 'respuesta vacía → motivo genérico');

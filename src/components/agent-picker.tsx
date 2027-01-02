@@ -1,6 +1,6 @@
 import { Button, Dialog, Switch } from 'heroui-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Linking, Pressable, TextInput, View, useWindowDimensions } from 'react-native';
+import { Linking, Pressable, StatusBar, TextInput, View, useWindowDimensions } from 'react-native';
 import { ScrollView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -404,8 +404,9 @@ export function AgentPicker({ open, onOpenChange }: { open: boolean; onOpenChang
     <Dialog isOpen={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay />
-        <Dialog.Content style={{ paddingTop: Math.max(16, insets.top), paddingBottom: Math.max(16, insets.bottom) }}>
-          <Dialog.Close accessibilityLabel="Cerrar" style={{ marginTop: insets.top > 0 ? 4 : 0 }} />
+        {/* P116: dentro del Modal los márgenes seguros pueden llegar en 0 (Huawei/Android 13+): se toma el mayor entre ellos, la barra de estado y un mínimo, para que ni el título ni «Listo» queden bajo las barras del sistema. */}
+        <Dialog.Content style={{ paddingTop: Math.max(insets.top, StatusBar.currentHeight ?? 0, 28) + 12, paddingBottom: Math.max(insets.bottom, 40) + 12 }}>
+          <Dialog.Close accessibilityLabel="Cerrar" style={{ marginTop: 4 }} />
           <Dialog.Title>Seleccionar modelo y entorno de ejecución</Dialog.Title>
           <TextInput
             value={query}

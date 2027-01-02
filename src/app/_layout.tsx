@@ -1,3 +1,4 @@
+import { esHuawei } from '@/lib/fabricante';
 import { useChat } from '@/store/chat';
 import { takeAutomation } from '@pyrohorns/llama/src/automations';
 import { runAutomation } from '@/lib/engine';
@@ -199,11 +200,11 @@ export default function RootLayout() {
       useSettings.getState().setBackgroundAsked();
       Alert.alert(
         'Que PyroHorns siga funcionando',
-        'El teléfono puede cerrar la app para ahorrar batería. Permite que siga en segundo plano (también está en Ajustes → Servicios).',
+        'El teléfono puede cerrar la app para ahorrar batería. Permite que siga en segundo plano (después lo encuentras en Perfil → Segundo plano y diagnóstico).',
         [
           { text: 'Ahora no', style: 'cancel' },
           { text: 'Sin ahorro de batería', onPress: () => openBackgroundSettings('battery') },
-          { text: 'Permitir en segundo plano', onPress: () => openBackgroundSettings('startup') },
+          ...(esHuawei() ? [{ text: 'Permitir en segundo plano', onPress: () => openBackgroundSettings('startup') }] : []),
         ],
       );
     }, 8000);

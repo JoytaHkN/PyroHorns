@@ -42,7 +42,8 @@ check(convertirBase('FFFFFFFFFFFFFFFFFFFF', 16, 10) === '12089258196146291747061
 
 check(leerNumero('1,5') === 1.5 && leerNumero(' 2.25 ') === 2.25 && Number.isNaN(leerNumero('abc')) && Number.isNaN(leerNumero('')), 'leerNumero');
 check(formatearNumero(0) === '0' && formatearNumero(NaN) === '—' && formatearNumero(1.5) === '1,5', 'formatearNumero básico');
-check(!formatearNumero(1 / 3).includes('e') && formatearNumero(1e20).includes('e'), 'formatearNumero: sin exponente salvo extremos');
+check(!formatearNumero(1 / 3).includes('e') && formatearNumero(1e20).includes('× 10²⁰') && !formatearNumero(1e20).includes('e'), 'formatearNumero: notación legible «× 10²⁰» solo en extremos (P116)');
+check(formatearNumero(2.5e-12) === '2,5 × 10⁻¹²', 'formatearNumero: exponente negativo');
 
 // Divisas
 const tasas = { USD: 1, EUR: 0.5, CLP: 1000 };

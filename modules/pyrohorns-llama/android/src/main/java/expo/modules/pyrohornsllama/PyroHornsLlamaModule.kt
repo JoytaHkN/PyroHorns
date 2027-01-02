@@ -516,6 +516,10 @@ class PyroHornsLlamaModule : Module() {
     } catch (e: Throwable) {
       why = "error:" + e.javaClass.simpleName
     }
+    // Sin el permiso de ubicación de medios, Android entrega el original con el GPS borrado: no es que la foto no lo tenga (P116).
+    if (why == "sin_gps_en_original" && appCtx().checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+      why = "sin_permiso_ubicacion"
+    }
     return JSONObject().put("reason", why).toString()
   }
 
@@ -1972,8 +1976,11 @@ class PyroHornsLlamaModule : Module() {
     // P073: permiso de ubicación de medios, para leer el GPS del archivo original de una foto.
     val requestMediaLocationPermissionFn = AsyncFunction("requestMediaLocationPermission") { promise: Promise ->
       val context = appCtx()
-      val wanted = arrayOf(Manifest.permission.ACCESS_MEDIA_LOCATION)
-      if (context.checkSelfPermission(wanted[0]) == PackageManager.PERMISSION_GRANTED) {
+      // Android 13+: sin READ_MEDIA_IMAGES, «ubicación de medios» no sirve y el GPS del original sale redactado (P116).
+      val wanted = if (Build.VERSION.SDK_INT >= 33)
+        arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.ACCESS_MEDIA_LOCATION)
+      else arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.ACCESS_MEDIA_LOCATION)
+      if (wanted.all { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) {
         promise.resolve(mapOf("granted" to true))
       } else {
         Permissions.askForPermissionsWithPermissionsManager(appContext.permissions, promise, *wanted)

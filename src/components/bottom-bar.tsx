@@ -19,10 +19,11 @@ export function BarButton({ icon, label, onPress }: { icon: IconName; label: str
       accessibilityRole="button"
       accessibilityLabel={label}
       hitSlop={6}
-      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 16, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
+      // P116: 48 dp de alto (zona táctil mínima) y sin encogerse: con letra grande «Volver» se veía «Volve».
+      style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexShrink: 0, minHeight: 48, borderRadius: 999, backgroundColor: look.chip, paddingHorizontal: 18, paddingVertical: 8, opacity: pressed ? 0.6 : 1 })}
     >
       <Icon name={icon} size={18} />
-      <T size={13} weight="semibold">
+      <T size={13} weight="semibold" numberOfLines={1} maxScale={1.3} noWordBreak>
         {label}
       </T>
     </Pressable>

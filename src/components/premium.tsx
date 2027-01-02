@@ -55,9 +55,10 @@ export function Pill({
         }}
       >
         {primary ? <LinearGradient colors={theme.colors} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} /> : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, ...pad }}>
+        {/* P116: 48 dp de alto mínimo y el texto puede ocupar dos líneas sin empujar el icono al borde. */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, ...pad }}>
           {icon ? <Icon name={icon} size={small ? 16 : 18} color={color} /> : null}
-          <T weight="semibold" size={small ? 13 : 15} style={{ color }}>
+          <T weight="semibold" size={small ? 13 : 15} style={{ color, flexShrink: 1, textAlign: 'center' }}>
             {label}
           </T>
         </View>

@@ -336,15 +336,16 @@ export default function ChatScreen() {
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             {/* Una sola línea: el título (el tema de la conversación si ya hay una) y un chip con el modelo y el modo, que abre el
                 selector. El contador de tokens ya no va fijo: está en «⋯» y el anillo avisa cuando se llena (P097, piloto Chat). */}
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0 }}>
-              <T weight="bold" size={messages.length ? 17 : 20} numberOfLines={messages.length ? 2 : 1} maxScale={1.35} noWordBreak style={{ flexShrink: 1 }}>
+            {/* P116: si título y chip no caben (letra grande), el chip baja a una segunda línea en vez de encogerlos hasta cortarlos. */}
+            <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8, rowGap: 4, minWidth: 0 }}>
+              <T weight="bold" size={messages.length ? 17 : 20} numberOfLines={messages.length ? 2 : 1} maxScale={1.35} noWordBreak style={{ flexShrink: 1, maxWidth: '100%' }}>
                 {conv?.title ?? 'PyroHorns'}
               </T>
               <Pressable
                 onPress={() => setPicker(true)}
                 accessibilityRole="button"
                 accessibilityLabel={`Modelo y modo: ${model.name}, ${modeById(settings.mode).label}. Toca para cambiar`}
-                style={({ pressed }) => ({ flexShrink: 1, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: 'rgba(127,127,127,0.18)', opacity: pressed ? 0.7 : 1 })}
+                style={({ pressed }) => ({ flexShrink: 1, maxWidth: '100%', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: 'rgba(127,127,127,0.18)', opacity: pressed ? 0.7 : 1 })}
               >
                 <T size={11} tone="muted" numberOfLines={1} maxScale={1.3}>
                   {modeById(settings.mode).label} · {model.name}{settings.deep ? ' · Profundo' : ''} ▾

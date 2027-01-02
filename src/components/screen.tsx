@@ -99,9 +99,9 @@ export function RoundButton({
       accessibilityLabel={label}
       hitSlop={6}
       style={({ pressed }) => ({
-        width: 42,
-        height: 42,
-        borderRadius: 21,
+        width: 48,
+        height: 48,
+        borderRadius: 24,
         backgroundColor: 'transparent',
         overflow: 'hidden',
         alignItems: 'center',

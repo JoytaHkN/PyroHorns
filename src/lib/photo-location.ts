@@ -101,6 +101,7 @@ export function motivoDesdeJson(json: string): string | undefined {
     if (typeof r !== 'string') return undefined;
     if (r === 'sin_nombre') return 'El selector no dio el nombre del archivo, así que no pude buscar el original en la galería. Prueba «Elegir desde Archivos».';
     if (r === 'no_en_galeria') return 'No encontré el archivo original en la galería (¿se movió o es una copia?). Prueba «Elegir desde Archivos».';
+    if (r === 'sin_permiso_ubicacion') return 'Android no dio a PyroHorns el permiso «Ubicación de multimedia», por eso borra el GPS del original. Ábrelo en Ajustes → Apps → PyroHorns → Permisos → Fotos y videos (Permitir todo) y Ubicación de multimedia; luego vuelve a elegir la foto.';
     if (r === 'sin_gps_en_original') return 'Encontré el archivo original y tampoco trae ubicación: la cámara la tenía apagada, o la foto es editada o descargada.';
     return `No pude leer el archivo original (${r.replace(/^error:/, '')}).`;
   } catch {
@@ -141,6 +142,8 @@ async function buscarGps(uri: string, fileName: string | null | undefined): Prom
  * para que la tarjeta «Esta foto no trae ubicación» ofrezca deducirla con geo-sleuth.
  */
 export async function pickAllPhotoLocations(): Promise<{ items: PhotoPickItem[]; canceled: boolean }> {
+  // P116: los permisos se piden ANTES de elegir (después, Android ya había entregado la copia sin ubicación).
+  await requestMediaLocationPermission().catch(() => false);
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     exif: true,
@@ -149,8 +152,6 @@ export async function pickAllPhotoLocations(): Promise<{ items: PhotoPickItem[];
     allowsMultipleSelection: true,
   });
   if (result.canceled || !result.assets.length) return { items: [], canceled: !!result.canceled };
-  // P073: el selector borra la ubicación de la copia; con este permiso se puede leer el GPS del archivo original.
-  await requestMediaLocationPermission().catch(() => false);
   const items: PhotoPickItem[] = [];
   for (const asset of result.assets) {
     const item = await itemDesdeExif(asset.uri, asset.exif);

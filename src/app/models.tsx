@@ -1,9 +1,9 @@
 import { router } from 'expo-router';
 import { ModelTile } from '@/components/model-tile';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { AppState, Pressable, ScrollView, View } from 'react-native';
+import { AppState, Pressable, ScrollView, View, type ScrollViewInstance } from 'react-native';
 import { Collapsible, Group, Item, PlasmaTag, ProgressBar, SectionLabel } from '@/components/list';
-import { AREAS, areaDe, areaPorId, holgura, ordenarPorEquipo, recomendado, type AreaId } from '@/lib/mejores-modelos';
+import { AREAS, areaDe, cabe, areaPorId, holgura, ordenarPorEquipo, recomendado, type AreaId } from '@/lib/mejores-modelos';
 import { usePalette } from '@/theme/use-palette';
 import { BackHeader, Screen } from '@/components/screen';
 import { T } from '@/components/text';
@@ -297,7 +297,7 @@ export default function Models() {
           <>
             <Chip soft label={m.quant} />
             <Chip soft label={sizeText(m)} />
-            <Chip soft label={`≈${estimateRamGiB(m, m.defaultCtx).toFixed(1)} GB RAM`} />
+            <Chip soft label={`≈${estimateRamGiB(m, m.defaultCtx).toFixed(1).replace('.', ',')} GB RAM`} />
             {m.cloud ? null : <Chip soft label={`${{ comodo: '✓', justo: '⚠', no: '⛔', desconocido: '·' }[ramFit(estimateRamGiB(m, m.defaultCtx), deviceRamGiB).level]} ${ramFit(estimateRamGiB(m, m.defaultCtx), deviceRamGiB).label}`} />}
           </>
         ) : (
@@ -326,7 +326,7 @@ export default function Models() {
             <PlasmaTag>Para imágenes</PlasmaTag>
           ) : drawer?.modelId === m.id ? (
             <PlasmaTag>Para dibujar</PlasmaTag>
-          ) : m.id === active ? (
+          ) : m.id === active && isHere(m) ? (
             <PlasmaTag>Activo</PlasmaTag>
           ) : (
             <T size={13} tone="muted">
@@ -349,17 +349,23 @@ export default function Models() {
   /** Está en el teléfono él o su versión sin restricciones. */
   const isHere = (m: LocalModel) => available(m.file) || installed.some((x) => x.id === `${m.id}-libre`);
   // Catálogo estilo OpenRouter (P036): los GGUF por área, con los descargados y los que la app sabe bajar.
-  const pool = LOCAL_MODELS.filter((m) => !m.cloud && !m.localAgent && !m.id.endsWith('-libre')).filter((m) => isHere(m) || (DOWNLOADS[m.id] && !m.optional));
+  const candidatosDeAreas = new Set(AREAS.flatMap((a) => a.candidatos));
+  // P116: Ver y Crear imágenes decían «0 modelos» aunque recomendaban uno: los opcionales que son candidatos de un área también se listan.
+  const pool = LOCAL_MODELS.filter((m) => !m.cloud && !m.localAgent && !m.id.endsWith('-libre')).filter((m) => isHere(m) || (DOWNLOADS[m.id] && (!m.optional || candidatosDeAreas.has(m.id))));
   const byArea = new Map<AreaId, LocalModel[]>(AREAS.map((a) => [a.id, []]));
   for (const m of pool) {
     const a = areaDe(m, isImageModel);
     if (a) byArea.get(a)!.push(m);
   }
   const [tab, setTab] = useState<AreaId>('conversar');
+  const tabsRef = useRef<ScrollViewInstance>(null);
+  const tabX = useRef<Record<string, number>>({});
   const [openCard, setOpenCard] = useState<string | null>(null);
   const area = areaPorId(tab);
   const best = area.candidatos.length ? recomendado(area, deviceRamGiB) : undefined;
   const bestModel = best ? LOCAL_MODELS.find((m) => m.id === best) : undefined;
+  // P116: si ninguno cabe bien, no se marca ⭐ «mejor para ti» (contradecía a su tarjeta «No cabe bien»); se dice cuál es el más liviano.
+  const bestCabe = !!bestModel && cabe(bestModel, area, deviceRamGiB);
   const cards = ordenarPorEquipo(area, byArea.get(tab) ?? [], deviceRamGiB)
     .sort((a, b) => Number(b.id === best) - Number(a.id === best))
     .filter(matchesFilter);
@@ -373,7 +379,8 @@ export default function Models() {
   const card = (m: LocalModel) => {
     const fit = holgura(m, area, deviceRamGiB);
     const here = isHere(m);
-    const inUse = m.id === active || settings.visionModelId === m.id || drawer?.modelId === m.id;
+    // P116: «En uso» solo si el archivo está en el teléfono (antes salía también con un modelo sin descargar).
+    const inUse = here && (m.id === active || settings.visionModelId === m.id || drawer?.modelId === m.id);
     const on = openCard === m.id;
     return (
       <Pressable
@@ -387,7 +394,7 @@ export default function Models() {
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 6 }}>
           <ModelTile id={`${m.id} ${m.name} ${m.file}`} size={34} on={inUse} />
           <View style={{ alignItems: 'flex-end', gap: 2, flexShrink: 1 }}>
-            {m.id === best ? <T size={11} weight="semibold" style={{ color: pal.ink }}>⭐ Mejor para ti</T> : null}
+            {m.id === best && bestCabe ? <T size={11} weight="semibold" style={{ color: pal.ink }}>⭐ Mejor para ti</T> : null}
             {inUse ? <T size={11} weight="semibold">● En uso</T> : here ? <T size={11} tone="muted">✓ Descargado</T> : null}
           </View>
         </View>
@@ -403,7 +410,7 @@ export default function Models() {
 
   return (
     <Screen tabs>
-      <BackHeader title="Modelos" subtitle={installed.length ? `${installed.length} en tu teléfono · ${totalGB.toFixed(1)} GB` : undefined} />
+      <BackHeader title="Modelos" subtitle={installed.length ? `${installed.length} en tu teléfono · ${totalGB.toFixed(1).replace('.', ',')} GB` : undefined} />
       <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
         <SearchBar value={filter} onChangeText={setFilter} placeholder="Buscar modelos" />
       </View>
@@ -443,7 +450,7 @@ export default function Models() {
                   <T size={12} tone="muted" maxScale={1.3}>
                     {am.cloud ? 'En la nube: los mensajes salen del teléfono' : am.localAgent ? 'Agente en tu teléfono' : `${sizeText(am)}${ramUse ? ` · usa ~${ramUse.toFixed(1).replace('.', ',')} GB de RAM` : ''}`}
                   </T>
-                  {am.id === best ? <T size={12} weight="semibold">⭐ Mejor para ti</T> : null}
+                  {am.id === best && bestCabe ? <T size={12} weight="semibold">⭐ Mejor para ti</T> : null}
                 </View>
                 {pct !== null ? <AnilloMeta limite percent={pct} size={62} stroke={7} label={`${Math.round(pct)} %`} /> : null}
               </View>
@@ -451,17 +458,18 @@ export default function Models() {
             </Glass>
           );
         })()}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }} contentContainerStyle={{ gap: 4, borderBottomWidth: 1, borderBottomColor: pal.line }}>
+        <ScrollView ref={tabsRef} horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 6, flexGrow: 0 }} contentContainerStyle={{ gap: 4, borderBottomWidth: 1, borderBottomColor: pal.line }}>
           {AREAS.map((a) => {
             const on = a.id === tab;
             const n = (byArea.get(a.id) ?? []).length;
             return (
               <Pressable
                 key={a.id}
-                onPress={() => { setTab(a.id); setOpenCard(null); }}
+                onLayout={(e) => { tabX.current[a.id] = e.nativeEvent.layout.x; }}
+                onPress={() => { setTab(a.id); setOpenCard(null); tabsRef.current?.scrollTo({ x: Math.max(0, (tabX.current[a.id] ?? 0) - 24), animated: true }); }}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
-                style={{ paddingHorizontal: 10, paddingVertical: 10, borderBottomWidth: 3, borderBottomColor: on ? pal.ink : 'transparent' }}
+                style={{ paddingHorizontal: 10, paddingVertical: 10, minHeight: 48, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: on ? pal.ink : 'transparent' }}
               >
                 <T size={14} weight={on ? 'semibold' : 'regular'} style={{ color: on ? pal.ink : pal.muted }}>
                   {`${a.emoji} ${a.etiqueta}  ${n}`}
@@ -473,7 +481,9 @@ export default function Models() {
         {area.nota ? <T size={12} tone="muted">{area.nota}</T> : null}
         {bestModel ? (
           <T size={12}>
-            {`⭐ Lo mejor para tu ${deviceRamGiB ? `teléfono (${deviceRamGiB.toFixed(1).replace('.', ',')} GB de RAM)` : 'equipo'}: ${bestModel.name}${isHere(bestModel) ? '. Ya está descargado y se usa por defecto.' : '. Aún no está descargado: tócalo para bajarlo; mientras, se usa el mejor de los que tienes.'}`}
+            {bestCabe
+              ? `⭐ Lo mejor para tu ${deviceRamGiB ? `teléfono (${deviceRamGiB.toFixed(1).replace('.', ',')} GB de RAM)` : 'equipo'}: ${bestModel.name}${isHere(bestModel) ? '. Ya está descargado y se usa por defecto.' : installed.length ? '. Aún no está descargado: tócalo para bajarlo; mientras, se usa el mejor de los que tienes.' : '. Aún no está descargado: tócalo para bajarlo.'}`
+              : `Ninguno de esta área cabe bien en tu teléfono${deviceRamGiB ? ` (${deviceRamGiB.toFixed(1).replace('.', ',')} GB de RAM)` : ''}. El más liviano es ${bestModel.name}; puede ir lento o cerrar la app.`}
           </T>
         ) : null}
         {EXTRA[tab]}
@@ -492,7 +502,7 @@ export default function Models() {
 
         <Especialidades />
 
-        <SectionLabel>{`Hugging Face${deviceRamGiB ? ` · para tu teléfono (${deviceRamGiB.toFixed(1)} GB RAM)` : ''}`}</SectionLabel>
+        <SectionLabel>{`Hugging Face${deviceRamGiB ? ` · para tu teléfono (${deviceRamGiB.toFixed(1).replace('.', ',')} GB RAM)` : ''}`}</SectionLabel>
         {hfBusy && !hfModels ? <Spinner style={{ marginVertical: 12 }} /> : null}
         {hfModels
           ? ([
@@ -512,7 +522,7 @@ export default function Models() {
                         <Collapsible
                           key={`${cat.kind}-${f.id}`}
                           title={f.id.split('/').pop()!}
-                          detail={`${paramsText(f.params)} · ≈${gigabytes(estimateGB(f.params) * 1e9)} · ${(f.downloads / 1000).toFixed(0)}K desc.`}
+                          detail={`${f.id.split('/')[0]} · ${paramsText(f.params)} · ≈${gigabytes(estimateGB(f.params) * 1e9)} · ${(f.downloads / 1000).toFixed(0)}K desc.`}
                           tile={<ModelTile id={`hf-${cat.kind}-${f.id}`} />}
                           open={expanded}
                           onToggle={() => void openHf(f, cat.kind)}

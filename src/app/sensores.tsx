@@ -74,6 +74,8 @@ function Sparkline({ samples, color }: { samples: readonly MuestraSensor[]; colo
   );
 }
 
+const dec2 = (n: number) => new Intl.NumberFormat('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+
 /** Medición en vivo: sensores Expo y sensores ambientales nativos (P075, etapa 2). */
 export default function Sensores() {
   const pal = usePalette();
@@ -92,11 +94,15 @@ export default function Sensores() {
     return () => sub.remove();
   }, []);
 
+  // P116: las muestras se borran solo al cambiar de sensor; pausar o salir un momento de la app ya no las pierde.
+  useEffect(() => {
+    setSamples([]);
+  }, [selected]);
+
   useEffect(() => {
     let alive = true;
     let removeNative: (() => void) | null = null;
     let removeExpo: (() => void) | null = null;
-    setSamples([]);
     if (!running || !appActive) {
       setStatus(running ? 'Medición detenida mientras la app está en segundo plano.' : 'Pausado.');
       return;
@@ -173,15 +179,16 @@ export default function Sensores() {
       const file = new File(directory, nombreCsvSensor(selected, Date.now()));
       file.create({ overwrite: true, intermediates: true });
       await file.write(csvSensor(samples, tab.unit));
-      await shareFile(file.uri, 'text/csv');
+      // shareFile recibe la RUTA, no la dirección file:// (P116: con la dirección decía «El archivo ya no está»).
+      await shareFile(decodeURI(file.uri.replace(/^file:\/\//, '')), 'text/csv');
     } catch (e) {
-      Alert.alert('No se pudo exportar', e instanceof Error ? e.message : 'No se pudo crear el CSV.');
+      Alert.alert('No se pudo exportar', 'No pude compartir el archivo de mediciones. Vuelve a intentarlo; si sigue igual, revisa el espacio libre del teléfono.');
     }
   };
 
   const value = current ? new Intl.NumberFormat('es-CL', { maximumFractionDigits: selected === 'luxometro' ? 0 : 2 }).format(current.value) : '—';
   const axes = current?.x !== undefined && current.y !== undefined && current.z !== undefined
-    ? `x ${current.x.toFixed(2)} · y ${current.y.toFixed(2)} · z ${current.z.toFixed(2)} ${tab.unit}`
+    ? `x ${dec2(current.x)} · y ${dec2(current.y)} · z ${dec2(current.z)} ${tab.unit}`
     : '';
 
   return (
